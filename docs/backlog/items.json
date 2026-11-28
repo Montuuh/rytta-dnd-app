@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-26",
+  "updatedAt": "2026-11-28",
   "items": [
     {
       "id": "RYT-000",
@@ -5773,6 +5773,34 @@
         "npm run check:fast"
       ],
       "evidence": ["docs/evidence/RYT-187/validation.md"]
+    },
+    {
+      "id": "RYT-188",
+      "title": "Tarot Master homebrew class in the Rytta Homebrew pack, with a tarot hand panel",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "in_progress",
+      "dependsOn": ["RYT-168"],
+      "sources": [
+        "Owner, 28 November 2026: \"Planifica, analiza, importa y testea todos sus niveles, skills, feats... TODO. Es la clase Tarot Master, una homebrew. Molaría que esta clase tuviera un panel especial para ver las cartas de la mano del tarotista. Por ejemplo, que pueda seleccionar un ace de fuerza 4 y salga lo que es. Tambien para las major arcana.\"",
+        "Owner, 28 November 2026: \"Quiero que esta clase y todas sus skills, etc, la pongas en el paquete de rytta homebrew (donde estan las mochilas de rytta). Si no se llama asi el paquete, renombralo.\"",
+        "Source: https://dandwiki.com/wiki/Tarot_Master_(5e_Class), D&D Wiki, GNU Free Documentation License 1.3. The page is marked abandoned and unplaytested; its ambiguities are recorded in the evidence."
+      ],
+      "scope": "The rytta-basics pack (slug kept: the app and migrations read it) is renamed Rytta Homebrew in PRE and production. It gains the Tarot Master class: the class table (d6, Wisdom and Intelligence saves, three of seven skills, no spellcasting, suit chosen at 3rd level, improvements at 4, 8, 12, 16 and 19), its four suits as subclasses, every class and suit feature by level, the 56 minor arcana and 22 major arcana as option features of the class, and the tarot deck item, in English and Spanish. A tarot hand panel on the sheet of a Tarot Master lets the player keep the cards in hand and read what each card does, including the chosen major arcana. The panel design waits for the owner choices on an options page. Non-goals: a random virtual deck unless the owner chooses it, automatic damage or healing, pictures of the cards (only through the image queue).",
+      "acceptance": [
+        "The pack is titled Rytta Homebrew in both languages and environments, its slug and items unchanged.",
+        "The Tarot Master pack content validates with npm run content:check and the app readers (class catalog, glossary index and bodies) read every entry: 20 levels of class features, 4 suits with features at 3, 6, 10 and 14, 56 minor and 22 major arcana in both languages.",
+        "The content is imported in PRE with every entry added and none refused, and the stored entries match the local file.",
+        "A Tarot Master can be created and levelled from 1 to 20 in PRE and sees the features of each level and of its suit.",
+        "The tarot hand panel follows the owner choices, is captured at 390px and tablet size in both themes and languages and passes the UI review."
+      ],
+      "validation": [
+        "npm run content:check on the pack file",
+        "unit tests over the pack content and the panel domain",
+        "import report and MD5 of stored entries in PRE (and production when published)",
+        "npm run check, npm run test:e2e"
+      ],
+      "evidence": ["docs/evidence/RYT-188/validation.md"]
     }
   ]
 }

@@ -66,7 +66,8 @@ describe('public to pre bulk refresh', () => {
     // RYT-153 adds private.super_admins, admin_campaign_access, admin_favourites and admin_audit.
     // RYT-006 adds quests, quest_objectives, quest_signals, private.quest_notes and quest_reads.
     // RYT-162 adds content_entry_versions, campaign_content and campaign_content_hidden.
-    expect(report.rows[0]!.result.tables).toHaveLength(72)
+    // RYT-190 adds ai_requests and private.ai_budget, ai_prices, ai_access and ai_results.
+    expect(report.rows[0]!.result.tables).toHaveLength(77)
     expect((await db.query("select to_regnamespace('pre') ns")).rows).toEqual([{ ns: null }])
     await db.exec('commit')
   })
@@ -80,6 +81,18 @@ describe('public to pre bulk refresh', () => {
     expect((await db.query('select * from pre.characters')).rows).toEqual(
       (await db.query('select * from public.characters')).rows,
     )
+    // RYT-190: PRE holds its AI caps to 10 USD and ignores access copied from production.
+    expect(
+      (
+        await db.query<Record<string, unknown>>(
+          `select pre_private.ai_environment() env, pre_private.ai_cap(90)::float8 pre_cap,
+            private.ai_cap(90)::float8 prod_cap,
+            pg_get_expr(d.adbin, d.adrelid) granted_in_default
+           from pg_attrdef d join pg_attribute a on a.attrelid = d.adrelid and a.attnum = d.adnum
+          where d.adrelid = 'pre_private.ai_access'::regclass and a.attname = 'granted_in'`,
+        )
+      ).rows,
+    ).toEqual([{ env: 'pre.', pre_cap: 10, prod_cap: 90, granted_in_default: "'pre.'::text" }])
     expect((await db.query('select * from pre.character_events order by id')).rows).toEqual(
       (await db.query('select * from public.character_events order by id')).rows,
     )

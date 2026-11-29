@@ -5835,18 +5835,19 @@
       "title": "AI core: server function, spend ledger, campaign access and kill switch",
       "priority": "P1",
       "owner": "backend",
-      "status": "ready",
+      "status": "done",
       "dependsOn": [],
       "sources": [
         "Owner, 29 November 2026: \"Meter IA. Por ejemplo, una IA para el DM para poder facilitar la creación de bestias, skills, ítems, encuentros, etc... TODO lo de una campaña. Luego otra IA para los jugadores que sea modo consulta solamente, preguntarle dudas etc. En teoría tengo 100$ en monthly API credits para poder utilizar.\"",
         "Owner, 29 November 2026, options page 28e3UgUx4i6h824Stf41j9: \"Todas las recomendadas\" (P1 A enabled campaigns only, P2 A mixed tiers, P3 A Importer first, P4 A Oracle knows rules and the own character, P5 A DM imports to campaign homebrew and editors to a private pack, P6 A Oracle history stays on the device). Recorded in ADR 062.",
-        "docs/decisions/062-ai-assistants.md"
+        "docs/decisions/062-ai-assistants.md",
+        "Owner, 29 November 2026: \"he creado el secret en supabase normal y staging con la key AI_PROVIDER_KEY, que se utilizará tanto para pre como prod. Adelante con la implementación.\""
       ],
-      "scope": "Edge Functions ai (public) and ai-pre (pre), each with its schema fixed at deploy and its provider key and model ids in function secrets. The function verifies the session, reads context only with the caller JWT under RLS, reserves the maximum cost, calls the Messages API with streaming, structured output, prompt caching and the server-side refusal fallback, validates and settles. Migration: ai_requests (no prompt text), private.ai_budget, private.ai_prices, private.ai_access; ai_reserve and ai_settle are transactional, idempotent and callable only by the function; unsettled reservations expire after ten minutes. Limits: 90 USD a month in total, 30 USD per campaign, 2 USD per Player for the Oracle, 10 requests per minute per user. Administration gains an AI panel for super admins: month spend by assistant and campaign, campaign access, caps and a kill switch. A local eval harness per assistant runs against ai-pre. No assistant ships here; a health request proves the round trip. Risk: the owner must confirm where the 100 USD credit sits and that its terms allow use by the app's other users, and must create the provider workspace, the PROD and PRE keys and their spend limits; until then the hosted round trip stays unverified.",
+      "scope": "Edge Functions ai (public) and ai-pre (pre), each with its schema fixed at deploy and the provider key in the function secret AI_PROVIDER_KEY (one key for both, owner 29 November 2026) and model ids in private.ai_prices. The function verifies the session, reads context only with the caller JWT under RLS, reserves the maximum cost, calls the Messages API with streaming, structured output, prompt caching and the server-side refusal fallback, validates and settles. Migration: ai_requests (no prompt text), private.ai_budget, private.ai_prices, private.ai_access; ai_reserve and ai_settle are transactional, idempotent and callable only by the function; unsettled reservations expire after ten minutes. Limits: 90 USD a month in total, 30 USD per campaign, 2 USD per Player for the Oracle, 10 requests per minute per user. Super admins reach spend by assistant and campaign, campaign access, caps and the kill switch through admin_ai_overview, admin_ai_set_access and admin_ai_set_budget; the Administration panel over them is RYT-196, and each assistant ships its own eval with its ticket (split on 29 November 2026 because the panel is new UI that needs the design flow). No assistant ships here; a health request proves the round trip. Risk: the owner must confirm where the 100 USD credit sits and that its terms allow use by the app's other users, and must create the provider workspace, the PROD and PRE keys and their spend limits; until then the hosted round trip stays unverified.",
       "acceptance": [
         "A request from a campaign without AI access, a Player asking for a DM assistant, an anonymous caller, an outsider and a DM of another campaign are refused before any provider call.",
         "A reservation over the global, campaign, user or rate limit is refused; repeating a request id returns the first result and is billed once; the client cannot settle or lower a cost.",
-        "The kill switch stops every new request at once; the panel shows spend that matches the sum of ai_requests.",
+        "The kill switch stops every new request at once; admin_ai_overview reports spend that matches the sum of ai_requests.",
         "The browser bundle and network traffic carry no provider key, model id or service-role key; ai-pre only touches pre and pre_private.",
         "Denial tests cover anon, outsider, player and cross-campaign DM for every new RPC and table."
       ],
@@ -5855,6 +5856,14 @@
         "PGlite denial tests for the ledger and access RPCs",
         "Health round trip on ai-pre with the owner-created PRE key",
         "Production migration reviewed and applied within the task"
+      ],
+      "evidence": [
+        "docs/evidence/RYT-190/verification.md",
+        "tests/database/ai-ledger.test.ts",
+        "tests/functions/ai-core.test.ts",
+        "supabase/migrations/20261231120000_ai_ledger.sql",
+        "supabase/migrations/20261231130000_ai_access_default.sql",
+        "supabase/functions/_shared/ai/serve.ts"
       ]
     },
     {
@@ -5970,6 +5979,28 @@
         "The changed screens pass the UI review."
       ],
       "validation": ["npm run check", "Batch job on ai-pre", "Independent UI review"]
+    },
+    {
+      "id": "RYT-196",
+      "title": "AI panel in Administration: spend, campaign access, caps and the kill switch",
+      "priority": "P1",
+      "owner": "frontend",
+      "status": "planned",
+      "dependsOn": ["RYT-190"],
+      "sources": [
+        "Owner, 29 November 2026: \"Meter IA. Por ejemplo, una IA para el DM para poder facilitar la creación de bestias, skills, ítems, encuentros, etc... TODO lo de una campaña. Luego otra IA para los jugadores que sea modo consulta solamente, preguntarle dudas etc. En teoría tengo 100$ en monthly API credits para poder utilizar.\"",
+        "Owner, 29 November 2026, options page 28e3UgUx4i6h824Stf41j9: \"Todas las recomendadas\" (P1 A enabled campaigns only, P2 A mixed tiers, P3 A Importer first, P4 A Oracle knows rules and the own character, P5 A DM imports to campaign homebrew and editors to a private pack, P6 A Oracle history stays on the device). Recorded in ADR 062.",
+        "docs/decisions/062-ai-assistants.md",
+        "Split from RYT-190 on 29 November 2026: the ledger and its admin RPCs shipped there; this is the interface over them."
+      ],
+      "scope": "A section of Administration for super admins over admin_ai_overview, admin_ai_set_access and admin_ai_set_budget: the month spend against the cap (total, by assistant and by campaign), the enabled campaigns with their assistants and optional cap, adding or removing a campaign, the default caps and rate, the kill switch with a confirmation, and a connection check that runs the health assistant. No model id or price table is shown. Follows the design flow (options page first) and the UI review.",
+      "acceptance": [
+        "A super admin sees spend that equals the sum of ai_requests for the month, by assistant and by campaign.",
+        "Enabling or removing a campaign and changing caps or the kill switch take effect on the next request and appear in the admin audit log.",
+        "The connection check reports success or the refusal code in plain words.",
+        "Non super admins never see the section; the changed screens pass the UI review at 390px and tablet size."
+      ],
+      "validation": ["npm run check", "E2E with the fixture backend", "Independent UI review"]
     }
   ]
 }

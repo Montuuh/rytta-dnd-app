@@ -65,8 +65,13 @@ RPCs that save every kind of entry, and RLS as the authority on who reads what.
 ## Shape
 
 - Edge Functions `ai` (schema `public`) and `ai-pre` (schema `pre`), each with its schema fixed at
-  deploy, its own provider key and its own provider spend limit (100 USD PROD, 10 USD PRE). The
-  browser never chooses the schema and never holds the key.
+  deploy. The browser never chooses the schema and never holds the key. The owner chose on
+  29 November 2026 one provider key, the secret `AI_PROVIDER_KEY`, set in the production and the
+  staging projects and shared by `ai` and `ai-pre`; PRE is held to its own 10 USD monthly cap by
+  the ledger (`pre_private.ai_budget`) rather than by a separate key, and the provider console
+  limit bounds both. Model ids live in `private.ai_prices` per environment, not in secrets.
+- The ledger RPCs run as `service_role` from the function, which passes the account it verified
+  with the caller's token; that key never leaves the function.
 - The function verifies the session and role, reserves the request's maximum cost, builds the
   cached prompt prefix (frozen system prompt, the kind's schema, two or three SRD examples under
   CC-BY), calls the Messages API with streaming and structured output, validates, settles the real

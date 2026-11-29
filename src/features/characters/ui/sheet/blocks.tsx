@@ -1,4 +1,5 @@
 import { SubclassFields } from './subclass-fields'
+import { SheetSelect } from './sheet-select'
 import { slotsLeft } from '../../domain/sorcery'
 import { useEffect, useRef, useState } from 'react'
 import {
@@ -6,7 +7,6 @@ import {
   Button,
   Checkbox,
   Group,
-  Select,
   Stack,
   Switch,
   Text,
@@ -569,15 +569,14 @@ export function SpellsBlock(props: PanelProps & { onLibrary: () => void }) {
             value={name}
             onChange={(event) => setName(event.currentTarget.value)}
           />
-          <Select
+          <SheetSelect
             label={t('wizard.spellLevel')}
             data={Array.from({ length: 10 }, (_, value) => ({
               value: String(value),
               label: value === 0 ? t('wizard.cantrip') : String(value),
             }))}
             value={spellLevel}
-            allowDeselect={false}
-            onChange={(value) => setSpellLevel(value ?? '0')}
+            onChange={setSpellLevel}
           />
           <Group justify="flex-end">
             <Button variant="subtle" onClick={() => setAdding(false)}>

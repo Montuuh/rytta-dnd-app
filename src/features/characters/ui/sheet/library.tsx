@@ -1,5 +1,5 @@
-import { useDeferredValue, useMemo, useState, type ReactNode } from 'react'
-import { ActionIcon, Button, Select, Stack, Switch, Tabs, Text, TextInput } from '@mantine/core'
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { ActionIcon, Button, Stack, Switch, Tabs, Text, TextInput } from '@mantine/core'
 import { Check, Plus, Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { GlossaryTerm, useClassName, useSrdLibrary } from '@/features/glossary'
@@ -14,8 +14,11 @@ import {
 import { featRef } from '../../domain/origin-catalog'
 import type { PanelProps } from './panel-types'
 import { BlockSheet } from './widgets'
+import { SheetSelect } from './sheet-select'
 
 export type LibraryTab = 'spells' | 'features' | 'feats'
+/** Rows drawn at once; "Show more" adds as many again. */
+const pageSize = 80
 const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase()
 
 /** RYT-071: add SRD spells and class features from the glossary, filtered by class and level. */
@@ -46,7 +49,11 @@ export function LibraryPicker({
   const ownClass = catalog?.classes.some((item) => item.key === build.classKey)
     ? build.classKey
     : null
-  const [classFilter, setClassFilter] = useState<string>(ownClass ?? '')
+  // Null until the player picks: the character's class, once the campaign's classes have loaded.
+  const [picked, setPicked] = useState<string | null>(null)
+  const classFilter = picked ?? ownClass ?? ''
+  const setClassFilter = setPicked
+  const [limit, setLimit] = useState(pageSize)
   const [anyLevel, setAnyLevel] = useState(false)
   const [query, setQuery] = useState('')
   const deferred = useDeferredValue(query)
@@ -192,14 +199,26 @@ export function LibraryPicker({
     t,
     className,
   ])
-  const shown = rows.slice(0, 80)
+  const shown = rows.slice(0, limit)
+  // "Show more" leaves with the last page: focus moves to the first row it added.
+  const list = useRef<HTMLUListElement>(null)
+  const [focusRow, setFocusRow] = useState<number | null>(null)
+  useEffect(() => {
+    if (focusRow === null) return
+    // The row's add button, its last control.
+    const row = list.current?.children[focusRow]
+    ;(row?.lastElementChild as HTMLElement | null)?.focus()
+  }, [focusRow, limit])
   return (
     <BlockSheet opened={opened} onClose={onClose} title={t('panel.library')} alert={alert}>
       <Stack gap="sm">
         <Tabs
           className="sheet-tabs"
           value={tab}
-          onChange={(value) => onTab((value as LibraryTab) ?? 'spells')}
+          onChange={(value) => {
+            setLimit(pageSize)
+            onTab((value as LibraryTab) ?? 'spells')
+          }}
         >
           <Tabs.List grow aria-label={t('panel.library')}>
             <Tabs.Tab value="spells">{t('glossary.tab.spell')}</Tabs.Tab>
@@ -211,10 +230,14 @@ export function LibraryPicker({
           label={t('panel.search')}
           leftSection={<Search size={16} aria-hidden="true" />}
           value={query}
-          onChange={(event) => setQuery(event.currentTarget.value)}
+          onChange={(event) => {
+            setLimit(pageSize)
+            setQuery(event.currentTarget.value)
+          }}
         />
         {tab !== 'feats' && (
-          <Select
+          <SheetSelect
+            inSheet
             label={t('glossary.filter.class')}
             data={[
               { value: '', label: t('glossary.feature.allClasses') },
@@ -224,9 +247,10 @@ export function LibraryPicker({
               })),
             ]}
             value={classFilter}
-            allowDeselect={false}
-            onChange={(value) => setClassFilter(value ?? '')}
-            comboboxProps={{ withinPortal: true }}
+            onChange={(value) => {
+              setLimit(pageSize)
+              setClassFilter(value)
+            }}
           />
         )}
         <Switch
@@ -239,7 +263,10 @@ export function LibraryPicker({
                 : t('panel.anyFeatureLevel')
           }
           checked={anyLevel}
-          onChange={(event) => setAnyLevel(event.currentTarget.checked)}
+          onChange={(event) => {
+            setLimit(pageSize)
+            setAnyLevel(event.currentTarget.checked)
+          }}
         />
         <Text size="sm" c="dimmed" aria-live="polite">
           {library && (tab !== 'feats' || origins)
@@ -256,7 +283,7 @@ export function LibraryPicker({
             </Button>
           </div>
         )}
-        <ul className="library-list">
+        <ul className="library-list" ref={list}>
           {shown.map((row) => {
             const added = has.refs.has(row.id) || has.names.has(plain(row.name))
             return (
@@ -292,9 +319,16 @@ export function LibraryPicker({
           })}
         </ul>
         {rows.length > shown.length && (
-          <Text size="sm" c="dimmed">
-            {t('panel.refineSearch', { count: rows.length - shown.length })}
-          </Text>
+          <Button
+            variant="default"
+            fullWidth
+            onClick={() => {
+              setFocusRow(shown.length)
+              setLimit((value) => value + pageSize)
+            }}
+          >
+            {t('panel.showMore', { count: Math.min(pageSize, rows.length - shown.length) })}
+          </Button>
         )}
       </Stack>
     </BlockSheet>

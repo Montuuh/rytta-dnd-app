@@ -1,0 +1,364 @@
+/* RYT-188: the Tarot Master's hand. Suit hues are fixed per scheme and always travel with the
+   suit's word and glyph, never alone. */
+.tarot-block {
+  --tarot-strength: #e57f69;
+  --tarot-intelligence: #e8b357;
+  --tarot-wisdom: #72bfd0;
+  --tarot-charisma: #a8c97a;
+  --tarot-major: #c9a8ee;
+}
+html[data-mantine-color-scheme='light'] .tarot-block {
+  --tarot-strength: #a0371f;
+  --tarot-intelligence: #84540b;
+  --tarot-wisdom: #1d6878;
+  --tarot-charisma: #47621a;
+  --tarot-major: #6a3c9e;
+}
+.tarot-block [data-suit='strength'] {
+  --suit: var(--tarot-strength);
+}
+.tarot-block [data-suit='intelligence'] {
+  --suit: var(--tarot-intelligence);
+}
+.tarot-block [data-suit='wisdom'] {
+  --suit: var(--tarot-wisdom);
+}
+.tarot-block [data-suit='charisma'] {
+  --suit: var(--tarot-charisma);
+}
+.tarot-block [data-suit='major'] {
+  --suit: var(--tarot-major);
+}
+
+.tarot-section {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.tarot-heading {
+  font-size: var(--fs-h3);
+  margin: 0;
+}
+.tarot-count {
+  font-family: var(--mantine-font-family);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  color: var(--app-muted);
+}
+.tarot-count[data-over] {
+  color: var(--danger);
+}
+.tarot-over {
+  color: var(--danger);
+}
+.tarot-views {
+  border-bottom: 0;
+}
+
+/* The hand as cards: a fan of 2:3 cards that wraps; four fit a 390px phone. */
+.tarot-hand {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 10px;
+}
+.tarot-card {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  max-width: 120px;
+  border-radius: 10px;
+  border: 1.5px solid var(--suit);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--suit) 16%, var(--app-surface)) 0%,
+    var(--app-surface) 70%
+  );
+  color: var(--app-text);
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease;
+}
+.tarot-card:hover {
+  background: color-mix(in srgb, var(--suit) 22%, var(--app-surface));
+}
+.tarot-card[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 2px var(--app-bg),
+    0 0 0 4px var(--app-accent);
+  transform: translateY(-4px);
+}
+.tarot-card:focus-visible,
+.tarot-suit:focus-visible,
+.tarot-rank:focus-visible,
+.tarot-row:focus-visible {
+  outline: 3px solid var(--app-focus, #f6c478);
+  outline-offset: 2px;
+}
+.tarot-card-sm {
+  width: 64px;
+  flex: none;
+}
+.tarot-face {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
+  height: 100%;
+  padding: 7px 4px 6px;
+  text-align: center;
+}
+.tarot-face-glyph {
+  color: var(--suit);
+}
+.tarot-face-suit {
+  max-width: 100%;
+  font-size: var(--fs-tag);
+  font-weight: 700;
+  color: var(--suit);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tarot-card-sm .tarot-face-suit {
+  font-size: var(--fs-tag);
+}
+.tarot-face-rank {
+  align-self: center;
+  font-family: var(--mantine-font-family-headings);
+  font-size: 30px;
+  line-height: 1;
+  font-weight: 600;
+  font-variant-numeric: lining-nums;
+}
+.tarot-face-rank[data-word] {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.tarot-card-sm .tarot-face-rank {
+  font-size: 18px;
+}
+
+/* The hand as a list. */
+.tarot-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.tarot-row {
+  min-height: 52px;
+  /* Room for the selection check, so it never covers the card's line. */
+  padding-right: 44px;
+  text-align: left;
+  cursor: pointer;
+  background: var(--app-surface);
+  flex-wrap: nowrap;
+  color: inherit;
+  font: inherit;
+}
+.tarot-row[aria-pressed='true'] {
+  background: var(--app-select-tint);
+  border-color: var(--app-accent);
+}
+.tarot-row-rail {
+  align-self: stretch;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--suit);
+  flex: none;
+}
+
+/* What a card does. */
+.tarot-reading {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  /* The suit tints the whole frame, like the card it reads. */
+  border: 1px solid color-mix(in srgb, var(--suit) 55%, var(--app-border));
+  background: color-mix(in srgb, var(--suit) 7%, var(--app-raised));
+  min-width: 0;
+}
+.tarot-reading-title {
+  margin: 0;
+  font-size: var(--fs-h3);
+}
+.tarot-reading .gl-entry-text p {
+  margin: 0 0 6px;
+}
+
+/* Major arcana drawn after the long rest. */
+.tarot-majors {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.tarot-major {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+/* The card's name, line and action stack beside it at any text size. */
+.tarot-major-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+.tarot-major-done {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.tarot-major-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--app-accent);
+}
+.tarot-major[data-used] .tarot-card {
+  opacity: 0.55;
+}
+
+.tarot-counters {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.tarot-counter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.tarot-burn,
+.tarot-picker {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--app-border);
+  background: var(--app-raised);
+}
+
+/* Picker: four suits, then fourteen cards in a 7-wide grid of 44px targets. */
+.tarot-picker {
+  container-type: inline-size;
+}
+.tarot-suits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+@container (min-width: 440px) {
+  .tarot-suits {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.tarot-suit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  border-radius: 8px;
+  border: 1px solid var(--app-border);
+  background: var(--app-surface);
+  color: var(--app-text);
+  font-weight: 600;
+}
+.tarot-suit svg {
+  color: var(--suit);
+}
+.tarot-suit[aria-pressed='true'] {
+  border-color: var(--suit);
+  background: color-mix(in srgb, var(--suit) 16%, var(--app-surface));
+  box-shadow: inset 0 -3px 0 var(--suit);
+}
+.tarot-ranks {
+  display: grid;
+  gap: 6px;
+}
+.tarot-rank-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(44px, 1fr));
+  gap: 6px;
+}
+.tarot-rank-row[data-court] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@container (min-width: 440px) {
+  .tarot-rank-row {
+    grid-template-columns: repeat(10, minmax(44px, 1fr));
+  }
+  .tarot-rank-row[data-court] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.tarot-rank {
+  min-height: 44px;
+  padding: 0 4px;
+  border-radius: 8px;
+  border: 1px solid var(--app-border);
+  background: var(--app-surface);
+  color: var(--app-text);
+  font-family: var(--mantine-font-family-headings);
+  font-size: 15px;
+  text-align: center;
+}
+.tarot-rank[data-held] {
+  border-style: dashed;
+  color: var(--app-muted);
+}
+.tarot-rank[aria-pressed='true'] {
+  border-color: var(--suit);
+  background: color-mix(in srgb, var(--suit) 20%, var(--app-surface));
+  box-shadow: inset 0 -3px 0 var(--suit);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tarot-card {
+    transition: none;
+  }
+  .tarot-card[aria-pressed='true'] {
+    transform: none;
+  }
+}
+
+/* A chosen card carries a check as well as the ring: selection never rests on colour alone. */
+.tarot-card,
+.tarot-row {
+  position: relative;
+}
+.tarot-card[aria-pressed='true']::after,
+.tarot-row[aria-pressed='true']::after {
+  content: '✓';
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--app-accent);
+  color: var(--app-on-accent, #181009);
+  font-size: 13px;
+  font-weight: 700;
+}
+.tarot-row[aria-pressed='true']::after {
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+}

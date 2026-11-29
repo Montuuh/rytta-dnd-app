@@ -30,6 +30,7 @@ import { diceEn } from './dice-en'
 import { switcherEn } from './switcher-en'
 import { levelupEn } from './levelup-en'
 import { castEn } from './cast-en'
+import { tarotEn } from './tarot-en'
 import { activationEn } from './activation-en'
 import { sessionEn } from './session-en'
 
@@ -45,6 +46,7 @@ export const en = {
   ...switcherEn,
   ...levelupEn,
   ...castEn,
+  ...tarotEn,
   ...identityEn,
   ...charactersEn,
   ...sheetEn,

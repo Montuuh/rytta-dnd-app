@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
+import { entries as tarotEntries } from '../../../scripts/packs/tarot-master/entries.mjs'
 import { itemPackRpc } from './item-packs.ts'
 import { basicImportMock } from './basic-import.ts'
 import {
@@ -120,7 +121,27 @@ export const contentChoices = [
     categories: [{ category: 'items', entries: 3, default: true }],
   },
 ]
-export const rulePackState = { hidden: [] as string[], unreachable: false, books: false }
+export const rulePackState = {
+  hidden: [] as string[],
+  unreachable: false,
+  books: false,
+  /** RYT-188: the Rytta Homebrew pack with the Tarot Master class. */
+  tarot: false,
+}
+export const tarotPackId = 'e9712236-7c45-4bb5-bb74-bfe72bc481c7'
+const tarotRows = tarotEntries
+  .filter((entry) => ['class', 'subclass', 'feature'].includes(entry.kind))
+  .map((entry) => {
+    const { id, ...index } = entry.data.index ?? {}
+    void id
+    return {
+      ...index,
+      id: `${entry.kind}.e9712236--${entry.key}`,
+      cat: entry.kind,
+      en: entry.name_en,
+      es: entry.name_es,
+    }
+  })
 /** RYT-168: a pack with its own class, and a subclass for the SRD Bard. */
 export const bookRulesPackId = '80000000-0000-4000-8000-000000000009'
 const bookClassRows = [
@@ -248,7 +269,37 @@ function rulePackRpc(method: string, body: Record<string, unknown>) {
             },
           ]
         : []),
+      ...(rulePackState.tarot
+        ? [
+            {
+              id: tarotPackId,
+              ref: 'e9712236',
+              title_en: 'Rytta Homebrew',
+              title_es: 'Rytta Homebrew',
+              srd: false,
+              category: 'classes',
+              version: 3,
+              enabled: true,
+              hidden: [],
+            },
+          ]
+        : []),
     ]
+  if (body.target_pack === tarotPackId) {
+    const part = String(body.part)
+    if (part === 'index') return { version: 3, rows: tarotRows }
+    return {
+      version: 3,
+      bodies: Object.fromEntries(
+        tarotEntries
+          .filter((entry) => entry.kind === 'feature')
+          .map((entry) => [
+            `feature.e9712236--${entry.key}`,
+            part === 'en' ? entry.data.en : entry.data.es,
+          ]),
+      ),
+    }
+  }
   if (body.target_pack === bookRulesPackId) {
     const part = String(body.part)
     if (part === 'index') return { version: 1, rows: bookClassRows }
@@ -352,6 +403,9 @@ export async function identityFixture(
     /** RYT-130: a wizard instead of the sample bard, and base scores to override. */
     sheetClass?: 'wizard'
     sheetAbilities?: Partial<Record<'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha', number>>
+    /** RYT-188: the complete sample sheets are Tarot Masters of the Suit of Strength holding these
+     * vitals uses (hand, major arcana, counters). Needs rulePackState.tarot. */
+    sheetTarot?: Record<string, number>
     /** RYT-130: the level the DM set for the party (null: not set). */
     partyLevel?: number | null
     /** RYT-134: spells of the complete sample sheets (the bard's own list when left out), the
@@ -645,6 +699,23 @@ export async function identityFixture(
               }
             : {}),
         }
+  if (options.sheetTarot)
+    for (const sheet of sheets.values())
+      if (sheet.status === 'complete')
+        sheet.build = {
+          ...sheet.build,
+          classKey: 'e9712236--tarot-master',
+          classLabel: 'Maestro del tarot',
+          subclassKey: 'e9712236--strength-suit',
+          subclass: 'Palo de Fuerza',
+          hitDie: 6,
+          saves: ['wis', 'int'],
+          casterKind: 'none',
+          spellAbility: null,
+          spells: [],
+          trackers: [],
+          baseAbilities: { str: 8, dex: 14, con: 13, int: 12, wis: 16, cha: 10 },
+        }
   if (options.armorClassOverride !== undefined)
     for (const sheet of sheets.values()) {
       sheet.armor_class = options.armorClassOverride
@@ -658,6 +729,8 @@ export async function identityFixture(
         : blankVitals(),
     ]),
   )
+  if (options.sheetTarot)
+    for (const row of vitals.values()) row.tracker_uses = { ...options.sheetTarot }
   if (options.sheet === 'complete')
     for (const state of vitals.values()) {
       if (options.slotsUsed) state.slots_used = options.slotsUsed

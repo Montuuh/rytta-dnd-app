@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { SheetLayer } from './sheet-layer'
 import { ActionIcon, Drawer, Group, Text } from '@mantine/core'
 import { Minus, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -41,8 +42,10 @@ export function BlockSheet({
       closeOnEscape={closeOnEscape}
       closeButtonProps={{ 'aria-label': t('panel.close'), size: 44 }}
     >
-      {alert}
-      {children}
+      <SheetLayer.Provider value={true}>
+        {alert}
+        {children}
+      </SheetLayer.Provider>
     </Drawer>
   )
 }

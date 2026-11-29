@@ -484,6 +484,67 @@ describe('RYT-080 group rest', () => {
     }
   })
 
+  it('RYT-188 keeps the tarot hand through a short rest and clears it on a long rest', async () => {
+    for (const schema of ['public', 'pre'] as const) {
+      const a = api(schema)
+      const s = await setup(schema)
+      await asUser(player)
+      await a.vitals(s.c, s.arin, {
+        hp: 10,
+        uses: {
+          'tarot-hand-strength-4': 1,
+          'tarot-major-the-sun': 1,
+          'tarot-forced-shuffle': 1,
+          'tarot-reservoir': 3,
+          'tarot-scry': 1,
+          'font-slot-1': 1,
+          stale: 2,
+        },
+      })
+      await asUser(dm)
+      // A short rest keeps the hand, the drawn major arcana and long-rest uses; the reservoir
+      // and Scry reset, and unknown uses still go.
+      const short = await a.request(s.c, 'short')
+      expect((await a.now(s.c, short.id)).status).toBe('done')
+      expect((await a.row(s.arin)).tracker_uses).toEqual({
+        'tarot-hand-strength-4': 1,
+        'tarot-major-the-sun': 1,
+        'tarot-forced-shuffle': 1,
+        'font-slot-1': 1,
+      })
+      const long = await a.request(s.c, 'long')
+      expect((await a.now(s.c, long.id)).status).toBe('done')
+      expect((await a.row(s.arin)).tracker_uses).toEqual({})
+      // The patched helper stays private to every client role.
+      const helper = schema === 'pre' ? 'pre_private' : 'private'
+      for (const user of [player, outsider, dm]) {
+        await asUser(user)
+        await expect(
+          db.query(`select ${helper}.rest_effect($1,$2,'short',0,0)`, [s.c, s.arin]),
+        ).rejects.toThrow(/permission denied/)
+      }
+      await asAnon()
+      await expect(
+        db.query(`select ${helper}.rest_effect($1,$2,'short',0,0)`, [s.c, s.arin]),
+      ).rejects.toThrow(/permission denied/)
+      await asSystem()
+      // The patched body keeps the helper's definer rights, fixed search path and closed ACL.
+      const attributes = await db.query(
+        `select has_function_privilege('anon', p.oid, 'execute') as anon,
+                has_function_privilege('authenticated', p.oid, 'execute') as signed_in,
+                p.prosecdef as definer, p.proconfig as config
+           from pg_proc p
+          where p.oid = '${helper}.rest_effect(uuid,uuid,text,integer,integer)'::regprocedure`,
+      )
+      expect(attributes.rows[0]).toEqual({
+        anon: false,
+        signed_in: false,
+        definer: true,
+        config: ['search_path=""'],
+      })
+    }
+  })
+
   it('keeps fighters and absent characters out and hides what a private teammate recovers', async () => {
     const s = await setup()
     await asUser(dm)

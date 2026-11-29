@@ -7,7 +7,7 @@ import {
 } from '../class-catalog'
 import { featRef, improvementFeats } from '../../domain/origin-catalog'
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ActionIcon, Button, NativeSelect, Text, TextInput } from '@mantine/core'
+import { ActionIcon, Button, NativeSelect, SegmentedControl, Text, TextInput } from '@mantine/core'
 import { BookOpen, Check, Plus, Search, TriangleAlert, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { GlossaryTerm, useGlossary, useSrdLibrary } from '@/features/glossary'
@@ -712,6 +712,8 @@ function SpellChoice({
   const library = useSrdLibrary()
   const [query, setQuery] = useState('')
   const deferred = useDeferredValue(query)
+  // Every spell the player may learn is listed; a level filter narrows the longer lists.
+  const [levelFilter, setLevelFilter] = useState('all')
   const [manual, setManual] = useState('')
   const [manualLevel, setManualLevel] = useState('1')
   const full = picks.length >= total
@@ -730,14 +732,21 @@ function SpellChoice({
         (spell) =>
           spell.level >= levelRange[0] &&
           spell.level <= levelRange[1] &&
+          (levelFilter === 'all' || spell.level === Number(levelFilter)) &&
           (!isClassKey(build.classKey) || spell.classes.includes(build.classKey as never)) &&
           (!needle || plain(spell.name).includes(needle)) &&
           !have.refs.has(spell.id) &&
           !have.names.has(plain(spell.name)),
       )
       .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name))
-  }, [library, deferred, levelRange, build.classKey, have])
-  const shown = rows.slice(0, 40)
+  }, [library, deferred, levelRange, levelFilter, build.classKey, have])
+  const filterLevels =
+    levelRange[1] > levelRange[0]
+      ? Array.from(
+          { length: levelRange[1] - Math.max(1, levelRange[0]) + 1 },
+          (_, i) => Math.max(1, levelRange[0]) + i,
+        )
+      : []
   const add = (pick: SpellPick) => !full && onChange([...picks, pick])
   const levels = Array.from({ length: Math.max(1, levelRange[1]) }, (_, i) => i + 1)
   return (
@@ -782,11 +791,42 @@ function SpellChoice({
               value={query}
               onChange={(event) => setQuery(event.currentTarget.value)}
             />
+            {filterLevels.length > 1 &&
+              // A few levels fit as segments on a phone; more go in a native list.
+              (filterLevels.length <= 3 ? (
+                <SegmentedControl
+                  fullWidth
+                  className="ink-seg"
+                  aria-label={t('panel.levelFilter')}
+                  value={levelFilter}
+                  onChange={setLevelFilter}
+                  data={[
+                    { value: 'all', label: t('panel.levelAll') },
+                    ...filterLevels.map((level) => ({
+                      value: String(level),
+                      label: t('panel.levelShort', { level }),
+                    })),
+                  ]}
+                />
+              ) : (
+                <NativeSelect
+                  label={t('panel.levelFilter')}
+                  value={levelFilter}
+                  onChange={(event) => setLevelFilter(event.currentTarget.value)}
+                  data={[
+                    { value: 'all', label: t('panel.levelAll') },
+                    ...filterLevels.map((level) => ({
+                      value: String(level),
+                      label: t('panel.levelShort', { level }),
+                    })),
+                  ]}
+                />
+              ))}
             <Text size="sm" c="dimmed" aria-live="polite">
               {library ? t('panel.libraryCount', { count: rows.length }) : t('glossary.loading')}
             </Text>
             <ul className="levelup-list levelup-spell-list">
-              {shown.map((spell) => (
+              {rows.map((spell) => (
                 <li key={spell.id} className="levelup-row">
                   <div className="levelup-row-main">
                     <Text fw={600}>
@@ -822,11 +862,6 @@ function SpellChoice({
             {library && rows.length === 0 && (
               <Text size="sm" c="dimmed">
                 {t('levelUp.spells.none')}
-              </Text>
-            )}
-            {rows.length > shown.length && (
-              <Text size="sm" c="dimmed">
-                {t('panel.refineSearch', { count: rows.length - shown.length })}
               </Text>
             )}
             <div className="levelup-manual">

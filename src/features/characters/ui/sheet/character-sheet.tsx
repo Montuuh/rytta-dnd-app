@@ -64,6 +64,9 @@ import { useLeaveGuard } from '@/shared/ui/use-leave-guard'
 import { deathState } from './hp-tone'
 import { useResourceNames, useTrackerLabel } from '../resource-names'
 import { useSubmitGuard } from '../use-submit-guard'
+import { tarotPackRef } from '../../domain/tarot'
+import { TarotBlock } from './tarot-block'
+import { useTarotGlance } from './tarot-glance'
 import {
   acBreakdown,
   finalAbilities,
@@ -94,7 +97,7 @@ import { ResourcesBlock } from './resources-block'
 import { BlockSheet } from './widgets'
 import './panel.css'
 
-type TileKey = 'resources' | SheetBlock | 'history'
+type TileKey = 'resources' | 'tarot' | SheetBlock | 'history'
 
 export function CharacterSheetPage() {
   const { t } = useTranslation()
@@ -714,6 +717,8 @@ function SheetPanel({
   const caster = build.casterKind !== 'none' || build.spells.length > 0
   const tiles: TileKey[] = [
     'resources' as const,
+    // RYT-188: a Tarot Master keeps the cards in hand beside the class resources.
+    ...(tarotPackRef(build.classKey) ? (['tarot'] as const) : []),
     ...(['skills', 'attacks', 'features', 'conditions', 'spells', 'notes'] as const).filter(
       (key) => !hidden.has(key) && (key !== 'spells' || caster),
     ),
@@ -722,9 +727,11 @@ function SheetPanel({
   const tileTitle = (key: TileKey) =>
     key === 'resources'
       ? t('panel.resourcesTitle')
-      : key === 'history'
-        ? t('panel.history')
-        : t(`panel.block.${key}`)
+      : key === 'tarot'
+        ? t('tarot.tile')
+        : key === 'history'
+          ? t('panel.history')
+          : t(`panel.block.${key}`)
   const glance = useGlance(props, exhaustion)
   const detail: Record<TileKey, ReactNode> = {
     resources: (
@@ -734,6 +741,7 @@ function SheetPanel({
         onFontOfMagic={setFontOpen}
       />
     ),
+    tarot: tarotPackRef(build.classKey) ? <TarotBlock {...props} /> : null,
     skills: <SkillsBlock {...props} />,
     attacks: (
       <>
@@ -1161,6 +1169,7 @@ function EditActions({
 function useGlance(props: PanelProps, exhaustion: number | undefined): Record<TileKey, ReactNode> {
   const { t } = useTranslation()
   const trackerLabel = useTrackerLabel()
+  const tarot = useTarotGlance(props)
   const { build, level, vitals } = props
   const meter = (key: string, label: string, left: number, max: number) => (
     <span key={key} className="glance-meter">
@@ -1205,6 +1214,7 @@ function useGlance(props: PanelProps, exhaustion: number | undefined): Record<Ti
     .join(', ')
   return {
     resources: <span className="glance-meters">{resourceLines}</span>,
+    tarot,
     skills:
       skills.length === 0
         ? t('panel.noSkills')

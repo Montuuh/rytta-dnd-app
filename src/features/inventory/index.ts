@@ -85,3 +85,5 @@ export { SquareImageEditor } from './ui/portrait-editor'
 export { ItemSheet } from './ui/item-sheet'
 export { StoreFilters, type StoreSort, type StoreView } from './ui/store-filters'
 export { useItemText } from './ui/item-text'
+// RYT-191: the importer saves items as storeroom definitions.
+export type { DefinitionDraft } from './domain/item'

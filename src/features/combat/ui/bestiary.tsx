@@ -13,7 +13,8 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import { Modal } from '@/shared/ui/overlays'
 import { afterOverlayEntriesSettle } from '@/shared/ui/use-back-to-close'
-import { ArrowLeft, Ellipsis, PawPrint, Plus, X } from 'lucide-react'
+import { ArrowLeft, Ellipsis, FileInput, PawPrint, Plus, X } from 'lucide-react'
+import { useImportLauncher } from '@/shared/ui/import-launcher-context'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
@@ -122,6 +123,7 @@ type EditorState = {
  */
 export function BestiaryPanel({ campaignId }: { campaignId: string }) {
   const { t } = useTranslation()
+  const importer = useImportLauncher()
   const baseLabel = useBasePackLabel(t('bestiary.source.srd'))
   const { state } = useAuth()
   const phone = usePhone()
@@ -643,6 +645,14 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
                   >
                     {t('bestiary.new')}
                   </Menu.Item>
+                  {importer && (
+                    <Menu.Item
+                      leftSection={<FileInput size={16} aria-hidden="true" />}
+                      onClick={() => importer.open('creature')}
+                    >
+                      {t('aiImport.open')}
+                    </Menu.Item>
+                  )}
                   {!catalog.pending && !noPacks && <PacksMenuItem campaignId={campaignId} />}
                 </Menu.Dropdown>
               </Menu>

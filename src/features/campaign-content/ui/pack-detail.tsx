@@ -12,7 +12,7 @@ import {
   type ContentPack,
 } from '../domain/content'
 import { actionMessage } from './action-message'
-import { ContentSheet } from './content-sheet'
+import { ContentSheet } from '@/shared/ui/content-sheet'
 import { EntriesSheet } from './entries-sheet'
 
 /**

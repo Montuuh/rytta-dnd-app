@@ -36,7 +36,7 @@ RPCs that save every kind of entry, and RLS as the authority on who reads what.
      encounters built from the campaign's packs, NPCs, shop stock, loot, quest hooks, and later
      whole adventures. Read-only tools: creature and entry search in the enabled packs, party levels
      (`get_party_overview`), campaign homebrew and quests.
-   - **Importer** (DM to the campaign's homebrew; content editors to a pack, private by default):
+   - **Importer** (DM to the campaign's homebrew; super admins, the only Library writers (ADR 054), to a pack, private by default):
      pasted text, a URL, a photo of a page or a PDF. The deterministic creature parser runs first
      and the model is called only when it cannot place everything. A URL is read by the provider's
      web fetch tool, limited to that URL, one fetch and a token cap, so Rytta hosts no fetcher open
@@ -57,7 +57,7 @@ RPCs that save every kind of entry, and RLS as the authority on who reads what.
    Forge, the table Forge, the Oracle and the deep Forge.
 8. **What the Oracle knows (P4 A).** The rules of the campaign's packs, the homebrew the member can
    read and the member's own character. Quests, journal and other campaign data are left out.
-9. **Where the Importer saves (P5 A).** A DM imports into the campaign's homebrew; a content editor
+9. **Where the Importer saves (P5 A).** A DM imports into the campaign's homebrew; a super admin (the only Library writer, ADR 054)
    importing from the Library writes to a pack, private by default.
 10. **Oracle history stays on the device (P6 A).** The server keeps the spend row of each request and
     never the prompt or the answer.
@@ -118,3 +118,31 @@ Each assistant ships with a small eval run before any prompt or model change, un
   its terms allow use by the app's other users, and must create the keys and spend limits. Rytta's
   sessions never see the keys.
 - Every UI phase follows the usual design flow and independent UI review.
+
+## Importer choices (RYT-191, 2026-11-29)
+
+The owner accepted every recommendation of options page `KS6JcdKXMKAfG1CsqgvyzU` ("Todas las
+recomendadas"):
+
+- P1 A: "Import" in the bestiary, the campaign glossary and the storeroom opens one sheet that
+  accepts any kind and sends each entry to its place.
+- P2 A: one box takes pasted text or a link; photo (camera on phones) and PDF are attachments.
+- P3 A: proposals are cards with their real preview (stat block, glossary card, item), ticked by
+  default; "Edit" opens the existing editor; one primary action adds the ticked ones.
+- P4 A: cards appear as the model writes them; "Stop" ends the request and bills what was read.
+- P5 A: a DM imports creatures (bestiary), spells, features, feats and rules (campaign glossary)
+  and items (storeroom); subclasses, backgrounds and species are refused with "Library only".
+- P6 A: in the Library the missing language is always filled by a second request on the fast
+  tier and shown in the same card.
+- P7 A: a quiet line under "Read" shows the campaign's month spend against its cap.
+- P8 A: each imported entry keeps its source (the link, "pasted text", "photo" or the PDF name).
+- P9 A: the Library's import dialog gains this as a second way beside the JSON file, with the same
+  dry run.
+- P10 A: a creature whose name exists in the bestiary is flagged on its card and saved as a new
+  copy.
+
+The model always writes `rytta-content` entries (`data = { index, en, es }`), constrained by a JSON
+schema generated from the app's own zod schemas; the app validates every entry with those schemas
+and converts it for the campaign (stat block template, glossary homebrew entry, storeroom item).
+A Library import runs without a campaign, so `ai_reserve` accepts the importer without a campaign
+from super admins only.

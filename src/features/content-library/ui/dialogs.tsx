@@ -7,6 +7,7 @@ import {
   Loader,
   Progress,
   Radio,
+  SegmentedControl,
   Select,
   Stack,
   Text,
@@ -18,6 +19,7 @@ import { useQuery } from '@tanstack/react-query'
 import { FileJson } from 'lucide-react'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
+import { ImportRunner, type ImportEntry } from '@/features/ai-import'
 import { useAuth } from '@/features/auth'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { changesQuery, useImportEntries, useLibraryAction, type ImportProgress } from '../api'
@@ -30,6 +32,7 @@ import {
   packTitle,
   sortRows,
   type ContentLanguage,
+  type EntryInput,
   type ContentPack,
   type ImportReport,
   type PackInput,
@@ -392,6 +395,8 @@ export function ImportDialog({
 }) {
   const { t } = useTranslation()
   const run = useImportEntries()
+  // RYT-191 (P9 A): a second way in, from text, a web page, a photo or a PDF.
+  const [mode, setMode] = useState<'file' | 'ai'>('file')
   const [file, setFile] = useState<File | null>(null)
   const [parsed, setParsed] = useState<ParsedFile | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
@@ -410,6 +415,23 @@ export function ImportDialog({
     const result = parseContentFile(await next.text())
     if (typeof result === 'string') setFileError(t(`library.file.${result}`))
     else setParsed(result)
+  }
+  /** The entries the importer proposed, as a parsed file: the same dry run follows. */
+  const take = (entries: ImportEntry[], source: string) => {
+    const groups = new Map<string, EntryInput[]>()
+    for (const entry of entries)
+      groups.set(entry.kind, [
+        ...(groups.get(entry.kind) ?? []),
+        { ...entry, data: { ...entry.data, source } } as EntryInput,
+      ])
+    setReport(null)
+    setError(null)
+    setParsed({
+      groups: [...groups].map(([kind, list]) => ({ kind, entries: list })),
+      problems: [],
+      total: entries.length,
+    })
+    setMode('file')
   }
   const go = async (dryRun: boolean) => {
     if (!parsed) return
@@ -435,17 +457,53 @@ export function ImportDialog({
       busy={busy}
     >
       <Stack gap="md">
-        <FileInput
-          data-autofocus
-          label={t('library.importFile')}
-          accept="application/json,.json"
-          value={file}
-          onChange={(value) => void pick(value)}
-          leftSection={<FileJson size={18} aria-hidden="true" />}
-          error={fileError}
+        <SegmentedControl
+          value={mode}
+          onChange={(value) => setMode(value as 'file' | 'ai')}
           disabled={busy}
+          data={[
+            { value: 'file', label: t('aiImport.fileMode') },
+            { value: 'ai', label: t('aiImport.libraryMode') },
+          ]}
         />
-        {parsed && (
+        {mode === 'ai' && (
+          <ImportRunner
+            campaignId={null}
+            target="library"
+            language={language}
+            footer={(result) => {
+              const ticked = result.cards.filter((card) => card.ticked && card.entry)
+              return (
+                <Group justify="flex-end">
+                  <Button
+                    disabled={!ticked.length}
+                    onClick={() =>
+                      take(
+                        ticked.map((card) => card.entry!),
+                        result.source,
+                      )
+                    }
+                  >
+                    {t('aiImport.take', { count: ticked.length })}
+                  </Button>
+                </Group>
+              )
+            }}
+          />
+        )}
+        {mode === 'file' && (
+          <FileInput
+            data-autofocus
+            label={t('library.importFile')}
+            accept="application/json,.json"
+            value={file}
+            onChange={(value) => void pick(value)}
+            leftSection={<FileJson size={18} aria-hidden="true" />}
+            error={fileError}
+            disabled={busy}
+          />
+        )}
+        {mode === 'file' && parsed && (
           <Stack gap={4}>
             {!report && <Text>{t('library.importLocal', { count: ready })}</Text>}
             <Text size="sm" c="dimmed">

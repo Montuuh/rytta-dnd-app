@@ -16,7 +16,7 @@ import {
   type PackCategory,
 } from '../domain/content'
 import { actionMessage } from './action-message'
-import { ContentSheet } from './content-sheet'
+import { ContentSheet } from '@/shared/ui/content-sheet'
 import { EntryThumb } from './entry-thumb'
 import { entryLine } from './summary'
 

@@ -155,6 +155,32 @@ describe('AI ledger (RYT-190)', () => {
     })
   })
 
+  it('lets only super admins import without a campaign (RYT-191, Library)', async () => {
+    await asService()
+    expect(await scalar<Json>(reserveSql, reserve(admin, null, 'importer', 10, 10))).toMatchObject({
+      status: 'reserved',
+      role: 'admin',
+    })
+    for (const who of [dmA, dmB, playerA, outsider])
+      await refused(reserveSql, reserve(who, null, 'importer', 10, 10))
+    await refused(reserveSql, reserve(admin, null, 'forge', 10, 10))
+    await refused(reserveSql, reserve(admin, null, 'oracle', 10, 10))
+    // It still counts against the monthly cap.
+    await asSystem()
+    await db.exec('update private.ai_budget set monthly_cap_usd = 0.01')
+    await asService()
+    await fails(/ai_budget/, reserveSql, reserve(admin, null, 'importer', 100_000, 2000))
+    await asSystem()
+    await db.exec('update private.ai_budget set monthly_cap_usd = 90')
+    await asService()
+    expect(await scalar<string>("select public.ai_model('fast') result")).toBe('test-fast')
+    for (const who of ['anon', 'player', 'admin'] as const) {
+      if (who === 'anon') await asAnon()
+      else await asUser(who === 'player' ? playerA : admin)
+      await refused("select public.ai_model('fast')")
+    }
+  })
+
   it('enforces campaign access, roles and assistants once a super admin enables a campaign', async () => {
     await asUser(admin)
     await db.query('select public.admin_ai_set_access($1, $2, null)', [

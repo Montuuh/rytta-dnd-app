@@ -2,29 +2,83 @@
 // the reservation estimate, error mapping and server-sent events. The Deno entry points import it;
 // unit tests import it from Node.
 
+import {
+  IMPORT_BODY_BYTES,
+  importPlan,
+  importResult,
+  importSystem,
+  parseImportInput,
+  type SchemaBundle,
+} from './importer.ts'
+
 export type Schema = 'public' | 'pre'
 export type Tier = 'fast' | 'standard' | 'deep'
 export type AssistantName = 'health' | 'forge' | 'importer' | 'oracle'
 
-export interface Assistant {
+export interface Plan {
   tier: Tier
   maxOutputTokens: number
   system: string
-  /** The user turn sent to the model; throws `Invalid request` on bad input. */
-  prompt: (input: unknown) => string
+  content: Record<string, unknown>[]
+  tools: Record<string, unknown>[]
+  /** JSON schema for structured outputs; the importer's shape is too large and goes in its prompt. */
+  schema?: Record<string, unknown>
+  /** Input the provider cannot count in advance (a fetched page), added to its count. */
+  extraInputTokens: number
+  /** Model turns allowed; each one sends the input again and they share one output budget. */
+  maxTurns: number
+  /** Stream each completed entry of `{ "entries": [...] }` as it arrives. */
+  streamEntries?: boolean
+  /** The model's reasoning effort, when the assistant sets one. */
+  effort?: 'low' | 'medium' | 'high'
+}
+
+export interface Assistant {
+  maxBodyBytes: number
+  /** What to send for this input; throws on bad input. */
+  plan: (input: unknown) => Plan
   /** The validated result kept for a replay; throws when the model output does not fit. */
   result: (text: string) => unknown
 }
 
-/** Assistants this deployment serves. Later tickets add forge, importer and oracle. */
-export const assistants: Partial<Record<AssistantName, Assistant>> = {
-  health: {
-    tier: 'fast',
-    maxOutputTokens: 256,
-    system: 'You are a connectivity check. Reply with the single word: ready',
-    prompt: () => 'Health check.',
-    result: (text) => ({ ok: /\bready\b/i.test(text) }),
-  },
+const healthSystem = 'You are a connectivity check. Reply with the single word: ready'
+
+/** Assistants this deployment serves. Later tickets add forge and oracle. */
+export function makeAssistants(bundle: SchemaBundle): Partial<Record<AssistantName, Assistant>> {
+  const system = importSystem(bundle)
+  return {
+    health: {
+      maxBodyBytes: MAX_BODY_BYTES,
+      plan: () => ({
+        tier: 'fast',
+        maxOutputTokens: 256,
+        system: healthSystem,
+        content: [{ type: 'text', text: 'Health check.' }],
+        tools: [],
+        extraInputTokens: 0,
+        maxTurns: 1,
+      }),
+      result: (text) => ({ ok: /\bready\b/i.test(text) }),
+    },
+    importer: {
+      maxBodyBytes: IMPORT_BODY_BYTES,
+      plan: (raw) => {
+        const plan = importPlan(parseImportInput(raw))
+        return {
+          tier: plan.tier,
+          maxOutputTokens: plan.maxOutputTokens,
+          system,
+          content: plan.content,
+          tools: plan.tools,
+          extraInputTokens: plan.extraInputTokens,
+          maxTurns: plan.maxTurns,
+          streamEntries: true,
+          effort: plan.effort,
+        }
+      },
+      result: (text) => importResult(text),
+    },
+  }
 }
 
 export interface AiRequest {

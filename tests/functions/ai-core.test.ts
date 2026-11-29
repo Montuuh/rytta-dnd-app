@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   AiError,
   allowedOrigin,
-  assistants,
+  makeAssistants,
   inputTokenBound,
   ledgerError,
   parseRequest,
@@ -78,8 +78,9 @@ describe('AI function core (RYT-190)', () => {
     expect(allowedOrigin('pre', null)).toBeNull()
   })
 
-  it('serves only the health check for now and judges its answer', () => {
-    expect(Object.keys(assistants)).toEqual(['health'])
+  it('serves the health check and the importer, and judges the health answer', () => {
+    const assistants = makeAssistants({ schema: {}, examples: [] })
+    expect(Object.keys(assistants)).toEqual(['health', 'importer'])
     expect(assistants.health!.result('Ready.')).toEqual({ ok: true })
     expect(assistants.health!.result('no')).toEqual({ ok: false })
   })

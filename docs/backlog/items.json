@@ -5871,12 +5871,13 @@
       "title": "Importer: a spell, feature, item or creature from text, a web page, a photo or a PDF",
       "priority": "P1",
       "owner": "frontend",
-      "status": "planned",
+      "status": "in_progress",
       "dependsOn": ["RYT-190"],
       "sources": [
         "Owner, 29 November 2026: \"Importador de skills. Aquí podemos utilizar la IA también por ejemplo. Una herramienta que tu le pasas la descripción de una skill, o una pagina web, y la herramienta te crea la skill. Igual que las criaturas se podría hacer algo parecido.\"",
         "Owner, 29 November 2026, options page 28e3UgUx4i6h824Stf41j9: \"Todas las recomendadas\" (P1 A enabled campaigns only, P2 A mixed tiers, P3 A Importer first, P4 A Oracle knows rules and the own character, P5 A DM imports to campaign homebrew and editors to a private pack, P6 A Oracle history stays on the device). Recorded in ADR 062.",
-        "docs/decisions/062-ai-assistants.md"
+        "docs/decisions/062-ai-assistants.md",
+        "Owner, 29 November 2026, options page KS6JcdKXMKAfG1CsqgvyzU: \"Todas las recomendadas\" (P1 A import in bestiary, glossary and storeroom, P2 A one box, P3 A preview cards, P4 A streamed cards with Stop, P5 A DM kinds, P6 A Library fills the other language, P7 A spend line, P8 A source, P9 A Library dialog, P10 A duplicates as a new copy). Recorded in ADR 062."
       ],
       "scope": "One Import entry in the campaign homebrew (DM) and in the Library (content editors, to a pack, private by default). Inputs: pasted text, a URL read by the provider web fetch tool limited to that URL, a photo of a page, a PDF. The creature parser runs first and the model is called only when lines are left unplaced. Output is rytta-content entries (creature, spell, feature, feat, subclass, item, background, species, rule) validated by parseContentFile, entryProblem and statBlockSchema; a failed entry is retried once with its error, then refused with its reason. The existing import review shows what is added, updated and refused before anything is written. Optional second-language filling of names and text on the fast tier. The entry records its source. Standard tier.",
       "acceptance": [

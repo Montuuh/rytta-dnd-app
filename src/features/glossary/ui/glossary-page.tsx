@@ -19,7 +19,8 @@ import { Drawer } from '@/shared/ui/overlays'
 import { StaleLine } from '@/features/campaigns'
 import { PageHead } from '@/shared/ui/page-head'
 import { usePhone, useWide } from '@/shared/ui/use-viewport'
-import { ChevronLeft, Plus, Search, SlidersHorizontal } from 'lucide-react'
+import { ChevronLeft, FileInput, Plus, Search, SlidersHorizontal } from 'lucide-react'
+import { useImportLauncher } from '@/shared/ui/import-launcher-context'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/shared/ui/kit/empty'
 import { useBasePackLabel } from '@/shared/ui/pack-origins-context'
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
@@ -76,6 +77,7 @@ let lastReaderEntry: string | null = null
 /** RYT-008 glossary: search, categories, alphabetical index and a reader for one entry. */
 export function GlossaryPage() {
   const { t, i18n } = useTranslation()
+  const importer = useImportLauncher()
   const glossary = useGlossary()
   const baseLabel = useBasePackLabel('SRD')
   const { entryId: rawEntryId } = useParams()
@@ -389,14 +391,27 @@ export function GlossaryPage() {
           title={t('module.glossary')}
           actions={
             glossary.canEdit && (
-              <button
-                type="button"
-                className="gl-new-entry"
-                onClick={() => glossary.manage?.create(null)}
-              >
-                <Plus size={18} aria-hidden="true" />
-                {t('glossary.hb.new')}
-              </button>
+              <>
+                {importer && (
+                  <button
+                    type="button"
+                    className="gl-new-entry"
+                    aria-label={t('aiImport.open')}
+                    onClick={() => importer.open('spell')}
+                  >
+                    <FileInput size={18} aria-hidden="true" />
+                    {t('aiImport.title')}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="gl-new-entry"
+                  onClick={() => glossary.manage?.create(null)}
+                >
+                  <Plus size={18} aria-hidden="true" />
+                  {t('glossary.hb.new')}
+                </button>
+              </>
             )
           }
         />

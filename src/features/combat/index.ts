@@ -20,3 +20,5 @@ export {
 } from './session-api'
 export type { SessionContinuity, SessionContinuityInput } from './domain/session'
 export { CombatSummary } from './ui/combat-summary'
+// RYT-191: the importer saves creatures as bestiary templates.
+export { templatesQuery, useCombatAction } from './api'

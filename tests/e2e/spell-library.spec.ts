@@ -44,17 +44,14 @@ test('the sheet library keeps still on Android, filters by the class and shows e
     .click()
   await page.getByRole('button', { name: 'Añadir desde la biblioteca' }).click()
   const library = page.getByRole('dialog', { name: 'Biblioteca' })
-  const classPick = library.locator('input[aria-haspopup="listbox"]')
+  // On a phone the class filter is the system's own picker, never a list floating in the drawer.
+  const classPick = library.getByRole('combobox', { name: 'Clase' })
+  expect(await classPick.evaluate((node) => node.tagName)).toBe('SELECT')
   // The wizard's own class is the filter, even though the classes load after the sheet opens.
-  await expect(classPick).toHaveValue('Mago')
+  await expect(classPick.locator('option:checked')).toHaveText('Mago')
   await library.getByRole('tab', { name: 'Rasgos de clase' }).tap()
-  await classPick.tap()
-  const options = page.getByRole('option')
-  await expect(options.first()).toBeVisible()
-  const tops = await drawerTops(page)
-  expect(new Set(tops).size).toBe(1)
   await capture(page, `${evidence}/class-select-${test.info().project.name}.png`)
-  await page.getByRole('option', { name: 'Todas las clases' }).tap()
+  await classPick.selectOption({ label: 'Todas las clases' })
   expect(new Set(await drawerTops(page)).size).toBe(1)
   // Long lists end in a button that shows the next rows, never in "narrow the search".
   await library.getByRole('switch').tap()
@@ -77,7 +74,7 @@ test('the sheet library keeps still on Android, filters by the class and shows e
   expect(result.violations).toEqual([])
 })
 
-test('the library select keeps a short drawer still when it opens again', async ({ page }) => {
+test('the library class filter keeps a short drawer still', async ({ page }) => {
   await identityFixture(page, {
     player: true,
     sheet: 'complete',
@@ -95,15 +92,12 @@ test('the library select keeps a short drawer still when it opens again', async 
   await library.getByRole('tab', { name: 'Rasgos de clase' }).tap()
   // A search with one result keeps the drawer short, where the old list looped without end.
   await library.getByRole('textbox', { name: 'Buscar' }).fill('arcan')
-  const classPick = library.locator('input[aria-haspopup="listbox"]')
-  await classPick.tap()
-  await page.getByRole('option', { name: 'Todas las clases' }).tap()
+  const classPick = library.getByRole('combobox', { name: 'Clase' })
+  await classPick.selectOption({ label: 'Todas las clases' })
   expect(new Set(await drawerTops(page)).size).toBe(1)
-  await classPick.tap()
-  await expect(page.getByRole('option').first()).toBeVisible()
+  await classPick.selectOption({ label: 'Mago' })
   expect(new Set(await drawerTops(page)).size).toBe(1)
-  await page.getByRole('option', { name: 'Mago' }).tap()
-  await expect(classPick).toHaveValue('Mago')
+  await expect(classPick.locator('option:checked')).toHaveText('Mago')
 })
 
 test('a wizard reaching level 4 sees every spell to learn, by level', async ({ page }) => {
@@ -141,4 +135,49 @@ test('a wizard reaching level 4 sees every spell to learn, by level', async ({ p
   await book.getByText('Todos', { exact: true }).tap()
   expect(await count()).toBe(all)
   await expectTouchTargets(dialog, 'button:visible')
+})
+
+test.describe('on a tablet', () => {
+  const desktop = devices['Desktop Chrome']
+  test.use({
+    userAgent: desktop.userAgent,
+    isMobile: false,
+    deviceScaleFactor: 1,
+    viewport: { width: 820, height: 1180 },
+    hasTouch: true,
+  })
+
+  test('the library class list opens inside the side drawer and fits the screen', async ({
+    page,
+  }) => {
+    await identityFixture(page, {
+      player: true,
+      sheet: 'complete',
+      sheetClass: 'wizard',
+      sheetLevel: 4,
+    })
+    await page.goto(sheetUrl)
+    await page
+      .getByRole('button', { name: /Conjuros/ })
+      .first()
+      .click()
+    await page.getByRole('button', { name: 'Añadir desde la biblioteca' }).click()
+    const library = page.getByRole('dialog', { name: 'Biblioteca' })
+    await library.getByRole('textbox', { name: 'Buscar' }).fill('zzzz')
+    const classPick = library.locator('input[aria-haspopup="listbox"]')
+    await expect(classPick).toHaveValue('Mago')
+    await classPick.click()
+    const list = page.getByRole('listbox')
+    await expect(list).toBeVisible()
+    // The list belongs to the drawer and stays on screen.
+    expect(await list.evaluate((node) => Boolean(node.closest('.mantine-Drawer-content')))).toBe(
+      true,
+    )
+    const box = (await list.boundingBox())!
+    expect(box.y + box.height).toBeLessThanOrEqual(1180)
+    expect(new Set(await drawerTops(page)).size).toBe(1)
+    await page.getByRole('option', { name: 'Todas las clases' }).click()
+    await expect(classPick).toHaveValue('Todas las clases')
+    await capture(page, `${evidence}/class-select-tablet.png`)
+  })
 })

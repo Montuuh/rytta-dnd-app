@@ -61,3 +61,25 @@ high across the app.
 - A real Android phone; the drawer behaviour is reproduced and checked with Chrome's Pixel 7
   emulation, not on a device.
 - Long spell lists with many levels (the native level list) were not captured.
+
+## Follow-up: selects in short drawers (2026-11-29)
+
+The owner chose to fix the last review note here ("Yes, fix it here"): with a very short drawer the
+class list opened downward past the screen edge.
+
+- `SheetSelect` (`src/features/characters/ui/sheet/sheet-select.tsx`): inside a block sheet on a
+  phone it is Mantine's `NativeSelect`, the system's own picker (full screen on Android and iOS),
+  so no list floats in the drawer at all; on wider screens and on the page it stays Mantine's
+  `Select`, kept inside the sheet when in one. A null value with a placeholder is a disabled first
+  option. Used by the library class filter, the spell level of a typed spell, resource choices
+  and the subclass field.
+- `tests/e2e/spell-library.spec.ts`, 4 pass: on Pixel 7 the class filter is a `select`, starts
+  on Mago and keeps a short drawer still while it changes (motion on); at 820px with touch the
+  Mantine list opens inside the side drawer and within the screen.
+- `npm run check` passes; `character-sheet`, `level-up`, `pack-classes`, `spell-library` on
+  identity-mobile and identity-tablet: 149 of 150 in the shared run, the 150% sheet case timed out
+  under load and passed alone.
+- UI review follow-up: PASS. Minor note left: the native placeholder "Elige una opción" is not
+  dimmed. Not tested: a real Android or iOS picker (emulation cannot show it), the subclass field
+  inside the drawer while editing, the creation wizard's library, a phone in landscape (48em and
+  wider use the Mantine list).

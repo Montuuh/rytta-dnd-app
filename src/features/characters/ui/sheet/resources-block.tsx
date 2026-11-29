@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { useSheetCombobox } from './sheet-layer'
-import { Button, Checkbox, Group, Select, Stack, Text, UnstyledButton } from '@mantine/core'
+import { SheetSelect } from './sheet-select'
+import { Button, Checkbox, Group, Stack, Text, UnstyledButton } from '@mantine/core'
 import { Check, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { GlossaryTerm, useSrdLibrary } from '@/features/glossary'
@@ -39,7 +39,6 @@ export function ResourcesBlock(
   props: PanelProps & { onPersonalise: () => void; onFontOfMagic?: (open: boolean) => void },
 ) {
   const { t, i18n } = useTranslation()
-  const combobox = useSheetCombobox()
   const trackerLabel = useTrackerLabel()
   const { build, level, vitals, canEdit, editing, locked, commit, change, onPersonalise } = props
   const library = useSrdLibrary()
@@ -123,7 +122,7 @@ export function ResourcesBlock(
             {t('panel.choicesTitle')}
           </Text>
           {choices.map(({ trait: key, options }) => (
-            <Select
+            <SheetSelect
               key={key}
               label={traitName(key)}
               placeholder={t('panel.choose')}
@@ -133,10 +132,7 @@ export function ResourcesBlock(
               }))}
               value={pickedOption(build, key) ?? null}
               disabled={!canEdit || props.pending}
-              allowDeselect={false}
-              comboboxProps={combobox}
               onChange={(value) =>
-                value &&
                 change(
                   (draft) => ({
                     ...draft,

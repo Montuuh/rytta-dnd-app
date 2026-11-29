@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { useSheetCombobox } from './sheet-layer'
-import { Select, TextInput } from '@mantine/core'
+import { SheetSelect } from './sheet-select'
+import { TextInput } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import { classDefFor, subclassesFor } from '../../domain/class-catalog'
 import type { Build, SheetDraft } from '../../domain/sheet'
@@ -18,7 +18,6 @@ export function SubclassFields({
   change: (update: (draft: SheetDraft) => SheetDraft) => void
 }) {
   const { t, i18n } = useTranslation()
-  const combobox = useSheetCombobox()
   const catalog = useClassCatalog()
   const nameOf = useClassDefName()
   // "Another subclass" is chosen for one class: changing class goes back to the list.
@@ -55,7 +54,7 @@ export function SubclassFields({
   return (
     <>
       {options.length > 0 && (
-        <Select
+        <SheetSelect
           label={t('wizard.subclass')}
           data={[
             { value: '', label: t('panel.noSubclass') },
@@ -63,8 +62,6 @@ export function SubclassFields({
             { value: 'custom', label: t('panel.otherSubclass') },
           ]}
           value={value}
-          allowDeselect={false}
-          comboboxProps={combobox}
           onChange={(next) => {
             const option = options.find((item) => item.value === next)
             setTypingFor(next === 'custom' ? build.classKey : null)

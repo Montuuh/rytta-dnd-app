@@ -1,5 +1,5 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ActionIcon, Button, Select, Stack, Switch, Tabs, Text, TextInput } from '@mantine/core'
+import { ActionIcon, Button, Stack, Switch, Tabs, Text, TextInput } from '@mantine/core'
 import { Check, Plus, Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { GlossaryTerm, useClassName, useSrdLibrary } from '@/features/glossary'
@@ -14,6 +14,7 @@ import {
 import { featRef } from '../../domain/origin-catalog'
 import type { PanelProps } from './panel-types'
 import { BlockSheet } from './widgets'
+import { SheetSelect } from './sheet-select'
 
 export type LibraryTab = 'spells' | 'features' | 'feats'
 /** Rows drawn at once; "Show more" adds as many again. */
@@ -56,8 +57,6 @@ export function LibraryPicker({
   const [anyLevel, setAnyLevel] = useState(false)
   const [query, setQuery] = useState('')
   const deferred = useDeferredValue(query)
-  // The picker draws its own block sheet, so its select is always inside a drawer.
-  const combobox = { withinPortal: false }
   const slots = slotsFor(build.casterKind, level)
   const maxSpellLevel = slots.reduce((top, count, index) => (count > 0 ? index + 1 : top), 0)
   // Already on the sheet: linked entries by id, entries typed by hand by their name.
@@ -237,7 +236,8 @@ export function LibraryPicker({
           }}
         />
         {tab !== 'feats' && (
-          <Select
+          <SheetSelect
+            inSheet
             label={t('glossary.filter.class')}
             data={[
               { value: '', label: t('glossary.feature.allClasses') },
@@ -247,12 +247,10 @@ export function LibraryPicker({
               })),
             ]}
             value={classFilter}
-            allowDeselect={false}
             onChange={(value) => {
               setLimit(pageSize)
-              setClassFilter(value ?? '')
+              setClassFilter(value)
             }}
-            comboboxProps={combobox}
           />
         )}
         <Switch

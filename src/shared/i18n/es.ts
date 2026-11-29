@@ -31,6 +31,7 @@ import { diceEs } from './dice-es'
 import { switcherEs } from './switcher-es'
 import { levelupEs } from './levelup-es'
 import { castEs } from './cast-es'
+import { tarotEs } from './tarot-es'
 import { activationEs } from './activation-es'
 
 import { sessionEs } from './session-es'
@@ -47,6 +48,7 @@ export const es = {
   ...switcherEs,
   ...levelupEs,
   ...castEs,
+  ...tarotEs,
   ...identityEs,
   ...charactersEs,
   ...sheetEs,

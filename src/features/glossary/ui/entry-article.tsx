@@ -17,7 +17,7 @@ import { GlossaryTerm, GlossaryText, RulesText } from './term'
 const isFactKey = (key: string): key is FactKey => (factKeys as readonly string[]).includes(key)
 const capitalize = (value: string) => value.charAt(0).toLocaleUpperCase() + value.slice(1)
 
-function Blocks({ blocks, selfId }: { blocks: Block[]; selfId: string }) {
+export function Blocks({ blocks, selfId }: { blocks: Block[]; selfId: string }) {
   return (
     <>
       {blocks.map((block, index) => {

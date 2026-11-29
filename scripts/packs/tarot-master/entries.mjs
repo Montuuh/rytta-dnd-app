@@ -262,13 +262,21 @@ const classFeatures = [
     2,
     [
       'You draw power from the major arcana. These cards hold great power but must be used with discretion, as they make no distinction between friend and foe.',
-      'At the end of a long rest, choose one major arcana. At any time, as a free action, you can activate its effect. The card cannot be thrown or activated at a distance, so you are always caught in its effect. You hold only one and can use it once per long rest; after a long rest, you can swap it for another.',
-      'At 15th level, you can use two per long rest.',
+      'At the end of a long rest, draw two major arcana at random from the 22. At any time, as a free action, you can activate one of them. The card cannot be thrown or activated at a distance, so you are always caught in its effect. You can activate one major arcana per long rest; the next long rest replaces the cards you drew.',
+      'At 15th level, you draw three and can activate two per long rest.',
+      [
+        'Rytta rule.',
+        'The original class lets you choose one major arcana; in Rytta you draw them at random.',
+      ],
     ],
     [
       'Obtienes poder de los arcanos mayores. Estas cartas encierran un gran poder, pero deben usarse con cuidado, porque no distinguen entre amigos y enemigos.',
-      'Al final de un descanso largo, elige un arcano mayor. En cualquier momento, como acción gratuita, puedes activar su efecto. La carta no puede lanzarse ni activarse a distancia, así que siempre quedas dentro de su efecto. Solo tienes uno y puedes usarlo una vez por descanso largo; tras un descanso largo, puedes cambiarlo por otro.',
-      'A nivel 15, puedes usar dos por descanso largo.',
+      'Al final de un descanso largo, roba dos arcanos mayores al azar de entre los 22. En cualquier momento, como acción gratuita, puedes activar uno de ellos. La carta no puede lanzarse ni activarse a distancia, así que siempre quedas dentro de su efecto. Puedes activar un arcano mayor por descanso largo; el siguiente descanso largo sustituye las cartas robadas.',
+      'A nivel 15, robas tres y puedes activar dos por descanso largo.',
+      [
+        'Regla de Rytta.',
+        'La clase original te deja elegir un arcano mayor; en Rytta se roban al azar.',
+      ],
     ],
   ),
   f(
@@ -357,10 +365,10 @@ const classFeatures = [
     'Quema eficiente',
     13,
     [
-      'You have burned so many cards that you draw more power from each one. Burn now deals 2d4 + 2 damage per burned card, or adds +3 to your next roll.',
+      'You have burned so many cards that you draw more power from each one. Burn now deals 2d4 + 2 damage per burned card, or adds +3 per burned card to a roll outside combat.',
     ],
     [
-      'Has quemado tantas cartas que sacas más poder de cada una. Quemar inflige ahora 2d4 + 2 de daño por carta quemada, o suma +3 a tu siguiente tirada.',
+      'Has quemado tantas cartas que sacas más poder de cada una. Quemar inflige ahora 2d4 + 2 de daño por carta quemada, o suma +3 por carta quemada a una tirada fuera de combate.',
     ],
   ),
   f(
@@ -368,8 +376,12 @@ const classFeatures = [
     'Major Master',
     'Maestría mayor',
     15,
-    ['You can use two major arcana per long rest instead of one.'],
-    ['Puedes usar dos arcanos mayores por descanso largo en lugar de uno.'],
+    [
+      'At the end of a long rest you draw three major arcana instead of two, and you can activate two of them per long rest.',
+    ],
+    [
+      'Al final de un descanso largo robas tres arcanos mayores en lugar de dos y puedes activar dos de ellos por descanso largo.',
+    ],
   ),
   f(
     'minor-distinction',
@@ -507,10 +519,10 @@ const subclassFeatures = [
     'Creaciones robustas',
     10,
     [
-      'Your weapons pack an extra punch. Every attack made with a basic weapon card has its damage die upgraded, a 1d12 becoming 2d8.',
+      'Your weapons pack an extra punch. Every damage die of an attack made with a basic weapon card is one size larger: d4 becomes d6, d6 becomes d8, d8 becomes d10, d10 becomes d12 and d12 becomes 2d8.',
     ],
     [
-      'Tus armas golpean con más fuerza. Todos los ataques hechos con una carta de arma básica mejoran su dado de daño; un 1d12 pasa a ser 2d8.',
+      'Tus armas golpean con más fuerza. Cada dado de daño de un ataque hecho con una carta de arma básica sube un tamaño: d4 pasa a d6, d6 a d8, d8 a d10, d10 a d12 y d12 a 2d8.',
     ],
   ),
   trueSuit('strength', 'either'),
@@ -659,9 +671,16 @@ export const ranks = [
 
 const attackEn = 'Make the attack with your proficiency bonus and Wisdom modifier.'
 const attackEs = 'Haz el ataque con tu bonificador por competencia y tu modificador por Sabiduría.'
+// Rytta ruling (owner, 2026-11-29): the Wisdom modifier also adds to the damage.
+const plusEn = (text) => text.replace(/.$/, ', plus your Wisdom modifier.')
+const plusEs = (text) => text.replace(/.$/, ', más tu modificador por Sabiduría.')
 const weapon = (en, es, dieEn, dieEs) => [
-  [`You create a spectral ${en} next to your target and attack.`, attackEn, ['Damage.', dieEn]],
-  [`Creas ${es} espectral junto a tu objetivo y atacas.`, attackEs, ['Daño.', dieEs]],
+  [
+    `You create a spectral ${en} next to your target and attack.`,
+    attackEn,
+    ['Damage.', plusEn(dieEn)],
+  ],
+  [`Creas ${es} espectral junto a tu objetivo y atacas.`, attackEs, ['Daño.', plusEs(dieEs)]],
 ]
 const extra = (count) => [
   [
@@ -720,24 +739,24 @@ const minor = {
       [
         'You create two spectral daggers next to your target and attack with both, adding your modifiers to each.',
         attackEn,
-        ['Damage.', '1d4 piercing per dagger.'],
+        ['Damage.', '1d4 piercing per dagger, plus your Wisdom modifier to each.'],
       ],
       [
         'Creas dos dagas espectrales junto a tu objetivo y atacas con ambas, sumando tus modificadores a cada una.',
         attackEs,
-        ['Daño.', '1d4 perforante por daga.'],
+        ['Daño.', '1d4 perforante por daga, más tu modificador por Sabiduría en cada una.'],
       ],
     ],
     page: [
       [
         'You create a spectral longbow and shoot your target. The attack ignores half cover.',
         attackEn,
-        ['Damage.', '1d8 piercing (longbow).'],
+        ['Damage.', plusEn('1d8 piercing (longbow).')],
       ],
       [
         'Creas un arco largo espectral y disparas a tu objetivo. El ataque ignora la cobertura media.',
         attackEs,
-        ['Daño.', '1d8 perforante (arco largo).'],
+        ['Daño.', plusEs('1d8 perforante (arco largo).')],
       ],
     ],
     knight: [

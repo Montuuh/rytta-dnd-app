@@ -603,6 +603,9 @@ export function restRecovery(
   }
 }
 
+/** Tarot uses a short rest resets, as `private.rest_effect` does (RYT-188). */
+const shortRestTarotKeys = ['tarot-reservoir', 'tarot-scry']
+
 /** Test-only helper: real rests run on the server (`request_rest`) and the sheet reloads their
  * result. This mirrors them for unit tests, including the long rest ending concentration.
  * 2024 rests: a long rest restores HP, all hit dice, slots and uses; a short rest restores
@@ -613,6 +616,9 @@ export function applyRest(vitals: Vitals, build: Build, maxHp: number, kind: 'sh
     Object.entries(vitals.tracker_uses).filter(([trackerId]) => {
       // RYT-110: Font of Magic slots last until a long rest.
       if (trackerId.startsWith('font-slot-')) return kind === 'short'
+      // RYT-188: the tarot hand lasts until a long rest; the reservoir and Scry reset on any rest.
+      if (trackerId.startsWith('tarot-'))
+        return kind === 'short' && !shortRestTarotKeys.includes(trackerId)
       const tracker = build.trackers.find((item) => item.id === trackerId)
       if (!tracker) return false
       return !(tracker.reset === 'short' || (kind === 'long' && tracker.reset === 'long'))

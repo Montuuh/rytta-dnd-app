@@ -1,4 +1,5 @@
 import { SubclassFields } from './subclass-fields'
+import { useSheetCombobox } from './sheet-layer'
 import { slotsLeft } from '../../domain/sorcery'
 import { useEffect, useRef, useState } from 'react'
 import {
@@ -431,6 +432,7 @@ function SpellRow({
 
 export function SpellsBlock(props: PanelProps & { onLibrary: () => void }) {
   const { t } = useTranslation()
+  const combobox = useSheetCombobox()
   const { build, level, editing, canEdit, change, vitals, onCast, castNote } = props
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
@@ -577,6 +579,7 @@ export function SpellsBlock(props: PanelProps & { onLibrary: () => void }) {
             }))}
             value={spellLevel}
             allowDeselect={false}
+            comboboxProps={combobox}
             onChange={(value) => setSpellLevel(value ?? '0')}
           />
           <Group justify="flex-end">

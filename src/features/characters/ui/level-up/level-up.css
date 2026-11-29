@@ -374,9 +374,16 @@
 }
 
 .levelup-spell-list {
-  max-height: 16rem;
+  max-height: min(24rem, 50dvh);
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+/* Phones: one scroll, the step's own, instead of a list scrolling inside it. */
+@media (max-width: 47.99em) {
+  .levelup-spell-list {
+    max-height: none;
+    overflow-y: visible;
+  }
 }
 
 .levelup-changes {

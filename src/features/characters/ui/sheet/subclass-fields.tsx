@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSheetCombobox } from './sheet-layer'
 import { Select, TextInput } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import { classDefFor, subclassesFor } from '../../domain/class-catalog'
@@ -17,6 +18,7 @@ export function SubclassFields({
   change: (update: (draft: SheetDraft) => SheetDraft) => void
 }) {
   const { t, i18n } = useTranslation()
+  const combobox = useSheetCombobox()
   const catalog = useClassCatalog()
   const nameOf = useClassDefName()
   // "Another subclass" is chosen for one class: changing class goes back to the list.
@@ -62,7 +64,7 @@ export function SubclassFields({
           ]}
           value={value}
           allowDeselect={false}
-          comboboxProps={{ withinPortal: true }}
+          comboboxProps={combobox}
           onChange={(next) => {
             const option = options.find((item) => item.value === next)
             setTypingFor(next === 'custom' ? build.classKey : null)

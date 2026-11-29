@@ -5804,6 +5804,31 @@
         "npm run check, npm run test:e2e"
       ],
       "evidence": ["docs/evidence/RYT-188/validation.md"]
+    },
+    {
+      "id": "RYT-189",
+      "title": "Spell lists on phones: every spell to learn and a still library on Android",
+      "priority": "P1",
+      "owner": "frontend",
+      "status": "review",
+      "dependsOn": ["RYT-130", "RYT-071"],
+      "sources": [
+        "Owner, 29 November 2026: \"el mago, al subir a nivel 4, me ha dicho que desde móvil no puede ver todos sus hechizos para aprender. Me dice que hay algo tipo, 47 hechizos más, refina la búsqueda, pero no debería ser asi, deberían o mostrarse todos, o filtrarse, etc.\"",
+        "Owner, 29 November 2026: \"en android, en la ficha de un mago nivel 4, en el apartado de conjuros, le ha dado a añadir desde la biblioteca, y ha elegido el apartado de clase, y la pantalla se ha vuelto loca.\""
+      ],
+      "scope": "Level up lists every spell the character may learn, with a spell level filter (segments for up to three levels, a native list beyond), instead of the first 40 and a request to narrow the search. The sheet library ends long lists with a button that shows the next 80 rows instead of the same request, and its class filter starts on the character's class once the campaign classes load. Selects inside the sheet's block drawers keep their list inside the drawer: a portal list under the drawer's scroll lock moved the drawer up and down without end on Android touch.",
+      "acceptance": [
+        "A level 4 wizard sees every level 1 and 2 spell of the class in the spellbook step and can filter by level; the count and the list agree.",
+        "The sheet library of a wizard opens filtered on Mago; on emulated Android touch, opening the class select and choosing a class leaves the drawer still once it has settled.",
+        "Lists longer than 80 rows show the next rows from a button; no list asks to narrow the search.",
+        "Axe, touch targets and overflow checks pass at 390px; the changed screens pass the UI review."
+      ],
+      "validation": [
+        "npm run check",
+        "tests/e2e/spell-library.spec.ts on identity-mobile (Pixel 7 emulation)",
+        "character-sheet, level-up, casting and pack-classes specs"
+      ],
+      "evidence": ["docs/evidence/RYT-189/validation.md"]
     }
   ]
 }

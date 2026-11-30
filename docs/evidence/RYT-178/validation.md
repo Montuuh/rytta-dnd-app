@@ -64,8 +64,25 @@ looked for duplicates.
   each 256 px with a 96 px thumbnail: 6.2 MB in all. Provenance in
   [interface art](../../interface-art.md).
 
+## Shown in the app (2026-11-30, RYT-170 and this ticket)
+
+- `itemPaintingUrl` (`src/shared/ui/art-url.ts`) finds an item's painting by its storeroom
+  `basic_key` (the old catalogue's key, `bagOfHolding`) or its library key (`bag-of-holding`),
+  comparing without case or hyphens; `<ref>--<key>` items of other packs never match. The key list
+  `src/shared/ui/item-paintings.ts` is written by `scripts/art-gen/build.py`.
+- Order: the campaign's upload, the pack picture, the item's own painting, the category painting,
+  in tiles of 40px or more: satchel, item card, paper doll, loot, shop shelf and cart; and in the
+  library list and editor ("Pintura de la app.") and the campaign content entry rows.
+- Checks: `npm run check` passed (1443 unit tests, build); the lookup test covers every basic and
+  SRD magic item of the fixtures but horseshoes of speed. E2E at 820px and 390px: inventory,
+  shops, pack-items, pack-images, library, campaign-content, magic-items, network-budget and
+  campaign-items, 268 passed; the pack picture spec now expects the app's painting, and new specs
+  check the inventory tile, the shop shelf and the cart.
+- UI review: round 1 CHANGES_REQUIRED (the cart kept the category painting; the shop fixture had
+  no `basic_key`). Both fixed; round 2 PASS.
+
 ## Still to do
 
-- Show the pictures: the library list and editor and the inventory, storeroom and shop tiles of
-  40px or more (this ticket's second criterion and RYT-170's).
 - IMG-439 when the owner paints it again.
+- Out of scope, noted by the review: a trade partner's item sheet and the storeroom editor's
+  picture slot still show the category painting.

@@ -3,7 +3,7 @@ import { PawPrint, ScrollText, Shield, Sparkles, Swords } from 'lucide-react'
 import { creatureArtQuery, creatureArtUrl } from '@/features/bestiary'
 import { isPackImagePath, packImageOptions } from '@/shared/api/pack-images'
 import { ItemMedia } from '@/shared/ui/kit/item'
-import { artUrl } from '@/shared/ui/art-url'
+import { artUrl, itemPaintingUrl } from '@/shared/ui/art-url'
 
 // The classes the app has a painted emblem for. Kept here: importing the characters feature
 // from this panel closes an import cycle through campaigns and inventory.
@@ -26,7 +26,7 @@ const glyph = { creature: PawPrint, spell: Sparkles, class: Shield, item: Swords
 
 /**
  * RYT-184: the picture beside an entry: its own (published with the pack), else the app's painting
- * of an SRD creature, class or item category, else a glyph of its kind. Decorative.
+ * of an SRD creature, class or item (RYT-178), or of the item's category, else a glyph. Decorative.
  */
 export function EntryThumb({
   entry,
@@ -45,6 +45,8 @@ export function EntryThumb({
       src = creatureArtUrl(entry.key, 'thumb')
     else if (entry.kind === 'class' && srd && paintedClasses.has(entry.key))
       src = artUrl(`classes/thumbs/${entry.key}`)
+    else if (entry.kind === 'item' && srd && itemPaintingUrl(entry.key))
+      src = itemPaintingUrl(entry.key)
     else if (entry.kind === 'item' && typeof entry.index.category === 'string')
       src = artUrl(`items/thumbs/${entry.index.category}`)
   }

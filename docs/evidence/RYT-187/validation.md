@@ -186,6 +186,18 @@ the books and of how the app reads the entries, then publishing both versions.
   each picture is then uploaded as the entry's picture or the pack's cover in the library, in PRE
   and in production.
 
-## Still to do
+## Pictures uploaded and published (2026-11-30)
 
-- The 112 pictures: the owner paints them, then they are reviewed and uploaded.
+The pictures were reviewed in the image queue (all approved), encoded as WebP (items and creatures
+1024 px square, covers 768 x 1024 so the 3:4 cover frame shows the whole painting) and uploaded to
+the `pack-images` bucket as the super admin (rytta.dnd), under `pre/<pack id>/` and
+`public/<pack id>/`. Each entry's `data.index.image` (and the new reserved `pack` / `cover`
+entry) was saved with `save_content_entry` and each pack published with `publish_content_pack`,
+both called under the super admin's claims in one transaction per environment, PRE first. The production transaction first checked that the five packs had no unpublished drafts.
+
+- Tasha: 47 items, 15 creatures and the cover; Xanathar: 48 items and the cover. Version 2 of
+  each pack in PRE and in production (62 and 48 entries changed, the cover added).
+- SQL check in both schemas: 63 and 49 entries of version 2 name a picture, and every named path
+  is an object of the bucket.
+- Not verified: a DM of another campaign seeing the pictures on rytta.app; the read rule lets any
+  signed-in user read a picture a published version of a public pack names.

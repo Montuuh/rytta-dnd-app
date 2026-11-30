@@ -5264,7 +5264,7 @@
       "title": "Basic items show their own painting instead of their category's",
       "priority": "P3",
       "owner": "frontend",
-      "status": "planned",
+      "status": "done",
       "dependsOn": ["RYT-169"],
       "sources": [
         "Owner, 23 November 2026: create the first image queue requests to test it, after checking which packs, creatures, items or other data should have a picture and do not. Inventory: the 330 SRD creatures, 12 classes, 12 shop types, 9 item categories, 8 covers and 6 empty states already have paintings; the 200 basic items share their 9 category paintings; spells, rules, conditions and class features use icons by design. Pilot batch IMG-001 to IMG-006 (potion of healing, longsword, dagger, healer's kit, torch, spell scroll level 1).",
@@ -5487,7 +5487,7 @@
       "title": "SRD magic items show their own painting instead of their category's",
       "priority": "P3",
       "owner": "frontend",
-      "status": "planned",
+      "status": "done",
       "dependsOn": ["RYT-170", "RYT-172"],
       "sources": [
         "Owner, 24 November 2026: \"Actualiza tambien el listado de imagenes a generar con todo el dataset nuevo de SRD y del manual del jugador.\" Inventory of the two packs the same day: only creature, item and class entries carry a picture (RYT-172). The base pack's 330 creatures and 12 classes are painted and its 200 basic items are queued (RYT-170); its 268 magic items share the 9 category paintings. The handbook pack holds subclasses, features, feats, backgrounds, one species and spells, none of which the app draws."

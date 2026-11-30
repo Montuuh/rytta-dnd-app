@@ -60,10 +60,26 @@ headless Chrome; not seen as a layout fault).
 - UI review: CHANGES_REQUIRED, CHANGES_REQUIRED, then PASS on fingerprint
   `3b67790421cbb13751a3ccc37d0a39abaa619c2dc91bb9a8c4615d4280686f4e`.
 
+## Pack covers (2026-11-30)
+
+The pictures were reviewed in the image queue (all approved), encoded as WebP (items and creatures
+1024 px square, covers 768 x 1024 so the 3:4 cover frame shows the whole painting) and uploaded to
+the `pack-images` bucket as the super admin (rytta.dnd), under `pre/<pack id>/` and
+`public/<pack id>/`. Each entry's `data.index.image` (and the new reserved `pack` / `cover`
+entry) was saved with `save_content_entry` and each pack published with `publish_content_pack`,
+both called under the super admin's claims in one transaction per environment, PRE first. The production transaction first checked that the five packs had no unpublished drafts.
+
+| Environment | Pack (version)                                                                       | Cover |
+| ----------- | ------------------------------------------------------------------------------------ | ----- |
+| PRE         | srd-5-2-1 (6), rytta-basics (4), phb-2024 (3), Tasha (2), Xanathar (2)                | yes   |
+| Production  | srd-5-2-1 (6), rytta-basics (5), phb-2024 (3), Tasha (2), Xanathar (2)                | yes   |
+
+SQL check: `content_pack_cover` returns a path for the five packs in both schemas and the path is
+an object of the bucket. Seen in the PRE library as rytta.dnd: the Tasha cover and the entry
+pictures render signed.
+
 ## Open
 
-- The three pack covers (IMG-469 to IMG-471) wait for the owner in the image queue; then the
-  owner uploads each in the library as the pack's cover (PRE and production) and publishes.
 - Not tested: real touch drag of the tablet side sheet, iOS safe areas, a screen reader, real
   painted covers and signed cover URLs on hosted storage, the glossary and bestiary with several
   real packs, the Supabase advisors after the apply.

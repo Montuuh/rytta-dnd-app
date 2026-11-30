@@ -733,3 +733,19 @@ test('RYT-106 the cart shows each item picture, which opens the viewer over the 
   await expect(line).toBeVisible()
   await expect(picture).toBeFocused()
 })
+
+test('RYT-170 the shelf and the cart show the painting of an SRD item', async ({ page }) => {
+  const fixture = await identityFixture(page, { player: true, inventory: true, modules })
+  fixture.inventory.definitions.find((d) => d.name === 'Poción de curación')!.basic_key =
+    'potionOfHealing'
+  await shopsFixture(page, fixture)
+  await page.goto(shops)
+  const painting = /items\/basic\/thumbs\/potionOfHealing/
+  await expect(
+    page.locator('main').locator(`img[src*="basic/thumbs/potionOfHealing"]`).first(),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Añadir Poción de curación al carrito' }).click()
+  await cartButton(page, '1').click()
+  const cart = page.getByRole('dialog', { name: 'Carrito' })
+  await expect(cart.locator('img').first()).toHaveAttribute('src', painting)
+})

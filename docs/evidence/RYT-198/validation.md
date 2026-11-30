@@ -44,10 +44,18 @@ The owner asked that nothing be charged. Findings in the account:
 - The app-side guards (8 GB bucket cap in the Worker, per-person rate limit, edge cache) are part
   of the build, recorded in ADR 063 decision 7.
 
+## Wrangler (2026-11-30)
+
+The owner asked the R2 token and the Wrangler login to be done for them ("hazlo tu"). Instead of
+an R2 API token, the Worker uses bucket bindings, so no access key was created (ADR 063,
+decisions 2 and 6). Wrangler 4.169.1 is a dev dependency of `workers/media-api` and was logged in
+through OAuth in the built-in browser as rytta.dnd, with only these scopes: account and user
+read, workers, workers KV, routes and scripts write, tail read, zone read, Secrets Store write.
+The default scopes (billing write, payment methods, email, DNS certificates and others) were not
+granted. `wrangler whoami` shows the account; `wrangler r2 bucket list` lists the four buckets.
+
 ## Open
 
 - Minimum TLS of both custom domains shows 1.0; raise it to 1.2.
-- Owner: create the R2 API token (or decide the Worker serves private files through its binding),
-  log Wrangler in on this machine and enter the Worker secrets. No key passes through tooling.
 - Everything in the ticket's scope: the Worker, the authorising RPCs, `media_objects`, the
   adapters, the SRD paintings as pack pictures, the migration and its checks.

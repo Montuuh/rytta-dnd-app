@@ -164,3 +164,6 @@ and [RYT-005 verification](evidence/RYT-005/validation.md).
     an Importer and a read-only Oracle on one server function, context read under RLS, drafts
     saved by people through existing RPCs, and a spend ledger with per-campaign access
     (RYT-190–195).
+76. [ADR 063: every picture file lives on Cloudflare](decisions/063-media-on-cloudflare.md):
+    proposed; four R2 buckets (public at `media.rytta.app`, private behind a signing Worker), Supabase
+    keeps the rules and a record per file, the SRD paintings become pack pictures (RYT-198).

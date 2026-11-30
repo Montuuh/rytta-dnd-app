@@ -6035,6 +6035,38 @@
         "Independent UI review"
       ],
       "evidence": ["docs/evidence/RYT-197/validation.md"]
+    },
+    {
+      "id": "RYT-198",
+      "title": "Every picture file on Cloudflare: R2 buckets, a signing Worker and the move out of Supabase Storage",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "planned",
+      "dependsOn": ["RYT-178", "RYT-187"],
+      "sources": [
+        "Owner, 30 November 2026, after comparing both free plans: \"yo lo que haría seria unificar todo, o todo en supabase, o todo en cloudflare\" and \"Todo en Cloudflare\".",
+        "Owner answers, 30 November 2026: everything at once; public pack pictures at media.rytta.app; PRE in its own buckets. Recorded in ADR 063.",
+        "docs/decisions/063-media-on-cloudflare.md"
+      ],
+      "scope": "As ADR 063: four R2 buckets (rytta-media and rytta-media-pre served at media.rytta.app and media-pre.rytta.app; rytta-private and rytta-private-pre without a public address); a Worker that verifies the Supabase session, asks authorising RPCs and returns presigned upload and read links; a media_objects table for quotas, account deletion and retention; every upload adapter (portraits, item, creature and shop images, tabletop media, pack pictures) moved to it; the SRD creature, class and item paintings uploaded as pack pictures of the SRD and Rytta packs and removed from public/; a one-off server-side migration of the six Supabase buckets with size and MD5 checks; the buckets emptied only after the app reads from R2. Interface art stays on Pages. Owner actions first: add the R2 subscription, create the API token, log Wrangler in, enter the secrets, connect the two media subdomains.",
+      "acceptance": [
+        "Every picture the app shows or accepts is stored in R2; no Supabase Storage bucket holds an object and the app makes no Storage request.",
+        "Pictures of published public packs (the SRD paintings included) load from media.rytta.app without a session; private pictures load only through presigned links the Worker issues after the authorising RPC says yes.",
+        "Denial tests: anon, outsider, Player and a DM of another campaign are refused reading, writing and deleting what today's storage policies refuse them; the per-user quota and account deletion keep working.",
+        "PRE uses only the -pre buckets and media-pre.rytta.app; no PRE action can read or write a production object.",
+        "The migration report lists every object of the six buckets with matching size and MD5 in R2, in PRE and in production.",
+        "The SRD paintings are no longer shipped in public/ and the bestiary, tabletop tokens, classes and items show them from the pack.",
+        "No R2 key reaches the browser, the repository or a log."
+      ],
+      "validation": [
+        "npm run check",
+        "npm run test:e2e",
+        "Worker unit tests and a hosted smoke test per environment",
+        "SQL denial tests for the authorising RPCs",
+        "Captures at 390px and 820px of portraits, tabletop media, shop and item images and the bestiary",
+        "Independent UI review"
+      ],
+      "evidence": ["docs/decisions/063-media-on-cloudflare.md"]
     }
   ]
 }

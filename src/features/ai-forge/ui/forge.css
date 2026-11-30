@@ -1,8 +1,13 @@
 /* RYT-192 to RYT-195: the Forge. A draft reads as the page it will become (a stat block, a
    glossary card, an item); the AI's own chrome stays to one quiet status line. */
+/* One full-width column: as a Stack it keeps the flex `justify-content`, which shrinks a grid's
+   implicit track to its content. */
 .afg-panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
+  width: 100%;
+  min-width: 0;
 }
 .afg-field {
   min-width: 140px;
@@ -97,6 +102,9 @@
 .afg-jobs {
   display: grid;
   gap: 12px;
+  padding-bottom: 16px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--app-border);
 }
 .afg-job {
   display: flex;

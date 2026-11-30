@@ -1,4 +1,14 @@
-import { Alert, Button, Checkbox, Group, NumberInput, Stack, Text, Textarea } from '@mantine/core'
+import {
+  Alert,
+  Button,
+  Checkbox,
+  Group,
+  Loader,
+  NumberInput,
+  Stack,
+  Text,
+  Textarea,
+} from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
@@ -6,13 +16,16 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { useForgedEncounter } from '@/features/combat'
 import { emptyQuestDraft, questLimits, useSaveQuest, type QuestDraft } from '@/features/quests'
-import { jobMeta, rememberJob } from '@/shared/lib/ai-jobs'
+import { jobMeta, markAdded, rememberJob } from '@/shared/lib/ai-jobs'
 import { ContentSheet } from '@/shared/ui/content-sheet'
 import { useImportLauncher } from '@/shared/ui/import-launcher-context'
 import { adventureSchema, type Adventure } from '../domain/forge'
 import { ForgeError, forgeJob, loadJobs, type JobRow } from '../data/repository'
 import { aiErrorKey } from './error-text'
 import './forge.css'
+
+/** The "in preparation" notice; it goes away when a review opens above it. */
+const submittedToast = 'ai-job-submitted'
 
 const jobsKey = (userId: string, campaignId: string) =>
   ['private', userId, 'campaign', campaignId, 'ai-jobs'] as const
@@ -101,12 +114,14 @@ function piecesOf(
 
 function AdventureReview({
   campaignId,
+  jobId,
   adventure,
   open,
   onClose,
   onClosed,
 }: {
   campaignId: string
+  jobId: string
   adventure: Adventure
   open: boolean
   onClose: () => void
@@ -132,10 +147,13 @@ function AdventureReview({
         all.filter((piece) => piece.kind !== 'encounter' || piece.known).map((piece) => piece.id),
       ),
   )
-  const [done, setDone] = useState<Set<string>>(new Set())
+  // Pieces added in an earlier review stay ticked and locked (kept on this device).
+  const [done, setDone] = useState<Set<string>>(() => new Set(jobMeta(jobId)?.added ?? []))
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState<string | null>(null)
   const chosen = all.filter((piece) => ticked.has(piece.id) && !done.has(piece.id))
+  // Only an encounter needs the bestiary catalog; quests, NPCs and loot can be added at once.
+  const waiting = chosen.some((piece) => piece.kind === 'encounter') && !encounters.ready
 
   const add = async () => {
     setSaving(true)
@@ -152,6 +170,7 @@ function AdventureReview({
             draft: piece.draft,
           })
         added++
+        markAdded(jobId, [piece.id])
         setDone((current) => new Set(current).add(piece.id))
       } catch {
         setFailed(piece.name)
@@ -159,8 +178,11 @@ function AdventureReview({
       }
     }
     setSaving(false)
-    if (added) notifications.show({ message: t('aiForge.adventure.added', { count: added }) })
-    if (added === chosen.length) onClose()
+    // A partial add keeps the sheet open with its own alert; the notice confirms a complete one.
+    if (added === chosen.length) {
+      notifications.show({ message: t('aiForge.adventure.added', { count: added }) })
+      onClose()
+    }
   }
 
   return (
@@ -174,11 +196,7 @@ function AdventureReview({
       tall
       footer={
         <Group justify="flex-end">
-          <Button
-            disabled={!chosen.length || !encounters.ready}
-            loading={saving}
-            onClick={() => void add()}
-          >
+          <Button disabled={!chosen.length} loading={saving || waiting} onClick={() => void add()}>
             {t('aiForge.adventure.add', { count: chosen.length })}
           </Button>
         </Group>
@@ -249,8 +267,9 @@ export function JobsPanel({ campaignId, partyLevel }: { campaignId: string; part
   const [sessions, setSessions] = useState<number>(3)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [review, setReview] = useState<{ adventure: Adventure } | null>(null)
+  const [review, setReview] = useState<{ jobId: string; adventure: Adventure } | null>(null)
   const [reviewOpen, setReviewOpen] = useState(false)
+  const [opening, setOpening] = useState<string | null>(null)
   const jobs = useQuery({
     queryKey: jobsKey(userId, campaignId),
     queryFn: ({ signal }) => loadJobs(campaignId, signal),
@@ -306,7 +325,7 @@ export function JobsPanel({ campaignId, partyLevel }: { campaignId: string; part
       rememberJob(requestId, { title: premise.trim(), kind: 'adventure', campaignId })
       setComposing(false)
       setPremise('')
-      notifications.show({ message: t('aiForge.jobs.submitted') })
+      notifications.show({ id: submittedToast, message: t('aiForge.jobs.submitted') })
       await cache.invalidateQueries({ queryKey: jobsKey(userId, campaignId) })
     } catch (failure) {
       setError(failure instanceof ForgeError ? failure.code : 'unavailable')
@@ -316,7 +335,10 @@ export function JobsPanel({ campaignId, partyLevel }: { campaignId: string; part
   }
 
   const openJob = async (job: JobRow) => {
+    if (opening) return
     setError(null)
+    setOpening(job.id)
+    notifications.hide(submittedToast)
     try {
       const read = await forgeJob(
         job.assistant,
@@ -334,17 +356,19 @@ export function JobsPanel({ campaignId, partyLevel }: { campaignId: string; part
       }
       const parsed = adventureSchema.safeParse(read.result)
       if (!parsed.success) throw new ForgeError('bad_output')
-      setReview({ adventure: parsed.data })
+      setReview({ jobId: job.id, adventure: parsed.data })
       setReviewOpen(true)
     } catch (failure) {
       setError(failure instanceof ForgeError ? failure.code : 'unavailable')
+    } finally {
+      setOpening(null)
     }
   }
 
   return (
     <section className="afg-jobs" aria-labelledby="afg-jobs-title">
       <Group justify="space-between" wrap="wrap" gap="xs">
-        <h2 id="afg-jobs-title" className="afg-name">
+        <h2 id="afg-jobs-title" className="dm-subheading">
           {t('aiForge.jobs.title')}
         </h2>
         {!composing && (
@@ -401,6 +425,22 @@ export function JobsPanel({ campaignId, partyLevel }: { campaignId: string; part
           {error === 'bad_output' ? t('aiForge.adventure.unreadable') : t(aiErrorKey(error))}
         </Alert>
       )}
+      {jobs.isPending && (
+        <Group gap="xs" role="status" className="afg-step">
+          <Loader size="xs" aria-hidden="true" />
+          <Text size="sm">{t('aiForge.jobs.loading')}</Text>
+        </Group>
+      )}
+      {jobs.isError && !jobs.data && (
+        <Alert color="red" role="alert">
+          <Group justify="space-between" gap="xs">
+            <Text size="sm">{t('aiForge.jobs.loadFailed')}</Text>
+            <Button variant="default" loading={jobs.isFetching} onClick={() => void jobs.refetch()}>
+              {t('common.retry')}
+            </Button>
+          </Group>
+        </Alert>
+      )}
       {jobs.data && jobs.data.length === 0 && !composing && (
         <Text size="sm" c="dimmed">
           {t('aiForge.jobs.empty')}
@@ -422,11 +462,22 @@ export function JobsPanel({ campaignId, partyLevel }: { campaignId: string; part
                   <Text size="sm" className="afg-job-state">
                     {t(`aiForge.jobs.state.${job.state}`)} · {usd(job.cost_usd, language)}
                   </Text>
+                  {(job.state === 'failed' || job.state === 'expired') && (
+                    <Text size="sm" c="dimmed">
+                      {t(
+                        job.kind === 'import'
+                          ? 'aiForge.jobs.againImport'
+                          : 'aiForge.jobs.againAdventure',
+                      )}
+                    </Text>
+                  )}
                 </div>
                 {job.state === 'settled' &&
                   (job.has_result ? (
                     <Button
                       variant="default"
+                      loading={opening === job.id}
+                      disabled={opening !== null && opening !== job.id}
                       onClick={() => void openJob(job)}
                       aria-label={t('aiForge.jobs.reviewNamed', { name })}
                     >
@@ -444,7 +495,9 @@ export function JobsPanel({ campaignId, partyLevel }: { campaignId: string; part
       )}
       {review && (
         <AdventureReview
+          key={review.jobId}
           campaignId={campaignId}
+          jobId={review.jobId}
           adventure={review.adventure}
           open={reviewOpen}
           onClose={() => setReviewOpen(false)}

@@ -38,6 +38,8 @@ export type ForgePanelProps = {
   baselines?: readonly unknown[]
   /** Above an editor that has its own primary "Save": the panel's buttons stay secondary. */
   embedded?: boolean
+  /** Whether a draft is on screen or being written, so closing the editor asks first. */
+  onPending?: (pending: boolean) => void
 }
 
 /** What a table "Propose" fills: the place converts and checks it against its own data. */

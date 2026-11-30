@@ -133,6 +133,12 @@ test('the DM describes a spell, sees it as a glossary card and opens it in the e
     .analyze()
   expect(axe.violations).toEqual([])
 
+  // A paid draft on screen is not thrown away by Escape without asking.
+  await page.keyboard.press('Escape')
+  const discard = page.getByRole('dialog', { name: '¿Descartar los cambios?' })
+  await expect(discard).toBeVisible()
+  await discard.getByRole('button', { name: 'Seguir editando' }).click()
+  await expect(discard).toBeHidden()
   await describe.getByRole('button', { name: 'Abrir en el editor' }).click()
   await expect(editor.getByRole('region', { name: 'Describir' })).toHaveCount(0)
   await expect(editor.getByLabel('Nombre', { exact: false }).first()).toHaveValue(
@@ -215,6 +221,11 @@ test('a Player asks the Oracle from the glossary and opens the entry it cites', 
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
     .analyze()
   expect(axe.violations).toEqual([])
+  // Clearing the questions can be undone.
+  await sheet.getByRole('button', { name: 'Borrar preguntas' }).click()
+  await expect(sheet.getByText('tienen ventaja si el atacante')).toHaveCount(0)
+  await sheet.getByRole('button', { name: 'Deshacer' }).click()
+  await expect(sheet.getByText('tienen ventaja si el atacante')).toBeVisible()
   // The cited entry opens on the glossary page and the sheet steps aside.
   await sheet.getByRole('link', { name: 'Derribado' }).click()
   await expect(page).toHaveURL(/\/glossary\/condition\.prone$/)
@@ -303,13 +314,14 @@ test('a new quest offers a proposed hook inside its own form and takes it', asyn
 }, info) => {
   test.setTimeout(60_000)
   await identityFixture(page, { modules: ['party', 'quests'] })
+  const hooks = [
+    { title: 'Los mineros perdidos', summary: 'Desaparecen de noche.', body: 'Bajan.' },
+    { title: 'La mina sellada', summary: 'Algo despierta abajo.', body: 'Suben.' },
+  ]
+  let asked = 0
   await stubAi(page, {
     assistants: ['forge', 'importer', 'oracle'],
-    reply: () =>
-      sse('done', {
-        result: { title: 'Los mineros perdidos', summary: 'Desaparecen de noche.', body: 'Bajan.' },
-        costUsd: 0.02,
-      }),
+    reply: () => sse('done', { result: hooks[Math.min(asked++, 1)], costUsd: 0.02 }),
   })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.route(/\/rest\/v1\/rpc\/list_quests$/, (route) =>
@@ -328,4 +340,10 @@ test('a new quest offers a proposed hook inside its own form and takes it', asyn
   const shot = size(info.project.name)
   if (shot && process.env.RYT_EVIDENCE)
     await page.screenshot({ path: `docs/evidence/RYT-193/quest-hook-${shot}.png` })
+  // A second proposal replaces what the first one wrote, never what the DM typed.
+  await form.getByLabel('Título').fill('Mi título')
+  await form.getByRole('button', { name: 'Proponer otra vez' }).click()
+  await form.getByRole('button', { name: 'Usar La mina sellada' }).click()
+  await expect(form.getByLabel('Título')).toHaveValue('Mi título')
+  await expect(form.getByLabel('Lo que ven los jugadores')).toHaveValue('Algo despierta abajo.')
 })

@@ -74,6 +74,22 @@ export function QuestEditor({
   const valid = draft.title.trim() !== '' && draft.objectives.every((o) => o.body.trim() !== '')
   const published = quest?.published ?? false
 
+  // RYT-193: "Use" fills the fields that are empty or still hold an earlier proposal; what the DM
+  // typed stays.
+  const proposed = useRef<Partial<Record<'title' | 'summary' | 'note', string>>>({})
+  const fill = (values: Record<'title' | 'summary' | 'note', string> | null) => {
+    if (!values) return
+    setNotice(null)
+    const next = { ...draft }
+    for (const field of ['title', 'summary', 'note'] as const) {
+      const own = draft[field].trim() !== '' && draft[field] !== proposed.current[field]
+      if (own) continue
+      next[field] = values[field].slice(0, questLimits[field])
+      proposed.current[field] = next[field]
+    }
+    setDraft(next)
+    requestAnimationFrame(() => title.current?.focus())
+  }
   const update = (patch: Partial<QuestDraft>) => {
     setNotice(null)
     setDraft((current) => ({ ...current, ...patch }))
@@ -134,24 +150,22 @@ export function QuestEditor({
               <Propose
                 key={kind}
                 kind={kind}
-                onProposal={(proposal) => {
-                  if (proposal.kind === 'hook')
-                    setDraft((current) => ({
-                      ...current,
-                      title: proposal.title.slice(0, questLimits.title),
-                      summary: proposal.summary.slice(0, questLimits.summary),
-                      note: proposal.body.slice(0, questLimits.note),
-                    }))
-                  else if (proposal.kind === 'npc')
-                    setDraft((current) => ({
-                      ...current,
-                      title: proposal.name.slice(0, questLimits.title),
-                      summary: proposal.look.slice(0, questLimits.summary),
-                      note: `${t('aiForge.npc.wants')}: ${proposal.wants}
-${t('aiForge.npc.knows')}: ${proposal.knows}`.slice(0, questLimits.note),
-                    }))
-                  requestAnimationFrame(() => title.current?.focus())
-                }}
+                onProposal={(proposal) =>
+                  fill(
+                    proposal.kind === 'hook'
+                      ? { title: proposal.title, summary: proposal.summary, note: proposal.body }
+                      : proposal.kind === 'npc'
+                        ? {
+                            title: proposal.name,
+                            summary: proposal.look,
+                            note: [
+                              `${t('aiForge.npc.wants')}: ${proposal.wants}`,
+                              `${t('aiForge.npc.knows')}: ${proposal.knows}`,
+                            ].join('\n'),
+                          }
+                        : null,
+                  )
+                }
               />
             ))}
           </div>

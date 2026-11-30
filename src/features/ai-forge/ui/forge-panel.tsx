@@ -21,6 +21,8 @@ import './forge.css'
 
 type Fields = Record<string, string>
 
+const capitalize = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1)
+
 const defaultFields = (kind: ForgeContentKind, partyCr: string): Fields =>
   kind === 'creature'
     ? { cr: partyCr, role: 'brute' }
@@ -137,6 +139,7 @@ export function ForgePanel({
   onBack,
   baselines,
   embedded = false,
+  onPending,
 }: ForgePanelProps & {
   campaignId: string | null
   target?: 'campaign' | 'library'
@@ -175,6 +178,14 @@ export function ForgePanel({
     if (phase === 'working' && !inside) stop.current?.focus()
     if ((phase === 'error' || problem) && !inside) (changeBox.current ?? box.current)?.focus()
   }, [phase, problem])
+  // A paid draft on screen, or one being written, makes the editor ask before it closes.
+  const pending = entry !== null || phase === 'working'
+  useEffect(() => onPending?.(pending), [pending, onPending])
+  /** "Stop" goes away with the request: focus returns to the box the person writes in. */
+  const stopNow = () => {
+    forge.stop()
+    requestAnimationFrame(() => (changeBox.current ?? box.current)?.focus())
+  }
 
   const request = (extra: Partial<ForgeRequest> = {}): ForgeRequest => ({
     kind,
@@ -276,7 +287,7 @@ export function ForgePanel({
               step={forge.state.phase === 'working' ? forge.state.step : null}
               correcting={false}
             />
-            <Button ref={stop} variant="default" onClick={forge.stop}>
+            <Button ref={stop} variant="default" onClick={stopNow}>
               {t('aiImport.stop')}
             </Button>
           </Group>
@@ -304,7 +315,7 @@ export function ForgePanel({
               value={change}
               onChange={(event) => setChange(event.currentTarget.value)}
               autosize
-              minRows={1}
+              minRows={2}
               maxRows={4}
               maxLength={800}
             />
@@ -322,10 +333,11 @@ export function ForgePanel({
           <Button
             variant="subtle"
             disabled={working}
+            // The current draft stays until the new one arrives, so "Stop" keeps it. The pressed
+            // button goes away while it works: "Stop" takes the focus.
             onClick={() => {
-              setEntry(null)
-              setCheck(null)
               void create()
+              requestAnimationFrame(() => stop.current?.focus())
             }}
           >
             {t('aiForge.another')}
@@ -405,7 +417,10 @@ export function ForgePanel({
             {select(
               'school',
               t('aiForge.school'),
-              schools.map((school) => ({ value: school, label: t(`glossary.school.${school}`) })),
+              schools.map((school) => ({
+                value: school,
+                label: capitalize(t(`glossary.school.${school}`)),
+              })),
             )}
           </Group>
         )}
@@ -431,7 +446,7 @@ export function ForgePanel({
               step={forge.state.phase === 'working' ? forge.state.step : null}
               correcting={forge.state.phase === 'working' && forge.state.correcting}
             />
-            <Button ref={stop} type="button" variant="default" onClick={forge.stop}>
+            <Button ref={stop} type="button" variant="default" onClick={stopNow}>
               {t('aiImport.stop')}
             </Button>
           </Group>

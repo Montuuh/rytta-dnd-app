@@ -30,4 +30,5 @@ export const aiOracleEn: Record<keyof typeof aiOracleEs, string> = {
   'aiOracle.history': 'Earlier questions',
   'aiOracle.clear': 'Clear questions',
   'aiOracle.cleared': 'Questions cleared from this device.',
+  'aiOracle.undo': 'Undo',
 }

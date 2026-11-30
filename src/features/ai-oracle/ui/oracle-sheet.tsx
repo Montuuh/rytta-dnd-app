@@ -62,7 +62,8 @@ export function OracleSheet({
   const [asking, setAsking] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState(() => !noticeSeen())
-  const [cleared, setCleared] = useState(false)
+  // The questions just cleared, kept until the next question so "Undo" can bring them back.
+  const [cleared, setCleared] = useState<OracleTurn[] | null>(null)
   const box = useRef<HTMLTextAreaElement>(null)
   const latest = useRef<HTMLDivElement>(null)
   const abort = useRef<AbortController | null>(null)
@@ -87,7 +88,7 @@ export function OracleSheet({
     focusBox.current = true
     setAsking(true)
     setError(null)
-    setCleared(false)
+    setCleared(null)
     try {
       const answer = await askOracle({
         requestId: crypto.randomUUID(),
@@ -160,9 +161,23 @@ export function OracleSheet({
         readOnly={asking}
         disabled={out}
       />
-      <Button type="submit" disabled={!question.trim() || asking || out} loading={asking}>
-        {t('aiOracle.send')}
-      </Button>
+      {asking ? (
+        <Button
+          key="stop"
+          type="button"
+          variant="default"
+          onClick={() => {
+            abort.current?.abort()
+            focusBox.current = true
+          }}
+        >
+          {t('aiImport.stop')}
+        </Button>
+      ) : (
+        <Button key="send" type="submit" disabled={!question.trim() || out}>
+          {t('aiOracle.send')}
+        </Button>
+      )}
       {left !== null && (
         <Text size="sm" c="dimmed" className="aor-left">
           {out ? t('aiOracle.none') : t('aiOracle.remaining', { count: left })}
@@ -193,9 +208,19 @@ export function OracleSheet({
           </Alert>
         )}
         {cleared && (
-          <Text size="sm" role="status">
-            {t('aiOracle.cleared')}
-          </Text>
+          <Group justify="space-between" gap="xs" role="status">
+            <Text size="sm">{t('aiOracle.cleared')}</Text>
+            <Button
+              variant="subtle"
+              onClick={() => {
+                setTurns(cleared)
+                saveHistory(userId, campaignId, cleared)
+                setCleared(null)
+              }}
+            >
+              {t('aiOracle.undo')}
+            </Button>
+          </Group>
         )}
         {turns.length > 0 && (
           <ol className="aor-turns" aria-label={t('aiOracle.history')}>
@@ -247,8 +272,8 @@ export function OracleSheet({
               color="red"
               onClick={() => {
                 clearHistory(userId, campaignId)
+                setCleared(turns)
                 setTurns([])
-                setCleared(true)
               }}
             >
               {t('aiOracle.clear')}

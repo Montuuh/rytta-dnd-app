@@ -121,12 +121,23 @@ reloaded the page; about 2.70 USD of PRE spend left no result.
   - "Detener" on the description form submitted the form and started a new paid request. React
     reused the button node, and a new e2e test covers it.
   - Focus was lost after a revised draft failed its check.
-- Re-review 2: PASS.
-- Open, not blocking:
-  - N1: Escape with an unopened draft skips the discard question.
-  - N2 to N4: the jobs list has no error or loading state, and an added piece can be offered again.
-  - N16: focus rests on the page after "Detener".
-  - N17: "Otra versión" drops the previous draft if it is stopped.
-  - Minor copy and spacing.
-  - Untested in the browser by the reviewer: the bestiary creature flow, and Propose in loot and
-    shop stock.
+- Re-review 2: PASS. It left 17 non-blocking findings (N1 to N17).
+- Follow-up (2026-12-01, the owner asked to fix them all):
+  - Closing an editor with a Forge draft on screen or being written now asks first.
+  - The jobs list has a loading line, an error alert with retry, a busy "Revisar" and a next step
+    for failed or expired jobs. "Añadir N" waits for the bestiary only when an encounter is ticked.
+    Pieces already added stay locked in a second review (kept on the device).
+  - "Usar" in a new quest fills only empty fields or fields that still hold a proposal.
+  - The Oracle has "Detener" while it answers, and "Deshacer" after clearing questions.
+  - "Otra versión" keeps the draft until the new one arrives.
+  - Focus returns to the box after "Detener".
+  - The Library's three sources stack on phones.
+  - The draft spans the panel width: a Mantine Stack keeps `justify-content`, which shrank the
+    grid track to its content.
+  - Copy: "Proponer encuentro", "Aparecerá aquí cuando esté lista", capitalised spell schools.
+  - New e2e steps: the discard question, "Deshacer", and a second proposal that keeps the DM's
+    title.
+  - Re-review 3: PASS, with four items left (draft width, a stale proposal field, the jobs heading
+    clipped on phones, and focus during "Otra versión"). All four were fixed; Re-review 4: PASS.
+- Not tested in the browser by the reviewer: the bestiary creature flow, Propose in loot and shop
+  stock, and the item editor's discard question.

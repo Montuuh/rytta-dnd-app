@@ -77,11 +77,15 @@ export function HomebrewEditor({
   const fresh = target !== null && !target.entry && !target.srdRef
   // The form reports whether it holds unsaved edits; closing then asks before discarding.
   const dirty = useRef(false)
+  // A Forge draft on screen or being written counts as unsaved too (RYT-192).
+  const forgePending = useRef(false)
   const [discarding, setDiscarding] = useState(false)
   // Opened a tick later: when Escape asks, the question must not mount while that same key event
   // is still travelling up to the window, where it would close the question at once.
   const requestClose = () =>
-    dirty.current ? void window.setTimeout(() => setDiscarding(true), 0) : onClose()
+    dirty.current || forgePending.current
+      ? void window.setTimeout(() => setDiscarding(true), 0)
+      : onClose()
   return (
     <>
       <Drawer
@@ -108,7 +112,11 @@ export function HomebrewEditor({
               kind="spell"
               kinds={['spell', 'feature', 'feat']}
               embedded
+              onPending={(pending) => {
+                forgePending.current = pending
+              }}
               onDraft={(forged) => {
+                forgePending.current = false
                 if (forged.kind === 'glossary')
                   setSeed({ draft: forged.draft as HomebrewDraft, serial: Date.now() })
               }}
@@ -155,6 +163,7 @@ export function HomebrewEditor({
             onClick={() => {
               setDiscarding(false)
               dirty.current = false
+              forgePending.current = false
               setSeed(null)
               onClose()
             }}

@@ -28,4 +28,5 @@ export const aiOracleEs = {
   'aiOracle.history': 'Preguntas anteriores',
   'aiOracle.clear': 'Borrar preguntas',
   'aiOracle.cleared': 'Preguntas borradas de este dispositivo.',
+  'aiOracle.undo': 'Deshacer',
 } as const

@@ -399,6 +399,8 @@ export function ImportDialog({
   // RYT-191 (P9 A): a second way in, from text, a web page, a photo or a PDF.
   // RYT-192 (P7 A): and a third, "Describe", a Forge draft in both languages for this pack.
   const [mode, setMode] = useState<'file' | 'ai' | 'describe'>('file')
+  // Three sources do not fit side by side on a phone: they stack there.
+  const stacked = usePhone()
   const [file, setFile] = useState<File | null>(null)
   const [parsed, setParsed] = useState<ParsedFile | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
@@ -474,6 +476,8 @@ export function ImportDialog({
           value={mode}
           onChange={(value) => switchMode(value as 'file' | 'ai' | 'describe')}
           disabled={busy}
+          fullWidth
+          orientation={stacked ? 'vertical' : 'horizontal'}
           data={[
             { value: 'file', label: t('aiImport.fileMode') },
             { value: 'ai', label: t('aiImport.libraryMode') },

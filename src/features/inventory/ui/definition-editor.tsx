@@ -118,6 +118,8 @@ export function DefinitionEditor({
   // RYT-192 (P1 A): a new item can start from a Forge draft, which fills the form.
   const ForgePanel = useAiTools()?.ForgePanel
   const [seed, setSeed] = useState<{ draft: DefinitionDraft; serial: number } | null>(null)
+  // A Forge draft on screen, being written or opened in the form asks before closing.
+  const [forgePending, setForgePending] = useState(false)
   const [image, setImage] = useState<Blob | null | undefined>(undefined)
   const [preview, setPreview] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -337,12 +339,14 @@ export function DefinitionEditor({
     <Forge
       key={seed?.serial ?? 0}
       initial={seed?.draft}
+      unsaved={forgePending || seed !== null}
       lead={
         !definition && ForgePanel && !seed ? (
           <section className="forge-describe" aria-label={t('aiForge.title')}>
             <ForgePanel
               kind="item"
               embedded
+              onPending={setForgePending}
               onDraft={(forged) => {
                 if (forged.kind === 'item')
                   setSeed({ draft: forged.draft as DefinitionDraft, serial: Date.now() })

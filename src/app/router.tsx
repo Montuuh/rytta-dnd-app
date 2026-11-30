@@ -23,6 +23,10 @@ const TradeLayer = lazy(() =>
 const CampaignGlossaryLayer = lazy(() =>
   import('@/features/glossary').then((module) => ({ default: module.CampaignGlossaryLayer })),
 )
+// RYT-191: the AI importer, offered to the bestiary, the glossary and the storeroom of a campaign.
+const CampaignImportLayer = lazy(() =>
+  import('@/features/ai-import').then((module) => ({ default: module.CampaignImportLayer })),
+)
 const StandaloneGlossaryLayer = lazy(() =>
   import('@/features/glossary').then((module) => ({ default: module.StandaloneGlossaryLayer })),
 )
@@ -156,40 +160,42 @@ export function AppRouter() {
                   >
                     <Route element={<TradeLayer />}>
                       <Route element={<CampaignGlossaryLayer />}>
-                        <Route index element={<CampaignLanding />} />
-                        <Route
-                          path="party"
-                          element={
-                            <>
-                              <CharacterParty />
-                              <PartyRecapLink />
-                            </>
-                          }
-                        />
-                        <Route path="party/roster" element={<CharacterRosterPage />} />
-                        <Route path="party/:characterId" element={<CharacterSheetPage />} />
-                        <Route
-                          path="party/:characterId/create"
-                          element={<CharacterCreationPage />}
-                        />
-                        <Route path="members" element={<DmCenterPage />} />
-                        <Route path="session" element={<SessionPage />} />
-                        {/* RYT-027: the storeroom moved into the DM Command Center. */}
-                        <Route path="items" element={<ItemsRedirect />} />
-                        <Route path="inventory" element={<InventoryPage />} />
-                        <Route path="shops" element={<ShopsPage />} />
-                        <Route path="quests" element={<QuestsPage />} />
-                        <Route path="combat" element={<CombatPage />} />
-                        <Route
-                          path="combat/:encounterId"
-                          element={<CombatEncounterPage projection={TableProjectionButton} />}
-                        />
-                        <Route path="combat/:encounterId/table" element={<CombatTablePage />} />
-                        <Route path="glossary" element={<GlossaryPage />} />
-                        <Route path="glossary/:entryId" element={<GlossaryPage />} />
-                        <Route path="tabletop" element={<TabletopPage />} />
-                        <Route path="tabletop/:sceneId" element={<TabletopScenePage />} />
-                        <Route path="*" element={<ModulePage />} />
+                        <Route element={<CampaignImportLayer />}>
+                          <Route index element={<CampaignLanding />} />
+                          <Route
+                            path="party"
+                            element={
+                              <>
+                                <CharacterParty />
+                                <PartyRecapLink />
+                              </>
+                            }
+                          />
+                          <Route path="party/roster" element={<CharacterRosterPage />} />
+                          <Route path="party/:characterId" element={<CharacterSheetPage />} />
+                          <Route
+                            path="party/:characterId/create"
+                            element={<CharacterCreationPage />}
+                          />
+                          <Route path="members" element={<DmCenterPage />} />
+                          <Route path="session" element={<SessionPage />} />
+                          {/* RYT-027: the storeroom moved into the DM Command Center. */}
+                          <Route path="items" element={<ItemsRedirect />} />
+                          <Route path="inventory" element={<InventoryPage />} />
+                          <Route path="shops" element={<ShopsPage />} />
+                          <Route path="quests" element={<QuestsPage />} />
+                          <Route path="combat" element={<CombatPage />} />
+                          <Route
+                            path="combat/:encounterId"
+                            element={<CombatEncounterPage projection={TableProjectionButton} />}
+                          />
+                          <Route path="combat/:encounterId/table" element={<CombatTablePage />} />
+                          <Route path="glossary" element={<GlossaryPage />} />
+                          <Route path="glossary/:entryId" element={<GlossaryPage />} />
+                          <Route path="tabletop" element={<TabletopPage />} />
+                          <Route path="tabletop/:sceneId" element={<TabletopScenePage />} />
+                          <Route path="*" element={<ModulePage />} />
+                        </Route>
                       </Route>
                     </Route>
                   </Route>

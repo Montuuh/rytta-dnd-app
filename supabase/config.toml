@@ -29,3 +29,10 @@ enable_signup = true
 [storage]
 enabled = true
 file_size_limit = "10MiB"
+
+# RYT-190: AI server functions (ADR 062). The gateway checks the token; the function verifies it again.
+[functions.ai]
+verify_jwt = true
+
+[functions.ai-pre]
+verify_jwt = true

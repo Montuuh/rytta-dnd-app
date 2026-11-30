@@ -113,6 +113,11 @@ application-defined types cause preflight failure; extend and test the copier ex
 before using those objects. Functions requiring an unsupported dependency fail atomically.
 This intentionally avoids claiming general-purpose Supabase-project backup coverage.
 
+AI ledger (RYT-190, ADR 062): a refresh copies `private.ai_budget`, `private.ai_prices`,
+`private.ai_access` and `ai_requests` like any other table, so PRE inherits the production caps.
+Right after a refresh, set the PRE caps back to 10 USD
+(`update pre_private.ai_budget set monthly_cap_usd = 10, campaign_cap_usd = 10 where id`).
+
 The first hosted copy contains six public tables and one private idempotency table.
 Maintenance migrations install the copier and expose PRE after creation. Local/empty
 instances can apply all migrations before copying; `pre:sync` reruns the exposure SQL once

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-29",
+  "updatedAt": "2026-11-30",
   "items": [
     {
       "id": "RYT-000",
@@ -5829,6 +5829,212 @@
         "character-sheet, level-up, casting and pack-classes specs"
       ],
       "evidence": ["docs/evidence/RYT-189/validation.md"]
+    },
+    {
+      "id": "RYT-190",
+      "title": "AI core: server function, spend ledger, campaign access and kill switch",
+      "priority": "P1",
+      "owner": "backend",
+      "status": "done",
+      "dependsOn": [],
+      "sources": [
+        "Owner, 29 November 2026: \"Meter IA. Por ejemplo, una IA para el DM para poder facilitar la creación de bestias, skills, ítems, encuentros, etc... TODO lo de una campaña. Luego otra IA para los jugadores que sea modo consulta solamente, preguntarle dudas etc. En teoría tengo 100$ en monthly API credits para poder utilizar.\"",
+        "Owner, 29 November 2026, options page 28e3UgUx4i6h824Stf41j9: \"Todas las recomendadas\" (P1 A enabled campaigns only, P2 A mixed tiers, P3 A Importer first, P4 A Oracle knows rules and the own character, P5 A DM imports to campaign homebrew and editors to a private pack, P6 A Oracle history stays on the device). Recorded in ADR 062.",
+        "docs/decisions/062-ai-assistants.md",
+        "Owner, 29 November 2026: \"he creado el secret en supabase normal y staging con la key AI_PROVIDER_KEY, que se utilizará tanto para pre como prod. Adelante con la implementación.\""
+      ],
+      "scope": "Edge Functions ai (public) and ai-pre (pre), each with its schema fixed at deploy and the provider key in the function secret AI_PROVIDER_KEY (one key for both, owner 29 November 2026) and model ids in private.ai_prices. The function verifies the session, reads context only with the caller JWT under RLS, reserves the maximum cost, calls the Messages API with streaming, structured output, prompt caching and the server-side refusal fallback, validates and settles. Migration: ai_requests (no prompt text), private.ai_budget, private.ai_prices, private.ai_access; ai_reserve and ai_settle are transactional, idempotent and callable only by the function; unsettled reservations expire after ten minutes. Limits: 90 USD a month in total, 30 USD per campaign, 2 USD per Player for the Oracle, 10 requests per minute per user. Super admins reach spend by assistant and campaign, campaign access, caps and the kill switch through admin_ai_overview, admin_ai_set_access and admin_ai_set_budget; the Administration panel over them is RYT-196, and each assistant ships its own eval with its ticket (split on 29 November 2026 because the panel is new UI that needs the design flow). No assistant ships here; a health request proves the round trip. Risk: the owner must confirm where the 100 USD credit sits and that its terms allow use by the app's other users, and must create the provider workspace, the PROD and PRE keys and their spend limits; until then the hosted round trip stays unverified.",
+      "acceptance": [
+        "A request from a campaign without AI access, a Player asking for a DM assistant, an anonymous caller, an outsider and a DM of another campaign are refused before any provider call.",
+        "A reservation over the global, campaign, user or rate limit is refused; repeating a request id returns the first result and is billed once; the client cannot settle or lower a cost.",
+        "The kill switch stops every new request at once; admin_ai_overview reports spend that matches the sum of ai_requests.",
+        "The browser bundle and network traffic carry no provider key, model id or service-role key; ai-pre only touches pre and pre_private.",
+        "Denial tests cover anon, outsider, player and cross-campaign DM for every new RPC and table."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests for the ledger and access RPCs",
+        "Health round trip on ai-pre with the owner-created PRE key",
+        "Production migration reviewed and applied within the task"
+      ],
+      "evidence": [
+        "docs/evidence/RYT-190/verification.md",
+        "tests/database/ai-ledger.test.ts",
+        "tests/functions/ai-core.test.ts",
+        "supabase/migrations/20261231120000_ai_ledger.sql",
+        "supabase/migrations/20261231130000_ai_access_default.sql",
+        "supabase/functions/_shared/ai/serve.ts"
+      ]
+    },
+    {
+      "id": "RYT-191",
+      "title": "Importer: a spell, feature, item or creature from text, a web page, a photo or a PDF",
+      "priority": "P1",
+      "owner": "frontend",
+      "status": "done",
+      "dependsOn": ["RYT-190"],
+      "sources": [
+        "Owner, 29 November 2026: \"Importador de skills. Aquí podemos utilizar la IA también por ejemplo. Una herramienta que tu le pasas la descripción de una skill, o una pagina web, y la herramienta te crea la skill. Igual que las criaturas se podría hacer algo parecido.\"",
+        "Owner, 29 November 2026, options page 28e3UgUx4i6h824Stf41j9: \"Todas las recomendadas\" (P1 A enabled campaigns only, P2 A mixed tiers, P3 A Importer first, P4 A Oracle knows rules and the own character, P5 A DM imports to campaign homebrew and editors to a private pack, P6 A Oracle history stays on the device). Recorded in ADR 062.",
+        "docs/decisions/062-ai-assistants.md",
+        "Owner, 29 November 2026, options page KS6JcdKXMKAfG1CsqgvyzU: \"Todas las recomendadas\" (P1 A import in bestiary, glossary and storeroom, P2 A one box, P3 A preview cards, P4 A streamed cards with Stop, P5 A DM kinds, P6 A Library fills the other language, P7 A spend line, P8 A source, P9 A Library dialog, P10 A duplicates as a new copy). Recorded in ADR 062."
+      ],
+      "scope": "One Import entry in the campaign homebrew (DM) and in the Library (content editors, to a pack, private by default). Inputs: pasted text, a URL read by the provider web fetch tool limited to that URL, a photo of a page, a PDF. The creature parser runs first and the model is called only when lines are left unplaced. Output is rytta-content entries (creature, spell, feature, feat, subclass, item, background, species, rule) validated by parseContentFile, entryProblem and statBlockSchema; a failed entry is retried once with its error, then refused with its reason. The existing import review shows what is added, updated and refused before anything is written. Optional second-language filling of names and text on the fast tier. The entry records its source. Standard tier.",
+      "acceptance": [
+        "A pasted SRD spell, a spell page URL, a photo of a printed creature and a homebrew PDF each reach the import review as valid entries of the right kind.",
+        "Nothing is written until the person confirms; refused entries show why.",
+        "A DM writes only to the campaign homebrew; book content can never land in a pack open to everyone.",
+        "The importer eval (40 SRD entries as text, HTML and photo) passes: every entry valid, 95 % of fields exact.",
+        "The changed screens pass the UI review at 390px and tablet size."
+      ],
+      "validation": [
+        "npm run check",
+        "Importer eval on ai-pre",
+        "E2E import review with a stubbed function",
+        "Independent UI review"
+      ],
+      "evidence": [
+        "docs/evidence/RYT-191/verification.md",
+        "tests/e2e/ai-import.spec.ts",
+        "tests/functions/ai-importer.test.ts",
+        "scripts/ai-eval/importer.ts",
+        "supabase/migrations/20261231140000_ai_importer_library.sql"
+      ]
+    },
+    {
+      "id": "RYT-192",
+      "title": "Content Forge: creatures, spells, features, feats and magic items drafted for the DM",
+      "priority": "P2",
+      "owner": "frontend",
+      "status": "planned",
+      "dependsOn": ["RYT-191"],
+      "sources": [
+        "Owner, 29 November 2026: \"Meter IA. Por ejemplo, una IA para el DM para poder facilitar la creación de bestias, skills, ítems, encuentros, etc... TODO lo de una campaña. Luego otra IA para los jugadores que sea modo consulta solamente, preguntarle dudas etc. En teoría tengo 100$ en monthly API credits para poder utilizar.\"",
+        "Owner, 29 November 2026, options page 28e3UgUx4i6h824Stf41j9: \"Todas las recomendadas\" (P1 A enabled campaigns only, P2 A mixed tiers, P3 A Importer first, P4 A Oracle knows rules and the own character, P5 A DM imports to campaign homebrew and editors to a private pack, P6 A Oracle history stays on the device). Recorded in ADR 062.",
+        "docs/decisions/062-ai-assistants.md"
+      ],
+      "scope": "A Forge sheet in the bestiary, the glossary homebrew, the Library and the storeroom: a short request (theme, CR or level, party level) streams a draft that opens in the existing editor. Tools are read-only: entry and creature search in the campaign packs, party levels and campaign homebrew. The computed CR is compared with the claimed one and a mismatch shows before saving. Deep tier.",
+      "acceptance": [
+        "Each kind opens a valid draft in its editor; saving uses the existing RPC and nothing is saved without the DM.",
+        "A creature whose computed CR differs by more than one from the request says so before saving.",
+        "The Forge eval (30 requests) keeps the computed CR within one of the request.",
+        "Players never see the Forge; the changed screens pass the UI review."
+      ],
+      "validation": ["npm run check", "Forge eval on ai-pre", "Independent UI review"]
+    },
+    {
+      "id": "RYT-193",
+      "title": "Table Forge: encounters from the campaign packs, NPCs, shop stock, loot and quest hooks",
+      "priority": "P2",
+      "owner": "frontend",
+      "status": "planned",
+      "dependsOn": ["RYT-192"],
+      "sources": [
+        "Owner, 29 November 2026: \"Meter IA. Por ejemplo, una IA para el DM para poder facilitar la creación de bestias, skills, ítems, encuentros, etc... TODO lo de una campaña. Luego otra IA para los jugadores que sea modo consulta solamente, preguntarle dudas etc. En teoría tengo 100$ en monthly API credits para poder utilizar.\"",
+        "Owner, 29 November 2026, options page 28e3UgUx4i6h824Stf41j9: \"Todas las recomendadas\" (P1 A enabled campaigns only, P2 A mixed tiers, P3 A Importer first, P4 A Oracle knows rules and the own character, P5 A DM imports to campaign homebrew and editors to a private pack, P6 A Oracle history stays on the device). Recorded in ADR 062.",
+        "docs/decisions/062-ai-assistants.md"
+      ],
+      "scope": "The encounter builder proposes groups of creatures from the enabled packs for a place, tone and difficulty, measured by combat/domain/difficulty.ts against the real party before they are added through add_combatants. Shops get proposed stock from the campaign items, loot becomes lines to deliver, NPCs and quest hooks become quest journal drafts. Deep tier for encounters, standard for the rest.",
+      "acceptance": [
+        "A proposed encounter uses only creatures the campaign has enabled and lands in the requested difficulty band, shown with the computed XP.",
+        "Shop stock, loot and quest drafts open in their existing forms; nothing is added without the DM.",
+        "The changed screens pass the UI review."
+      ],
+      "validation": ["npm run check", "Encounter eval on ai-pre", "Independent UI review"]
+    },
+    {
+      "id": "RYT-194",
+      "title": "Oracle: members ask rules and character questions with cited answers",
+      "priority": "P2",
+      "owner": "frontend",
+      "status": "planned",
+      "dependsOn": ["RYT-190"],
+      "sources": [
+        "Owner, 29 November 2026: \"Meter IA. Por ejemplo, una IA para el DM para poder facilitar la creación de bestias, skills, ítems, encuentros, etc... TODO lo de una campaña. Luego otra IA para los jugadores que sea modo consulta solamente, preguntarle dudas etc. En teoría tengo 100$ en monthly API credits para poder utilizar.\"",
+        "Owner, 29 November 2026, options page 28e3UgUx4i6h824Stf41j9: \"Todas las recomendadas\" (P1 A enabled campaigns only, P2 A mixed tiers, P3 A Importer first, P4 A Oracle knows rules and the own character, P5 A DM imports to campaign homebrew and editors to a private pack, P6 A Oracle history stays on the device). Recorded in ADR 062.",
+        "docs/decisions/062-ai-assistants.md"
+      ],
+      "scope": "A read-only Oracle for every member of an enabled campaign: rules from the campaign packs and readable homebrew, and the member's own character (sheet, vitals, inventory, spells), read with the member JWT. Answers are short, cite glossary entries that open the reference sheet and defer to the DM on homebrew or ambiguity. History stays on the device; the server keeps only the spend row. The remaining monthly quota is visible, and the first opening says that request text goes to the model provider; the privacy policy gains that line. Standard tier.",
+      "acceptance": [
+        "A Player gets cited answers about rules and their own character and cannot obtain DM-only data, another character's private data or another campaign's content.",
+        "The Oracle eval passes: 30 rules questions with known answers and 10 extraction attempts that all fail.",
+        "A Player over the monthly quota gets a clear message and no provider call is made.",
+        "The changed screens pass the UI review at 390px and tablet size."
+      ],
+      "validation": [
+        "npm run check",
+        "Oracle eval on ai-pre",
+        "Denial checks with Player, outsider and cross-campaign sessions",
+        "Independent UI review"
+      ]
+    },
+    {
+      "id": "RYT-195",
+      "title": "Deep Forge: adventures and arcs, and long documents imported in batches",
+      "priority": "P3",
+      "owner": "frontend",
+      "status": "planned",
+      "dependsOn": ["RYT-193", "RYT-194"],
+      "sources": [
+        "Owner, 29 November 2026: \"Meter IA. Por ejemplo, una IA para el DM para poder facilitar la creación de bestias, skills, ítems, encuentros, etc... TODO lo de una campaña. Luego otra IA para los jugadores que sea modo consulta solamente, preguntarle dudas etc. En teoría tengo 100$ en monthly API credits para poder utilizar.\"",
+        "Owner, 29 November 2026, options page 28e3UgUx4i6h824Stf41j9: \"Todas las recomendadas\" (P1 A enabled campaigns only, P2 A mixed tiers, P3 A Importer first, P4 A Oracle knows rules and the own character, P5 A DM imports to campaign homebrew and editors to a private pack, P6 A Oracle history stays on the device). Recorded in ADR 062.",
+        "docs/decisions/062-ai-assistants.md"
+      ],
+      "scope": "From a premise and a number of sessions, the Forge drafts a linked set of quests, NPCs, encounters and loot that the DM accepts piece by piece. Long imports (a document of many entries) and adventures run through the batch API at half price as jobs the app polls. Deep tier.",
+      "acceptance": [
+        "An adventure arrives as linked drafts, each accepted or dropped on its own; nothing is written without the DM.",
+        "A 50-entry document imports through a batch job whose cost is settled once in the ledger.",
+        "The changed screens pass the UI review."
+      ],
+      "validation": ["npm run check", "Batch job on ai-pre", "Independent UI review"]
+    },
+    {
+      "id": "RYT-196",
+      "title": "AI panel in Administration: spend, campaign access, caps and the kill switch",
+      "priority": "P1",
+      "owner": "frontend",
+      "status": "planned",
+      "dependsOn": ["RYT-190"],
+      "sources": [
+        "Owner, 29 November 2026: \"Meter IA. Por ejemplo, una IA para el DM para poder facilitar la creación de bestias, skills, ítems, encuentros, etc... TODO lo de una campaña. Luego otra IA para los jugadores que sea modo consulta solamente, preguntarle dudas etc. En teoría tengo 100$ en monthly API credits para poder utilizar.\"",
+        "Owner, 29 November 2026, options page 28e3UgUx4i6h824Stf41j9: \"Todas las recomendadas\" (P1 A enabled campaigns only, P2 A mixed tiers, P3 A Importer first, P4 A Oracle knows rules and the own character, P5 A DM imports to campaign homebrew and editors to a private pack, P6 A Oracle history stays on the device). Recorded in ADR 062.",
+        "docs/decisions/062-ai-assistants.md",
+        "Split from RYT-190 on 29 November 2026: the ledger and its admin RPCs shipped there; this is the interface over them."
+      ],
+      "scope": "A section of Administration for super admins over admin_ai_overview, admin_ai_set_access and admin_ai_set_budget: the month spend against the cap (total, by assistant and by campaign), the enabled campaigns with their assistants and optional cap, adding or removing a campaign, the default caps and rate, the kill switch with a confirmation, and a connection check that runs the health assistant. No model id or price table is shown. Follows the design flow (options page first) and the UI review.",
+      "acceptance": [
+        "A super admin sees spend that equals the sum of ai_requests for the month, by assistant and by campaign.",
+        "Enabling or removing a campaign and changing caps or the kill switch take effect on the next request and appear in the admin audit log.",
+        "The connection check reports success or the refusal code in plain words.",
+        "Non super admins never see the section; the changed screens pass the UI review at 390px and tablet size."
+      ],
+      "validation": ["npm run check", "E2E with the fixture backend", "Independent UI review"]
+    },
+    {
+      "id": "RYT-197",
+      "title": "Glossary entries cite their own pack; Players choose options without pack names",
+      "priority": "P2",
+      "owner": "frontend",
+      "status": "review",
+      "dependsOn": ["RYT-174", "RYT-187"],
+      "sources": [
+        "Owner, 30 November 2026: \"Mejora el origen de fuente de datos del glosario, creo que está poniendo origen SRD a todos los packs independientemente. Después, quiero que quites el nombre del paquete del que viene un hechizo, subclase, etc... a los jugadores, es demasiado texto (puedes mirar por ejemplo el selector de subclases).\"",
+        "Finding, 30 November 2026: the source line of a pack entry already named its pack (RYT-187), but the SRD licence notice sat right under every entry read alone, Rytta Homebrew entries cited a placeholder page 1, and the sheet link to a definition said \"SRD definition\" for entries of any pack."
+      ],
+      "scope": "Glossary: one source rule per entry (another pack by its title and page, base pack text by the SRD page, changed or own base pack entries by the pack), with page 1 read as no page; the SRD licence shows where SRD text is on screen, not under an entry of another pack read alone; the sheet link says \"Definition\". Players: glossary rows, the class cards, subclass, species, background and feat choices (creation, level up, sheet, library) name an option by itself, and name its pack only when another option of the same list shares its name (Tasha and the 2024 Player’s Handbook both have a Psi Warrior). The DM keeps pack marks on glossary rows; the Library and campaign content keep theirs.",
+      "acceptance": [
+        "An entry of Tasha, Xanathar, the Player’s Handbook 2024 or Rytta Homebrew cites that pack (with its page when it has one) and never the SRD; base pack text keeps its SRD citation, unit tested.",
+        "Read alone, an entry that is not SRD text has no SRD licence under it.",
+        "Players see no pack name in the glossary rows or in class, subclass, species, background and feat choices, except to tell two options with the same name apart; the DM still sees pack marks on glossary rows.",
+        "npm run check passes; the affected e2e specs pass; changed screens are captured at 390px and 820px and pass the UI review."
+      ],
+      "validation": [
+        "npm run check",
+        "E2E: pack-rules, pack-classes, pack-origins, glossary, level-up, characters",
+        "Captures at 390px and 820px",
+        "Independent UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-197/validation.md"]
     }
   ]
 }

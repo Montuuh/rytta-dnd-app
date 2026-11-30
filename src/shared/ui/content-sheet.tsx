@@ -14,7 +14,7 @@ import {
 import { useBackToClose } from '@/shared/ui/use-back-to-close'
 
 /**
- * RYT-184: the sheet the content panel opens its details in. It rises from the bottom on phones
+ * RYT-184: the sheet the content panel opens its details in (RYT-191: also the importer). It rises from the bottom on phones
  * and slides in from the right from tablet width (48em), follows the finger, closes with Escape,
  * the close button, a swipe or the phone's Back button, and gives focus back to `finalFocus`.
  * `top` stays in view above the scrolling body, `footer` below it.

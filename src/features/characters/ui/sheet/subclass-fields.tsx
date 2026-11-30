@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { classDefFor, subclassesFor } from '../../domain/class-catalog'
 import type { Build, SheetDraft } from '../../domain/sheet'
 import { useClassCatalog, useClassDefName } from '../class-catalog'
+import { packWhenShared, withPack } from '../../domain/pack-label'
 
 /**
  * RYT-168: the subclass of the sheet, chosen among the subclasses of its class the campaign
@@ -27,17 +28,13 @@ export function SubclassFields({
   const typing = typingFor === build.classKey
   const classDef = classDefFor(catalog, build.classKey)
   const rawSubclasses = subclassesFor(catalog, build.classKey)
+  const packOf = packWhenShared(rawSubclasses, (item) => nameOf(item, 'subclass'), i18n.language)
   const options = rawSubclasses.map((item) => {
     const base = nameOf(item, 'subclass')
-    const packTitle = item.pack
-      ? i18n.language.startsWith('en')
-        ? item.pack.title_en
-        : item.pack.title_es
-      : null
     return {
       value: item.key,
       name: base,
-      label: packTitle ? `${base} · ${packTitle}` : base,
+      label: withPack(base, packOf(item)),
       caster: item.caster,
       spellAbility: item.spellAbility,
     }

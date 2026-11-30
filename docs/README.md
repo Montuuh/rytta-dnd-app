@@ -160,3 +160,7 @@ and [RYT-005 verification](evidence/RYT-005/validation.md).
     (RYT-184).
 74. [ADR 061: routes are plain paths](decisions/061-path-routing.md): browser paths under the
     base, old `#/` addresses rewritten on load, sign-in and the Auth allowlist unchanged (RYT-186).
+75. [ADR 062: AI assistants that propose](decisions/062-ai-assistants.md): a Forge for the DM,
+    an Importer and a read-only Oracle on one server function, context read under RLS, drafts
+    saved by people through existing RPCs, and a spend ledger with per-campaign access
+    (RYT-190–195).

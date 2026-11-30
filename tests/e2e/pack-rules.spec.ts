@@ -72,12 +72,12 @@ test('RYT-165 a hidden rule leaves the glossary search but keeps its definition 
   await audit(page)
 })
 
-test('with more than one pack the glossary rows name their pack, with one pack they do not', async ({
+test('with more than one pack the DM reads the pack of each glossary row, with one pack not', async ({
   page,
 }) => {
   rulePackState.books = true
   try {
-    await identityFixture(page, { player: true, modules: ['party', 'glossary'], sheet: 'complete' })
+    await identityFixture(page, { modules: ['party', 'glossary'], sheet: 'complete' })
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto(`./campaign/${campaignId}/glossary?cat=feature&q=pendenciero`)
     const own = page.locator('.gl-row', { hasText: 'Pendenciero' })
@@ -94,6 +94,57 @@ test('with more than one pack the glossary rows name their pack, with one pack t
     await expect(page.locator('.gl-row-pack')).toHaveCount(0)
   } finally {
     rulePackState.books = false
+  }
+})
+
+test('RYT-197 Players read glossary rows without pack names unless two share a name', async ({
+  page,
+}) => {
+  rulePackState.books = true
+  rulePackState.twin = true
+  try {
+    await identityFixture(page, { player: true, modules: ['party', 'glossary'], sheet: 'complete' })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto(`./campaign/${campaignId}/glossary?cat=feature&q=pendenciero`)
+    await expect(page.locator('.gl-row', { hasText: 'Pendenciero' }).first()).toBeVisible({
+      timeout: 15_000,
+    })
+    await expect(page.locator('.gl-row-pack')).toHaveCount(0)
+    // Features of one pack with the same name (each class's Spellcasting) are told apart by class.
+    await page.goto(`./campaign/${campaignId}/glossary?cat=feature&q=lanzamiento de conjuros`)
+    await expect(page.locator('.gl-row').nth(1)).toBeVisible({ timeout: 15_000 })
+    await expect(page.locator('.gl-row-pack')).toHaveCount(0)
+    // Two packs with the same feature: each row names its pack.
+    await page.goto(`./campaign/${campaignId}/glossary?cat=feature&q=poder del gigante`)
+    await expect(page.locator('.gl-row-pack')).toHaveText(['Libros del dueño', 'Reimpresiones'], {
+      timeout: 15_000,
+    })
+    await audit(page)
+  } finally {
+    rulePackState.books = false
+    rulePackState.twin = false
+  }
+})
+
+test('RYT-197 an entry of another pack cites that pack and not the SRD', async ({ page }) => {
+  rulePackState.tarot = true
+  try {
+    await identityFixture(page, { player: true, modules: ['party', 'glossary'], sheet: 'complete' })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto(
+      `./campaign/${campaignId}/glossary/feature.e9712236--tarot-master-major-the-sun`,
+    )
+    // A pack without a book cites the pack alone; the SRD licence is not its source.
+    await expect(page.locator('.gl-source')).toHaveText('Rytta Homebrew', { timeout: 15_000 })
+    // Read alone (phone, tablet), the entry has no SRD licence under it; wide, the list keeps it.
+    if ((page.viewportSize()?.width ?? 0) < 992)
+      await expect(page.locator('.gl-license')).toHaveCount(0)
+    await page.goto(`./campaign/${campaignId}/glossary/rule.long-rest`)
+    await expect(page.locator('.gl-source').last()).toHaveText(/^SRD 5\.2\.1, página \d+$/)
+    await expect(page.locator('.gl-license')).toBeVisible()
+    await audit(page)
+  } finally {
+    rulePackState.tarot = false
   }
 })
 

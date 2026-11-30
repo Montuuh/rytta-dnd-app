@@ -9,7 +9,7 @@ import { Skeleton } from '@/shared/ui/kit/skeleton'
 import { packChangesQuery, useContentAction } from '../api'
 import { categoryGender, nameOf, type ContentPack } from '../domain/content'
 import { actionMessage } from './action-message'
-import { ContentSheet } from './content-sheet'
+import { ContentSheet } from '@/shared/ui/content-sheet'
 import { useCounts, useDigestLine } from './digest'
 
 /**

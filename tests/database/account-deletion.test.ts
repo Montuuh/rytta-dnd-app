@@ -137,8 +137,9 @@ describe('foreign keys to auth.users', () => {
     // RYT-006 adds quests.created_by (set null) and private.quest_reads (cascade).
     // RYT-162 adds campaign_content.updated_by (set null).
     // RYT-185: campaign_rolls.roller_id references the account (cascade), not the membership.
-    expect(bySchema('public')).toBe(26)
-    expect(bySchema('pre')).toBe(26)
+    // RYT-190 adds ai_requests.user_id (set null): spend stays counted after an account goes.
+    expect(bySchema('public')).toBe(27)
+    expect(bySchema('pre')).toBe(27)
     expect(
       keys
         .filter((k) => k.action === 'c')

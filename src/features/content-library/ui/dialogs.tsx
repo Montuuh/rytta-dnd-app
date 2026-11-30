@@ -7,6 +7,7 @@ import {
   Loader,
   Progress,
   Radio,
+  SegmentedControl,
   Select,
   Stack,
   Text,
@@ -18,6 +19,7 @@ import { useQuery } from '@tanstack/react-query'
 import { FileJson } from 'lucide-react'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
+import { ImportRunner, useImportSession, type ImportEntry } from '@/features/ai-import'
 import { useAuth } from '@/features/auth'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { changesQuery, useImportEntries, useLibraryAction, type ImportProgress } from '../api'
@@ -30,6 +32,7 @@ import {
   packTitle,
   sortRows,
   type ContentLanguage,
+  type EntryInput,
   type ContentPack,
   type ImportReport,
   type PackInput,
@@ -392,6 +395,8 @@ export function ImportDialog({
 }) {
   const { t } = useTranslation()
   const run = useImportEntries()
+  // RYT-191 (P9 A): a second way in, from text, a web page, a photo or a PDF.
+  const [mode, setMode] = useState<'file' | 'ai'>('file')
   const [file, setFile] = useState<File | null>(null)
   const [parsed, setParsed] = useState<ParsedFile | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
@@ -411,11 +416,39 @@ export function ImportDialog({
     if (typeof result === 'string') setFileError(t(`library.file.${result}`))
     else setParsed(result)
   }
-  const go = async (dryRun: boolean) => {
-    if (!parsed) return
+  const switchMode = (next: 'file' | 'ai') => {
+    setMode(next)
+    setFile(null)
+    setParsed(null)
+    setReport(null)
+    setError(null)
+    setFileError(null)
+  }
+  /**
+   * The entries the importer proposed, as a parsed file: the same dry run follows at once, under
+   * the cards, which stay on screen to change and use again.
+   */
+  const take = (entries: ImportEntry[], source: string) => {
+    const groups = new Map<string, EntryInput[]>()
+    for (const entry of entries)
+      groups.set(entry.kind, [
+        ...(groups.get(entry.kind) ?? []),
+        { ...entry, data: { ...entry.data, source } } as EntryInput,
+      ])
+    const next = {
+      groups: [...groups].map(([kind, list]) => ({ kind, entries: list })),
+      problems: [],
+      total: entries.length,
+    }
+    setReport(null)
+    setParsed(next)
+    void go(true, next)
+  }
+  const go = async (dryRun: boolean, source: ParsedFile | null = parsed) => {
+    if (!source) return
     setError(null)
     try {
-      const result = await run(pack.id, parsed.groups, dryRun, (value) =>
+      const result = await run(pack.id, source.groups, dryRun, (value) =>
         setProgress({ label: t(dryRun ? 'library.checking' : 'library.importing', value), value }),
       )
       setProgress(null)
@@ -435,17 +468,40 @@ export function ImportDialog({
       busy={busy}
     >
       <Stack gap="md">
-        <FileInput
-          data-autofocus
-          label={t('library.importFile')}
-          accept="application/json,.json"
-          value={file}
-          onChange={(value) => void pick(value)}
-          leftSection={<FileJson size={18} aria-hidden="true" />}
-          error={fileError}
+        <SegmentedControl
+          value={mode}
+          onChange={(value) => switchMode(value as 'file' | 'ai')}
           disabled={busy}
+          data={[
+            { value: 'file', label: t('aiImport.fileMode') },
+            { value: 'ai', label: t('aiImport.libraryMode') },
+          ]}
         />
-        {parsed && (
+        {mode === 'ai' && (
+          <AiImportMode
+            language={language}
+            busy={busy}
+            checked={report !== null}
+            onTake={take}
+            onChange={() => {
+              setReport(null)
+              setParsed(null)
+            }}
+          />
+        )}
+        {mode === 'file' && (
+          <FileInput
+            data-autofocus
+            label={t('library.importFile')}
+            accept="application/json,.json"
+            value={file}
+            onChange={(value) => void pick(value)}
+            leftSection={<FileJson size={18} aria-hidden="true" />}
+            error={fileError}
+            disabled={busy}
+          />
+        )}
+        {mode === 'file' && parsed && (
           <Stack gap={4}>
             {!report && <Text>{t('library.importLocal', { count: ready })}</Text>}
             <Text size="sm" c="dimmed">
@@ -483,22 +539,77 @@ export function ImportDialog({
         )}
         {progress && <ProgressLine label={progress.label} progress={progress.value} />}
         {error && <FailureAlert>{error}</FailureAlert>}
-        <Group justify="flex-end">
-          <Button variant="subtle" onClick={onClose} disabled={busy}>
-            {t('library.cancel')}
-          </Button>
-          {!report ? (
-            <Button disabled={!ready || busy} loading={busy} onClick={() => void go(true)}>
-              {t('library.importCheck')}
+        {/* In AI mode the cards carry their own action until a dry run has a report. */}
+        {(mode === 'file' || report) && (
+          <Group justify="flex-end">
+            <Button variant="subtle" onClick={onClose} disabled={busy}>
+              {t('library.cancel')}
             </Button>
-          ) : (
-            <Button disabled={!writes || busy} loading={busy} onClick={() => void go(false)}>
-              {t('library.importRun', { count: writes })}
-            </Button>
-          )}
-        </Group>
+            {!report ? (
+              <Button disabled={!ready || busy} loading={busy} onClick={() => void go(true)}>
+                {t('library.importCheck')}
+              </Button>
+            ) : (
+              <Button disabled={!writes || busy} loading={busy} onClick={() => void go(false)}>
+                {t('library.importRun', { count: writes })}
+              </Button>
+            )}
+          </Group>
+        )}
       </Stack>
     </Dialog>
+  )
+}
+
+/** RYT-191 (P9 A): the importer inside the Library dialog; leaving the mode ends its read. */
+function AiImportMode({
+  language,
+  busy,
+  checked,
+  onTake,
+  onChange,
+}: {
+  language: ContentLanguage
+  busy: boolean
+  /** A dry run of the taken entries is on screen, with the dialog's own "Import" action. */
+  checked: boolean
+  onTake: (entries: ImportEntry[], source: string) => void
+  /** The cards changed after they were taken: the dry run no longer matches them. */
+  onChange: () => void
+}) {
+  const { t } = useTranslation()
+  const session = useImportSession({ campaignId: null, target: 'library', language })
+  const ticked = session.ticked.flatMap((card) => (card.entry ? [card.entry] : []))
+  const cards = session.run.state.cards
+  const taken = useRef<typeof cards | null>(null)
+  useEffect(() => {
+    if (taken.current && taken.current !== cards) {
+      taken.current = null
+      onChange()
+    }
+  }, [cards, onChange])
+  return (
+    <ImportRunner
+      session={session}
+      target="library"
+      language={language}
+      inlineStatus
+      footer={
+        session.choosable && !checked ? (
+          <Group justify="flex-end">
+            <Button
+              disabled={!ticked.length || busy}
+              onClick={() => {
+                taken.current = cards
+                onTake(ticked, session.footer.source)
+              }}
+            >
+              {t('aiImport.take', { count: ticked.length })}
+            </Button>
+          </Group>
+        ) : null
+      }
+    />
   )
 }
 

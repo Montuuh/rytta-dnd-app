@@ -15,6 +15,7 @@ import { featRef } from '../../domain/origin-catalog'
 import type { PanelProps } from './panel-types'
 import { BlockSheet } from './widgets'
 import { SheetSelect } from './sheet-select'
+import { packWhenShared } from '../../domain/pack-label'
 
 export type LibraryTab = 'spells' | 'features' | 'feats'
 /** Rows drawn at once; "Show more" adds as many again. */
@@ -113,6 +114,11 @@ export function LibraryPicker({
         }))
     if (tab === 'feats') {
       const feats = origins?.feats ?? []
+      const featPack = packWhenShared(
+        feats.filter((feat) => !feat.hidden),
+        originNames.name,
+        i18n.language,
+      )
       return feats
         .filter((feat) => {
           const name = originNames.name(feat)
@@ -127,14 +133,9 @@ export function LibraryPicker({
         .map((feat) => {
           const name = originNames.name(feat)
           const ref = featRef(feat.key)
-          const packTitle = feat.pack
-            ? i18n.language.startsWith('en')
-              ? feat.pack.title_en
-              : feat.pack.title_es
-            : null
           const parts = [
             feat.level ? t('panel.levelShort', { level: feat.level }) : null,
-            packTitle,
+            featPack(feat),
           ].filter(Boolean)
           return {
             id: ref,

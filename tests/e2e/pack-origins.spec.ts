@@ -61,12 +61,12 @@ for (const [language, theme] of [
       .click()
     await page.getByRole('button', { name: es ? 'Siguiente' : 'Next' }).click()
     const species = page.getByRole('combobox', { name: es ? 'Especie' : 'Species' })
+    // RYT-197: a pack species with a name of its own does not name its pack.
+    await expect(species.locator('option', { hasText: es ? 'Tritón' : 'Triton' })).toHaveCount(1)
     await expect(
-      species.locator('option', {
-        hasText: es ? 'Tritón · Libros del dueño' : 'Triton · Owner books',
-      }),
-    ).toHaveCount(1)
-    await species.selectOption({ label: es ? 'Tritón · Libros del dueño' : 'Triton · Owner books' })
+      species.locator('option', { hasText: es ? 'Libros del dueño' : 'Owner books' }),
+    ).toHaveCount(0)
+    await species.selectOption({ label: es ? 'Tritón' : 'Triton' })
     await expect(
       page.getByText(
         es
@@ -82,9 +82,7 @@ for (const [language, theme] of [
     await tide.click()
     await expect(tide).toBeChecked()
     const background = page.getByRole('combobox', { name: es ? 'Trasfondo' : 'Background' })
-    await background.selectOption({
-      label: es ? 'Marinero · Libros del dueño' : 'Sailor · Owner books',
-    })
+    await background.selectOption({ label: es ? 'Marinero' : 'Sailor' })
     await expect(
       page.getByText(
         es
@@ -102,7 +100,7 @@ for (const [language, theme] of [
     await capture(page, `${evidence}/origin-${language}-${theme}-${info.project.name}.png`)
   })
 
-test('RYT-171 the quick sheet offers pack species with their pack', async ({ page }, info) => {
+test('RYT-171 the quick sheet offers pack species by name', async ({ page }, info) => {
   await identityFixture(page, { player: true })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await openWizard(page, 'Rápida', true)
@@ -112,7 +110,7 @@ test('RYT-171 the quick sheet offers pack species with their pack', async ({ pag
     .click()
   await page.getByRole('button', { name: 'Siguiente' }).click()
   const tile = page.locator('.choice-tile', { hasText: 'Tritón' })
-  await expect(tile).toContainText('Libros del dueño')
+  await expect(tile).not.toContainText('Libros del dueño')
   await expect(page.locator('.choice-tile', { hasText: 'Enano' })).toBeVisible()
   await tile.click()
   await expect(tile.getByRole('radio')).toBeChecked()

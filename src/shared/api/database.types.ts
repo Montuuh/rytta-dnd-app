@@ -12,6 +12,7 @@ import type { QuestFunctions } from './quest-functions'
 import type { CampaignContentFunctions } from './campaign-content-functions'
 import type { GlossaryEntriesTable, GlossaryFunctions } from './glossary-functions'
 import type { ContentFunctions } from './content-functions'
+import type { AiFunctions } from './ai-functions'
 import type {
   CampaignRollSignalsTable,
   CampaignRollsTable,
@@ -184,6 +185,7 @@ type PublicDatabase = Omit<GeneratedDatabase, 'public'> & {
       CampaignContentFunctions &
       GlossaryFunctions &
       ContentFunctions &
+      AiFunctions &
       CampaignSettingsFunctions & {
         list_my_invitations: Omit<Functions['list_my_invitations'], 'Returns'> & {
           Returns: (Functions['list_my_invitations']['Returns'][number] & {

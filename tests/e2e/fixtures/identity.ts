@@ -127,7 +127,21 @@ export const rulePackState = {
   books: false,
   /** RYT-188: the Rytta Homebrew pack with the Tarot Master class. */
   tarot: false,
+  /** RYT-197: a pack with an entry named as one of the books pack (a reprint). */
+  twin: false,
 }
+const twinPackId = '70000000-0000-4000-8000-0000000000c0'
+const twinRows = [
+  {
+    id: 'feature.c0ffee00--giant-might',
+    cat: 'feature',
+    en: 'Giant Might',
+    es: 'Poder del gigante',
+    nl: 1,
+    lv: 3,
+    fc: 'bard',
+  },
+]
 export const tarotPackId = 'e9712236-7c45-4bb5-bb74-bfe72bc481c7'
 const tarotRows = tarotEntries
   .filter((entry) => ['class', 'subclass', 'feature'].includes(entry.kind))
@@ -269,6 +283,21 @@ function rulePackRpc(method: string, body: Record<string, unknown>) {
             },
           ]
         : []),
+      ...(rulePackState.twin
+        ? [
+            {
+              id: twinPackId,
+              ref: 'c0ffee00',
+              title_en: 'Reprints',
+              title_es: 'Reimpresiones',
+              srd: false,
+              category: 'classes',
+              version: 1,
+              enabled: true,
+              hidden: [],
+            },
+          ]
+        : []),
       ...(rulePackState.tarot
         ? [
             {
@@ -285,6 +314,10 @@ function rulePackRpc(method: string, body: Record<string, unknown>) {
           ]
         : []),
     ]
+  if (body.target_pack === twinPackId) {
+    if (String(body.part) === 'index') return { version: 1, rows: twinRows }
+    return { version: 1, bodies: {} }
+  }
   if (body.target_pack === tarotPackId) {
     const part = String(body.part)
     if (part === 'index') return { version: 3, rows: tarotRows }
@@ -1250,6 +1283,9 @@ export async function identityFixture(
             ).map((c) => (c.id === campaignId ? { ...c, ...dice.settings() } : c)),
           )
     if (method === 'list_my_invitations') return respond(pending)
+    // RYT-191 default: no AI assistant enabled. tests/e2e/ai-import.spec.ts overrides this route.
+    if (method === 'ai_my_status')
+      return respond({ assistants: [], campaign_spent_usd: 0, campaign_cap_usd: 0 })
     // RYT-034 default: no trade activity. tests/e2e/fixtures/trades.ts overrides this route.
     if (method === 'get_trade_state')
       return respond({

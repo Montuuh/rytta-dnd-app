@@ -19,9 +19,11 @@ import { Drawer } from '@/shared/ui/overlays'
 import { StaleLine } from '@/features/campaigns'
 import { PageHead } from '@/shared/ui/page-head'
 import { usePhone, useWide } from '@/shared/ui/use-viewport'
-import { ChevronLeft, Plus, Search, SlidersHorizontal } from 'lucide-react'
+import { ChevronLeft, FileInput, Plus, Search, SlidersHorizontal } from 'lucide-react'
+import { useImportLauncher } from '@/shared/ui/import-launcher-context'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/shared/ui/kit/empty'
-import { useBasePackLabel } from '@/shared/ui/pack-origins-context'
+import { useBasePackLabel, usePackOrigins } from '@/shared/ui/pack-origins-context'
+import { entryOriginById } from '@/shared/api/pack-origins'
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
@@ -40,7 +42,7 @@ import { centreUntilSettled } from '@/shared/ui/centre-until-settled'
 import { EntryIndex, type IndexRowData } from './entry-index'
 import { useGlossary } from './glossary-context'
 import { headwordFocus } from './headword-focus'
-import { packNameOf } from './pack-mark'
+import { citesSrd, entrySourceOf, packNameOf, packRefOf } from './pack-mark'
 import {
   activeFilterCount,
   matchesSpellFilters,
@@ -70,14 +72,35 @@ function liveSearchParams() {
   return new URLSearchParams(window.location.search)
 }
 
+const nameKey = (entry: GlossaryEntry) =>
+  `${entry.category}:${entry.name.trim().toLocaleLowerCase()}`
+
+/**
+ * Category and name of the entries that two or more packs share (the base pack counts as one).
+ * Same-named entries of one pack (each class's Spellcasting) are told apart by their class.
+ */
+function sharedNames(entries: readonly GlossaryEntry[]) {
+  const packsByName = new Map<string, Set<string>>()
+  for (const entry of entries) {
+    if (entry.source === 'homebrew') continue
+    const key = nameKey(entry)
+    const packs = packsByName.get(key) ?? new Set<string>()
+    packs.add(packRefOf(entry.id) ?? 'base')
+    packsByName.set(key, packs)
+  }
+  return new Set([...packsByName].filter(([, packs]) => packs.size > 1).map(([key]) => key))
+}
+
 /** The entry last read on its own (phone) route; the index returns focus to its row. */
 let lastReaderEntry: string | null = null
 
 /** RYT-008 glossary: search, categories, alphabetical index and a reader for one entry. */
 export function GlossaryPage() {
   const { t, i18n } = useTranslation()
+  const importer = useImportLauncher()
   const glossary = useGlossary()
   const baseLabel = useBasePackLabel('SRD')
+  const origins = usePackOrigins()
   const { entryId: rawEntryId } = useParams()
   const entryId = rawEntryId ? decodeURIComponent(rawEntryId) : null
   const [params, setParams] = useSearchParams()
@@ -259,12 +282,17 @@ export function GlossaryPage() {
   }, [matches])
   const language = i18n.resolvedLanguage === 'en' ? 'en' : 'es'
   const packCount = glossary?.packs.length ?? 0
+  // RYT-197: pack names on rows help the DM manage packs; Players read the names alone, except
+  // where two packs have an entry of the same category and name (a 2014 book beside the 2024 one).
+  const isDm = Boolean(glossary?.isDm)
   const packOf = useMemo(() => {
     const packs = glossary?.packs ?? []
-    return packCount > 1
-      ? (entry: GlossaryEntry) => packNameOf(entry, packs, language, baseLabel)
-      : undefined
-  }, [glossary?.packs, packCount, language, baseLabel])
+    if (packCount < 2) return undefined
+    const name = (entry: GlossaryEntry) => packNameOf(entry, packs, language, baseLabel)
+    if (isDm) return name
+    const shared = sharedNames(catalog?.entries ?? [])
+    return (entry: GlossaryEntry) => (shared.has(nameKey(entry)) ? name(entry) : null)
+  }, [glossary?.packs, packCount, isDm, catalog, language, baseLabel])
   const homebrewTotal = catalog?.entries.filter((e) => e.source === 'homebrew').length ?? 0
 
   if (!glossary) return null
@@ -324,6 +352,18 @@ export function GlossaryPage() {
 
   const selected = entryId ? (catalog.byId.get(entryId) ?? null) : null
   const showReaderOnly = !wide && entryId !== null
+  // The kind of source does not depend on the page, so it is known before the body loads.
+  const selectedSource = selected
+    ? entrySourceOf(selected, glossary.bodies?.[selected.id]?.page ?? 1, {
+        packs: glossary.packs,
+        language,
+        origin: entryOriginById(origins, selected.id),
+        basePack: origins.title?.[language] ?? '',
+      })
+    : null
+  // RYT-197: an entry read alone that is not SRD text (a book, Rytta Homebrew, campaign
+  // homebrew) does not sit above the SRD licence, which would read as its source.
+  const showLicense = !(showReaderOnly && selected && !citesSrd(selectedSource))
   const filterCount = activeFilterCount(filters)
 
   const onSearchKey = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -389,14 +429,27 @@ export function GlossaryPage() {
           title={t('module.glossary')}
           actions={
             glossary.canEdit && (
-              <button
-                type="button"
-                className="gl-new-entry"
-                onClick={() => glossary.manage?.create(null)}
-              >
-                <Plus size={18} aria-hidden="true" />
-                {t('glossary.hb.new')}
-              </button>
+              <div className="gl-head-actions">
+                {importer && (
+                  <button
+                    type="button"
+                    className="gl-new-entry"
+                    aria-label={t('aiImport.open')}
+                    onClick={() => importer.open('spell')}
+                  >
+                    <FileInput size={18} aria-hidden="true" />
+                    {t('aiImport.title')}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="gl-new-entry"
+                  onClick={() => glossary.manage?.create(null)}
+                >
+                  <Plus size={18} aria-hidden="true" />
+                  {t('glossary.hb.new')}
+                </button>
+              </div>
             )
           }
         />
@@ -553,9 +606,11 @@ export function GlossaryPage() {
         )}
       </div>
 
-      <p className="gl-license">
-        {t('glossary.license')} {t('glossary.licenseLegacy')}
-      </p>
+      {showLicense && (
+        <p className="gl-license">
+          {t('glossary.license')} {t('glossary.licenseLegacy')}
+        </p>
+      )}
 
       <SpellFilterSheet
         opened={filtersOpen}

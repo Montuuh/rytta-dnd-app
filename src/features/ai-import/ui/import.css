@@ -1,0 +1,171 @@
+/* RYT-191 importer. Each proposal is a slip edged in its destination's colour: the bestiary's
+   stat-block red, the glossary's accent and the storeroom's blue. */
+.aii-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.aii-card {
+  --aii-rail: var(--app-border);
+  border: 1px solid color-mix(in srgb, var(--aii-rail) 55%, var(--app-border));
+  border-radius: 10px;
+  background: var(--app-surface);
+  padding: 10px 12px 12px;
+  display: grid;
+  gap: 8px;
+  animation: aii-arrive 180ms ease-out;
+}
+.aii-card[data-destination='bestiary'] {
+  --aii-rail: color-mix(in srgb, var(--danger) 75%, var(--app-border));
+}
+.aii-card[data-destination='glossary'],
+.aii-card[data-destination='pack'] {
+  --aii-rail: var(--app-accent);
+}
+.aii-card[data-destination='storeroom'] {
+  --aii-rail: var(--info);
+}
+.aii-card-muted {
+  background: color-mix(in srgb, var(--app-surface) 60%, transparent);
+}
+
+@keyframes aii-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aii-card {
+    animation: none;
+  }
+}
+
+.aii-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+/* The tick, the name and the destination are one target, at least 44px tall. */
+.aii-pick {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 0;
+  background: none;
+  text-align: start;
+  color: inherit;
+  border-radius: 6px;
+}
+.aii-pick:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+}
+.aii-indicator,
+.aii-indicator-space {
+  flex: none;
+  width: 20px;
+  margin-top: 3px;
+}
+.aii-name {
+  display: block;
+  margin: 0;
+  font-family: var(--mantine-font-family-headings);
+  font-size: 1.05rem;
+  font-weight: 650;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.aii-edit {
+  min-height: 44px;
+  padding-inline: 6px;
+  margin: -8px -6px -8px 0;
+  color: var(--app-accent);
+  font-weight: 600;
+}
+.aii-edit:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.aii-edit-fields {
+  display: grid;
+  gap: 8px;
+}
+
+.aii-statblock {
+  border-block: 2px solid color-mix(in srgb, var(--danger) 70%, transparent);
+  padding-block: 6px;
+  display: grid;
+  gap: 4px;
+}
+.aii-abilities {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  margin: 2px 0 0;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.aii-abilities dt {
+  font-size: 0.75rem;
+  color: var(--app-muted);
+}
+.aii-abilities dd {
+  margin: 0;
+  font-weight: 600;
+}
+.aii-glossary {
+  display: grid;
+  gap: 4px;
+}
+.aii-item {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.aii-note {
+  color: var(--app-muted);
+}
+.aii-note-refused {
+  color: var(--danger);
+}
+
+.aii-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  padding: 0 0 0 12px;
+  background: var(--app-surface);
+}
+.aii-status {
+  border-bottom: 1px solid var(--app-border);
+  padding-bottom: 8px;
+}
+/* The kit skeleton's muted fill equals the sheet's surface in the dark theme. */
+.aii-skeleton {
+  height: 72px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--app-border) 70%, var(--app-surface));
+}
+.aii-cards:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 4px;
+  border-radius: 10px;
+}
+.aii-spend {
+  color: var(--app-muted);
+  font-variant-numeric: tabular-nums;
+}
+.aii-confirm {
+  display: grid;
+  gap: 10px;
+}

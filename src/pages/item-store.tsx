@@ -21,6 +21,7 @@ import {
   BookmarkCheck,
   ChevronRight,
   Ellipsis,
+  FileInput,
   Gift,
   GitMerge,
   Inbox,
@@ -30,6 +31,7 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react'
+import { useImportLauncher } from '@/shared/ui/import-launcher-context'
 import { useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
@@ -83,6 +85,7 @@ const rowEstimate = 62
 export function ItemStore({ campaignId }: { campaignId: string }) {
   const { state } = useAuth()
   const { t, i18n } = useTranslation()
+  const importer = useImportLauncher()
   const text = useItemText()
   const [params, setParams] = useSearchParams()
   const query = useQuery(catalogueQuery(state.user!.id, campaignId))
@@ -391,6 +394,14 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
                 >
                   {t('catalogue.create')}
                 </Menu.Item>
+                {importer && (
+                  <Menu.Item
+                    leftSection={<FileInput size={18} aria-hidden="true" />}
+                    onClick={choose(() => importer.open('item'))}
+                  >
+                    {t('aiImport.open')}
+                  </Menu.Item>
+                )}
                 <Menu.Item
                   leftSection={<PackagePlus size={18} aria-hidden="true" />}
                   onClick={choose(() => {

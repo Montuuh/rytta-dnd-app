@@ -129,7 +129,7 @@ export const glossaryEn = {
   'glossary.hiddenModule':
     'Your DM hasn’t opened the glossary to Players yet. Underlined rules terms still show their definition.',
   'glossary.activeConditions': 'Active:',
-  'glossary.srdDefinition': 'SRD definition:',
+  'glossary.definition': 'Definition:',
   'glossary.weaponProperties': 'Properties',
   'glossary.property.thrown': 'Thrown',
   'glossary.property.versatile': 'Versatile',

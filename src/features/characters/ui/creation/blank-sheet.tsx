@@ -6,6 +6,7 @@ import '../sheet/panel.css'
 import { Link } from 'react-router'
 import { useSrdLibrary } from '@/features/glossary'
 import { blankDraft } from '../../domain/quick'
+import { packWhenShared, withPack } from '../../domain/pack-label'
 import { emptyBuild } from '../../domain/rules'
 import type { SheetRow } from '../../domain/sheet'
 import {
@@ -70,26 +71,23 @@ export function BlankSheet({
   const originNames = useOriginNames()
   const speciesDef = speciesDefFor(origins, speciesKey)
   const backgroundDef = backgroundDefFor(origins, backgroundKey)
-  const subclassOptions = subclassesFor(catalog, classKey).map((item) => {
+  const subclassList = subclassesFor(catalog, classKey)
+  const subclassPack = packWhenShared(
+    subclassList,
+    (item) => nameOf(item, 'subclass'),
+    originNames.language,
+  )
+  const subclassOptions = subclassList.map((item) => {
     const base = nameOf(item, 'subclass')
-    const packTitle = item.pack
-      ? originNames.language.startsWith('en')
-        ? item.pack.title_en
-        : item.pack.title_es
-      : null
-    return {
-      value: item.key,
-      name: base,
-      label: packTitle ? `${base} · ${packTitle}` : base,
-    }
+    return { value: item.key, name: base, label: withPack(base, subclassPack(item)) }
   })
   const showSubclass = Boolean(classKey) && level >= (classDef?.subclassLevel ?? 3)
-  const option = (def: SpeciesDef | BackgroundDef) => ({
-    value: def.key,
-    label: def.pack
-      ? `${originNames.name(def)} · ${originNames.language.startsWith('en') ? def.pack.title_en : def.pack.title_es}`
-      : originNames.name(def),
-  })
+  const speciesList = origins ? offeredSpecies(origins) : []
+  const backgroundList = origins ? offeredBackgrounds(origins) : []
+  const option = <T extends SpeciesDef | BackgroundDef>(list: readonly T[]) => {
+    const packOf = packWhenShared(list, originNames.name, originNames.language)
+    return (def: T) => ({ value: def.key, label: withPack(originNames.name(def), packOf(def)) })
+  }
   const { create, action } = useCreateSheet(sheet, characterName, sheetPath)
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => heading.current?.focus(), [])
@@ -248,7 +246,7 @@ export function BlankSheet({
             label={t('wizard.species')}
             data={[
               { value: '', label: t('creation.originLater') },
-              ...(origins ? offeredSpecies(origins) : []).map(option),
+              ...speciesList.map(option(speciesList)),
               { value: 'custom', label: t('wizard.customSpecies') },
             ]}
             value={speciesKey}
@@ -282,7 +280,7 @@ export function BlankSheet({
             label={t('wizard.background')}
             data={[
               { value: '', label: t('creation.originLater') },
-              ...(origins ? offeredBackgrounds(origins) : []).map(option),
+              ...backgroundList.map(option(backgroundList)),
               { value: 'custom', label: t('wizard.customBackground') },
             ]}
             value={backgroundKey}

@@ -31,6 +31,8 @@ type LayerProps = {
   campaignId: string | null
   /** The viewer may open the glossary page (DM, or Player with the module enabled). */
   canBrowse: boolean
+  /** The viewer is the campaign's DM (false outside a campaign). */
+  isDm?: boolean
   pagePath: string
 }
 
@@ -38,7 +40,13 @@ type LayerProps = {
  * Provides the glossary (bundled SRD index and lazily loaded bodies, plus campaign homebrew)
  * to every page below it, and owns the reference sheet opened by inline terms.
  */
-export function GlossaryLayer({ children, campaignId, canBrowse, pagePath }: LayerProps) {
+export function GlossaryLayer({
+  children,
+  campaignId,
+  canBrowse,
+  isDm = false,
+  pagePath,
+}: LayerProps) {
   const { i18n } = useTranslation()
   const { state } = useAuth()
   const language: GlossaryLanguage = i18n.resolvedLanguage === 'en' ? 'en' : 'es'
@@ -135,6 +143,7 @@ export function GlossaryLayer({ children, campaignId, canBrowse, pagePath }: Lay
       catalog,
       classRows: source.classRows ?? null,
       packs: source.packs,
+      isDm,
       linker,
       bodies: source.bodies ?? null,
       bodiesError: source.bodiesError,
@@ -156,6 +165,7 @@ export function GlossaryLayer({ children, campaignId, canBrowse, pagePath }: Lay
       catalog,
       source.classRows,
       source.packs,
+      isDm,
       linker,
       source.bodies,
       source.bodiesError,
@@ -193,6 +203,7 @@ export function CampaignGlossaryLayer() {
     <GlossaryLayer
       campaignId={campaign.id}
       canBrowse={canBrowse}
+      isDm={campaign.role === 'dm'}
       pagePath={`/campaign/${campaign.id}/glossary`}
     >
       <Outlet />

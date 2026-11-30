@@ -6041,7 +6041,7 @@
       "title": "Every picture file on Cloudflare: R2 buckets, a signing Worker and the move out of Supabase Storage",
       "priority": "P2",
       "owner": "fullstack",
-      "status": "planned",
+      "status": "in_progress",
       "dependsOn": ["RYT-178", "RYT-187"],
       "sources": [
         "Owner, 30 November 2026, after comparing both free plans: \"yo lo que haría seria unificar todo, o todo en supabase, o todo en cloudflare\" and \"Todo en Cloudflare\".",
@@ -6066,7 +6066,10 @@
         "Captures at 390px and 820px of portraits, tabletop media, shop and item images and the bestiary",
         "Independent UI review"
       ],
-      "evidence": ["docs/decisions/063-media-on-cloudflare.md"]
+      "evidence": [
+        "docs/decisions/063-media-on-cloudflare.md",
+        "docs/evidence/RYT-198/validation.md"
+      ]
     }
   ]
 }

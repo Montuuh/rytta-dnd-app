@@ -32,6 +32,7 @@ import { classFeaturesFor } from '../../domain/progression'
 import type { Build, Feature } from '../../domain/sheet'
 import { abilityKeys, type Ability } from '../../domain/srd'
 import { useTrackerLabel } from '../resource-names'
+import { packWhenShared, withPack } from '../../domain/pack-label'
 
 const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase()
 
@@ -428,6 +429,11 @@ function SubclassChoice({
   const nameOf = useClassDefName()
   const library = useSrdLibrary()
   const options = subclassesFor(catalog, build.classKey)
+  const subclassPack = packWhenShared(
+    options,
+    (option) => nameOf(option, 'subclass'),
+    i18n.language,
+  )
   const mode = value === null ? null : value.key ? 'pack' : 'custom'
   const selectedKey = value?.key ?? ''
   const previewFeatures = useMemo(() => {
@@ -448,11 +454,7 @@ function SubclassChoice({
         <div className="levelup-choices">
           {options.map((option) => {
             const name = nameOf(option, 'subclass')
-            const detail = option.pack
-              ? i18n.language.startsWith('en')
-                ? option.pack.title_en
-                : option.pack.title_es
-              : undefined
+            const detail = subclassPack(option) ?? undefined
             return (
               <ChoiceCard
                 key={option.key}
@@ -541,6 +543,7 @@ function ImprovementChoice({
         (item) => item.repeatable || !owned.has(featRef(item.key)),
       )
     : []
+  const featPack = packWhenShared(feats, originNames.name, originNames.language)
   const featPick =
     value?.kind === 'feat' && value.ref
       ? (feats.find((item) => featRef(item.key) === value.ref)?.key ?? '')
@@ -637,9 +640,7 @@ function ImprovementChoice({
               { value: '', label: '—' },
               ...feats.map((item) => ({
                 value: item.key,
-                label: item.pack
-                  ? `${originNames.name(item)} · ${originNames.language.startsWith('en') ? item.pack.title_en : item.pack.title_es}`
-                  : originNames.name(item),
+                label: withPack(originNames.name(item), featPack(item)),
               })),
               { value: 'custom', label: t('levelUp.feat.other') },
             ]}

@@ -132,7 +132,7 @@ export const glossaryEs = {
   'glossary.hiddenModule':
     'Tu DM aún no ha abierto el glosario a los jugadores. Los términos subrayados siguen mostrando su definición.',
   'glossary.activeConditions': 'Activos:',
-  'glossary.srdDefinition': 'Definición del SRD:',
+  'glossary.definition': 'Definición:',
   'glossary.weaponProperties': 'Propiedades',
   'glossary.property.thrown': 'Arrojadiza',
   'glossary.property.versatile': 'Versátil',

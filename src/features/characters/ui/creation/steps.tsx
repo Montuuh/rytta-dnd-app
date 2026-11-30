@@ -85,6 +85,7 @@ import { SpeciesOptions } from './species-options'
 import { ClassPicker } from './class-picker'
 import { SubclassFields } from '../sheet/subclass-fields'
 import { newRequestId } from '@/shared/lib/request-id'
+import { packWhenShared, withPack } from '../../domain/pack-label'
 
 /** What the wizard keeps across steps: ability scores per method, what a class change removed,
  * the name and the choices still open. */
@@ -302,12 +303,10 @@ function OriginStep(props: StepProps) {
   const allowed: readonly Ability[] = build.backgroundAbilities?.length
     ? build.backgroundAbilities
     : abilityKeys
-  const option = (def: SpeciesDef | BackgroundDef) => ({
-    value: def.key,
-    label: def.pack
-      ? `${names.name(def)} · ${names.language.startsWith('en') ? def.pack.title_en : def.pack.title_es}`
-      : names.name(def),
-  })
+  const option = <T extends SpeciesDef | BackgroundDef>(list: readonly T[]) => {
+    const packOf = packWhenShared(list, names.name, names.language)
+    return (def: T) => ({ value: def.key, label: withPack(names.name(def), packOf(def)) })
+  }
   const withCurrent = <T extends SpeciesDef | BackgroundDef>(list: T[], current: T | null) =>
     current && !list.includes(current) ? [...list, current] : list
   const speciesList = origins ? withCurrent(offeredSpecies(origins), speciesDef) : []
@@ -320,7 +319,7 @@ function OriginStep(props: StepProps) {
         disabled={origins === null}
         data={[
           { value: '', label: '—' },
-          ...speciesList.map(option),
+          ...speciesList.map(option(speciesList)),
           { value: 'custom', label: t('srd.custom') },
         ]}
         onChange={(event) => {
@@ -378,7 +377,7 @@ function OriginStep(props: StepProps) {
         disabled={origins === null}
         data={[
           { value: '', label: '—' },
-          ...backgroundList.map(option),
+          ...backgroundList.map(option(backgroundList)),
           { value: 'custom', label: t('srd.custom') },
         ]}
         onChange={(event) => {

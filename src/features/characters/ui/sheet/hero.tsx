@@ -56,6 +56,7 @@ import { LockedLevel } from '../level-up/locked-level'
 import { ClassesState } from '../creation/classes-state'
 import type { PanelProps } from './panel-types'
 import type { Vitals } from '../../domain/sheet'
+import { packWhenShared, withPack } from '../../domain/pack-label'
 
 type HeroProps = PanelProps & {
   exhaustion: number | undefined
@@ -618,12 +619,10 @@ function EditIdentity({ build, name, change }: HeroProps) {
   const originNames = useOriginNames()
   const speciesDef = speciesDefFor(origins, build.speciesKey)
   const backgroundDef = backgroundDefFor(origins, build.backgroundKey)
-  const option = (def: SpeciesDef | BackgroundDef) => ({
-    value: def.key,
-    label: def.pack
-      ? `${originNames.name(def)} · ${originNames.language.startsWith('en') ? def.pack.title_en : def.pack.title_es}`
-      : originNames.name(def),
-  })
+  const option = <T extends SpeciesDef | BackgroundDef>(list: readonly T[]) => {
+    const packOf = packWhenShared(list, originNames.name, originNames.language)
+    return (def: T) => ({ value: def.key, label: withPack(originNames.name(def), packOf(def)) })
+  }
   const withCurrent = <T extends SpeciesDef | BackgroundDef>(list: T[], current: T | null) =>
     current && !list.includes(current) ? [...list, current] : list
   const speciesList = origins ? withCurrent(offeredSpecies(origins), speciesDef) : []
@@ -717,7 +716,7 @@ function EditIdentity({ build, name, change }: HeroProps) {
           label={t('wizard.species')}
           data={[
             { value: '', label: t('sheet.unset') },
-            ...speciesList.map(option),
+            ...speciesList.map(option(speciesList)),
             { value: 'custom', label: t('wizard.customSpecies') },
           ]}
           value={speciesSelect}
@@ -760,7 +759,7 @@ function EditIdentity({ build, name, change }: HeroProps) {
           label={t('wizard.background')}
           data={[
             { value: '', label: t('sheet.unset') },
-            ...backgroundList.map(option),
+            ...backgroundList.map(option(backgroundList)),
             { value: 'custom', label: t('wizard.customBackground') },
           ]}
           value={backgroundSelect}

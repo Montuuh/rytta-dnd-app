@@ -1,6 +1,7 @@
 import { Accordion, Table, Title } from '@mantine/core'
 import type { Ref } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { entryOriginById } from '@/shared/api/pack-origins'
 import { usePackOrigins } from '@/shared/ui/pack-origins-context'
 import type { GlossaryEntry } from '../domain/catalog'
@@ -11,7 +12,7 @@ import { useClassName } from './class-names'
 import { useGlossary } from './glossary-context'
 import { customFactIcon, factIcons } from './icon-maps'
 import { CategoryIcon } from './icons'
-import { packNameOf, packRefOf } from './pack-mark'
+import { entrySourceOf, type EntrySource } from './pack-mark'
 import { GlossaryTerm, GlossaryText, RulesText } from './term'
 
 const isFactKey = (key: string): key is FactKey => (factKeys as readonly string[]).includes(key)
@@ -224,6 +225,23 @@ export type EntryArticleProps = {
   hideHeadword?: boolean
 }
 
+function sourceLine(t: TFunction, source: EntrySource) {
+  switch (source.kind) {
+    case 'pack':
+      return source.page
+        ? t('glossary.sourcePack', { pack: source.pack, page: source.page })
+        : source.pack
+    case 'srd2014':
+      return t('glossary.legacySource', { page: source.page })
+    case 'changed':
+      return t('glossary.sourceChanged', { page: source.page, pack: source.pack })
+    case 'base':
+      return source.pack
+    case 'srd':
+      return t('glossary.source', { page: source.page })
+  }
+}
+
 /** One dictionary entry: headword, gloss, quick facts, rules text, house rules and 2014 rule. */
 export function EntryArticle({
   entry,
@@ -237,15 +255,17 @@ export function EntryArticle({
   const { t, i18n } = useTranslation()
   const className = useClassName()
   const glossary = useGlossary()
-  // RYT-174: an entry the base pack changed or added no longer cites the SRD alone.
+  // RYT-174, RYT-187, RYT-197: each entry cites the pack it comes from; only SRD text cites the SRD.
   const origins = usePackOrigins()
-  const origin = entryOriginById(origins, entry.id)
   const language = i18n.resolvedLanguage === 'en' ? 'en' : 'es'
-  const packName = origins.title?.[language] ?? ''
-  // RYT-187: an entry of another pack cites that pack's book, never the SRD.
-  const otherPack = packRefOf(entry.id)
-    ? packNameOf(entry, glossary?.packs ?? [], language, '')
-    : undefined
+  const source = body
+    ? entrySourceOf(entry, body.page, {
+        packs: glossary?.packs ?? [],
+        language,
+        origin: entryOriginById(origins, entry.id),
+        basePack: origins.title?.[language] ?? '',
+      })
+    : null
   const homebrew = entry.homebrew
   const facts = homebrew
     ? homebrew.facts.map((f) => ({ key: 'custom', label: f.label, value: f.value }))
@@ -343,23 +363,7 @@ export function EntryArticle({
           </Accordion.Item>
         </Accordion>
       )}
-      {body && otherPack !== undefined
-        ? otherPack && (
-            <p className="gl-source">
-              {t('glossary.sourcePack', { pack: otherPack, page: body.page })}
-            </p>
-          )
-        : body && (
-            <p className="gl-source">
-              {entry.edition === '2014'
-                ? t('glossary.legacySource', { page: body.page })
-                : origin === 'own'
-                  ? packName
-                  : origin === 'changed'
-                    ? t('glossary.sourceChanged', { page: body.page, pack: packName })
-                    : t('glossary.source', { page: body.page })}
-            </p>
-          )}
+      {source && <p className="gl-source">{sourceLine(t, source)}</p>}
     </article>
   )
 }

@@ -107,7 +107,7 @@ export function RulesText({ text, selfId }: { text: string; selfId?: string }) {
 
 /**
  * For user-named things (a spell written on a sheet): when the name matches a bundled entry,
- * show a link to its SRD definition. Renders nothing otherwise.
+ * show a link to its definition (of whichever pack it comes from). Renders nothing otherwise.
  */
 export function GlossaryNameLink({ name }: { name: string }) {
   const glossary = useGlossary()
@@ -117,7 +117,7 @@ export function GlossaryNameLink({ name }: { name: string }) {
   if (!entry || entry.source !== 'srd') return null
   return (
     <p className="gl-name-link">
-      {t('glossary.srdDefinition')} <GlossaryTerm id={entry.id}>{entry.name}</GlossaryTerm>
+      {t('glossary.definition')} <GlossaryTerm id={entry.id}>{entry.name}</GlossaryTerm>
     </p>
   )
 }

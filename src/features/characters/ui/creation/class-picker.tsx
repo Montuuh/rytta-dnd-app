@@ -3,6 +3,7 @@ import { BookMarked, Check, PenTool } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { ClassDef } from '../../domain/class-catalog'
 import type { Ability } from '../../domain/srd'
+import { packWhenShared } from '../../domain/pack-label'
 import { useClassDefName } from '../class-catalog'
 import { useClassEmblemOf } from '../class-emblem'
 import './class-picker.css'
@@ -11,7 +12,8 @@ import './class-picker.css'
  * RYT-112: the class chooser of both creation paths. One native radio per painted emblem card
  * (arrow keys move the choice, Tab leaves the group). The chosen card is marked by a check and a
  * heavier frame as well as by colour. `withCustom` adds the homebrew class of the full wizard.
- * RYT-168: the classes come from the campaign's packs; a pack class names its pack.
+ * RYT-168: the classes come from the campaign's packs; RYT-197: a pack class names its pack only
+ * when another class shares its name.
  */
 export function ClassPicker({
   options,
@@ -39,6 +41,7 @@ export function ClassPicker({
   const { t, i18n } = useTranslation()
   const id = useId()
   const nameOf = useClassDefName()
+  const packOf = packWhenShared(options, nameOf, i18n.language)
   const saves = (list: readonly Ability[]) =>
     list.map((key) => t(`srd.abilityShort.${key}`)).join(', ')
   return (
@@ -60,11 +63,6 @@ export function ClassPicker({
         {options.map((entry) => {
           const key = entry.key
           const emblem = classEmblem(key)
-          const pack = entry.pack
-            ? i18n.language.startsWith('en')
-              ? entry.pack.title_en || entry.pack.title_es
-              : entry.pack.title_es || entry.pack.title_en
-            : ''
           return (
             <Card
               key={key}
@@ -72,7 +70,11 @@ export function ClassPicker({
               checked={value === key}
               onSelect={() => onChange(key)}
               title={nameOf(entry)}
-              role={entry.srd ? t(`wizard.classRole.${key}` as 'wizard.classRole.wizard') : pack}
+              role={
+                entry.srd
+                  ? t(`wizard.classRole.${key}` as 'wizard.classRole.wizard')
+                  : (packOf(entry) ?? '')
+              }
               meta={
                 showSaves
                   ? t('wizard.classCard', { die: entry.hitDie, saves: saves(entry.saves) })
@@ -140,7 +142,7 @@ function Card({
       />
       <span className="class-pick-art">{art}</span>
       <span className="class-pick-name">{title}</span>
-      <span className="class-pick-role">{role}</span>
+      {role && <span className="class-pick-role">{role}</span>}
       {meta && <span className="class-pick-meta">{meta}</span>}
       <span className="class-pick-check" aria-hidden="true">
         <Check size={14} strokeWidth={3} />

@@ -59,7 +59,8 @@ for (const [language, theme] of [
       .click()
     const card = page.getByRole('radio', { name: es ? /Caballero rúnico/ : /Rune Knight/ })
     await expect(card).toBeAttached()
-    await expect(page.locator('.class-pick', { has: card })).toContainText(
+    // RYT-197: a pack class with a name of its own does not name its pack.
+    await expect(page.locator('.class-pick', { has: card })).not.toContainText(
       es ? 'Libros del dueño' : 'Owner books',
     )
     await card.locator('xpath=..').click()
@@ -111,10 +112,10 @@ test('RYT-168 level up offers the SRD subclass and a pack subclass of the class'
   const pack = group.getByRole('radio', { name: 'Colegio de los gigantes' })
   await pack.locator('xpath=..').click()
   await expect(pack).toBeChecked()
-  // RYT-175: the card names its pack and the choice shows what the subclass gives now.
+  // RYT-197: the card does not name its pack; the choice shows what the subclass gives now.
   await expect(
     group.locator('label.levelup-choice', { hasText: 'Colegio de los gigantes' }),
-  ).toContainText('Libros del dueño')
+  ).not.toContainText('Libros del dueño')
   await expect(
     group.getByRole('region', { name: 'Rasgos que ganas a nivel 3' }).getByRole('listitem'),
   ).toContainText(['Poder del gigante'])
@@ -154,7 +155,8 @@ test('RYT-175 a blank sheet at level 3 takes a pack subclass that gives spellcas
   const subclass = page.getByRole('combobox', { name: 'Subclase' })
   await expect(subclass).toHaveValue('Aún sin subclase')
   await subclass.click()
-  await page.getByRole('option', { name: 'Filo arcano · Libros del dueño' }).click()
+  await expect(page.getByRole('option', { name: /Libros del dueño/ })).toHaveCount(0)
+  await page.getByRole('option', { name: 'Filo arcano', exact: true }).click()
   await audit(page)
   await capture(page, `${packEvidence}/blank-subclass-${info.project.name}.png`)
   await page.getByRole('button', { name: 'Crear ficha' }).click()
@@ -181,7 +183,8 @@ test('RYT-175 the sheet library adds a feat once', async ({ page }, info) => {
     library.getByRole('switch', { name: 'Incluir dotes por encima de tu nivel' }),
   ).toBeAttached()
   await library.getByLabel('Buscar').fill('pendenciero')
-  await expect(library.locator('.library-row')).toContainText('Libros del dueño')
+  await expect(library.locator('.library-row')).toContainText('Pendenciero')
+  await expect(library.locator('.library-row')).not.toContainText('Libros del dueño')
   await audit(page, '[role="dialog"]')
   await capture(page, `${packEvidence}/library-feats-${info.project.name}.png`, {
     fullPage: false,

@@ -22,6 +22,7 @@ import { useClassEmblemOf } from '../class-emblem'
 import { ClassPicker } from './class-picker'
 import { ClassesState } from './classes-state'
 import { LibraryWait } from './library-wait'
+import { packWhenShared } from '../../domain/pack-label'
 
 const steps = ['class', 'species', 'name'] as const
 
@@ -59,6 +60,7 @@ export function QuickBuild({
     [catalog, origins],
   )
   const speciesList = useMemo(() => (origins ? offeredSpecies(origins) : []), [origins])
+  const speciesPack = packWhenShared(speciesList, originNames.name, originNames.language)
   const [speciesKey, setSpeciesKey] = useState<string | null>(null)
   const [name, setName] = useState(characterName)
   const [asked, setAsked] = useState(false)
@@ -152,10 +154,8 @@ export function QuickBuild({
                     .join(', '),
                 })}
               </span>
-              {def.pack && (
-                <span className="choice-tile-pack user-copy">
-                  {originNames.language.startsWith('en') ? def.pack.title_en : def.pack.title_es}
-                </span>
+              {speciesPack(def) && (
+                <span className="choice-tile-pack user-copy">{speciesPack(def)}</span>
               )}
             </label>
           ))}

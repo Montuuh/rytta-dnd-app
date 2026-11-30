@@ -6009,6 +6009,32 @@
         "Non super admins never see the section; the changed screens pass the UI review at 390px and tablet size."
       ],
       "validation": ["npm run check", "E2E with the fixture backend", "Independent UI review"]
+    },
+    {
+      "id": "RYT-197",
+      "title": "Glossary entries cite their own pack; Players choose options without pack names",
+      "priority": "P2",
+      "owner": "frontend",
+      "status": "review",
+      "dependsOn": ["RYT-174", "RYT-187"],
+      "sources": [
+        "Owner, 30 November 2026: \"Mejora el origen de fuente de datos del glosario, creo que está poniendo origen SRD a todos los packs independientemente. Después, quiero que quites el nombre del paquete del que viene un hechizo, subclase, etc... a los jugadores, es demasiado texto (puedes mirar por ejemplo el selector de subclases).\"",
+        "Finding, 30 November 2026: the source line of a pack entry already named its pack (RYT-187), but the SRD licence notice sat right under every entry read alone, Rytta Homebrew entries cited a placeholder page 1, and the sheet link to a definition said \"SRD definition\" for entries of any pack."
+      ],
+      "scope": "Glossary: one source rule per entry (another pack by its title and page, base pack text by the SRD page, changed or own base pack entries by the pack), with page 1 read as no page; the SRD licence shows where SRD text is on screen, not under an entry of another pack read alone; the sheet link says \"Definition\". Players: glossary rows, the class cards, subclass, species, background and feat choices (creation, level up, sheet, library) name an option by itself, and name its pack only when another option of the same list shares its name (Tasha and the 2024 Player’s Handbook both have a Psi Warrior). The DM keeps pack marks on glossary rows; the Library and campaign content keep theirs.",
+      "acceptance": [
+        "An entry of Tasha, Xanathar, the Player’s Handbook 2024 or Rytta Homebrew cites that pack (with its page when it has one) and never the SRD; base pack text keeps its SRD citation, unit tested.",
+        "Read alone, an entry that is not SRD text has no SRD licence under it.",
+        "Players see no pack name in the glossary rows or in class, subclass, species, background and feat choices, except to tell two options with the same name apart; the DM still sees pack marks on glossary rows.",
+        "npm run check passes; the affected e2e specs pass; changed screens are captured at 390px and 820px and pass the UI review."
+      ],
+      "validation": [
+        "npm run check",
+        "E2E: pack-rules, pack-classes, pack-origins, glossary, level-up, characters",
+        "Captures at 390px and 820px",
+        "Independent UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-197/validation.md"]
     }
   ]
 }

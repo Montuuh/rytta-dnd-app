@@ -274,7 +274,7 @@
 }
 /* The pack is a quiet word under the level; it truncates before the entry name does. */
 .gl-row-pack {
-  max-width: 9ch;
+  max-width: 16ch;
   overflow: hidden;
   text-overflow: ellipsis;
   font-size: var(--fs-tag);

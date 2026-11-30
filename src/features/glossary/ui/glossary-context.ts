@@ -26,6 +26,8 @@ export type GlossaryContextValue = {
   classRows: ClassRow[] | null
   /** The enabled packs of the campaign; the list marks each row's pack when there are several. */
   packs: PackMark[]
+  /** RYT-197: the campaign's DM, who manages its packs; Players read rows without pack names. */
+  isDm: boolean
   linker: Linker | null
   /** Entry bodies of the current language; null until first needed (lazy chunk). */
   bodies: EntryBodies | null

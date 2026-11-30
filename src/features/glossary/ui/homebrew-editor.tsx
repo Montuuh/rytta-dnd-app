@@ -334,6 +334,7 @@ function EditorForm({
           label={t('glossary.hb.category')}
           data={homebrewCategories.map((c) => ({ value: c, label: t(`glossary.cat.${c}`) }))}
           allowDeselect={false}
+          comboboxProps={{ zIndex: 420 }}
           {...form.getInputProps('category')}
         />
         <TextInput
@@ -405,6 +406,7 @@ function EditorForm({
           searchable
           limit={40}
           nothingFoundMessage={t('glossary.noResultsHint')}
+          comboboxProps={{ zIndex: 420 }}
           {...form.getInputProps('srd_ref')}
         />
         <div className="gl-editor-footer" ref={footerRef}>

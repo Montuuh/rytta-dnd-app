@@ -234,6 +234,11 @@ test('a Player creates, edits and deletes campaign homebrew; house rules join SR
   await page.getByRole('button', { name: 'Nueva entrada' }).click()
   const editor = page.getByRole('dialog', { name: 'Nueva entrada' })
   await editor.getByRole('textbox', { name: /^Nombre/ }).fill('Mano Hundida')
+  // The category list opens above the editor drawer, not beneath it.
+  const category = editor.getByRole('combobox', { name: 'Categoría' })
+  await category.click()
+  await page.getByRole('option', { name: 'Otro', exact: true }).click()
+  await expect(category).toHaveValue('Otro')
   await editor.getByLabel('Otros nombres').fill('La fortaleza, la Mano')
   await editor.getByLabel('Resumen').fill('La fortaleza del grupo, hundida en la marisma.')
   await editor.getByLabel('Descripción').fill('Quien entra queda agarrado por el barro.')

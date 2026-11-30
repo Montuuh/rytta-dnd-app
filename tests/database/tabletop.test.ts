@@ -248,7 +248,16 @@ describe('RYT-055 tabletop', () => {
       expect(view.scene).not.toHaveProperty('recipe')
       // RYT-064: the look (ink or painted) reaches the table; the seed does not.
       expect(view.scene).toHaveProperty('look', 'ink')
-      expect(JSON.stringify(view.scene)).not.toContain('4242')
+      // Compare whole values, not a substring of the JSON: ids and timestamps may hold "4242".
+      const leaves: unknown[] = []
+      const collect = (value: unknown): void => {
+        if (value && typeof value === 'object') Object.values(value).forEach(collect)
+        else leaves.push(value)
+      }
+      collect(view.scene)
+      expect(leaves).not.toContain(4242)
+      expect(leaves).not.toContain('4242')
+      expect(JSON.stringify(view.scene)).not.toContain('"seed"')
       const kinds = view.items.map((i) => `${i.kind}:${i.label ?? (i.data.prop as string) ?? ''}`)
       // Draft combatants, hidden items, the secret door, notes and events stay off the table.
       expect(kinds.sort()).toEqual(

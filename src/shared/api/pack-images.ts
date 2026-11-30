@@ -1,3 +1,4 @@
+import { mediaPublicBase, storageOf } from '@/shared/api/media'
 import { z } from 'zod'
 import { config } from '@/shared/lib/config'
 import { newRequestId } from '@/shared/lib/request-id'
@@ -27,12 +28,16 @@ async function client() {
 const ttlSeconds = 3600
 const sign = createBatchSigner(client, packImageBucket, ttlSeconds)
 
-/** Signs one pack picture of the environment the app runs against. */
+/**
+ * One pack picture of the environment the app runs against: its public address on R2 when the
+ * deployment serves pictures from Cloudflare (RYT-198), else a signed Storage link.
+ */
 export async function packImageUrl(path: string) {
   const { activeSchema } = await import('@/shared/api/supabase')
   if (!isPackImagePath(path) || !path.startsWith(`${activeSchema()}/`))
     throw new Error('unavailable')
-  return sign(path)
+  const base = mediaPublicBase()
+  return base ? `${base}/${path}` : sign(path)
 }
 
 /** Uploads a picture for a pack entry; the entry names it when its draft is saved. */
@@ -42,7 +47,7 @@ export async function uploadPackImage(packId: string, image: Blob) {
   const db = await client()
   const { activeSchema } = await import('@/shared/api/supabase')
   const path = `${activeSchema()}/${z.uuid().parse(packId)}/${newRequestId()}.${uploadExtension(image.type)}`
-  const result = await db.storage
+  const result = await storageOf(db)
     .from(packImageBucket)
     .upload(path, image, { contentType: image.type })
   if (result.error) throw new Error('unavailable')

@@ -1,3 +1,4 @@
+import { storageOf } from '@/shared/api/media'
 import { createBatchSigner } from '@/shared/api/batch-sign'
 import { z } from 'zod'
 import { ownsStoragePath } from '@/shared/api/storage-paths'
@@ -251,7 +252,7 @@ export async function uploadPortrait(campaignId: string, characterId: string, im
   const { activeSchema } = await import('@/shared/api/supabase')
   const extension = image.type === 'image/jpeg' ? 'jpg' : image.type.split('/')[1]
   const path = `${activeSchema()}/${z.uuid().parse(campaignId)}/${z.uuid().parse(characterId)}/${newRequestId()}.${extension}`
-  const upload = await db.storage.from(bucket).upload(path, image, { contentType: image.type })
+  const upload = await storageOf(db).from(bucket).upload(path, image, { contentType: image.type })
   if (upload.error) throw new Error(storageUploadError(upload.error))
   const previous = await currentPortrait(db, campaignId, characterId)
   const saved = await db.rpc('set_character_portrait', {
@@ -308,16 +309,16 @@ async function discardPortrait(db: Db, campaignId: string, characterId: string, 
       .eq('portrait_path', path)
       .limit(1)
     if (referenced.error || referenced.data.length > 0) return
-    await db.storage.from(bucket).remove([path])
+    await storageOf(db).from(bucket).remove([path])
   } catch {
     // Keep the object: an orphan is harmless, a deleted current portrait is not.
   }
 }
 export async function portraitUrl(path: string) {
   const db = await client()
-  const signed = await db.storage.from(bucket).createSignedUrl(path, 3600)
+  const signed = await storageOf(db).from(bucket).createSignedUrl(path, 3600)
   if (signed.error) throw signed.error
-  return z.url().parse(signed.data.signedUrl)
+  return z.url().parse(signed.data?.signedUrl)
 }
 
 const rosterSchema = z.object({ id: z.uuid(), name: z.string(), user_id: z.uuid().nullable() })
@@ -399,7 +400,7 @@ export async function uploadItemImage(campaignId: string, definitionId: string, 
   const db = await client()
   const { activeSchema } = await import('@/shared/api/supabase')
   const path = `${activeSchema()}/${z.uuid().parse(campaignId)}/${z.uuid().parse(definitionId)}/${newRequestId()}.${uploadExtension(image.type)}`
-  const result = await db.storage
+  const result = await storageOf(db)
     .from('item-images')
     .upload(path, image, { contentType: image.type })
   if (result.error) throw new Error(storageUploadError(result.error))
@@ -451,7 +452,7 @@ export async function discardItemUpload(campaignId: string, path: string) {
     .limit(1)
   if (referenced.error) throw referenced.error
   if (referenced.data.length > 0) return
-  const result = await db.storage.from('item-images').remove([path])
+  const result = await storageOf(db).from('item-images').remove([path])
   if (result.error) throw result.error
 }
 

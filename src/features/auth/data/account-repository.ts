@@ -1,3 +1,4 @@
+import { storageOf } from '@/shared/api/media'
 import type { AppSupabaseClient } from '@/shared/api/database.types'
 import { ownsStoragePath } from '@/shared/api/storage-paths'
 import {
@@ -86,7 +87,7 @@ export function createSupabaseAccountRepository(
       if (byBucket.size === 0) return
       for (const [bucket, paths] of byBucket) {
         for (let start = 0; start < paths.length; start += removeBatch) {
-          const result = await client.storage
+          const result = await storageOf(client)
             .from(bucket)
             .remove(paths.slice(start, start + removeBatch))
           if (result.error) throw new AccountError('storage')

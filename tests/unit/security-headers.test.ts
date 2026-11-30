@@ -68,4 +68,20 @@ describe('security headers', () => {
     for (const path of ['/', '/index.html', '/version.json', '/manifest.webmanifest', '/sw.js'])
       expect(blocks.find((block) => block.startsWith(`${path}\n`))).toContain('no-cache')
   })
+
+  it('RYT-198 allows the media Worker and public picture origins only when configured', () => {
+    const html = '<html></html>'
+    const none = contentSecurityPolicy({ html, backendUrl: 'https://x.supabase.co' })
+    expect(none).not.toContain('rytta.app')
+    const csp = contentSecurityPolicy({
+      html,
+      backendUrl: 'https://x.supabase.co',
+      mediaUrls: ['https://files.rytta.app/', 'https://media.rytta.app', undefined],
+    })
+    for (const directive of ['img-src', 'media-src', 'connect-src'])
+      expect(csp.split('; ').find((d) => d.startsWith(directive))).toContain(
+        'https://files.rytta.app https://media.rytta.app',
+      )
+    expect(csp.split('; ').find((d) => d.startsWith('script-src'))).not.toContain('rytta.app')
+  })
 })

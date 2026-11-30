@@ -1,17 +1,21 @@
 import { z } from 'zod'
+import { storageOf, type FileStorage } from './media'
 
 type Signer = {
-  storage: {
-    from: (bucket: string) => {
-      createSignedUrls: (
-        paths: string[],
-        seconds: number,
-      ) => PromiseLike<{
-        data: { path: string | null; signedUrl: string | null; error: string | null }[] | null
-        error: unknown
-      }>
-    }
-  }
+  auth?: { getSession: () => Promise<{ data: { session: { access_token: string } | null } }> }
+  storage:
+    | FileStorage
+    | {
+        from: (bucket: string) => {
+          createSignedUrls: (
+            paths: string[],
+            seconds: number,
+          ) => PromiseLike<{
+            data: { path: string | null; signedUrl: string | null; error: string | null }[] | null
+            error: unknown
+          }>
+        }
+      }
 }
 
 /** The Storage API signs at most this many paths per request. */
@@ -47,7 +51,9 @@ export function createBatchSigner(client: () => Promise<Signer>, bucket: string,
     for (let i = 0; i < paths.length; i += signBatchLimit) {
       const chunk = paths.slice(i, i + signBatchLimit)
       try {
-        const result = await db.storage.from(bucket).createSignedUrls(chunk, seconds)
+        const result = await storageOf(db as Parameters<typeof storageOf>[0])
+          .from(bucket)
+          .createSignedUrls(chunk, seconds)
         if (result.error) throw result.error
         const urls = new Map(
           (result.data ?? [])

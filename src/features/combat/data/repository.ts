@@ -1,3 +1,4 @@
+import { storageOf } from '@/shared/api/media'
 import { createBatchSigner } from '@/shared/api/batch-sign'
 import { z } from 'zod'
 import { isPackImagePath, packImageUrl } from '@/shared/api/pack-images'
@@ -468,7 +469,7 @@ export async function uploadCreatureImage(
   const { activeSchema } = await import('@/shared/api/supabase')
   const folder = 'templateId' in target ? uuid(target.templateId) : `srd-${srdId(target.srdId)}`
   const path = `${activeSchema()}/${uuid(campaignId)}/${folder}/${crypto.randomUUID()}.${uploadExtension(image.type)}`
-  const result = await db.storage
+  const result = await storageOf(db)
     .from(imageBuckets.creature.bucket)
     .upload(path, image, { contentType: image.type })
   if (result.error) throw new Error('unavailable')

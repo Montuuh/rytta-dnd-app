@@ -79,7 +79,10 @@ function offlineShell(buildId: string): Plugin {
  * the built index.html, so the CSP carries the SHA-256 of the inline boot script, and from the
  * backend URL the build already uses, so only that origin is allowed for data, images and audio.
  */
-function securityHeaders(backendUrl: string | undefined): Plugin {
+function securityHeaders(
+  backendUrl: string | undefined,
+  mediaUrls: Array<string | undefined>,
+): Plugin {
   let outDir = 'dist'
   return {
     name: 'rytta-security-headers',
@@ -89,7 +92,7 @@ function securityHeaders(backendUrl: string | undefined): Plugin {
     },
     closeBundle() {
       const html = readFileSync(resolve(outDir, 'index.html'), 'utf8')
-      writeFileSync(resolve(outDir, '_headers'), headersFile({ html, backendUrl }))
+      writeFileSync(resolve(outDir, '_headers'), headersFile({ html, backendUrl, mediaUrls }))
     },
   }
 }
@@ -157,7 +160,7 @@ export default defineConfig(({ mode, command }) => {
       tailwindcss(),
       buildVersion(buildId),
       offlineShell(buildId),
-      securityHeaders(env.VITE_SUPABASE_URL),
+      securityHeaders(env.VITE_SUPABASE_URL, [env.VITE_MEDIA_URL, env.VITE_MEDIA_PUBLIC_URL]),
       absoluteShareUrls(env.VITE_SITE_URL, env.VITE_BASE_PATH || '/'),
       staticLegal({
         base: env.VITE_BASE_PATH || '/',

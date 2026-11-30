@@ -1,3 +1,4 @@
+import { storageOf } from '@/shared/api/media'
 import { createBatchSigner } from '@/shared/api/batch-sign'
 import { z } from 'zod'
 import { ownsStoragePath } from '@/shared/api/storage-paths'
@@ -227,7 +228,7 @@ export async function uploadShopImage(campaignId: string, shopId: string, image:
   const db = await client()
   const { activeSchema } = await import('@/shared/api/supabase')
   const path = `${activeSchema()}/${id.parse(campaignId)}/${id.parse(shopId)}/${newRequestId()}.${uploadExtension(image.type)}`
-  const result = await db.storage.from(bucket).upload(path, image, { contentType: image.type })
+  const result = await storageOf(db).from(bucket).upload(path, image, { contentType: image.type })
   if (result.error) throw new Error(storageUploadError(result.error))
   return path
 }
@@ -266,7 +267,7 @@ export async function attachShopImage(
     previous !== saved.image_path &&
     ownsStoragePath(previous, activeSchema(), campaignId, shopId)
   )
-    await db.storage
+    await storageOf(db)
       .from(bucket)
       .remove([previous])
       .catch(() => undefined)
@@ -299,6 +300,6 @@ export async function discardShopUpload(path: string) {
   const { activeSchema } = await import('@/shared/api/supabase')
   if (!path.startsWith(`${activeSchema()}/`)) return
   const db = await client()
-  const result = await db.storage.from(bucket).remove([path])
+  const result = await storageOf(db).from(bucket).remove([path])
   if (result.error) throw result.error
 }

@@ -54,8 +54,35 @@ read, workers, workers KV, routes and scripts write, tail read, zone read, Secre
 The default scopes (billing write, payment methods, email, DNS certificates and others) were not
 granted. `wrangler whoami` shows the account; `wrangler r2 bucket list` lists the four buckets.
 
+## Database, Worker and app client (2026-11-30 to 2026-12-01)
+
+- **Migration** `20270102120000_media_on_cloudflare.sql`, applied to the hosted project (PRE and
+  production share it) as `media_on_cloudflare` after two security reviews (round 1: one blocker,
+  direct calls to `media_record`/`media_forget`, plus reservation order, copy scope, double counting
+  and lock order; all fixed; round 2: no blockers). Checks after the apply: none of the 7 rewritten
+  functions (14 with the PRE copies) still reads `storage.objects`; `media.files` lists the 253
+  Storage objects; anon cannot execute `media_record`; authenticated cannot execute
+  `media_copy_ticket_ok`. The hosted text carries a shorter header comment; the SQL is the same.
+- **Worker** `rytta-media-api` deployed at `files.rytta.app` with R2 bindings and three secrets
+  (`SIGNING_KEY`, `SUPABASE_KEY`, `WORKER_KEY`) piped in unseen; only the SHA-256 of `WORKER_KEY`
+  sits in `media.worker_keys`.
+- **Live check** as rytta.dnd in PRE: upload of a pack picture through the Worker 200 and recorded
+  (668 bytes); the same path again 403 (no overwrite); batch signing 200 and the signed read 200
+  `image/webp`; `media-pre.rytta.app` served it, `media.rytta.app` answered 404 (environments
+  apart); a direct `media_record` call 403 Forbidden. The test object and record were deleted.
+- **App**: `storageOf` picks the Worker when `VITE_MEDIA_URL` is set, else Supabase Storage; pack
+  pictures come from `VITE_MEDIA_PUBLIC_URL`; the CSP allows both origins only when configured.
+  Nothing is switched on yet: no deployment sets the variables.
+- **Tests**: `npm run check` passed (1468 unit tests, 612 database tests, build); new
+  `media-objects` (10), `media-worker` (5), `media-worker-index` (6), `media` client (3) and a CSP
+  case.
+
 ## Open
 
 - Minimum TLS of both custom domains shows 1.0; raise it to 1.2.
-- Everything in the ticket's scope: the Worker, the authorising RPCs, `media_objects`, the
-  adapters, the SRD paintings as pack pictures, the migration and its checks.
+- Copy the 253 Storage objects to R2 (PRE first) with `media-copy`, compare MD5, then switch PRE
+  (`.env.local`) and, at the release, production (Pages variables) and empty the buckets.
+- The SRD paintings as pack pictures.
+- Follow-ups from the security review: a sweep of reservations without an R2 object, a WAF rate
+  rule on `files.rytta.app`, quota tuning against the 8 GB cap, and disabling the copy route after
+  the copy.

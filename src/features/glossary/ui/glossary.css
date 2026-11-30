@@ -56,6 +56,13 @@
   text-decoration-color: transparent;
   text-underline-offset: 0.25em;
 }
+/* RYT-191: the page head keeps its actions in one row (one grid cell on phones). */
+.gl-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+}
 .gl-new-entry:hover,
 .gl-filter-toggle:hover {
   text-decoration-color: currentColor;

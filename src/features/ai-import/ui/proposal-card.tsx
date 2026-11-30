@@ -1,5 +1,5 @@
-import { Checkbox, Text, TextInput, Textarea, UnstyledButton } from '@mantine/core'
-import { useState } from 'react'
+import { Button, Checkbox, Group, Text, TextInput, Textarea, UnstyledButton } from '@mantine/core'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { StatBlock } from '@/features/bestiary'
 import type { EntryBody } from '@/features/glossary'
@@ -13,7 +13,7 @@ import {
   type ImportLanguage,
   type ImportTarget,
 } from '../domain/entries'
-import type { ImportCard } from './use-import'
+import { selectable as canTick, type ImportCard } from './use-import'
 
 const abilityOrder = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const
 const abilityLabels = {
@@ -144,6 +144,17 @@ export function ProposalCard({
 }) {
   const { t } = useTranslation()
   const [editing, setEditing] = useState(false)
+  const nameField = useRef<HTMLInputElement>(null)
+  const editButton = useRef<HTMLButtonElement>(null)
+  // Editing moves focus to the name; "Listo" brings it back to "Editar" once that is rendered.
+  const returning = useRef(false)
+  useEffect(() => {
+    if (editing) nameField.current?.focus()
+    else if (returning.current) {
+      returning.current = false
+      editButton.current?.focus()
+    }
+  }, [editing])
   const entry = card.entry
   const kind = entry?.kind ?? String((card.raw as { kind?: unknown } | null)?.kind ?? '')
   const name = entry
@@ -153,46 +164,56 @@ export function ProposalCard({
   const destination =
     target === 'library' ? 'pack' : isCampaignKind(kind) ? destinationOf(kind) : null
   const body = entry?.data[language]
-  const selectable = card.state === 'ready'
-  const editable = selectable && entry && body && entry.kind !== 'creature'
+  const selectable = canTick(card)
+  const editable = card.state === 'ready' && entry && body && entry.kind !== 'creature'
   const text =
     entry && body
       ? entry.kind === 'item'
         ? (body as { description: string }).description
         : (body as { summary?: string }).summary
       : ''
+  const heading = (
+    <span className="tw:min-w-0 tw:flex-1">
+      <span className="aii-name user-copy">{name || kindText}</span>
+      <Text component="span" size="sm" c="dimmed" display="block">
+        {destination
+          ? t(`aiImport.to.${destination}` as 'aiImport.to.pack', { kind: kindText })
+          : kindText}
+      </Text>
+    </span>
+  )
   return (
     <article
-      className={cn('aii-card', card.state !== 'ready' && 'aii-card-muted')}
+      className={cn('aii-card', !selectable && 'aii-card-muted')}
       data-destination={destination ?? 'none'}
       aria-busy={card.state === 'fixing'}
     >
       <div className="aii-card-head">
+        {/* The whole head (tick, name and destination) is the 44px target of the tick. */}
         {selectable ? (
-          <Checkbox
+          <Checkbox.Card
+            className="aii-pick"
+            withBorder={false}
             checked={card.ticked}
             onChange={onToggle}
             aria-label={t('aiImport.tick', { name })}
-            classNames={{ root: 'aii-tick' }}
-          />
+          >
+            <Checkbox.Indicator aria-hidden="true" className="aii-indicator" />
+            {heading}
+          </Checkbox.Card>
         ) : (
-          <span className="aii-tick" aria-hidden="true" />
+          <div className="aii-pick">
+            <span className="aii-indicator-space" aria-hidden="true" />
+            {heading}
+          </div>
         )}
-        <div className="tw:min-w-0 tw:flex-1">
-          <h3 className="aii-name user-copy">{name || kindText}</h3>
-          <Text size="sm" c="dimmed">
-            {destination
-              ? t(`aiImport.to.${destination}` as 'aiImport.to.pack', { kind: kindText })
-              : kindText}
-          </Text>
-        </div>
         {card.state === 'saved' && (
           <Text size="sm" fw={600} className="tw:text-primary">
             {t('aiImport.saved')}
           </Text>
         )}
         {editable && !editing && (
-          <UnstyledButton className="aii-edit" onClick={() => setEditing(true)}>
+          <UnstyledButton ref={editButton} className="aii-edit" onClick={() => setEditing(true)}>
             {t('aiImport.edit')}
           </UnstyledButton>
         )}
@@ -201,6 +222,7 @@ export function ProposalCard({
       {editing && entry ? (
         <div className="aii-edit-fields">
           <TextInput
+            ref={nameField}
             label={t('aiImport.editName')}
             defaultValue={name}
             onBlur={(event) =>
@@ -210,7 +232,7 @@ export function ProposalCard({
             }
           />
           <Textarea
-            label={t('aiImport.editText')}
+            label={t(entry.kind === 'item' ? 'aiImport.editDescription' : 'aiImport.editSummary')}
             defaultValue={text}
             autosize
             minRows={2}
@@ -219,6 +241,17 @@ export function ProposalCard({
               onEdit(editEntry(entry, language, name, event.currentTarget.value.trim()))
             }
           />
+          <Group justify="flex-end">
+            <Button
+              variant="default"
+              onClick={() => {
+                returning.current = true
+                setEditing(false)
+              }}
+            >
+              {t('aiImport.editDone')}
+            </Button>
+          </Group>
         </div>
       ) : entry && body ? (
         entry.kind === 'creature' ? (
@@ -237,7 +270,7 @@ export function ProposalCard({
       )}
       {card.state === 'refused' && card.problem && (
         <Text size="sm" className="aii-note aii-note-refused">
-          {t(`aiImport.problem.${card.problem}`, { detail: card.detail ?? '' })}
+          {t(`aiImport.problem.${card.problem}`)}
         </Text>
       )}
       {card.state === 'failed' && (

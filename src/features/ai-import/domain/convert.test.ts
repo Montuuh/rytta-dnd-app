@@ -141,6 +141,20 @@ describe('importer conversion (RYT-191)', () => {
 })
 
 describe('importer flow (RYT-191)', () => {
+  it('completes what a single-language read leaves: index names and empty bodies', () => {
+    const onlyEs = {
+      ...spell,
+      name_en: '',
+      data: { ...spell.data, index: { ...spell.data.index, en: '' }, en: {} },
+    }
+    const proposal = checkProposal(onlyEs, 'campaign', 'es')
+    expect(proposal.ok).toBe(true)
+    if (proposal.ok) {
+      expect((proposal.entry.data.index as { en: string }).en).toBe('Dardo de ascuas')
+      expect(proposal.entry.data.en).toBeUndefined()
+    }
+  })
+
   it('makes keys from names', () => {
     expect(keyOf('Bola de fuego (versión 2)')).toBe('bola-de-fuego-version-2')
     expect(keyOf('¡¿?!')).toBe('entry')

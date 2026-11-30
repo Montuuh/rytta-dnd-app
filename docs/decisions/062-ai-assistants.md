@@ -141,8 +141,12 @@ recomendadas"):
 - P10 A: a creature whose name exists in the bestiary is flagged on its card and saved as a new
   copy.
 
-The model always writes `rytta-content` entries (`data = { index, en, es }`), constrained by a JSON
-schema generated from the app's own zod schemas; the app validates every entry with those schemas
-and converts it for the campaign (stat block template, glossary homebrew entry, storeroom item).
-A Library import runs without a campaign, so `ai_reserve` accepts the importer without a campaign
-from super admins only.
+The model always writes `rytta-content` entries (`data = { index, en, es }`) following a JSON
+schema generated from the app's own zod schemas. Structured outputs cannot hold that schema (the
+provider compiles at most 24 optional and 16 union fields; the Rytta shapes need about 70 and 95),
+so the schema and three SRD examples go in the cached system prompt instead, and the app
+validates every entry with those zod schemas, sends a failed one back once with the reason, and
+converts it for the campaign (stat block template, glossary homebrew entry, storeroom item).
+The function counts each request's input with the provider before reserving, so a photo or a PDF
+reserves what it costs. A Library import runs without a campaign, so `ai_reserve` accepts the
+importer without a campaign from super admins only.

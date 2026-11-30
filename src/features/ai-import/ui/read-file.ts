@@ -20,7 +20,8 @@ const base64 = (bytes: ArrayBuffer) => {
  */
 export async function readFile(file: File, kind: 'photo' | 'pdf'): Promise<SourceFile> {
   if (kind === 'pdf') {
-    if (file.type !== 'application/pdf' || file.size > pdfBytes) throw new Error('too_large')
+    if (file.type !== 'application/pdf') throw new Error('unreadable')
+    if (file.size > pdfBytes) throw new Error('too_large')
     return { name: file.name, mediaType: 'application/pdf', data: base64(await file.arrayBuffer()) }
   }
   const image = await createImageBitmap(file)

@@ -278,6 +278,25 @@ cannot act. A proposal offers "Accept and give to {character}" when its draft is
 first" and Reject. Status lines keep their region mounted and use the rail line; a quick creature
 or a new item with typed content asks before it is discarded.
 
+## Importer (RYT-191, ADR 062)
+
+- One sheet (`ContentSheet`, tall) opened from the bestiary menu, the glossary head and the
+  storeroom menu of a campaign whose DM has the importer. The Library import dialog offers the same
+  runner as its second mode.
+- Composer: one textarea for text or a link, then "Foto" and "PDF" as default buttons (an
+  attachment replaces the box with a chip and a 44px remove button), then one full-width "Leer"
+  and the quiet spend line.
+- While reading, the status line and "Detener" stay pinned above the cards; cards arrive one by
+  one (a short fade, none under reduced motion) and a skeleton holds the next place.
+- Each proposal is a slip with a 1px border in its destination's colour (bestiary red, glossary
+  accent, storeroom blue) and a real preview: mini stat block, glossary card or item row. The whole
+  head (tick, name and destination) is the tick's target; "Editar" changes the name and the
+  summary or description and ends with "Listo". A refused card says why in one plain line.
+- "Importar otra cosa" and the one primary "Añadir N" sit in the sheet's pinned footer; the primary
+  is hidden when nothing can be ticked. A failed save stays ticked so "Añadir" retries it.
+- Closing over proposals not yet added, or during a read, asks in the footer first ("Seguir
+  revisando" / "Descartar"); closing ends the read like "Detener".
+
 ## Bestiary (ADR 028)
 
 The bestiary is a DM Command Center panel (`?panel=bestiary`, `&creature=` deep link), never a

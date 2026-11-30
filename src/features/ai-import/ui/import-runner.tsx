@@ -10,82 +10,93 @@ import {
   Textarea,
 } from '@mantine/core'
 import { Camera, FileText } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Skeleton } from '@/shared/ui/kit/skeleton'
 import type { ImportEntry, ImportLanguage, ImportTarget } from '../domain/entries'
 import { ProposalCard } from './proposal-card'
-import { readFile, type SourceFile } from './read-file'
-import { sourceLabel, useImport, type ImportCard } from './use-import'
+import { readFile } from './read-file'
+import type { ImportSession } from './use-import-session'
 import './import.css'
 
-const linkPattern = /^https:\/\/\S+$/i
 const fold = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
 
-export type RunnerFooter = {
-  cards: ImportCard[]
-  /** The source each entry keeps (P8 A). */
-  source: string
-  busy: boolean
-  mark: ReturnType<typeof useImport>['mark']
-  reset: () => void
+/** What the importer is doing, with Detener; the sheet keeps it in view above the cards. */
+export function ImportStatus({ session }: { session: ImportSession }) {
+  const { t } = useTranslation()
+  const { phase, cards } = session.run.state
+  if (!session.busy) return null
+  return (
+    <Group justify="space-between" wrap="nowrap" className="aii-status">
+      <Group gap="xs" wrap="nowrap" role="status" aria-live="polite">
+        <Loader size="xs" aria-hidden="true" />
+        <Text size="sm">
+          {t(phase === 'reading' ? 'aiImport.step.read' : 'aiImport.step.check')}
+          {cards.length > 0 && ` · ${t('aiImport.found', { count: cards.length })}`}
+        </Text>
+      </Group>
+      <Button variant="default" onClick={session.stop}>
+        {t('aiImport.stop')}
+      </Button>
+    </Group>
+  )
 }
 
 /**
  * RYT-191 (ADR 062, P2 A, P3 A, P4 A): one box for pasted text or a link, a photo or a PDF as an
- * attachment, and the proposals as cards that arrive while the model writes. The place that opens
- * it renders the footer that adds what is ticked.
+ * attachment, and the proposals as cards that arrive while the model writes. The host holds the
+ * session and adds what is ticked; `inlineStatus` and `footer` render here when the host has no
+ * pinned slots for them.
  */
 export function ImportRunner({
-  campaignId,
+  session,
   target,
   language,
-  hint,
   spend,
   existingCreatures,
+  inlineStatus = false,
   footer,
 }: {
-  campaignId: string | null
+  session: ImportSession
   target: ImportTarget
   language: ImportLanguage
-  hint?: string
   spend?: ReactNode
   existingCreatures?: string[]
-  footer: (run: RunnerFooter) => ReactNode
+  inlineStatus?: boolean
+  footer?: ReactNode
 }) {
   const { t } = useTranslation()
-  const run = useImport({ campaignId, target, language, hint })
-  const [text, setText] = useState('')
-  const [file, setFile] = useState<SourceFile | null>(null)
-  const [fileError, setFileError] = useState<string | null>(null)
-  const [source, setSource] = useState('')
+  const { run, text, file, fileError } = session
   const { phase, cards, error, truncated } = run.state
-  const busy = phase === 'reading' || phase === 'checking'
   const known = new Set((existingCreatures ?? []).map(fold))
+  const box = useRef<HTMLTextAreaElement>(null)
+  const photo = useRef<HTMLButtonElement>(null)
+  const list = useRef<HTMLOListElement>(null)
+  // "Quitar" unmounts itself: focus goes to "Foto" once it is back.
+  const removed = useRef(false)
+  useEffect(() => {
+    if (file || !removed.current) return
+    removed.current = false
+    photo.current?.focus()
+  }, [file])
+
+  // After Detener the status line goes away: focus moves to the cards, or back to the box.
+  const { busy, takeStopped } = session
+  useEffect(() => {
+    if (busy || !takeStopped()) return
+    ;(phase === 'review' ? list.current : box.current)?.focus()
+  }, [phase, busy, takeStopped])
 
   const pick = async (next: File | null, kind: 'photo' | 'pdf') => {
-    setFileError(null)
+    session.setFileError(null)
     if (!next) return
     try {
-      setFile(await readFile(next, kind))
-    } catch {
-      setFileError(t('aiImport.error.too_large'))
+      session.setFile(await readFile(next, kind))
+    } catch (caught) {
+      session.setFileError(
+        caught instanceof Error && caught.message === 'too_large' ? 'too_large' : 'unreadable_file',
+      )
     }
-  }
-  const read = () => {
-    const trimmed = text.trim()
-    const input = file
-      ? { file: { name: file.name, mediaType: file.mediaType, data: file.data } }
-      : linkPattern.test(trimmed)
-        ? { url: trimmed }
-        : { text: trimmed }
-    setSource(sourceLabel(input, t('aiImport.pasted'), t('aiImport.photoSource')))
-    void run.start(input)
-  }
-  const reset = () => {
-    run.reset()
-    setText('')
-    setFile(null)
   }
 
   return (
@@ -93,11 +104,11 @@ export function ImportRunner({
       {phase === 'idle' && (
         <Stack gap="sm">
           <Textarea
-            data-autofocus
+            ref={box}
             label={t('aiImport.source')}
             description={t('aiImport.sourceHint')}
             value={text}
-            onChange={(event) => setText(event.currentTarget.value)}
+            onChange={(event) => session.setText(event.currentTarget.value)}
             autosize
             minRows={4}
             maxRows={12}
@@ -116,7 +127,10 @@ export function ImportRunner({
               <CloseButton
                 size={44}
                 aria-label={t('aiImport.removeFile', { name: file.name })}
-                onClick={() => setFile(null)}
+                onClick={() => {
+                  removed.current = true
+                  session.setFile(null)
+                }}
               />
             </div>
           ) : (
@@ -129,6 +143,7 @@ export function ImportRunner({
                 {(props) => (
                   <Button
                     {...props}
+                    ref={photo}
                     variant="default"
                     leftSection={<Camera size={18} aria-hidden="true" />}
                   >
@@ -151,30 +166,22 @@ export function ImportRunner({
           )}
           {fileError && (
             <Text size="sm" c="red" role="alert">
-              {fileError}
+              {t(`aiImport.error.${fileError}`)}
             </Text>
           )}
-          <Button onClick={read} disabled={!file && !text.trim()}>
+          <Button
+            onClick={() =>
+              session.read({ pasted: t('aiImport.pasted'), photo: t('aiImport.photoSource') })
+            }
+            disabled={!file && !text.trim()}
+          >
             {t('aiImport.read')}
           </Button>
           {spend}
         </Stack>
       )}
 
-      {busy && (
-        <Group justify="space-between" wrap="nowrap" className="aii-status">
-          <Group gap="xs" wrap="nowrap" role="status" aria-live="polite">
-            <Loader size="xs" aria-hidden="true" />
-            <Text size="sm">
-              {t(phase === 'reading' ? 'aiImport.step.read' : 'aiImport.step.check')}
-              {cards.length > 0 && ` · ${t('aiImport.found', { count: cards.length })}`}
-            </Text>
-          </Group>
-          <Button variant="default" onClick={run.stop}>
-            {t('aiImport.stop')}
-          </Button>
-        </Group>
-      )}
+      {inlineStatus && <ImportStatus session={session} />}
 
       {error && (
         <Alert color="red" role="alert">
@@ -185,7 +192,12 @@ export function ImportRunner({
       )}
 
       {cards.length > 0 && (
-        <ol className="aii-cards" aria-label={t('aiImport.found', { count: cards.length })}>
+        <ol
+          ref={list}
+          tabIndex={-1}
+          className="aii-cards"
+          aria-label={t('aiImport.found', { count: cards.length })}
+        >
           {cards.map((card) => (
             <li key={card.id}>
               <ProposalCard
@@ -216,7 +228,7 @@ export function ImportRunner({
 
       {truncated && phase === 'review' && <Text size="sm">{t('aiImport.truncated')}</Text>}
 
-      {phase === 'review' && footer({ cards, source, busy, mark: run.mark, reset })}
+      {phase === 'review' && footer}
     </Stack>
   )
 }

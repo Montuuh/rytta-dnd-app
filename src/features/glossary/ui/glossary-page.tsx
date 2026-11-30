@@ -391,7 +391,7 @@ export function GlossaryPage() {
           title={t('module.glossary')}
           actions={
             glossary.canEdit && (
-              <>
+              <div className="gl-head-actions">
                 {importer && (
                   <button
                     type="button"
@@ -411,7 +411,7 @@ export function GlossaryPage() {
                   <Plus size={18} aria-hidden="true" />
                   {t('glossary.hb.new')}
                 </button>
-              </>
+              </div>
             )
           }
         />

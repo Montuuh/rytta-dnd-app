@@ -25,26 +25,47 @@ export const aiImportEs = {
   'aiImport.to.glossary': '{{kind}}, al glosario',
   'aiImport.to.storeroom': '{{kind}}, al almacén',
   'aiImport.to.pack': '{{kind}}, al paquete',
+  'aiImport.discard_one': '¿Descartar la propuesta? Volver a leerla cuesta otra lectura.',
+  'aiImport.discard_other':
+    '¿Descartar las {{count}} propuestas? Volver a leerlas cuesta otra lectura.',
+  'aiImport.discardReading': '¿Detener la lectura y descartar lo leído?',
+  'aiImport.discardConfirm': 'Descartar',
+  'aiImport.keepReviewing': 'Seguir revisando',
   'aiImport.duplicate': 'Ya hay una criatura con este nombre; se añadirá como copia.',
   'aiImport.saved': 'Añadida',
   'aiImport.truncated':
     'El texto era demasiado largo para leerlo entero; importa el resto en otra lectura.',
   'aiImport.cost': 'Esta lectura: {{cost}}',
-  'aiImport.problem.shape': 'No encaja en el formato de Rytta: {{detail}}',
+  'aiImport.problem.shape': 'Rytta no pudo leer esta propuesta. Prueba a pegar solo su texto.',
   'aiImport.problem.language': 'Falta el texto en tu idioma.',
   'aiImport.problem.libraryOnly':
     'Las subclases, trasfondos y especies solo se importan en la Biblioteca.',
+  'aiImport.error.empty':
+    'No hay nada que importar. Si es un enlace y la página no se deja leer, pega su texto.',
+  'aiImport.error.bad_output':
+    'No se pudo leer esta fuente. Si es un enlace, pega el texto de la página.',
   'aiImport.error.forbidden': 'Esta campaña no tiene el importador activado.',
   'aiImport.error.ai_budget': 'Se ha agotado el presupuesto de IA de este mes.',
   'aiImport.error.ai_rate': 'Demasiadas lecturas seguidas. Espera un minuto.',
   'aiImport.error.ai_disabled': 'La IA está desactivada ahora mismo.',
   'aiImport.error.too_large': 'El archivo es demasiado grande (máximo 6 MB).',
+  'aiImport.error.unreadable_file':
+    'No se puede leer este archivo. Usa una foto JPG o PNG, o un PDF.',
+  'aiImport.error.too_long':
+    'La fuente es demasiado larga para una lectura. Importa una parte cada vez.',
+  'aiImport.error.unauthorized': 'Tu sesión ha caducado. Vuelve a entrar.',
+  'aiImport.error.provider_unavailable':
+    'El servicio de IA no responde. Inténtalo dentro de unos minutos.',
+  'aiImport.error.ledger_unavailable':
+    'No se pudo comprobar el presupuesto. Inténtalo dentro de unos minutos.',
+  'aiImport.error.ai_unconfigured': 'La IA no está disponible ahora mismo.',
+  'aiImport.error.not_available': 'La IA no está disponible ahora mismo.',
   'aiImport.error.invalid_request':
     'No se puede leer eso. Revisa el texto, el enlace o el archivo.',
   'aiImport.error.refused': 'El modelo no quiso procesar este contenido.',
   'aiImport.error.network': 'Sin conexión. Inténtalo de nuevo.',
   'aiImport.error.unavailable': 'No se pudo leer. Inténtalo de nuevo.',
-  'aiImport.error.save': 'No se pudo añadir. Inténtalo de nuevo.',
+  'aiImport.error.save': 'No se pudo añadir. Sigue marcada: pulsa Añadir para reintentarlo.',
   'aiImport.kind.creature': 'Criatura',
   'aiImport.kind.item': 'Objeto',
   'aiImport.kind.spell': 'Conjuro',
@@ -68,7 +89,9 @@ export const aiImportEs = {
   'aiImport.cantrip': 'Truco',
   'aiImport.edit': 'Editar',
   'aiImport.editName': 'Nombre',
-  'aiImport.editText': 'Resumen o descripción',
+  'aiImport.editSummary': 'Resumen',
+  'aiImport.editDescription': 'Descripción',
+  'aiImport.editDone': 'Listo',
   'aiImport.libraryMode': 'Desde texto, web, foto o PDF',
   'aiImport.fileMode': 'Archivo JSON',
   'aiImport.pasted': 'texto pegado',

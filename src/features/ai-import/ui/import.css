@@ -1,5 +1,5 @@
-/* RYT-191 importer. Each proposal is a slip with a rail in its destination's colour: the bestiary's
-   stat-block red, the glossary's gold and the storeroom's secondary accent. */
+/* RYT-191 importer. Each proposal is a slip edged in its destination's colour: the bestiary's
+   stat-block red, the glossary's accent and the storeroom's blue. */
 .aii-cards {
   list-style: none;
   margin: 0;
@@ -10,8 +10,7 @@
 
 .aii-card {
   --aii-rail: var(--app-border);
-  border: 1px solid var(--app-border);
-  border-left: 3px solid var(--aii-rail);
+  border: 1px solid color-mix(in srgb, var(--aii-rail) 55%, var(--app-border));
   border-radius: 10px;
   background: var(--app-surface);
   padding: 10px 12px 12px;
@@ -27,7 +26,7 @@
   --aii-rail: var(--app-accent);
 }
 .aii-card[data-destination='storeroom'] {
-  --aii-rail: var(--app-accent-secondary);
+  --aii-rail: var(--info);
 }
 .aii-card-muted {
   background: color-mix(in srgb, var(--app-surface) 60%, transparent);
@@ -50,16 +49,32 @@
   align-items: flex-start;
   gap: 10px;
 }
-/* The tick keeps a 44px target beside the name. */
-.aii-tick {
+/* The tick, the name and the destination are one target, at least 44px tall. */
+.aii-pick {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 0;
+  background: none;
+  text-align: start;
+  color: inherit;
+  border-radius: 6px;
+}
+.aii-pick:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+}
+.aii-indicator,
+.aii-indicator-space {
   flex: none;
-  width: 44px;
-  height: 44px;
-  margin: -8px -6px -8px -10px;
-  display: grid;
-  place-items: center;
+  width: 20px;
+  margin-top: 3px;
 }
 .aii-name {
+  display: block;
   margin: 0;
   font-family: var(--mantine-font-family-headings);
   font-size: 1.05rem;
@@ -135,11 +150,22 @@
   border-bottom: 1px solid var(--app-border);
   padding-bottom: 8px;
 }
+/* The kit skeleton's muted fill equals the sheet's surface in the dark theme. */
 .aii-skeleton {
   height: 72px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--app-border) 70%, var(--app-surface));
+}
+.aii-cards:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 4px;
   border-radius: 10px;
 }
 .aii-spend {
   color: var(--app-muted);
   font-variant-numeric: tabular-nums;
+}
+.aii-confirm {
+  display: grid;
+  gap: 10px;
 }

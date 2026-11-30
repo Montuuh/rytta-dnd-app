@@ -114,13 +114,41 @@ export function withoutNulls(value: unknown): unknown {
   )
 }
 
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === 'object' && !Array.isArray(value)
+
+/**
+ * What a single-language read leaves for the app to complete: a glossary index names the entry in
+ * both languages (the other one is the same name until a translation fills it), and an empty body
+ * is no body.
+ */
+export function normalizeProposal(value: unknown): unknown {
+  const raw = withoutNulls(value)
+  if (!isObject(raw) || !isObject(raw.data)) return raw
+  const data: Record<string, unknown> = { ...raw.data }
+  for (const lang of ['en', 'es'] as const)
+    if (isObject(data[lang]) && !Object.keys(data[lang]).length) delete data[lang]
+  const kind = typeof raw.kind === 'string' ? raw.kind : ''
+  if ((glossaryImportKinds as readonly string[]).includes(kind) && isObject(data.index)) {
+    const en = typeof raw.name_en === 'string' ? raw.name_en.trim() : ''
+    const es = typeof raw.name_es === 'string' ? raw.name_es.trim() : ''
+    const index: Record<string, unknown> = { ...data.index }
+    if (!index.cat) index.cat = kind
+    if (!index.id && typeof raw.key === 'string') index.id = `${kind}.${raw.key}`
+    if (!index.en) index.en = en || es
+    if (!index.es) index.es = es || en
+    data.index = index
+  }
+  return { ...raw, data }
+}
+
 /** Checks one proposal for a target and the language the reader works in. */
 export function checkProposal(
   proposal: unknown,
   target: ImportTarget,
   language: ImportLanguage,
 ): Proposal {
-  const raw = withoutNulls(proposal)
+  const raw = normalizeProposal(proposal)
   const parsed = importEntrySchema.safeParse(raw)
   if (!parsed.success) {
     // The family of the proposal's own kind says what is wrong; the union only says "invalid".

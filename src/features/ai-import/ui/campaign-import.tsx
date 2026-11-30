@@ -1,7 +1,7 @@
 import { Button, Group, Text } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Outlet } from 'react-router'
 import { useAuth } from '@/features/auth'
@@ -15,7 +15,8 @@ import { ImportLauncherContext, type ImportHint } from '@/shared/ui/import-launc
 import { loadStatus } from '../data/repository'
 import { destinationOf, toDefinition, toHomebrew, toTemplate } from '../domain/convert'
 import { isCampaignKind, type ImportLanguage } from '../domain/entries'
-import { ImportRunner, type RunnerFooter } from './import-runner'
+import { ImportRunner, ImportStatus } from './import-runner'
+import { useImportSession, type RunnerFooter } from './use-import-session'
 
 const usd = (value: number, language: ImportLanguage) =>
   new Intl.NumberFormat(language, { style: 'currency', currency: 'USD' }).format(value)
@@ -100,11 +101,45 @@ function CampaignImportSheet({
   const homebrew = useHomebrewAction(campaignId)
   const inventory = useInventoryAction(campaignId)
   const [saving, setSaving] = useState(false)
+  const session = useImportSession({ campaignId, target: 'campaign', language, hint })
+  // Closing over proposals that were paid for and not added asks first (B2 of the UI review).
+  const [confirming, setConfirming] = useState(false)
+  const keep = useRef<HTMLButtonElement>(null)
+  const add = useRef<HTMLButtonElement>(null)
+  const again = useRef<HTMLButtonElement>(null)
+  // Set when the question goes away without closing: focus returns to the footer's action.
+  const kept = useRef(false)
+  useEffect(() => {
+    if (confirming) keep.current?.focus()
+    else if (kept.current) {
+      kept.current = false
+      ;(add.current ?? again.current)?.focus()
+    }
+  }, [confirming])
+  const keepReviewing = () => {
+    kept.current = true
+    setConfirming(false)
+  }
+  const requestClose = () => {
+    if (saving) return
+    // Escape or Back while the question is open answers it with "keep reviewing".
+    if (confirming) keepReviewing()
+    else if (session.unsaved) setConfirming(true)
+    else onClose()
+  }
+  const discard = () => {
+    setConfirming(false)
+    session.reset()
+    onClose()
+  }
 
   const save = async ({ cards, source, mark, reset }: RunnerFooter) => {
     setSaving(true)
     let added = 0
-    for (const card of cards.filter((item) => item.ticked && item.state === 'ready')) {
+    const attempted = cards.filter(
+      (item) => item.ticked && (item.state === 'ready' || item.state === 'failed'),
+    )
+    for (const card of attempted) {
       const entry = card.entry!
       if (!isCampaignKind(entry.kind)) continue
       try {
@@ -140,28 +175,62 @@ function CampaignImportSheet({
     void cache.invalidateQueries({ queryKey: statusKey(userId, campaignId) })
     if (added) {
       notifications.show({ message: t('aiImport.added', { count: added }) })
-      if (added === cards.filter((item) => item.ticked || item.state === 'saved').length) {
+      if (added === attempted.length) {
         reset()
         onClose()
       }
     }
   }
 
+  const ticked = session.ticked.length
+  const footer = confirming ? (
+    <div role="alertdialog" aria-labelledby="aii-discard" className="aii-confirm">
+      <Text id="aii-discard" size="sm">
+        {session.busy
+          ? t('aiImport.discardReading')
+          : t('aiImport.discard', { count: session.run.state.cards.length })}
+      </Text>
+      <Group justify="flex-end" gap="xs">
+        <Button ref={keep} variant="default" onClick={keepReviewing}>
+          {t('aiImport.keepReviewing')}
+        </Button>
+        <Button color="red" variant="light" onClick={discard}>
+          {t('aiImport.discardConfirm')}
+        </Button>
+      </Group>
+    </div>
+  ) : session.run.state.phase === 'review' ? (
+    <Group justify="space-between" gap="xs">
+      <Button ref={again} variant="subtle" onClick={session.reset} disabled={saving}>
+        {t('aiImport.again')}
+      </Button>
+      {session.choosable && (
+        <Button
+          ref={add}
+          disabled={!ticked}
+          loading={saving}
+          onClick={() => void save(session.footer)}
+        >
+          {t('aiImport.add', { count: ticked })}
+        </Button>
+      )}
+    </Group>
+  ) : undefined
+
   return (
     <ContentSheet
       open={open}
-      onClose={() => {
-        if (!saving) onClose()
-      }}
+      onClose={requestClose}
       onClosed={onClosed}
       title={t('aiImport.title')}
       tall
+      top={session.busy && !confirming ? <ImportStatus session={session} /> : undefined}
+      footer={footer}
     >
       <ImportRunner
-        campaignId={campaignId}
+        session={session}
         target="campaign"
         language={language}
-        hint={hint}
         existingCreatures={templates.data?.map((template) => template.name)}
         spend={
           spent !== null && cap !== null ? (
@@ -170,19 +239,6 @@ function CampaignImportSheet({
             </Text>
           ) : null
         }
-        footer={(run) => {
-          const ticked = run.cards.filter((card) => card.ticked && card.state === 'ready').length
-          return (
-            <Group justify="space-between" wrap="nowrap" className="aii-footer">
-              <Button variant="subtle" onClick={run.reset} disabled={saving}>
-                {t('aiImport.again')}
-              </Button>
-              <Button disabled={!ticked} loading={saving} onClick={() => void save(run)}>
-                {t('aiImport.add', { count: ticked })}
-              </Button>
-            </Group>
-          )
-        }}
       />
     </ContentSheet>
   )

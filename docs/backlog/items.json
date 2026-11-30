@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-29",
+  "updatedAt": "2026-11-30",
   "items": [
     {
       "id": "RYT-000",
@@ -5871,7 +5871,7 @@
       "title": "Importer: a spell, feature, item or creature from text, a web page, a photo or a PDF",
       "priority": "P1",
       "owner": "frontend",
-      "status": "in_progress",
+      "status": "done",
       "dependsOn": ["RYT-190"],
       "sources": [
         "Owner, 29 November 2026: \"Importador de skills. Aquí podemos utilizar la IA también por ejemplo. Una herramienta que tu le pasas la descripción de una skill, o una pagina web, y la herramienta te crea la skill. Igual que las criaturas se podría hacer algo parecido.\"",
@@ -5892,6 +5892,13 @@
         "Importer eval on ai-pre",
         "E2E import review with a stubbed function",
         "Independent UI review"
+      ],
+      "evidence": [
+        "docs/evidence/RYT-191/verification.md",
+        "tests/e2e/ai-import.spec.ts",
+        "tests/functions/ai-importer.test.ts",
+        "scripts/ai-eval/importer.ts",
+        "supabase/migrations/20261231140000_ai_importer_library.sql"
       ]
     },
     {

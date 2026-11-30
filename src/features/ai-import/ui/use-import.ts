@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { newRequestId } from '@/shared/lib/request-id'
 import { callImporter, ImportError } from '../data/repository'
 import {
@@ -34,6 +34,9 @@ export type RunState = {
   truncated: boolean
 }
 
+/** A card the person can tick: ready, or ready but its save failed. */
+export const selectable = (card: ImportCard) => card.state === 'ready' || card.state === 'failed'
+
 const idle: RunState = { phase: 'idle', cards: [], error: null, costUsd: 0, truncated: false }
 const codeOf = (error: unknown) => (error instanceof ImportError ? error.code : 'unavailable')
 let counter = 0
@@ -65,6 +68,8 @@ export function useImport({
 }) {
   const [state, setState] = useState<RunState>(idle)
   const abort = useRef<AbortController | null>(null)
+  // Closing the sheet or leaving the mode ends a read as Stop does: nothing more is billed.
+  useEffect(() => () => abort.current?.abort(), [])
 
   const patch = (id: string, change: Partial<ImportCard>) =>
     setState((current) => ({
@@ -118,6 +123,10 @@ export function useImport({
         const parsed = 'text' in source ? parsedCreature(source.text, language) : null
         if (parsed) add(parsed)
         else await request({ mode: 'read', ...source }, add)
+        if (cards.length === 0) {
+          setState((current) => ({ ...current, phase: 'idle', error: 'empty' }))
+          return
+        }
 
         setState((current) => ({ ...current, phase: 'checking' }))
         // One repair per entry that failed the checks; a second failure is final.
@@ -203,14 +212,16 @@ export function useImport({
       setState((current) => ({
         ...current,
         cards: current.cards.map((card) =>
-          card.id === id && card.state === 'ready' ? { ...card, ticked: !card.ticked } : card,
+          card.id === id && selectable(card) ? { ...card, ticked: !card.ticked } : card,
         ),
       })),
     [],
   )
   const replace = useCallback((id: string, entry: ImportEntry) => patch(id, { entry }), [])
+  // A card that failed to save stays ticked, so the same "Add" tries it again.
   const mark = useCallback(
-    (id: string, state: CardState, error?: string) => patch(id, { state, error, ticked: false }),
+    (id: string, state: CardState, error?: string) =>
+      patch(id, { state, error, ticked: state === 'failed' }),
     [],
   )
   return { state, start, stop, reset, toggle, replace, mark }

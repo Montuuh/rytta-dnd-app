@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-30T21:21:03.085Z",
+  "updatedAt": "2026-11-30T21:34:25.939Z",
   "batches": [
     {
       "id": "basic-items-pilot",
@@ -30819,7 +30819,7 @@
       "batch": "srd-magic-wondrous-2",
       "purpose": "Picture of the SRD magic item \"Horseshoes of Speed\" (library key horseshoes-of-speed) in the library and in inventory, storeroom and shop tiles of 40px or more, instead of its category painting.",
       "status": "pending",
-      "prompt": "Create a square (1:1) image. Item icon: four iron horseshoes lying flat on the ground in a tight row, each with straight horizontal streaks of motion trailing behind it to the left, as if racing forward. No wind swirls, no floating, no mist. Bold simple silhouette that reads clearly at thumbnail size.",
+      "prompt": "Create a square (1:1) image. Item icon: four large iron horseshoes in a tight overlapping fan, seen from slightly above, filling about two thirds of the frame, each with short straight streaks of motion trailing behind it to the left, as if racing forward. The horseshoes are big and close together, not a thin row; no wind swirls, no mist, no ground scene. Bold simple silhouette that reads clearly at thumbnail size.",
       "aspect": "1:1",
       "minSide": 1024,
       "background": "opaque",
@@ -30832,7 +30832,7 @@
       ],
       "notes": "",
       "createdAt": "2026-11-24T19:33:28.562Z",
-      "updatedAt": "2026-11-30T20:41:52.801Z",
+      "updatedAt": "2026-11-30T21:34:25.939Z",
       "attempts": [
         {
           "n": 1,
@@ -30876,6 +30876,50 @@
             "verdict": "rejected",
             "reason": "Es el mismo archivo que IMG-438 (herraduras del céfiro: flotando sobre remolinos de viento). Las de velocidad deben ir apoyadas con estelas de movimiento rectas, sin remolinos.",
             "at": "2026-11-30T20:41:52.800Z"
+          }
+        },
+        {
+          "n": 2,
+          "prompt": "Create a square (1:1) image. Item icon: four iron horseshoes lying flat on the ground in a tight row, each with straight horizontal streaks of motion trailing behind it to the left, as if racing forward. No wind swirls, no floating, no mist. Bold simple silhouette that reads clearly at thumbnail size.",
+          "savedAt": "2026-11-30T21:33:45.369Z",
+          "source": "panel",
+          "sha256": "c61fc1923041de31c161ad591929dde7fbe0b0b3539023dca9d0bcce8d16ede0",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "rejected",
+            "reason": "Son correctas y distintas de las del céfiro, pero las cuatro herraduras forman una franja fina en el centro: a 40-48 px parecen una cadena y no se reconocen. Deben ser grandes, juntas y ocupar unos dos tercios del cuadro, con estelas cortas.",
+            "at": "2026-11-30T21:34:25.938Z"
           }
         }
       ]

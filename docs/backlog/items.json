@@ -5280,7 +5280,7 @@
         "Captures at 390px and tablet of inventory and shop tiles",
         "Independent UI review"
       ],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-178/validation.md"]
     },
     {
       "id": "RYT-171",

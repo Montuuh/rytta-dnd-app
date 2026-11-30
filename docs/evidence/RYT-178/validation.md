@@ -48,7 +48,24 @@ library and the repository:
 - The manual copy box shows eight lines of a longer prompt (it scrolls); the copied message at
   150% text size and Safari's clipboard were not tried.
 
+## Pictures reviewed and imported (2026-11-30)
+
+The owner painted every queued item (IMG-001 to IMG-468, RYT-170 and this ticket). Each source
+passed the automatic checks (PNG, 1254 px square, C2PA manifest naming ChatGPT) and was looked at
+on contact sheets against its acceptance criteria; a perceptual hash of all 583 queued pictures
+looked for duplicates.
+
+- Approved 467. Breastplate (IMG-013) and half plate (IMG-014) were saved on each other's request;
+  the files were swapped back and marked again before approval.
+- Rejected 1: horseshoes of speed (IMG-439) was the same file as horseshoes of a zephyr
+  (IMG-438). Its prompt now asks for horseshoes on the ground with straight motion streaks; it is
+  pending again and ships nothing, so it keeps its category painting.
+- `scripts/art-gen/build.py` wrote `public/art/items/basic` (200) and `public/art/items/srd` (267),
+  each 256 px with a 96 px thumbnail: 6.2 MB in all. Provenance in
+  [interface art](../../interface-art.md).
+
 ## Still to do
 
-- The owner paints the pictures; then review, import and show them in the library and in the
-  inventory, storeroom and shop tiles.
+- Show the pictures: the library list and editor and the inventory, storeroom and shop tiles of
+  40px or more (this ticket's second criterion and RYT-170's).
+- IMG-439 when the owner paints it again.

@@ -23,9 +23,7 @@ type R2 = {
     options?: { httpMetadata?: { contentType?: string } },
   ) => Promise<R2Object | null>
   head: (key: string) => Promise<R2Object | null>
-  get: (
-    key: string,
-  ) => Promise<
+  get: (key: string) => Promise<
     | (R2Object & {
         body: ReadableStream
         httpEtag: string

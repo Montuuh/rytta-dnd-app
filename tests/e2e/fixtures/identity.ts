@@ -1250,6 +1250,9 @@ export async function identityFixture(
             ).map((c) => (c.id === campaignId ? { ...c, ...dice.settings() } : c)),
           )
     if (method === 'list_my_invitations') return respond(pending)
+    // RYT-191 default: no AI assistant enabled. tests/e2e/ai-import.spec.ts overrides this route.
+    if (method === 'ai_my_status')
+      return respond({ assistants: [], campaign_spent_usd: 0, campaign_cap_usd: 0 })
     // RYT-034 default: no trade activity. tests/e2e/fixtures/trades.ts overrides this route.
     if (method === 'get_trade_state')
       return respond({

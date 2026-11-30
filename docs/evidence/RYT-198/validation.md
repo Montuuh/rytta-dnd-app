@@ -24,6 +24,26 @@ hazlo"), after the owner confirmed the payment step in chat ("Sí, actívalo"):
   `https://media.rytta.app/ping.txt` answered 404 from the empty bucket; `media-pre.rytta.app`
   answered 403 while its certificate was still initialising.
 
+## Cost protection (2026-11-30)
+
+The owner asked that nothing be charged. Findings in the account:
+
+- **Subscriptions:** Workers Free (no usage billing) and R2 (0 USD a month plus usage). Pages and
+  the `rytta.app` zone are on free plans. Supabase is on Free, which restricts instead of billing.
+- **Spend limits (beta):** hard caps exist only for Workers and Durable Objects, both already on
+  the free tier; R2 offers no hard cap.
+- **Alerts created** (Notifications, mail to the owner's two addresses):
+
+  | Alert                                                        | Type                | Threshold         |
+  | ------------------------------------------------------------ | ------------------- | ----------------- |
+  | Rytta: any spending above 0 USD                              | Billing budget      | 0.01 USD          |
+  | Rytta: R2 storage above 5 GB (half the free tier)            | Usage based billing | 5,000,000,000 B   |
+  | Rytta: R2 writes above 500k a month (half the free tier)     | Usage based billing | 500,000 Class A   |
+  | Rytta: R2 reads above 5 million a month (half the free tier) | Usage based billing | 5,000,000 Class B |
+
+- The app-side guards (8 GB bucket cap in the Worker, per-person rate limit, edge cache) are part
+  of the build, recorded in ADR 063 decision 7.
+
 ## Open
 
 - Minimum TLS of both custom domains shows 1.0; raise it to 1.2.

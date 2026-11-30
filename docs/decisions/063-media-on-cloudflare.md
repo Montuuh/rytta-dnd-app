@@ -49,6 +49,14 @@ buckets (owner answers, 30 November 2026).
 6. **Secrets.** R2 keys live only in the Worker's and the migration function's secrets, entered by
    the owner. The browser receives presigned links, never a key.
 
+7. **Cost guards (owner, 30 November 2026: no charges).** R2 has no spending cap, so the app keeps
+   usage inside the free tier itself: the Worker refuses an upload when the bucket's total in
+   `media_objects` would pass 8 GB (of 10 GB free), the per-user quota stays, signing requests are
+   rate-limited per person, and the public subdomains are cached at the edge (a cache hit costs no
+   R2 read). Workers stay on the Free plan, whose limits stop requests instead of billing them.
+   Billing alerts in the Cloudflare account mail the owner at any spending above 0 USD and at half
+   of each R2 free allowance (5 GB stored, 500,000 writes, 5 million reads a month).
+
 ## Consequences
 
 - Picture traffic leaves Supabase's egress quota; Workers requests grow with uploads and signing

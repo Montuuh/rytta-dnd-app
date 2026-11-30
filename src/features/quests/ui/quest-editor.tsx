@@ -15,6 +15,7 @@ import { Check, Eye, EyeOff, Lock, Plus, Trash2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { useCampaign } from '@/features/campaigns'
+import { useAiTools } from '@/shared/ui/ai-tools-context'
 import { Modal } from '@/shared/ui/overlays'
 import { useDeleteQuest, useSaveQuest } from '../api'
 import {
@@ -48,6 +49,8 @@ export function QuestEditor({
   const campaign = useCampaign()
   const account = useAuth().state.user?.id ?? ''
   const save = useSaveQuest(campaign.id)
+  // RYT-193 (P11 A, P12 A): a new quest can start from a proposed hook or NPC.
+  const Propose = useAiTools()?.Propose
   const remove = useDeleteQuest(campaign.id)
   const [base, setBase] = useState<QuestDraft>(() => (quest ? draftOf(quest) : emptyDraft()))
   const [draft, setDraft] = useState<QuestDraft>(() => unsavedDraft(account, id) ?? base)
@@ -125,6 +128,34 @@ export function QuestEditor({
       }}
     >
       <Stack gap="md">
+        {!quest && Propose && (
+          <div className="quest-propose">
+            {(['hook', 'npc'] as const).map((kind) => (
+              <Propose
+                key={kind}
+                kind={kind}
+                onProposal={(proposal) => {
+                  if (proposal.kind === 'hook')
+                    setDraft((current) => ({
+                      ...current,
+                      title: proposal.title.slice(0, questLimits.title),
+                      summary: proposal.summary.slice(0, questLimits.summary),
+                      note: proposal.body.slice(0, questLimits.note),
+                    }))
+                  else if (proposal.kind === 'npc')
+                    setDraft((current) => ({
+                      ...current,
+                      title: proposal.name.slice(0, questLimits.title),
+                      summary: proposal.look.slice(0, questLimits.summary),
+                      note: `${t('aiForge.npc.wants')}: ${proposal.wants}
+${t('aiForge.npc.knows')}: ${proposal.knows}`.slice(0, questLimits.note),
+                    }))
+                  requestAnimationFrame(() => title.current?.focus())
+                }}
+              />
+            ))}
+          </div>
+        )}
         <div>
           <Text component="span" size="sm" fw={600} id={`${id}-status`}>
             {t('quests.field.status')}

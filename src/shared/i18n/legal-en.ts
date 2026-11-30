@@ -80,7 +80,7 @@ export const legalEn = {
 
   'legal.privacy.third.title': 'Third parties',
   'legal.privacy.third.p1':
-    'Google (sign-in with Google), Supabase (database, sign-in and file storage), Brevo (account emails), Cloudflare (page hosting and the Turnstile bot check) and GitHub (page hosting during the transition) process data as described above. The 3D dice, the illustrations and the rules text are part of the app and load from the same site; they send your data to no one.',
+    'Google (sign-in with Google), Supabase (database, sign-in and file storage), Brevo (account emails), Cloudflare (page hosting and the Turnstile bot check) and GitHub (page hosting during the transition) process data as described above. In campaigns with AI assistants enabled, the text of what you ask for (a description, a question to the Oracle, a document you import) is sent to Anthropic, which provides the model, to answer it; Rytta keeps only the cost of each request, not its text. The 3D dice, the illustrations and the rules text are part of the app and load from the same site; they send your data to no one.',
 
   'legal.privacy.changes.title': 'Changes to this policy',
   'legal.privacy.changes.p1':

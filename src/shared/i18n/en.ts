@@ -24,6 +24,8 @@ import { viewerEn } from './viewer-en'
 import { legalEn } from './legal-en'
 import { adminEn } from './admin-en'
 import { aiImportEn } from './ai-import-en'
+import { aiForgeEn } from './ai-forge-en'
+import { aiOracleEn } from './ai-oracle-en'
 import { questsEn } from './quests-en'
 import { campaignContentEn } from './campaign-content-en'
 import { contentChoiceEn } from './content-choice-en'
@@ -41,6 +43,8 @@ export const en = {
   ...legalEn,
   ...adminEn,
   ...aiImportEn,
+  ...aiForgeEn,
+  ...aiOracleEn,
   ...questsEn,
   ...campaignContentEn,
   ...contentChoiceEn,

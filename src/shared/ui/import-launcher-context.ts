@@ -8,7 +8,11 @@ export type ImportHint = 'creature' | 'spell' | 'feature' | 'rule' | 'item'
  * the glossary and the storeroom without them depending on it. `null` when this campaign has no
  * importer for the reader (not enabled, not the DM, demo or signed out).
  */
-export type ImportLauncher = { open: (hint: ImportHint) => void } | null
+export type ImportLauncher = {
+  open: (hint: ImportHint) => void
+  /** RYT-195: reviews the entries of a long import that ran as a batch job. */
+  review?: (entries: unknown[], label: string) => void
+} | null
 
 export const ImportLauncherContext = createContext<ImportLauncher>(null)
 export const useImportLauncher = () => useContext(ImportLauncherContext)

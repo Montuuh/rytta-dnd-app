@@ -23,9 +23,9 @@ const TradeLayer = lazy(() =>
 const CampaignGlossaryLayer = lazy(() =>
   import('@/features/glossary').then((module) => ({ default: module.CampaignGlossaryLayer })),
 )
-// RYT-191: the AI importer, offered to the bestiary, the glossary and the storeroom of a campaign.
-const CampaignImportLayer = lazy(() =>
-  import('@/features/ai-import').then((module) => ({ default: module.CampaignImportLayer })),
+// RYT-191 to RYT-195: the campaign's AI layer (importer, Forge, jobs and Oracle).
+const CampaignAiLayer = lazy(() =>
+  import('@/features/ai-forge').then((module) => ({ default: module.CampaignAiLayer })),
 )
 const StandaloneGlossaryLayer = lazy(() =>
   import('@/features/glossary').then((module) => ({ default: module.StandaloneGlossaryLayer })),
@@ -159,8 +159,8 @@ export function AppRouter() {
                     element={<CampaignBoundary shellTitle={shellTitle} />}
                   >
                     <Route element={<TradeLayer />}>
-                      <Route element={<CampaignGlossaryLayer />}>
-                        <Route element={<CampaignImportLayer />}>
+                      <Route element={<CampaignAiLayer />}>
+                        <Route element={<CampaignGlossaryLayer />}>
                           <Route index element={<CampaignLanding />} />
                           <Route
                             path="party"

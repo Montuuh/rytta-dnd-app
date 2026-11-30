@@ -24,6 +24,7 @@ import { lootBatchesQuery, rosterQuery, useDeleteLootBatch, useDistributeLoot } 
 import type { LootAllocation } from '../data/repository'
 import type { ItemDefinition } from '../domain/item'
 import { ItemIcon } from './item-icon'
+import { useAiTools } from '@/shared/ui/ai-tools-context'
 import { NoCharacters } from './no-characters'
 import { Stepper } from './stepper'
 import './loot-drawer.css'
@@ -243,6 +244,8 @@ export function LootDrawer({
   const phone = usePhone()
   const roster = useQuery(rosterQuery(state.user!.id, campaignId))
   const grant = useDistributeLoot(campaignId)
+  // RYT-193 (P11 A): the Forge proposes campaign items for the moment; the lines stay editable.
+  const Propose = useAiTools()?.Propose
   const [lines, setLines] = useState<DraftLine[]>(() => (initial ? [newLine(initial.id)] : []))
   const [loadingBatch, setLoadingBatch] = useState(false)
   // Without an item to start from the picker is the first thing the view shows.
@@ -386,23 +389,59 @@ export function LootDrawer({
           </Button>
         </Stack>
       ) : picking ? (
-        <ItemPicker
-          items={items}
-          onPick={(item) => {
-            edited()
-            setLines((prev) => [...prev, newLine(item.id, 1, sole ? [sole] : [])])
-            leavePicker()
-          }}
-          onBack={leavePicker}
-          onBatch={
-            lines.length === 0
-              ? () => {
-                  setPicking(false)
-                  setLoadingBatch(true)
-                }
-              : undefined
-          }
-        />
+        <Stack gap="md">
+          {Propose && (
+            <Propose
+              kind="loot"
+              describe={(proposal) => {
+                if (proposal.kind !== 'loot') return null
+                const known = proposal.items.filter((line) => names.has(line.itemId))
+                return known.length
+                  ? t('aiForge.propose.items', {
+                      count: known.length,
+                      names: known
+                        .map((line) => `${line.quantity} × ${names.get(line.itemId)}`)
+                        .join(', '),
+                    })
+                  : t('aiForge.propose.none')
+              }}
+              usable={(proposal) =>
+                proposal.kind === 'loot' &&
+                proposal.items.some((line) => items.some((item) => item.id === line.itemId))
+              }
+              onProposal={(proposal) => {
+                if (proposal.kind !== 'loot') return
+                const known = proposal.items.filter((line) =>
+                  items.some((item) => item.id === line.itemId),
+                )
+                if (!known.length) return
+                edited()
+                setLines((prev) => [
+                  ...prev,
+                  ...known.map((line) => newLine(line.itemId, line.quantity, sole ? [sole] : [])),
+                ])
+                leavePicker()
+              }}
+            />
+          )}
+          <ItemPicker
+            items={items}
+            onPick={(item) => {
+              edited()
+              setLines((prev) => [...prev, newLine(item.id, 1, sole ? [sole] : [])])
+              leavePicker()
+            }}
+            onBack={leavePicker}
+            onBatch={
+              lines.length === 0
+                ? () => {
+                    setPicking(false)
+                    setLoadingBatch(true)
+                  }
+                : undefined
+            }
+          />
+        </Stack>
       ) : (
         <div className="loot-view">
           {roster.isError && (

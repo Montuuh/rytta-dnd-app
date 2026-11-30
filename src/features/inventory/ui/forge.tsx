@@ -317,6 +317,7 @@ export function Forge({
   definition,
   initial,
   initialName,
+  lead,
   media,
   image,
   mode,
@@ -337,6 +338,8 @@ export function Forge({
   initial?: DefinitionDraft
   /** Name of a new item, e.g. the text searched without results. */
   initialName?: string
+  /** RYT-192: shown above a new item's form ("Describe", whose draft fills the form). */
+  lead?: React.ReactNode
   media?: React.ReactNode
   /** Freshly chosen image (object URL) or null when removed; shown in the live preview. */
   image?: string | null
@@ -457,6 +460,7 @@ export function Forge({
         closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
         className="forge-drawer"
       >
+        {lead}
         <form
           onSubmit={(event) => {
             event.preventDefault()

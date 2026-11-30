@@ -20,6 +20,7 @@ import { FileJson } from 'lucide-react'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { ImportRunner, useImportSession, type ImportEntry } from '@/features/ai-import'
+import { ForgePanel } from '@/features/ai-forge'
 import { useAuth } from '@/features/auth'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { changesQuery, useImportEntries, useLibraryAction, type ImportProgress } from '../api'
@@ -396,7 +397,8 @@ export function ImportDialog({
   const { t } = useTranslation()
   const run = useImportEntries()
   // RYT-191 (P9 A): a second way in, from text, a web page, a photo or a PDF.
-  const [mode, setMode] = useState<'file' | 'ai'>('file')
+  // RYT-192 (P7 A): and a third, "Describe", a Forge draft in both languages for this pack.
+  const [mode, setMode] = useState<'file' | 'ai' | 'describe'>('file')
   const [file, setFile] = useState<File | null>(null)
   const [parsed, setParsed] = useState<ParsedFile | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
@@ -416,7 +418,7 @@ export function ImportDialog({
     if (typeof result === 'string') setFileError(t(`library.file.${result}`))
     else setParsed(result)
   }
-  const switchMode = (next: 'file' | 'ai') => {
+  const switchMode = (next: 'file' | 'ai' | 'describe') => {
     setMode(next)
     setFile(null)
     setParsed(null)
@@ -470,13 +472,26 @@ export function ImportDialog({
       <Stack gap="md">
         <SegmentedControl
           value={mode}
-          onChange={(value) => switchMode(value as 'file' | 'ai')}
+          onChange={(value) => switchMode(value as 'file' | 'ai' | 'describe')}
           disabled={busy}
           data={[
             { value: 'file', label: t('aiImport.fileMode') },
             { value: 'ai', label: t('aiImport.libraryMode') },
+            { value: 'describe', label: t('aiForge.start') },
           ]}
         />
+        {mode === 'describe' && (
+          <ForgePanel
+            campaignId={null}
+            target="library"
+            partyCr="1"
+            kind="spell"
+            kinds={['creature', 'spell', 'feature', 'feat', 'item']}
+            onDraft={(forged) => {
+              if (forged.kind === 'entry') take([forged.entry as ImportEntry], t('aiForge.source'))
+            }}
+          />
+        )}
         {mode === 'ai' && (
           <AiImportMode
             language={language}

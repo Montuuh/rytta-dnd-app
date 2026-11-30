@@ -4,12 +4,16 @@
 
 import {
   IMPORT_BODY_BYTES,
+  completedEntries,
   importPlan,
   importResult,
   importSystem,
   parseImportInput,
   type SchemaBundle,
 } from './importer.ts'
+import { forgePlan, forgeSystem, parseForgeInput, tableResult, tableSystem } from './forge.ts'
+import { oraclePlan, oracleResult, oracleSystem, parseOracleInput } from './oracle.ts'
+import { isToolName } from './tools.ts'
 
 export type Schema = 'public' | 'pre'
 export type Tier = 'fast' | 'standard' | 'deep'
@@ -31,7 +35,21 @@ export interface Plan {
   streamEntries?: boolean
   /** The model's reasoning effort, when the assistant sets one. */
   effort?: 'low' | 'medium' | 'high'
+  /** The language the caller reads, for tools that return names and text. */
+  language?: 'es' | 'en'
+  /** Library imports and Library Forge drafts run without a campaign; the rest need one. */
+  target?: 'campaign' | 'library'
+  /** A short slug the ledger keeps for a batch job (no prompt text). */
+  kind?: string
+  /** Only as a batch job (an adventure): the app polls it. */
+  batchOnly?: boolean
 }
+
+/** Whether the plan's tools are Rytta's own, run by the function with the caller's session. */
+export const hasLocalTools = (plan: Plan) =>
+  plan.tools.some(
+    (tool) => typeof tool.name === 'string' && isToolName(tool.name) && !('type' in tool),
+  )
 
 export interface Assistant {
   maxBodyBytes: number
@@ -43,9 +61,10 @@ export interface Assistant {
 
 const healthSystem = 'You are a connectivity check. Reply with the single word: ready'
 
-/** Assistants this deployment serves. Later tickets add forge and oracle. */
+/** Assistants this deployment serves. */
 export function makeAssistants(bundle: SchemaBundle): Partial<Record<AssistantName, Assistant>> {
   const system = importSystem(bundle)
+  const forgeContent = forgeSystem(bundle)
   return {
     health: {
       maxBodyBytes: MAX_BODY_BYTES,
@@ -63,7 +82,8 @@ export function makeAssistants(bundle: SchemaBundle): Partial<Record<AssistantNa
     importer: {
       maxBodyBytes: IMPORT_BODY_BYTES,
       plan: (raw) => {
-        const plan = importPlan(parseImportInput(raw))
+        const parsed = parseImportInput(raw)
+        const plan = importPlan(parsed)
         return {
           tier: plan.tier,
           maxOutputTokens: plan.maxOutputTokens,
@@ -74,9 +94,57 @@ export function makeAssistants(bundle: SchemaBundle): Partial<Record<AssistantNa
           maxTurns: plan.maxTurns,
           streamEntries: true,
           effort: plan.effort,
+          language: parsed.language,
+          target: parsed.target,
+          kind: 'import',
         }
       },
       result: (text) => importResult(text),
+    },
+    forge: {
+      maxBodyBytes: MAX_BODY_BYTES,
+      plan: (raw) => {
+        const input = parseForgeInput(raw)
+        const plan = forgePlan(input)
+        return {
+          tier: plan.tier,
+          maxOutputTokens: plan.maxOutputTokens,
+          system: plan.system === 'content' ? forgeContent : tableSystem,
+          content: plan.content,
+          tools: plan.tools,
+          schema: plan.schema,
+          extraInputTokens: plan.extraInputTokens,
+          maxTurns: plan.maxTurns,
+          streamEntries: plan.streamEntries,
+          effort: plan.effort,
+          language: input.language,
+          target: input.target,
+          kind: input.kind,
+          batchOnly: input.kind === 'adventure',
+        }
+      },
+      result: (text) => {
+        try {
+          return importResult(text)
+        } catch {
+          // Text around the reply: keep the entries that are whole, else read a table reply.
+          const entries = completedEntries(text)
+          return entries.length ? { entries } : tableResult(text)
+        }
+      },
+    },
+    oracle: {
+      maxBodyBytes: MAX_BODY_BYTES,
+      plan: (raw) => {
+        const input = parseOracleInput(raw)
+        return {
+          ...oraclePlan(input),
+          system: oracleSystem,
+          language: input.language,
+          target: 'campaign',
+        }
+      },
+      result: (text) => oracleResult(text),
     },
   }
 }
@@ -86,6 +154,8 @@ export interface AiRequest {
   assistant: AssistantName
   campaignId: string | null
   input: unknown
+  /** A batch job (RYT-195): `submit` starts it, `poll` reads its state and result. */
+  job: 'submit' | 'poll' | null
 }
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -105,7 +175,7 @@ export class AiError extends Error {
 export function parseRequest(body: unknown): AiRequest {
   if (typeof body !== 'object' || body === null || Array.isArray(body))
     throw new AiError('invalid_request', 400)
-  const { requestId, assistant, campaignId, input } = body as Record<string, unknown>
+  const { requestId, assistant, campaignId, input, job } = body as Record<string, unknown>
   if (typeof requestId !== 'string' || !uuid.test(requestId))
     throw new AiError('invalid_request', 400)
   if (typeof assistant !== 'string' || !names.includes(assistant as AssistantName))
@@ -116,11 +186,14 @@ export function parseRequest(body: unknown): AiRequest {
     (typeof campaignId !== 'string' || !uuid.test(campaignId))
   )
     throw new AiError('invalid_request', 400)
+  if (job !== undefined && job !== null && job !== 'submit' && job !== 'poll')
+    throw new AiError('invalid_request', 400)
   return {
     requestId: requestId.toLowerCase(),
     assistant: assistant as AssistantName,
     campaignId: typeof campaignId === 'string' ? campaignId.toLowerCase() : null,
     input,
+    job: (job as AiRequest['job']) ?? null,
   }
 }
 

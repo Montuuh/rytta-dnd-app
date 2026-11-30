@@ -5906,7 +5906,7 @@
       "title": "Content Forge: creatures, spells, features, feats and magic items drafted for the DM",
       "priority": "P2",
       "owner": "frontend",
-      "status": "planned",
+      "status": "done",
       "dependsOn": ["RYT-191"],
       "sources": [
         "Owner, 29 November 2026: \"Meter IA. Por ejemplo, una IA para el DM para poder facilitar la creación de bestias, skills, ítems, encuentros, etc... TODO lo de una campaña. Luego otra IA para los jugadores que sea modo consulta solamente, preguntarle dudas etc. En teoría tengo 100$ en monthly API credits para poder utilizar.\"",
@@ -5920,14 +5920,22 @@
         "The Forge eval (30 requests) keeps the computed CR within one of the request.",
         "Players never see the Forge; the changed screens pass the UI review."
       ],
-      "validation": ["npm run check", "Forge eval on ai-pre", "Independent UI review"]
+      "validation": ["npm run check", "Forge eval on ai-pre", "Independent UI review"],
+      "evidence": [
+        "docs/evidence/RYT-192/verification.md",
+        "docs/evidence/RYT-192/describe-spell-mobile.png",
+        "docs/evidence/RYT-192/describe-draft-mobile.png",
+        "tests/e2e/ai-forge.spec.ts",
+        "tests/functions/ai-forge.test.ts",
+        "scripts/ai-eval/forge.ts"
+      ]
     },
     {
       "id": "RYT-193",
       "title": "Table Forge: encounters from the campaign packs, NPCs, shop stock, loot and quest hooks",
       "priority": "P2",
       "owner": "frontend",
-      "status": "planned",
+      "status": "done",
       "dependsOn": ["RYT-192"],
       "sources": [
         "Owner, 29 November 2026: \"Meter IA. Por ejemplo, una IA para el DM para poder facilitar la creación de bestias, skills, ítems, encuentros, etc... TODO lo de una campaña. Luego otra IA para los jugadores que sea modo consulta solamente, preguntarle dudas etc. En teoría tengo 100$ en monthly API credits para poder utilizar.\"",
@@ -5940,14 +5948,20 @@
         "Shop stock, loot and quest drafts open in their existing forms; nothing is added without the DM.",
         "The changed screens pass the UI review."
       ],
-      "validation": ["npm run check", "Encounter eval on ai-pre", "Independent UI review"]
+      "validation": ["npm run check", "Encounter eval on ai-pre", "Independent UI review"],
+      "evidence": [
+        "docs/evidence/RYT-192/verification.md",
+        "docs/evidence/RYT-193/quest-hook-mobile.png",
+        "docs/evidence/RYT-193/quest-hook-tablet.png",
+        "tests/e2e/ai-forge.spec.ts"
+      ]
     },
     {
       "id": "RYT-194",
       "title": "Oracle: members ask rules and character questions with cited answers",
       "priority": "P2",
       "owner": "frontend",
-      "status": "planned",
+      "status": "done",
       "dependsOn": ["RYT-190"],
       "sources": [
         "Owner, 29 November 2026: \"Meter IA. Por ejemplo, una IA para el DM para poder facilitar la creación de bestias, skills, ítems, encuentros, etc... TODO lo de una campaña. Luego otra IA para los jugadores que sea modo consulta solamente, preguntarle dudas etc. En teoría tengo 100$ en monthly API credits para poder utilizar.\"",
@@ -5966,6 +5980,13 @@
         "Oracle eval on ai-pre",
         "Denial checks with Player, outsider and cross-campaign sessions",
         "Independent UI review"
+      ],
+      "evidence": [
+        "docs/evidence/RYT-192/verification.md",
+        "docs/evidence/RYT-194/oracle-answer-mobile.png",
+        "docs/evidence/RYT-194/oracle-answer-tablet.png",
+        "scripts/ai-eval/oracle.ts",
+        "tests/database/ai-ledger.test.ts"
       ]
     },
     {
@@ -5973,7 +5994,7 @@
       "title": "Deep Forge: adventures and arcs, and long documents imported in batches",
       "priority": "P3",
       "owner": "frontend",
-      "status": "planned",
+      "status": "done",
       "dependsOn": ["RYT-193", "RYT-194"],
       "sources": [
         "Owner, 29 November 2026: \"Meter IA. Por ejemplo, una IA para el DM para poder facilitar la creación de bestias, skills, ítems, encuentros, etc... TODO lo de una campaña. Luego otra IA para los jugadores que sea modo consulta solamente, preguntarle dudas etc. En teoría tengo 100$ en monthly API credits para poder utilizar.\"",
@@ -5986,7 +6007,14 @@
         "A 50-entry document imports through a batch job whose cost is settled once in the ledger.",
         "The changed screens pass the UI review."
       ],
-      "validation": ["npm run check", "Batch job on ai-pre", "Independent UI review"]
+      "validation": ["npm run check", "Batch job on ai-pre", "Independent UI review"],
+      "evidence": [
+        "docs/evidence/RYT-192/verification.md",
+        "docs/evidence/RYT-195/jobs-mobile.png",
+        "docs/evidence/RYT-195/adventure-review-mobile.png",
+        "supabase/migrations/20270101120000_ai_jobs_forge.sql",
+        "tests/database/ai-ledger.test.ts"
+      ]
     },
     {
       "id": "RYT-196",

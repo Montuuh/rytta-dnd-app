@@ -1,5 +1,7 @@
 export const aiImportEs = {
   'aiImport.open': 'Importar desde texto, web, foto o PDF',
+  'aiImport.queued':
+    'Es un documento largo: se lee en segundo plano a mitad de precio. Aparecerá en «Aventuras con IA» del Centro del DM cuando esté listo.',
   'aiImport.title': 'Importar',
   'aiImport.source': 'Texto o enlace',
   'aiImport.sourceHint': 'Pega la descripción o un enlace a la página.',

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { newRequestId } from '@/shared/lib/request-id'
-import { callImporter, ImportError } from '../data/repository'
+import { callImporter, ImportError, submitImportJob } from '../data/repository'
 import {
   checkProposal,
   type ImportEntry,
@@ -11,7 +11,34 @@ import {
 import { firstCheck, parsedCreature, translationGroups, uniqueKeys } from '../domain/flow'
 
 export type ImportSource =
-  { text: string } | { url: string } | { file: { name: string; mediaType: string; data: string } }
+  | { text: string }
+  | { url: string }
+  | { file: { name: string; mediaType: string; data: string } }
+  /** RYT-195: the entries of a long import that ran as a batch job (P20 A). */
+  | { entries: unknown[] }
+
+/** Past this a read runs as a batch job at half price (P20 A: 20 pages or entries). */
+export const longPages = 20
+export const longText = 30_000
+
+/** The pages of a base64 PDF, counted from its page objects (an estimate, never a parse). */
+export function pdfPages(base64: string): number {
+  let text = ''
+  try {
+    text = atob(base64.slice(0, 12_000_000))
+  } catch {
+    return 0
+  }
+  return (text.match(/\/Type\s*\/Page(?!s)/g) ?? []).length
+}
+
+/** Whether a source is long enough to go to a batch job instead of a streamed read. */
+export function isLong(source: ImportSource): boolean {
+  if ('text' in source) return source.text.length > longText
+  if ('file' in source)
+    return source.file.mediaType === 'application/pdf' && pdfPages(source.file.data) > longPages
+  return false
+}
 
 export type CardState = 'ready' | 'refused' | 'fixing' | 'saved' | 'failed'
 export type ImportCard = {
@@ -32,12 +59,21 @@ export type RunState = {
   error: string | null
   costUsd: number
   truncated: boolean
+  /** RYT-195: the read went to a batch job; it is reviewed from the jobs list. */
+  queued: boolean
 }
 
 /** A card the person can tick: ready, or ready but its save failed. */
 export const selectable = (card: ImportCard) => card.state === 'ready' || card.state === 'failed'
 
-const idle: RunState = { phase: 'idle', cards: [], error: null, costUsd: 0, truncated: false }
+const idle: RunState = {
+  phase: 'idle',
+  cards: [],
+  error: null,
+  costUsd: 0,
+  truncated: false,
+  queued: false,
+}
 const codeOf = (error: unknown) => (error instanceof ImportError ? error.code : 'unavailable')
 let counter = 0
 const cardId = () => `card-${++counter}`
@@ -98,10 +134,28 @@ export function useImport({
   )
 
   const start = useCallback(
-    async (source: ImportSource) => {
+    async (source: ImportSource, onQueued?: (requestId: string) => void) => {
       abort.current?.abort()
       abort.current = new AbortController()
       setState({ ...idle, phase: 'reading' })
+      if (!('entries' in source) && isLong(source)) {
+        // A long document runs as a batch job at half price; the jobs list reviews it later.
+        try {
+          const requestId = newRequestId()
+          await submitImportJob({
+            requestId,
+            campaignId,
+            input: { mode: 'read', target, language, ...(hint ? { hint } : {}), ...source },
+            signal: abort.current.signal,
+          })
+          onQueued?.(requestId)
+          setState({ ...idle, queued: true })
+        } catch (error) {
+          const code = codeOf(error)
+          setState({ ...idle, error: code === 'stopped' ? null : code })
+        }
+        return
+      }
       const cards: ImportCard[] = []
       const add = (raw: unknown) => {
         const proposal = firstCheck(raw, target, language)
@@ -121,7 +175,8 @@ export function useImport({
       }
       try {
         const parsed = 'text' in source ? parsedCreature(source.text, language) : null
-        if (parsed) add(parsed)
+        if ('entries' in source) source.entries.forEach(add)
+        else if (parsed) add(parsed)
         else await request({ mode: 'read', ...source }, add)
         if (cards.length === 0) {
           setState((current) => ({ ...current, phase: 'idle', error: 'empty' }))
@@ -199,7 +254,7 @@ export function useImport({
         }))
       }
     },
-    [request, target, language],
+    [request, target, language, campaignId, hint],
   )
 
   const stop = useCallback(() => abort.current?.abort(), [])

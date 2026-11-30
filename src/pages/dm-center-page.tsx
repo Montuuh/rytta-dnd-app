@@ -21,6 +21,7 @@ import {
 } from '@/features/characters'
 import { usePendingProposalCount } from '@/features/inventory'
 import { useAuth } from '@/features/auth'
+import { useAiTools } from '@/shared/ui/ai-tools-context'
 import { ItemStore } from './item-store'
 
 export function DmCenterPage() {
@@ -45,6 +46,8 @@ function DmCenter() {
   const party = useQuery({ ...partyOverviewQuery(state.user!.id, campaign.id), enabled: manage })
   const members = useQuery({ ...membersQuery(state.user!.id, campaign.id), enabled: manage })
   const proposals = usePendingProposalCount(campaign.id, manage)
+  // RYT-195 (P21 A): adventures and long imports in preparation, beside the campaign's content.
+  const JobsPanel = useAiTools()?.JobsPanel
   if (focusedBestiary) return <BestiaryPanel key={encounter} campaignId={campaign.id} />
 
   // RYT-180: the Party level panel lists the party's characters with their Player and level. The
@@ -69,7 +72,10 @@ function DmCenter() {
       bestiaryPanel={dm ? <BestiaryPanel campaignId={campaign.id} /> : undefined}
       contentPanel={
         dm ? (
-          <CampaignContentPanel campaignId={campaign.id} title={t('dm.panelContent')} />
+          <>
+            {JobsPanel && <JobsPanel />}
+            <CampaignContentPanel campaignId={campaign.id} title={t('dm.panelContent')} />
+          </>
         ) : undefined
       }
       rosterFeedback={

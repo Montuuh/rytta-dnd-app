@@ -13,6 +13,7 @@ import {
   uploadItemImage,
   type DefinitionImpact,
 } from '../data/repository'
+import { useAiTools } from '@/shared/ui/ai-tools-context'
 import type { DefinitionDraft, ItemDefinition } from '../domain/item'
 import { Forge, type ForgeExtra } from './forge'
 import { ItemIcon } from './item-icon'
@@ -114,6 +115,9 @@ export function DefinitionEditor({
     amount: 1,
   })
   const grantRequests = useRef(new Map<string, string>())
+  // RYT-192 (P1 A): a new item can start from a Forge draft, which fills the form.
+  const ForgePanel = useAiTools()?.ForgePanel
+  const [seed, setSeed] = useState<{ draft: DefinitionDraft; serial: number } | null>(null)
   const [image, setImage] = useState<Blob | null | undefined>(undefined)
   const [preview, setPreview] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -331,6 +335,22 @@ export function DefinitionEditor({
     )
   return (
     <Forge
+      key={seed?.serial ?? 0}
+      initial={seed?.draft}
+      lead={
+        !definition && ForgePanel && !seed ? (
+          <section className="forge-describe" aria-label={t('aiForge.title')}>
+            <ForgePanel
+              kind="item"
+              embedded
+              onDraft={(forged) => {
+                if (forged.kind === 'item')
+                  setSeed({ draft: forged.draft as DefinitionDraft, serial: Date.now() })
+              }}
+            />
+          </section>
+        ) : undefined
+      }
       campaignId={campaignId}
       definition={definition}
       mode="dm"

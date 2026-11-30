@@ -76,12 +76,25 @@ granted. `wrangler whoami` shows the account; `wrangler r2 bucket list` lists th
 - **Tests**: `npm run check` passed (1468 unit tests, 612 database tests, build); new
   `media-objects` (10), `media-worker` (5), `media-worker-index` (6), `media` client (3) and a CSP
   case.
+- **Copy to R2** (2026-12-01) through the `media-copy` Edge Function with a one-hour ticket:
+  PRE 116 objects (115 pack pictures, 1 map), all 200, 13,211,732 bytes; production 137 objects
+  (16 portraits, 1 creature, 1 item, 115 pack pictures, 4 maps), all 200, 19,141,646 bytes. For
+  each environment the MD5 over `bucket/name:eTag` sorted is the same in Storage and in the R2
+  answers (PRE `3309131a06f5b6d6611e3468fbe1d77c`, production `88fe4e9b58fe1b2e56bf9aa68cc2a4f1`).
+  The copy ticket was deleted afterwards. Storage still holds every object (nothing removed).
+- **PRE switched locally**: `.env.local` sets `VITE_MEDIA_URL=https://files.rytta.app` and
+  `VITE_MEDIA_PUBLIC_URL=https://media-pre.rytta.app`. In the signed-in app on localhost:5173 the
+  map of the test campaign signs through `files.rytta.app` and reads 200 `image/webp` (28,224
+  bytes); a pack picture loads from `media-pre.rytta.app` (768x1024). Production is unchanged
+  until the release sets the Pages variables.
 
 ## Open
 
 - Minimum TLS of both custom domains shows 1.0; raise it to 1.2.
-- Copy the 253 Storage objects to R2 (PRE first) with `media-copy`, compare MD5, then switch PRE
-  (`.env.local`) and, at the release, production (Pages variables) and empty the buckets.
+- At the release: set the Pages variables (`VITE_MEDIA_URL=https://files.rytta.app`,
+  `VITE_MEDIA_PUBLIC_URL=https://media.rytta.app`), copy again any object added since, then (with
+  the owner's approval, destructive) record the old objects in `media.objects` and empty the
+  Supabase buckets.
 - The SRD paintings as pack pictures.
 - Follow-ups from the security review: a sweep of reservations without an R2 object, a WAF rate
   rule on `files.rytta.app`, quota tuning against the 8 GB cap, and disabling the copy route after

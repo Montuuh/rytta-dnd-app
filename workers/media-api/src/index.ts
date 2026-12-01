@@ -5,6 +5,7 @@ import {
   allowedOrigin,
   clampSeconds,
   environmentOf,
+  isBucket,
   isPublicBucket,
   limits,
   objectKey,
@@ -102,7 +103,69 @@ const authorize = (
     authorization,
   )
 
+type Settlement = { bucket: string; name: string; stored: boolean }
+/** A sweep that finds more missing files than this, and most of its batch, forgets nothing. */
+export const sweepHoldAbove = 10
+
+/** Worker-only RPC (no person's session): marks records seen in R2, forgets old unseen ones. */
+const settle = (env: Env, entries: Settlement[]) =>
+  rpc<{ stored: number; forgotten: { bucket: string; name: string }[] }>(
+    env,
+    'media_settle',
+    { entries },
+    null,
+    true,
+  )
+
+/**
+ * RYT-202: the hourly sweep. Reservations older than an hour that were never confirmed are looked
+ * up in R2: found ones are confirmed, missing ones forgotten, which frees their path and quota.
+ * Anything R2 cannot answer for stays as it is until the next run.
+ */
+export async function sweep(env: Env) {
+  const outcome = { checked: 0, stored: 0, forgotten: 0, held: 0 }
+  if ((env.WORKER_KEY ?? '').length < 32) return outcome
+  const pending = await rpc<unknown[]>(env, 'media_unsettled', { max_rows: 100 }, null, true)
+  if (!Array.isArray(pending)) return outcome
+  const seen = await Promise.all(
+    pending.map(async (entry): Promise<Settlement | null> => {
+      const { bucket, name } = (entry ?? {}) as { bucket?: unknown; name?: unknown }
+      if (typeof bucket !== 'string' || !isBucket(bucket) || typeof name !== 'string') return null
+      const environment = environmentOf(name)
+      if (!environment) return null
+      try {
+        const head = await store(env, bucket, environment).head(objectKey(bucket, name))
+        return { bucket, name, stored: head !== null }
+      } catch {
+        return null
+      }
+    }),
+  )
+  let entries = seen.filter((entry): entry is Settlement => entry !== null)
+  outcome.checked = entries.length
+  // Circuit breaker: when most of a large batch looks missing, a binding or bucket is more likely
+  // wrong than that many uploads failed. Mark what was found, forget nothing, log the batch.
+  const missing = entries.filter((entry) => !entry.stored).length
+  if (missing > sweepHoldAbove && missing * 2 > entries.length) {
+    outcome.held = missing
+    entries = entries.filter((entry) => entry.stored)
+  }
+  if (!entries.length) return outcome
+  const result = await settle(env, entries)
+  outcome.stored = result?.stored ?? 0
+  outcome.forgotten = result?.forgotten?.length ?? 0
+  return outcome
+}
+
 export default {
+  async scheduled(
+    _controller: unknown,
+    env: Env,
+    context: { waitUntil: (promise: Promise<unknown>) => void },
+  ) {
+    context.waitUntil(sweep(env).then((outcome) => console.log(JSON.stringify({ sweep: outcome }))))
+  },
+
   async fetch(request: Request, env: Env): Promise<Response> {
     const origin = allowedOrigin(
       request.headers.get('Origin'),
@@ -221,6 +284,18 @@ export default {
           authorization,
           true,
         )
+        return failure(500, 'Upload failed', cors)
+      }
+      // RYT-202: mark the record as stored. When the record is gone (the sweep forgot it while
+      // the bytes were still on their way, or the file was removed meanwhile), the bytes go too.
+      // When the confirmation itself fails, the file stays and the sweep confirms it later.
+      const settled = await settle(env, [
+        { bucket: target.bucket, name: target.path, stored: true },
+      ])
+      if (settled && settled.stored === 0) {
+        await store(env, target.bucket, environment)
+          .delete(objectKey(target.bucket, target.path))
+          .catch(() => null)
         return failure(500, 'Upload failed', cors)
       }
       return json({ Key: `${target.bucket}/${target.path}`, Id: crypto.randomUUID() }, 200, cors)

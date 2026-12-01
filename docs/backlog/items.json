@@ -6237,6 +6237,35 @@
         "curl -sI on https://rytta.app after the release"
       ],
       "evidence": ["docs/evidence/RYT-203/validation.md", "docs/deployment.md", "docs/security.md"]
+    },
+    {
+      "id": "RYT-204",
+      "title": "Bestiary list and cards views, a pack filter and a stat block that holds long values",
+      "priority": "P2",
+      "owner": "frontend",
+      "status": "review",
+      "dependsOn": ["RYT-184", "RYT-187"],
+      "sources": [
+        "Owner, 1 December 2026: \"Me gustaría que hubiera dos modos de vista, el modo listado actual, y luego uno modo cards\", the open creature cannot be closed, scrolling is inconsistent, the boxes do not match, the Aberrant Spirit breaks, and a content pack filter.",
+        "Design options answered 1 December 2026: every recommended option (P1-P13 A)."
+      ],
+      "scope": "DM bestiary: a list/cards toggle beside Filters remembered on the device; plate cards (art, name, type, AC, HP, CR seal, favourite mark, pack name when several packs, comparison box in an encounter) under the same letter or CR headings and jump bar; on wide panels a workspace where the search stays put and the list and the stat block share one height, each scrolling on its own; a close button on the open stat block and a second tap on the open row close it; the stat block opens beside the list only when a 20rem list and a 24rem stat block fit, otherwise (and always from the cards) in a side sheet over the page; a multi-select Packs section in Filters with counts, while Source keeps All, Campaign, Own and Favourites; the stat block vitals give a long value (summoned creatures of Tasha's and Xanathar's) a row of its own.",
+      "acceptance": [
+        "The view mode toggles between list and cards and survives a reload.",
+        "A creature open beside the list closes with its close button, a second tap on its row, Escape and system Back; focus returns to its row.",
+        "On a wide panel the list and the stat block start and end at the same height and the search row never scrolls away.",
+        "Between 820 and 1100px the list keeps its meta line and jump bar; the stat block opens in a side sheet.",
+        "Packs can be combined in Filters, with each pack's count; the filter line names them and clears them.",
+        "The Aberrant Spirit stat block shows AC, HP, Initiative and Speed whole at 390, 820, 1280 and 1920px with no clipped or one-letter column.",
+        "390px and tablet captures in both themes, keyboard flow, axe clean."
+      ],
+      "validation": [
+        "npm run check",
+        "npx playwright test tests/e2e/bestiary.spec.ts tests/e2e/bestiary-official.spec.ts tests/e2e/list-scroll.spec.ts",
+        "390/820/1280/1920 captures",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-204/validation.md"]
     }
   ]
 }

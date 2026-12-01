@@ -90,4 +90,17 @@ describe('the campaign view of the bestiary', () => {
     expect(find('yeti', 'campaign')).toEqual([])
     expect(find('yeti', 'all')).toEqual(['srd:abcd1234--yeti'])
   })
+
+  it('RYT-204 combines packs and keeps campaign versions in their pack', () => {
+    const list = [...items, own('t3', { version: true, srdId: 'abcd1234--yeti', packId: 'p2' })]
+    const keys = (packs: string[]) =>
+      filterCreatures(list, { ...emptyFilters, packs }, new Set(), challengeRatings).map(
+        (i) => i.key,
+      )
+    expect(keys([])).toHaveLength(list.length)
+    expect(keys(['p1'])).toEqual(['srd:bear', 'srd:owl', 'srd:wolf'])
+    expect(keys(['p2'])).toEqual(['srd:abcd1234--yeti', 'hb:t3'])
+    expect(keys(['p1', 'p2'])).toHaveLength(5)
+    expect(keys(['missing'])).toEqual([])
+  })
 })

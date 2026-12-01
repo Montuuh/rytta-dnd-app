@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Footprints, Heart, Shield, Zap } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { coreSpans } from './core-spans'
 import { RulesText } from '@/features/glossary'
 import { signed } from '../domain/stats'
 import { abilityKeys, detailKeys, type StatBlock } from '../domain/types'
@@ -49,30 +50,31 @@ export function StatBlockView({
   const Name = `h${level}` as const
   const Section = `h${Math.min(6, level + 1)}` as 'h3' | 'h4' | 'h5'
   const abilities = abilityKeys.filter((k) => block.abilities[k])
+  const spans = coreSpans([block.ac, block.hp, block.initiative, block.speed])
   const core = (
-    <dl className="sb-core">
-      <div className="sb-core-ac">
+    <dl className={spans ? 'sb-core is-stacked' : 'sb-core'}>
+      <div className="sb-core-ac" data-span={spans?.[0]}>
         <dt>
           <Shield size={13} aria-hidden="true" className="sb-core-glyph" />
           {t('bestiary.ac')}
         </dt>
         <dd>{block.ac || '—'}</dd>
       </div>
-      <div className="sb-core-hp">
+      <div className="sb-core-hp" data-span={spans?.[1]}>
         <dt>
           <Heart size={13} aria-hidden="true" className="sb-core-glyph" />
           {t('bestiary.hp')}
         </dt>
         <dd>{block.hp || '—'}</dd>
       </div>
-      <div className="sb-core-init">
+      <div className="sb-core-init" data-span={spans?.[2]}>
         <dt>
           <Zap size={13} aria-hidden="true" className="sb-core-glyph" />
           {t('bestiary.initiative')}
         </dt>
         <dd>{block.initiative || '—'}</dd>
       </div>
-      <div className="sb-core-wide">
+      <div className="sb-core-wide" data-span={spans?.[3]}>
         <dt>
           <Footprints size={13} aria-hidden="true" className="sb-core-glyph" />
           {t('bestiary.speed')}

@@ -264,3 +264,26 @@
 .sb.is-play .sb-section-title {
   margin-top: 2px;
 }
+
+/* RYT-204: formulas instead of numbers (summoned creatures) stack in two columns: a long value
+   takes its own row, short ones pair up. Written after the strip rules so they win. */
+.sb .sb-core.is-stacked {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.sb .sb-core.is-stacked > div:nth-child(n) {
+  grid-column: auto;
+  border-inline-start: 0;
+  border-top: 0;
+}
+.sb .sb-core.is-stacked > div:nth-child(n + 2) {
+  border-top: 1px solid var(--app-border);
+}
+.sb .sb-core.is-stacked > div[data-span='full'] {
+  grid-column: 1 / -1;
+}
+.sb .sb-core.is-stacked > div[data-span='end']:nth-child(n) {
+  border-inline-start: 1px solid var(--app-border);
+}
+.sb .sb-core.is-stacked > div:first-child + div[data-span='end'] {
+  border-top: 0;
+}

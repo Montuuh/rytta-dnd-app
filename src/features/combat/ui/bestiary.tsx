@@ -1,4 +1,12 @@
-import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  useDeferredValue,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react'
 import {
   ActionIcon,
   Alert,
@@ -42,7 +50,7 @@ import { focusAddButton } from './focus-add'
 import { BestiaryComparison } from './bestiary-encounter'
 import { CreatureDetail } from './bestiary-detail'
 import { CreatureList } from './bestiary-list'
-import { Toolbar } from './bestiary-toolbar'
+import { Toolbar, type BestiaryView } from './bestiary-toolbar'
 import { CreatureEditor } from './creature-editor'
 import { blankDraft, draftFromBlock, type CreatureDraft } from './creature-draft'
 import { templateBlock, useCreatureCatalog } from './creatures'
@@ -81,27 +89,96 @@ function useFavorites(campaignId: string) {
   return { favorites, toggle }
 }
 
+/** RYT-204: list or cards, remembered on this device for every campaign. */
+const viewKey = 'rytta.bestiary.view'
+function useView() {
+  const [view, setView] = useState<BestiaryView>(() => {
+    try {
+      return localStorage.getItem(viewKey) === 'cards' ? 'cards' : 'list'
+    } catch {
+      return 'list'
+    }
+  })
+  const choose = (next: BestiaryView) => {
+    setView(next)
+    try {
+      localStorage.setItem(viewKey, next)
+    } catch {
+      // Blocked storage keeps the view for this visit only.
+    }
+  }
+  return [view, choose] as const
+}
+
 /**
- * From 48em the stat block opens in a pane beside the list, inside the panel area, when the panel
- * has room for both (32rem: a 14rem list and an 18rem stat block, so large text needs more width):
- * a tablet or a laptop with 150% text gets the full screen sheet instead.
+ * RYT-204: from 48em the bestiary is a workspace. The search stays where it is and the creatures
+ * fill the rest of the window in a box with its own scroll; the stat block opens in a box of the
+ * same height beside the list when a 20rem list and a 24rem stat block fit (45rem with the gap,
+ * so large text needs more width). Otherwise, and from the cards, it opens in a side sheet.
+ * When the window leaves the box less than 16rem (a short window, large text, an encounter's
+ * header), the page scrolls instead, as on a phone, with the search row pinned.
  */
-function useSplit(sideBySide: boolean) {
+function useWorkspace(desk: boolean) {
   const ref = useRef<HTMLElement>(null)
   const [roomy, setRoomy] = useState(true)
+  const [height, setHeight] = useState<number | null>(null)
+  const [flow, setFlow] = useState(false)
   useLayoutEffect(() => {
     const node = ref.current
-    if (!node || !sideBySide) return
+    if (!node || !desk) return
     const measure = () => {
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
-      setRoomy(node.getBoundingClientRect().width >= 32 * rem)
+      setRoomy(node.getBoundingClientRect().width >= 45 * rem)
+      const work = node.querySelector<HTMLElement>('.bst-work')
+      if (!work) return
+      // The box reaches the bottom of the window, so the page itself never scrolls (the license
+      // lines live inside the list). It flows with the page instead when that leaves it under
+      // 16rem or when something beside it (the Command Center's menu) is taller than the window.
+      const top = work.getBoundingClientRect().top + window.scrollY
+      let tail = 0
+      for (
+        let at = work.parentElement;
+        at && at !== document.documentElement;
+        at = at.parentElement
+      ) {
+        const style = getComputedStyle(at)
+        tail += parseFloat(style.paddingBottom) + parseFloat(style.borderBottomWidth)
+      }
+      const next = Math.floor(window.innerHeight - top - tail)
+      setFlow(next < 16 * rem || bottomBeside(work) + tail > window.innerHeight + 1)
+      setHeight((before) => (before !== null && Math.abs(before - next) < 2 ? before : next))
     }
     measure()
     const observer = new ResizeObserver(measure)
+    // The page around the panel (a header that wraps, late fonts, larger text) moves it too.
     observer.observe(node)
-    return () => observer.disconnect()
-  }, [sideBySide])
-  return { ref, split: sideBySide && roomy }
+    observer.observe(document.body)
+    window.addEventListener('resize', measure)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [desk])
+  return { ref, roomy: desk && roomy, flow: desk && flow, height: desk && !flow ? height : null }
+}
+
+/** The lowest edge, in page coordinates, of what neither holds nor sits inside the workspace. */
+function bottomBeside(work: HTMLElement) {
+  let bottom = 0
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT, {
+    acceptNode: (node) => {
+      if (node === work || work.contains(node)) return NodeFilter.FILTER_REJECT
+      if (node.contains(work)) return NodeFilter.FILTER_SKIP
+      return getComputedStyle(node as Element).position === 'fixed'
+        ? NodeFilter.FILTER_REJECT
+        : NodeFilter.FILTER_ACCEPT
+    },
+  })
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const box = (node as Element).getBoundingClientRect()
+    if (box.height > 0) bottom = Math.max(bottom, box.bottom + window.scrollY)
+  }
+  return bottom
 }
 
 type EditorState = {
@@ -129,7 +206,10 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
   const baseLabel = useBasePackLabel(t('bestiary.source.srd'))
   const { state } = useAuth()
   const phone = usePhone()
-  const { ref: panelRef, split: wide } = useSplit(!phone)
+  const [view, setView] = useView()
+  const { ref: panelRef, roomy, flow, height: workHeight } = useWorkspace(!phone)
+  // The stat block opens beside the list only; the cards and narrow panels get a side sheet.
+  const wide = roomy && view === 'list'
   const catalog = useCreatureCatalog(campaignId)
   const { favorites, toggle } = useFavorites(campaignId)
   const [params, setParams] = useSearchParams()
@@ -198,7 +278,15 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
     else if (used.isSuccess || used.isError) setLanding('all')
   }
   const source = picked ?? (landing === 'campaign' ? 'campaign' : 'all')
-  const filters = useMemo<CreatureFilters>(() => ({ ...stored, source }), [stored, source])
+  const enabledPacks = useMemo(
+    () => new Set(catalog.packs.filter((pack) => pack.enabled).map((pack) => pack.id)),
+    [catalog.packs],
+  )
+  // A pack the campaign stops using leaves the filter.
+  const filters = useMemo<CreatureFilters>(
+    () => ({ ...stored, source, packs: stored.packs.filter((id) => enabledPacks.has(id)) }),
+    [stored, source, enabledPacks],
+  )
   const setFilters = (next: CreatureFilters) => {
     if (next.source !== source) setPicked(next.source)
     setStored(next)
@@ -378,17 +466,30 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
     </StatusRail>
   )
   const blockOf = catalog.blockFor
+  const attribution = (
+    <footer className="bst-attribution">
+      <p>{t('glossary.license')}</p>
+      <p>{t('bestiary.adaptation')}</p>
+    </footer>
+  )
   // RYT-094: the campaign uses no creature pack: Content is where it chooses them.
   const noPacks = catalog.noPacks
   // Neither creatures nor a creature pack yet: choosing packs is the page's one primary action.
   const empty = !catalog.pending && catalog.items.length === 0 && noPacks
-  // The source filter: one segment per enabled pack ("SRD" for the SRD, its title in a list).
+  const listShown = !catalog.pending && !catalog.dataError && (catalog.items.length > 0 || !noPacks)
+  // RYT-204: the pack filter names each enabled pack ("SRD" for the SRD) with its creatures.
+  const packCounts = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const item of catalog.items)
+      if (item.packId) counts.set(item.packId, (counts.get(item.packId) ?? 0) + 1)
+    return counts
+  }, [catalog.items])
   const sourcePacks = catalog.packs
     .filter((pack) => pack.enabled)
     .map((pack) => ({
       id: pack.id,
-      title: packTitle(pack, catalog.language),
-      short: pack.srd ? baseLabel : t('bestiary.source.pack'),
+      title: pack.srd ? baseLabel : packTitle(pack, catalog.language),
+      count: packCounts.get(pack.id) ?? 0,
     }))
   const ask = (next: OfficialAsk, target: HTMLElement) => {
     opener.current = target
@@ -422,6 +523,7 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
   const templateOf = (item: CreatureListItem | null) =>
     item?.source === 'homebrew' ? (catalog.templateById.get(item.id) ?? null) : null
   const activeFilters =
+    filters.packs.length +
     filters.types.length +
     filters.sizes.length +
     (filters.crRange ? 1 : 0) +
@@ -548,6 +650,14 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
         if (template) ask({ kind: 'restore', template }, target)
       }}
       onCopied={() => setNotice(t('bestiary.copied', { name: selected.name }))}
+      onClose={
+        wide
+          ? () => {
+              select(null)
+              restore()
+            }
+          : undefined
+      }
     />
   ) : null
 
@@ -556,7 +666,9 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
       aria-labelledby="bestiary-heading"
       className="bst"
       ref={panelRef}
+      data-desk={(!phone && !flow) || undefined}
       data-split={wide || undefined}
+      style={workHeight ? ({ '--bst-work-height': `${workHeight}px` } as CSSProperties) : undefined}
     >
       <div className={!encounterId && !empty ? 'bst-head is-quiet' : 'bst-head'}>
         <div className="bst-head-title">
@@ -619,6 +731,8 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
       {!catalog.dataError && (catalog.pending || catalog.items.length > 0 || !noPacks) && (
         <Toolbar
           packs={sourcePacks}
+          view={view}
+          setView={setView}
           filters={filters}
           setFilters={setFilters}
           activeFilters={activeFilters}
@@ -684,9 +798,17 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
         />
       )}
       {/* RYT-094: a library that cannot be reached shows only its error, never an empty list. */}
-      {!catalog.pending && !catalog.dataError && (catalog.items.length > 0 || !noPacks) && (
-        <div className={wide ? 'bst-split' : undefined} data-pane={(wide && selected) || undefined}>
+      {listShown && (
+        <div
+          className={phone ? undefined : 'bst-work'}
+          data-view={view}
+          data-pane={(wide && selected) || undefined}
+        >
           <CreatureList
+            // Rows and cards measure their own heights for the windowed groups; the box or the page
+            // is the scroller the windowed groups watch.
+            key={`${view}:${flow}`}
+            view={view}
             // A short list of the campaign's own creatures needs no letter headings or jump bar.
             grouping={
               deferredQuery.trim()
@@ -701,13 +823,15 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
             reasons={source === 'campaign' ? reasons : undefined}
             favorites={favorites}
             items={results}
+            footer={phone ? undefined : attribution}
             selectedKey={selectedKey}
             followSelection={wide && Boolean(selected)}
             comparisonKeys={encounter ? compared : undefined}
             toggleComparison={toggleComparison}
             select={(key, target) => {
               opener.current = target
-              select(key)
+              // A second tap on the open row closes the stat block beside the list.
+              select(wide && key === selectedKey ? null : key)
             }}
             emptyText={
               catalog.items.length === 0
@@ -740,8 +864,9 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
             select(null)
             restore()
           }}
-          position="bottom"
-          size="100%"
+          // Phones get the full screen sheet; wider screens a side sheet over the list or cards.
+          position={phone ? 'bottom' : 'right'}
+          size={phone ? '100%' : 'min(36rem, 92vw)'}
           title={
             <>
               <span aria-hidden="true" className="bst-context-name">
@@ -762,10 +887,7 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
           {detail}
         </CreatureDrawer>
       )}
-      <footer className="bst-attribution">
-        <p>{t('glossary.license')}</p>
-        <p>{t('bestiary.adaptation')}</p>
-      </footer>
+      {(phone || !listShown) && attribution}
       {creating && (
         <NewCreatureDialog
           language={catalog.language}

@@ -159,6 +159,20 @@ granted. `wrangler whoami` shows the account; `wrangler r2 bucket list` lists th
   session answers 401; the DM bestiary panel shows 37 thumbnails from `media.rytta.app/paintings/`
   (each 200 `image/webp`); no page asked Supabase Storage.
 
+- **Third release** (1 December 2026, PR #47 merged as `78275ca7`, built `78275ca7d043`) with
+  RYT-199 and the removal of the copy ticket. Before the merge: `npm ci`, `npm run check` (1509
+  tests); full e2e 1966 passed and 7 failed in `identity.spec.ts` under machine load, a different
+  7 on a second run, and the whole spec passed alone with one worker (65/65); CI green on
+  `2bb73624`; prettier clean on every tracked file; no secret value in `dist/`; every migration
+  already in the hosted history. On https://rytta.app afterwards the app stayed blank: the edge
+  had cached the page fallback (`text/html`) for the new entry `index-Do7cwIep.js` under the
+  one-year `immutable` header, and the offline shell installed during that window stored it.
+  Purging the prefix `rytta.app/assets/` fixed the edge (all 32 files the entry names answer with
+  a script or style type). The offline shell now never stores HTML in place of a script or style
+  and fetches its files past the browser cache on install, so such an install fails and is
+  retried instead of keeping a shell that cannot start (`tests/unit/service-worker.test.ts`,
+  `offline-shell.spec.ts` 38 passed). Recovery steps are in `docs/deployment.md`, Rollback.
+
 ## Follow-ups
 
 The open points of this delivery went to their own tickets: TLS 1.2, the cache rule and the rate

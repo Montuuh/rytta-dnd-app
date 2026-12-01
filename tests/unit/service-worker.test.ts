@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { route, serviceWorkerSource, shellUrls } from '../../scripts/lib/service-worker.mts'
+import {
+  route,
+  serviceWorkerSource,
+  shellUrls,
+  storable,
+} from '../../scripts/lib/service-worker.mts'
 
 const scope = {
   origin: 'https://rytta.app',
@@ -68,6 +73,25 @@ describe('offline shell build output', () => {
       '/assets/jsx-b2.js',
       '/assets/index-c3.css',
     ])
+  })
+
+  it('never stores HTML in place of a script or a style', () => {
+    const answer = (ok: boolean, type: string) => ({ ok, headers: { get: () => type } })
+    expect(storable('/assets/index-a1.js', answer(true, 'application/javascript'))).toBe(true)
+    expect(storable('/assets/index-c3.css', answer(true, 'text/css'))).toBe(true)
+    expect(storable('/', answer(true, 'text/html; charset=utf-8'))).toBe(true)
+    // The host's page fallback for a file it does not hold yet.
+    expect(storable('/assets/index-a1.js', answer(true, 'text/html; charset=utf-8'))).toBe(false)
+    expect(storable('https://rytta.app/assets/index-c3.css', answer(true, 'text/html'))).toBe(false)
+    expect(storable('/assets/index-a1.js', answer(false, 'application/javascript'))).toBe(false)
+  })
+
+  it('fails the install rather than keep a shell file the host answered with HTML', () => {
+    const source = serviceWorkerSource({ buildId: 'b1', base: '/', shell: ['/assets/a.js'] })
+    expect(source).toContain("fetch(url, { cache: 'reload' })")
+    expect(source).toContain('if (!storable(url, response)) throw')
+    expect(source).not.toContain('cache.addAll')
+    expect(source).not.toContain('cache.add(')
   })
 
   it('writes a worker with one cache per build that never stores another origin', () => {

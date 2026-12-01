@@ -6204,6 +6204,32 @@
         "security review"
       ],
       "evidence": ["docs/evidence/RYT-202/validation.md"]
+    },
+    {
+      "id": "RYT-203",
+      "title": "A missing build file answers 404, never the app page under the one-year cache",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": [],
+      "sources": [
+        "Release of 1 December 2026 (PR #47): the edge stored the page fallback for /assets/index-Do7cwIep.js under the immutable rule of /assets/* and the site stayed blank until the prefix rytta.app/assets/ was purged.",
+        "docs/deployment.md#rollback"
+      ],
+      "scope": "Cloudflare Pages project rytta-app: a request for a build file the deployment does not hold (/assets/*.js, /assets/*.css) is a 404 that the edge and the browser do not store, while app routes keep the single-page fallback. The build writes assets/404.html (Pages serves the nearest 404.html with no-store before the root fallback); the local header server and the security-headers e2e spec follow the same rule. No dashboard setting, no Functions.",
+      "acceptance": [
+        "A made-up /assets/<name>.js or .css answers 404 with Cache-Control: no-store, not text/html with 200.",
+        "Real build files keep Cache-Control: public, max-age=31536000, immutable.",
+        "/ and an app route such as /campaign/x/party answer index.html with 200.",
+        "After the next release, the same checks pass on https://rytta.app with a name never requested before, and cf-cache-status is not HIT for it."
+      ],
+      "validation": [
+        "npx vitest run tests/unit/security-headers.test.ts",
+        "npx playwright test --project=security-headers",
+        "wrangler pages dev on a demo build (the Pages asset server)",
+        "curl -sI on https://rytta.app after the release"
+      ],
+      "evidence": ["docs/evidence/RYT-203/validation.md", "docs/deployment.md", "docs/security.md"]
     }
   ]
 }

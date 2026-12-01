@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { parseConfig } from './src/shared/lib/env-schema.ts'
 import { mediaWorkerOrigin, paintingsBase } from './src/shared/lib/paintings.ts'
-import { headersFile } from './scripts/lib/security-headers.mts'
+import { assetsNotFoundPage, headersFile } from './scripts/lib/security-headers.mts'
 import { serviceWorkerSource, shellUrls } from './scripts/lib/service-worker.mts'
 
 /**
@@ -79,21 +79,26 @@ function offlineShell(buildId: string): Plugin {
  * RYT-116: `_headers` for Cloudflare Pages (read from the site root). The policy is generated from
  * the built index.html, so the CSP carries the SHA-256 of the inline boot script, and from the
  * backend URL the build already uses, so only that origin is allowed for data, images and audio.
+ * It also writes the 404 page for missing build files (RYT-203).
  */
 function securityHeaders(
   backendUrl: string | undefined,
   mediaUrls: Array<string | undefined>,
 ): Plugin {
   let outDir = 'dist'
+  let assetsDir = 'assets'
   return {
     name: 'rytta-security-headers',
     apply: 'build',
     configResolved(config) {
       outDir = resolve(config.root, config.build.outDir)
+      assetsDir = config.build.assetsDir
     },
     closeBundle() {
       const html = readFileSync(resolve(outDir, 'index.html'), 'utf8')
       writeFileSync(resolve(outDir, '_headers'), headersFile({ html, backendUrl, mediaUrls }))
+      // RYT-203: a missing build file answers 404 instead of the app page (see the helper).
+      writeFileSync(resolve(outDir, assetsDir, '404.html'), assetsNotFoundPage)
     },
   }
 }

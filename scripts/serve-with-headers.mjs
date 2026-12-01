@@ -4,8 +4,10 @@
 // Supports the subset of the format Rytta emits: a path line (with `*` as a splat), then indented
 // `Name: value` lines. Every matching rule applies; repeated names are joined with ", ", as on
 // Cloudflare.
-// Like Pages without a top-level 404.html (RYT-186), an unknown path gets index.html with 200, and
-// a folder path without its trailing slash is redirected to it (/privacy -> /privacy/).
+// Like Pages, an unknown path gets the nearest 404.html above it with 404 and `no-store` in place of
+// any Cache-Control (RYT-203: `assets/404.html`); without one, as there is no top-level 404.html,
+// it gets index.html with 200 (RYT-186). A folder path without its trailing slash is redirected to
+// it (/privacy -> /privacy/).
 import { createReadStream, readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, normalize, resolve, sep } from 'node:path'
@@ -45,6 +47,16 @@ const types = {
   '.mp3': 'audio/mpeg',
 }
 
+function nearestNotFoundPage(path) {
+  let dir = path
+  do {
+    dir = dir.slice(0, dir.lastIndexOf('/'))
+    const page = join(root, dir, '404.html')
+    if (statSync(page, { throwIfNoEntry: false })?.isFile()) return page
+  } while (dir)
+  return null
+}
+
 createServer((request, response) => {
   const path = decodeURIComponent(new URL(request.url ?? '/', 'http://x').pathname)
   const file = normalize(join(root, path.endsWith('/') ? `${path}index.html` : path))
@@ -64,6 +76,14 @@ createServer((request, response) => {
         merged.set(key, merged.has(key) ? `${merged.get(key)}, ${value}` : value)
       }
   for (const [name, value] of merged) response.setHeader(name, value)
+  const notFoundPage = found || !known ? null : nearestNotFoundPage(path)
+  if (notFoundPage) {
+    response.statusCode = 404
+    response.setHeader('Cache-Control', 'no-store')
+    response.setHeader('Content-Type', types['.html'])
+    createReadStream(notFoundPage).pipe(response)
+    return
+  }
   const served = found ? file : known && spaFallback ? join(root, 'index.html') : null
   if (!served) {
     response.statusCode = 404

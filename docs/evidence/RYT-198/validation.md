@@ -142,6 +142,18 @@ granted. `wrangler whoami` shows the account; `wrangler r2 bucket list` lists th
     database (dropping them is a schema removal for a later migration); the function always
     answers false now that Storage is empty.
 
+- **Second release** (1 December 2026, PR #46 merged as `d3eb8abd`, built `d3eb8abd9a37`) with
+  RYT-200, RYT-202 and the removal above. Before the merge: `npm ci`, `npm run check` (1509 tests),
+  full e2e 1970 passed, 3 failed at 150% text in `encounter-builder` and `character-sheet` and passed
+  alone (7/7); `format:check` flags only CRLF line endings of the Windows checkout and passes with
+  `--end-of-line auto` (CI on Linux green on `05439501`); no secret value in `dist/` (the only
+  match is the Supabase library's `sb_secret_` prefix check); both media migrations already in the
+  hosted history. On https://rytta.app afterwards: the CSP allows `files.rytta.app` and
+  `media.rytta.app`; the bundle names both; as rytta.dnd the Worker signs one of the account's pack
+  pictures and the signed read answers 200 `image/webp` (202,944 bytes), and a request without a
+  session answers 401; the DM bestiary panel shows 37 thumbnails from `media.rytta.app/paintings/`
+  (each 200 `image/webp`); no page asked Supabase Storage.
+
 ## Follow-ups
 
 The open points of this delivery went to their own tickets: TLS 1.2, the cache rule and the rate

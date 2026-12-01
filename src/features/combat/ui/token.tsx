@@ -14,6 +14,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { usePackImagePath } from '@/shared/ui/pack-images-context'
+import { usePicture } from '@/shared/ui/use-picture'
 import { useCampaign } from '@/features/campaigns'
 import { useClassEmblemOf, useClassEmblems } from '@/features/characters'
 import { creatureArtQuery, creatureArtUrl, type CreatureArt } from '@/features/bestiary'
@@ -82,11 +83,11 @@ export function Token({
   const { t } = useTranslation()
   const { state } = useAuth()
   const url = useQuery(combatImageQuery(state.user?.id ?? 'anonymous', imageKind, path ?? null))
-  const [failed, setFailed] = useState<string | null>(null)
-  const own = url.data && failed !== url.data ? url.data : null
-  // The bundled art stands in when there is no private image or it cannot be read.
-  const ownGone = !path || url.isError || (url.data !== undefined && failed === url.data)
-  const src = own ?? (art && ownGone && failed !== art ? art : null)
+  // The bundled art stands in when there is no private image or it cannot be read; while the
+  // private one is on its way nothing shows, so the art never flashes first.
+  const picture = usePicture(url.data, !path || !url.isPending ? art : null)
+  const src = picture.src
+  const badge = usePicture(emblem)
   const [viewing, setViewing] = useState(false)
   const opener = useRef<HTMLButtonElement>(null)
   const open = viewable && Boolean(src)
@@ -133,7 +134,7 @@ export function Token({
             loading="lazy"
             decoding="async"
             draggable={false}
-            onError={() => setFailed(src)}
+            onError={picture.onError}
           />
         ) : side === 'lair' ? (
           // A place has no initials: the keep glyph (RYT-043 F6).
@@ -148,9 +149,16 @@ export function Token({
       </span>
       {/* RYT-126 J4-22: a class emblem is a badge on the initial, not the whole face: the painted
           emblems are dark and a face made of one read as defeated. */}
-      {!src && emblem && side !== 'lair' && !Glyph && (size === undefined || size >= 36) && (
+      {!src && badge.src && side !== 'lair' && !Glyph && (size === undefined || size >= 36) && (
         <span className="combat-token-emblem" aria-hidden="true">
-          <img src={emblem} alt="" loading="lazy" decoding="async" draggable={false} />
+          <img
+            src={badge.src}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            draggable={false}
+            onError={badge.onError}
+          />
         </span>
       )}
       {children}

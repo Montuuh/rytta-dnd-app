@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { isPackImagePath, packImageOptions } from '@/shared/api/pack-images'
 import { cn } from '@/shared/lib/cn'
 import { Skeleton } from '@/shared/ui/kit/skeleton'
+import { usePicture } from '@/shared/ui/use-picture'
 
 /**
  * RYT-184: a pack's cover, drawn like the front of a book. `path` is what the content reads
@@ -24,17 +25,20 @@ export function PackCover({
 }) {
   const valid = isPackImagePath(path) ? path : null
   const signed = useQuery(packImageOptions(userId, valid))
+  // RYT-200: a cover that cannot load gives way to the initial.
+  const cover = usePicture(signed.data)
   const frame = cn(
     'tw:shrink-0 tw:overflow-hidden tw:border tw:border-border tw:bg-muted',
     size === 'md' ? 'tw:h-14 tw:w-11 tw:rounded-sm' : 'tw:size-8 tw:rounded-sm',
     className,
   )
   if (valid && signed.isPending) return <Skeleton data-slot="pack-cover" className={frame} />
-  if (valid && signed.data)
+  if (valid && cover.src)
     return (
       <img
         data-slot="pack-cover"
-        src={signed.data}
+        src={cover.src}
+        onError={cover.onError}
         alt=""
         loading="lazy"
         decoding="async"

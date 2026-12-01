@@ -5,6 +5,7 @@ import { isPackImagePath, packImageOptions } from '@/shared/api/pack-images'
 import { ItemMedia } from '@/shared/ui/kit/item'
 import { paintingUrl } from '@/shared/lib/paintings'
 import { artUrl, itemPaintingUrl } from '@/shared/ui/art-url'
+import { usePicture } from '@/shared/ui/use-picture'
 
 // The classes the app has a painted emblem for. Kept here: importing the characters feature
 // from this panel closes an import cycle through campaigns and inventory.
@@ -40,17 +41,20 @@ export function EntryThumb({
   const signed = useQuery(packImageOptions(userId, own))
   const credits = useQuery({ ...creatureArtQuery(), enabled: entry.kind === 'creature' })
   const srd = !entry.key.includes('--')
-  let src: string | null = own ? (signed.data ?? null) : null
-  if (!own) {
-    if (entry.kind === 'creature' && srd && credits.data?.[entry.key])
-      src = creatureArtUrl(entry.key, 'thumb')
-    else if (entry.kind === 'class' && srd && paintedClasses.has(entry.key))
-      src = paintingUrl(`classes/thumbs/${entry.key}`)
-    else if (entry.kind === 'item' && srd && itemPaintingUrl(entry.key))
-      src = itemPaintingUrl(entry.key)
-    else if (entry.kind === 'item' && typeof entry.index.category === 'string')
-      src = artUrl(`items/thumbs/${entry.index.category}`)
-  }
+  let painting: string | null = null
+  if (entry.kind === 'creature' && srd && credits.data?.[entry.key])
+    painting = creatureArtUrl(entry.key, 'thumb')
+  else if (entry.kind === 'class' && srd && paintedClasses.has(entry.key))
+    painting = paintingUrl(`classes/thumbs/${entry.key}`)
+  else if (entry.kind === 'item' && srd) painting = itemPaintingUrl(entry.key)
+  const category =
+    entry.kind === 'item' && typeof entry.index.category === 'string'
+      ? artUrl(`items/thumbs/${entry.index.category}`)
+      : null
+  // RYT-200: a picture that cannot load gives way to the next one, and the glyph closes the chain.
+  // While its own picture is being signed nothing shows, so the painting never flashes first.
+  const waiting = Boolean(own) && signed.isPending
+  const picture = usePicture(...(waiting ? [] : [signed.data, painting, category]))
   const Glyph = (glyph as Record<string, typeof ScrollText>)[entry.kind] ?? ScrollText
   return (
     <ItemMedia
@@ -58,8 +62,16 @@ export function EntryThumb({
       aria-hidden="true"
       className="tw:size-11 tw:rounded-sm tw:border tw:border-border tw:bg-muted tw:text-muted-foreground"
     >
-      {src ? (
-        <img src={src} alt="" width={44} height={44} loading="lazy" decoding="async" />
+      {picture.src ? (
+        <img
+          src={picture.src}
+          alt=""
+          width={44}
+          height={44}
+          loading="lazy"
+          decoding="async"
+          onError={picture.onError}
+        />
       ) : (
         <Glyph className="tw:size-5" aria-hidden="true" />
       )}

@@ -6134,7 +6134,7 @@
       "title": "Painted tiles fall back to initials or icons when the media host does not answer",
       "priority": "P2",
       "owner": "frontend",
-      "status": "planned",
+      "status": "review",
       "dependsOn": ["RYT-198"],
       "sources": [
         "Owner, 1 December 2026, after the RYT-198 release: \"Orquestra los tickets relacionados con este que han quedado pendientes\".",
@@ -6151,7 +6151,7 @@
         "e2e that aborts the media hosts and checks party, bestiary, shop and library tiles at 390 and 820 px",
         "UI review"
       ],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-200/validation.md"]
     },
     {
       "id": "RYT-201",

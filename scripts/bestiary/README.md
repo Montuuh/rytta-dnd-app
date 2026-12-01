@@ -27,8 +27,9 @@ The scripts run manually (not in CI) and need `pdfplumber` (they reuse `scripts/
 
 ## Creature art (ADR 030)
 
-Every SRD creature has bundled art: `public/bestiary/art/<id>.webp` (720px), `public/bestiary/thumbs/<id>.webp`
-(128px square) and its credit in `tests/fixtures/srd/bestiary/art.json` (also listed in
+Every SRD creature has a painting: `art/paintings/bestiary/art/<id>.webp` (720px),
+`art/paintings/bestiary/thumbs/<id>.webp` (128px square), served from `https://media.rytta.app/paintings/`
+after `npm run paintings:sync` (RYT-198) and its credit in `tests/fixtures/srd/bestiary/art.json` (also listed in
 `docs/bestiary-art-credits.md`). The curated choice is `art-selection.json` (one source per creature: a
 Wikimedia Commons file, a Battle for Wesnoth portrait or a game-icons.net icon, optionally tinted and with
 a thumbnail crop focus); `art-commons.json` keeps the Commons metadata of the chosen files.

@@ -43,11 +43,17 @@ buckets (owner answers, 30 November 2026).
    `storage.objects` as the list of files: bucket, path, owner, campaign, bytes, type. Quotas,
    account deletion and the retention job read it; deleting a record queues the file's removal
    from R2 through the Worker.
-4. **The SRD paintings become pack pictures.** The creature, class and item paintings leave
-   `public/` and are uploaded to `rytta-media` as the pictures of the SRD and Rytta packs' entries,
-   published with a new version. The order becomes the campaign's upload, then the pack picture,
-   then the item category painting or icon. Interface art (brand, category plates, shop banners,
-   campaign covers, empty states, scenes) stays with the app on Pages.
+4. **The SRD paintings move to R2 as files (owner, 1 December 2026).** The creature, class and item
+   paintings (1,618 files with their thumbnails) leave `public/` for `art/paintings/` and are served
+   from `https://media.rytta.app/paintings/<path>` for every environment, at fixed paths, with
+   `Cache-Control: public, max-age=86400`. `npm run paintings:sync` uploads new and changed files
+   with Wrangler and records their MD5 in `art/paintings/uploaded.json`; `npm run check` fails while
+   one is not uploaded. They do not become pack pictures: 4 of the 7 production campaigns pin older
+   SRD versions and would lose them, the demo has no packs, and a pack picture has no thumbnail. The
+   order stays the campaign's upload, then the pack picture, then the painting, then the item
+   category painting or icon, so an editor can still replace any painting in a pack. Interface art
+   (brand, category plates, shop banners, campaign covers, empty states, scenes) stays with the app
+   on Pages.
 5. **Migration once, server side.** A one-off Edge Function, run in PRE and then in production,
    copies every object of the six Supabase buckets to R2 through the Worker (authorised by a
    one-time ticket stored in the database), fills `media_objects` and rewrites the

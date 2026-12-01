@@ -20,6 +20,9 @@ const unconfigured = {
   VITE_SITE_URL: '',
   // RYT-157: no real bot check in test builds, even when a local .env sets the site key.
   VITE_TURNSTILE_SITE_KEY: '',
+  // RYT-198: files go through the fixture Storage routes, even when a local .env sets the Worker.
+  VITE_MEDIA_URL: '',
+  VITE_MEDIA_PUBLIC_URL: '',
   // Live-mode builds fail without an owner and contact; the test builds opt out explicitly.
   RYTTA_ALLOW_UNPUBLISHED_OWNER: '1',
 }

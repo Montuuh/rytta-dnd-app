@@ -17,7 +17,7 @@
     "test:e2e": "playwright test",
     "check:architecture": "node scripts/check-architecture.mjs",
     "check:docs": "node scripts/check-docs.mjs",
-    "check:fast": "npm run typecheck && npm run lint && npm run check:architecture && npm run check:docs && npm run check:private",
+    "check:fast": "npm run typecheck && npm run lint && npm run check:architecture && npm run check:docs && npm run check:private && npm run paintings:check",
     "check:private": "node scripts/check-private-content.mjs",
     "content:check": "node scripts/check-content-file.mjs",
     "check": "npm run check:fast && npm run test && npm run build",
@@ -28,7 +28,9 @@
     "pre:sync": "node scripts/sync-pre.mjs --apply",
     "pre:restore": "node scripts/sync-pre.mjs --apply --restore",
     "dev:fixtures": "node scripts/dev-fixtures.mjs",
-    "art:queue": "node scripts/art-queue/server.mjs"
+    "art:queue": "node scripts/art-queue/server.mjs",
+    "paintings:sync": "node scripts/paintings/sync.mjs",
+    "paintings:check": "node scripts/paintings/sync.mjs --check"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

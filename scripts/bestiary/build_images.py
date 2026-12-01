@@ -15,7 +15,7 @@ square thumbnail ([x, y], 0-1):
   {"owlbear": {"generated": "owlbear.png", "replaced": {"icon": "lorc/owl"}}}
       a picture painted for Rytta in ChatGPT, saved under art/bestiary/source/ (import_art.py writes these)
 
-It writes public/bestiary/art/<id>.webp (longest side 720px), public/bestiary/thumbs/<id>.webp
+It writes art/paintings/bestiary/art/<id>.webp (longest side 720px), art/paintings/bestiary/thumbs/<id>.webp
 (128px square), src/features/bestiary/content/art.json (credits shown in the app's image viewer) and
 docs/bestiary-art-credits.md. Commons downloads are cached next to the selection file.
 """
@@ -169,7 +169,7 @@ def main() -> None:
     icons, icons_commit = option(args, "--icons", 2)
     cache = Path(sys.argv[1]).parent / "cache"
     cache.mkdir(exist_ok=True)
-    art_dir, thumb_dir = root / "public/bestiary/art", root / "public/bestiary/thumbs"
+    art_dir, thumb_dir = root / "art/paintings/bestiary/art", root / "art/paintings/bestiary/thumbs"
     art_dir.mkdir(parents=True, exist_ok=True)
     thumb_dir.mkdir(parents=True, exist_ok=True)
     credits: dict[str, dict] = {}

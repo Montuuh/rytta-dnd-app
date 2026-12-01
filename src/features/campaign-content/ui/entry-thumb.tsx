@@ -3,6 +3,7 @@ import { PawPrint, ScrollText, Shield, Sparkles, Swords } from 'lucide-react'
 import { creatureArtQuery, creatureArtUrl } from '@/features/bestiary'
 import { isPackImagePath, packImageOptions } from '@/shared/api/pack-images'
 import { ItemMedia } from '@/shared/ui/kit/item'
+import { paintingUrl } from '@/shared/lib/paintings'
 import { artUrl, itemPaintingUrl } from '@/shared/ui/art-url'
 
 // The classes the app has a painted emblem for. Kept here: importing the characters feature
@@ -44,7 +45,7 @@ export function EntryThumb({
     if (entry.kind === 'creature' && srd && credits.data?.[entry.key])
       src = creatureArtUrl(entry.key, 'thumb')
     else if (entry.kind === 'class' && srd && paintedClasses.has(entry.key))
-      src = artUrl(`classes/thumbs/${entry.key}`)
+      src = paintingUrl(`classes/thumbs/${entry.key}`)
     else if (entry.kind === 'item' && srd && itemPaintingUrl(entry.key))
       src = itemPaintingUrl(entry.key)
     else if (entry.kind === 'item' && typeof entry.index.category === 'string')

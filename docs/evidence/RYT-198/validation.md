@@ -87,6 +87,20 @@ granted. `wrangler whoami` shows the account; `wrangler r2 bucket list` lists th
   map of the test campaign signs through `files.rytta.app` and reads 200 `image/webp` (28,224
   bytes); a pack picture loads from `media-pre.rytta.app` (768x1024). Production is unchanged
   until the release sets the Pages variables.
+- **Paintings on R2** (owner, 1 December 2026: files at fixed paths, not pack pictures; ADR 063
+  decision 4 amended). The 1,618 creature, class and item paintings and thumbnails moved from
+  `public/` to `art/paintings/` and were uploaded to `rytta-media` under `paintings/` with Wrangler
+  (`npm run paintings:sync`, `Cache-Control: public, max-age=86400`); `--verify` found every one
+  served at `https://media.rytta.app/paintings/` with the recorded MD5. `paintingUrl`
+  (`src/shared/lib/paintings.ts`) serves every environment and the demo, and the CSP always
+  allows the origin. The built `_headers` lists it in `img-src`; the Pages bundle has no painting
+  left. `npm run check` fails while one is not uploaded (`paintings:check`).
+- **Paintings in the app**: captures at 390 and 820 px, dark/Spanish and light/English, of the
+  Aboleth stat block, the party plates' class emblems and a shop shelf's potion of healing
+  (`docs/evidence/ui-review/ryt-198/`): every painting in view loaded from R2 and none pointed at
+  the old folders. Related e2e specs (bestiary, pack pictures, identity, library, security
+  headers, shops, campaign content, combat) pass; their builds and the fixture server now pin
+  `VITE_MEDIA_URL`/`VITE_MEDIA_PUBLIC_URL` empty so a local `.env.local` does not leak in.
 
 ## Open
 
@@ -95,7 +109,6 @@ granted. `wrangler whoami` shows the account; `wrangler r2 bucket list` lists th
   `VITE_MEDIA_PUBLIC_URL=https://media.rytta.app`), copy again any object added since, then (with
   the owner's approval, destructive) record the old objects in `media.objects` and empty the
   Supabase buckets.
-- The SRD paintings as pack pictures.
 - Follow-ups from the security review: a sweep of reservations without an R2 object, a WAF rate
   rule on `files.rytta.app`, quota tuning against the 8 GB cap, and disabling the copy route after
   the copy.

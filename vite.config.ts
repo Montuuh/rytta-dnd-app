@@ -5,6 +5,7 @@ import { fileURLToPath, URL } from 'node:url'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { parseConfig } from './src/shared/lib/env-schema.ts'
+import { paintingsBase } from './src/shared/lib/paintings.ts'
 import { headersFile } from './scripts/lib/security-headers.mts'
 import { serviceWorkerSource, shellUrls } from './scripts/lib/service-worker.mts'
 
@@ -160,7 +161,7 @@ export default defineConfig(({ mode, command }) => {
       tailwindcss(),
       buildVersion(buildId),
       offlineShell(buildId),
-      securityHeaders(env.VITE_SUPABASE_URL, [env.VITE_MEDIA_URL, env.VITE_MEDIA_PUBLIC_URL]),
+      securityHeaders(env.VITE_SUPABASE_URL, [env.VITE_MEDIA_URL, env.VITE_MEDIA_PUBLIC_URL, paintingsBase]),
       absoluteShareUrls(env.VITE_SITE_URL, env.VITE_BASE_PATH || '/'),
       staticLegal({
         base: env.VITE_BASE_PATH || '/',

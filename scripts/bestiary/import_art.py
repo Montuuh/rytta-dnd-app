@@ -5,7 +5,7 @@ Usage:
   python3 -I scripts/bestiary/import_art.py --check    only report what would be imported and what is wrong
 
 Every `art/bestiary/source/<creature id>.png` (the file name and path the catalogue gives) replaces the
-creature's bundled art: public/bestiary/art/<id>.webp (720px) and public/bestiary/thumbs/<id>.webp (128px
+creature's painting: art/paintings/bestiary/art/<id>.webp (720px) and art/paintings/bestiary/thumbs/<id>.webp (128px
 square), its credit in tests/fixtures/srd/bestiary/art.json and docs/bestiary-art-credits.md. The
 selection (art-selection.json) keeps the replaced source under "replaced", so build_images.py rebuilds
 the same art. art-generated.json logs each imported source: its checksum, size and the C2PA provenance
@@ -107,7 +107,7 @@ def main() -> None:
     selection = json.loads(SELECTION.read_text(encoding="utf-8"))
     credits = json.loads(CREDITS.read_text(encoding="utf-8"))
     log = json.loads(LOG.read_text(encoding="utf-8")) if LOG.exists() else {}
-    art_dir, thumb_dir = ROOT / "public/bestiary/art", ROOT / "public/bestiary/thumbs"
+    art_dir, thumb_dir = ROOT / "art/paintings/bestiary/art", ROOT / "art/paintings/bestiary/thumbs"
     imported, unchanged, refused = [], [], []
     for path in sorted(SOURCE.glob("*.png")):
         data = path.read_bytes()

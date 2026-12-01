@@ -1,3 +1,4 @@
+import { paintingUrl } from '@/shared/lib/paintings'
 import { basicItemPaintings, srdItemPaintings } from './item-paintings'
 
 /** URL of a static illustration shipped under `public/art`, e.g. `artUrl('classes/wizard')`. */
@@ -19,7 +20,7 @@ export function itemPaintingUrl(key: string | null | undefined, size: 'thumb' | 
   const file = key && !key.includes('--') ? paintings.get(loose(key)) : undefined
   if (!file) return null
   const [folder, name] = file.split('/')
-  return artUrl(size === 'thumb' ? `items/${folder}/thumbs/${name}` : `items/${file}`)
+  return paintingUrl(size === 'thumb' ? `items/${folder}/thumbs/${name}` : `items/${file}`)
 }
 
 /** Stable pick from a list for a given key, so the same campaign always gets the same cover. */

@@ -53,6 +53,9 @@ changed after it was marked.
 | `interface` | `art/generated/<set>` | 16:9 cropped, opaque, 720 px | `python scripts/art-gen/build.py`          |
 | `other`     | `art/queue/source`    | 1:1, opaque, 1024 px         | none: the request's ticket wires it        |
 
+The bestiary and the class and item paintings land in `art/paintings/`; after their import run
+`npm run paintings:sync` and commit `art/paintings/uploaded.json` with the files (RYT-198).
+
 A new sprite sheet also needs its row in `scripts/sprites/catalogue.py` (layout and footprint); a
 bestiary file is named by the SRD creature id; a new interface folder needs its rule in
 `scripts/art-gen/build.py`. New interface art is painted in ChatGPT like the rest;

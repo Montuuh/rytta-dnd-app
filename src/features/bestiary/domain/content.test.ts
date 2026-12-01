@@ -115,9 +115,10 @@ describe('ADR 028 bundled SRD 5.2.1 monsters', () => {
   })
 })
 
-// RYT-053: bundled art. The images are static files (public/bestiary); credits live in art.json.
+// RYT-053: creature art. The paintings live in art/paintings/bestiary (served from R2, RYT-198);
+// credits live in art.json.
 const artFiles = Object.keys(
-  import.meta.glob('../../../../public/bestiary/{art,thumbs}/*.webp', { eager: false }),
+  import.meta.glob('../../../../art/paintings/bestiary/{art,thumbs}/*.webp', { eager: false }),
 )
 describe('ADR 030 bundled creature art', () => {
   it('credits an openly licensed image and a thumbnail for every SRD creature', () => {

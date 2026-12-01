@@ -12,6 +12,10 @@
  *   before the worker took control are added when the page reports them.
  * - Everything else (other origins, version.json, legal pages, art): left to the network.
  *
+ * A script or style answered with HTML (the host's page fallback for a file it does not hold yet,
+ * as during a deployment) is never stored: the install fails and the browser tries again later,
+ * instead of keeping a shell that cannot start until the next build (2026-12-01 release).
+ *
  * Each build has its own cache; activating a new worker deletes the caches of older builds. A new
  * worker waits until the page asks it to take over (the version notice's Reload) or every tab of
  * the old build is closed, so an open form never loses its input to a forced reload.
@@ -63,6 +67,20 @@ export function route(
   return 'network'
 }
 
+/**
+ * Whether a response may be stored for a URL: a success, and never HTML in place of a script or a
+ * style. Plain data in, so it can be tested here and inlined into the worker unchanged.
+ */
+export function storable(
+  url: string,
+  response: { ok: boolean; headers: { get(name: string): string | null } },
+): boolean {
+  if (!response.ok) return false
+  const path = new URL(url, 'https://x.invalid').pathname
+  const type = response.headers.get('content-type') ?? ''
+  return !(/\.(?:m?js|css)$/i.test(path) && /text\/html/i.test(type))
+}
+
 /** The worker script for one build. */
 export function serviceWorkerSource(options: { buildId: string; base: string; shell: string[] }) {
   const cacheName = `rytta-shell-${options.buildId}`
@@ -71,9 +89,21 @@ const CACHE = ${JSON.stringify(cacheName)}
 const BASE = ${JSON.stringify(options.base)}
 const SHELL = ${JSON.stringify(options.shell)}
 const route = ${route.toString()}
+const storable = ${storable.toString()}
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)))
+  event.waitUntil(
+    caches.open(CACHE).then((cache) =>
+      Promise.all(
+        SHELL.map((url) =>
+          fetch(url, { cache: 'reload' }).then((response) => {
+            if (!storable(url, response)) throw new Error('Shell file not ready: ' + url)
+            return cache.put(url, response)
+          }),
+        ),
+      ),
+    ),
+  )
 })
 
 self.addEventListener('activate', (event) => {
@@ -107,7 +137,13 @@ self.addEventListener('message', (event) => {
       caches.open(CACHE).then((cache) =>
         Promise.all(
           urls.map((url) =>
-            cache.match(url, { ignoreVary: true }).then((hit) => hit || cache.add(url).catch(() => undefined)),
+            cache.match(url, { ignoreVary: true }).then(
+              (hit) =>
+                hit ||
+                fetch(url)
+                  .then((response) => (storable(url, response) ? cache.put(url, response) : undefined))
+                  .catch(() => undefined),
+            ),
           ),
         ),
       ),
@@ -142,7 +178,7 @@ self.addEventListener('fetch', (event) => {
       (cached) =>
         cached ||
         fetch(request).then((response) => {
-          if (response.ok && kind === 'asset') {
+          if (kind === 'asset' && storable(request.url, response)) {
             const copy = response.clone()
             void caches.open(CACHE).then((cache) => cache.put(request, copy))
           }

@@ -236,5 +236,11 @@ Frontend: dispatch the last known-good revision, then verify public URL/data com
 Media (RYT-198): Supabase Storage was emptied on 1 December 2026; R2 is the only copy of every file,
 and the app no longer has a Storage path. Roll the Worker back with `wrangler rollback` from
 `workers/media-api` instead.
+Blank app after a deployment, with "MIME type text/html" module errors in the console: the edge
+cached the host's page fallback for a build file it did not hold yet, under the one-year
+`immutable` header of `/assets/*`. In the Cloudflare dashboard (rytta.app, Caching,
+Configuration, Custom Purge) purge the prefix `rytta.app/assets/`, then check that every file the
+entry names answers with a script or style type. Browsers whose offline shell stored that HTML
+recover with the next build: each build changes every file name and the worker's cache.
 Database: forward corrective migrations; never delete applied migrations or reset production.
 Use tested backups before destructive changes. Prefer expand/contract schema changes.

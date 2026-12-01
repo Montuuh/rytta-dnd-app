@@ -6158,7 +6158,7 @@
       "title": "Media domains hardened at the edge: TLS 1.2, cached paintings and a rate limit on the Worker",
       "priority": "P2",
       "owner": "fullstack",
-      "status": "planned",
+      "status": "done",
       "dependsOn": ["RYT-198"],
       "sources": [
         "Owner, 1 December 2026, after the RYT-198 release: \"Orquestra los tickets relacionados con este que han quedado pendientes\".",
@@ -6177,7 +6177,7 @@
         "cf-cache-status on repeated requests",
         "a scripted burst against files.rytta.app"
       ],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-201/validation.md", "docs/security.md"]
     },
     {
       "id": "RYT-202",

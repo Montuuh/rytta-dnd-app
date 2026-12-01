@@ -310,7 +310,9 @@ the bucket limits and a global cap of 8 GB so R2 stays inside its free tier. Acc
 pictures, drafts and private packs included, sit in the public bucket at `media.rytta.app`, readable
 by anyone holding their unguessable link; writing them still needs a content editor. The
 `r2.dev` development URLs are disabled on every bucket. The one-off copy of the Storage buckets
-uses a ticket (SHA-256 in `media.copy_tickets`, one hour) valid only for objects Storage holds. Game data from outside the app reaches it only through the content library.
+uses a ticket (SHA-256 in `media.copy_tickets`, one hour) valid only for objects Storage holds.
+Edge settings of the rytta.app zone (RYT-201): minimum TLS 1.2; a cache rule for `media.rytta.app`;
+the free rate-limiting rule blocks an IP for 10 s after 300 requests in 10 s to `files.rytta.app`. Game data from outside the app reaches it only through the content library.
 Render text safely; rich text needs an explicit sanitizer before HTML support.
 Clear private caches on logout. Do not log tokens or private campaign payloads.
 Restrict Auth redirects to exact deployed URLs. A static host cannot hold backend secrets.

@@ -1,3 +1,4 @@
+import { storageOf } from '@/shared/api/media'
 import { z } from 'zod'
 import type { Json } from '@/shared/api/database.generated'
 import { config } from '@/shared/lib/config'
@@ -223,7 +224,7 @@ export async function changeTabletop(campaignId: string, action: TabletopAction)
       })
       if (result.error) fail(result.error.message)
       // The object goes too; a failed cleanup only leaves an unreferenced file.
-      await db.storage.from(mediaBucket).remove([action.path])
+      await storageOf(db).from(mediaBucket).remove([action.path])
       return result.data
     }
     case 'fireEvent': {
@@ -253,14 +254,16 @@ export async function uploadMedia(campaignId: string, kind: MediaKind, file: Blo
   const db = await client()
   const { activeSchema } = await import('@/shared/api/supabase')
   const path = `${activeSchema()}/${uuid(campaignId)}/${kind}/${crypto.randomUUID()}.${extension}`
-  const result = await db.storage.from(mediaBucket).upload(path, file, { contentType: file.type })
+  const result = await storageOf(db)
+    .from(mediaBucket)
+    .upload(path, file, { contentType: file.type })
   if (result.error) throw new Error(storageUploadError(result.error))
   return path
 }
 
 export async function removeMedia(path: string) {
   const db = await client()
-  await db.storage.from(mediaBucket).remove([path])
+  await storageOf(db).from(mediaBucket).remove([path])
 }
 
 export const mediaSeconds = 3600
@@ -269,9 +272,9 @@ export async function mediaUrl(path: string) {
   const { activeSchema } = await import('@/shared/api/supabase')
   if (!path.startsWith(`${activeSchema()}/`)) throw new Error('unavailable')
   const db = await client()
-  const signed = await db.storage.from(mediaBucket).createSignedUrl(path, mediaSeconds)
+  const signed = await storageOf(db).from(mediaBucket).createSignedUrl(path, mediaSeconds)
   if (signed.error) throw new Error('unavailable')
-  return z.url().parse(signed.data.signedUrl)
+  return z.url().parse(signed.data?.signedUrl)
 }
 
 /**

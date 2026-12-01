@@ -35,14 +35,29 @@ export function backendSources(backendUrl: string | undefined) {
   }
 }
 
+/** RYT-198: the media Worker and public pack picture origins, when the build serves files from R2. */
+export function mediaOrigins(urls: Array<string | undefined> = []) {
+  return [
+    ...new Set(
+      urls
+        .map((url) => url?.trim())
+        .filter(Boolean)
+        .map((url) => new URL(url!).origin),
+    ),
+  ]
+}
+
 export function contentSecurityPolicy({
   html,
   backendUrl,
+  mediaUrls,
 }: {
   html: string
   backendUrl: string | undefined
+  mediaUrls?: Array<string | undefined>
 }) {
   const backend = backendSources(backendUrl)
+  const media = mediaOrigins(mediaUrls)
   const directives: Array<[string, string[]]> = [
     ['default-src', ["'self'"]],
     // The inline boot script (theme before first paint) is hashed; module scripts are 'self'.
@@ -61,13 +76,13 @@ export function contentSecurityPolicy({
     // cannot nonce or hash. Styles cannot run code, so this is the one inline allowance.
     ['style-src', ["'self'", "'unsafe-inline'"]],
     // Signed Storage URLs (item, portrait, shop, creature and map images); blob: for previews.
-    ['img-src', ["'self'", 'data:', 'blob:', ...backend.http]],
+    ['img-src', ["'self'", 'data:', 'blob:', ...backend.http, ...media]],
     // Tabletop ambience tracks are signed Storage URLs played by an audio element.
-    ['media-src', ["'self'", ...backend.http]],
+    ['media-src', ["'self'", ...backend.http, ...media]],
     ['font-src', ["'self'"]],
     [
       'connect-src',
-      ["'self'", ...backend.http, ...backend.socket, 'https://challenges.cloudflare.com'],
+      ["'self'", ...backend.http, ...backend.socket, ...media, 'https://challenges.cloudflare.com'],
     ],
     // The dice engine runs its physics in a worker it creates from a blob.
     ['worker-src', ["'self'", 'blob:']],
@@ -90,7 +105,11 @@ const artCache = 'Cache-Control: public, max-age=604800, stale-while-revalidate=
  * The `_headers` file. Cloudflare merges every matching rule, so `Cache-Control` is never set on
  * `/*`: each path gets exactly one caching rule.
  */
-export function headersFile(options: { html: string; backendUrl: string | undefined }) {
+export function headersFile(options: {
+  html: string
+  backendUrl: string | undefined
+  mediaUrls?: Array<string | undefined>
+}) {
   const rules: Array<[string, string[]]> = [
     [
       '/*',

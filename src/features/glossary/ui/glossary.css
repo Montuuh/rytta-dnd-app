@@ -837,3 +837,9 @@
 .gl-load-state:focus {
   outline: none;
 }
+/* RYT-192: "Describe" above a new entry's form; the draft fills the form below it. */
+.gl-forge {
+  border-bottom: 1px solid var(--app-border);
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+}

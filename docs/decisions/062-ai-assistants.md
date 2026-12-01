@@ -150,3 +150,82 @@ converts it for the campaign (stat block template, glossary homebrew entry, stor
 The function counts each request's input with the provider before reserving, so a photo or a PDF
 reserves what it costs. A Library import runs without a campaign, so `ai_reserve` accepts the
 importer without a campaign from super admins only.
+
+## Forge, Oracle and long jobs (RYT-192 to RYT-195, 2026-11-30)
+
+The owner accepted every recommendation of options page `MrhacB2vMEDmdAAuqVDqGQ` ("Todas las
+recomendadas") and asked for the four tickets in one delivery:
+
+- Content Forge. P1 A: "Describe" is one more way to create, inside "New creature" (beside
+  quick, SRD, archetype and paste) and at the top of the new glossary entry and new item editors.
+  P2 A: a description plus two or three fields of the kind, prefilled (a creature's CR from the
+  party level and an archetype role; a spell's level and school; an item's rarity). P3 A: the
+  preview fills as the model writes, then "Open in the editor" or "Another version". P4 A: when the
+  computed CR is more than one away from the request, Rytta sends the computed numbers back once
+  and shows a warning (in the preview and the editor) if it still misses. P5 A: read-only tools
+  give the party levels, the campaign's creatures and entries and its homebrew. P6 A: a "Change…"
+  box asks for a revision of the current draft. P7 A: the Library gets it too (super admins, a
+  private pack, both languages, the other one filled on the fast tier). P8 A: entries record
+  "Source: created with AI". P9 A: campaign drafts use the app language.
+- Table Forge. P10 A: "Propose" in an encounter takes a place, a tone and a difficulty and returns
+  three groups of the campaign's own creatures, each with the XP Rytta computes; "Add" uses
+  `add_combatants`. P11 A: "Propose" inside the existing shop stock, loot and new quest forms fills
+  the form. P12 A: an NPC is a quest journal draft, with a stat block only when asked.
+- Oracle. P13 A: "Ask" from a glossary search without results and from the character sheet, one
+  sheet. P14 A: a short answer and the cited entries below, which open the reference sheet. P15 A:
+  the device keeps the last 20 questions per campaign, with "Clear". P16 A: the quota reads as an
+  approximate number of questions. P17 A: the DM can ask too, about rules and their own
+  characters, within the campaign cap.
+- Deep Forge. P18 A: an adventure (premise, sessions, party level) runs as a batch job at half
+  price and the app checks it until it ends. P19 A: the result is an outline by session whose
+  pieces are accepted or dropped one by one. P20 A: an import of a long PDF or document moves to a
+  batch job on its own past 20 pages or entries. P21 A: the DM Center lists jobs in preparation
+  with their state and cost.
+
+Implementation notes (2026-11-30):
+
+- Rytta's read-only tools (`party`, `search_creatures`, `search_entries`, `campaign_items`,
+  `quests`, `my_character`) run inside the function on a client built with the caller's token, so
+  RLS decides what each returns. The last turn a request is allowed sends `tool_choice: none`, so
+  a request always ends in an answer.
+- The CR correction (P4 A) runs in the app, which owns the CR maths: when its estimate misses the
+  request by more than one CR, it sends the draft back once with its numbers and the SRD medians.
+- Encounter difficulty uses the bands Rytta already computes (low, moderate, high).
+- A Library draft (P7 A) asks the Forge for both languages in the same request instead of a second
+  fast-tier request; the Library's dry run then checks both.
+- Batch jobs (adventures and long imports) reserve half their maximum, expire after 26 hours and
+  keep their result for 7 days. A batch request cannot call tools, so an adventure reads the party,
+  the campaign's creatures, items and quests up front. A long import asks for up to 64,000 output
+  tokens (about 50 entries); the standard tier's `max_output_tokens` in `ai_prices` is 64,000 in
+  both environments, and a streamed read still asks for 16,000.
+- The Oracle's citations link to the glossary page; its quota line counts about 0.03 USD a question
+  (measured on PRE).
+
+## The Oracle reads the campaign (RYT-199, 2026-12-01)
+
+The owner asked for the Oracle to take the campaign into account ("si al oraculo le preguntas algo
+sobre la campaña, jugadores, objetos, etc.. cogiera contexto"). This widens P4 A, under which the
+Oracle knew only the rules and the asking member's own character.
+
+- The Oracle has six more read-only tools:
+  - `campaign`: name, description, party level and the session recap the DM shared;
+  - `party` (`get_party_overview`);
+  - `quests` (`list_quests`);
+  - `campaign_items` (`search_campaign_items`);
+  - `shops` (`get_storefront` for the member's own character; for a DM without one, the party's
+    first character);
+  - `combat` (`get_combat_state`, the asker's projection).
+- Every tool runs with the member's session. Each one goes through a function that already answers
+  by role, or through RLS, so a Player gets what the app shows them and nothing else:
+  - published quests and visible objectives only, without the DM's note;
+  - no hidden shops and no item values;
+  - no hidden combatants;
+  - a teammate's hit points and conditions only when that teammate shares them live.
+- A DM gets the DM projection of the same sources.
+- No schema change: the tools reuse the functions the screens call.
+- The prompt asks the Oracle to:
+  - answer campaign questions from these tools only;
+  - use them when they matter to a rules question;
+  - call at most four tools;
+  - treat what a tool does not return as unknown;
+  - leave what happens next in the story to the DM.

@@ -113,6 +113,8 @@ type EditorState = {
   /** RYT-089: a new campaign version of that official creature (edited in place). */
   version?: boolean
   reference?: CreatureListItem
+  /** RYT-192: the CR asked of the Forge, while the drafted numbers still miss it. */
+  requestedCr?: string | null
 }
 
 /**
@@ -774,9 +776,9 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
             setCreating(false)
             setQuick({ template: null })
           }}
-          onDraft={(draft, unplaced) => {
+          onDraft={(draft, unplaced, requestedCr) => {
             setCreating(false)
-            setEditor({ draft, template: null, unplaced })
+            setEditor({ draft, template: null, unplaced, requestedCr })
           }}
           onClose={() => {
             setCreating(false)
@@ -793,6 +795,7 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
           baselines={catalog.baselines}
           traits={catalog.traits}
           unplaced={editor.unplaced}
+          requestedCr={editor.requestedCr ?? null}
           basedOn={editor.basedOn}
           version={editor.version}
           reference={editor.reference}

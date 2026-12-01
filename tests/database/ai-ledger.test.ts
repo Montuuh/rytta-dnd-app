@@ -161,9 +161,16 @@ describe('AI ledger (RYT-190)', () => {
       status: 'reserved',
       role: 'admin',
     })
-    for (const who of [dmA, dmB, playerA, outsider])
+    for (const who of [dmA, dmB, playerA, outsider]) {
       await refused(reserveSql, reserve(who, null, 'importer', 10, 10))
-    await refused(reserveSql, reserve(admin, null, 'forge', 10, 10))
+      await refused(reserveSql, reserve(who, null, 'forge', 10, 10))
+    }
+    // RYT-192: the Forge drafts Library entries for super admins too; the Oracle never runs
+    // without a campaign.
+    expect(await scalar<Json>(reserveSql, reserve(admin, null, 'forge', 10, 10))).toMatchObject({
+      status: 'reserved',
+      role: 'admin',
+    })
     await refused(reserveSql, reserve(admin, null, 'oracle', 10, 10))
     // It still counts against the monthly cap.
     await asSystem()
@@ -414,5 +421,122 @@ describe('AI ledger (RYT-190)', () => {
       "select action from private.admin_audit where action in ('ai_access', 'ai_budget')",
     )
     expect(new Set(audit.rows.map((r) => r.action))).toEqual(new Set(['ai_access', 'ai_budget']))
+  })
+  it('runs batch jobs at half price with a long expiry, a kept result and a DM-only job list (RYT-195)', async () => {
+    const batchSql = 'select public.ai_reserve($1, $2, $3, $4, $5, $6, $7, $8, $9) result'
+    await asService()
+    const job = randomUUID()
+    const reserved = await scalar<Json>(batchSql, [
+      job,
+      dmA,
+      campaignA,
+      'forge',
+      'deep',
+      1000,
+      500,
+      true,
+      'adventure',
+    ])
+    expect(reserved).toMatchObject({ status: 'reserved', mode: 'batch' })
+    // Half of 1000 at 5 plus 500 at 20, per million.
+    expect(Number(reserved.reserved_usd)).toBeCloseTo(0.0075, 6)
+    await fails(/Invalid request/, batchSql, [
+      randomUUID(),
+      playerA,
+      campaignA,
+      'oracle',
+      'fast',
+      10,
+      10,
+      true,
+      null,
+    ])
+    await fails(/Invalid request/, batchSql, [
+      randomUUID(),
+      dmA,
+      campaignA,
+      'forge',
+      'deep',
+      10,
+      10,
+      true,
+      'Bad Kind',
+    ])
+    await db.query('select public.ai_job_attach($1, $2)', [job, 'msgbatch_01abc'])
+    await fails(/Not found/, 'select public.ai_job_attach($1, $2)', [job, 'msgbatch_other'])
+    await fails(/Invalid request/, 'select public.ai_job_attach($1, $2)', [job, 'bad id!'])
+    expect(await scalar<Json>('select public.ai_job($1) result', [job])).toMatchObject({
+      batch_id: 'msgbatch_01abc',
+      state: 'reserved',
+      kind: 'adventure',
+      user_id: dmA,
+    })
+
+    // A batch reservation outlives the ten minutes of a streamed one.
+    await asSystem()
+    await db.query(
+      "update public.ai_requests set created_at = now() - interval '2 hours' where id = $1",
+      [job],
+    )
+    await asService()
+    await scalar(reserveSql, reserve(admin, null, 'health', 10, 10))
+    expect(await scalar<Json>('select public.ai_job($1) result', [job])).toMatchObject({
+      state: 'reserved',
+    })
+
+    const settled = await scalar<Json>(settleSql, [
+      job,
+      'settled',
+      1000,
+      200,
+      0,
+      0,
+      null,
+      { title: 'Arc' },
+    ])
+    // Half of 1000 * 4 + 200 * 20 per million.
+    expect(Number(settled.cost_usd)).toBeCloseTo(0.004, 6)
+    expect(await scalar<Json>('select public.ai_job($1) result', [job])).toMatchObject({
+      state: 'settled',
+      result: { title: 'Arc' },
+    })
+    await asSystem()
+    const kept = await scalar<string>(
+      "select (expires_at > now() + interval '6 days')::text result from private.ai_results where request_id = $1",
+      [job],
+    )
+    expect(kept).toBe('true')
+
+    await asUser(dmA)
+    const jobs = await scalar<Json[]>('select public.ai_my_jobs($1) result', [campaignA])
+    expect(jobs).toEqual([
+      expect.objectContaining({ id: job, kind: 'adventure', state: 'settled', has_result: true }),
+    ])
+    expect(JSON.stringify(jobs)).not.toContain('Arc')
+    for (const who of [playerA, dmB, outsider]) {
+      await asUser(who)
+      await refused('select public.ai_my_jobs($1)', [campaignA])
+      expect(await scalar<Json[]>('select public.ai_my_jobs(null) result')).toEqual([])
+    }
+    await asAnon()
+    await refused('select public.ai_my_jobs($1)', [campaignA])
+    for (const who of ['anon', 'player', 'dmA', 'admin'] as const) {
+      if (who === 'anon') await asAnon()
+      else await asUser({ player: playerA, dmA, admin }[who])
+      await refused('select public.ai_job_attach($1, $2)', [job, 'msgbatch_x'])
+      await refused('select public.ai_job($1)', [job])
+      await refused(batchSql, [randomUUID(), dmA, campaignA, 'forge', 'deep', 10, 10, true, null])
+    }
+
+    // A super admin's Library job lists only to them.
+    await asService()
+    const library = randomUUID()
+    await scalar(batchSql, [library, admin, null, 'importer', 'fast', 10, 10, true, 'import'])
+    await asUser(admin)
+    expect(await scalar<Json[]>('select public.ai_my_jobs(null) result')).toEqual([
+      expect.objectContaining({ id: library, kind: 'import', state: 'reserved' }),
+    ])
+    await asUser(dmA)
+    expect(await scalar<Json[]>('select public.ai_my_jobs(null) result')).toEqual([])
   })
 })

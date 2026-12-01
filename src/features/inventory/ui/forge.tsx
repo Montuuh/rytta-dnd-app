@@ -317,6 +317,8 @@ export function Forge({
   definition,
   initial,
   initialName,
+  lead,
+  unsaved = false,
   media,
   image,
   mode,
@@ -337,6 +339,10 @@ export function Forge({
   initial?: DefinitionDraft
   /** Name of a new item, e.g. the text searched without results. */
   initialName?: string
+  /** RYT-192: shown above a new item's form ("Describe", whose draft fills the form). */
+  lead?: React.ReactNode
+  /** Content the form does not count itself (a Forge draft) that closing would lose. */
+  unsaved?: boolean
   media?: React.ReactNode
   /** Freshly chosen image (object URL) or null when removed; shown in the live preview. */
   image?: string | null
@@ -383,10 +389,11 @@ export function Forge({
   // A new item with typed content asks before Escape, Back or the close button throw it away.
   const [discarding, setDiscarding] = useState(false)
   const dirty =
-    !definition &&
-    !initial &&
-    (texts.name.trim() !== (initialName?.trim().slice(0, 100) ?? '') ||
-      texts.description.trim() !== '')
+    unsaved ||
+    (!definition &&
+      !initial &&
+      (texts.name.trim() !== (initialName?.trim().slice(0, 100) ?? '') ||
+        texts.description.trim() !== ''))
   // The question opens after the key press that asked it: the same Escape would otherwise reach
   // the dialog's own Escape listener, added while the event was still travelling, and close it.
   const requestClose = () =>
@@ -457,6 +464,7 @@ export function Forge({
         closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
         className="forge-drawer"
       >
+        {lead}
         <form
           onSubmit={(event) => {
             event.preventDefault()

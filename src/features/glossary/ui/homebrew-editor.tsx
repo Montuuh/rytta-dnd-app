@@ -12,6 +12,7 @@ import {
 } from '@mantine/core'
 import { Drawer, Modal } from '@/shared/ui/overlays'
 import { useForm } from '@mantine/form'
+import { useAiTools } from '@/shared/ui/ai-tools-context'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { Plus, Trash2, TriangleAlert, X } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
@@ -70,13 +71,21 @@ export function HomebrewEditor({
 }) {
   const wide = !usePhone()
   const { t } = useTranslation()
+  // RYT-192 (P1 A): a new entry can start from a Forge draft, which fills the form below.
+  const ForgePanel = useAiTools()?.ForgePanel
+  const [seed, setSeed] = useState<{ draft: HomebrewDraft; serial: number } | null>(null)
+  const fresh = target !== null && !target.entry && !target.srdRef
   // The form reports whether it holds unsaved edits; closing then asks before discarding.
   const dirty = useRef(false)
+  // A Forge draft on screen or being written counts as unsaved too (RYT-192).
+  const forgePending = useRef(false)
   const [discarding, setDiscarding] = useState(false)
   // Opened a tick later: when Escape asks, the question must not mount while that same key event
   // is still travelling up to the window, where it would close the question at once.
   const requestClose = () =>
-    dirty.current ? void window.setTimeout(() => setDiscarding(true), 0) : onClose()
+    dirty.current || forgePending.current
+      ? void window.setTimeout(() => setDiscarding(true), 0)
+      : onClose()
   return (
     <>
       <Drawer
@@ -97,17 +106,38 @@ export function HomebrewEditor({
         }
         closeButtonProps={{ 'aria-label': t('glossary.hb.close'), size: 44 }}
       >
+        {fresh && ForgePanel && !seed && (
+          <section className="gl-forge" aria-label={t('aiForge.title')}>
+            <ForgePanel
+              kind="spell"
+              kinds={['spell', 'feature', 'feat']}
+              embedded
+              onPending={(pending) => {
+                forgePending.current = pending
+              }}
+              onDraft={(forged) => {
+                forgePending.current = false
+                if (forged.kind === 'glossary')
+                  setSeed({ draft: forged.draft as HomebrewDraft, serial: Date.now() })
+              }}
+            />
+          </section>
+        )}
         {target && (
           <EditorForm
-            key={target.entry?.id ?? `new-${target.srdRef ?? ''}`}
+            key={target.entry?.id ?? `new-${target.srdRef ?? ''}-${seed?.serial ?? 0}`}
             target={target}
+            seed={fresh ? (seed?.draft ?? null) : null}
             campaignId={campaignId}
             catalog={catalog}
             onDirtyChange={(value) => {
               dirty.current = value
             }}
             onClose={requestClose}
-            onSaved={onSaved}
+            onSaved={(entry) => {
+              setSeed(null)
+              onSaved(entry)
+            }}
             onDelete={onDelete}
           />
         )}
@@ -133,6 +163,8 @@ export function HomebrewEditor({
             onClick={() => {
               setDiscarding(false)
               dirty.current = false
+              forgePending.current = false
+              setSeed(null)
               onClose()
             }}
           >
@@ -146,6 +178,7 @@ export function HomebrewEditor({
 
 function EditorForm({
   target,
+  seed,
   campaignId,
   catalog,
   onDirtyChange,
@@ -154,6 +187,8 @@ function EditorForm({
   onDelete,
 }: {
   target: EditorTarget
+  /** RYT-192: a Forge draft the new entry starts from (unsaved until the DM saves it). */
+  seed?: HomebrewDraft | null
   campaignId: string
   catalog: Catalog
   onDirtyChange: (dirty: boolean) => void
@@ -169,7 +204,7 @@ function EditorForm({
   // The revision this form is based on. Resolving a conflict moves it to the server's current one.
   const [revision, setRevision] = useState(target.entry?.revision ?? null)
   const [conflict, setConflict] = useState<'busy' | 'gone' | 'offline' | null>(null)
-  const start = target.entry ?? { ...emptyDraft(target.srdRef), facts: [] }
+  const start = target.entry ?? seed ?? { ...emptyDraft(target.srdRef), facts: [] }
   const form = useForm<FormValues>({
     initialValues: toFormValues(start),
     validate: {
@@ -184,7 +219,7 @@ function EditorForm({
     [catalog, t],
   )
   const isDirty = form.isDirty()
-  useEffect(() => onDirtyChange(isDirty))
+  useEffect(() => onDirtyChange(isDirty || Boolean(seed)))
   const error =
     action.error instanceof GlossaryError ? action.error.code : action.error ? 'unknown' : null
   const alertRef = useRef<HTMLDivElement>(null)
@@ -334,6 +369,7 @@ function EditorForm({
           label={t('glossary.hb.category')}
           data={homebrewCategories.map((c) => ({ value: c, label: t(`glossary.cat.${c}`) }))}
           allowDeselect={false}
+          comboboxProps={{ zIndex: 420 }}
           {...form.getInputProps('category')}
         />
         <TextInput
@@ -405,6 +441,7 @@ function EditorForm({
           searchable
           limit={40}
           nothingFoundMessage={t('glossary.noResultsHint')}
+          comboboxProps={{ zIndex: 420 }}
           {...form.getInputProps('srd_ref')}
         />
         <div className="gl-editor-footer" ref={footerRef}>

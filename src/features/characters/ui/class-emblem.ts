@@ -1,7 +1,7 @@
 import { useContext } from 'react'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth'
-import { artUrl } from '@/shared/ui/art-url'
+import { paintingUrl } from '@/shared/lib/paintings'
 import { packImageOptions } from '@/shared/api/pack-images'
 import { PackImagesContext } from '@/shared/ui/pack-images-context'
 import { partyOverviewQuery } from '../api'
@@ -13,7 +13,7 @@ export type ClassEmblem = { thumb: string; full: string }
 /** The emblem of a class key, or null for unknown or homebrew classes (those keep initials). */
 export function classEmblem(key: string | null | undefined): ClassEmblem | null {
   if (!key || !isClassKey(key)) return null
-  return { thumb: artUrl(`classes/thumbs/${key}`), full: artUrl(`classes/${key}`) }
+  return { thumb: paintingUrl(`classes/thumbs/${key}`), full: paintingUrl(`classes/${key}`) }
 }
 
 /**

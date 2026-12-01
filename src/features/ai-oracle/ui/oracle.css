@@ -1,0 +1,63 @@
+/* RYT-194: the Oracle. Answers read like marginal notes in the rulebook: the question in the
+   display face, the answer in plain body text and the entries it cites as links to the glossary. */
+.aor-turns {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+.aor-turn-body {
+  display: grid;
+  gap: 6px;
+  border-bottom: 1px solid var(--app-border);
+  padding-bottom: 14px;
+  border-radius: 4px;
+}
+.aor-turn-body:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 4px;
+}
+.aor-q {
+  font-family: var(--mantine-font-family-headings);
+  overflow-wrap: anywhere;
+}
+.aor-a {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.aor-cites ul {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.aor-cite {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--app-accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.aor-cite:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.aor-ask {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 8px;
+}
+.aor-left {
+  grid-column: 1 / -1;
+}
+.aor-notice {
+  display: grid;
+  gap: 10px;
+}

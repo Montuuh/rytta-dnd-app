@@ -34,8 +34,9 @@ over a paid, single-style AI set (2026-11-05).
 - Every choice was made by eye from contact sheets (`scripts/bestiary/contact_sheet.py`) and kept
   in `scripts/bestiary/art-selection.json` with the Commons metadata in `art-commons.json`; real
   human remains, nudity and modern photos of people were avoided.
-- `scripts/bestiary/build_images.py` (manual, not CI) writes `public/bestiary/art/<id>.webp`
-  (longest side 720px), `public/bestiary/thumbs/<id>.webp` (128px square),
+- `scripts/bestiary/build_images.py` (manual, not CI) writes `art/paintings/bestiary/art/<id>.webp`
+  (longest side 720px), `art/paintings/bestiary/thumbs/<id>.webp` (128px square; RYT-198 moved both
+  out of `public/` to R2),
   `src/features/bestiary/content/art.json` (origin, title, source, author, licence, licence URL,
   size) and `docs/bestiary-art-credits.md`. Images are static files fetched on demand (lazy, never
   precached); credits are a lazy chunk.

@@ -1,0 +1,114 @@
+# RYT-198 validation
+
+Status: in progress. Cloudflare set up on 2026-11-30; no app code yet.
+
+## Cloudflare setup (2026-11-30)
+
+Done in the rytta.dnd Cloudflare account on the owner's request ("Entra tu en cloudflare y
+hazlo"), after the owner confirmed the payment step in chat ("Sí, actívalo"):
+
+- **R2 subscription.** Activated at 0 USD a month: 10 GB-month storage, 1 million Class A and
+  10 million Class B operations a month included; usage above that is billed monthly to the
+  account's saved payment method until cancelled.
+- **Buckets**, all Standard storage, automatic location (Western Europe, WEUR), public access
+  through the development URL disabled:
+
+  | Bucket              | Use                                               | Public address        |
+  | ------------------- | ------------------------------------------------- | --------------------- |
+  | `rytta-media`       | production pictures of published public packs     | `media.rytta.app`     |
+  | `rytta-media-pre`   | the same for PRE                                  | `media-pre.rytta.app` |
+  | `rytta-private`     | production campaign uploads, drafts, private packs | none                  |
+  | `rytta-private-pre` | the same for PRE                                  | none                  |
+
+- **Custom domains.** Cloudflare added the CNAME records in the `rytta.app` zone. Check right after:
+  `https://media.rytta.app/ping.txt` answered 404 from the empty bucket; `media-pre.rytta.app`
+  answered 403 while its certificate was still initialising.
+
+## Cost protection (2026-11-30)
+
+The owner asked that nothing be charged. Findings in the account:
+
+- **Subscriptions:** Workers Free (no usage billing) and R2 (0 USD a month plus usage). Pages and
+  the `rytta.app` zone are on free plans. Supabase is on Free, which restricts instead of billing.
+- **Spend limits (beta):** hard caps exist only for Workers and Durable Objects, both already on
+  the free tier; R2 offers no hard cap.
+- **Alerts created** (Notifications, mail to the owner's two addresses):
+
+  | Alert                                                        | Type                | Threshold         |
+  | ------------------------------------------------------------ | ------------------- | ----------------- |
+  | Rytta: any spending above 0 USD                              | Billing budget      | 0.01 USD          |
+  | Rytta: R2 storage above 5 GB (half the free tier)            | Usage based billing | 5,000,000,000 B   |
+  | Rytta: R2 writes above 500k a month (half the free tier)     | Usage based billing | 500,000 Class A   |
+  | Rytta: R2 reads above 5 million a month (half the free tier) | Usage based billing | 5,000,000 Class B |
+
+- The app-side guards (8 GB bucket cap in the Worker, per-person rate limit, edge cache) are part
+  of the build, recorded in ADR 063 decision 7.
+
+## Wrangler (2026-11-30)
+
+The owner asked the R2 token and the Wrangler login to be done for them ("hazlo tu"). Instead of
+an R2 API token, the Worker uses bucket bindings, so no access key was created (ADR 063,
+decisions 2 and 6). Wrangler 4.169.1 is a dev dependency of `workers/media-api` and was logged in
+through OAuth in the built-in browser as rytta.dnd, with only these scopes: account and user
+read, workers, workers KV, routes and scripts write, tail read, zone read, Secrets Store write.
+The default scopes (billing write, payment methods, email, DNS certificates and others) were not
+granted. `wrangler whoami` shows the account; `wrangler r2 bucket list` lists the four buckets.
+
+## Database, Worker and app client (2026-11-30 to 2026-12-01)
+
+- **Migration** `20270102120000_media_on_cloudflare.sql`, applied to the hosted project (PRE and
+  production share it) as `media_on_cloudflare` after two security reviews (round 1: one blocker,
+  direct calls to `media_record`/`media_forget`, plus reservation order, copy scope, double counting
+  and lock order; all fixed; round 2: no blockers). Checks after the apply: none of the 7 rewritten
+  functions (14 with the PRE copies) still reads `storage.objects`; `media.files` lists the 253
+  Storage objects; anon cannot execute `media_record`; authenticated cannot execute
+  `media_copy_ticket_ok`. The hosted text carries a shorter header comment; the SQL is the same.
+- **Worker** `rytta-media-api` deployed at `files.rytta.app` with R2 bindings and three secrets
+  (`SIGNING_KEY`, `SUPABASE_KEY`, `WORKER_KEY`) piped in unseen; only the SHA-256 of `WORKER_KEY`
+  sits in `media.worker_keys`.
+- **Live check** as rytta.dnd in PRE: upload of a pack picture through the Worker 200 and recorded
+  (668 bytes); the same path again 403 (no overwrite); batch signing 200 and the signed read 200
+  `image/webp`; `media-pre.rytta.app` served it, `media.rytta.app` answered 404 (environments
+  apart); a direct `media_record` call 403 Forbidden. The test object and record were deleted.
+- **App**: `storageOf` picks the Worker when `VITE_MEDIA_URL` is set, else Supabase Storage; pack
+  pictures come from `VITE_MEDIA_PUBLIC_URL`; the CSP allows both origins only when configured.
+  Nothing is switched on yet: no deployment sets the variables.
+- **Tests**: `npm run check` passed (1468 unit tests, 612 database tests, build); new
+  `media-objects` (10), `media-worker` (5), `media-worker-index` (6), `media` client (3) and a CSP
+  case.
+- **Copy to R2** (2026-12-01) through the `media-copy` Edge Function with a one-hour ticket:
+  PRE 116 objects (115 pack pictures, 1 map), all 200, 13,211,732 bytes; production 137 objects
+  (16 portraits, 1 creature, 1 item, 115 pack pictures, 4 maps), all 200, 19,141,646 bytes. For
+  each environment the MD5 over `bucket/name:eTag` sorted is the same in Storage and in the R2
+  answers (PRE `3309131a06f5b6d6611e3468fbe1d77c`, production `88fe4e9b58fe1b2e56bf9aa68cc2a4f1`).
+  The copy ticket was deleted afterwards. Storage still holds every object (nothing removed).
+- **PRE switched locally**: `.env.local` sets `VITE_MEDIA_URL=https://files.rytta.app` and
+  `VITE_MEDIA_PUBLIC_URL=https://media-pre.rytta.app`. In the signed-in app on localhost:5173 the
+  map of the test campaign signs through `files.rytta.app` and reads 200 `image/webp` (28,224
+  bytes); a pack picture loads from `media-pre.rytta.app` (768x1024). Production is unchanged
+  until the release sets the Pages variables.
+- **Paintings on R2** (owner, 1 December 2026: files at fixed paths, not pack pictures; ADR 063
+  decision 4 amended). The 1,618 creature, class and item paintings and thumbnails moved from
+  `public/` to `art/paintings/` and were uploaded to `rytta-media` under `paintings/` with Wrangler
+  (`npm run paintings:sync`, `Cache-Control: public, max-age=86400`); `--verify` found every one
+  served at `https://media.rytta.app/paintings/` with the recorded MD5. `paintingUrl`
+  (`src/shared/lib/paintings.ts`) serves every environment and the demo, and the CSP always
+  allows the origin. The built `_headers` lists it in `img-src`; the Pages bundle has no painting
+  left. `npm run check` fails while one is not uploaded (`paintings:check`).
+- **Paintings in the app**: captures at 390 and 820 px, dark/Spanish and light/English, of the
+  Aboleth stat block, the party plates' class emblems and a shop shelf's potion of healing
+  (`docs/evidence/ui-review/ryt-198/`): every painting in view loaded from R2 and none pointed at
+  the old folders. Related e2e specs (bestiary, pack pictures, identity, library, security
+  headers, shops, campaign content, combat) pass; their builds and the fixture server now pin
+  `VITE_MEDIA_URL`/`VITE_MEDIA_PUBLIC_URL` empty so a local `.env.local` does not leak in.
+
+## Open
+
+- Minimum TLS of both custom domains shows 1.0; raise it to 1.2.
+- At the release: set the Pages variables (`VITE_MEDIA_URL=https://files.rytta.app`,
+  `VITE_MEDIA_PUBLIC_URL=https://media.rytta.app`), copy again any object added since, then (with
+  the owner's approval, destructive) record the old objects in `media.objects` and empty the
+  Supabase buckets.
+- Follow-ups from the security review: a sweep of reservations without an R2 object, a WAF rate
+  rule on `files.rytta.app`, quota tuning against the 8 GB cap, and disabling the copy route after
+  the copy.

@@ -294,7 +294,7 @@ export function CartDrawer(props: Props) {
 }
 
 /** As on the shelf: a picture sits inside the rarity frame and opens the viewer; without one the
- * category painting fills the frame. */
+ * pack picture, the item's own painting or its category's fills the frame. */
 function CartPicture({ item, name }: { item: Listing['item']; name: string }) {
   const pictured = useItemPicture(item.image_path)
   return pictured ? (
@@ -310,6 +310,7 @@ function CartPicture({ item, name }: { item: Listing['item']; name: string }) {
       imagePath={item.image_path}
       icon={item.icon}
       category={item.category}
+      basicKey={item.basic_key}
       rarity={item.rarity}
     />
   )

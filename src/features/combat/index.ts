@@ -22,3 +22,5 @@ export type { SessionContinuity, SessionContinuityInput } from './domain/session
 export { CombatSummary } from './ui/combat-summary'
 // RYT-191: the importer saves creatures as bestiary templates.
 export { templatesQuery, useCombatAction } from './api'
+// RYT-193, RYT-195: encounters the Forge proposed, checked against the campaign's catalog.
+export { forgedKey, useForgedEncounter, type ForgedCreature } from './ui/forged-encounter'

@@ -297,6 +297,29 @@ or a new item with typed content asks before it is discarded.
 - Closing over proposals not yet added, or during a read, asks in the footer first ("Seguir
   revisando" / "Descartar"); closing ends the read like "Detener".
 
+## Forge and Oracle (RYT-192 to RYT-195, ADR 062)
+
+- "Describir" is one more way to create, never a separate menu: the fifth start of "Nueva
+  criatura", and a section above the form of a new glossary entry or a new item. It holds a
+  description, the kind's two or three fields (CR and role, level and school, rarity) prefilled from
+  the party, one primary "Crear borrador" and the quiet spend line.
+- While it works, one status line names the step ("Buscando en el bestiario") beside "Detener".
+  The draft then reads as what it will become (the full stat block, a glossary card, an item) and
+  takes focus; a creature shows Rytta's computed CR under it, on a gold-tinted box when it still
+  misses the request. Below: "Cambiar" (one line and "Aplicar cambio"), then "Otra versión" and the
+  primary "Abrir en el editor", which fills the place's own editor; nothing saves until the DM does.
+- "Proponer" (encounter, shop stock, loot, quest hook, NPC) is a light button inside the form that
+  uses it. It opens a short description and lists the proposals as bordered rows: a title, the line
+  the place computes (XP and difficulty, item names) and "Usar".
+- The Oracle is a tall sheet opened from "Preguntar" in the glossary head, from a glossary search
+  without results and from "Preguntar sobre mi personaje" on one's own sheet. Answers read as notes:
+  the question in the display face, a short answer, the cited entries as links to the glossary
+  page, and the DM-decides line. The question box, "Preguntar" and the approximate questions left
+  sit in the pinned footer; the first opening shows the provider notice there instead.
+- "Aventuras con IA" sits above the campaign's content in the DM Center: "Nueva aventura" (premise,
+  sessions), then the list of jobs with their state and cost and "Revisar" for ready ones. The
+  review is a sheet of sessions whose pieces are checkboxes, with one "Añadir N".
+
 ## Bestiary (ADR 028)
 
 The bestiary is a DM Command Center panel (`?panel=bestiary`, `&creature=` deep link), never a

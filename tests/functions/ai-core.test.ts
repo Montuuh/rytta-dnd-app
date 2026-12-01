@@ -20,6 +20,7 @@ describe('AI function core (RYT-190)', () => {
       assistant: 'health',
       campaignId: null,
       input: undefined,
+      job: null,
     })
     expect(
       parseRequest({ requestId: id, assistant: 'oracle', campaignId: id, input: { q: 1 } }),
@@ -78,9 +79,9 @@ describe('AI function core (RYT-190)', () => {
     expect(allowedOrigin('pre', null)).toBeNull()
   })
 
-  it('serves the health check and the importer, and judges the health answer', () => {
+  it('serves the health check, the importer, the Forge and the Oracle, and judges the health answer', () => {
     const assistants = makeAssistants({ schema: {}, examples: [] })
-    expect(Object.keys(assistants)).toEqual(['health', 'importer'])
+    expect(Object.keys(assistants)).toEqual(['health', 'importer', 'forge', 'oracle'])
     expect(assistants.health!.result('Ready.')).toEqual({ ok: true })
     expect(assistants.health!.result('no')).toEqual({ ok: false })
   })

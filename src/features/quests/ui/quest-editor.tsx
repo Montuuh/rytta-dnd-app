@@ -15,6 +15,7 @@ import { Check, Eye, EyeOff, Lock, Plus, Trash2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { useCampaign } from '@/features/campaigns'
+import { useAiTools } from '@/shared/ui/ai-tools-context'
 import { Modal } from '@/shared/ui/overlays'
 import { useDeleteQuest, useSaveQuest } from '../api'
 import {
@@ -48,6 +49,8 @@ export function QuestEditor({
   const campaign = useCampaign()
   const account = useAuth().state.user?.id ?? ''
   const save = useSaveQuest(campaign.id)
+  // RYT-193 (P11 A, P12 A): a new quest can start from a proposed hook or NPC.
+  const Propose = useAiTools()?.Propose
   const remove = useDeleteQuest(campaign.id)
   const [base, setBase] = useState<QuestDraft>(() => (quest ? draftOf(quest) : emptyDraft()))
   const [draft, setDraft] = useState<QuestDraft>(() => unsavedDraft(account, id) ?? base)
@@ -71,6 +74,22 @@ export function QuestEditor({
   const valid = draft.title.trim() !== '' && draft.objectives.every((o) => o.body.trim() !== '')
   const published = quest?.published ?? false
 
+  // RYT-193: "Use" fills the fields that are empty or still hold an earlier proposal; what the DM
+  // typed stays.
+  const proposed = useRef<Partial<Record<'title' | 'summary' | 'note', string>>>({})
+  const fill = (values: Record<'title' | 'summary' | 'note', string> | null) => {
+    if (!values) return
+    setNotice(null)
+    const next = { ...draft }
+    for (const field of ['title', 'summary', 'note'] as const) {
+      const own = draft[field].trim() !== '' && draft[field] !== proposed.current[field]
+      if (own) continue
+      next[field] = values[field].slice(0, questLimits[field])
+      proposed.current[field] = next[field]
+    }
+    setDraft(next)
+    requestAnimationFrame(() => title.current?.focus())
+  }
   const update = (patch: Partial<QuestDraft>) => {
     setNotice(null)
     setDraft((current) => ({ ...current, ...patch }))
@@ -125,6 +144,32 @@ export function QuestEditor({
       }}
     >
       <Stack gap="md">
+        {!quest && Propose && (
+          <div className="quest-propose">
+            {(['hook', 'npc'] as const).map((kind) => (
+              <Propose
+                key={kind}
+                kind={kind}
+                onProposal={(proposal) =>
+                  fill(
+                    proposal.kind === 'hook'
+                      ? { title: proposal.title, summary: proposal.summary, note: proposal.body }
+                      : proposal.kind === 'npc'
+                        ? {
+                            title: proposal.name,
+                            summary: proposal.look,
+                            note: [
+                              `${t('aiForge.npc.wants')}: ${proposal.wants}`,
+                              `${t('aiForge.npc.knows')}: ${proposal.knows}`,
+                            ].join('\n'),
+                          }
+                        : null,
+                  )
+                }
+              />
+            ))}
+          </div>
+        )}
         <div>
           <Text component="span" size="sm" fw={600} id={`${id}-status`}>
             {t('quests.field.status')}

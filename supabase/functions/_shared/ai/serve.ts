@@ -6,6 +6,7 @@ import Anthropic from 'npm:@anthropic-ai/sdk@1.14.0'
 import {
   AiError,
   allowedOrigin,
+  hasLocalTools,
   ledgerError,
   makeAssistants,
   parseRequest,
@@ -14,7 +15,15 @@ import {
   type Plan,
   type Schema,
 } from './core.ts'
-import { EntryScanner, IMPORT_BODY_BYTES, completedEntries } from './importer.ts'
+import {
+  BATCH_IMPORT_OUTPUT,
+  EntryScanner,
+  IMPORT_BODY_BYTES,
+  completedEntries,
+  importResult,
+} from './importer.ts'
+import { forgePlan, parseForgeInput, tableResult } from './forge.ts'
+import { runTool, type Db, type ToolScope } from './tools.ts'
 import bundle from './import-schema.json' with { type: 'json' }
 
 const env = (name: string) => Deno.env.get(name) ?? ''
@@ -89,6 +98,52 @@ interface ProviderStream extends AsyncIterable<{
 }
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void } | undefined
 
+/** The caller's own database view: RLS decides what Rytta's tools read (ADR 062, decision 3). */
+function callerDb(url: string, token: string, schema: Schema, user: string): Db {
+  const db = createClient(url, anonKey(), {
+    db: { schema },
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  })
+  return {
+    user,
+    async rpc(name, args) {
+      const { data, error } = await db.rpc(name, args)
+      if (error) throw new Error('tool_failed')
+      return data
+    },
+    async select(table, columns, filters, limit = 200) {
+      let query = db.from(table).select(columns).limit(limit)
+      for (const [column, value] of Object.entries(filters)) query = query.eq(column, value)
+      const { data, error } = await query
+      if (error) throw new Error('tool_failed')
+      return (data ?? []) as unknown as Record<string, unknown>[]
+    },
+  }
+}
+
+/** What an adventure reads up front, since a batch request cannot call tools (RYT-195). */
+async function adventureContext(scope: ToolScope): Promise<string> {
+  const parts = await Promise.all([
+    runTool(scope, 'party', {}),
+    runTool(scope, 'search_creatures', {}),
+    runTool(scope, 'campaign_items', {}),
+    runTool(scope, 'quests', {}),
+  ])
+  return ['Party', 'Creatures', 'Items', 'Quests']
+    .map((label, at) => `${label}: ${parts[at]}`)
+    .join('\n\n')
+}
+
+const blockText = (content: unknown[]) =>
+  content
+    .map((block) =>
+      block && typeof block === 'object' && (block as { type?: string }).type === 'text'
+        ? String((block as { text?: string }).text ?? '')
+        : '',
+    )
+    .join('')
+
 export function serveAi(schema: Schema) {
   const url = env('SUPABASE_URL')
   const ledger = createClient(url, serviceKey(), {
@@ -120,6 +175,73 @@ export function serveAi(schema: Schema) {
     // An unsettled request expires after ten minutes and is charged its reserved maximum.
     if (settleError) console.error('ai settle failed', settleError.code ?? 'unknown')
     return Number((data as { cost_usd?: number } | null)?.cost_usd ?? 0)
+  }
+
+  /** A batch job's state; once the provider ends it, the result is validated and settled. */
+  async function pollJob(id: string, user: string) {
+    const { data, error } = await ledger.rpc('ai_job', { p_request: id })
+    if (error) throw new AiError('ledger_unavailable', 503)
+    const row = data as {
+      user_id: string
+      assistant: string
+      state: string
+      batch_id: string | null
+      cost_usd: number
+      error: string | null
+      result: unknown
+    } | null
+    if (!row || row.user_id !== user) throw new AiError('not_found', 404)
+    if (row.state === 'settled')
+      return { state: 'done', result: row.result, costUsd: Number(row.cost_usd) }
+    if (row.state !== 'reserved') return { state: 'failed', error: row.error ?? row.state }
+    if (!row.batch_id) return { state: 'queued' }
+    let status: string
+    try {
+      status = (await provider.messages.batches.retrieve(row.batch_id)).processing_status
+    } catch {
+      return { state: 'running' }
+    }
+    if (status !== 'ended') return { state: 'running' }
+    try {
+      for await (const item of await provider.messages.batches.results(row.batch_id)) {
+        const entry = item as unknown as {
+          custom_id: string
+          result: {
+            type: string
+            message?: {
+              content: unknown[]
+              usage?: Parameters<typeof tokens>[0]
+              stop_reason?: string | null
+            }
+          }
+        }
+        if (entry.custom_id !== id) continue
+        if (entry.result.type !== 'succeeded' || !entry.result.message) {
+          await settle(id, 'failed', tokens(undefined), entry.result.type, null)
+          return { state: 'failed', error: entry.result.type }
+        }
+        const message = entry.result.message
+        const text = blockText(message.content)
+        let result: unknown
+        try {
+          result =
+            row.assistant === 'importer'
+              ? message.stop_reason === 'max_tokens'
+                ? { entries: completedEntries(text), truncated: true }
+                : importResult(text)
+              : tableResult(text)
+        } catch {
+          await settle(id, 'failed', tokens(message.usage), 'bad_output', null)
+          return { state: 'failed', error: 'bad_output' }
+        }
+        const costUsd = await settle(id, 'settled', tokens(message.usage), null, result)
+        return { state: 'done', result, costUsd }
+      }
+    } catch {
+      return { state: 'running' }
+    }
+    await settle(id, 'failed', tokens(undefined), 'missing', null)
+    return { state: 'failed', error: 'missing' }
   }
 
   Deno.serve(async (req) => {
@@ -164,6 +286,9 @@ export function serveAi(schema: Schema) {
       requestId = request.requestId
       const assistant = assistants[request.assistant]
       if (!assistant) throw new AiError('not_available', 501)
+      // Reading a job needs no input: only its owner gets its state and result.
+      if (request.job === 'poll')
+        return json(200, { job: await pollJob(request.requestId, who.user.id) })
       if (size > assistant.maxBodyBytes) throw new AiError('too_large', 413)
       let plan: Plan
       try {
@@ -171,13 +296,43 @@ export function serveAi(schema: Schema) {
       } catch {
         throw new AiError('invalid_request', 400)
       }
-      // A Library import has no campaign; a campaign import names its campaign.
-      const target = (request.input as { target?: unknown } | null)?.target
-      if (
-        request.assistant === 'importer' &&
-        (target === 'library') !== (request.campaignId === null)
-      )
+      // A Library import or draft has no campaign; everything else names its campaign.
+      if (plan.target && (plan.target === 'library') !== (request.campaignId === null))
         throw new AiError('invalid_request', 400)
+      const batch = request.job !== null
+      if (batch && request.assistant !== 'forge' && request.assistant !== 'importer')
+        throw new AiError('invalid_request', 400)
+      if (plan.batchOnly && request.job === null) throw new AiError('invalid_request', 400)
+      const scope: ToolScope | null =
+        request.campaignId && plan.language
+          ? {
+              db: callerDb(url, token, schema, who.user.id),
+              campaignId: request.campaignId,
+              language: plan.language,
+            }
+          : null
+
+      // An adventure reads the campaign up front: a batch request cannot call tools.
+      if (request.job === 'submit' && request.assistant === 'forge' && plan.batchOnly) {
+        if (!scope) throw new AiError('invalid_request', 400)
+        const withContext = forgePlan(parseForgeInput(request.input), await adventureContext(scope))
+        plan = {
+          ...plan,
+          content: withContext.content,
+          tools: [],
+          extraInputTokens: 0,
+          maxTurns: 1,
+        }
+      } else if (batch)
+        // A long document has no time limit as a job: room for about 50 entries.
+        plan = {
+          ...plan,
+          tools: [],
+          streamEntries: false,
+          maxTurns: 1,
+          extraInputTokens: 0,
+          maxOutputTokens: Math.max(plan.maxOutputTokens, BATCH_IMPORT_OUTPUT),
+        }
 
       // The input is counted by the provider before anything is reserved, so a photo or a PDF
       // reserves what it really costs; a fetched page adds its cap per turn.
@@ -212,6 +367,8 @@ export function serveAi(schema: Schema) {
         p_tier: plan.tier,
         p_input_tokens: inputBound,
         p_max_output_tokens: plan.maxOutputTokens,
+        p_batch: batch,
+        p_kind: batch ? (plan.kind ?? null) : null,
       })
       if (reserveError) throw ledgerError(reserveError)
       const r = reservation as {
@@ -223,8 +380,50 @@ export function serveAi(schema: Schema) {
         max_output_tokens?: number
       }
       if (r.status === 'replay')
-        return json(200, { replay: true, state: r.state, result: r.result ?? null })
+        return batch
+          ? json(200, { job: await pollJob(request.requestId, who.user.id) })
+          : json(200, { replay: true, state: r.state, result: r.result ?? null })
       reserved = true
+
+      if (batch) {
+        // Half price and no time limit: the app polls the job until it ends (P18 A, P20 A).
+        let batchId: string
+        try {
+          const created = await provider.messages.batches.create({
+            requests: [
+              {
+                custom_id: request.requestId,
+                params: {
+                  model: r.model!,
+                  max_tokens: r.max_output_tokens!,
+                  system,
+                  messages: [{ role: 'user', content: plan.content }],
+                  ...(plan.schema || plan.effort
+                    ? {
+                        output_config: {
+                          ...(plan.schema
+                            ? { format: { type: 'json_schema', schema: plan.schema } }
+                            : {}),
+                          ...(plan.effort ? { effort: plan.effort } : {}),
+                        },
+                      }
+                    : {}),
+                },
+              },
+            ],
+          } as unknown as Parameters<typeof provider.messages.batches.create>[0])
+          batchId = created.id
+        } catch {
+          throw new AiError('provider_unavailable', 503)
+        }
+        const { error: attachError } = await ledger.rpc('ai_job_attach', {
+          p_request: request.requestId,
+          p_batch: batchId,
+        })
+        if (attachError) console.error('ai job attach failed', attachError.code ?? 'unknown')
+        reserved = false
+        return json(200, { job: { state: 'queued' } })
+      }
 
       const outputConfig = {
         ...(plan.schema ? { format: { type: 'json_schema', schema: plan.schema } } : {}),
@@ -236,8 +435,14 @@ export function serveAi(schema: Schema) {
         ...(plan.tools.length ? { tools: plan.tools } : {}),
         ...(Object.keys(outputConfig).length ? { output_config: outputConfig } : {}),
       }
-      const openStream = (messages: unknown[], maxTokens: number) => {
-        const params = { ...base, max_tokens: maxTokens, messages }
+      const openStream = (messages: unknown[], maxTokens: number, last: boolean) => {
+        // The last turn allowed must answer: Rytta's tools are offered but cannot be called.
+        const params = {
+          ...base,
+          ...(last && plan.tools.length ? { tool_choice: { type: 'none' } } : {}),
+          max_tokens: maxTokens,
+          messages,
+        }
         return (r.fallback_model
           ? provider.beta.messages.stream({
               ...params,
@@ -265,9 +470,10 @@ export function serveAi(schema: Schema) {
       }
       // The provider call and the settlement run to the end unless the client goes away: "Stop"
       // (P4 A) and a lost connection both end the call and settle what it used.
+      const localTools = hasLocalTools(plan)
       const work = (async () => {
         let text = ''
-        const scanner = new EntryScanner()
+        let scanner = new EntryScanner()
         let total = tokens(undefined)
         let reported = false
         let round = tokens(undefined)
@@ -279,7 +485,7 @@ export function serveAi(schema: Schema) {
             if (left <= 0) break
             round = tokens(undefined)
             reported = false
-            current = openStream(messages, left)
+            current = openStream(messages, left, turn === plan.maxTurns - 1)
             for await (const event of current) {
               // Usage seen so far, so a stream that breaks midway still settles what it used.
               if (event.type === 'message_start') round = tokens(event.message?.usage)
@@ -299,6 +505,30 @@ export function serveAi(schema: Schema) {
             reported = true
             if (final.stop_reason === 'pause_turn') {
               messages.push({ role: 'assistant', content: final.content })
+              continue
+            }
+            if (final.stop_reason === 'tool_use' && localTools && scope) {
+              // Rytta's read-only tools run here with the caller's session; only the last turn's
+              // text is the answer.
+              messages.push({ role: 'assistant', content: final.content })
+              const results = []
+              for (const block of final.content as {
+                type?: string
+                id?: string
+                name?: string
+                input?: unknown
+              }[]) {
+                if (block.type !== 'tool_use') continue
+                send('step', { tool: block.name })
+                results.push({
+                  type: 'tool_result',
+                  tool_use_id: block.id,
+                  content: await runTool(scope, block.name ?? '', block.input),
+                })
+              }
+              messages.push({ role: 'user', content: results })
+              text = ''
+              scanner = new EntryScanner()
               continue
             }
             if (final.stop_reason === 'refusal') throw new AiError('refused', 422)

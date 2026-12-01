@@ -48,7 +48,41 @@ library and the repository:
 - The manual copy box shows eight lines of a longer prompt (it scrolls); the copied message at
   150% text size and Safari's clipboard were not tried.
 
+## Pictures reviewed and imported (2026-11-30)
+
+The owner painted every queued item (IMG-001 to IMG-468, RYT-170 and this ticket). Each source
+passed the automatic checks (PNG, 1254 px square, C2PA manifest naming ChatGPT) and was looked at
+on contact sheets against its acceptance criteria; a perceptual hash of all 583 queued pictures
+looked for duplicates.
+
+- Approved 467. Breastplate (IMG-013) and half plate (IMG-014) were saved on each other's request;
+  the files were swapped back and marked again before approval.
+- Rejected 1: horseshoes of speed (IMG-439) was the same file as horseshoes of a zephyr
+  (IMG-438). Its prompt now asks for horseshoes on the ground with straight motion streaks; it is
+  pending again and ships nothing, so it keeps its category painting.
+- `scripts/art-gen/build.py` wrote `public/art/items/basic` (200) and `public/art/items/srd` (267),
+  each 256 px with a 96 px thumbnail: 6.2 MB in all. Provenance in
+  [interface art](../../interface-art.md).
+
+## Shown in the app (2026-11-30, RYT-170 and this ticket)
+
+- `itemPaintingUrl` (`src/shared/ui/art-url.ts`) finds an item's painting by its storeroom
+  `basic_key` (the old catalogue's key, `bagOfHolding`) or its library key (`bag-of-holding`),
+  comparing without case or hyphens; `<ref>--<key>` items of other packs never match. The key list
+  `src/shared/ui/item-paintings.ts` is written by `scripts/art-gen/build.py`.
+- Order: the campaign's upload, the pack picture, the item's own painting, the category painting,
+  in tiles of 40px or more: satchel, item card, paper doll, loot, shop shelf and cart; and in the
+  library list and editor ("Pintura de la app.") and the campaign content entry rows.
+- Checks: `npm run check` passed (1443 unit tests, build); the lookup test covers every basic and
+  SRD magic item of the fixtures but horseshoes of speed. E2E at 820px and 390px: inventory,
+  shops, pack-items, pack-images, library, campaign-content, magic-items, network-budget and
+  campaign-items, 268 passed; the pack picture spec now expects the app's painting, and new specs
+  check the inventory tile, the shop shelf and the cart.
+- UI review: round 1 CHANGES_REQUIRED (the cart kept the category painting; the shop fixture had
+  no `basic_key`). Both fixed; round 2 PASS.
+
 ## Still to do
 
-- The owner paints the pictures; then review, import and show them in the library and in the
-  inventory, storeroom and shop tiles.
+- IMG-439 when the owner paints it again.
+- Out of scope, noted by the review: a trade partner's item sheet and the storeroom editor's
+  picture slot still show the category painting.

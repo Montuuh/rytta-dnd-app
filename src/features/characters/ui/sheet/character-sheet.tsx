@@ -17,6 +17,7 @@ import {
   ArrowLeft,
   Check,
   ChevronRight,
+  MessageCircleQuestion,
   Moon,
   Pencil,
   SlidersHorizontal,
@@ -26,6 +27,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useAuth } from '@/features/auth'
+import { useAiTools } from '@/shared/ui/ai-tools-context'
 import {
   campaignsQuery,
   isBelowPartyLevel,
@@ -278,6 +280,8 @@ function SheetPanel({
   const { state } = useAuth()
   const campaign = useCampaign()
   const realDm = useIsRealDm()
+  // RYT-194 (P13 A): the Oracle reads only its member's own characters, so it is offered there.
+  const openOracle = useAiTools()?.openOracle
   const action = useSheetAction(campaign.id)
   // RYT-134: a cast keeps its own error and pending state, shown inside its dialog.
   const castAction = useSheetAction(campaign.id)
@@ -772,7 +776,21 @@ function SheetPanel({
     features: <FeaturesBlock {...props} onLibrary={() => openLibrary('features')} />,
     conditions: <ConditionsBlock {...props} exhaustion={exhaustion} />,
     spells: <SpellsBlock {...props} onLibrary={() => openLibrary('spells')} />,
-    notes: <NotesBlock {...props} />,
+    notes: (
+      <>
+        <NotesBlock {...props} />
+        {openOracle && character.user_id === state.user?.id && !editing && (
+          <Button
+            variant="light"
+            className="sheet-ask"
+            leftSection={<MessageCircleQuestion size={18} aria-hidden="true" />}
+            onClick={() => openOracle({ about: 'character' })}
+          >
+            {t('aiOracle.openCharacter')}
+          </Button>
+        )}
+      </>
+    ),
     history: <HistoryBlock campaignId={campaign.id} characterId={character.id} build={build} />,
   }
   const subtitle = [

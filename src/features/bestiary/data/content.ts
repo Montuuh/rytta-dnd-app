@@ -1,4 +1,5 @@
 import { config } from '@/shared/lib/config'
+import { paintingUrl } from '@/shared/lib/paintings'
 import { parsePackBodies, parsePackIndex } from '../domain/packs'
 import {
   baselineSchema,
@@ -36,13 +37,13 @@ export async function loadMonsterBodies(language: BestiaryLanguage): Promise<Mon
   return { monsters, traits }
 }
 
-/** Credits of the bundled creature art (RYT-053); the images are static files under `bestiary/`. */
+/** Credits of the creature art (RYT-053); the images are paintings served from R2 (RYT-198). */
 export async function loadCreatureArt(): Promise<CreatureArtCatalog> {
   const module = await import('../content/art.json')
   return module.default as unknown as CreatureArtCatalog
 }
 
-/** Public URL of a creature's bundled art: a 128px square thumbnail or the full image. */
+/** Public URL of a creature's painting: a 128px square thumbnail or the full image. */
 export function creatureArtUrl(id: string, size: 'thumb' | 'full'): string {
-  return `${import.meta.env.BASE_URL}bestiary/${size === 'thumb' ? 'thumbs' : 'art'}/${id}.webp`
+  return paintingUrl(`bestiary/${size === 'thumb' ? 'thumbs' : 'art'}/${id}`)
 }

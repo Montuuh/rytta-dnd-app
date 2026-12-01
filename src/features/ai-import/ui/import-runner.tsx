@@ -183,6 +183,12 @@ export function ImportRunner({
 
       {inlineStatus && <ImportStatus session={session} />}
 
+      {run.state.queued && (
+        <Alert color="blue" role="status">
+          {t('aiImport.queued')}
+        </Alert>
+      )}
+
       {error && (
         <Alert color="red" role="alert">
           {t(`aiImport.error.${error}` as 'aiImport.error.unavailable', {

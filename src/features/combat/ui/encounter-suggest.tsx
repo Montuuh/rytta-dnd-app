@@ -4,7 +4,9 @@ import { Modal } from '@/shared/ui/overlays'
 import { Crown, Dices, Layers, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { creatureTypes, type CreatureType } from '@/features/bestiary'
+import { useAiTools, type TableProposal } from '@/shared/ui/ai-tools-context'
 import { usePhone } from '@/shared/ui/use-viewport'
+import { forgedKey } from './forged-encounter'
 import {
   creatureRoom,
   difficultyBand,
@@ -136,6 +138,32 @@ export function SuggestDialog({
         t('builder.suggest.added', { name: encounterName, what: describe(s) }),
         s.groups.reduce((n, g) => n + g.count, 0),
       )
+  }
+  // RYT-193 (P10 A): the Forge's groups, measured here with the same budget as the ideas.
+  const Propose = useAiTools()?.Propose
+  const forged = (proposal: TableProposal): Suggestion | null => {
+    if (proposal.kind !== 'encounter') return null
+    const groups = proposal.creatures.map((line) => {
+      const creature = pool.find((entry) => entry.key === forgedKey(line.ref))
+      return creature ? { creature, count: line.count } : null
+    })
+    if (!groups.length || groups.some((group) => group === null)) return null
+    const kept = groups as Suggestion['groups']
+    return {
+      key: `forge:${proposal.title}`,
+      xp: kept.reduce((sum, group) => sum + group.creature.xp * group.count, 0),
+      groups: kept,
+    }
+  }
+  const describeForged = (proposal: TableProposal) => {
+    const s = forged(proposal)
+    if (!s) return t('aiForge.propose.unknown')
+    const band = difficultyBand(balance.xp + s.xp, balance.budget)
+    return `${describe(s)} · ${t('builder.xp', { xp: formatXp(s.xp, t) })} · ${
+      band === 'aboveHigh' || band === 'none'
+        ? t(`builder.title.${band}`)
+        : t(`builder.level.${band}`)
+    }`
   }
   const typeOptions = useMemo(
     () => [
@@ -296,6 +324,25 @@ export function SuggestDialog({
             <Text className="bld-empty bld-no-new">{t('builder.suggest.noNew')}</Text>
           )}
         </section>
+        {Propose && (
+          <Propose
+            kind="encounter"
+            context={encounterName}
+            fields={{
+              difficulty: target,
+              partySize: balance.party,
+              partyLevel: balance.level,
+              xpLeft: Math.max(0, remaining),
+            }}
+            describe={describeForged}
+            usable={(proposal) => forged(proposal) !== null}
+            disabled={pending || !ready}
+            onProposal={(proposal) => {
+              const s = forged(proposal)
+              if (s) void add(s)
+            }}
+          />
+        )}
         {!ready && (
           <Text role="status" c="dimmed">
             {t('builder.suggest.loading')}

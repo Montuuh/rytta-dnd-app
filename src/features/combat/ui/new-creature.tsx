@@ -41,11 +41,18 @@ import {
   type StatBlock,
 } from '@/features/bestiary'
 import { usePhone } from '@/shared/ui/use-viewport'
-import { draftFromBlock, metaLine, type CreatureDraft } from './creature-draft'
+import { useAiTools } from '@/shared/ui/ai-tools-context'
+import {
+  draftFromBlock,
+  isCreatureSize,
+  isCreatureType,
+  metaLine,
+  type CreatureDraft,
+} from './creature-draft'
 import { CrDial, SizeScale, TypeTiles } from './bestiary-widgets'
 import { creatureFilter } from './creatures'
 
-type Step = 'choose' | 'srd' | 'archetype' | 'paste'
+type Step = 'choose' | 'srd' | 'archetype' | 'paste' | 'describe'
 const archetypeIcons: Record<Archetype, LucideIcon> = {
   brute: Swords,
   skirmisher: Footprints,
@@ -74,10 +81,12 @@ export function NewCreatureDialog({
   srdItems: CreatureListItem[]
   srdBlock: (id: string) => StatBlock | null
   onQuick: () => void
-  onDraft: (draft: CreatureDraft, unplaced?: string[]) => void
+  onDraft: (draft: CreatureDraft, unplaced?: string[], requestedCr?: string | null) => void
   onClose: () => void
 }) {
   const { t } = useTranslation()
+  // RYT-192: "Describe" appears when the campaign's Forge is enabled for this DM.
+  const ForgePanel = useAiTools()?.ForgePanel
   const phone = usePhone()
   const [step, setStep] = useState<Step>('choose')
   // A new step replaces the content: focus its first field (or the first way to start).
@@ -108,7 +117,7 @@ export function NewCreatureDialog({
       fullScreen={phone}
       zIndex={400}
       size="lg"
-      title={t(`bestiary.start.title.${step}`)}
+      title={step === 'describe' ? t('aiForge.title') : t(`bestiary.start.title.${step}`)}
       classNames={{ content: 'bst-new-creature' }}
       closeButtonProps={{ 'aria-label': t('action.cancel'), size: 44 }}
     >
@@ -120,6 +129,7 @@ export function NewCreatureDialog({
               ['srd', BookCopy],
               ['archetype', Shield],
               ['paste', ClipboardPaste],
+              ...(ForgePanel ? ([['describe', Sparkles]] as const) : []),
             ] as const
           ).map(([key, Icon], index) => (
             <li key={key}>
@@ -132,8 +142,12 @@ export function NewCreatureDialog({
                   <Icon size={22} />
                 </span>
                 <span>
-                  <span className="bst-start-name">{t(`bestiary.start.${key}`)}</span>
-                  <span className="bst-start-help">{t(`bestiary.start.${key}Help`)}</span>
+                  <span className="bst-start-name">
+                    {key === 'describe' ? t('aiForge.start') : t(`bestiary.start.${key}`)}
+                  </span>
+                  <span className="bst-start-help">
+                    {key === 'describe' ? t('aiForge.startHelp') : t(`bestiary.start.${key}Help`)}
+                  </span>
                 </span>
               </UnstyledButton>
             </li>
@@ -182,6 +196,30 @@ export function NewCreatureDialog({
                 legendary: core.legendary,
                 metaAuto: true,
               }),
+            )
+          }}
+        />
+      )}
+      {step === 'describe' && ForgePanel && (
+        <ForgePanel
+          kind="creature"
+          baselines={baselines}
+          onBack={() => go('choose')}
+          onDraft={(forged) => {
+            if (forged.kind !== 'creature') return
+            const block = forged.block as StatBlock
+            const size = forged.core.size as CreatureSize
+            const type = forged.core.type as CreatureType
+            onDraft(
+              draftFromBlock(t, language, block, {
+                size: isCreatureSize(size) ? size : null,
+                type: isCreatureType(type) ? type : null,
+                cr: forged.core.cr,
+                legendary: forged.core.legendary,
+                notes: t('aiForge.sourceLine'),
+              }),
+              undefined,
+              forged.requestedCr,
             )
           }}
         />

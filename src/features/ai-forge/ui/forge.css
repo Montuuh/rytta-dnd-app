@@ -1,0 +1,135 @@
+/* RYT-192 to RYT-195: the Forge. A draft reads as the page it will become (a stat block, a
+   glossary card, an item); the AI's own chrome stays to one quiet status line. */
+/* One full-width column: as a Stack it keeps the flex `justify-content`, which shrinks a grid's
+   implicit track to its content. */
+.afg-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+.afg-field {
+  min-width: 140px;
+}
+.afg-step {
+  min-height: 44px;
+}
+.afg-result {
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  background: var(--app-surface);
+  padding: 12px;
+}
+.afg-result:focus-visible,
+.afg-proposals:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 3px;
+}
+.afg-preview {
+  display: grid;
+  gap: 8px;
+}
+.afg-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.afg-name {
+  margin: 0;
+  font-family: var(--mantine-font-family-headings);
+  font-size: 1.15rem;
+  font-weight: 650;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.afg-text {
+  white-space: pre-line;
+}
+.afg-cr {
+  color: var(--app-muted);
+  font-variant-numeric: tabular-nums;
+}
+.afg-cr-off {
+  color: var(--app-text);
+  border: 1px solid color-mix(in srgb, var(--gold-accent) 60%, var(--app-border));
+  background: var(--gold-soft);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.afg-change {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 8px;
+}
+@media (max-width: 420px) {
+  .afg-change {
+    grid-template-columns: 1fr;
+  }
+}
+.afg-actions {
+  flex-wrap: wrap;
+}
+
+.afg-propose {
+  display: grid;
+  gap: 10px;
+  border-top: 1px solid var(--app-border);
+  padding-top: 12px;
+}
+.afg-propose-title {
+  font-family: var(--mantine-font-family-headings);
+}
+.afg-proposals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  border-radius: 10px;
+}
+.afg-proposal {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  background: var(--app-surface);
+  padding: 10px 12px;
+}
+
+.afg-jobs {
+  display: grid;
+  gap: 12px;
+  padding-bottom: 16px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--app-border);
+}
+.afg-job {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--app-border);
+  padding-block: 8px;
+}
+.afg-job-state {
+  color: var(--app-muted);
+  font-variant-numeric: tabular-nums;
+}
+.afg-session {
+  display: grid;
+  gap: 4px;
+}
+.afg-session h3 {
+  margin: 8px 0 0;
+  font-family: var(--mantine-font-family-headings);
+  font-size: 1rem;
+  font-weight: 650;
+}
+.afg-piece {
+  min-height: 44px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--app-border);
+}

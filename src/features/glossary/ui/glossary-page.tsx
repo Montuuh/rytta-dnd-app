@@ -19,7 +19,15 @@ import { Drawer } from '@/shared/ui/overlays'
 import { StaleLine } from '@/features/campaigns'
 import { PageHead } from '@/shared/ui/page-head'
 import { usePhone, useWide } from '@/shared/ui/use-viewport'
-import { ChevronLeft, FileInput, Plus, Search, SlidersHorizontal } from 'lucide-react'
+import {
+  ChevronLeft,
+  FileInput,
+  MessageCircleQuestion,
+  Plus,
+  Search,
+  SlidersHorizontal,
+} from 'lucide-react'
+import { useAiTools } from '@/shared/ui/ai-tools-context'
 import { useImportLauncher } from '@/shared/ui/import-launcher-context'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/shared/ui/kit/empty'
 import { useBasePackLabel, usePackOrigins } from '@/shared/ui/pack-origins-context'
@@ -98,6 +106,8 @@ let lastReaderEntry: string | null = null
 export function GlossaryPage() {
   const { t, i18n } = useTranslation()
   const importer = useImportLauncher()
+  // RYT-194 (P13 A): the Oracle answers what the glossary does not find, for every member.
+  const openOracle = useAiTools()?.openOracle
   const glossary = useGlossary()
   const baseLabel = useBasePackLabel('SRD')
   const origins = usePackOrigins()
@@ -428,9 +438,15 @@ export function GlossaryPage() {
         <PageHead
           title={t('module.glossary')}
           actions={
-            glossary.canEdit && (
+            (glossary.canEdit || openOracle) && (
               <div className="gl-head-actions">
-                {importer && (
+                {openOracle && (
+                  <button type="button" className="gl-new-entry" onClick={() => openOracle()}>
+                    <MessageCircleQuestion size={18} aria-hidden="true" />
+                    {t('aiOracle.open')}
+                  </button>
+                )}
+                {glossary.canEdit && importer && (
                   <button
                     type="button"
                     className="gl-new-entry"
@@ -441,14 +457,16 @@ export function GlossaryPage() {
                     {t('aiImport.title')}
                   </button>
                 )}
-                <button
-                  type="button"
-                  className="gl-new-entry"
-                  onClick={() => glossary.manage?.create(null)}
-                >
-                  <Plus size={18} aria-hidden="true" />
-                  {t('glossary.hb.new')}
-                </button>
+                {glossary.canEdit && (
+                  <button
+                    type="button"
+                    className="gl-new-entry"
+                    onClick={() => glossary.manage?.create(null)}
+                  >
+                    <Plus size={18} aria-hidden="true" />
+                    {t('glossary.hb.new')}
+                  </button>
+                )}
               </div>
             )
           }
@@ -582,6 +600,18 @@ export function GlossaryPage() {
             ) : query.trim() && rows.length === 0 ? (
               <div className="gl-empty">
                 <p>{t('glossary.noResultsHint')}</p>
+                {openOracle && (
+                  <Button
+                    variant="light"
+                    leftSection={<MessageCircleQuestion size={18} aria-hidden="true" />}
+                    onClick={() => openOracle({ question: query.trim() })}
+                    className="gl-ask"
+                  >
+                    <span className="user-copy">
+                      {t('aiOracle.openSearch', { question: query.trim() })}
+                    </span>
+                  </Button>
+                )}
               </div>
             ) : (
               <EntryIndex

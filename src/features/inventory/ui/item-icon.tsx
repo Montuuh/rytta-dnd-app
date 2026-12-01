@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { ViewerButton } from '@/shared/ui/image-viewer'
-import { artUrl } from '@/shared/ui/art-url'
+import { artUrl, itemPaintingUrl } from '@/shared/ui/art-url'
 import { packImageOptions } from '@/shared/api/pack-images'
 import { usePackImagePath } from '@/shared/ui/pack-images-context'
 import { itemImageQuery } from '../api'
@@ -51,13 +51,14 @@ export function ItemIcon({
   const Icon = itemIcons[icon] ?? Package
   const found = query.data ?? pack.data
   const src = found && failed !== found ? found : null
+  // RYT-170, RYT-178: then the item's own painting, then its category's.
+  const painting =
+    size >= PAINTED_FROM
+      ? (itemPaintingUrl(basicKey) ?? (category ? artUrl(`items/thumbs/${category}`) : null))
+      : null
   // Wait for a real picture to load before falling back, so the painting never flashes first.
   const painted =
-    !src &&
-    category &&
-    size >= PAINTED_FROM &&
-    !(imagePath && query.isPending) &&
-    !(packPath && pack.isPending)
+    !src && painting && !(imagePath && query.isPending) && !(packPath && pack.isPending)
   const picture = src ? (
     <img
       src={src}
@@ -69,7 +70,7 @@ export function ItemIcon({
     />
   ) : painted ? (
     <img
-      src={artUrl(`items/thumbs/${category}`)}
+      src={painting}
       alt=""
       width={size}
       height={size}

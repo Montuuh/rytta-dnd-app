@@ -326,6 +326,7 @@ export async function shopsFixture(
     icon: def.icon,
     // As private.shop_item_json: the item's picture travels with the listing.
     image_path: def.image_path ?? null,
+    basic_key: def.basic_key ?? null,
     rarity: def.rarity,
     weight_tenths: def.weight_tenths,
     weight_lb: def.weight_lb ?? Number(def.weight_tenths ?? 0) / 10,

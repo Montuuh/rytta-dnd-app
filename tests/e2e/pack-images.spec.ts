@@ -49,14 +49,15 @@ for (const [language, scheme] of [
     await server.install(page)
     await page.goto(`./library/${srdLibraryPackId}/item`)
     await page.getByRole('searchbox').fill(es ? 'espada larga' : 'longsword')
-    // The list shows each item's picture: its category painting until it has its own.
+    // RYT-170: an SRD item shows the app's painting of it until the pack has its own picture.
     const row = page.getByRole('link', { name: es ? /^Espada larga/ : /^Longsword/ })
-    await expect(row.locator('.lib-row-thumb img')).toHaveAttribute('src', /items\/thumbs\/weapon/)
+    await expect(row.locator('.lib-row-thumb img')).toHaveAttribute(
+      'src',
+      /items\/basic\/thumbs\/longsword/,
+    )
     await row.click()
     const picture = page.getByRole('region', { name: es ? 'Imagen' : 'Picture' })
-    await expect(picture).toContainText(
-      es ? 'Pintura de su categoría.' : 'Its category’s painting.',
-    )
+    await expect(picture).toContainText(es ? 'Pintura de la app.' : 'The app’s painting.')
     await picture
       .locator('input[type=file]')
       .setInputFiles({ name: 'sword.png', mimeType: 'image/png', buffer: png })
@@ -71,8 +72,8 @@ for (const [language, scheme] of [
     await expect(editor).toHaveCount(0)
     await expect(picture).toContainText(
       es
-        ? 'Imagen del paquete. Si la quitas, se usa la pintura de su categoría.'
-        : 'Pack picture. If removed, its category’s painting is shown.',
+        ? 'Imagen del paquete. Si la quitas, se usa la pintura de la app.'
+        : 'Pack picture. If removed, the app’s painting is shown.',
     )
     const change = picture.getByRole('button', { name: es ? 'Cambiar' : 'Change', exact: true })
     await expect(change).toBeFocused()
@@ -94,11 +95,9 @@ for (const [language, scheme] of [
     // The list sits beside the entry on a tablet; on a phone the entry takes the screen.
     if (!info.project.name.endsWith('mobile'))
       await expect(row.locator('.lib-row-thumb img')).toHaveAttribute('src', /public-test/)
-    // Removing it goes back to the category painting.
+    // Removing it goes back to the app's painting.
     await picture.getByRole('button', { name: es ? 'Quitar' : 'Remove', exact: true }).click()
-    await expect(picture).toContainText(
-      es ? 'Pintura de su categoría.' : 'Its category’s painting.',
-    )
+    await expect(picture).toContainText(es ? 'Pintura de la app.' : 'The app’s painting.')
     await expect(change).toHaveCount(0)
     await expect(
       picture.getByRole('button', { name: es ? 'Subir' : 'Upload', exact: true }),
@@ -130,4 +129,23 @@ test('RYT-172 an inventory tile shows the pack picture of the item it came from'
       .locator('img'),
   ).toHaveAttribute('src', /items\/thumbs\/consumable/)
   await capture(page, `test-results/ryt-172-inventory-${info.project.name}.png`)
+})
+
+test('RYT-170 an SRD item without a pack picture shows its own painting', async ({ page }) => {
+  const f = await identityFixture(page, { player: true, sheet: 'complete', inventory: true })
+  f.inventory.definitions.find((d) => d.name === 'Espada larga')!.basic_key = 'longsword'
+  await page.goto(`./campaign/${campaignId}/inventory`)
+  await expect(
+    page
+      .getByRole('button', { name: /Espada larga/ })
+      .first()
+      .locator('img'),
+  ).toHaveAttribute('src', /items\/basic\/thumbs\/longsword/)
+  // An item that came from no pack keeps its category's painting.
+  await expect(
+    page
+      .getByRole('button', { name: /Poción de curación/ })
+      .first()
+      .locator('img'),
+  ).toHaveAttribute('src', /items\/thumbs\/consumable/)
 })

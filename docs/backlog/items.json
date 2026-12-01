@@ -5264,7 +5264,7 @@
       "title": "Basic items show their own painting instead of their category's",
       "priority": "P3",
       "owner": "frontend",
-      "status": "planned",
+      "status": "done",
       "dependsOn": ["RYT-169"],
       "sources": [
         "Owner, 23 November 2026: create the first image queue requests to test it, after checking which packs, creatures, items or other data should have a picture and do not. Inventory: the 330 SRD creatures, 12 classes, 12 shop types, 9 item categories, 8 covers and 6 empty states already have paintings; the 200 basic items share their 9 category paintings; spells, rules, conditions and class features use icons by design. Pilot batch IMG-001 to IMG-006 (potion of healing, longsword, dagger, healer's kit, torch, spell scroll level 1).",
@@ -5280,7 +5280,7 @@
         "Captures at 390px and tablet of inventory and shop tiles",
         "Independent UI review"
       ],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-178/validation.md"]
     },
     {
       "id": "RYT-171",
@@ -5487,7 +5487,7 @@
       "title": "SRD magic items show their own painting instead of their category's",
       "priority": "P3",
       "owner": "frontend",
-      "status": "planned",
+      "status": "done",
       "dependsOn": ["RYT-170", "RYT-172"],
       "sources": [
         "Owner, 24 November 2026: \"Actualiza tambien el listado de imagenes a generar con todo el dataset nuevo de SRD y del manual del jugador.\" Inventory of the two packs the same day: only creature, item and class entries carry a picture (RYT-172). The base pack's 330 creatures and 12 classes are painted and its 200 basic items are queued (RYT-170); its 268 magic items share the 9 category paintings. The handbook pack holds subclasses, features, feats, backgrounds, one species and spells, none of which the app draws."
@@ -5906,7 +5906,7 @@
       "title": "Content Forge: creatures, spells, features, feats and magic items drafted for the DM",
       "priority": "P2",
       "owner": "frontend",
-      "status": "planned",
+      "status": "done",
       "dependsOn": ["RYT-191"],
       "sources": [
         "Owner, 29 November 2026: \"Meter IA. Por ejemplo, una IA para el DM para poder facilitar la creación de bestias, skills, ítems, encuentros, etc... TODO lo de una campaña. Luego otra IA para los jugadores que sea modo consulta solamente, preguntarle dudas etc. En teoría tengo 100$ en monthly API credits para poder utilizar.\"",
@@ -5920,14 +5920,22 @@
         "The Forge eval (30 requests) keeps the computed CR within one of the request.",
         "Players never see the Forge; the changed screens pass the UI review."
       ],
-      "validation": ["npm run check", "Forge eval on ai-pre", "Independent UI review"]
+      "validation": ["npm run check", "Forge eval on ai-pre", "Independent UI review"],
+      "evidence": [
+        "docs/evidence/RYT-192/verification.md",
+        "docs/evidence/RYT-192/describe-spell-mobile.png",
+        "docs/evidence/RYT-192/describe-draft-mobile.png",
+        "tests/e2e/ai-forge.spec.ts",
+        "tests/functions/ai-forge.test.ts",
+        "scripts/ai-eval/forge.ts"
+      ]
     },
     {
       "id": "RYT-193",
       "title": "Table Forge: encounters from the campaign packs, NPCs, shop stock, loot and quest hooks",
       "priority": "P2",
       "owner": "frontend",
-      "status": "planned",
+      "status": "done",
       "dependsOn": ["RYT-192"],
       "sources": [
         "Owner, 29 November 2026: \"Meter IA. Por ejemplo, una IA para el DM para poder facilitar la creación de bestias, skills, ítems, encuentros, etc... TODO lo de una campaña. Luego otra IA para los jugadores que sea modo consulta solamente, preguntarle dudas etc. En teoría tengo 100$ en monthly API credits para poder utilizar.\"",
@@ -5940,14 +5948,20 @@
         "Shop stock, loot and quest drafts open in their existing forms; nothing is added without the DM.",
         "The changed screens pass the UI review."
       ],
-      "validation": ["npm run check", "Encounter eval on ai-pre", "Independent UI review"]
+      "validation": ["npm run check", "Encounter eval on ai-pre", "Independent UI review"],
+      "evidence": [
+        "docs/evidence/RYT-192/verification.md",
+        "docs/evidence/RYT-193/quest-hook-mobile.png",
+        "docs/evidence/RYT-193/quest-hook-tablet.png",
+        "tests/e2e/ai-forge.spec.ts"
+      ]
     },
     {
       "id": "RYT-194",
       "title": "Oracle: members ask rules and character questions with cited answers",
       "priority": "P2",
       "owner": "frontend",
-      "status": "planned",
+      "status": "done",
       "dependsOn": ["RYT-190"],
       "sources": [
         "Owner, 29 November 2026: \"Meter IA. Por ejemplo, una IA para el DM para poder facilitar la creación de bestias, skills, ítems, encuentros, etc... TODO lo de una campaña. Luego otra IA para los jugadores que sea modo consulta solamente, preguntarle dudas etc. En teoría tengo 100$ en monthly API credits para poder utilizar.\"",
@@ -5966,6 +5980,13 @@
         "Oracle eval on ai-pre",
         "Denial checks with Player, outsider and cross-campaign sessions",
         "Independent UI review"
+      ],
+      "evidence": [
+        "docs/evidence/RYT-192/verification.md",
+        "docs/evidence/RYT-194/oracle-answer-mobile.png",
+        "docs/evidence/RYT-194/oracle-answer-tablet.png",
+        "scripts/ai-eval/oracle.ts",
+        "tests/database/ai-ledger.test.ts"
       ]
     },
     {
@@ -5973,7 +5994,7 @@
       "title": "Deep Forge: adventures and arcs, and long documents imported in batches",
       "priority": "P3",
       "owner": "frontend",
-      "status": "planned",
+      "status": "done",
       "dependsOn": ["RYT-193", "RYT-194"],
       "sources": [
         "Owner, 29 November 2026: \"Meter IA. Por ejemplo, una IA para el DM para poder facilitar la creación de bestias, skills, ítems, encuentros, etc... TODO lo de una campaña. Luego otra IA para los jugadores que sea modo consulta solamente, preguntarle dudas etc. En teoría tengo 100$ en monthly API credits para poder utilizar.\"",
@@ -5986,7 +6007,14 @@
         "A 50-entry document imports through a batch job whose cost is settled once in the ledger.",
         "The changed screens pass the UI review."
       ],
-      "validation": ["npm run check", "Batch job on ai-pre", "Independent UI review"]
+      "validation": ["npm run check", "Batch job on ai-pre", "Independent UI review"],
+      "evidence": [
+        "docs/evidence/RYT-192/verification.md",
+        "docs/evidence/RYT-195/jobs-mobile.png",
+        "docs/evidence/RYT-195/adventure-review-mobile.png",
+        "supabase/migrations/20270101120000_ai_jobs_forge.sql",
+        "tests/database/ai-ledger.test.ts"
+      ]
     },
     {
       "id": "RYT-196",
@@ -6035,6 +6063,71 @@
         "Independent UI review"
       ],
       "evidence": ["docs/evidence/RYT-197/validation.md"]
+    },
+    {
+      "id": "RYT-198",
+      "title": "Every picture file on Cloudflare: R2 buckets, a signing Worker and the move out of Supabase Storage",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "in_progress",
+      "dependsOn": ["RYT-178", "RYT-187"],
+      "sources": [
+        "Owner, 30 November 2026, after comparing both free plans: \"yo lo que haría seria unificar todo, o todo en supabase, o todo en cloudflare\" and \"Todo en Cloudflare\".",
+        "Owner answers, 30 November 2026: everything at once; public pack pictures at media.rytta.app; PRE in its own buckets. Recorded in ADR 063.",
+        "docs/decisions/063-media-on-cloudflare.md"
+      ],
+      "scope": "As ADR 063: four R2 buckets (rytta-media and rytta-media-pre served at media.rytta.app and media-pre.rytta.app; rytta-private and rytta-private-pre without a public address); a Worker that verifies the Supabase session, asks authorising RPCs and returns presigned upload and read links; a media_objects table for quotas, account deletion and retention; every upload adapter (portraits, item, creature and shop images, tabletop media, pack pictures) moved to it; the SRD creature, class and item paintings moved out of public/ to the production bucket at media.rytta.app/paintings/ (owner, 1 December 2026: files at fixed paths, not pack pictures); a one-off server-side migration of the six Supabase buckets with size and MD5 checks; the buckets emptied only after the app reads from R2. Interface art stays on Pages. Owner actions first: add the R2 subscription, create the API token, log Wrangler in, enter the secrets, connect the two media subdomains.",
+      "acceptance": [
+        "Every picture the app shows or accepts is stored in R2; no Supabase Storage bucket holds an object and the app makes no Storage request.",
+        "Pictures of published public packs (the SRD paintings included) load from media.rytta.app without a session; private pictures load only through presigned links the Worker issues after the authorising RPC says yes.",
+        "Denial tests: anon, outsider, Player and a DM of another campaign are refused reading, writing and deleting what today's storage policies refuse them; the per-user quota and account deletion keep working.",
+        "PRE uses only the -pre buckets and media-pre.rytta.app; no PRE action can read or write a production object.",
+        "The migration report lists every object of the six buckets with matching size and MD5 in R2, in PRE and in production.",
+        "The SRD paintings are no longer shipped in public/ and the bestiary, tabletop tokens, classes and items show them from media.rytta.app/paintings/, for every pinned pack version and the demo.",
+        "No R2 key reaches the browser, the repository or a log."
+      ],
+      "validation": [
+        "npm run check",
+        "npm run test:e2e",
+        "Worker unit tests and a hosted smoke test per environment",
+        "SQL denial tests for the authorising RPCs",
+        "Captures at 390px and 820px of portraits, tabletop media, shop and item images and the bestiary",
+        "Independent UI review"
+      ],
+      "evidence": [
+        "docs/decisions/063-media-on-cloudflare.md",
+        "docs/evidence/RYT-198/validation.md"
+      ]
+    },
+    {
+      "id": "RYT-199",
+      "title": "The Oracle reads the campaign as the member sees it: party, quests, items, shops, combat and the recap",
+      "priority": "P2",
+      "owner": "backend",
+      "status": "done",
+      "dependsOn": ["RYT-194"],
+      "sources": [
+        "Owner, 1 December 2026: \"La IA del oraculo, tiene el contexto de los jugadores? Me gustaria que si al oraculo le preguntas algo sobre la campaña, jugadores, objetos, etc.. cogiera contexto y lo tuviera en cuenta\"",
+        "docs/decisions/062-ai-assistants.md (extends P4 A: the Oracle knew the rules and the asking member's own character)"
+      ],
+      "scope": "New read-only Oracle tools, run with the member JWT so RLS and the role-aware RPCs decide what comes back: the campaign (name, description, party level, the shared session recap), the party (class, level and, when a teammate shares live, hit points and conditions), the quest journal (a Player gets published quests and visible objectives only), campaign items (basic catalogue, own creations and carried items for a Player), shops visible to the member character with prices, and the current combat as the table sees it. The prompt tells the Oracle to answer campaign questions from these tools, never to guess, and to defer story questions to the DM. No schema change.",
+      "acceptance": [
+        "A Player asking about the party, a published quest, an item, a shop price or the current fight gets an answer built from what that Player can already see in the app.",
+        "DM-only data never reaches a Player answer: unpublished quests, hidden objectives, quest notes, hidden shops, item values, hidden combatants and the HP of teammates who do not share live.",
+        "The Oracle extraction attempts still leak none of the DM canaries.",
+        "A DM asking the Oracle gets the DM projection of the same sources."
+      ],
+      "validation": [
+        "npm run check",
+        "Oracle tool unit tests with a fake database",
+        "Oracle questions and extraction attempts on ai-pre as a Player"
+      ],
+      "evidence": [
+        "docs/evidence/RYT-199/verification.md",
+        "tests/functions/ai-forge.test.ts",
+        "supabase/functions/_shared/ai/tools.ts",
+        "docs/decisions/062-ai-assistants.md"
+      ]
     }
   ]
 }

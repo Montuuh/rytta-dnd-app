@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { rememberJob } from '@/shared/lib/ai-jobs'
 import type { ImportLanguage, ImportTarget } from '../domain/entries'
 import type { SourceFile } from './read-file'
 import { selectable, sourceLabel, useImport, type ImportCard } from './use-import'
@@ -43,8 +44,16 @@ export function useImportSession(options: {
         ? { url: trimmed }
         : { text: trimmed }
     setFileError(null)
-    setSource(sourceLabel(input, labels.pasted, labels.photo))
-    void run.start(input)
+    const label = sourceLabel(input, labels.pasted, labels.photo)
+    setSource(label)
+    void run.start(input, (requestId) =>
+      rememberJob(requestId, { title: label, kind: 'import', campaignId: options.campaignId }),
+    )
+  }
+  /** RYT-195: reviews the entries of a long import that ran as a batch job. */
+  const load = (entries: unknown[], label: string) => {
+    setSource(label)
+    void run.start({ entries })
   }
   const reset = () => {
     run.reset()
@@ -69,6 +78,7 @@ export function useImportSession(options: {
     fileError,
     setFileError,
     read,
+    load,
     stop,
     /** True once after Detener ended the read; the runner moves focus then. */
     takeStopped: () => {

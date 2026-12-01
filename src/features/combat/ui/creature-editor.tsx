@@ -31,6 +31,7 @@ import { useTranslation } from 'react-i18next'
 import {
   abilityKeys,
   detailKeys,
+  crValue,
   estimateCr,
   hitDieBySize,
   sectionKinds,
@@ -81,11 +82,14 @@ export function CreatureEditor({
   version = false,
   reference,
   campaignScope = false,
+  requestedCr = null,
   onClose,
   onSaved,
   onSubmit,
   title,
 }: {
+  /** RYT-192 (P4 A): the CR the DM asked the Forge for, while Rytta's estimate still misses it. */
+  requestedCr?: string | null
   campaignId: string
   initial: CreatureDraft
   /** Editing an existing template (revision-checked), otherwise a new one is created. */
@@ -150,6 +154,11 @@ export function CreatureEditor({
     return { attack: attack ? Number(attack[1]) : null, dc: dc ? Number(dc[1]) : null }
   }, [draft.sections.actions])
   const estimate = estimateCr({ hp: numbers.hp, ac: draft.ac, ...firstAttack }, baselines)
+  const missesRequest =
+    requestedCr !== null &&
+    estimate !== null &&
+    (crValue(requestedCr) < crValue(estimate.low) - 1 ||
+      crValue(requestedCr) > crValue(estimate.high) + 1)
   const valid = draft.name.trim().length > 0
   const save = async () => {
     if (!valid || pending) return
@@ -589,6 +598,12 @@ export function CreatureEditor({
                   },
                 )}
               </span>
+            </p>
+          )}
+          {missesRequest && (
+            <p className="bst-balance bst-balance-off" role="alert">
+              <Scale size={18} aria-hidden="true" />
+              <span>{t('aiForge.cr.editor', { requested: requestedCr })}</span>
             </p>
           )}
           <Group gap="sm" justify="flex-end" className="bst-dialog-actions">

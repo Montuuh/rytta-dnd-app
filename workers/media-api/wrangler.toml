@@ -1,0 +1,31 @@
+# RYT-198 (ADR 063): the media Worker. Secrets (never in this file): SIGNING_KEY, a random key
+# for read links, and SUPABASE_KEY, the project's publishable key; both are piped in with
+# `wrangler secret put` without being shown.
+name = "rytta-media-api"
+main = "src/index.ts"
+compatibility_date = "2026-11-30"
+workers_dev = false
+routes = [{ pattern = "files.rytta.app", custom_domain = true }]
+
+[vars]
+SUPABASE_URL = "https://ekscdsmniukuxqjixapu.supabase.co"
+ORIGINS = "https://rytta.app"
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "rytta-media"
+
+[[r2_buckets]]
+binding = "MEDIA_PRE"
+bucket_name = "rytta-media-pre"
+
+[[r2_buckets]]
+binding = "PRIVATE"
+bucket_name = "rytta-private"
+
+[[r2_buckets]]
+binding = "PRIVATE_PRE"
+bucket_name = "rytta-private-pre"
+
+[observability]
+enabled = true

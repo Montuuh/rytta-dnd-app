@@ -36,3 +36,8 @@ verify_jwt = true
 
 [functions.ai-pre]
 verify_jwt = true
+
+# RYT-198: one-off copy of the Storage buckets to R2. No user calls it: a copy ticket the database
+# holds for an hour is the only key, checked inside the function and again by the media Worker.
+[functions.media-copy]
+verify_jwt = false

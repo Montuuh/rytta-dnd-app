@@ -2,6 +2,8 @@ import type { aiImportEs } from './ai-import-es'
 
 export const aiImportEn: Record<keyof typeof aiImportEs, string> = {
   'aiImport.open': 'Import from text, web, photo or PDF',
+  'aiImport.queued':
+    'This is a long document: it is read in the background at half price. It shows in "Adventures with AI" in the DM Center when it is ready.',
   'aiImport.title': 'Import',
   'aiImport.source': 'Text or link',
   'aiImport.sourceHint': 'Paste the description or a link to the page.',

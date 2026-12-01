@@ -17,6 +17,7 @@ import {
   Drawer,
 } from '@mantine/core'
 import { useBackToClose } from '@/shared/ui/use-back-to-close'
+import { useAiTools } from '@/shared/ui/ai-tools-context'
 import { usePhone } from '@/shared/ui/use-viewport'
 import {
   Check,
@@ -516,6 +517,8 @@ export function AddItemsDrawer({
   // The forge's starting name: '' from the toolbar, the search text from "Create it".
   const [creating, setCreating] = useState<string | null>(null)
   const [picked, setPicked] = useState<string[]>([])
+  // RYT-193 (P11 A): the Forge picks storeroom items that fit the shop; they arrive ticked here.
+  const Propose = useAiTools()?.Propose
   const [search, setSearch] = useState('')
   // RYT-108: "show all" unmounts itself; focus moves to the first tile of the expanded list.
   const grid = useRef<HTMLDivElement>(null)
@@ -603,6 +606,36 @@ export function AddItemsDrawer({
         </Drawer.Header>
         <Drawer.Body>
           <Stack gap="md">
+            {Propose && available.length > 0 && (
+              <Propose
+                kind="shop"
+                context={shop.name}
+                disabled={busy}
+                describe={(proposal) => {
+                  if (proposal.kind !== 'shop') return null
+                  const found = available.filter((item) => proposal.itemIds.includes(item.id))
+                  return found.length
+                    ? t('aiForge.propose.items', {
+                        count: found.length,
+                        names: found.map((item) => item.name).join(', '),
+                      })
+                    : t('aiForge.propose.none')
+                }}
+                usable={(proposal) =>
+                  proposal.kind === 'shop' &&
+                  available.some((item) => proposal.itemIds.includes(item.id))
+                }
+                onProposal={(proposal) => {
+                  if (proposal.kind !== 'shop') return
+                  const ids = available
+                    .filter((item) => proposal.itemIds.includes(item.id))
+                    .map((item) => item.id)
+                  setPicked((current) => [...new Set([...current, ...ids])])
+                  setCategory('all')
+                  setSearch('')
+                }}
+              />
+            )}
             {available.length === 0 ? (
               <EmptyNote icon={PackageOpen}>{t('admin.listing.noItems')}</EmptyNote>
             ) : (

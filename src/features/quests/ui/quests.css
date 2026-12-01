@@ -293,3 +293,13 @@ li[data-done] > .quest-mark {
   display: grid;
   place-items: center;
 }
+/* RYT-193: "Propose a hook" and "Propose an NPC" above a new quest's form. */
+.quest-propose {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.quest-propose > .afg-propose {
+  flex: 1 1 100%;
+}

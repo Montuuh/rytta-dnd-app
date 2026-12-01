@@ -35,6 +35,8 @@ export function CampaignImportLayer() {
   const userId = state.user?.id ?? ''
   const [hint, setHint] = useState<ImportHint | null>(null)
   const [mounted, setMounted] = useState(false)
+  // RYT-195: a long import's entries, reviewed when its batch job is ready.
+  const [pending, setPending] = useState<{ entries: unknown[]; label: string } | null>(null)
   const status = useQuery({
     queryKey: statusKey(userId, campaign.id),
     queryFn: ({ signal }) => loadStatus(campaign.id, signal),
@@ -49,6 +51,11 @@ export function CampaignImportLayer() {
         ? {
             open: (next: ImportHint) => {
               setHint(next)
+              setMounted(true)
+            },
+            review: (entries: unknown[], label: string) => {
+              setPending({ entries, label })
+              setHint('creature')
               setMounted(true)
             },
           }
@@ -66,6 +73,8 @@ export function CampaignImportLayer() {
           open={hint !== null}
           onClose={() => setHint(null)}
           onClosed={() => setMounted(false)}
+          pending={pending}
+          onPendingTaken={() => setPending(null)}
           spent={status.data?.campaign_spent_usd ?? null}
           cap={status.data?.campaign_cap_usd ?? null}
         />
@@ -83,6 +92,8 @@ function CampaignImportSheet({
   onClosed,
   spent,
   cap,
+  pending,
+  onPendingTaken,
 }: {
   campaignId: string
   userId: string
@@ -92,6 +103,8 @@ function CampaignImportSheet({
   onClosed: () => void
   spent: number | null
   cap: number | null
+  pending: { entries: unknown[]; label: string } | null
+  onPendingTaken: () => void
 }) {
   const { t, i18n } = useTranslation()
   const language: ImportLanguage = i18n.resolvedLanguage === 'en' ? 'en' : 'es'
@@ -102,6 +115,12 @@ function CampaignImportSheet({
   const inventory = useInventoryAction(campaignId)
   const [saving, setSaving] = useState(false)
   const session = useImportSession({ campaignId, target: 'campaign', language, hint })
+  const { load } = session
+  useEffect(() => {
+    if (!pending || !open) return
+    onPendingTaken()
+    load(pending.entries, pending.label)
+  }, [pending, open, load, onPendingTaken])
   // Closing over proposals that were paid for and not added asks first (B2 of the UI review).
   const [confirming, setConfirming] = useState(false)
   const keep = useRef<HTMLButtonElement>(null)

@@ -84,7 +84,7 @@ export const legalEs: Record<keyof typeof legalEn, string> = {
 
   'legal.privacy.third.title': 'Terceros',
   'legal.privacy.third.p1':
-    'Google (inicio de sesión con Google), Supabase (base de datos, inicio de sesión y archivos), Brevo (envío de los correos de cuenta), Cloudflare (alojamiento de las páginas y comprobación anti-bots Turnstile) y GitHub (alojamiento de las páginas durante la transición) tratan datos como se describe arriba. Los dados 3D, las ilustraciones y el texto de reglas forman parte de la aplicación y se cargan desde el mismo sitio; no envían tus datos a nadie.',
+    'Google (inicio de sesión con Google), Supabase (base de datos, inicio de sesión y archivos), Brevo (envío de los correos de cuenta), Cloudflare (alojamiento de las páginas y comprobación anti-bots Turnstile) y GitHub (alojamiento de las páginas durante la transición) tratan datos como se describe arriba. En las campañas con asistentes de IA activados, el texto de lo que pides o preguntas (una descripción, una pregunta al Oráculo, un documento que importas) se envía a Anthropic, que ofrece el modelo, para responderlo; Rytta guarda solo el coste de cada petición, no su texto. Los dados 3D, las ilustraciones y el texto de reglas forman parte de la aplicación y se cargan desde el mismo sitio; no envían tus datos a nadie.',
 
   'legal.privacy.changes.title': 'Cambios en esta política',
   'legal.privacy.changes.p1':

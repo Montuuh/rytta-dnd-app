@@ -1478,3 +1478,11 @@ button.bst-thumb:focus-visible {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+/* RYT-192: a Forge draft whose numbers still miss the CR the DM asked for. */
+.bst-balance-off {
+  color: var(--app-text);
+  border: 1px solid color-mix(in srgb, var(--gold-accent) 60%, var(--app-border));
+  background: var(--gold-soft);
+  border-radius: 8px;
+  padding: 8px 10px;
+}

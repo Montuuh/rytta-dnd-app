@@ -7,5 +7,7 @@ export default defineConfig({
     include: ['src/**/*.test.ts', 'tests/**/*.test.ts'],
     environment: 'node',
     testTimeout: 15_000,
+    // A developer's .env.local may point files at the media Worker; tests use Storage by default.
+    env: { VITE_MEDIA_URL: '', VITE_MEDIA_PUBLIC_URL: '' },
   },
 })

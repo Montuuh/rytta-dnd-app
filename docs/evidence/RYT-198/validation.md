@@ -138,9 +138,14 @@ granted. `wrangler whoami` shows the account; `wrangler r2 bucket list` lists th
     `npm run check`, and the related e2e specs (account, character sheet, combat, library,
     media fallback, network budget, pack pictures, security headers, shops, inventory, tabletop):
     356 passed, 17 skipped, none failed.
-  - Not removed: `media_copy_ticket_ok` and the empty `media.copy_tickets` table stay in the
-    database (dropping them is a schema removal for a later migration); the function always
-    answers false now that Storage is empty.
+  - Dropped later the same day (owner: "Haz la migración que borra media_copy_ticket_ok y
+    copy_tickets"): migration `20270104120000_drop_media_copy_ticket.sql`, applied hosted as
+    `drop_media_copy_ticket` after a security review (PASS). Before: only the `public` copy of the
+    function existed, the table had 0 rows and nothing but its own constraints depended on it.
+    After: neither exists; anon executes only `media_settle` and `media_unsettled`;
+    `media.objects` still 253; the Worker still answers 401 without a session and a public pack
+    picture 200; the security advisors list the same four lint groups as before. PGlite: the
+    media database tests (23) and `npm run check` pass.
 
 - **Second release** (1 December 2026, PR #46 merged as `d3eb8abd`, built `d3eb8abd9a37`) with
   RYT-200, RYT-202 and the removal above. Before the merge: `npm ci`, `npm run check` (1509 tests),

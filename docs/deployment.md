@@ -233,8 +233,8 @@ Preview domains need an explicit auth policy. No Vercel project is provisioned n
 ## Rollback
 
 Frontend: dispatch the last known-good revision, then verify public URL/data compatibility.
-Media (RYT-198): delete `VITE_MEDIA_URL` and `VITE_MEDIA_PUBLIC_URL` from the Pages variables and
-redeploy; the app reads Supabase Storage again. While Storage is not emptied it still holds every
-file copied on 1 December 2026; files uploaded through the Worker after that live only in R2.
+Media (RYT-198): Supabase Storage was emptied on 1 December 2026; R2 is the only copy of every file,
+so unsetting `VITE_MEDIA_URL` no longer restores pictures. Roll the Worker back with
+`wrangler rollback` from `workers/media-api` instead.
 Database: forward corrective migrations; never delete applied migrations or reset production.
 Use tested backups before destructive changes. Prefer expand/contract schema changes.

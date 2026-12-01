@@ -116,11 +116,21 @@ granted. `wrangler whoami` shows the account; `wrangler r2 bucket list` lists th
   `/bestiary/...` paths now answer the app shell (only stale edge copies still serve the image).
   Rollback: delete the two variables and redeploy (docs/deployment.md).
 
+- **Storage emptied** (owner, 1 December 2026: "Yes, empty them"). Before: the 253 Storage objects
+  (PRE 116, production 137) still had the digests of the copy (`3309131a...`, `88fe4e9b...`) and none
+  was newer. They were recorded in `media.objects` (owner, size, type and eTag from Storage; 253
+  rows), then `media-copy` version 2 (mode `remove`, a one-hour ticket kept only as its SHA-256,
+  removing only names `media.objects` records) deleted them: 16 portraits, 1 item, 1 creature,
+  5 maps and 230 pack pictures, no error. After: `storage.objects` 0, `media.objects` 253,
+  `media.files` 253, no copy ticket left. A public pack picture still answers 200 from
+  `media.rytta.app` and the PRE map signs and reads 200 (28,224 bytes) through the Worker.
+
 ## Open
 
 - Minimum TLS of both custom domains shows 1.0; raise it to 1.2.
-- With the owner's approval (destructive): record the old objects in `media.objects` and empty the
-  Supabase buckets. Until then Storage keeps the copied files as the rollback.
+- Remove what only served the move, once RYT-202 has merged its Worker changes: the Worker's copy
+  route and Storage forward on remove, the `media-copy` function (redeploy it as a stub that
+  answers 410) and the Storage fallback of `storageOf`, so the app makes no Storage request.
 - Class emblems and other painting tiles show a broken image instead of initials when
   `media.rytta.app` does not answer (UI review finding); a cache rule for `/paintings/*`.
 - Follow-ups from the security review: a sweep of reservations without an R2 object, a WAF rate

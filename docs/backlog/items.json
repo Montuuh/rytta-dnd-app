@@ -6184,7 +6184,7 @@
       "title": "Media housekeeping and the missing Worker and denial tests",
       "priority": "P2",
       "owner": "backend",
-      "status": "planned",
+      "status": "review",
       "dependsOn": ["RYT-198"],
       "sources": [
         "Owner, 1 December 2026, after the RYT-198 release: \"Orquestra los tickets relacionados con este que han quedado pendientes\".",
@@ -6203,7 +6203,7 @@
         "PRE integration script",
         "security review"
       ],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-202/validation.md"]
     }
   ]
 }

@@ -27,5 +27,9 @@ bucket_name = "rytta-private"
 binding = "PRIVATE_PRE"
 bucket_name = "rytta-private-pre"
 
+# RYT-202: hourly sweep of reservations whose file never reached R2 (Workers Free allows cron).
+[triggers]
+crons = ["17 * * * *"]
+
 [observability]
 enabled = true

@@ -1,7 +1,7 @@
 import { paintingUrl } from '@/shared/lib/paintings'
 import { basicItemPaintings, srdItemPaintings } from './item-paintings'
 
-/** URL of a static illustration shipped under `public/art`, e.g. `artUrl('classes/wizard')`. */
+/** URL of a static illustration shipped under `public/art`, e.g. `artUrl('covers/coast')`. */
 export const artUrl = (name: string) => `${import.meta.env.BASE_URL}art/${name}.webp`
 
 // The SRD's storeroom items keep the old catalogue's key (`bagOfHolding`), its library entries a

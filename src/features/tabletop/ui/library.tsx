@@ -28,6 +28,7 @@ import { groundColors } from './palette'
 import { GeneratorDialog } from './generator-dialog'
 import { prepareImage } from './media'
 import { preparedView } from './prepared-view'
+import { usePicture } from '@/shared/ui/use-picture'
 import { TableProjectionButton } from './projection'
 import {
   gridFromName,
@@ -266,6 +267,7 @@ function ScenePlate({
   const { t } = useTranslation()
   const { state } = useAuth()
   const image = useQuery(mediaQuery(state.user!.id, scene.map_path))
+  const map = usePicture(image.data)
   const kind = scene.recipe
     ? t(`tabletop.generator.kind.${scene.recipe.kind}` as never, {
         defaultValue: scene.recipe.kind,
@@ -280,7 +282,7 @@ function ScenePlate({
             scene.map_kind === 'blank' ? { background: groundColors[scene.ground].fill } : undefined
           }
         >
-          {image.data && <img src={image.data} alt="" className="tt-plate-image" />}
+          {map.src && <img src={map.src} alt="" className="tt-plate-image" onError={map.onError} />}
         </span>
         <span className="tt-plate-name">{scene.name}</span>
         <span className="tt-plate-meta">

@@ -1,6 +1,6 @@
 # RYT-198 validation
 
-Status: in progress. Cloudflare set up on 2026-11-30; no app code yet.
+Status: done (1 December 2026). Every file lives in R2; the app makes no Storage request.
 
 ## Cloudflare setup (2026-11-30)
 
@@ -76,7 +76,8 @@ granted. `wrangler whoami` shows the account; `wrangler r2 bucket list` lists th
 - **Tests**: `npm run check` passed (1468 unit tests, 612 database tests, build); new
   `media-objects` (10), `media-worker` (5), `media-worker-index` (6), `media` client (3) and a CSP
   case.
-- **Copy to R2** (2026-12-01) through the `media-copy` Edge Function with a one-hour ticket:
+
+- **Copy to R2** (2026-12-01) through the `media-copy` Edge Function with a one-hour ticket:
   PRE 116 objects (115 pack pictures, 1 map), all 200, 13,211,732 bytes; production 137 objects
   (16 portraits, 1 creature, 1 item, 115 pack pictures, 4 maps), all 200, 19,141,646 bytes. For
   each environment the MD5 over `bucket/name:eTag` sorted is the same in Storage and in the R2
@@ -102,13 +103,47 @@ granted. `wrangler whoami` shows the account; `wrangler r2 bucket list` lists th
   headers, shops, campaign content, combat) pass; their builds and the fixture server now pin
   `VITE_MEDIA_URL`/`VITE_MEDIA_PUBLIC_URL` empty so a local `.env.local` does not leak in.
 
-## Open
+- **Release** (1 December 2026, PR #45 merged as `d16d4250`, built `d16d42503de9`). Before the
+  merge: `npm run check` (1475 tests), full e2e 1961 passed, 2 failed under load in
+  `identity.spec.ts` and passed alone (6/6), CI green on `7a6c1807`; both release migrations
+  already in the hosted history; no secret in `dist/`; a PRE remove through the Worker deleted the
+  object and its record. Pages variables `VITE_MEDIA_URL=https://files.rytta.app` and
+  `VITE_MEDIA_PUBLIC_URL=https://media.rytta.app` were added before the merge build; no
+  production file was added after the copy (still 137). On https://rytta.app afterwards: the CSP
+  allows both media origins; the bestiary loads its paintings from `media.rytta.app/paintings/`
+  (none broken); a public pack picture loads from `media.rytta.app`; as rytta.dnd the Worker signs a
+  map path of the user's own campaign and refuses one of another campaign. The old
+  `/bestiary/...` paths now answer the app shell (only stale edge copies still serve the image).
+  Rollback: delete the two variables and redeploy (docs/deployment.md).
 
-- Minimum TLS of both custom domains shows 1.0; raise it to 1.2.
-- At the release: set the Pages variables (`VITE_MEDIA_URL=https://files.rytta.app`,
-  `VITE_MEDIA_PUBLIC_URL=https://media.rytta.app`), copy again any object added since, then (with
-  the owner's approval, destructive) record the old objects in `media.objects` and empty the
-  Supabase buckets.
-- Follow-ups from the security review: a sweep of reservations without an R2 object, a WAF rate
-  rule on `files.rytta.app`, quota tuning against the 8 GB cap, and disabling the copy route after
-  the copy.
+- **Storage emptied** (owner, 1 December 2026: "Yes, empty them"). Before: the 253 Storage objects
+  (PRE 116, production 137) still had the digests of the copy (`3309131a...`, `88fe4e9b...`) and none
+  was newer. They were recorded in `media.objects` (owner, size, type and eTag from Storage; 253
+  rows), then `media-copy` version 2 (mode `remove`, a one-hour ticket kept only as its SHA-256,
+  removing only names `media.objects` records) deleted them: 16 portraits, 1 item, 1 creature,
+  5 maps and 230 pack pictures, no error. After: `storage.objects` 0, `media.objects` 253,
+  `media.files` 253, no copy ticket left. A public pack picture still answers 200 from
+  `media.rytta.app` and the PRE map signs and reads 200 (28,224 bytes) through the Worker.
+
+- **Move-only code removed** (1 December 2026, after RYT-200 and RYT-202 were merged into `next`):
+  - Worker version `0cf0579b`: no `/admin/copy` route (a `PUT` there answers 404) and no Storage
+    forward on remove; signing and removing without a session still answer 401. The RYT-202
+    hourly sweep stays.
+  - `media-copy` version 3 is a stub: any request answers 410.
+  - `storageOf` always returns the Worker client (`VITE_MEDIA_URL` defaults to
+    `https://files.rytta.app`; the e2e builds and the fixture server point it at the fixture's
+    Storage routes); pack pictures fall back to Worker-signed links when no public origin is set.
+    No source file outside the Worker client names `storage/v1`.
+  - Checks: Worker unit tests (32), the `media`, batch signer, account and inventory unit tests,
+    `npm run check`, and the related e2e specs (account, character sheet, combat, library,
+    media fallback, network budget, pack pictures, security headers, shops, inventory, tabletop):
+    356 passed, 17 skipped, none failed.
+  - Not removed: `media_copy_ticket_ok` and the empty `media.copy_tickets` table stay in the
+    database (dropping them is a schema removal for a later migration); the function always
+    answers false now that Storage is empty.
+
+## Follow-ups
+
+The open points of this delivery went to their own tickets: TLS 1.2, the cache rule and the rate
+limit on `files.rytta.app` (RYT-201, done); the painting fallback when `media.rytta.app` does not
+answer (RYT-200); the reservation sweep, Worker route tests and the denial matrix (RYT-202).

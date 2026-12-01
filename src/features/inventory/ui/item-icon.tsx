@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Package } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -7,6 +6,7 @@ import { ViewerButton } from '@/shared/ui/image-viewer'
 import { artUrl, itemPaintingUrl } from '@/shared/ui/art-url'
 import { packImageOptions } from '@/shared/api/pack-images'
 import { usePackImagePath } from '@/shared/ui/pack-images-context'
+import { usePicture } from '@/shared/ui/use-picture'
 import { itemImageQuery } from '../api'
 import type { ItemCategory } from '../domain/item'
 import { itemIcons } from './icons'
@@ -47,28 +47,30 @@ export function ItemIcon({
   // Order (owner choice P5 A): the campaign's upload, the pack's picture, the category painting.
   const packPath = usePackImagePath('item', !imagePath && size >= PAINTED_FROM ? basicKey : null)
   const pack = useQuery(packImageOptions(state.user?.id, packPath))
-  const [failed, setFailed] = useState<string | null>(null)
   const Icon = itemIcons[icon] ?? Package
   const found = query.data ?? pack.data
-  const src = found && failed !== found ? found : null
-  // RYT-170, RYT-178: then the item's own painting, then its category's.
-  const painting =
-    size >= PAINTED_FROM
-      ? (itemPaintingUrl(basicKey) ?? (category ? artUrl(`items/thumbs/${category}`) : null))
-      : null
   // Wait for a real picture to load before falling back, so the painting never flashes first.
-  const painted =
-    !src && painting && !(imagePath && query.isPending) && !(packPath && pack.isPending)
-  const picture = src ? (
+  const waiting = Boolean(imagePath && query.isPending) || Boolean(packPath && pack.isPending)
+  const painted = size >= PAINTED_FROM && !waiting
+  // RYT-170, RYT-178: then the item's own painting, then its category's; RYT-200: each one that
+  // cannot load gives way to the next, and the icon closes the chain.
+  const picture = usePicture(
+    found,
+    painted ? itemPaintingUrl(basicKey) : null,
+    painted && category ? artUrl(`items/thumbs/${category}`) : null,
+  )
+  const src = picture.src && picture.src === found ? found : null
+  const painting = picture.src && !src ? picture.src : null
+  const image = src ? (
     <img
       src={src}
       alt=""
       width={size}
       height={size}
       style={{ objectFit: 'contain' }}
-      onError={() => setFailed(src)}
+      onError={picture.onError}
     />
-  ) : painted ? (
+  ) : painting ? (
     <img
       src={painting}
       alt=""
@@ -77,6 +79,7 @@ export function ItemIcon({
       loading="lazy"
       decoding="async"
       className="item-art"
+      onError={picture.onError}
     />
   ) : (
     <Icon size={size} aria-hidden="true" strokeWidth={1.6} />
@@ -90,14 +93,14 @@ export function ItemIcon({
         label={t('viewer.open', { name })}
         className={frame ? `item-image-open ${frame}` : 'item-image-open'}
       >
-        {picture}
+        {image}
       </ViewerButton>
     )
   return frame ? (
-    <span className={painted ? `${frame} has-art` : frame} aria-hidden="true">
-      {picture}
+    <span className={painting ? `${frame} has-art` : frame} aria-hidden="true">
+      {image}
     </span>
   ) : (
-    picture
+    image
   )
 }

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
+import { usePicture } from '@/shared/ui/use-picture'
 import { mediaQuery } from '../api'
 import { measurePath, routeMarks, type Point } from '../domain/geometry'
 import type { Card } from '../domain/model'
@@ -200,6 +201,8 @@ export function StoryPlate({
   const { state } = useAuth()
   const { t } = useTranslation()
   const image = useQuery(mediaQuery(state.user?.id ?? 'anonymous', card.image_path))
+  // A picture that cannot load leaves the card as text only.
+  const picture = usePicture(card.image_path ? image.data : null)
   const plate = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const el = plate.current
@@ -211,12 +214,15 @@ export function StoryPlate({
       el.style.setProperty('--tt-story-k', String(k))
     }
     el.classList.toggle('is-clipped', el.scrollHeight > el.clientHeight + 1)
-  }, [fit, card.title, card.body, image.data])
+  }, [fit, card.title, card.body, picture.src])
   return (
     <section className="tt-story" aria-label={t('tabletop.story.onTable')}>
-      <div ref={plate} className={`tt-story-plate ${card.image_path ? 'has-image' : ''}`}>
-        {card.image_path && image.data && (
-          <img src={image.data} alt="" className="tt-story-image" />
+      <div
+        ref={plate}
+        className={`tt-story-plate ${card.image_path && (image.isPending || picture.src) ? 'has-image' : ''}`}
+      >
+        {picture.src && (
+          <img src={picture.src} alt="" className="tt-story-image" onError={picture.onError} />
         )}
         <div className="tt-story-text">
           <h2 className="tt-story-title">{card.title}</h2>

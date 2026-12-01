@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from 'react'
 import { BookMarked, Check, PenTool } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { usePicture } from '@/shared/ui/use-picture'
 import type { ClassDef } from '../../domain/class-catalog'
 import type { Ability } from '../../domain/srd'
 import { packWhenShared } from '../../domain/pack-label'
@@ -80,22 +81,7 @@ export function ClassPicker({
                   ? t('wizard.classCard', { die: entry.hitDie, saves: saves(entry.saves) })
                   : t('creation.hitDie', { die: entry.hitDie })
               }
-              art={
-                emblem ? (
-                  <img
-                    src={emblem.thumb}
-                    alt=""
-                    aria-hidden="true"
-                    loading="lazy"
-                    decoding="async"
-                    draggable={false}
-                    width={72}
-                    height={72}
-                  />
-                ) : (
-                  <BookMarked size={28} aria-hidden="true" />
-                )
-              }
+              art={<ClassArt src={emblem?.thumb} />}
             />
           )
         })}
@@ -111,6 +97,26 @@ export function ClassPicker({
         )}
       </div>
     </div>
+  )
+}
+
+/** The class's painted emblem, or the book glyph without one or when it cannot load. */
+function ClassArt({ src }: { src: string | undefined }) {
+  const picture = usePicture(src)
+  return picture.src ? (
+    <img
+      src={picture.src}
+      alt=""
+      aria-hidden="true"
+      loading="lazy"
+      decoding="async"
+      draggable={false}
+      width={72}
+      height={72}
+      onError={picture.onError}
+    />
+  ) : (
+    <BookMarked size={28} aria-hidden="true" />
   )
 }
 

@@ -71,6 +71,25 @@ buckets (owner answers, 30 November 2026).
    Billing alerts in the Cloudflare account mail the owner at any spending above 0 USD and at half
    of each R2 free allowance (5 GB stored, 500,000 writes, 5 million reads a month).
 
+8. **Housekeeping (RYT-202, 1 December 2026).** A reservation whose bytes never reach R2 (the
+   Worker stopped between `media_record` and the write) would hold its path and quota forever. The
+   upload marks its record stored (`media.objects.stored_at`) once R2 accepts the bytes; a cron
+   trigger of the Worker (`17 * * * *`, Workers Free) asks `media_unsettled` for up to 100 records
+   unmarked after an hour, heads each in R2 and reports to `media_settle`: found ones are marked,
+   missing ones forgotten. The sweep never deletes from R2 and never forgets a marked or fresh
+   record; an upload whose record was forgotten while its bytes were on their way deletes them.
+   When more than 10 of a batch, and most of it, look missing, the sweep forgets nothing and logs
+   them as held (a wrong binding is likelier than that many failed uploads).
+   Quotas were reviewed against the cap and kept: per campaign 200 files, 30 audio tracks and
+   500 MB; per campaign owner 2,048 MB in each environment (20 campaigns at most); per file 1 MB
+   (2 MB pack pictures, 20 MB tabletop media); 8 GB across every recorded file of both
+   environments. The cap guards the cost (10 GB free, of which the 1,618 SRD paintings outside the
+   records take 25 MB and the Storage copies 32 MB, counted once) and the per-owner quota guards
+   fairness. The per-owner quota counts each environment apart, so two free accounts filling both
+   environments would reach the cap, which then refuses uploads for everyone without charging
+   anything (accepted risk). A lower per-owner quota would only raise the number of accounts
+   needed, so it stays until real use approaches the cap (1 December 2026: 32 MB).
+
 ## Consequences
 
 - Picture traffic leaves Supabase's egress quota. Public pictures cost no Worker request; each
@@ -81,4 +100,7 @@ buckets (owner answers, 30 November 2026).
   the same day; nothing is on a paid tier.
 - Tests mock the Worker like the Supabase routes; the denial tests move from storage policies to
   the authorising RPCs.
-- Until the migration ends, the app reads both stores behind one adapter.
+- Since the cut-over (1 December 2026) the app reads and writes only through the Worker: the
+  Storage fallback, the Worker's copy route and its Storage forward on remove are gone, and the
+  `media-copy` function answers 410. `VITE_MEDIA_URL` defaults to `files.rytta.app`; tests point
+  it at their fake.

@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+// Files go through the media Worker client; these tests fake it with the client's own `storage`.
+vi.mock('@/shared/api/media', () => ({
+  storageOf: (db: { storage: unknown }) => db.storage,
+  mediaPublicBase: () => undefined,
+}))
+
 // RYT-114: item pictures are signed in one batched Storage call; the catalogue is read in pages.
 const createSignedUrls = vi.fn()
 const pages: unknown[][] = []

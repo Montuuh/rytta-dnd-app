@@ -5,6 +5,7 @@ import { ImageOff, ImagePlus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { SquareImageEditor } from '@/features/inventory'
 import { isPackImagePath, packImageOptions, uploadPackImage } from '@/shared/api/pack-images'
+import { usePicture } from '@/shared/ui/use-picture'
 import { indexOf, withIndex } from '../domain/forms'
 import type { EntryInput } from '../domain/library'
 import { useAppPicture, type PictureOrigin } from './entry-picture'
@@ -47,7 +48,8 @@ export function EntryImageField({
     },
   })
   const origin: PictureOrigin = path ? 'pack' : fallback.origin
-  const src = path ? (signed.data ?? null) : fallback.src
+  // RYT-200: a picture that cannot load gives way to the next one, and the empty frame closes it.
+  const picture = usePicture(...(path ? [signed.data] : fallback.chain))
   const name =
     (i18n.language.startsWith('en')
       ? entry.name_en || entry.name_es
@@ -57,8 +59,8 @@ export function EntryImageField({
       <div className="lib-image-frame">
         {path && signed.isPending ? (
           <Loader size="sm" aria-label={t('common.loading')} />
-        ) : src ? (
-          <img src={src} alt={t('library.image.alt', { name })} />
+        ) : picture.src ? (
+          <img src={picture.src} alt={t('library.image.alt', { name })} onError={picture.onError} />
         ) : (
           <ImageOff size={32} aria-hidden="true" />
         )}
@@ -168,11 +170,20 @@ export function EntryThumb({
     name_es: '',
     data: { index: row.index ?? {} },
   })
-  const src = path ? (signed.data ?? null) : fallback.src
+  const waiting = Boolean(path) && signed.isPending
+  const picture = usePicture(...(waiting ? [] : [signed.data, ...fallback.chain]))
   return (
     <span className="lib-row-thumb" aria-hidden="true">
-      {src ? (
-        <img src={src} alt="" width={40} height={40} loading="lazy" decoding="async" />
+      {picture.src ? (
+        <img
+          src={picture.src}
+          alt=""
+          width={40}
+          height={40}
+          loading="lazy"
+          decoding="async"
+          onError={picture.onError}
+        />
       ) : (
         <ImageOff size={18} aria-hidden="true" />
       )}

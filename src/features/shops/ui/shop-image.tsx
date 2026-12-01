@@ -8,6 +8,7 @@ import { useAuth } from '@/features/auth'
 import { newRequestId } from '@/shared/lib/request-id'
 import { artUrl } from '@/shared/ui/art-url'
 import { ViewerButton } from '@/shared/ui/image-viewer'
+import { usePicture } from '@/shared/ui/use-picture'
 import { shopAdminQuery, useShopPicture } from '../api'
 import { attachShopImage, discardShopUpload, uploadShopImage } from '../data/repository'
 import { findShopType } from '../domain/shop-types'
@@ -41,8 +42,8 @@ export function ShopBanner({
 }) {
   const { t } = useTranslation()
   const picture = useShopPicture(path)
-  const [broken, setBroken] = useState<string | null>(null)
-  const src = picture.src && broken !== picture.src ? picture.src : null
+  const shown = usePicture(picture.src)
+  const src = shown.src
   // A shop without a (known) type gets the neutral general-store interior.
   const painted = kind && findShopType(kind) ? kind : DEFAULT_SHOP_ART
   if (!src && !picture.pending && !painted) return <>{fallback}</>
@@ -61,7 +62,7 @@ export function ShopBanner({
             label={t('viewer.open', { name })}
             className="shop-banner-open"
           >
-            <img src={src} alt="" onError={() => setBroken(src)} />
+            <img src={src} alt="" onError={shown.onError} />
             <span className="shop-banner-view" aria-hidden="true">
               <Maximize2 size={14} aria-hidden="true" />
               {t('shop.banner.view')}
@@ -81,16 +82,21 @@ export function ShopBanner({
 export function ShopThumb({ path, kind }: { path?: string | null; kind?: string | null }) {
   const picture = useShopPicture(path)
   const type = kind ? findShopType(kind) : undefined
+  // RYT-200: its picture, else (also when it cannot load) its type's painting; while its picture
+  // is being signed nothing shows, so the painting never flashes first.
+  const shown = usePicture(
+    picture.src,
+    picture.pending ? null : artUrl(`shops/${type?.key ?? DEFAULT_SHOP_ART}`),
+  )
   return (
     <span className="shop-thumb" aria-hidden="true">
-      {picture.src ? (
-        <img src={picture.src} alt="" />
-      ) : (
+      {shown.src && (
         <img
-          src={artUrl(`shops/${type?.key ?? DEFAULT_SHOP_ART}`)}
+          src={shown.src}
           alt=""
-          loading="lazy"
+          loading={shown.src === picture.src ? undefined : 'lazy'}
           decoding="async"
+          onError={shown.onError}
         />
       )}
     </span>

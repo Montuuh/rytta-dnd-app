@@ -5,6 +5,7 @@ import { type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { usePackImagePath } from '@/shared/ui/pack-images-context'
+import { usePicture } from '@/shared/ui/use-picture'
 import { creatureArtQuery, creatureArtUrl } from '@/features/bestiary'
 import { combatImageQuery } from '../api'
 import type { Combatant } from '../domain/combat'
@@ -18,13 +19,10 @@ import { CombatantToken } from './token'
 function usePlateImage(imagePath: string | null, art: string | null) {
   const { state } = useAuth()
   const own = useQuery(combatImageQuery(state.user?.id ?? 'anonymous', 'creature', imagePath))
-  // Every address that failed stays failed, so two broken images never swap back and forth.
-  const [broken, setBroken] = useState<ReadonlySet<string>>(() => new Set())
-  const ownGone = !imagePath || own.isError || (own.data !== undefined && broken.has(own.data))
   const loading = Boolean(imagePath) && own.isPending
-  const src = !ownGone && own.data ? own.data : art && !broken.has(art) ? art : null
-  const fail = (url: string) => setBroken((before) => new Set(before).add(url))
-  return { src: loading ? null : src, loading, fail }
+  // Every address that failed stays failed, so two broken images never swap back and forth.
+  const picture = usePicture(own.data, loading ? null : art)
+  return { src: picture.src, loading, fail: picture.onError }
 }
 
 /**
@@ -58,7 +56,7 @@ function ArtPlate({
   hidden?: boolean
   openRef?: Ref<HTMLButtonElement>
   onOpen: () => void
-  onError: (src: string) => void
+  onError: () => void
   children?: ReactNode
 }) {
   const { t } = useTranslation()
@@ -90,7 +88,7 @@ function ArtPlate({
               height={720}
               decoding="async"
               draggable={false}
-              onError={() => onError(src)}
+              onError={onError}
             />
           ) : Glyph ? (
             <Glyph className="bst-plate-glyph" aria-hidden="true" strokeWidth={1.75} />
@@ -126,14 +124,17 @@ export function CreaturePortrait({ combatant }: { combatant: Combatant }) {
   const [viewing, setViewing] = useState(false)
   const open = useRef<HTMLButtonElement>(null)
   const waiting = Boolean(srdId) && credits.isPending
-  if (!path && !art && !waiting)
+  // RYT-200: with no image left to show (none, or every one failed to load) the token stands in,
+  // as when there never was one: never an empty plate that opens an empty viewer.
+  const pending = plate.loading || (waiting && !path)
+  if (!plate.src && !pending)
     return <CombatantToken combatant={combatant} size={72} showActive={false} described />
   return (
     <>
       <ArtPlate
         name={combatant.name}
         src={plate.src}
-        loading={plate.loading || (waiting && !path)}
+        loading={pending}
         small
         dimmed={combatant.defeated || combatant.hp_band === 'down'}
         hidden={combatant.hidden === true}

@@ -19,17 +19,26 @@ export type PictureOrigin = 'pack' | 'app' | 'category' | 'none'
 export function useAppPicture(entry: EntryInput, size: 'thumb' | 'full' = 'thumb') {
   const credits = useQuery({ ...creatureArtQuery(), enabled: entry.kind === 'creature' })
   const srd = !entry.key.includes('--')
+  const category = indexOf(entry.data).category
+  // RYT-200: an item painting that cannot load gives way to its category's.
+  const categoryPainting =
+    entry.kind === 'item' && typeof category === 'string'
+      ? artUrl(`items/thumbs/${category}`)
+      : null
   if (entry.kind === 'creature' && srd && credits.data?.[entry.key])
-    return { src: creatureArtUrl(entry.key, size), origin: 'app' as PictureOrigin }
+    return picture(creatureArtUrl(entry.key, size), 'app')
   if (entry.kind === 'class' && srd) {
     const emblem = classEmblem(entry.key)
-    if (emblem)
-      return { src: size === 'thumb' ? emblem.thumb : emblem.full, origin: 'app' as PictureOrigin }
+    if (emblem) return picture(size === 'thumb' ? emblem.thumb : emblem.full, 'app')
   }
   const painting = entry.kind === 'item' && srd ? itemPaintingUrl(entry.key, size) : null
-  if (painting) return { src: painting, origin: 'app' as PictureOrigin }
-  const category = indexOf(entry.data).category
-  if (entry.kind === 'item' && typeof category === 'string')
-    return { src: artUrl(`items/thumbs/${category}`), origin: 'category' as PictureOrigin }
-  return { src: null, origin: 'none' as PictureOrigin }
+  if (painting) return picture(painting, 'app', categoryPainting)
+  if (categoryPainting) return picture(categoryPainting, 'category')
+  return picture(null, 'none')
 }
+
+/** The picture's origin and every address to try in order: the picture, then its stand-in. */
+const picture = (src: string | null, origin: PictureOrigin, next: string | null = null) => ({
+  origin,
+  chain: [src, next],
+})

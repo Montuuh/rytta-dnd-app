@@ -289,7 +289,7 @@ describe('RYT-198 media authorisation and records', () => {
     await db.query('delete from media.objects')
   })
 
-  it('grants nothing to anon or PUBLIC beyond the copy ticket check', async () => {
+  it('grants nothing to anon or PUBLIC beyond the Worker-gated copy ticket and sweep', async () => {
     await asOwner()
     const rows = (
       await db.query<{ routine: string; grantee: string }>(
@@ -298,9 +298,14 @@ describe('RYT-198 media authorisation and records', () => {
            cross join (select 'anon' rolname union all select 'public') r
           where (n.nspname = 'media' or (n.nspname = 'public' and p.proname like 'media%'))
             and has_function_privilege(case r.rolname when 'public' then 'authenticated' else r.rolname end, p.oid, 'execute')
-            and r.rolname = 'anon'`,
+            and r.rolname = 'anon' order by 1`,
       )
     ).rows
-    expect(rows.map((row) => row.routine)).toEqual(['media_copy_ticket_ok'])
+    // RYT-202: the sweep RPCs refuse any caller without the Worker key (media-denials.test.ts).
+    expect(rows.map((row) => row.routine)).toEqual([
+      'media_copy_ticket_ok',
+      'media_settle',
+      'media_unsettled',
+    ])
   })
 })

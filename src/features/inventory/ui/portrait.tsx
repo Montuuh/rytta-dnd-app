@@ -5,6 +5,7 @@ import { Camera } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { ImageViewer } from '@/shared/ui/image-viewer'
+import { usePicture } from '@/shared/ui/use-picture'
 import { portraitQuery, usePortraitUpload } from '../api'
 import { initials } from './initials'
 import { PortraitEditor } from './portrait-editor'
@@ -43,8 +44,9 @@ export function CharacterPortrait({
   const upload = usePortraitUpload(campaignId, characterId)
   const [file, setFile] = useState<File | null>(null)
   const [viewing, setViewing] = useState(false)
-  const [broken, setBroken] = useState<string | null>(null)
-  const src = url.data && broken !== url.data ? url.data : null
+  const portrait = usePicture(url.data)
+  const src = portrait.src
+  const badge = usePicture(emblem && (size <= 128 ? emblem.thumb : emblem.full))
   const opener = useRef<HTMLButtonElement>(null)
   const label = useRef<HTMLLabelElement>(null)
   const close = () => {
@@ -66,25 +68,22 @@ export function CharacterPortrait({
           onClick={() => setViewing(true)}
         >
           <span className="portrait-medallion">
-            <img src={src} alt="" onError={() => setBroken(src)} />
+            <img src={src} alt="" onError={portrait.onError} />
           </span>
         </button>
       ) : (
         <div className="portrait-medallion" aria-hidden={!src}>
           {src ? (
+            <img src={src} alt={t('inventory.portrait.alt', { name })} onError={portrait.onError} />
+          ) : badge.src ? (
             <img
-              src={src}
-              alt={t('inventory.portrait.alt', { name })}
-              onError={() => setBroken(src)}
-            />
-          ) : emblem ? (
-            <img
-              src={size <= 128 ? emblem.thumb : emblem.full}
+              src={badge.src}
               alt=""
               aria-hidden="true"
               loading="lazy"
               decoding="async"
               draggable={false}
+              onError={badge.onError}
             />
           ) : (
             <span className="portrait-initials" aria-hidden="true">

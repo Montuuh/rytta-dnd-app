@@ -76,7 +76,8 @@ granted. `wrangler whoami` shows the account; `wrangler r2 bucket list` lists th
 - **Tests**: `npm run check` passed (1468 unit tests, 612 database tests, build); new
   `media-objects` (10), `media-worker` (5), `media-worker-index` (6), `media` client (3) and a CSP
   case.
-- **Copy to R2** (2026-12-01) through the `media-copy` Edge Function with a one-hour ticket:
+
+- **Copy to R2** (2026-12-01) through the `media-copy` Edge Function with a one-hour ticket:
   PRE 116 objects (115 pack pictures, 1 map), all 200, 13,211,732 bytes; production 137 objects
   (16 portraits, 1 creature, 1 item, 115 pack pictures, 4 maps), all 200, 19,141,646 bytes. For
   each environment the MD5 over `bucket/name:eTag` sorted is the same in Storage and in the R2
@@ -102,13 +103,26 @@ granted. `wrangler whoami` shows the account; `wrangler r2 bucket list` lists th
   headers, shops, campaign content, combat) pass; their builds and the fixture server now pin
   `VITE_MEDIA_URL`/`VITE_MEDIA_PUBLIC_URL` empty so a local `.env.local` does not leak in.
 
+- **Release** (1 December 2026, PR #45 merged as `d16d4250`, built `d16d42503de9`). Before the
+  merge: `npm run check` (1475 tests), full e2e 1961 passed, 2 failed under load in
+  `identity.spec.ts` and passed alone (6/6), CI green on `7a6c1807`; both release migrations
+  already in the hosted history; no secret in `dist/`; a PRE remove through the Worker deleted the
+  object and its record. Pages variables `VITE_MEDIA_URL=https://files.rytta.app` and
+  `VITE_MEDIA_PUBLIC_URL=https://media.rytta.app` were added before the merge build; no
+  production file was added after the copy (still 137). On https://rytta.app afterwards: the CSP
+  allows both media origins; the bestiary loads its paintings from `media.rytta.app/paintings/`
+  (none broken); a public pack picture loads from `media.rytta.app`; as rytta.dnd the Worker signs a
+  map path of the user's own campaign and refuses one of another campaign. The old
+  `/bestiary/...` paths now answer the app shell (only stale edge copies still serve the image).
+  Rollback: delete the two variables and redeploy (docs/deployment.md).
+
 ## Open
 
 - Minimum TLS of both custom domains shows 1.0; raise it to 1.2.
-- At the release: set the Pages variables (`VITE_MEDIA_URL=https://files.rytta.app`,
-  `VITE_MEDIA_PUBLIC_URL=https://media.rytta.app`), copy again any object added since, then (with
-  the owner's approval, destructive) record the old objects in `media.objects` and empty the
-  Supabase buckets.
+- With the owner's approval (destructive): record the old objects in `media.objects` and empty the
+  Supabase buckets. Until then Storage keeps the copied files as the rollback.
+- Class emblems and other painting tiles show a broken image instead of initials when
+  `media.rytta.app` does not answer (UI review finding); a cache rule for `/paintings/*`.
 - Follow-ups from the security review: a sweep of reservations without an R2 object, a WAF rate
   rule on `files.rytta.app`, quota tuning against the 8 GB cap, and disabling the copy route after
   the copy.

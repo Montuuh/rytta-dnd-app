@@ -402,6 +402,13 @@ cross-campaign DM, plus the guarded PRE mirror.
   notified of an admin's visit; the admin audit log is the record.
 - Audited: enter (with expiry), exit (with seconds), favourites, account lookups (with the found
   id) and directory searches by a DM's email.
+- RYT-196: the IA tab reads the AI ledger through `admin_ai_month` and `admin_ai_log`. The log
+  names the account of every request and refusal, Players included, with its email in the row's
+  detail (owner decision P8 A), so a super admin sees the emails of every account that used AI
+  that month. Reading it is not audited; changes to access, limits, the switch and the declared
+  credit are (`ai_access`, `ai_budget`, `ai_credit`). `private.ai_refusals` counts refusals per
+  account, campaign, assistant, reason and minute, without cost or text, and is written only by
+  the server function (`ai_refused`, service_role).
 
 ## Quest journal (RYT-006)
 

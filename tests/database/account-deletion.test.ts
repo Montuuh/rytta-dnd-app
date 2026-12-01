@@ -155,12 +155,15 @@ describe('foreign keys to auth.users', () => {
       // now reference the account instead of the membership.
       'pre_private.admin_campaign_access',
       'pre_private.admin_favourites',
+      // RYT-196: AI refusal counts leave with the account (no cost, no text).
+      'pre_private.ai_refusals',
       'pre_private.campaign_requests',
       'pre_private.content_editors',
       'pre_private.quest_reads',
       'pre_private.super_admins',
       'private.admin_campaign_access',
       'private.admin_favourites',
+      'private.ai_refusals',
       'private.campaign_requests',
       'private.content_editors',
       'private.quest_reads',

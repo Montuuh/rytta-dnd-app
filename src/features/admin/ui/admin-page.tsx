@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import {
   ActionIcon,
   Alert,
@@ -20,6 +20,7 @@ import type { TFunction } from 'i18next'
 import { useAuth } from '@/features/auth'
 import { PageHead } from '@/shared/ui/page-head'
 import {
+  adminAiMonthQuery,
   adminAuditQuery,
   adminCampaignsQuery,
   adminSummaryQuery,
@@ -30,9 +31,12 @@ import {
   useAdminStatus,
 } from '../api'
 import { share, type AdminCampaign, type AuditEntry } from '../domain/admin'
+import { SpendWarning } from './ai-warning'
+import { assistantName, useUsd } from './ai-format'
+import type { AiLoggedAssistant } from '../domain/ai'
 import './admin.css'
 
-const tabs = ['campaigns', 'library', 'usage', 'audit', 'accounts'] as const
+const tabs = ['campaigns', 'library', 'usage', 'audit', 'accounts', 'ai'] as const
 type Tab = (typeof tabs)[number]
 
 /** A failed read says so and offers to try again. */
@@ -93,6 +97,7 @@ export function AdminPage() {
   return (
     <Stack gap="lg">
       <PageHead title={t('superAdmin.title')} />
+      {tab !== 'ai' && <AiHeaderWarning />}
       <Tabs
         value={tab}
         onChange={(value) => {
@@ -132,9 +137,23 @@ export function AdminPage() {
         <Tabs.Panel value="accounts" pt="lg">
           <AccountsTab />
         </Tabs.Panel>
+        <Tabs.Panel value="ai" pt="lg">
+          <Suspense fallback={<Loader size="sm" aria-label={t('common.loading')} />}>
+            <AiTab />
+          </Suspense>
+        </Tabs.Panel>
       </Tabs>
     </Stack>
   )
+}
+
+const AiTab = lazy(() => import('./ai-tab').then((module) => ({ default: module.AiTab })))
+
+/** P10 A: the month's AI warning also shows above the tabs. */
+function AiHeaderWarning() {
+  const { state } = useAuth()
+  const month = useQuery(adminAiMonthQuery(state.user!.id, null))
+  return month.data ? <SpendWarning month={month.data} link /> : null
 }
 
 function CampaignsTab() {
@@ -435,15 +454,18 @@ function AuditTab() {
   const { state } = useAuth()
   const audit = useQuery(adminAuditQuery(state.user!.id))
   const date = useDate()
+  const usd = useUsd()
   if (audit.isPending) return <Loader size="sm" aria-label={t('common.loading')} />
   if (audit.isError) return <LoadError onRetry={() => void audit.refetch()} />
   if (audit.data.length === 0) return <Text c="dimmed">{t('superAdmin.audit.none')}</Text>
   return (
     <ul className="admin-list" aria-label={t('superAdmin.tab.audit')}>
-      {audit.data.map((entry) => (
+      {audit.data.map((entry, index) => (
         <li key={entry.id} className="admin-row is-static">
           <span className="admin-row-main">
-            <span className="admin-row-name">{auditLine(t, entry)}</span>
+            <span className="admin-row-name">
+              {auditLine(t, entry, usd, switchedFrom(audit.data, index))}
+            </span>
             <span className="admin-row-meta user-copy">
               {[entry.actor, date(entry.at, true)].filter(Boolean).join(' · ')}
             </span>
@@ -454,8 +476,43 @@ function AuditTab() {
   )
 }
 
-function auditLine(t: TFunction, entry: AuditEntry) {
+/**
+ * Whether the AI switch was on before this limits entry: the next older limits entry says so, and
+ * before any entry it started on. Null for every other action.
+ */
+function switchedFrom(list: AuditEntry[], index: number): boolean | null {
+  if (list[index]!.action !== 'ai_budget') return null
+  const older = list.slice(index + 1).find((entry) => entry.action === 'ai_budget')
+  return older ? older.detail.enabled !== false : true
+}
+
+function auditLine(
+  t: TFunction,
+  entry: AuditEntry,
+  usd: (value: number) => string,
+  wasOn: boolean | null,
+) {
   const campaign = entry.campaign ?? t('superAdmin.audit.deleted')
+  if (entry.action === 'ai_access') {
+    const list = Array.isArray(entry.detail.assistants) ? (entry.detail.assistants as string[]) : []
+    return list.length
+      ? t('superAdmin.audit.aiAccess', {
+          campaign,
+          assistants: list.map((a) => assistantName(t, a as AiLoggedAssistant)).join(', '),
+        })
+      : t('superAdmin.audit.aiRemoved', { campaign })
+  }
+  if (entry.action === 'ai_budget') {
+    const on = entry.detail.enabled !== false
+    const cap = usd(Number(entry.detail.monthly_cap_usd ?? 0))
+    if (wasOn !== on) return t(on ? 'superAdmin.audit.aiOn' : 'superAdmin.audit.aiOff')
+    return t('superAdmin.audit.aiBudget', { cap })
+  }
+  if (entry.action === 'ai_credit')
+    return entry.detail.provider_credit_usd === null ||
+      entry.detail.provider_credit_usd === undefined
+      ? t('superAdmin.audit.aiCreditCleared')
+      : t('superAdmin.audit.aiCredit', { credit: usd(Number(entry.detail.provider_credit_usd)) })
   if (entry.action === 'account_lookup')
     return t(entry.detail.found ? 'superAdmin.audit.lookupFound' : 'superAdmin.audit.lookupMissing')
   if (entry.action === 'exit') {

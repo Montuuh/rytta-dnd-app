@@ -1,16 +1,23 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth'
 import { config } from '@/shared/lib/config'
+import type { AiLimits } from './domain/ai'
 import {
+  checkAiConnection,
   enterCampaign,
   exitCampaign,
   findAccount,
+  loadAiLog,
+  loadAiMonth,
   loadAudit,
   loadCampaigns,
   loadFavourites,
   loadStatus,
   loadSummary,
   loadUsage,
+  setAiAccess,
+  setAiCredit,
+  setAiLimits,
   setFavourite,
 } from './data/repository'
 
@@ -90,4 +97,49 @@ export function useAccountLookup() {
     mutationFn: findAccount,
     onSettled: () => client.invalidateQueries({ queryKey: [...root(userId), 'audit'] }),
   })
+}
+
+// RYT-196: the IA tab. A null month is the current one.
+const aiRoot = (userId: string) => [...root(userId), 'ai'] as const
+export const adminAiMonthQuery = (userId: string, month: string | null) =>
+  queryOptions({
+    queryKey: [...aiRoot(userId), 'month', month ?? 'current'],
+    queryFn: ({ signal }) => loadAiMonth(month, signal),
+    staleTime: 30_000,
+    placeholderData: (previous) => previous,
+  })
+export const adminAiLogQuery = (userId: string, month: string | null) =>
+  queryOptions({
+    queryKey: [...aiRoot(userId), 'log', month ?? 'current'],
+    queryFn: ({ signal }) => loadAiLog(month, signal),
+    staleTime: 30_000,
+    placeholderData: (previous) => previous,
+  })
+
+/** Every AI change refreshes the month, the log and the audit list. */
+export function useAiChanges() {
+  const client = useQueryClient()
+  const { state } = useAuth()
+  const userId = state.user?.id ?? ''
+  const refresh = () =>
+    Promise.all([
+      client.invalidateQueries({ queryKey: aiRoot(userId) }),
+      client.invalidateQueries({ queryKey: [...root(userId), 'audit'] }),
+    ])
+  return {
+    access: useMutation({
+      mutationFn: (change: { campaignId: string; assistants: string[]; cap: number | null }) =>
+        setAiAccess(change.campaignId, change.assistants, change.cap),
+      onSettled: refresh,
+    }),
+    limits: useMutation({
+      mutationFn: (limits: AiLimits) => setAiLimits(limits),
+      onSettled: refresh,
+    }),
+    credit: useMutation({
+      mutationFn: (credit: number | null) => setAiCredit(credit),
+      onSettled: refresh,
+    }),
+    check: useMutation({ mutationFn: checkAiConnection, onSettled: refresh }),
+  }
 }

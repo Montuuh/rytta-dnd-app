@@ -30,6 +30,7 @@ import {
   Waves,
 } from 'lucide-react'
 import { useAuth } from '@/features/auth'
+import { usePicture } from '@/shared/ui/use-picture'
 import { monsterIndexQuery } from '@/features/bestiary'
 import { characterRosterQuery } from '@/features/characters'
 import {
@@ -485,6 +486,7 @@ function CardForm({
   const [imagePath, setImagePath] = useState(card?.image_path ?? null)
   const [error, setError] = useState<boolean | NonNullable<ReturnType<typeof limitKey>>>(false)
   const image = useQuery(mediaQuery(state.user!.id, imagePath))
+  const saved = usePicture(image.data)
   const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file])
   return (
     <form
@@ -518,8 +520,12 @@ function CardForm({
         onChange={(e) => setBody(e.currentTarget.value)}
       />
       <div className="tt-row">
-        {(preview || image.data) && (
-          <img src={preview ?? image.data} alt="" className="tt-card-thumb" />
+        {preview ? (
+          <img src={preview} alt="" className="tt-card-thumb" />
+        ) : (
+          saved.src && (
+            <img src={saved.src} alt="" className="tt-card-thumb" onError={saved.onError} />
+          )
         )}
         <FileButton onChange={setFile} accept="image/webp,image/png,image/jpeg">
           {(props) => (

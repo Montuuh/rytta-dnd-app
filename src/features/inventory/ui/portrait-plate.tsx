@@ -5,6 +5,7 @@ import { Camera, ImageUp, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { ImageViewer } from '@/shared/ui/image-viewer'
+import { usePicture } from '@/shared/ui/use-picture'
 import { portraitQuery, usePortraitRemove, usePortraitUpload } from '../api'
 import { initials } from './initials'
 import { PortraitEditor } from './portrait-editor'
@@ -47,7 +48,8 @@ export function PortraitPlate({
   const url = useQuery(portraitQuery(state.user!.id, path))
   const upload = usePortraitUpload(campaignId, characterId)
   const remove = usePortraitRemove(campaignId, characterId)
-  const [broken, setBroken] = useState<string | null>(null)
+  const portrait = usePicture(url.data)
+  const badge = usePicture(emblem?.full)
   const [viewer, setViewer] = useState(false)
   const [asking, setAsking] = useState(false)
   const [file, setFile] = useState<File | null>(null)
@@ -69,7 +71,7 @@ export function PortraitPlate({
     }
     requestAnimationFrame(() => (next ? keep : removeButton).current?.focus())
   }
-  const src = url.data && broken !== url.data ? url.data : null
+  const src = portrait.src
   const loading = Boolean(path) && url.isPending
   // Focus goes back to the plate, or to "Add portrait" once the portrait is gone; after a
   // change it waits for the new picture to load.
@@ -114,7 +116,7 @@ export function PortraitPlate({
             aria-label={t('inventory.portrait.open', { name })}
             onClick={() => setViewer(true)}
           >
-            <img src={src} alt="" onError={() => setBroken(src)} />
+            <img src={src} alt="" onError={portrait.onError} />
           </button>
         ) : (
           <div className="portrait-plate-empty" />
@@ -125,16 +127,17 @@ export function PortraitPlate({
           <div className="portrait-plate-blank" aria-busy={loading || undefined}>
             {/* J2-41: the camera is a quiet badge on the face, not a second primary button. */}
             <span className="portrait-plate-face">
-              {emblem ? (
+              {badge.src ? (
                 // Sized like the monogram it replaces (1.75em of the consumer's font size), round.
                 <img
                   className="portrait-plate-monogram portrait-plate-emblem"
-                  src={emblem.full}
+                  src={badge.src}
                   alt=""
                   aria-hidden="true"
                   loading="lazy"
                   decoding="async"
                   draggable={false}
+                  onError={badge.onError}
                 />
               ) : (
                 <span className="portrait-plate-monogram" aria-hidden="true">

@@ -6210,7 +6210,7 @@
       "title": "A missing build file answers 404, never the app page under the one-year cache",
       "priority": "P1",
       "owner": "fullstack",
-      "status": "review",
+      "status": "done",
       "dependsOn": [],
       "sources": [
         "Release of 1 December 2026 (PR #47): the edge stored the page fallback for /assets/index-Do7cwIep.js under the immutable rule of /assets/* and the site stayed blank until the prefix rytta.app/assets/ was purged.",

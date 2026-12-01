@@ -172,6 +172,14 @@ granted. `wrangler whoami` shows the account; `wrangler r2 bucket list` lists th
   and fetches its files past the browser cache on install, so such an install fails and is
   retried instead of keeping a shell that cannot start (`tests/unit/service-worker.test.ts`,
   `offline-shell.spec.ts` 38 passed). Recovery steps are in `docs/deployment.md`, Rollback.
+- **Fourth release** (1 December 2026, PR #48 merged as `d906a4f6`, built `d906a4f64f5b`) with that
+  worker fix and RYT-203 (a missing build file answers 404 with `no-store`). Before the merge:
+  `npm ci`, `npm run check` (1512 tests); full e2e had 19 failures across specs under machine load,
+  and all 19 passed on a rerun with one worker; CI green on the pull request; no secret value in
+  `dist/`; no new migration. On https://rytta.app afterwards: all 32 files the entry names answer
+  with a script or style type, a made-up build file answers 404 `no-store` (RYT-203 evidence), the
+  live `sw.js` carries the HTML guard, and the in-app browser whose shell had stored the HTML in
+  the third release opened the app again with no console error and the new worker waiting.
 
 ## Follow-ups
 

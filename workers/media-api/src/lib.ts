@@ -54,21 +54,14 @@ export type Route =
   | { kind: 'sign-one'; bucket: Bucket; path: string }
   | { kind: 'sign-many'; bucket: Bucket }
   | { kind: 'read'; bucket: Bucket; path: string }
-  | { kind: 'copy'; bucket: Bucket; path: string }
 
-/** The subset of the Supabase Storage API the app uses, plus the one-off copy route. */
+/** The subset of the Supabase Storage API the app uses. */
 export function route(method: string, pathname: string): Route | null {
   let parts: string[]
   try {
     parts = pathname.split('/').filter(Boolean).map(decodeURIComponent)
   } catch {
     return null
-  }
-  if (parts[0] === 'admin' && parts[1] === 'copy' && method === 'PUT') {
-    const [bucket, ...rest] = parts.slice(2)
-    return bucket && isBucket(bucket) && rest.length
-      ? { kind: 'copy', bucket, path: rest.join('/') }
-      : null
   }
   if (parts[0] !== 'storage' || parts[1] !== 'v1' || parts[2] !== 'object') return null
   const sign = parts[3] === 'sign'

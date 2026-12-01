@@ -9,9 +9,7 @@ const schema = z
     VITE_CONTACT_EMAIL: z.email().optional(),
     /** Name of the natural person responsible for the service, shown in the privacy policy. */
     VITE_OWNER_NAME: z.string().trim().max(120).optional(),
-    /**
-     * RYT-198 (ADR 063): the media Worker's origin. Without it files stay in Supabase Storage.
-     */
+    /** RYT-198 (ADR 063): overrides the media Worker's origin (files.rytta.app); tests only. */
     VITE_MEDIA_URL: z.url().optional(),
     /** RYT-198: where published pack pictures are served (media.rytta.app, media-pre for PRE). */
     VITE_MEDIA_PUBLIC_URL: z.url().optional(),

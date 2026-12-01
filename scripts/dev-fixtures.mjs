@@ -16,7 +16,7 @@ const child = spawn(
       VITE_CONTACT_EMAIL: '',
       VITE_OWNER_NAME: '',
       VITE_SITE_URL: '',
-      VITE_MEDIA_URL: '',
+      VITE_MEDIA_URL: 'https://rytta-test.supabase.co',
       VITE_MEDIA_PUBLIC_URL: '',
       VITE_DATA_MODE: 'supabase',
       VITE_SUPABASE_URL: 'https://rytta-test.supabase.co',

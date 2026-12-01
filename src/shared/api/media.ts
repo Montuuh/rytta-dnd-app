@@ -1,10 +1,11 @@
 import { config } from '@/shared/lib/config'
+import { mediaWorkerOrigin } from '@/shared/lib/paintings'
 
 /**
  * RYT-198 (ADR 063): files live in Cloudflare R2 behind the media Worker, which speaks the part of
- * the Supabase Storage API the app uses. `storageOf` hands adapters that client when
- * `VITE_MEDIA_URL` is set and Supabase Storage otherwise, so a deployment switches by
- * configuration. Uploads are sent raw (not multipart) so the Worker streams them to R2.
+ * the Supabase Storage API the app uses. `storageOf` hands adapters that client; Supabase Storage
+ * holds no file since the cut-over. `VITE_MEDIA_URL` only points tests at their fake. Uploads are
+ * sent raw (not multipart) so the Worker streams them to R2.
  */
 type Failure = { message: string; statusCode?: string }
 type Result<T> = { data: T | null; error: Failure | null }
@@ -18,16 +19,14 @@ export type FileBucket = {
 }
 export type FileStorage = { from: (bucket: string) => FileBucket }
 
-type SessionSource = {
+export type SessionSource = {
   auth?: { getSession: () => Promise<{ data: { session: { access_token: string } | null } }> }
-  storage: FileStorage
 }
 
-const mediaBase = () => config.VITE_MEDIA_URL?.replace(/\/$/, '')
+const mediaBase = () => (config.VITE_MEDIA_URL ?? mediaWorkerOrigin).replace(/\/$/, '')
 
 /** The public origin of published pack pictures, when the deployment serves them from R2. */
-export const mediaPublicBase = () =>
-  config.VITE_MEDIA_URL ? config.VITE_MEDIA_PUBLIC_URL?.replace(/\/$/, '') : undefined
+export const mediaPublicBase = () => config.VITE_MEDIA_PUBLIC_URL?.replace(/\/$/, '')
 
 async function call<T>(
   db: SessionSource,
@@ -97,8 +96,7 @@ function mediaBucket(db: SessionSource, bucket: string): FileBucket {
   }
 }
 
-/** The file store of this deployment: the media Worker when configured, else Supabase Storage. */
+/** The file store: the media Worker, asked with the person's session. */
 export function storageOf(db: SessionSource): FileStorage {
-  if (!mediaBase()) return db.storage
   return { from: (bucket) => mediaBucket(db, bucket) }
 }

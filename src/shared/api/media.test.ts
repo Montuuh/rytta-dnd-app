@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-// RYT-198: the app reaches files through the media Worker only when VITE_MEDIA_URL is set.
+// RYT-198: the app reaches files only through the media Worker; Supabase Storage is never asked.
 const configured = {
   VITE_MEDIA_URL: 'https://files.example',
   VITE_MEDIA_PUBLIC_URL: 'https://media.example/',
@@ -22,10 +22,17 @@ afterEach(() => {
 })
 
 describe('storageOf', () => {
-  it('keeps Supabase Storage when no media Worker is configured', async () => {
+  it('always uses the media Worker, at files.rytta.app unless a test points it elsewhere', async () => {
     const media = await load({})
+    const fetch = vi.fn().mockResolvedValue(new Response('[]', { status: 200 }))
+    vi.stubGlobal('fetch', fetch)
     const db = session('t')
-    expect(media.storageOf(db as never)).toBe(db.storage)
+    await media
+      .storageOf(db as never)
+      .from('item-images')
+      .remove(['public/a/b.webp'])
+    expect(fetch.mock.calls[0]![0]).toBe('https://files.rytta.app/storage/v1/object/item-images')
+    expect(db.storage.from).not.toHaveBeenCalled()
     expect(media.mediaPublicBase()).toBeUndefined()
   })
 

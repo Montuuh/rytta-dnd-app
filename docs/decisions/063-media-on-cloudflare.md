@@ -100,4 +100,7 @@ buckets (owner answers, 30 November 2026).
   the same day; nothing is on a paid tier.
 - Tests mock the Worker like the Supabase routes; the denial tests move from storage policies to
   the authorising RPCs.
-- Until the migration ends, the app reads both stores behind one adapter.
+- Since the cut-over (1 December 2026) the app reads and writes only through the Worker: the
+  Storage fallback, the Worker's copy route and its Storage forward on remove are gone, and the
+  `media-copy` function answers 410. `VITE_MEDIA_URL` defaults to `files.rytta.app`; tests point
+  it at their fake.

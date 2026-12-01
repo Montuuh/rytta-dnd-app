@@ -30,7 +30,7 @@ const sign = createBatchSigner(client, packImageBucket, ttlSeconds)
 
 /**
  * One pack picture of the environment the app runs against: its public address on R2 when the
- * deployment serves pictures from Cloudflare (RYT-198), else a signed Storage link.
+ * deployment names one (RYT-198), else a link the media Worker signs.
  */
 export async function packImageUrl(path: string) {
   const { activeSchema } = await import('@/shared/api/supabase')

@@ -6069,7 +6069,7 @@
       "title": "Every picture file on Cloudflare: R2 buckets, a signing Worker and the move out of Supabase Storage",
       "priority": "P2",
       "owner": "fullstack",
-      "status": "in_progress",
+      "status": "done",
       "dependsOn": ["RYT-178", "RYT-187"],
       "sources": [
         "Owner, 30 November 2026, after comparing both free plans: \"yo lo que haría seria unificar todo, o todo en supabase, o todo en cloudflare\" and \"Todo en Cloudflare\".",

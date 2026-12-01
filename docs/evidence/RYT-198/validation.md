@@ -1,6 +1,6 @@
 # RYT-198 validation
 
-Status: in progress. Cloudflare set up on 2026-11-30; no app code yet.
+Status: done (1 December 2026). Every file lives in R2; the app makes no Storage request.
 
 ## Cloudflare setup (2026-11-30)
 
@@ -125,14 +125,25 @@ granted. `wrangler whoami` shows the account; `wrangler r2 bucket list` lists th
   `media.files` 253, no copy ticket left. A public pack picture still answers 200 from
   `media.rytta.app` and the PRE map signs and reads 200 (28,224 bytes) through the Worker.
 
-## Open
+- **Move-only code removed** (1 December 2026, after RYT-200 and RYT-202 were merged into `next`):
+  - Worker version `0cf0579b`: no `/admin/copy` route (a `PUT` there answers 404) and no Storage
+    forward on remove; signing and removing without a session still answer 401. The RYT-202
+    hourly sweep stays.
+  - `media-copy` version 3 is a stub: any request answers 410.
+  - `storageOf` always returns the Worker client (`VITE_MEDIA_URL` defaults to
+    `https://files.rytta.app`; the e2e builds and the fixture server point it at the fixture's
+    Storage routes); pack pictures fall back to Worker-signed links when no public origin is set.
+    No source file outside the Worker client names `storage/v1`.
+  - Checks: Worker unit tests (32), the `media`, batch signer, account and inventory unit tests,
+    `npm run check`, and the related e2e specs (account, character sheet, combat, library,
+    media fallback, network budget, pack pictures, security headers, shops, inventory, tabletop):
+    356 passed, 17 skipped, none failed.
+  - Not removed: `media_copy_ticket_ok` and the empty `media.copy_tickets` table stay in the
+    database (dropping them is a schema removal for a later migration); the function always
+    answers false now that Storage is empty.
 
-- Minimum TLS of both custom domains shows 1.0; raise it to 1.2.
-- Remove what only served the move, once RYT-202 has merged its Worker changes: the Worker's copy
-  route and Storage forward on remove, the `media-copy` function (redeploy it as a stub that
-  answers 410) and the Storage fallback of `storageOf`, so the app makes no Storage request.
-- Class emblems and other painting tiles show a broken image instead of initials when
-  `media.rytta.app` does not answer (UI review finding); a cache rule for `/paintings/*`.
-- Follow-ups from the security review: a sweep of reservations without an R2 object, a WAF rate
-  rule on `files.rytta.app`, quota tuning against the 8 GB cap, and disabling the copy route after
-  the copy.
+## Follow-ups
+
+The open points of this delivery went to their own tickets: TLS 1.2, the cache rule and the rate
+limit on `files.rytta.app` (RYT-201, done); the painting fallback when `media.rytta.app` does not
+answer (RYT-200); the reservation sweep, Worker route tests and the denial matrix (RYT-202).

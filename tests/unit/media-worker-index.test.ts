@@ -54,7 +54,7 @@ function setup(answers: Record<string, unknown> = {}) {
         headers: init.headers as Record<string, string>,
         body: init.body ? JSON.parse(String(init.body)) : null,
       })
-      const name = url.split('/rpc/')[1] ?? 'storage'
+      const name = url.split('/rpc/')[1] ?? ''
       return new Response(JSON.stringify(answers[name] ?? null), { status: 200 })
     }),
   )
@@ -124,24 +124,6 @@ describe('media Worker', () => {
     expect((await run(bad, env)).status).toBe(404)
   })
 
-  it('copies only with a valid ticket and never over an existing object', async () => {
-    const copy = (ticket: string) =>
-      new Request(`https://files.example/admin/copy/item-images/${file}`, {
-        method: 'PUT',
-        body: 'abc',
-        headers: { 'X-Copy-Ticket': ticket, 'Content-Type': 'image/webp', 'Content-Length': '3' },
-      })
-    const denied = setup({ media_copy_ticket_ok: false })
-    expect((await run(copy('t'.repeat(40)), denied.env)).status).toBe(403)
-    expect((await run(copy('short'), denied.env)).status).toBe(403)
-    expect(denied.env.PRIVATE.put).not.toHaveBeenCalled()
-    const allowed = setup({ media_copy_ticket_ok: true })
-    allowed.env.PRIVATE.objects.set(`item-images/${file}`, { etag: 'old', size: 3 })
-    const response = await run(copy('t'.repeat(40)), allowed.env)
-    expect(await response.json()).toMatchObject({ etag: 'old' })
-    expect(allowed.env.PRIVATE.put).not.toHaveBeenCalled()
-  })
-
   it('answers CORS only for allowed origins', async () => {
     const { env } = setup()
     const preflight = (origin: string) =>
@@ -198,8 +180,6 @@ describe('media Worker removal', () => {
       headers: { Authorization: 'Bearer user', 'X-Media-Worker': 'w'.repeat(40) },
       body: { target_bucket: 'item-images', object_names: [file, pre] },
     })
-    // Nothing was left for Storage, so the legacy forward is not called.
-    expect(calls.some((call) => call.url.includes('/storage/v1/'))).toBe(false)
   })
 
   it('removes pack pictures at their own path in the public bucket', async () => {
@@ -209,24 +189,15 @@ describe('media Worker removal', () => {
     expect(env.PRIVATE.delete).not.toHaveBeenCalled()
   })
 
-  it('forwards what R2 does not hold to Storage with the person token', async () => {
-    const { env, calls } = setup({
-      media_forget: [file],
-      storage: [{ name: other, bucket_id: 'shop-images' }],
-    })
+  it('answers only what R2 held, without calling Storage', async () => {
+    const { env, calls } = setup({ media_forget: [file] })
     const response = await run(remove('shop-images', { prefixes: [file, other] }), env)
-    expect(await response.json()).toEqual([
-      { name: file, bucket_id: 'shop-images' },
-      { name: other, bucket_id: 'shop-images' },
-    ])
-    const forward = calls.find((call) => call.url.endsWith('/storage/v1/object/shop-images'))!
-    expect(forward.headers.Authorization).toBe('Bearer user')
-    expect(forward.headers['X-Media-Worker']).toBeUndefined()
-    expect(forward.body).toEqual({ prefixes: [other] })
+    expect(await response.json()).toEqual([{ name: file, bucket_id: 'shop-images' }])
+    expect(calls.some((call) => call.url.includes('/storage/v1/'))).toBe(false)
   })
 
   it('removes nothing when the database forgets nothing or the request is malformed', async () => {
-    const { env, calls } = setup({ media_forget: [], storage: [] })
+    const { env, calls } = setup({ media_forget: [] })
     const response = await run(remove('item-images', { prefixes: [file] }), env)
     expect(await response.json()).toEqual([])
     expect(env.PRIVATE.delete).not.toHaveBeenCalled()

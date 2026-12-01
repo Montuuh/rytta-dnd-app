@@ -37,7 +37,7 @@ Build settings (the project, Settings, Build):
 | `VITE_SITE_URL`                 | the site's own https origin, no path; makes the share image absolute                                               |
 | `VITE_BASE_PATH`                | leave unset: the site is at the root                                                                               |
 | `VITE_TURNSTILE_SITE_KEY`       | the public Turnstile site key of the email sign-in bot check (RYT-157); its secret key lives only in Supabase Auth |
-| `VITE_MEDIA_URL`                | `https://files.rytta.app`, the media Worker (RYT-198, ADR 063); unset, files stay in Supabase Storage              |
+| `VITE_MEDIA_URL`                | `https://files.rytta.app`, the media Worker (RYT-198, ADR 063); unset, the app uses that same default              |
 | `VITE_MEDIA_PUBLIC_URL`         | `https://media.rytta.app`, the public pack pictures on R2 (RYT-198)                                                |
 
 Nothing in the app assumes a subpath: asset URLs, the manifest (`start_url` and `scope` are
@@ -234,7 +234,7 @@ Preview domains need an explicit auth policy. No Vercel project is provisioned n
 
 Frontend: dispatch the last known-good revision, then verify public URL/data compatibility.
 Media (RYT-198): Supabase Storage was emptied on 1 December 2026; R2 is the only copy of every file,
-so unsetting `VITE_MEDIA_URL` no longer restores pictures. Roll the Worker back with
-`wrangler rollback` from `workers/media-api` instead.
+and the app no longer has a Storage path. Roll the Worker back with `wrangler rollback` from
+`workers/media-api` instead.
 Database: forward corrective migrations; never delete applied migrations or reset production.
 Use tested backups before destructive changes. Prefer expand/contract schema changes.

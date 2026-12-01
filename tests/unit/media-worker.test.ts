@@ -16,7 +16,7 @@ const key = 'k'.repeat(40)
 const other = 'o'.repeat(40)
 
 describe('media Worker helpers', () => {
-  it('routes the Storage API subset and the copy route, nothing else', () => {
+  it('routes the Storage API subset, nothing else', () => {
     expect(route('POST', `/storage/v1/object/character-portraits/${file}`)).toEqual({
       kind: 'upload',
       bucket: 'character-portraits',
@@ -32,7 +32,7 @@ describe('media Worker helpers', () => {
     })
     expect(route('POST', `/storage/v1/object/sign/tabletop-media/${file}`)?.kind).toBe('sign-one')
     expect(route('GET', `/storage/v1/object/sign/tabletop-media/${file}`)?.kind).toBe('read')
-    expect(route('PUT', `/admin/copy/pack-images/${file}`)?.kind).toBe('copy')
+    expect(route('PUT', `/admin/copy/pack-images/${file}`)).toBeNull()
     expect(route('GET', `/storage/v1/object/avatars/${file}`)).toBeNull()
     expect(route('PUT', `/storage/v1/object/item-images/${file}`)).toBeNull()
     expect(route('GET', '/storage/v1/bucket')).toBeNull()

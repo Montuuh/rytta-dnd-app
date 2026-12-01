@@ -216,33 +216,6 @@ export default {
       })
     }
 
-    if (target.kind === 'copy') {
-      // The one-off copy of a Supabase bucket object: valid ticket, object held by Storage, not
-      // yet recorded in R2, and never over an existing R2 object.
-      const ticket = request.headers.get('X-Copy-Ticket') ?? ''
-      const environment = environmentOf(target.path)
-      const type = request.headers.get('Content-Type') ?? ''
-      const size = Number(request.headers.get('Content-Length'))
-      const limit = limits[target.bucket]
-      if (!environment || ticket.length < 32) return failure(403, 'Forbidden', cors)
-      if (!request.body || !limit.types.includes(type) || !(size > 0 && size <= limit.bytes))
-        return failure(400, 'Invalid object', cors)
-      const ok = await rpc<boolean>(
-        env,
-        'media_copy_ticket_ok',
-        { ticket, target_bucket: target.bucket, object_name: target.path },
-        null,
-      )
-      if (ok !== true) return failure(403, 'Forbidden', cors)
-      const bucket = store(env, target.bucket, environment)
-      const key = objectKey(target.bucket, target.path)
-      const existing = await bucket.head(key)
-      if (existing)
-        return json({ Key: `${target.bucket}/${target.path}`, etag: existing.etag }, 200, cors)
-      const stored = await bucket.put(key, request.body, { httpMetadata: { contentType: type } })
-      return json({ Key: `${target.bucket}/${target.path}`, etag: stored?.etag ?? null }, 200, cors)
-    }
-
     if (!authorization?.startsWith('Bearer ')) return failure(401, 'Unauthorized', cors)
 
     if (target.kind === 'upload') {
@@ -323,25 +296,8 @@ export default {
           .map((name) => objectKey(target.bucket, name))
         if (keys.length) await store(env, target.bucket, environment).delete(keys)
       }
-      // Until the cut-over empties Storage, a file may still live there: Storage applies its own
-      // policies to the person's token.
-      const rest = names.filter((name) => !gone.includes(name))
-      let legacy: { name: string }[] = []
-      if (rest.length) {
-        const response = await fetch(`${env.SUPABASE_URL}/storage/v1/object/${target.bucket}`, {
-          method: 'DELETE',
-          headers: {
-            apikey: env.SUPABASE_KEY,
-            Authorization: authorization,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ prefixes: rest }),
-        }).catch(() => null)
-        if (response?.ok)
-          legacy = ((await response.json().catch(() => [])) as { name: string }[]) ?? []
-      }
       return json(
-        [...gone.map((name) => ({ name, bucket_id: target.bucket })), ...legacy],
+        gone.map((name) => ({ name, bucket_id: target.bucket })),
         200,
         cors,
       )

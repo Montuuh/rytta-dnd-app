@@ -3,6 +3,12 @@ import type { AppSupabaseClient } from '@/shared/api/database.types'
 import { AccountError, accountExportFileName } from '../domain/account'
 import { createSupabaseAccountRepository } from './account-repository'
 
+// Files go through the media Worker client; these tests fake it with the client's own `storage`.
+vi.mock('@/shared/api/media', () => ({
+  storageOf: (db: { storage: unknown }) => db.storage,
+  mediaPublicBase: () => undefined,
+}))
+
 // RYT-115: the deletion removes only active-environment objects of the campaigns it deletes, only
 // after the confirmation and the prepared blocker check pass, and only calls the deletion once no
 // owned object is listed any more.

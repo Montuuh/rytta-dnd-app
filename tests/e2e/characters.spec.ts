@@ -705,7 +705,12 @@ test('RYT-031 DM opens the per-character history from the sheet; Players do not 
 }, info) => {
   await identityFixture(page, { party: true, sheet: 'complete' })
   await page.goto(`./campaign/${campaignId}/party`)
+  // Navigating before the toggle's request answers would drop it, and its history entry with it.
+  const shared = page.waitForResponse((response) =>
+    response.url().includes('/rpc/set_character_live_sharing'),
+  )
   await page.getByRole('switch', { name: 'En vivo · Arin', exact: true }).click({ force: true })
+  await shared
   await page.goto(`./campaign/${campaignId}/party/${characterId}`)
   // RYT-070 moved the per-character history into the sheet's History block.
   const open = page.getByRole('button', { name: /^Historial/ })

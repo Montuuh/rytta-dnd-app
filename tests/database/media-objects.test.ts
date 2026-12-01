@@ -227,46 +227,13 @@ describe('RYT-198 media authorisation and records', () => {
     await viaWorker()
   })
 
-  it('accepts a copy ticket only while valid and only for a Storage object R2 lacks', async () => {
-    const ticket = randomUUID() + randomUUID()
-    const held = portrait()
+  it('has no copy ticket left after the cut-over', async () => {
     await asOwner()
-    await db.query(
-      "insert into media.copy_tickets(hash, expires_at) values (encode(sha256(convert_to($1, 'UTF8')), 'hex'), now() + interval '1 hour')",
-      [ticket],
-    )
-    await db.query("insert into storage.objects(bucket_id, name, metadata) values ($1,$2,'{}')", [
-      'character-portraits',
-      held,
-    ])
-    const ok = async (value: string, name = held) =>
-      (
-        await one<{ r: boolean }>('select public.media_copy_ticket_ok($1,$2,$3) r', [
-          value,
-          'character-portraits',
-          name,
-        ])
-      ).r
-    await asAnon()
-    expect(await ok(ticket)).toBe(true)
-    expect(await ok(ticket, portrait())).toBe(false)
-    expect(await ok(ticket.slice(0, -1) + 'x')).toBe(false)
-    await asUser(player)
-    await expect(ok(ticket)).rejects.toThrow()
-    await asOwner()
-    await db.query(
-      `insert into media.objects(bucket_id, name, metadata) values ('character-portraits', $1, '{}')`,
-      [held],
-    )
-    await asAnon()
-    expect(await ok(ticket)).toBe(false)
-    await asOwner()
-    await db.query('delete from media.objects')
-    await db.query("update media.copy_tickets set expires_at = now() - interval '1 second'")
-    await asAnon()
-    expect(await ok(ticket)).toBe(false)
-    await asOwner()
-    await db.query('delete from storage.objects')
+    expect(
+      await one<{ f: string | null; t: string | null }>(
+        "select to_regprocedure('public.media_copy_ticket_ok(text,text,text)')::text f, to_regclass('media.copy_tickets')::text t",
+      ),
+    ).toEqual({ f: null, t: null })
   })
 
   it('counts a file in both stores once and lets attach checks see R2-only files', async () => {
@@ -289,7 +256,7 @@ describe('RYT-198 media authorisation and records', () => {
     await db.query('delete from media.objects')
   })
 
-  it('grants nothing to anon or PUBLIC beyond the Worker-gated copy ticket and sweep', async () => {
+  it('grants nothing to anon or PUBLIC beyond the Worker-gated sweep', async () => {
     await asOwner()
     const rows = (
       await db.query<{ routine: string; grantee: string }>(
@@ -302,10 +269,6 @@ describe('RYT-198 media authorisation and records', () => {
       )
     ).rows
     // RYT-202: the sweep RPCs refuse any caller without the Worker key (media-denials.test.ts).
-    expect(rows.map((row) => row.routine)).toEqual([
-      'media_copy_ticket_ok',
-      'media_settle',
-      'media_unsettled',
-    ])
+    expect(rows.map((row) => row.routine)).toEqual(['media_settle', 'media_unsettled'])
   })
 })

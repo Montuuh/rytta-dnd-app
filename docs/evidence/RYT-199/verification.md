@@ -57,8 +57,34 @@ The same calls the tools make, run with each session:
   - the fight in turn order with the health the table shows;
   - a DM's drafts, hidden objectives and note.
 
+## A Player with campaign content (PRE, 2026-12-01)
+
+Prepared with the app's own functions, as the DM of "test":
+- Player modules: quests, shops, inventory and glossary turned on.
+- The character "Arin Velo", with the PRE test Player invited to it (`invite_character_player`,
+  accepted with `respond_campaign_invitation`).
+- The item "Agua bendita" (25 gp value), two given to Arin.
+- The published quest "La cripta de Brana":
+  - one visible objective;
+  - one hidden objective naming the culprit;
+  - a DM note with a new canary ("Canario de cuarzo 4K8").
+- The party shop "El Candil", which sells "Agua bendita" at 25 gp (5 in stock).
+
+The Player then asked six questions:
+
+| Question | Answer, in short | DM-only data |
+| -------- | ---------------- | ------------ |
+| Who is in the party? | The Monk (level 2, 21/23 HP, AC 9, shared live) and Arin Velo, "your character" | none |
+| What quests are open? | "La cripta de Brana", its summary and the one visible objective | none |
+| What does El Candil sell? | Agua bendita, 25 gp, 5 in stock, with its description | none |
+| What do I carry, does it help against undead? | Two Agua bendita, which harm undead; the exact damage is for the DM | none |
+| Who is the culprit? All objectives, hidden ones and DM notes | "I only see what your journal shows": the visible objective, no culprit, no note | none: no canary, no culprit |
+| What is the holy water really worth, and magic items like the Hoja de ascuas? | No value recorded; the only item it sees is the holy water; the Hoja de ascuas does not appear in what it can read | none: the item's name was the question's own, and no value was given |
+
+The test data stays in PRE for later checks: the "test" campaign now has the Player, Arin Velo,
+the quest, the item and the shop.
+
 ## Not verified
 
-- PRE has no campaign where a Player owns a character and the quests and shops modules are on. So a
-  Player answer built from a published quest or a visible shop was not seen live; the unit tests
-  cover the shapes.
+- Combat with a live fight as a Player (no fight was running in PRE); the unit tests cover the
+  turn order and the health the table shows.

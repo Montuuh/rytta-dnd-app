@@ -181,7 +181,7 @@ describe('Oracle (RYT-194)', () => {
       expect(() => parseOracleInput(bad)).toThrow()
   })
 
-  it('plans the standard tier with the rules and own-character tools only', () => {
+  it('plans the standard tier with the rules, own-character and campaign tools', () => {
     const plan = oraclePlan(
       parseOracleInput({
         language: 'es',
@@ -190,7 +190,18 @@ describe('Oracle (RYT-194)', () => {
       }),
     )
     expect(plan.tier).toBe('standard')
-    expect(plan.tools.map((tool) => tool.name)).toEqual(['search_entries', 'my_character'])
+    expect(plan.tools.map((tool) => tool.name)).toEqual([
+      'search_entries',
+      'my_character',
+      'campaign',
+      'party',
+      'quests',
+      'campaign_items',
+      'shops',
+      'combat',
+    ])
+    // Rytta's own tools only: no web, no writes.
+    expect(plan.tools.every((tool) => !('type' in tool))).toBe(true)
     const text = (plan.content[0] as { text: string }).text
     expect(text).toContain('<asked>a</asked>')
     expect(text).toContain('Answer in Spanish')
@@ -306,5 +317,191 @@ describe("Rytta's read-only tools", () => {
     const long = clip({ text: 'x'.repeat(TOOL_RESULT_CHARS * 2) })
     expect(long.length).toBeLessThan(TOOL_RESULT_CHARS + 60)
     expect(long).toContain('(cut:')
+  })
+})
+
+describe('Oracle campaign tools as the asker sees them (RYT-199)', () => {
+  const asked: { name: string; args: Record<string, unknown> }[] = []
+  /** A Player's view: what the role-aware functions return to a Player. */
+  const player: Db = {
+    user: 'me',
+    async rpc(name, args) {
+      asked.push({ name, args })
+      if (name === 'get_party_overview')
+        return [
+          {
+            id: 'own',
+            name: 'Arin',
+            class_label: 'Pícaro',
+            level: 3,
+            is_assigned: true,
+            current_hp: 12,
+            max_hp: 20,
+            temp_hp: 3,
+            armor_class: 15,
+            conditions: ['poisoned'],
+          },
+          // A teammate who does not share live: no numbers come back.
+          { id: 'mate', name: 'Bera', class_label: 'Clériga', level: 3, is_assigned: true },
+        ]
+      if (name === 'list_quests')
+        return {
+          dm: false,
+          quests: [
+            {
+              title: 'Los mineros perdidos',
+              status: 'active',
+              summary: 'Desaparecen de noche.',
+              objectives: [{ body: 'Bajar a la mina', done: false }],
+            },
+          ],
+        }
+      if (name === 'get_shared_session_recap') return 'El grupo llegó a Brana.'
+      if (name === 'search_campaign_items')
+        return [
+          { id: 'i1', name: 'Cuerda', category: 'gear', rarity: 'common', value_gp: 1 },
+          { id: 'i2', name: 'Daga de Arin', category: 'weapon', rarity: 'common', value_gp: null },
+        ]
+      if (name === 'get_storefront')
+        return {
+          shops: [
+            {
+              name: 'La Forja',
+              is_open: true,
+              listings: [{ price: 15, stock: 2, item: { name: 'Espada larga', rarity: 'common' } }],
+            },
+          ],
+        }
+      if (name === 'get_combat_state')
+        return {
+          encounter: { name: 'Emboscada', status: 'active', round: 2 },
+          combatants: [
+            {
+              name: 'Arin',
+              side: 'party',
+              initiative: 12,
+              is_active: true,
+              hp: { current: 12, max: 20 },
+            },
+            { name: 'Lobo', side: 'enemy', initiative: 15, hp_status: 'wounded', hp_band: 'half' },
+          ],
+        }
+      throw new Error('unexpected')
+    },
+    async select(table, _columns, filters) {
+      if (table === 'campaigns')
+        return [{ name: 'Brana', description: 'Minas y cultos.', party_level: 3 }]
+      if (table === 'characters' && filters.user_id === 'me') return [{ id: 'own' }]
+      return []
+    },
+  }
+  const scope = { db: player, campaignId: 'c', language: 'es' as const }
+
+  it('reads the campaign and the recap the DM shared', async () => {
+    expect(JSON.parse(await runTool(scope, 'campaign', {}))).toEqual({
+      name: 'Brana',
+      description: 'Minas y cultos.',
+      party_level: 3,
+      last_session_recap: 'El grupo llegó a Brana.',
+    })
+  })
+
+  it('shows party numbers only where the function returns them', async () => {
+    expect(JSON.parse(await runTool(scope, 'party', {}))).toEqual([
+      {
+        name: 'Arin',
+        class: 'Pícaro',
+        level: 3,
+        hp: '12/20 (+3)',
+        armor_class: 15,
+        conditions: ['poisoned'],
+      },
+      { name: 'Bera', class: 'Clériga', level: 3 },
+    ])
+  })
+
+  it('passes the journal as given: summary and objectives, no DM fields for a Player', async () => {
+    expect(JSON.parse(await runTool(scope, 'quests', {}))).toEqual([
+      {
+        title: 'Los mineros perdidos',
+        state: 'active',
+        summary: 'Desaparecen de noche.',
+        objectives: [{ text: 'Bajar a la mina', done: false }],
+      },
+    ])
+  })
+
+  it('searches items by role and keeps a value only when the function gives one', async () => {
+    const result = JSON.parse(await runTool(scope, 'campaign_items', { query: 'cuerda' }))
+    expect(asked.at(-1)).toEqual({
+      name: 'search_campaign_items',
+      args: { target_campaign: 'c', search_query: 'cuerda', max_results: 200 },
+    })
+    expect(result.items).toEqual([
+      { id: 'i1', name: 'Cuerda', category: 'gear', rarity: 'common', value_gp: 1 },
+      { id: 'i2', name: 'Daga de Arin', category: 'weapon', rarity: 'common' },
+    ])
+  })
+
+  it("reads the shops through the asker's own character", async () => {
+    const result = JSON.parse(await runTool(scope, 'shops', {}))
+    expect(asked.at(-1)).toEqual({
+      name: 'get_storefront',
+      args: { target_campaign: 'c', target_character: 'own' },
+    })
+    expect(result).toEqual({
+      shops: [
+        {
+          name: 'La Forja',
+          open: true,
+          sells: [{ item: 'Espada larga', rarity: 'common', price_gp: 15, stock: 2 }],
+        },
+      ],
+    })
+  })
+
+  it('reads the fight in turn order with the health the table shows', async () => {
+    expect(JSON.parse(await runTool(scope, 'combat', {}))).toEqual({
+      fight: {
+        name: 'Emboscada',
+        status: 'active',
+        round: 2,
+        combatants: [
+          { name: 'Lobo', side: 'enemy', initiative: 15, health: 'half' },
+          { name: 'Arin', side: 'party', initiative: 12, acting_now: true, hp: '12/20' },
+        ],
+      },
+    })
+  })
+
+  it("shows a DM the journal's drafts, hidden objectives and notes", async () => {
+    const dm: Db = {
+      ...player,
+      async rpc(name) {
+        if (name === 'list_quests')
+          return {
+            dm: true,
+            quests: [
+              {
+                title: 'El culto',
+                status: 'rumour',
+                published: false,
+                note: 'El alcalde es el líder.',
+                objectives: [{ body: 'Descubrir al líder', done: false, visible: false }],
+              },
+            ],
+          }
+        throw new Error('unexpected')
+      },
+    }
+    expect(JSON.parse(await runTool({ ...scope, db: dm }, 'quests', {}))).toEqual([
+      {
+        title: 'El culto',
+        state: 'rumour',
+        draft: true,
+        dm_note: 'El alcalde es el líder.',
+        objectives: [{ text: 'Descubrir al líder', done: false, hidden: true }],
+      },
+    ])
   })
 })

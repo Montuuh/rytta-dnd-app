@@ -1,10 +1,18 @@
-// RYT-192 to RYT-194 (ADR 062, decision 3): Rytta's read-only tools. The function runs them with
-// the caller's session, so PostgreSQL RLS decides what each one returns: a Player's question can
-// never reach DM-only data. No tool writes. Runtime-free: the Deno entry passes a `Db` built on
-// the caller's client, and unit tests pass a fake.
+// RYT-192 to RYT-194, RYT-199 (ADR 062, decision 3): Rytta's read-only tools. The function runs
+// them with the caller's session, so PostgreSQL RLS and the role-aware functions decide what each
+// one returns: a Player's question can never reach DM-only data. No tool writes. Runtime-free:
+// the Deno entry passes a `Db` built on the caller's client, and unit tests pass a fake.
 
 export type ToolName =
-  'party' | 'search_creatures' | 'search_entries' | 'campaign_items' | 'quests' | 'my_character'
+  | 'party'
+  | 'search_creatures'
+  | 'search_entries'
+  | 'campaign_items'
+  | 'quests'
+  | 'my_character'
+  | 'campaign'
+  | 'shops'
+  | 'combat'
 
 /** The caller's database: RPCs and RLS-scoped selects in the function's schema. */
 export interface Db {
@@ -54,7 +62,7 @@ const definitions: Record<
 > = {
   party: {
     description:
-      "The campaign's player characters in play: name, class and level. Use it to size what you write for the party.",
+      "The campaign's player characters in play: name, class and level, and hit points, armor class and conditions of those whose player shares them. Use it for questions about the party and to size what you write for it.",
     input_schema: { type: 'object', properties: {}, additionalProperties: false },
   },
   search_creatures: {
@@ -89,7 +97,7 @@ const definitions: Record<
   },
   campaign_items: {
     description:
-      "The items defined in the campaign's storeroom: id, name, category and rarity. Use these ids for shop stock and loot.",
+      'Items of the campaign the asker can see: id, name, category, rarity, a short description and, when known, the value in gold. Filter by words of the name. Use these ids for shop stock and loot.',
     input_schema: {
       type: 'object',
       properties: { query: { type: 'string' } },
@@ -97,7 +105,23 @@ const definitions: Record<
     },
   },
   quests: {
-    description: "The campaign's quest journal: titles and states, to connect new hooks.",
+    description:
+      "The campaign's quest journal as the asker sees it: title, state, summary and objectives.",
+    input_schema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  campaign: {
+    description:
+      'The campaign itself: name, description, party level and the recap of the last session the DM shared.',
+    input_schema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  shops: {
+    description:
+      'The shops the asking member can visit: name, whether they are open, and what they sell with prices and stock.',
+    input_schema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  combat: {
+    description:
+      'The current fight as the asker sees it at the table: round, turn order, and each combatant with its side and the health it shows.',
     input_schema: { type: 'object', properties: {}, additionalProperties: false },
   },
   my_character: {
@@ -142,7 +166,20 @@ async function party(scope: ToolScope) {
   const rows = await scope.db.rpc('get_party_overview', { target_campaign: scope.campaignId })
   return (Array.isArray(rows) ? rows : [])
     .filter((row) => isRecord(row) && row.is_assigned)
-    .map((row) => ({ name: row.name, class: row.class_label ?? row.class_key, level: row.level }))
+    .map((row) => ({
+      name: row.name,
+      class: row.class_label ?? row.class_key,
+      level: row.level,
+      // Null unless the asker is the DM, owns the character or its player shares it live.
+      ...(typeof row.current_hp === 'number'
+        ? {
+            hp: `${row.current_hp}/${row.max_hp}${row.temp_hp ? ` (+${row.temp_hp})` : ''}`,
+            armor_class: row.armor_class,
+            conditions: row.conditions,
+            ...(row.concentration ? { concentration: row.concentration } : {}),
+          }
+        : {}),
+    }))
 }
 
 async function searchCreatures(scope: ToolScope, input: Record<string, unknown>) {
@@ -331,18 +368,23 @@ async function searchEntries(scope: ToolScope, input: Record<string, unknown>) {
 }
 
 async function campaignItems(scope: ToolScope, input: Record<string, unknown>) {
-  const words = fold(text(input.query)).split(/\s+/).filter(Boolean)
-  const rows = await scope.db.select(
-    'item_definitions',
-    'id,name,category,rarity,archived',
-    { campaign_id: scope.campaignId, archived: false },
-    1_000,
-  )
-  const items = rows
-    .filter((row) =>
-      words.every((word) => fold(`${text(row.name)} ${text(row.category)}`).includes(word)),
-    )
-    .map((row) => ({ id: row.id, name: row.name, category: row.category, rarity: row.rarity }))
+  // The search answers by role: the DM gets every item, a Player the basic catalogue and what
+  // they made or carry; an item's value only for the DM or a basic item.
+  const rows = await scope.db.rpc('search_campaign_items', {
+    target_campaign: scope.campaignId,
+    search_query: text(input.query).slice(0, 100),
+    max_results: 200,
+  })
+  const items = (Array.isArray(rows) ? rows : []).filter(isRecord).map((row) => ({
+    id: row.id,
+    name: row.name,
+    category: row.category,
+    rarity: row.rarity,
+    ...(text(row.description) ? { description: text(row.description).slice(0, 240) } : {}),
+    ...(row.value_gp !== null && row.value_gp !== undefined && Number.isFinite(Number(row.value_gp))
+      ? { value_gp: Number(row.value_gp) }
+      : {}),
+  }))
   return { total: items.length, items: items.slice(0, 80) }
 }
 
@@ -353,7 +395,128 @@ async function quests(scope: ToolScope) {
   return list
     .filter(isRecord)
     .slice(0, 40)
-    .map((quest) => ({ title: quest.title, state: quest.status ?? quest.state }))
+    .map((quest) => ({
+      title: quest.title,
+      state: quest.status ?? quest.state,
+      ...(text(quest.summary) ? { summary: text(quest.summary).slice(0, 600) } : {}),
+      // A Player gets published quests and visible objectives only; the DM also their notes.
+      ...(quest.published === false ? { draft: true } : {}),
+      ...(text(quest.note) ? { dm_note: text(quest.note).slice(0, 600) } : {}),
+      objectives: (Array.isArray(quest.objectives) ? quest.objectives : [])
+        .filter(isRecord)
+        .map((objective) => ({
+          text: objective.body,
+          done: objective.done === true,
+          ...(objective.visible === false ? { hidden: true } : {}),
+        })),
+    }))
+}
+
+async function campaign(scope: ToolScope) {
+  const [row] = await scope.db.select(
+    'campaigns',
+    'name,description,party_level',
+    { id: scope.campaignId },
+    1,
+  )
+  const recap = await scope.db
+    .rpc('get_shared_session_recap', { target_campaign: scope.campaignId })
+    .catch(() => '')
+  return {
+    name: row?.name ?? null,
+    description: text(row?.description) || null,
+    party_level: row?.party_level ?? null,
+    last_session_recap: text(recap).slice(0, 4_000) || null,
+  }
+}
+
+/** The asker's own character in play, or, for a DM without one, the first character of the party. */
+async function viewingCharacter(scope: ToolScope): Promise<string | null> {
+  const [own] = await scope.db.select(
+    'characters',
+    'id',
+    { campaign_id: scope.campaignId, user_id: scope.db.user, is_active: true },
+    1,
+  )
+  if (own) return text(own.id) || null
+  const party = await scope.db
+    .rpc('get_party_overview', { target_campaign: scope.campaignId })
+    .catch(() => [])
+  const first = (Array.isArray(party) ? party : []).find(
+    (row) => isRecord(row) && row.is_assigned && typeof row.id === 'string',
+  ) as Record<string, unknown> | undefined
+  return first ? text(first.id) : null
+}
+
+async function shops(scope: ToolScope) {
+  const character = await viewingCharacter(scope)
+  if (!character) return { shops: [] }
+  const front = await scope.db.rpc('get_storefront', {
+    target_campaign: scope.campaignId,
+    target_character: character,
+  })
+  const list = isRecord(front) && Array.isArray(front.shops) ? front.shops : []
+  return {
+    shops: list.filter(isRecord).map((shop) => ({
+      name: shop.name,
+      ...(text(shop.description) ? { description: text(shop.description).slice(0, 300) } : {}),
+      open: shop.is_open !== false,
+      sells: (Array.isArray(shop.listings) ? shop.listings : [])
+        .filter(isRecord)
+        .slice(0, 40)
+        .map((listing) => {
+          const item = isRecord(listing.item) ? listing.item : {}
+          return {
+            item: item.name,
+            rarity: item.rarity,
+            price_gp: listing.price ?? listing.unit_price,
+            ...(listing.stock === null || listing.stock === undefined
+              ? {}
+              : { stock: listing.stock }),
+          }
+        }),
+    })),
+  }
+}
+
+async function combat(scope: ToolScope) {
+  const state = await scope.db.rpc('get_combat_state', {
+    target_campaign: scope.campaignId,
+    target_encounter: null,
+    as_table: false,
+  })
+  if (!isRecord(state) || !isRecord(state.encounter)) return { fight: null }
+  const encounter = state.encounter
+  const combatants = (Array.isArray(state.combatants) ? state.combatants : [])
+    .filter(isRecord)
+    .sort((a, b) => Number(b.initiative ?? -99) - Number(a.initiative ?? -99))
+    .map((combatant) => {
+      const hp = isRecord(combatant.hp) ? combatant.hp : null
+      return {
+        name: combatant.name,
+        side: combatant.side,
+        ...(typeof combatant.initiative === 'number' ? { initiative: combatant.initiative } : {}),
+        ...(combatant.is_active ? { acting_now: true } : {}),
+        ...(combatant.defeated ? { defeated: true } : {}),
+        // Numbers only where the table shows them; otherwise the health band it shows.
+        ...(hp
+          ? { hp: `${hp.current}/${hp.max}` }
+          : combatant.hp_status
+            ? { health: combatant.hp_band ?? combatant.hp_status }
+            : {}),
+        ...(Array.isArray(combatant.conditions) && combatant.conditions.length
+          ? { conditions: combatant.conditions }
+          : {}),
+      }
+    })
+  return {
+    fight: {
+      name: encounter.name,
+      status: encounter.status,
+      round: encounter.round,
+      combatants,
+    },
+  }
 }
 
 async function myCharacter(scope: ToolScope) {
@@ -425,6 +588,12 @@ export async function runTool(scope: ToolScope, name: string, input: unknown): P
         return clip(await quests(scope))
       case 'my_character':
         return clip(await myCharacter(scope))
+      case 'campaign':
+        return clip(await campaign(scope))
+      case 'shops':
+        return clip(await shops(scope))
+      case 'combat':
+        return clip(await combat(scope))
       default:
         return JSON.stringify({ error: 'unknown tool' })
     }

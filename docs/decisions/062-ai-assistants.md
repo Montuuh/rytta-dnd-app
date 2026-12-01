@@ -200,3 +200,32 @@ Implementation notes (2026-11-30):
   both environments, and a streamed read still asks for 16,000.
 - The Oracle's citations link to the glossary page; its quota line counts about 0.03 USD a question
   (measured on PRE).
+
+## The Oracle reads the campaign (RYT-199, 2026-12-01)
+
+The owner asked for the Oracle to take the campaign into account ("si al oraculo le preguntas algo
+sobre la campaña, jugadores, objetos, etc.. cogiera contexto"). This widens P4 A, under which the
+Oracle knew only the rules and the asking member's own character.
+
+- The Oracle has six more read-only tools:
+  - `campaign`: name, description, party level and the session recap the DM shared;
+  - `party` (`get_party_overview`);
+  - `quests` (`list_quests`);
+  - `campaign_items` (`search_campaign_items`);
+  - `shops` (`get_storefront` for the member's own character; for a DM without one, the party's
+    first character);
+  - `combat` (`get_combat_state`, the asker's projection).
+- Every tool runs with the member's session. Each one goes through a function that already answers
+  by role, or through RLS, so a Player gets what the app shows them and nothing else:
+  - published quests and visible objectives only, without the DM's note;
+  - no hidden shops and no item values;
+  - no hidden combatants;
+  - a teammate's hit points and conditions only when that teammate shares them live.
+- A DM gets the DM projection of the same sources.
+- No schema change: the tools reuse the functions the screens call.
+- The prompt asks the Oracle to:
+  - answer campaign questions from these tools only;
+  - use them when they matter to a rules question;
+  - call at most four tools;
+  - treat what a tool does not return as unknown;
+  - leave what happens next in the story to the DM.

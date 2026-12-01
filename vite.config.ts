@@ -161,7 +161,11 @@ export default defineConfig(({ mode, command }) => {
       tailwindcss(),
       buildVersion(buildId),
       offlineShell(buildId),
-      securityHeaders(env.VITE_SUPABASE_URL, [env.VITE_MEDIA_URL, env.VITE_MEDIA_PUBLIC_URL, paintingsBase]),
+      securityHeaders(env.VITE_SUPABASE_URL, [
+        env.VITE_MEDIA_URL,
+        env.VITE_MEDIA_PUBLIC_URL,
+        paintingsBase,
+      ]),
       absoluteShareUrls(env.VITE_SITE_URL, env.VITE_BASE_PATH || '/'),
       staticLegal({
         base: env.VITE_BASE_PATH || '/',

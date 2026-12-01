@@ -17,9 +17,7 @@ describe('itemPaintingUrl', () => {
 
   it('finds an SRD magic item by its storeroom key and by its library key', () => {
     expect(itemPaintingUrl('bagOfHolding')).toBe(`${base}items/srd/thumbs/bag-of-holding.webp`)
-    expect(itemPaintingUrl('bag-of-holding')).toBe(
-      `${base}items/srd/thumbs/bag-of-holding.webp`,
-    )
+    expect(itemPaintingUrl('bag-of-holding')).toBe(`${base}items/srd/thumbs/bag-of-holding.webp`)
   })
 
   it('covers every basic and SRD magic item but the one waiting to be painted again', () => {

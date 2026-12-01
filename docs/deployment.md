@@ -76,6 +76,17 @@ and it can look old for up to a week; rename it to publish at once); `/`, `/inde
 overlap on `Cache-Control`, because Cloudflare joins repeated headers. Limits: 100 rules, 2,000
 characters per line; the policy line is far below that.
 
+Missing build files (RYT-203): the build also writes `assets/404.html`. For a path it does not
+hold, Pages looks for the nearest `404.html` above it before the single-page fallback, answers with
+it as a 404 and replaces any `Cache-Control` with `no-store`. So `/assets/<anything missing>.js` or
+`.css` is a 404 that neither the edge nor the browser keeps, instead of `index.html` under the
+one-year `immutable` rule, which is what blanked the site on the 2026-12-01 release. Every other
+unknown path (app routes such as `/campaign/<id>/party`) still gets `index.html` with 200, because
+there is no top-level `404.html`; never add one, or the app routes break. It is a file in the build,
+not a dashboard setting: undo it by removing the line that writes it in `vite.config.ts`
+(`rytta-security-headers`). A free-plan Cache Rule was the other option and was not taken: Cache
+Rules cannot match the response type, and the HTML fallback came with a 200.
+
 Check it locally: `npx playwright test --project=security-headers` builds the app at the root path
 with a fixture backend, serves it with the generated `_headers` (`scripts/serve-with-headers.mjs`
 applies the same rules as Cloudflare) and fails on any CSP violation across sign-in, sheet,
@@ -241,6 +252,8 @@ cached the host's page fallback for a build file it did not hold yet, under the 
 `immutable` header of `/assets/*`. In the Cloudflare dashboard (rytta.app, Caching,
 Configuration, Custom Purge) purge the prefix `rytta.app/assets/`, then check that every file the
 entry names answers with a script or style type. Browsers whose offline shell stored that HTML
-recover with the next build: each build changes every file name and the worker's cache.
+recover with the next build: each build changes every file name and the worker's cache. Since
+RYT-203 a build file missing from the deployment answers 404 with `no-store`, so this should not
+recur; if it does, check that `dist/assets/404.html` was deployed.
 Database: forward corrective migrations; never delete applied migrations or reset production.
 Use tested backups before destructive changes. Prefer expand/contract schema changes.

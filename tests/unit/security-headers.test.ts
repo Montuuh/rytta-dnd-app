@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import {
+  assetsNotFoundPage,
   backendSources,
   contentSecurityPolicy,
   headersFile,
@@ -83,5 +84,10 @@ describe('security headers', () => {
         'https://files.rytta.app https://media.rytta.app',
       )
     expect(csp.split('; ').find((d) => d.startsWith('script-src'))).not.toContain('rytta.app')
+  })
+
+  it('RYT-203 gives missing build files a static page with nothing to load', () => {
+    expect(assetsNotFoundPage).toContain('<title>Not found</title>')
+    expect(assetsNotFoundPage).not.toMatch(/<script|src=|href=/i)
   })
 })

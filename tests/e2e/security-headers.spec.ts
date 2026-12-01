@@ -63,6 +63,17 @@ test('the headers and the hashed boot script reach the browser as generated', as
   expect(await cache('art/brand/emblem.webp')).not.toMatch(/immutable/)
   const asset = (await home.text()).match(/(?:src|href)="(\/assets\/[^"]+\.js)"/)![1]!
   expect(await cache(asset)).toBe('public, max-age=31536000, immutable')
+  // RYT-203: a build file the deployment does not hold is a 404 that is never stored, not the app
+  // page under the immutable rule; an app route still gets the page.
+  for (const missing of ['assets/nope-123.js', 'assets/nope-123.css']) {
+    const response = await request.get(missing)
+    expect(response.status()).toBe(404)
+    expect(response.headers()['cache-control']).toBe('no-store')
+    expect(await response.text()).not.toContain('<div id="root"')
+  }
+  const route = await request.get('./campaign/x/party')
+  expect(route.status()).toBe(200)
+  expect(route.headers()['content-type']).toContain('text/html')
 
   // The boot script still sets the theme before the app runs: block every bundle and look.
   await page.route('**/assets/**', (route) => route.abort())

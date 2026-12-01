@@ -96,6 +96,16 @@ export function contentSecurityPolicy({
   return directives.map(([name, sources]) => `${name} ${sources.join(' ')}`).join('; ')
 }
 
+/**
+ * RYT-203: written to `assets/404.html`. Pages looks for the nearest `404.html` above a missing
+ * path before it falls back to the root index.html, and answers with it as a 404 whose
+ * Cache-Control it replaces with `no-store`. So a build file the deployment does not hold is
+ * never the app page under the one-year `immutable` rule of `/assets/*`, while every other
+ * unknown path keeps the single-page fallback (there is no top-level 404.html).
+ */
+export const assetsNotFoundPage =
+  '<!doctype html>\n<meta charset="utf-8">\n<title>Not found</title>\n<p>Not found</p>\n'
+
 const noCache = 'Cache-Control: no-cache'
 // Static art is not content-hashed, so it cannot be immutable: a week of reuse, then the browser
 // serves the cached copy while it revalidates in the background for another day.

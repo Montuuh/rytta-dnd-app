@@ -328,7 +328,7 @@ Restrict Auth redirects to exact deployed URLs. A static host cannot hold backen
 ### Response headers (RYT-116)
 
 The Cloudflare deployment sends security headers from the `_headers` file the build writes
-(see [deployment](deployment.md#cloudflare-workers-static-assets) and ADR 047): a Content
+(see [deployment](deployment.md#cloudflare-pages) and ADR 047): a Content
 Security Policy whose `script-src` allows only the site's own scripts, the SHA-256 of the inline
 boot script and WebAssembly compilation for the 3D dice (never `'unsafe-inline'` or
 `'unsafe-eval'` for scripts); `connect-src`, `img-src` and `media-src` limited to the site and
@@ -340,6 +340,13 @@ Pages serves every project of an account from one origin). The one inline allowa
 `style-src 'unsafe-inline'`, because Mantine injects theme styles at runtime. GitHub Pages cannot
 send headers: while it still serves the app, none of this applies there. The e2e spec
 `tests/e2e/security-headers.spec.ts` fails on any violation during the main journeys.
+
+Missing build files (RYT-203): `/assets/*` is cached for a year as `immutable`, so an answer under
+that prefix must never be the app page. The build writes `assets/404.html`; Pages answers any
+missing file under `/assets/` with it as a 404 and `Cache-Control: no-store`, and other unknown
+paths keep the single-page fallback. Undo: stop writing the file in `vite.config.ts`; see
+[deployment](deployment.md#cloudflare-pages). The offline shell separately refuses to store HTML
+for a script or style.
 
 ## Verification boundary
 

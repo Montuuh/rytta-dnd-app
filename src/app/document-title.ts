@@ -28,6 +28,8 @@ export function documentTitleKey({ pathname, live, signedIn }: TitleInput) {
   if (live && !signedIn) return 'auth.title'
   if (live && pathname === '/') return 'hub.title'
   if (matchPath({ path: '/library/*' }, pathname) || pathname === '/library') return 'library.title'
+  // RYT-153: Administration, whatever tab its query names.
+  if (live && pathname === '/admin') return 'superAdmin.title'
   const modulePath = live ? pathname.replace(/^\/campaign\/[^/]+/, '') || '/' : pathname
   if (live && modulePath === '/' && pathname !== '/') return null
   for (const { pattern, key } of routeTitles) {

@@ -22,10 +22,12 @@ describe('documentTitleKey', () => {
     expect(live('/campaign/c1/members')).toBe('campaign.manage')
   })
 
-  it('uses the sign-in heading, the hub and the library', () => {
+  it('uses the sign-in heading, the hub, the library and Administration', () => {
     expect(live('/campaign/c1/party', false)).toBe('auth.title')
     expect(live('/')).toBe('hub.title')
     expect(live('/library/pack/kind')).toBe('library.title')
+    expect(live('/admin')).toBe('superAdmin.title')
+    expect(live('/admin', false)).toBe('auth.title')
   })
 
   it('titles the public legal pages even when signed out', () => {

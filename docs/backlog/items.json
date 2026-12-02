@@ -6302,7 +6302,7 @@
       "title": "Item storeroom across the full width with list, table and cards views, an item pane, and a stepped item form",
       "priority": "P2",
       "owner": "frontend",
-      "status": "review",
+      "status": "done",
       "dependsOn": ["RYT-027", "RYT-192"],
       "sources": [
         "Owner, 2 December 2026: the storeroom is too narrow and wastes the screen, there is only a cards grid, Sort belongs outside Filters, New item outside the ··· menu, the page shifts a few pixels left when an item sheet opens, and the create/edit form should go in steps (names in both languages, description and image first); the item Forge does not fill the English name.",

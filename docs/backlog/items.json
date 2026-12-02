@@ -6356,6 +6356,144 @@
         "src/features/combat/ui/creature-source.test.ts and the RYT-184 test of tests/e2e/bestiary-official.spec.ts"
       ],
       "evidence": ["docs/evidence/RYT-207/validation.md"]
+    },
+    {
+      "id": "RYT-208",
+      "title": "Treasury: an economy engine that finds money machines, contradictory prices and wealth drift",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "planned",
+      "dependsOn": [],
+      "sources": [
+        "Owner, 2 December 2026: \"Quiero crear una feature en rytta que sea un helper en la economía. Que sea una herramienta del dnd para analizar y detectar incongruencias en la economía del juego, items, tienda, cuanto oro dar, etc.\" Design only first, iterated until robust.",
+        "Design options answered 2 December 2026: P1 A (Treasury panel, home row and marks in context), P2 A (ledger slips with evidence, fix and Intended), P3 A (each purse on its band), P4 A (range with dice), P5 A (SRD curve with presets and custom anchors), P6 A (warn only), P7 A (journal, give, charge, promises), P8 A (promises DM-only), P9 B (no lifestyle upkeep), P10 A (living market later), P11 A (Tesorería), P12 A (Forge proposals analysed).",
+        "docs/economy-design.md and ADR 064 (docs/decisions/064-economy-treasury.md)."
+      ],
+      "scope": "Phase 1, read-only. Tables economy_charters and economy_acknowledgements (RLS on, no client grants) with DM-only security definer RPCs get_economy_snapshot (bounded, says when partial), save_economy_charter (revision-checked), acknowledge_finding and revoke_acknowledgement, with request ids and the campaign lock on writes; admin access reads as a DM. src/features/economy: price reference (pack or SRD price times the price index; SRD 5.2.1 value by rarity, halved for consumables, plus the base item cost), rarity bands on a log scale, power implies rarity, the wealth curve with its bands and the magic allotment per tier, charter presets, one copy of the purchase and resale formulas shared with features/shops, rules M1-M3, C1-C5, D1-D6 and H1 with severity from class and exposure, fingerprints for Intended. The Tesorería/Treasury panel (?panel=treasury, Party group): charter line and sheet, findings as ledger slips grouped by class with evidence, the fix named (applied in RYT-209) and Intended, accepted findings listed and revocable, each purse on its band, the level budget and the magic allotment, the price ruler from tablet width. A command centre home row for money machines and contradictions. The demo campaign gets one seeded finding per class, labelled demo. PRE then production migration. Non-goals: applying fixes, rewards, the gold journal.",
+      "acceptance": [
+        "A fixture campaign per rule raises the finding with its evidence numbers, and a fixture without the condition raises none; severity follows exposure (automatic, visible, open, unlimited stock versus approval, hidden or closed).",
+        "The pricing parity test runs the same purchase and resale cases through the TypeScript formulas and the SQL functions and they agree to the cent.",
+        "The wealth table for levels 1-20 is derived in a test from the SRD anchors; the charter wealth factor, tolerance and custom anchors change the bands and the findings at once.",
+        "Intended silences a finding until its fingerprint changes materially, then it returns marked as changed since accepted; revoking brings it back.",
+        "Anon, outsider, Player and a DM of another campaign are denied on every new RPC and table; Players receive no snapshot, charter, finding or reference price.",
+        "The command centre home shows one row with the count of money machines and contradictions and opens the Treasury.",
+        "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial and parity tests",
+        "npx playwright test tests/e2e/treasury.spec.ts",
+        "390/820 captures",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-208/validation.md"]
+    },
+    {
+      "id": "RYT-209",
+      "title": "Treasury marks beside prices, and fixes the DM applies with one tap and can undo",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "planned",
+      "dependsOn": ["RYT-208"],
+      "sources": [
+        "Owner, 2 December 2026: \"Quiero crear una feature en rytta que sea un helper en la economía. Que sea una herramienta del dnd para analizar y detectar incongruencias en la economía del juego, items, tienda, cuanto oro dar, etc.\" Design only first, iterated until robust.",
+        "Design options answered 2 December 2026: P1 A (Treasury panel, home row and marks in context), P2 A (ledger slips with evidence, fix and Intended), P3 A (each purse on its band), P4 A (range with dice), P5 A (SRD curve with presets and custom anchors), P6 A (warn only), P7 A (journal, give, charge, promises), P8 A (promises DM-only), P9 B (no lifestyle upkeep), P10 A (living market later), P11 A (Tesorería), P12 A (Forge proposals analysed).",
+        "docs/economy-design.md and ADR 064 (docs/decisions/064-economy-treasury.md)."
+      ],
+      "scope": "A mark beside the price of each shop listing a finding touches, with the reference in words; the resale slider shows where a money machine opens; the storeroom item pane shows the reference price, its source and the rarity check; Forge stock and loot proposals are analysed before the DM accepts them. Fixes from a finding or a mark: listing price, shop resale or mode, item value or rarity, character modifier, merge of look-alike items, through save_listing, save_shop, save_item_definition, set_shop_modifier and merge_item_definitions, plus one batch RPC for fixes that touch several rows; each fix shows before and after and the finding that disappears, carries a request id and revision, and offers Undo.",
+      "acceptance": [
+        "A listing touched by a finding shows the mark with the reference in words; a listing that is not touched shows nothing.",
+        "Applying a fix changes only the rows it previewed and clears its finding, and Undo restores the previous values; a stale screen is refused by the revision check.",
+        "Aligning one item across several shops is one atomic batch; a failure leaves every price unchanged.",
+        "A Forge proposal that breaks the charter (for example three rare items at level 4) is flagged before acceptance.",
+        "Denial tests for the batch RPC (anon, outsider, Player, cross-campaign DM).",
+        "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "npx playwright test tests/e2e/treasury.spec.ts tests/e2e/shops.spec.ts tests/e2e/ai-forge.spec.ts",
+        "390/820 captures",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-209/validation.md"]
+    },
+    {
+      "id": "RYT-210",
+      "title": "Reward sheet: how much gold to give, as a range with dice, and the magic still due",
+      "priority": "P2",
+      "owner": "frontend",
+      "status": "planned",
+      "dependsOn": ["RYT-208"],
+      "sources": [
+        "Owner, 2 December 2026: \"Quiero crear una feature en rytta que sea un helper en la economía. Que sea una herramienta del dnd para analizar y detectar incongruencias en la economía del juego, items, tienda, cuanto oro dar, etc.\" Design only first, iterated until robust.",
+        "Design options answered 2 December 2026: P1 A (Treasury panel, home row and marks in context), P2 A (ledger slips with evidence, fix and Intended), P3 A (each purse on its band), P4 A (range with dice), P5 A (SRD curve with presets and custom anchors), P6 A (warn only), P7 A (journal, give, charge, promises), P8 A (promises DM-only), P9 B (no lifestyle upkeep), P10 A (living market later), P11 A (Tesorería), P12 A (Forge proposals analysed).",
+        "docs/economy-design.md and ADR 064 (docs/decisions/064-economy-treasury.md)."
+      ],
+      "scope": "A reward sheet opened from the loot drawer, the end of combat and the quick switcher (Reward, ?do=reward): for what (fight difficulty, minor or major quest, arc ending) and for whom (active characters); the suggestion from the gap to the next level target, divided by the reward moments left and weighted by the moment, shown as a range x0.75 to x1.25 with the middle marked and a dice expression with the same mean that rolls with Rytta dice; above the curve it says so and offers non-coin ideas; the lowest magic rarity with allotment left, or a consumable of that rarity; where each character would land on the band. It ends in the existing loot actions.",
+      "acceptance": [
+        "Reward arithmetic is unit-tested at levels 1, 5, 11 and 20, with a custom curve, with the party above the curve and with no reward moments left.",
+        "The dice expression has the suggested mean within 5% and rolls through Rytta dice.",
+        "The sheet opens from the loot drawer, the end of combat and the quick switcher on a 390px phone without horizontal scroll.",
+        "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS."
+      ],
+      "validation": [
+        "npm run check",
+        "npx playwright test tests/e2e/treasury.spec.ts tests/e2e/quick-switcher.spec.ts",
+        "390/820 captures",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-210/validation.md"]
+    },
+    {
+      "id": "RYT-211",
+      "title": "Gold with a purpose: a gold journal, Give gold, Charge gold and promised rewards on quests",
+      "priority": "P3",
+      "owner": "fullstack",
+      "status": "planned",
+      "dependsOn": ["RYT-208", "RYT-210"],
+      "sources": [
+        "Owner, 2 December 2026: \"Quiero crear una feature en rytta que sea un helper en la economía. Que sea una herramienta del dnd para analizar y detectar incongruencias en la economía del juego, items, tienda, cuanto oro dar, etc.\" Design only first, iterated until robust.",
+        "Design options answered 2 December 2026: P1 A (Treasury panel, home row and marks in context), P2 A (ledger slips with evidence, fix and Intended), P3 A (each purse on its band), P4 A (range with dice), P5 A (SRD curve with presets and custom anchors), P6 A (warn only), P7 A (journal, give, charge, promises), P8 A (promises DM-only), P9 B (no lifestyle upkeep), P10 A (living market later), P11 A (Tesorería), P12 A (Forge proposals analysed).",
+        "docs/economy-design.md and ADR 064 (docs/decisions/064-economy-treasury.md)."
+      ],
+      "scope": "Phase 2. Table gold_movements (campaign, character, delta, balance after, kind, reason, reference to an order, trade, quest, encounter or loot batch, actor, time) written by private.move_gold and set_character_resources; existing history reconstructed once and marked reconstructed. award_gold (DM; split evenly or per character, reason, optional quest or encounter, idempotent, undoable), charge_gold (DM; services and fines with a reason; no lifestyle upkeep), a gold line in distribute_loot. reward_promises on quests, DM-only, replacing the pending_reward free text in the session close; rules C6 (completed quest with an unpaid promise) and H2 (manual adjustment without a reason). The gold river in the Treasury: sources and sinks per level as a ledger column. Whether Players see their own gold movements is left to a later ticket.",
+      "acceptance": [
+        "Every gold change writes one journal row inside the same transaction; a balance after never disagrees with the character gold.",
+        "Reconstruction is idempotent and marks its rows; reruns add nothing.",
+        "Give gold and Charge gold are idempotent per request id, refuse a negative purse and can be undone by the DM.",
+        "A completed quest with an unpaid promise raises C6 until it is paid or voided; Players never read promises.",
+        "Denial tests for every new table and RPC (anon, outsider, Player, cross-campaign DM).",
+        "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial and transaction tests",
+        "npx playwright test tests/e2e/treasury.spec.ts tests/e2e/quests.spec.ts",
+        "390/820 captures",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-211/validation.md"]
+    },
+    {
+      "id": "RYT-212",
+      "title": "Living market: events the DM declares that move prices by category or region",
+      "priority": "P3",
+      "owner": "producer",
+      "status": "planned",
+      "dependsOn": ["RYT-209"],
+      "sources": [
+        "Owner, 2 December 2026: \"Quiero crear una feature en rytta que sea un helper en la economía. Que sea una herramienta del dnd para analizar y detectar incongruencias en la economía del juego, items, tienda, cuanto oro dar, etc.\" Design only first, iterated until robust.",
+        "Design options answered 2 December 2026: P1 A (Treasury panel, home row and marks in context), P2 A (ledger slips with evidence, fix and Intended), P3 A (each purse on its band), P4 A (range with dice), P5 A (SRD curve with presets and custom anchors), P6 A (warn only), P7 A (journal, give, charge, promises), P8 A (promises DM-only), P9 B (no lifestyle upkeep), P10 A (living market later), P11 A (Tesorería), P12 A (Forge proposals analysed).",
+        "docs/economy-design.md and ADR 064 (docs/decisions/064-economy-treasury.md)."
+      ],
+      "scope": "Later; needs its own design options before building. The DM declares a market event (a siege, a festival, a shortage) that raises or lowers prices for an item category or a set of shops for a while; the economy engine reads it as part of the reference price, and shops can apply it to their listings through the existing fix flow. Non-goals: a supply-and-demand simulation, automatic price changes.",
+      "acceptance": [
+        "An options page with the event model and the shop and Treasury views is answered by the owner before implementation.",
+        "Findings and marks take active events into account and say which event explains a price."
+      ],
+      "validation": ["Owner answers to the options page"],
+      "evidence": ["docs/evidence/RYT-212/validation.md"]
     }
   ]
 }

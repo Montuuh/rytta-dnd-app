@@ -6326,6 +6326,36 @@
         "UI review"
       ],
       "evidence": ["docs/evidence/RYT-206/validation.md"]
+    },
+    {
+      "id": "RYT-207",
+      "title": "Pack for The Book of Many Things",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-187"],
+      "sources": [
+        "Owner, 2 December 2026: \"He metido en los libros, otro de mis libros comprados, the book of many things, quiero que hagas lo mismo que hiciste con tasha y xanathar. Aqui esta el libro docsdnd_booksEN-The-Book-of-Many-Things.pdf . Revisa toda la data y contenido extraíble, importalo en rytta, revisa y testea que todo esta bien integrado y funciona bien, y luego crea en la cola de imagenes lo que sea necesario.\"",
+        "A 2014-rules supplement the owner bought (2023). Same method as RYT-187: line files, text modules and import files under the ignored content-private/ folder, never in the repository."
+      ],
+      "scope": "One pack owned by the super admin, book-of-many-things (edition 2014), in PRE and production, with every entry worth having at the table, in English and Spanish: the book's magic items, the stat blocks of every creature (chapter 21 and the ones spread through the other chapters, plus the reaper spirit and the deck defender), the three chapter 7 spells, the Cartomancer feat, the Rewarded and Ruined backgrounds, the supernatural gifts (charms), the Deck of Many Things DM tools as rules and the chapter 4 trap rooms as hazards. Then a review of both languages, coverage and the app readers, version 1 published, and image requests for the items, creatures and cover. Non-goals: adventure locations and NPC lore, random tables (Heroes of Destiny, encounters), automating the new mechanics, anything in the public base pack or the repository.",
+      "acceptance": [
+        "The pack exists in PRE and production, owned by the super admin, private until the owner decides its visibility.",
+        "Every import file passes the library parser; the stored entries of each kind have the MD5 of the local files in both environments.",
+        "Every entry that carries text has data.en and data.es and reads without loss in the glossary and sheet, storeroom, bestiary and character creation readers.",
+        "Version 1 is published in PRE and production after the review; in PRE a campaign with the pack enabled shows its spells, items, creatures, backgrounds and rules.",
+        "No import file, line file or text is tracked: they stay under content-private/ and npm run check:private passes.",
+        "The image queue holds a request for every item and creature of the pack and its cover.",
+        "A creature of a pack other than the base pack cites that pack and its page on its stat block, never the SRD (found while checking this pack; Tasha and Xanathar creatures had the same wrong line)."
+      ],
+      "validation": [
+        "node content-private/bomt/check-module.mjs on every text module, node content-private/_lib/check-app.mjs and lint-text.mjs on the pack",
+        "import reports and MD5 of stored entries per kind in PRE and production",
+        "the pack enabled in Mesa de pruebas in PRE and read in the app",
+        "npm run check:fast",
+        "src/features/combat/ui/creature-source.test.ts and the RYT-184 test of tests/e2e/bestiary-official.spec.ts"
+      ],
+      "evidence": ["docs/evidence/RYT-207/validation.md"]
     }
   ]
 }

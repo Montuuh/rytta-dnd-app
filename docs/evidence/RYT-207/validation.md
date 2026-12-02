@@ -1,8 +1,8 @@
 # RYT-207: pack for The Book of Many Things
 
 Status: review. Delivered on 2026-12-02: the pack with text in English and Spanish, version 1
-published in PRE and production (public since the owner asked), checked in the app in PRE, and image requests for its
-items, creatures and cover.
+published in PRE and production (public since the owner asked), checked in the app in PRE, and
+pictures for its items, creatures and cover (version 2 in both environments).
 
 ## The pack
 
@@ -76,9 +76,20 @@ the ADR 051 addendum.
 
 96 requests in the image queue, ticket RYT-207: IMG-584 (cover), IMG-585 to IMG-642 (58 items,
 batch `bomt-items`, the Tasha items' style) and IMG-643 to IMG-679 (37 creatures, batch
-`bomt-creatures`, the bestiary style). The owner paints them; they are uploaded as the entries'
-pictures and the pack cover in both environments. Pictures apply to creatures, items, classes,
-subclasses and the pack cover; this pack has no classes or subclasses, so these 96 cover it.
+`bomt-creatures`, the bestiary style). Pictures apply to creatures, items, classes, subclasses and
+the pack cover; this pack has no classes or subclasses, so these 96 cover it.
+
+Imported on 2026-12-02. The owner painted all 96 in ChatGPT (gpt-image, C2PA manifest naming
+ChatGPT and OpenAI on every file); each passed the queue's automatic checks and a visual review
+against its acceptance criteria, and was approved and marked imported. Encoded to WebP at quality
+85 (items and creatures 1024 × 1024, the cover 768 × 1024; 11.5 MiB in all), uploaded to R2
+`rytta-media-pre` and `rytta-media` under `<env>/<pack id>/<uuid>.webp`, each with its
+`media.objects` record (owner the super admin, MD5 eTag, size). As the super admin,
+`save_content_entry` set `data.index.image` on the 58 items and 37 creatures and added the `pack`
+entry `cover`; `publish_content_pack` then published version 2 (1 added, 95 changed, revision 4)
+in PRE and production. Every one of the 96 files answers 200 with its size on
+`media-pre.rytta.app` and `media.rytta.app`, and every entry's picture has its file record. The
+pictures were not looked at in the app.
 
 ## Not verified and known gaps
 

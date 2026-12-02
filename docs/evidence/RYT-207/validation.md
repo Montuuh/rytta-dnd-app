@@ -1,7 +1,7 @@
 # RYT-207: pack for The Book of Many Things
 
 Status: review. Delivered on 2026-12-02: the pack with text in English and Spanish, version 1
-published in PRE and production (private), checked in the app in PRE, and image requests for its
+published in PRE and production (public since the owner asked), checked in the app in PRE, and image requests for its
 items, creatures and cover.
 
 ## The pack
@@ -10,10 +10,9 @@ items, creatures and cover.
 | --------------------- | ------------------------------------------------------ | -------------------------------------- | -------------------------------------- |
 | `book-of-many-things` | The Book of Many Things / El libro de las muchas cosas | `0594d9cf-0337-4209-87c2-0d96032c1033` | `959d2f8f-82ae-442f-ba5c-70823d34a44e` |
 
-Edition 2014, license "Private use", private, version 1, owned by the super admin, created
+Edition 2014, license "Private use", public, version 1, owned by the super admin, created
 through `save_content_pack` as the super admin. The attribution names the book and says it is
-for private play. Its visibility is the owner's decision (the Tasha and Xanathar packs were made
-public only after an explicit owner decision).
+for private play. Made public on the owner's request (see below).
 
 ## Content
 
@@ -64,12 +63,22 @@ Wizards of the Coast LLC, CC-BY-4.0" with that pack's page (Tasha's and Xanathar
 It now cites the pack and its page ("El libro de las muchas cosas, p. 167"); base pack creatures
 keep their SRD line. `src/features/combat/ui/creature-source.ts` with unit tests.
 
+## Public pack (2026-12-02)
+
+On the owner's request ("Hazlo público como Tasha y Xanathar"), after a warning that every DM
+would read the book's text and that it risks a copyright claim, the pack was switched to public
+with `set_content_pack_visibility` as the super admin, in PRE and production (revision 3 in
+both); licence and attribution unchanged. As an ordinary production DM (rolled back),
+`get_content_choices` offers it at version 1 beside the Tasha and Xanathar packs. Recorded in
+the ADR 051 addendum.
+
 ## Images
 
 96 requests in the image queue, ticket RYT-207: IMG-584 (cover), IMG-585 to IMG-642 (58 items,
 batch `bomt-items`, the Tasha items' style) and IMG-643 to IMG-679 (37 creatures, batch
 `bomt-creatures`, the bestiary style). The owner paints them; they are uploaded as the entries'
-pictures and the pack cover in both environments.
+pictures and the pack cover in both environments. Pictures apply to creatures, items, classes,
+subclasses and the pack cover; this pack has no classes or subclasses, so these 96 cover it.
 
 ## Not verified and known gaps
 

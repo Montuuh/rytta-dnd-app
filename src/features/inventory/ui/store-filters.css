@@ -38,3 +38,21 @@
 .store-filter-count {
   font-variant-numeric: tabular-nums;
 }
+/* RYT-206: a rarity reads by its own gem colour, as on the forge's rarity row. */
+.store-filter-gem {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  rotate: 45deg;
+  border-radius: 2px;
+  background: var(--rarity, var(--app-muted));
+}
+.store-filter-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.store-filter-actions > :last-child {
+  flex: 1 1 12rem;
+}

@@ -347,3 +347,42 @@ test('a new quest offers a proposed hook inside its own form and takes it', asyn
   await expect(form.getByLabel('Título')).toHaveValue('Mi título')
   await expect(form.getByLabel('Lo que ven los jugadores')).toHaveValue('Algo despierta abajo.')
 })
+
+test('RYT-206 an item described in a Spanish campaign opens in the form with its English name', async ({
+  page,
+}) => {
+  test.setTimeout(60_000)
+  await identityFixture(page, { inventory: true, sheet: 'complete' })
+  const blade = {
+    kind: 'item',
+    key: 'ember-blade',
+    name_en: 'Ember Blade',
+    name_es: 'Hoja de ascuas',
+    data: {
+      index: { category: 'weapon', icon: 'sword', rarity: 'rare', costCp: 50000 },
+      es: { description: 'La hoja humea y prende la yesca al tocarla.' },
+    },
+  }
+  await stubAi(page, {
+    assistants: ['forge'],
+    reply: () => sse('entry', { entry: blade }) + sse('done', { result: { entries: [blade] } }),
+  })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(`./campaign/${campaignId}/members?panel=items`)
+  await page.getByRole('button', { name: 'Más formas de crear' }).click()
+  await page.getByRole('menuitem', { name: 'Describir con IA' }).click()
+  const editor = page.getByRole('dialog', { name: 'Forjar objeto' })
+  const describe = editor.getByRole('region', { name: 'Describir' })
+  await describe.getByLabel('Describe el objeto').fill('Una espada que humea')
+  await describe.getByRole('button', { name: 'Crear borrador' }).click()
+  await expect(describe.getByLabel('Borrador')).toContainText('Hoja de ascuas')
+  await describe.getByRole('button', { name: 'Abrir en el editor' }).click()
+  // The draft opens on the first step with both names; the description stays in Spanish only.
+  await expect(editor.getByRole('textbox', { name: 'Nombre', exact: true })).toHaveValue(
+    'Hoja de ascuas',
+  )
+  const english = editor.getByRole('textbox', { name: 'Nombre en inglés', exact: true })
+  // Phones keep the second language in its own tab.
+  if (!(await english.isVisible())) await editor.getByRole('tab', { name: /English/ }).click()
+  await expect(english).toHaveValue('Ember Blade')
+})

@@ -12,12 +12,13 @@ import {
   Store,
   Trash2,
   Users,
+  X,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { newRequestId } from '@/shared/lib/request-id'
-import { localizedDescription } from '@/shared/lib/translations'
-import { Drawer, Modal } from '@/shared/ui/overlays'
+import { localizedDescription, localizedName } from '@/shared/lib/translations'
+import { Drawer } from '@/shared/ui/overlays'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { rosterQuery, useDistributeLoot } from '../api'
 import type { ItemDefinition } from '../domain/item'
@@ -33,11 +34,14 @@ const maxQuantity = 1000
  * The item sheet of the storeroom: the item read-only, then in one row Give, Edit and a ⋯ menu
  * with the rest. Give swaps the sheet to a short step (quantity, one character) and sends the
  * existing distribute operation for that one item and recipient; the page says the result.
- * A bottom sheet on phones, a dialog from 48em.
+ * RYT-206: a pane beside the list when the panel is wide enough (`placement="pane"`), otherwise a
+ * bottom sheet on phones and a side sheet from 48em. Either way it shows the picture large, both
+ * names, the rarity, the description, the properties, the weight and the price.
  */
 export function ItemSheet({
   campaignId,
   item,
+  placement = 'sheet',
   onClose,
   onEdit,
   onShop,
@@ -49,6 +53,7 @@ export function ItemSheet({
 }: {
   campaignId: string
   item: ItemDefinition
+  placement?: 'pane' | 'sheet'
   onClose: () => void
   onEdit: () => void
   onShop: () => void
@@ -86,6 +91,9 @@ export function ItemSheet({
   const character = characters.find((entry) => entry.id === target)
   const description = localizedDescription(item, i18n.language)
   const facts = text.facts(item)
+  const second = localizedName(item, i18n.language.startsWith('en') ? 'es' : 'en')
+  const secondName = second !== name ? second : null
+  const weight = text.weight(item)
 
   // The give step puts focus on the chosen character, else on the first one, once they are there.
   useEffect(() => {
@@ -153,9 +161,74 @@ export function ItemSheet({
     )
   }
 
+  // In the pane, Give, Edit and ··· lead, so they are in view without scrolling (RYT-206 m3).
+  const actions = (
+    <div className="item-sheet-actions">
+      <Button
+        size="md"
+        leftSection={<Gift size={18} aria-hidden="true" />}
+        onClick={() => setStep('give')}
+      >
+        {t('store.give')}
+      </Button>
+      <div className="item-sheet-more">
+        <Button
+          size="md"
+          variant="outline"
+          leftSection={<Pencil size={18} aria-hidden="true" />}
+          onClick={onEdit}
+        >
+          {t('catalogue.edit')}
+        </Button>
+        <Menu position="top-end" withinPortal zIndex={400}>
+          <Menu.Target>
+            <ActionIcon
+              variant="default"
+              size={44}
+              aria-label={t('store.moreFor', { name })}
+              title={t('common.moreActions')}
+            >
+              <Ellipsis size={20} aria-hidden="true" />
+            </ActionIcon>
+          </Menu.Target>
+          <Menu.Dropdown>
+            {(item.origin !== 'player' || item.value_gp !== null) && (
+              <Menu.Item leftSection={<Store size={18} aria-hidden="true" />} onClick={onShop}>
+                {t('catalogue.addToShop')}
+              </Menu.Item>
+            )}
+            <Menu.Item
+              leftSection={
+                item.is_template ? (
+                  <BookmarkCheck size={18} aria-hidden="true" />
+                ) : (
+                  <Bookmark size={18} aria-hidden="true" />
+                )
+              }
+              onClick={onTemplate}
+            >
+              {t(item.is_template ? 'items.template.remove' : 'items.template.add')}
+            </Menu.Item>
+            <Menu.Item leftSection={<GitMerge size={18} aria-hidden="true" />} onClick={onMerge}>
+              {t('items.merge.open')}
+            </Menu.Item>
+            <Menu.Divider />
+            <Menu.Item
+              color="var(--danger)"
+              leftSection={<Trash2 size={18} aria-hidden="true" />}
+              onClick={onDelete}
+            >
+              {t('store.delete')}
+            </Menu.Item>
+          </Menu.Dropdown>
+        </Menu>
+      </div>
+    </div>
+  )
   const read = (
     <Stack gap="md">
-      <div className="item-sheet-head">
+      {placement === 'pane' && actions}
+      <div className={`item-sheet-hero rarity-${item.rarity}`}>
         <ItemIcon
           icon={item.icon}
           imagePath={item.image_path}
@@ -163,11 +236,26 @@ export function ItemSheet({
           basicKey={item.basic_key}
           viewable
           name={name}
-          size={48}
-          frame={`store-glyph item-sheet-glyph rarity-${item.rarity}`}
+          size={placement === 'pane' ? 168 : 132}
+          frame="item-sheet-picture"
         />
+      </div>
+      <div className="item-sheet-names">
+        {secondName && (
+          <p
+            className="item-sheet-second user-copy"
+            lang={i18n.language.startsWith('en') ? 'es' : 'en'}
+          >
+            {secondName}
+          </p>
+        )}
         <p className="item-sheet-line">
-          {[text.meta(item), text.price(item)].join(' · ')}
+          {t(`inventory.category.${item.category}`)}
+          {' · '}
+          <span className={`item-sheet-rarity rarity-${item.rarity}`}>
+            {t(`inventory.rarity.${item.rarity}`)}
+          </span>
+          {item.slot_kind !== 'none' && ` · ${t(`inventory.slotKind.${item.slot_kind}`)}`}
           {item.is_template ? ` · ${t('items.template.mark')}` : ''}
         </p>
       </div>
@@ -181,67 +269,17 @@ export function ItemSheet({
           ))}
         </ul>
       )}
-      <div className="item-sheet-actions">
-        <Button
-          size="md"
-          leftSection={<Gift size={18} aria-hidden="true" />}
-          onClick={() => setStep('give')}
-        >
-          {t('store.give')}
-        </Button>
-        <div className="item-sheet-more">
-          <Button
-            size="md"
-            variant="outline"
-            leftSection={<Pencil size={18} aria-hidden="true" />}
-            onClick={onEdit}
-          >
-            {t('catalogue.edit')}
-          </Button>
-          <Menu position="top-end" withinPortal zIndex={400}>
-            <Menu.Target>
-              <ActionIcon
-                variant="default"
-                size={44}
-                aria-label={t('store.moreFor', { name })}
-                title={t('common.moreActions')}
-              >
-                <Ellipsis size={20} aria-hidden="true" />
-              </ActionIcon>
-            </Menu.Target>
-            <Menu.Dropdown>
-              {(item.origin !== 'player' || item.value_gp !== null) && (
-                <Menu.Item leftSection={<Store size={18} aria-hidden="true" />} onClick={onShop}>
-                  {t('catalogue.addToShop')}
-                </Menu.Item>
-              )}
-              <Menu.Item
-                leftSection={
-                  item.is_template ? (
-                    <BookmarkCheck size={18} aria-hidden="true" />
-                  ) : (
-                    <Bookmark size={18} aria-hidden="true" />
-                  )
-                }
-                onClick={onTemplate}
-              >
-                {t(item.is_template ? 'items.template.remove' : 'items.template.add')}
-              </Menu.Item>
-              <Menu.Item leftSection={<GitMerge size={18} aria-hidden="true" />} onClick={onMerge}>
-                {t('items.merge.open')}
-              </Menu.Item>
-              <Menu.Divider />
-              <Menu.Item
-                color="var(--danger)"
-                leftSection={<Trash2 size={18} aria-hidden="true" />}
-                onClick={onDelete}
-              >
-                {t('store.delete')}
-              </Menu.Item>
-            </Menu.Dropdown>
-          </Menu>
+      <dl className="item-sheet-figures">
+        <div>
+          <dt>{t('store.sortWeight')}</dt>
+          <dd>{weight ?? '—'}</dd>
         </div>
-      </div>
+        <div>
+          <dt>{t('store.sortValue')}</dt>
+          <dd data-empty={item.value_gp === null || undefined}>{text.price(item)}</dd>
+        </div>
+      </dl>
+      {placement !== 'pane' && actions}
     </Stack>
   )
 
@@ -325,36 +363,56 @@ export function ItemSheet({
 
   const title = step === 'give' ? t('store.giveTitle', { name }) : name
   const body = step === 'give' ? giving : read
+  if (placement === 'pane')
+    return (
+      <aside
+        id="store-pane"
+        className="item-sheet-pane"
+        aria-labelledby="store-pane-title"
+        onKeyDown={(event) => {
+          // The ⋯ menu is portalled but its keys bubble here: Escape there closes the menu only.
+          const target = event.target as HTMLElement
+          if (event.key !== 'Escape' || event.defaultPrevented || target.closest('[role="menu"]'))
+            return
+          event.preventDefault()
+          close()
+        }}
+      >
+        <div className="item-sheet-pane-head">
+          <h3 id="store-pane-title" className="item-sheet-title user-copy">
+            {title}
+          </h3>
+          <ActionIcon
+            variant="subtle"
+            size={44}
+            aria-label={t('common.close')}
+            disabled={grant.isPending}
+            onClick={close}
+          >
+            <X size={20} aria-hidden="true" />
+          </ActionIcon>
+        </div>
+        {body}
+      </aside>
+    )
+  const props = {
+    opened: true,
+    onClose: close,
+    returnFocus: false,
+    title,
+    closeOnEscape: !grant.isPending,
+    closeOnClickOutside: !grant.isPending,
+    closeButtonProps: { 'aria-label': t('common.close'), size: 44 },
+    classNames: { title: 'item-sheet-title user-copy', body: 'item-sheet-body' },
+  } as const
   return phone ? (
-    <Drawer
-      opened
-      onClose={close}
-      returnFocus={false}
-      position="bottom"
-      size="auto"
-      title={title}
-      closeOnEscape={!grant.isPending}
-      closeOnClickOutside={!grant.isPending}
-      closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
-      classNames={{ title: 'item-sheet-title user-copy' }}
-    >
+    <Drawer {...props} position="bottom" size="auto">
       {body}
     </Drawer>
   ) : (
-    <Modal
-      opened
-      onClose={close}
-      returnFocus={false}
-      centered
-      size="md"
-      title={title}
-      closeOnEscape={!grant.isPending}
-      closeOnClickOutside={!grant.isPending}
-      closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
-      classNames={{ title: 'item-sheet-title user-copy' }}
-    >
+    <Drawer {...props} position="right" size={420}>
       {body}
-    </Modal>
+    </Drawer>
   )
 }
 

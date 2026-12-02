@@ -475,36 +475,56 @@ test('the list reads like an index and the filters in force are one muted line w
     ? page.getByRole('dialog', { name: 'Filtros' })
     : page.locator('.mantine-Popover-dropdown')
   await filters.getByText('Dragón', { exact: true }).click()
-  await filters.getByText('Valor de desafío', { exact: true }).click()
   await filters.getByRole('button', { name: /^Ver \d+ criaturas?$/ }).click()
   await expect(filters).toHaveCount(0)
+  // RYT-205: the order comes from Sort, beside Filters, and is not a filter.
+  await page.getByRole('button', { name: /^Ordenar: Nombre, de la A a la Z$/i }).click()
+  const sorting = page.getByRole('dialog', { name: 'Ordenar por' })
+  await sorting.getByText('Valor de desafío', { exact: true }).click()
+  await page.keyboard.press('Escape')
+  await expect(sorting).toHaveCount(0)
+  await expect(
+    page.getByRole('button', { name: /^Ordenar: VD, valor de desafío, menor primero$/i }),
+  ).toBeVisible()
   // Sorting by CR groups by CR; the filters in force are one muted line of words, no chips.
   await expect(
     page.getByRole('heading', { level: 3, name: /^VD 1\/8 \(1 en este grupo\)$/ }),
   ).toBeVisible()
   const line = page.locator('.bst-filter-line')
-  await expect(line).toContainText('Dragón · por desafío')
+  await expect(line).toHaveText(/^Dragón/)
+  await expect(line).not.toContainText('desafío')
   await expect(page.locator('.bst-active-chip')).toHaveCount(0)
   await expectTouchTargets(page, '.bst-filter-line button:visible')
   await audit(page)
   await evidence(page, info, 'active-filters', 'RYT-050')
   if (phone(info)) {
-    // The head keeps its one row: the search, Filters and the menu side by side, and the list
-    // starts right under the two lines (no stacked pills pushing it down).
-    const tops = await page.evaluate(() =>
-      ['#bestiary-search', '.bst-filter-button', '.bst-head-menu'].map(
-        (selector) => document.querySelector(selector)!.getBoundingClientRect().top,
-      ),
-    )
-    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(12)
-    const first = await page.locator('.bst-row-main').first().boundingBox()
-    expect(first!.y).toBeLessThan(470)
+    // The head keeps its rows: the search, the view and the menu side by side; the source, Sort
+    // and Filters under them; the list starts right under the lines.
+    const tops = (selectors: string[]) =>
+      page.evaluate(
+        (list) =>
+          list.map((selector) => document.querySelector(selector)!.getBoundingClientRect().top),
+        selectors,
+      )
+    const first = await tops(['#bestiary-search', '.bst-view', '.bst-head-menu'])
+    expect(Math.max(...first) - Math.min(...first)).toBeLessThan(12)
+    const second = await tops(['.bst-source-select', '.bst-sort-button', '.bst-filter-button'])
+    expect(Math.max(...second) - Math.min(...second)).toBeLessThan(12)
+    const row = await page.locator('.bst-row-main').first().boundingBox()
+    expect(row!.y).toBeLessThan(520)
   }
   // Clear takes every filter off at once and focus goes to the Filters button.
   await line.getByRole('button', { name: 'Quitar filtros' }).click()
   await expect(line).toHaveCount(0)
   await expect(page.getByRole('button', { name: /^Filtros/ })).toBeFocused()
   await expect(page.getByText('330 criaturas', { exact: true })).toBeVisible()
+  // Clearing the filters keeps the order, and so does a reload.
+  await expect(page.getByRole('heading', { level: 3, name: /^VD 0 \(/ })).toBeVisible()
+  await page.reload()
+  await expect(page.getByText(/^\d+ criaturas?$/)).toBeVisible({ timeout: 15_000 })
+  await expect(
+    page.getByRole('button', { name: /^Ordenar: VD, valor de desafío, menor primero$/i }),
+  ).toBeVisible()
 })
 
 test('RYT-204 the stat block opens beside the list when a 20rem list and a 24rem stat block fit, else in a side sheet', async ({
@@ -888,7 +908,7 @@ test('RYT-053/088 every SRD creature has art: its thumbnail opens the picture, a
   // List rows show the bundled thumbnail.
   await page.getByRole('searchbox', { name: 'Buscar criatura' }).fill('lobo')
   const row = page.locator('.bst-row', { hasText: /^Lobo/ }).first()
-  await expect(row.locator('.combat-token img')).toHaveAttribute(
+  await expect(row.locator('.bst-row-art img')).toHaveAttribute(
     'src',
     /bestiary\/thumbs\/wolf\.webp$/,
   )
@@ -1335,7 +1355,7 @@ test('RYT-181 names that start with the query come first and Enter opens the fir
     .toBe(true)
 })
 
-test('RYT-181 on a phone the first screen shows about seven rows of one tab stop each', async ({
+test('RYT-181 on a phone the first screen shows rows of one tab stop each', async ({
   page,
 }, info) => {
   test.skip(!phone(info), 'The first screen of a phone')
@@ -1351,8 +1371,8 @@ test('RYT-181 on a phone the first screen shows about seven rows of one tab stop
     return {
       first: boxes[0]!.y,
       heights: boxes.slice(0, 8).map((box) => box.height),
-      // A name may wrap at its spaces on a wider face (a second line of the name), the meta line
-      // never does: it is one line cut with an ellipsis.
+      // A name may wrap at its spaces on a wider face (a second line of the name); RYT-205: the
+      // meta line wraps too rather than cutting a word.
       nameLines: rows.slice(0, 8).map((row) => {
         const name = row.querySelector('.bst-row-name')!.getBoundingClientRect().height
         const line = parseFloat(getComputedStyle(row.querySelector('.bst-row-name')!).lineHeight)
@@ -1369,16 +1389,17 @@ test('RYT-181 on a phone the first screen shows about seven rows of one tab stop
       stops: rows.slice(0, 8).map((row) => row.querySelectorAll('button, a, input').length),
     }
   })
-  expect(fit.first).toBeLessThan(460)
-  expect(fit.metaLines.every((lines) => lines === 1)).toBe(true)
+  expect(fit.first).toBeLessThan(520)
+  expect(fit.metaLines.every((lines) => lines <= 2)).toBe(true)
   fit.heights.forEach((height, index) => {
-    expect(height).toBeGreaterThanOrEqual(52)
-    // A row with its name on one line is 56 to 66px at any face; each extra line of a long name
-    // adds one line of the name (a wider fallback face wraps "Alfombra asfixiante animada").
-    expect(height).toBeLessThanOrEqual(66 + (fit.nameLines[index]! - 1) * 20)
+    // RYT-205: a 64px painting; each extra line of a long name or meta adds a line.
+    expect(height).toBeGreaterThanOrEqual(72)
+    expect(height).toBeLessThanOrEqual(
+      100 + (fit.nameLines[index]! - 1) * 22 + (fit.metaLines[index]! - 1) * 18,
+    )
   })
   expect(fit.nameLines.filter((lines) => lines > 1).length).toBeLessThanOrEqual(2)
-  expect(fit.fully).toBeGreaterThanOrEqual(6)
+  expect(fit.fully).toBeGreaterThanOrEqual(4)
   expect(fit.badges).toBe(0)
   expect(fit.stops.every((stops) => stops === 1)).toBe(true)
   // The count is text and the jump strip shares its line.
@@ -1466,9 +1487,10 @@ test('RYT-181 beside the list the stat block opens in a pane: arrows move it, Es
   await identityFixture(page, { party: true, sheet: 'complete', modules: ['party', 'combat'] })
   await server.install(page)
   await openBestiary(page)
-  // Nothing open: no pane, and the rows keep a readable measure.
+  // Nothing open: no pane, and (RYT-205) the list takes the panel's whole width.
   await expect(page.locator('.bst-detail')).toHaveCount(0)
-  expect((await page.locator('.bst-list').boundingBox())!.width).toBeLessThanOrEqual(752)
+  const panel = (await page.locator('.bst-toolbar').boundingBox())!.width
+  expect((await page.locator('.bst-list').boundingBox())!.width).toBeGreaterThanOrEqual(panel - 4)
   await audit(page)
   await expectTouchTargets(page, '.bst-row-main:visible')
   const rows = page.locator('.bst-row-main')
@@ -1480,11 +1502,12 @@ test('RYT-181 beside the list the stat block opens in a pane: arrows move it, Es
   const box = (await pane.boundingBox())!
   expect(box.x).toBeGreaterThanOrEqual(list.x + list.width)
   expect(box.x + box.width).toBeLessThanOrEqual((info.project.use.viewport?.width ?? 1440) + 1)
-  // On a portrait tablet the narrow list shows the name and the challenge rating only.
-  const meta = page.locator('.bst-row-meta').first()
-  if (info.project.name === 'identity-tablet') await expect(meta).toBeHidden()
-  else await expect(meta).toBeVisible()
+  // RYT-205: beside the stat block the rows are compact: kind, AC and HP under the name, the
+  // challenge rating at the end, and no column headings.
+  await expect(page.locator('.bst-row-meta').first()).toBeVisible()
+  await expect(page.locator('.bst-row-numbers').first()).toBeVisible()
   await expect(page.locator('.bst-row-main').first().locator('.bst-cr')).toBeVisible()
+  await expect(page.locator('.bst-list-head')).toBeHidden()
   await audit(page)
   await expectTouchTargets(page, '.bst-detail-inner button:visible, .bst-detail-inner .bst-thumb')
   await evidence(page, info, 'pane', 'RYT-181')
@@ -1751,12 +1774,12 @@ test('RYT-181 the filters sheet has one title, the common close, and marks choic
     await expect(filters.getByRole('button', { name: 'Cerrar', exact: true })).toBeVisible()
     await expect(filters.getByRole('button', { name: 'Cancelar' })).toHaveCount(0)
   }
-  // The sort choices only say what they are: no help lines under them.
+  // The choices only say what they are: no help lines under them, and no order (RYT-205).
   await expect(filters.locator('.bst-choice-help')).toHaveCount(0)
+  await expect(filters.getByText('Valor de desafío', { exact: true })).toHaveCount(0)
   const epic = filters.getByRole('button', { name: /^Épicas/ })
   await epic.click()
   await filters.getByText('Dragón', { exact: true }).click()
-  await filters.getByText('Valor de desafío', { exact: true }).click()
   // Selected tiles and bands: no check badge, and the underline instead of a border and fill.
   await expect(filters.locator('.bst-tier-check')).toHaveCount(0)
   await expect(filters.locator('.bst-tile-seal:visible')).toHaveCount(0)
@@ -1955,8 +1978,8 @@ test('RYT-181 with no selection the laptop head lines up with the list', async (
       list: width('.bst-list').width,
     }
   })
-  // The search row carries 4px of padding on each side; its content is the list's measure.
-  expect(Math.abs(measure.row - 8 - measure.list)).toBeLessThanOrEqual(4)
+  // RYT-205: the search row, the source row and the list share the panel's width.
+  expect(Math.abs(measure.row - measure.list)).toBeLessThanOrEqual(4)
   expect(Math.abs(measure.toolbar - measure.list)).toBeLessThanOrEqual(4)
 })
 
@@ -2035,22 +2058,18 @@ test('RYT-184 the bestiary opens on De la campaña with a favourite, a used crea
   await expect(page.locator('[data-row-key="srd:wolf"]')).toBeVisible()
   await expect(page.locator('[data-row-key="srd:zombie"]')).toContainText('en un encuentro')
   await expect(page.locator('[data-row-key="srd:wolf"]')).not.toContainText('en un encuentro')
-  // The reason shows only where the row has room for it whole, and never at the cost of the kind.
-  const zombie = page.locator('[data-row-key="srd:zombie"]')
-  if (phone(info)) await expect(zombie.locator('.bst-row-reason')).toBeHidden()
-  else
-    for (const part of ['.bst-row-reason', '.bst-row-kind'])
-      expect(
-        await zombie.locator(part).evaluate((node) => node.scrollWidth <= node.clientWidth),
-        part,
-      ).toBe(true)
+  // RYT-205: the reason is part of the meta line, in whole words.
+  await expect(page.locator('[data-row-key="srd:zombie"] .bst-row-meta')).toContainText(
+    'en un encuentro',
+  )
   await expect(page.locator('[data-row-key^="hb:"]')).toContainText('Sierpe del pantano')
   await expect(page.locator('[data-row-key="srd:goblin"]')).toHaveCount(0)
-  // One line per row: the reason costs no height.
+  // RYT-205: the reason costs at most one more line of the meta, and a long name one of its own
+  // (a wider face on a phone wraps both).
   const heights = await page
     .locator('.bst-row')
     .evaluateAll((nodes) => nodes.map((n) => Math.round(n.getBoundingClientRect().height)))
-  expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(24)
+  expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(48)
   await expectTouchTargets(page, '.bst-row-main')
   await audit(page)
   await evidence(page, info, 'landing', 'RYT-184')
@@ -2194,4 +2213,32 @@ test('RYT-204 the cards show each creature as a plate, open it in a sheet and st
   await expect(page.locator('.bst-count-line')).toHaveText('330 criaturas', { timeout: 15_000 })
   await expect(page.getByRole('radio', { name: 'Cartas' })).toBeChecked()
   await expect(page.locator('.bst-cards').first()).toBeVisible()
+})
+
+test('RYT-205 the column headings sort the list and are named by what they show', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'identity-desktop', 'The wide list has headings')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await identityFixture(page, { party: true, sheet: 'complete', modules: ['party', 'combat'] })
+  await combatServer().install(page)
+  await openBestiary(page)
+  const hp = page.getByRole('button', { name: /^PG: / })
+  await expect(hp).toHaveAccessibleName('PG: ordenar por puntos de golpe')
+  await hp.click()
+  await expect(hp).toHaveAccessibleName(/^PG: ordenado por puntos de golpe, menor primero/)
+  await hp.click()
+  await expect(hp).toHaveAccessibleName(/^PG: ordenado por puntos de golpe, mayor primero/)
+  await expect(
+    page.getByRole('button', { name: /^Ordenar: PG, puntos de golpe, mayor primero$/ }),
+  ).toBeVisible()
+  // Numbers read as one list: no group headings, the largest first.
+  await expect(page.locator('.bst-group-head')).toHaveCount(0)
+  const values = await page
+    .locator('.bst-row-stat[data-sort="hp"]')
+    .evaluateAll((nodes) =>
+      nodes.slice(0, 10).map((node) => Number(node.textContent!.replace(/\D/g, ''))),
+    )
+  expect(values).toEqual([...values].sort((a, b) => b - a))
+  await audit(page)
 })

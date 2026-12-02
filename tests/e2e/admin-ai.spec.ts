@@ -57,6 +57,7 @@ for (const [language, theme] of [
       'true',
     )
     await expect(page.locator('.ai-sentence')).toContainText(es ? /Quedan .* de/ : /left until/)
+    await expect(page).toHaveTitle(es ? 'Administración · Rytta' : 'Administration · Rytta')
     await expect(page.getByRole('img', { name: es ? /Gastado/ : /spent/ })).toBeVisible()
     await expect(page.getByText(es ? /Pruebas \(PRE\)/ : /Testing \(PRE\)/)).toBeVisible()
     await expect(page.getByRole('switch', { name: es ? 'IA encendida' : 'AI on' })).toBeChecked()

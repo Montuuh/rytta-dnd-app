@@ -4,6 +4,7 @@ export { StatBlockView } from './ui/stat-block'
 export {
   campaignCreatures,
   emptyFilters,
+  creatureSorts,
   filterCreatures,
   searchKey,
   srdItems,

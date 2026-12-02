@@ -3,7 +3,7 @@ import index from '../../../../tests/fixtures/srd/bestiary/index.json'
 import en from '../../../../tests/fixtures/srd/bestiary/en.json'
 import es from '../../../../tests/fixtures/srd/bestiary/es.json'
 import { archetypeDraft, archetypes, damagePerRound } from './archetypes'
-import { emptyFilters, filterCreatures, searchKey, srdItems } from './catalog'
+import { emptyFilters, filterCreatures, searchKey, srdItems, type CreatureSort } from './catalog'
 import { parseStatBlockText, statBlockToText } from './parser'
 import {
   abilityModifier,
@@ -78,6 +78,32 @@ describe('catalogue search', () => {
     )
     expect(byCr[0]!.cr).toBe('0')
     expect(byCr.at(-1)!.cr).toBe('30')
+    // RYT-205: every order runs both ways; ties keep name order.
+    const sorted = (sort: CreatureSort, descending = false) =>
+      filterCreatures(
+        items,
+        { ...emptyFilters, sort, descending },
+        new Set(),
+        challengeRatings,
+        undefined,
+        (type) => `type:${type}`,
+      )
+    expect(sorted('cr', true)[0]!.cr).toBe('30')
+    expect(sorted('name', true)[0]!.name.localeCompare(sorted('name')[0]!.name)).toBeGreaterThan(0)
+    const hp = sorted('hp', true).map((i) => i.hp)
+    expect(hp).toEqual([...hp].sort((a, b) => b - a))
+    const ac = sorted('ac').map((i) => i.ac)
+    expect(ac).toEqual([...ac].sort((a, b) => a - b))
+    const initiative = sorted('initiative', true).map((i) => i.initiative)
+    expect(initiative).toEqual([...initiative].sort((a, b) => b - a))
+    const types = sorted('type').map((i) => i.type)
+    expect(types[0]).toBe('aberration')
+    const sameAc = sorted('ac').filter((i) => i.ac === ac[0])
+    expect(sameAc.map((i) => i.name)).toEqual(
+      [...sameAc]
+        .map((i) => i.name)
+        .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' })),
+    )
     const favourites = filterCreatures(
       items,
       { ...emptyFilters, source: 'favorites' },

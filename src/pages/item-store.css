@@ -1,4 +1,5 @@
-/* The storeroom: search and filters stay in view, rows are one button, one filled action. */
+/* RYT-206 storeroom: the whole panel width. One toolbar (find, see, order, narrow | share, create,
+   more), category tabs, then the items and, on wide panels, the open item beside them. */
 .item-store {
   min-width: 0;
 }
@@ -6,11 +7,13 @@
   margin-bottom: 8px;
 }
 
-/* Search, Filters and the ⋯ menu in one row that stays at the top while the list scrolls. */
+/* The toolbar, the tabs and the status stay at the top while the items scroll. */
 .store-sticky {
   position: sticky;
   top: 0;
   z-index: 6;
+  display: grid;
+  gap: 8px;
   margin-inline: -4px;
   padding: 8px 4px;
   background: var(--app-bg);
@@ -18,35 +21,27 @@
 .store-sticky:has(.status-rail:not([data-empty])) {
   box-shadow: 0 8px 12px -12px color-mix(in srgb, var(--app-text) 45%, transparent);
 }
-/* A row reached by Shift+Tab scrolls clear of the sticky row (WCAG 2.4.11). */
+/* A row reached by Shift+Tab scrolls clear of the sticky toolbar (WCAG 2.4.11). */
 html:has(.item-store) {
-  scroll-padding-top: 9rem;
+  scroll-padding-top: 11rem;
 }
-/* One row at the default text size, even in a wide fallback face: the field's basis is nothing and
-   its minimum is small, so it takes what Filters and ··· leave. At large text the minimum grows
-   with the text, and Filters and ··· wrap under the field, which keeps a usable width. */
+
+/* Every control of the toolbar shares one height: 48px, or the field's own height at large text.
+   When they do not fit beside the search they wrap under it and the search keeps its row. */
 .store-find {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  /* Field, Filters and ··· share one height: 48px, or the field's own height at large text. */
   --store-control: max(48px, 2.25rem);
 }
 .store-search {
   flex: 1 1 0;
+  min-width: 16rem;
+}
+/* On two rows the search has its row to itself, with the view and ···. */
+.store-find:has(+ .store-find-second) .store-search {
   min-width: 6rem;
-}
-/* Filters and ··· travel together: when they do not fit beside the field they take the next row
-   as a pair and the field keeps the whole first row. */
-.store-tools {
-  display: flex;
-  flex: none;
-  gap: 8px;
-  align-items: center;
-}
-.store-tools > .mantine-ActionIcon-root {
-  --ai-size: var(--store-control) !important;
 }
 .store-search input {
   min-height: var(--store-control);
@@ -57,10 +52,37 @@ html:has(.item-store) {
   display: none;
   appearance: none;
 }
-.store-filters-button {
+.store-find .store-tool,
+.store-create-main {
   flex: none;
   height: var(--store-control);
   min-height: var(--store-control);
+}
+.store-find .mantine-ActionIcon-root {
+  --ai-size: var(--store-control) !important;
+}
+/* Pushes Share loot, New item and ··· to the end of a wide toolbar. */
+.store-tools-gap {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* The view toggle: three icons in one frame; the one in force reads as set. */
+.store-views {
+  display: flex;
+  flex: none;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  background: var(--app-surface);
+}
+.store-find .store-views .mantine-ActionIcon-root {
+  --ai-size: max(44px, calc(var(--store-control) - 2px)) !important;
+  color: var(--app-muted);
+}
+.store-view-option[aria-pressed='true'] {
+  background: var(--app-select-tint);
+  box-shadow: var(--select-underline);
+  color: var(--app-accent) !important;
 }
 
 /* Filters in force: the button reads as set, with its count as a numeral. */
@@ -72,12 +94,116 @@ html:has(.item-store) {
   margin-inline-start: 6px;
   font-weight: 700;
 }
-.store-filter-line {
-  padding-top: 2px;
+/* Sort: one glyph on two-row toolbars; its dropdown is two radio groups with 44px rows. */
+.store-sort-button[data-compact] {
+  width: var(--store-control);
+  padding-inline: 0;
+}
+.store-sort-button[data-compact] .mantine-Button-section {
+  margin: 0;
+}
+.store-sort {
+  min-width: 15rem;
+}
+.store-sort .mantine-RadioGroup-label {
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+.store-sort-options {
+  display: grid;
+}
+.store-sort-options .mantine-Radio-body {
+  align-items: center;
+  width: 100%;
+}
+.store-sort-options .mantine-Radio-labelWrapper {
+  flex: 1;
+}
+/* The whole 44px row answers a tap, not only the text. */
+.store-sort-options .mantine-Radio-label {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
 }
 
-.store-loot {
-  margin-top: 4px;
+/* New item and its other ways to create: one filled control split by a hairline. */
+.store-create {
+  display: flex;
+  flex: none;
+}
+.store-create-main {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+.store-find .store-create .store-create-more {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  border-inline-start: 1px solid color-mix(in srgb, var(--mantine-color-white) 35%, transparent);
+  --ai-size: var(--store-control) !important;
+  width: 44px;
+  min-width: 44px;
+}
+
+/* Two rows: the search, the view and ··· on the first; Sort, Filters, Share and New on the
+   second, stretched to fill it. */
+.store-find-second[data-compact] > * {
+  flex: 1 1 auto;
+}
+.store-find-second[data-compact] .store-create-main {
+  flex: 1;
+}
+@media (max-width: 47.99em) {
+  .store-search {
+    min-width: 6rem;
+  }
+  .store-find-second {
+    gap: 6px;
+  }
+  .store-find-second .store-tool,
+  .store-find-second .store-create-main {
+    padding-inline: 10px;
+  }
+}
+
+/* Category tabs with their counts; a phone slides them sideways. */
+.store-categories {
+  display: flex;
+  gap: 2px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--app-border);
+  margin-inline: -4px;
+  padding-inline: 4px;
+}
+.store-categories::-webkit-scrollbar {
+  display: none;
+}
+.store-category {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 8px 8px 0 0;
+  color: var(--app-muted);
+  white-space: nowrap;
+}
+.store-category:hover {
+  color: var(--app-text);
+}
+.store-category[aria-pressed='true'] {
+  color: var(--app-accent);
+  font-weight: 600;
+  box-shadow: var(--select-underline);
+}
+.store-category-count {
+  font-size: var(--fs-tag);
+  opacity: 0.8;
+}
+.store-filter-line {
+  padding-top: 2px;
 }
 
 /* Proposals waiting: one ruled row, only when there are any. */
@@ -106,15 +232,29 @@ html:has(.item-store) {
   color: var(--app-muted);
 }
 .store-count {
-  margin: 12px 0 0;
+  margin: 10px 0 6px;
   color: var(--app-muted);
   font-size: var(--fs-meta);
   font-variant-numeric: tabular-nums;
 }
 
-/* Rows: about 60px, one button, the price at the end. */
+/* The items and, when an item is open on a wide panel, the pane beside them. */
+.store-work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.store-work[data-pane] {
+  grid-template-columns: minmax(0, 1fr) minmax(22rem, 26rem);
+}
+.store-results {
+  min-width: 0;
+  container: store-results / inline-size;
+}
+
+/* List rows: about 60px, one button, the price at the end. */
 .store-lists {
-  margin-top: 6px;
   border: 1px solid var(--app-border);
   border-radius: 12px;
   background: var(--app-surface);
@@ -134,8 +274,13 @@ html:has(.item-store) {
 .store-row-main {
   min-height: 60px;
   gap: 12px;
-  padding: 8px 12px;
+  padding: 8px 14px 8px 10px;
   border-radius: 0;
+}
+.store-row-main[aria-current='true'],
+.store-card-main[aria-current='true'] {
+  background: color-mix(in srgb, var(--app-accent) 12%, var(--app-surface));
+  box-shadow: inset 3px 0 0 var(--app-accent);
 }
 .store-row-name {
   color: var(--app-text);
@@ -162,18 +307,211 @@ html:has(.item-store) {
   font-size: var(--fs-meta);
   font-weight: 600;
 }
-/* Wide screens keep a readable measure: the head and the list share one column. */
-@media (min-width: 48em) {
-  .item-store {
-    max-width: 44rem;
+
+/* Table: columns that line up, every heading a sort button. */
+.store-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  background: var(--app-surface);
+}
+.store-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-meta);
+}
+.store-table th {
+  padding: 0;
+  text-align: start;
+  background: var(--app-raised);
+  border-bottom: 1px solid var(--app-border);
+}
+.store-th {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  color: var(--app-muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.store-num .store-th {
+  justify-content: flex-end;
+}
+.store-th[data-current] {
+  color: var(--app-accent);
+}
+.store-table td {
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--app-border);
+  white-space: nowrap;
+}
+.store-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.store-table tbody tr:hover {
+  background: var(--app-raised);
+}
+.store-table tr[data-current] {
+  background: color-mix(in srgb, var(--app-accent) 12%, var(--app-surface));
+  box-shadow: inset 3px 0 0 var(--app-accent);
+}
+.store-table td:first-child {
+  width: 100%;
+  min-width: 12em;
+  padding-inline-start: 6px;
+  white-space: normal;
+}
+.store-table td.store-col-category {
+  white-space: normal;
+}
+/* A narrow table (tablets at large text) drops the category column: the tabs above say it. */
+@container store-results (max-width: 40em) {
+  .store-col-category {
+    display: none;
   }
 }
-.store-grids {
-  margin-top: 6px;
+.store-num {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.store-table td.store-num:last-child {
+  color: var(--gold-accent);
+  font-weight: 700;
+}
+.store-table td[data-empty] {
+  color: var(--app-muted) !important;
+  font-weight: 500 !important;
+}
+.store-rarity {
+  color: var(--rarity, var(--app-text));
+  font-weight: 600;
+}
+.store-cell-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  color: var(--app-text);
+  font-weight: 600;
+  overflow-wrap: break-word;
+}
+.store-cell-text {
+  min-width: 0;
+}
+.store-cell-text .store-template-mark {
+  display: inline-flex;
+  margin-inline-start: 6px;
+  vertical-align: -2px;
+}
+.store-cell-name:focus-visible {
+  outline-offset: -2px;
+}
+.store-glyph-small {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+
+/* Cards: the picture large on a glow of its rarity, the rarity as the card's top edge and in
+   words under the name. */
+.store-card-grid {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(11.5rem, 100%), 1fr));
+  gap: 12px;
+}
+.store-card {
+  --rarity: var(--rarity-common);
+  border: 1px solid var(--app-border);
+  border-radius: 14px;
+  background: var(--app-surface);
+  box-shadow: inset 0 3px 0 color-mix(in srgb, var(--rarity) 80%, transparent);
+  overflow: hidden;
+}
+.store-card:hover {
+  border-color: color-mix(in srgb, var(--rarity) 45%, var(--app-border));
+}
+.store-card-main {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  grid-template-rows: auto 1fr;
+  text-align: start;
+}
+.store-card-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  background: radial-gradient(
+    circle at 50% 45%,
+    color-mix(in srgb, var(--rarity) 20%, var(--app-raised)),
+    var(--app-surface) 78%
+  );
+  color: var(--app-accent);
+}
+.store-card-art img {
+  width: 62%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 12px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+.store-card-body {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 10px 12px 12px;
+}
+.store-card-name {
+  font-family: Georgia, Cambria, serif;
+  font-size: 1.05rem;
+  line-height: 1.25;
+  color: var(--app-text);
+  overflow-wrap: anywhere;
+}
+.store-card-kind {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.store-card-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--app-border);
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  font-variant-numeric: tabular-nums;
 }
 
 .store-empty {
   text-align: center;
+}
+
+/* Phones: Share loot rides above the bottom bar, always in reach. */
+.store-loot-dock {
+  position: sticky;
+  bottom: calc(var(--bottom-nav-h) + 8px + env(safe-area-inset-bottom));
+  z-index: 5;
+  display: grid;
+  margin-top: 12px;
+}
+.store-loot-dock .store-loot {
+  height: 48px;
+  background: var(--app-raised);
+  border-color: var(--app-accent);
+  color: var(--app-accent);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
 }
 
 /* RYT-184 "In your packs": a continuation of the list, not a box. A muted serif heading like the

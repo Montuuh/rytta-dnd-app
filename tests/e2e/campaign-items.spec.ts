@@ -7,6 +7,8 @@ import { clippedLabels, expectTouchTargets, capture, limitMatrix } from './fixtu
 import { shopsFixture } from './fixtures/shops.ts'
 import {
   editItem,
+  forgeStep,
+  forgeToEnd,
   itemMenu,
   itemRow,
   openItem,
@@ -193,6 +195,7 @@ for (const language of ['es', 'en'] as const)
         page.getByRole('img', { name: es ? 'Vista previa de la imagen' : 'Image preview' }),
       ).toBeVisible()
       await audit(page, info.outputPath('item-editor.png'))
+      await forgeToEnd(page.getByRole('dialog'), es)
       await page
         .getByRole('dialog')
         .getByRole('button', { name: es ? 'Forjar objeto' : 'Forge item', exact: true })
@@ -233,6 +236,7 @@ test('image attachment failure retries without creating another item', async ({ 
     .locator('input[type=file]')
     .setInputFiles({ name: 'stone.png', mimeType: 'image/png', buffer: png })
   await expect(page.getByRole('img', { name: 'Vista previa de la imagen' })).toBeVisible()
+  await forgeToEnd(page.getByRole('dialog'))
   await page.getByRole('dialog').getByRole('button', { name: 'Forjar objeto', exact: true }).click()
   await expect(page.getByRole('alert')).toContainText('No se pudo')
   expect(f.inventory.definitions).toHaveLength(1)
@@ -320,6 +324,7 @@ test('shop picker opens the shared editor and keeps the new item selected', asyn
   await page.getByRole('button', { name: 'Añadir objeto', exact: true }).click()
   await page.getByRole('button', { name: 'Crear objeto', exact: true }).click()
   await page.getByRole('textbox', { name: 'Nombre', exact: true }).fill('Shop-only stone')
+  await forgeToEnd(page.getByRole('dialog'))
   await page.getByRole('dialog').getByRole('button', { name: 'Forjar objeto', exact: true }).click()
   await expect(page.getByRole('button', { name: /Shop-only stone/ })).toHaveAttribute(
     'aria-pressed',
@@ -346,6 +351,7 @@ test('one campaign definition is gifted and reused across two shops', async ({ p
   await page.goto(url)
   await storeAction(page, 'new')
   await page.getByRole('textbox', { name: 'Nombre', exact: true }).fill('General charm')
+  await forgeToEnd(page)
   await page.getByRole('button', { name: 'Forjar objeto', exact: true }).click()
   const sheet = await openItem(page, 'General charm')
   await sheet.getByRole('button', { name: 'Dar', exact: true }).click()
@@ -454,11 +460,14 @@ test('RYT-027 a new item created for a character from Party lands in that satche
   await page.getByRole('menuitem', { name: 'Nuevo objeto para Arin', exact: true }).click()
   await expect(page).toHaveURL(/panel=items/)
   const forge = page.getByRole('dialog')
+  await forge.getByRole('button', { name: /^En blanco/ }).click()
+  await forge.getByRole('textbox', { name: 'Nombre', exact: true }).fill('Moon charm')
+  await forgeToEnd(forge)
+  // The recipient chosen in Party waits on the last step, already pressed.
   await expect(forge.getByRole('button', { name: 'Arin', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
   )
-  await forge.getByRole('textbox', { name: 'Nombre', exact: true }).fill('Moon charm')
   await audit(page, info.outputPath('create-for-character.png'))
   await forge.getByRole('button', { name: 'Forjar objeto', exact: true }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Moon charm' })).toContainText(
@@ -469,7 +478,7 @@ test('RYT-027 a new item created for a character from Party lands in that satche
   expect(f.inventory.stacks.some((s) => s.definition_id === item.id)).toBe(true)
 })
 
-test('RYT-181 the Filters sheet holds category, sort and view; the active filter is one line with Clear', async ({
+test('RYT-206 categories are tabs, Sort and the view sit beside Filters, and Filters narrows by rarity, price and templates', async ({
   page,
 }, info) => {
   await identityFixture(page, { inventory: true, sheet: 'complete' })
@@ -477,43 +486,46 @@ test('RYT-181 the Filters sheet holds category, sort and view; the active filter
   await page.goto(url)
   const rows = page.locator('.store-list .store-row')
   await expect(rows).toHaveCount(6)
-  // Nothing but the search, Filters and ⋯ stands between the head and the list; no badges.
-  await expect(page.locator('.category-chip, .chip-count')).toHaveCount(0)
   await expect(page.locator('.store-filter-line')).toHaveCount(0)
-  const filters = page.getByRole('button', { name: /^Filtros/ })
-  await filters.click()
-  const sheet = page.getByRole('dialog', { name: 'Filtros', exact: true })
-  const weapons = sheet.getByRole('button', { name: /^Armas/ })
+  // A category is one tap on its tab, with its count as a numeral.
+  const tabs = page.getByRole('group', { name: 'Categorías' })
+  const weapons = tabs.getByRole('button', { name: /^Armas/ })
+  await expect(weapons).toContainText('1')
   await weapons.click()
   await expect(weapons).toHaveAttribute('aria-pressed', 'true')
-  // The category's count is a numeral, and the filled action says what it leaves.
-  await expect(weapons).toContainText('1')
+  await expect(rows).toHaveCount(1)
+  await expect(page.locator('.store-count')).toHaveText('1 de 6 objetos')
+  await tabs.getByRole('button', { name: /^Todo/ }).click()
+  await expect(rows).toHaveCount(6)
+  // Sort names the order in force and is not a filter.
+  await page.getByRole('button', { name: /^Ordenar: Nombre/ }).click()
+  const sort = page.getByRole('dialog', { name: 'Ordenar por' })
+  await sort.getByRole('radio', { name: 'Precio', exact: true }).check()
+  await sort.getByRole('radio', { name: 'De más a menos', exact: true }).check()
+  await page.keyboard.press('Escape')
+  await expect(sort).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^Ordenar: Precio, De más a menos/ })).toBeFocused()
+  await expect(rows.first()).toContainText('Poción de curación')
+  await expect(page.locator('.store-filter-line')).toHaveCount(0)
+  const filters = page.getByRole('button', { name: /^Filtros/ })
+  await expect(filters).not.toHaveAttribute('data-active', 'true')
+  // Filters narrows by rarity, price and templates; the filled action says what it leaves.
+  await filters.click()
+  const sheet = page.getByRole('dialog', { name: 'Filtros', exact: true })
+  const uncommon = sheet.getByRole('button', { name: /^Poco común/ })
+  await uncommon.click()
+  await expect(uncommon).toHaveAttribute('aria-pressed', 'true')
   await expect(sheet.getByRole('button', { name: 'Ver 1 objeto', exact: true })).toBeVisible()
-  await sheet.getByText('Precio', { exact: true }).click()
+  await sheet.getByText('Con precio', { exact: true }).click()
   await audit(page, info.outputPath('filters.png'), false)
   await sheet.getByRole('button', { name: 'Ver 1 objeto', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(filters).toBeFocused()
   await expect(rows).toHaveCount(1)
-  await expect(page.locator('.store-filter-line')).toContainText('Armas · por precio')
-  // The line sits in the sticky block with the search, and the Filters button reads as set.
+  await expect(page.locator('.store-filter-line')).toContainText('Poco común · Con precio')
   await expect(page.locator('.store-sticky .store-filter-line')).toHaveCount(1)
   await expect(filters).toHaveAttribute('data-active', 'true')
   await expect(filters.locator('.store-filters-count')).toHaveText('2')
-  // With a filter count the head still fits one row at the default text size, at equal heights.
-  const head = await page.locator('.store-find > *').evaluateAll((nodes) =>
-    nodes.map((node) => {
-      const box = node.getBoundingClientRect()
-      return { top: box.top, height: box.height }
-    }),
-  )
-  expect(
-    Math.max(...head.map((box) => box.top)) - Math.min(...head.map((box) => box.top)),
-  ).toBeLessThan(4)
-  expect(
-    Math.max(...head.map((box) => box.height)) - Math.min(...head.map((box) => box.height)),
-  ).toBeLessThan(2)
-  await expect(page.locator('.store-count')).toHaveText('1 de 6 objetos')
   await page.getByRole('button', { name: 'Quitar filtros', exact: true }).click()
   await expect(rows).toHaveCount(6)
   await expect(page.locator('.store-filter-line')).toHaveCount(0)
@@ -524,20 +536,20 @@ test('RYT-181 the Filters sheet holds category, sort and view; the active filter
   await expect(page.getByText('estos filtros')).toHaveCount(0)
   await page.getByRole('button', { name: 'Quitar filtros', exact: true }).click()
   await expect(rows).toHaveCount(6)
-  await filters.click()
-  await page.getByRole('dialog', { name: 'Filtros', exact: true }).getByText('Cuadrícula').click()
-  await page.keyboard.press('Escape')
-  await expect(page.locator('.store-grid .store-tile')).toHaveCount(6)
-  await audit(page, info.outputPath('storeroom-grid.png'))
-  // A tile is one button too: it opens the item sheet and Escape gives focus back to it.
-  const tile = page.locator('.store-tile').filter({ hasText: 'Escudo' }).getByRole('button')
-  await tile.click()
+  // The view toggle: cards, remembered with the order after a reload.
+  await page.getByRole('group', { name: 'Vista' }).getByRole('button', { name: 'Cartas' }).click()
+  await expect(page.locator('.store-card')).toHaveCount(6)
+  await audit(page, info.outputPath('storeroom-cards.png'))
+  // A card is one button too: it opens the item sheet and Escape gives focus back to it.
+  const card = page.locator('.store-card').filter({ hasText: 'Escudo' }).getByRole('button')
+  await card.click()
   await expect(page.getByRole('dialog', { name: 'Escudo', exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(tile).toBeFocused()
+  await expect(card).toBeFocused()
   await page.reload()
-  await expect(page.locator('.store-grid .store-tile')).toHaveCount(6)
+  await expect(page.locator('.store-card')).toHaveCount(6)
+  await expect(page.locator('.store-card').first()).toContainText('Poción de curación')
 })
 
 test('RYT-181 search ranks starts before word starts, ignores accents, Enter opens the first and / focuses it', async ({
@@ -632,10 +644,8 @@ test('RYT-027 R2-2 a ?create= link followed inside the storeroom opens "new item
     await openInApp(page, `campaign/${campaignId}/members?panel=items&create=${characterId}`)
     const editor = page.getByRole('dialog', { name: 'Nuevo objeto para Arin' })
     await expect(editor).toBeVisible()
-    await expect(editor.getByRole('button', { name: 'Arin', exact: true })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
+    // RYT-206: a new item asks how to start; the recipient waits on the last step.
+    await expect(editor.getByRole('button', { name: /^En blanco/ })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(page).not.toHaveURL(/create=/)
@@ -722,6 +732,7 @@ test('RYT-032 a changed value offers to update linked shop prices', async ({ pag
   await expect(editor.getByRole('region', { name: 'Vista previa del objeto' })).toContainText(
     '50 po',
   )
+  await forgeStep(editor, 'Valor y entrega')
   await editor.getByRole('textbox', { name: 'Valor (po)', exact: true }).fill('60')
   await expect(editor.getByRole('region', { name: 'Vista previa del objeto' })).toContainText(
     '60 po',
@@ -779,9 +790,17 @@ test('RYT-032 the forge shows a live preview and keyboard-selectable category an
   await page.goto(url)
   await storeAction(page, 'new')
   const editor = page.getByRole('dialog')
+  // RYT-206: the way to start chosen, focus lands in the name.
+  await expect(editor.getByRole('textbox', { name: 'Nombre', exact: true })).toBeFocused()
   const preview = editor.getByRole('region', { name: 'Vista previa del objeto' })
   await expect(preview).toContainText('Objeto sin nombre')
   await editor.getByRole('textbox', { name: 'Nombre', exact: true }).fill('Hoja lunar')
+  // RYT-206: Enter in a field of a new item moves on to the next step.
+  await editor.getByRole('textbox', { name: 'Nombre', exact: true }).press('Enter')
+  await expect(editor.getByRole('button', { name: 'Tipo y reglas' })).toHaveAttribute(
+    'aria-current',
+    'step',
+  )
   await editor.getByRole('radio', { name: 'Armas', exact: true }).check()
   await expect(editor.getByRole('textbox', { name: 'Dados de daño' })).toBeVisible()
   await editor.getByRole('textbox', { name: 'Dados de daño' }).fill('1d6')
@@ -789,6 +808,7 @@ test('RYT-032 the forge shows a live preview and keyboard-selectable category an
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('ArrowRight')
   await expect(editor.getByRole('radio', { name: 'Raro', exact: true })).toBeChecked()
+  await forgeStep(editor, 'Valor y entrega')
   await editor.getByRole('button', { name: 'Peso (kg): uno más', exact: true }).click()
   await editor.getByRole('button', { name: 'Valor (po): uno más', exact: true }).click()
   await expect(preview).toContainText('Hoja lunar')
@@ -802,6 +822,7 @@ test('RYT-032 the forge shows a live preview and keyboard-selectable category an
   await expect(preview).toContainText('1 po')
   await audit(page, info.outputPath('forge.png'))
   await evidence(page, 'forge', info)
+  await forgeToEnd(editor)
   await editor.getByRole('button', { name: 'Forjar objeto', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.locator('.store-row').filter({ hasText: 'Hoja lunar' })).toContainText('1 po')
@@ -852,11 +873,12 @@ test('RYT-032 the DM adds an existing storeroom item or a new one to a character
   await add.click()
   await chooser.getByRole('button', { name: /Crear nuevo/ }).click()
   const forge = page.getByRole('dialog', { name: 'Nuevo objeto para Arin' })
+  await forge.getByRole('textbox', { name: 'Nombre', exact: true }).fill('Brújula rota')
+  await forgeToEnd(forge)
   await expect(forge.getByRole('button', { name: 'Arin', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
   )
-  await forge.getByRole('textbox', { name: 'Nombre', exact: true }).fill('Brújula rota')
   await forge.getByRole('button', { name: 'Forjar objeto', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   const compass = f.inventory.definitions.find((d) => d.name === 'Brújula rota')!
@@ -900,9 +922,9 @@ test('RYT-105 Players search basic items first and propose what is missing', asy
   const forge = page.getByRole('dialog', { name: 'Proponer un objeto para Arin' })
   await expect(forge.getByRole('textbox', { name: 'Nombre', exact: true })).toHaveValue('Laúd')
   await expect(forge.getByRole('textbox', { name: 'Valor (po)' })).toHaveCount(0)
-  // J3-19: a proposal starts short; the price lives under "Más detalles".
-  await expect(forge.getByRole('textbox', { name: 'Precio sugerido (po)' })).toBeHidden()
-  await forge.getByRole('button', { name: /Más detalles/ }).click()
+  // RYT-206: a proposal goes in steps too; the suggested price waits on the last one.
+  await expect(forge.getByRole('textbox', { name: 'Precio sugerido (po)' })).toHaveCount(0)
+  await forgeToEnd(forge)
   await forge.getByRole('textbox', { name: 'Precio sugerido (po)' }).fill('35.5')
   await forge.getByRole('button', { name: 'Enviar al DM', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -1147,7 +1169,10 @@ test('RYT-151 the storeroom and shops fill only the table action and mark select
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto(url)
   await expect(page.getByRole('button', { name: 'Repartir botín', exact: true })).toBeVisible()
-  expect(await filledControls(page)).toEqual(['Repartir botín'])
+  // RYT-206: New item is the storeroom's one filled action; Share loot sits beside it in outline.
+  const filled = await filledControls(page)
+  expect(filled).toHaveLength(1)
+  expect(filled[0]).toMatch(/^Nuevo/)
   await expect(storeMenu(page)).toBeVisible()
   // The open panel and the pressed filter carry accent ink and a rail or outline, never the fill.
   // RYT-179: the panel is a link in the side navigation; on phones the switcher names it.
@@ -1162,11 +1187,9 @@ test('RYT-151 the storeroom and shops fill only the table action and mark select
       page.getByRole('button', { name: 'Almacén de objetos, cambiar de panel' }),
     ).toBeVisible()
   }
-  await page.getByRole('button', { name: 'Filtros', exact: true }).click()
-  const all = page.getByRole('dialog').getByRole('button', { name: /^Todo/ })
+  const all = page.getByRole('group', { name: 'Categorías' }).getByRole('button', { name: /^Todo/ })
   await expect(all).toHaveAttribute('aria-pressed', 'true')
   expect(await all.evaluate((el) => getComputedStyle(el).boxShadow)).toMatch(/inset/)
-  await page.keyboard.press('Escape')
 
   await page.goto(`./campaign/${campaignId}/shops`)
   await expect(page.getByRole('button', { name: 'Añadir objeto' })).toBeVisible()
@@ -1239,7 +1262,7 @@ test('RYT-181 the item sheet reads the item and offers Give, Edit and a menu wit
   const sheet = await openItem(page, 'Espada larga')
   // Read-only: name, one muted line, the properties that exist; no form fields.
   await expect(sheet.locator('.item-sheet-line')).toContainText('Armas · Común')
-  await expect(sheet.locator('.item-sheet-line')).toContainText('15 po')
+  await expect(sheet.locator('.item-sheet-figures')).toContainText('15 po')
   await expect(sheet.getByRole('list', { name: 'Propiedades' })).toContainText('1d8 cortante')
   await expect(sheet.getByRole('textbox')).toHaveCount(0)
   // One filled action, one outlined, and the ⋯ menu.
@@ -1480,6 +1503,10 @@ for (const scheme of ['dark', 'light'] as const)
     await newItemDiscard(page)
   })
 
+/** RYT-206: the toolbar's New item, where focus returns after the form it opened closes. */
+const newItemButton = (page: Page) =>
+  page.locator('.store-create').getByRole('button', { name: 'Nuevo objeto', exact: true })
+
 async function newItemDiscard(page: Page) {
   const f = await identityFixture(page, { inventory: true, sheet: 'complete' })
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -1489,7 +1516,7 @@ async function newItemDiscard(page: Page) {
   await expect(page.getByRole('dialog', { name: 'Forjar objeto' })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(storeMenu(page)).toBeFocused()
+  await expect(newItemButton(page)).toBeFocused()
   // Typed: Escape asks, and "Keep editing" returns to the form with the text.
   await storeAction(page, 'new')
   const name = page.getByRole('textbox', { name: 'Nombre', exact: true })
@@ -1514,7 +1541,7 @@ async function newItemDiscard(page: Page) {
   await page.getByRole('button', { name: 'Cerrar', exact: true }).first().click()
   await ask.getByRole('button', { name: 'Descartar', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(storeMenu(page)).toBeFocused()
+  await expect(newItemButton(page)).toBeFocused()
   expect(f.inventory.definitions.some((d) => d.name === 'Anillo a medias')).toBe(false)
 }
 
@@ -1619,6 +1646,7 @@ async function noCharactersSteps(page: Page, scheme: 'dark' | 'light') {
   await expect(page.getByRole('heading', { name: 'Almacén de objetos' })).toBeVisible()
   await storeAction(page, 'new')
   await page.getByRole('textbox', { name: 'Nombre', exact: true }).fill('Moonstone')
+  await forgeToEnd(page)
   await page.getByRole('button', { name: 'Forjar objeto', exact: true }).click()
   const sheet = await openItem(page, 'Moonstone')
   await sheet.getByRole('button', { name: 'Dar', exact: true }).click()

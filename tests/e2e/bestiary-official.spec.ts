@@ -343,22 +343,16 @@ test('RYT-184 a creature of another pack is used by its `<pack ref>--<key>` refe
   await expect(row).toBeVisible()
   await expect(row).toContainText('en un encuentro')
   // Several packs are enabled: the row names its pack.
-  await expect(row.locator('.bst-row-pack')).toContainText(/\S/)
+  await expect(row.locator('.bst-row-meta')).toContainText(/ · \S/)
   await chooseSource(page, 'Todas')
   await expect(page.getByText('332 criaturas', { exact: true })).toBeVisible()
   await page.getByRole('searchbox', { name: 'Buscar criatura' }).fill('trol')
   await expect(
-    page.locator('[data-row-key="srd:abcdef12--snow-troll"] .bst-row-pack'),
+    page.locator('[data-row-key="srd:abcdef12--snow-troll"] .bst-row-meta'),
   ).toContainText('Bestias del Norte')
-  // The type and the numbers come first; a long pack name is what the row cuts.
-  await page.evaluate(() => document.fonts.ready)
+  // RYT-205: the meta line wraps rather than cutting the pack or the kind.
   const meta = page.locator('[data-row-key="srd:abcdef12--snow-troll"] .bst-row-meta')
-  if (await meta.isVisible()) {
-    await expect(meta.locator('.bst-row-kind')).toHaveText(/\S/)
-    expect(
-      await meta.locator('.bst-row-kind').evaluate((node) => node.scrollWidth <= node.clientWidth),
-    ).toBe(true)
-  }
+  expect(await meta.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true)
   const s = size(info.project.name)
   if (s && process.env.RYT_EVIDENCE)
     await page.screenshot({ path: `docs/evidence/RYT-184/bestiary/pack-mark-last-${s}.png` })

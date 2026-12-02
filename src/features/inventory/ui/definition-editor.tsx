@@ -15,7 +15,7 @@ import {
 } from '../data/repository'
 import { useAiTools } from '@/shared/ui/ai-tools-context'
 import type { DefinitionDraft, ItemDefinition } from '../domain/item'
-import { Forge, type ForgeExtra } from './forge'
+import { Forge, type EditorStart, type ForgeExtra } from './forge'
 import { ItemIcon } from './item-icon'
 import { CharacterPortrait } from './portrait'
 import { PriceSyncDialog } from './price-sync'
@@ -83,6 +83,7 @@ export function DefinitionEditor({
   initialGive,
   title,
   initialName,
+  start,
   returnFocusToOpener = true,
 }: {
   campaignId: string
@@ -98,6 +99,8 @@ export function DefinitionEditor({
   title?: string
   /** Name of a new item, e.g. the text searched without results. */
   initialName?: string
+  /** RYT-206: how a new item starts; without it the editor asks. */
+  start?: EditorStart
   /** Set to false when the caller returns focus itself (e.g. editors opened from a link). */
   returnFocusToOpener?: boolean
 }) {
@@ -340,6 +343,7 @@ export function DefinitionEditor({
       key={seed?.serial ?? 0}
       initial={seed?.draft}
       unsaved={forgePending || seed !== null}
+      start={start}
       lead={
         !definition && ForgePanel && !seed ? (
           <section className="forge-describe" aria-label={t('aiForge.title')}>

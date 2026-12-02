@@ -164,7 +164,10 @@ export function toDefinition(
   const withSource = (description: string, lang: ImportLanguage) =>
     source ? `${description}\n\n${labels[lang].source}: ${source}` : description
   const properties = itemPropertiesSchema.safeParse(index.properties ?? {})
-  const both = entry.name_en.trim() && entry.name_es.trim() && text('en') && text('es')
+  // Both names keep a second language even when only one description was written: the editor
+  // then shows the other name, and the missing description falls back to the written one.
+  const both = entry.name_en.trim() && entry.name_es.trim()
+  const described = (lang: ImportLanguage) => (text(lang) ? withSource(text(lang), lang) : '')
   return {
     name: nameIn(entry, language),
     category: index.category,
@@ -172,12 +175,12 @@ export function toDefinition(
     rarity: index.rarity ?? 'common',
     weight_lb: index.weightLb ?? 0,
     value_gp: index.costCp ? index.costCp / 100 : null,
-    description: withSource(text(language), language),
+    description: withSource(text(language) || text(language === 'es' ? 'en' : 'es'), language),
     ...(both
       ? {
           translations: {
-            en: { name: entry.name_en.trim(), description: withSource(text('en'), 'en') },
-            es: { name: entry.name_es.trim(), description: withSource(text('es'), 'es') },
+            en: { name: entry.name_en.trim(), description: described('en') },
+            es: { name: entry.name_es.trim(), description: described('es') },
           },
         }
       : {}),

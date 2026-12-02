@@ -125,13 +125,14 @@ test('RYT-200 bestiary tokens show the creature glyph when the painting cannot l
     await expect(page.getByText('330 criaturas', { exact: true })).toBeVisible({ timeout: 15_000 })
   }
   await open()
-  const face = page.locator('.combat-token-face').first()
+  // RYT-205: a list row shows the painting in a square with the side's ring.
+  const face = page.locator('.bst-row-art').first()
   await expect(face.locator('img')).toHaveAttribute('src', /media\.rytta\.app\/paintings\/bestiary/)
   const painted = await box(face)
 
   const refused = await unreachable(page)
   await open()
-  await expect(face.locator('svg.combat-token-glyph')).toBeVisible()
+  await expect(face.locator('svg.bst-card-glyph')).toBeVisible()
   await expect(face.locator('img')).toHaveCount(0)
   expect(refused.some((url) => url.includes('/paintings/bestiary/'))).toBe(true)
   await audit(page)

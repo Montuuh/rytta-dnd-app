@@ -132,6 +132,16 @@ describe('importer conversion (RYT-191)', () => {
     expect(draft.properties).toMatchObject({ dice: '1d8', damageType: 'slashing' })
   })
 
+  it('keeps the English name of a forged item written in Spanish only', () => {
+    const spanishOnly = { ...item, data: { index: item.data.index, es: item.data.es } }
+    const draft = toDefinition(entry(spanishOnly), 'es', '')
+    expect(draft.description).toBe('Una hoja que humea.')
+    expect(draft.translations).toEqual({
+      en: { name: 'Ember Blade', description: '' },
+      es: { name: 'Hoja de ascuas', description: 'Una hoja que humea.' },
+    })
+  })
+
   it('names the field that is wrong, for the one repair request', () => {
     const broken = { ...item, data: { ...item.data, index: { ...item.data.index, costCp: -5 } } }
     const proposal = checkProposal(broken, 'library', 'es')

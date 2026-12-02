@@ -1722,9 +1722,10 @@ test('RYT-043 the DM adds and changes a creature image from its bestiary token',
     await sources.click()
     await page.getByRole('option', { name: 'Propias', exact: true }).click()
   } else await segment.click()
-  await expect(page.locator('.bst-row', { hasText: 'Wolf' }).locator('.combat-token')).toHaveClass(
-    /shape-ally/,
-  )
+  // RYT-205: the row's painting carries the side as its ring.
+  await expect(
+    page.locator('.bst-row', { hasText: 'Wolf' }).locator('.bst-row-art'),
+  ).toHaveAttribute('data-side', 'ally')
   await page.locator('.bst-row-main', { hasText: 'Goblin' }).click()
   const card = page.locator('.bst-detail:visible, .bst-sheet').first()
   // No image yet: a designed hexagonal monogram beside the name; the menu is the picker.

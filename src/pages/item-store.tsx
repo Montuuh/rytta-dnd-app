@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   ActionIcon,
   Alert,
   Button,
   Menu,
   Group,
+  Popover,
+  Radio,
   Select,
   Stack,
   Text,
@@ -12,26 +14,33 @@ import {
   Title,
   UnstyledButton,
 } from '@mantine/core'
+import { useElementSize } from '@mantine/hooks'
 import { Drawer } from '@/shared/ui/overlays'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { FilterLine, StatusRail } from '@/shared/ui/rail-line'
-import { Windowed } from '@/shared/ui/windowed'
 import { useQuery } from '@tanstack/react-query'
 import {
-  BookmarkCheck,
+  ArrowDownUp,
+  ChevronDown,
   ChevronRight,
+  Copy,
   Ellipsis,
   FileInput,
   Gift,
   GitMerge,
   Inbox,
+  LayoutGrid,
+  List,
   PackagePlus,
   Plus,
   Search,
   SlidersHorizontal,
+  Sparkles,
+  Table2,
   X,
 } from 'lucide-react'
 import { useImportLauncher } from '@/shared/ui/import-launcher-context'
+import { useAiTools } from '@/shared/ui/ai-tools-context'
 import { useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
@@ -40,64 +49,183 @@ import {
   catalogueQuery,
   DefinitionEditor,
   DeleteItemDialog,
+  filterCount,
+  filterItems,
   ItemIcon,
   ItemSheet,
   itemCategories,
   MergeItems,
   LootDrawer,
+  noFilter,
   PackFinds,
   ProposalReview,
-  rarities,
-  rarityPips,
+  readOrder,
+  readView,
   rosterQuery,
+  sortItems,
+  storeSorts,
   StoreFilters,
   useItemTemplate,
   useItemText,
   usePendingProposalCount,
+  type EditorStart,
   type GiveOutcome,
   type ItemCategory,
   type ItemDefinition,
-  type StoreSort,
+  type StoreFilter,
+  type StoreOrder,
   type StoreView,
 } from '@/features/inventory'
 import { CatalogueShopPicker } from '@/features/shops'
 import { newRequestId } from '@/shared/lib/request-id'
 import { rankSearch } from '@/shared/lib/search-rank'
 import { localizedName } from '@/shared/lib/translations'
+import { StoreCards, StoreList, StoreTable } from './item-store-views'
 import './item-store.css'
 
 const viewKey = 'rytta-store-view'
-function savedView(): StoreView {
+const orderKey = 'rytta-store-order'
+const remembered = (key: string) => {
   try {
-    return localStorage.getItem(viewKey) === 'grid' ? 'grid' : 'list'
+    return localStorage.getItem(key)
   } catch {
-    return 'list'
+    return null
+  }
+}
+const remember = (key: string, value: string) => {
+  try {
+    localStorage.setItem(key, value)
+  } catch {
+    /* The choice still applies in memory. */
   }
 }
 
-/** Rows mounted together; chunks far from the screen are replaced by a spacer (RYT-117). */
-const chunkSize = 24
-const rowEstimate = 62
+/** The item opens beside the list once the panel holds a 26rem list and a 24rem pane. */
+const paneFrom = 832
+/** Below this the toolbar takes two rows: find, view and ··· above; order, filters, share and create
+ * below. */
+const oneRowFrom = 1120
+const compactBelow = 700
+const viewIcons = { list: List, table: Table2, cards: LayoutGrid } as const
+const viewLabels = {
+  list: 'store.viewList',
+  table: 'store.viewTable',
+  cards: 'store.viewCards',
+} as const
+/**
+ * Sort beside Filters (P4 A): the button names the order in force; its dropdown holds the order and
+ * the direction as two radio groups, and a choice applies at once. Two-row toolbars show only the
+ * button's glyph; its name still says the order.
+ */
+function SortControl({
+  order,
+  onOrder,
+  compact,
+}: {
+  order: StoreOrder
+  onOrder: (order: StoreOrder) => void
+  compact: boolean
+}) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  return (
+    <Popover
+      opened={open}
+      onChange={setOpen}
+      position="bottom-end"
+      withinPortal
+      trapFocus
+      returnFocus
+      shadow="md"
+      // The button owns aria-expanded; the dropdown names itself "Sort by".
+      withRoles={false}
+    >
+      <Popover.Target>
+        <Button
+          variant="default"
+          className="store-tool store-sort-button"
+          data-compact={compact || undefined}
+          leftSection={<ArrowDownUp size={16} aria-hidden="true" />}
+          aria-label={t('store.sortCurrent', {
+            order: t(sortLabel(order.sort)),
+            direction: t(directionLabel(order)),
+          })}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          onClick={() => setOpen((current) => !current)}
+        >
+          {!compact && t(sortLabel(order.sort))}
+        </Button>
+      </Popover.Target>
+      <Popover.Dropdown role="dialog" aria-label={t('store.sort')} className="store-sort">
+        <Stack gap="md">
+          <Radio.Group
+            label={t('store.sort')}
+            value={order.sort}
+            // A new order starts from A or from the lowest value.
+            onChange={(sort) => onOrder({ sort: sort as StoreOrder['sort'], descending: false })}
+          >
+            <div className="store-sort-options">
+              {storeSorts.map((sort) => (
+                <Radio key={sort} value={sort} label={t(sortLabel(sort))} />
+              ))}
+            </div>
+          </Radio.Group>
+          <Radio.Group
+            label={t('store.direction')}
+            value={order.descending ? 'desc' : 'asc'}
+            onChange={(value) => onOrder({ ...order, descending: value === 'desc' })}
+          >
+            <div className="store-sort-options">
+              <Radio value="asc" label={t(directionLabel(order, false))} />
+              <Radio value="desc" label={t(directionLabel(order, true))} />
+            </div>
+          </Radio.Group>
+        </Stack>
+      </Popover.Dropdown>
+    </Popover>
+  )
+}
 
-/** RYT-027 item storeroom: a filterable list (or compact grid) of campaign items inside the DM
- * Command Center. A row opens the item sheet; giving, editing and the rest start there.
- * `?create=<characterId>` opens "new item for". */
+const sortLabel = (sort: StoreOrder['sort']) =>
+  `store.sort${sort[0]!.toUpperCase()}${sort.slice(1)}` as 'store.sortName'
+const directionLabel = (order: StoreOrder, descending = order.descending) =>
+  order.sort === 'name'
+    ? descending
+      ? 'store.order.descName'
+      : 'store.order.ascName'
+    : order.sort === 'value' || order.sort === 'weight'
+      ? descending
+        ? 'store.order.descNumber'
+        : 'store.order.ascNumber'
+      : descending
+        ? 'store.order.desc'
+        : 'store.order.asc'
+
+/** RYT-027 item storeroom, RYT-206 across the whole panel: list, table or cards of the campaign's
+ * items inside the DM Command Center. An item opens beside the list on wide panels and in a sheet
+ * otherwise; giving, editing and the rest start there. `?create=<characterId>` opens "new item
+ * for". */
 export function ItemStore({ campaignId }: { campaignId: string }) {
   const { state } = useAuth()
   const { t, i18n } = useTranslation()
   const importer = useImportLauncher()
+  const describe = Boolean(useAiTools()?.ForgePanel)
   const text = useItemText()
   const [params, setParams] = useSearchParams()
   const query = useQuery(catalogueQuery(state.user!.id, campaignId))
   const roster = useQuery(rosterQuery(state.user!.id, campaignId))
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState<ItemCategory | 'all'>('all')
-  const [sort, setSort] = useState<StoreSort>('name')
-  const [view, setViewState] = useState<StoreView>(savedView)
+  const [filter, setFilter] = useState<StoreFilter>(noFilter)
+  const [order, setOrderState] = useState<StoreOrder>(() => readOrder(remembered(orderKey)))
+  const [view, setViewState] = useState<StoreView>(() => readView(remembered(viewKey)))
   const [filtering, setFiltering] = useState(false)
-  const [editor, setEditor] = useState<{ item: ItemDefinition | null; give?: string[] } | null>(
-    null,
-  )
+  const [editor, setEditor] = useState<{
+    item: ItemDefinition | null
+    give?: string[]
+    start?: EditorStart
+  } | null>(null)
   const [sheetId, setSheetId] = useState<string | null>(null)
   const [give, setGive] = useState<ItemDefinition | true | null>(null)
   const [managing, setManaging] = useState(false)
@@ -124,6 +252,14 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
   const setNotice = (next: { text: string; tone: 'ok' | 'warn' } | null) =>
     setNoticeState(next && { ...next, serial: ++noticeSerial.current })
   const phone = usePhone()
+  const { ref: sizeRef, width } = useElementSize<HTMLElement>()
+  const { ref: stickyRef, height: stickyHeight } = useElementSize<HTMLDivElement>()
+  const pane = !phone && width >= paneFrom
+  const twoRows = phone || (width > 0 && width < oneRowFrom)
+  // Narrow two-row toolbars (tablets, phones) show Sort as its glyph and New item as "New".
+  const compact = phone || (width > 0 && width < compactBelow)
+  // The table needs a tablet or a wider screen; a phone shows the list instead.
+  const shownView: StoreView = phone && view === 'table' ? 'list' : view
   // Overlays opened from a menu would otherwise "restore" focus to a menu item that no longer
   // exists. Remember the visible trigger and return focus there (RYT-027 F1).
   const trigger = useRef<HTMLElement | null>(null)
@@ -133,14 +269,19 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
     requestAnimationFrame(() =>
       (trigger.current?.isConnected ? trigger.current : menuButton.current)?.focus(),
     )
-  const remember = (target: HTMLElement | null) => {
+  const rememberTrigger = (target: HTMLElement | null) => {
     trigger.current = target
   }
-  // Run the chosen menu action only after the menu has closed and returned focus to its ⋯
-  // button, so the overlay that opens next remembers a real element (RYT-027 review F1).
+  // Run the chosen menu action only after the menu has closed and returned focus to its button,
+  // so the overlay that opens next remembers a real element (RYT-027 review F1).
   const pendingAction = useRef<(() => void) | null>(null)
-  const choose = (run: () => void) => () => {
+  const later = (run: () => void) => {
     pendingAction.current = run
+  }
+  const runPending = () => {
+    const run = pendingAction.current
+    pendingAction.current = null
+    run?.()
   }
   // `?create=<characterId>` opens "new item for" on load and whenever the link changes while the
   // storeroom is already mounted (RYT-027 R2-2). Closing the editor removes the parameter.
@@ -188,11 +329,11 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
   }, [])
   const setView = (next: StoreView) => {
     setViewState(next)
-    try {
-      localStorage.setItem(viewKey, next)
-    } catch {
-      /* The choice still applies in memory. */
-    }
+    remember(viewKey, next)
+  }
+  const setOrder = (next: StoreOrder) => {
+    setOrderState(next)
+    remember(orderKey, JSON.stringify(next))
   }
   const all = useMemo(() => (query.data ?? []).filter((item) => !item.archived), [query.data])
   const toggleTemplate = (item: ItemDefinition) => {
@@ -220,34 +361,35 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
       },
     )
   }
+  const searched = useMemo(
+    () =>
+      search.trim()
+        ? rankSearch(all, search, (item) => [item.name, localizedName(item, i18n.language)])
+        : all,
+    [all, search, i18n.language],
+  )
+  // The category tabs count what the search and the filters leave in each category.
+  const narrowed = useMemo(() => filterItems(searched, 'all', filter), [searched, filter])
   const counts = useMemo(() => {
     const map = new Map<string, number>()
-    for (const item of all) map.set(item.category, (map.get(item.category) ?? 0) + 1)
+    for (const item of narrowed) map.set(item.category, (map.get(item.category) ?? 0) + 1)
     return map
-  }, [all])
+  }, [narrowed])
+  const rarityCounts = useMemo(() => {
+    const map = new Map<string, number>()
+    for (const item of filterItems(searched, category, { ...filter, rarities: [] }))
+      map.set(item.rarity, (map.get(item.rarity) ?? 0) + 1)
+    return map
+  }, [searched, category, filter])
   const items = useMemo(() => {
-    const byName = (a: ItemDefinition, b: ItemDefinition) =>
-      localizedName(a, i18n.language).localeCompare(localizedName(b, i18n.language), i18n.language)
-    const sorted = all
-      .filter((item) => category === 'all' || item.category === category)
-      .sort((a, b) => {
-        if (sort === 'category')
-          return (
-            itemCategories.indexOf(a.category) - itemCategories.indexOf(b.category) || byName(a, b)
-          )
-        if (sort === 'rarity')
-          return rarities.indexOf(b.rarity) - rarities.indexOf(a.rarity) || byName(a, b)
-        if (sort === 'value') return (b.value_gp ?? -1) - (a.value_gp ?? -1) || byName(a, b)
-        return byName(a, b)
-      })
-    // Names that start with the search first, then names with a word that starts with it.
-    return rankSearch(sorted, search, (item) => [item.name, localizedName(item, i18n.language)])
-  }, [all, category, search, sort, i18n.language])
-  const chunks = useMemo(() => {
-    const out: ItemDefinition[][] = []
-    for (let at = 0; at < items.length; at += chunkSize) out.push(items.slice(at, at + chunkSize))
-    return out
-  }, [items])
+    const inCategory = filterItems(narrowed, category, noFilter)
+    // While searching, the best matches come first; otherwise the chosen order.
+    return search.trim() ? inCategory : sortItems(inCategory, order, i18n.language)
+  }, [narrowed, category, order, search, i18n.language])
+  const presentCategories = useMemo(
+    () => itemCategories.filter((key) => all.some((item) => item.category === key)),
+    [all],
+  )
   const packSearch = search.trim().length >= 2 && Boolean(query.data)
   const sheetItem = sheetId ? (all.find((item) => item.id === sheetId) ?? null) : null
   const closeEditor = () => {
@@ -285,146 +427,355 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
     else setNotice({ tone: 'ok', text: t('catalogue.savedName', { name: nameOf(item) }) })
   }
   const filterParts = [
-    category === 'all' ? null : t(`inventory.category.${category}`),
-    sort === 'name' ? null : t(`store.by.${sort}`),
+    ...filter.rarities.map((rarity) => t(`inventory.rarity.${rarity}`)),
+    filter.templates ? t('items.template.mark') : null,
+    filter.price === 'priced'
+      ? t('store.filter.priced')
+      : filter.price === 'unpriced'
+        ? t('store.noValue')
+        : null,
   ].filter(Boolean)
-  const filtersActive = category !== 'all' || search.trim().length > 0
-  // The Filters sheet's own choices in force: the category and the order (the view is a preference).
-  const filterCount = (category === 'all' ? 0 : 1) + (sort === 'name' ? 0 : 1)
+  const filtersActive = category !== 'all' || search.trim().length > 0 || filterCount(filter) > 0
+  const activeFilters = filterCount(filter)
+  const clearAll = () => {
+    setSearch('')
+    setCategory('all')
+    setFilter(noFilter)
+  }
   const openItem = (item: ItemDefinition, from: HTMLElement | null) => {
-    remember(from)
+    rememberTrigger(from)
     setSheetId(item.id)
+  }
+  const closeSheet = () => {
+    setSheetId(null)
+    returnFocus()
+  }
+  const startEditor = (start: EditorStart, from?: HTMLElement | null) => {
+    if (from !== undefined) rememberTrigger(from)
+    setEditor({ item: null, start })
   }
   const countText =
     items.length === all.length
       ? t('store.count', { count: all.length })
       : t('store.countOf', { shown: items.length, count: all.length })
 
+  const searchField = (
+    <TextInput
+      className="store-search"
+      ref={searchInput}
+      type="search"
+      enterKeyHint="go"
+      aria-label={t('catalogue.search')}
+      placeholder={t('store.searchPlaceholder')}
+      rightSectionWidth={48}
+      leftSection={<Search size={16} aria-hidden="true" />}
+      value={search}
+      onChange={(event) => setSearch(event.currentTarget.value)}
+      onKeyDown={(event) => {
+        // Enter opens the best match.
+        if (event.key !== 'Enter' || event.nativeEvent.isComposing || !items[0]) return
+        event.preventDefault()
+        openItem(items[0], searchInput.current)
+      }}
+      rightSection={
+        search ? (
+          <ActionIcon
+            variant="subtle"
+            size={44}
+            aria-label={t('store.clearSearch')}
+            onClick={() => {
+              setSearch('')
+              searchInput.current?.focus()
+            }}
+          >
+            <X size={16} aria-hidden="true" />
+          </ActionIcon>
+        ) : null
+      }
+    />
+  )
+  const viewToggle = all.length > 0 && (
+    <div className="store-views" role="group" aria-label={t('store.view')}>
+      {(['list', 'table', 'cards'] as const)
+        .filter((key) => !(phone && key === 'table'))
+        .map((key) => {
+          const Icon = viewIcons[key]
+          return (
+            <ActionIcon
+              key={key}
+              variant="subtle"
+              size={44}
+              className="store-view-option"
+              aria-pressed={shownView === key}
+              aria-label={t(viewLabels[key])}
+              title={t(viewLabels[key])}
+              onClick={() => setView(key)}
+            >
+              <Icon size={18} aria-hidden="true" />
+            </ActionIcon>
+          )
+        })}
+    </div>
+  )
+  const sortMenu = all.length > 0 && (
+    <SortControl order={order} onOrder={setOrder} compact={compact} />
+  )
+  const filtersButton = all.length > 0 && (
+    <Button
+      variant="default"
+      className="store-tool store-filters-button"
+      data-active={activeFilters > 0 || undefined}
+      leftSection={<SlidersHorizontal size={16} aria-hidden="true" />}
+      onClick={(event) => {
+        rememberTrigger(event.currentTarget)
+        setFiltering(true)
+      }}
+    >
+      {t('store.filters')}
+      {activeFilters > 0 && (
+        <>
+          <span className="store-filters-count tabular" aria-hidden="true">
+            {activeFilters}
+          </span>
+          <span className="visually-hidden">
+            {t('store.filtersActive', { count: activeFilters })}
+          </span>
+        </>
+      )}
+    </Button>
+  )
+  const lootButton = all.length > 0 && (
+    <Button
+      variant="default"
+      className="store-tool store-loot"
+      leftSection={<Gift size={16} aria-hidden="true" />}
+      onClick={(event) => {
+        rememberTrigger(event.currentTarget)
+        setGive(true)
+      }}
+    >
+      {t('loot.open')}
+    </Button>
+  )
+  // P3 B: New item, with the other ways to create one beside it.
+  const createButton = (
+    <div className="store-create">
+      <Button
+        className="store-create-main"
+        leftSection={<Plus size={18} aria-hidden="true" />}
+        aria-label={compact ? t('catalogue.create') : undefined}
+        onClick={(event) => startEditor('choose', event.currentTarget)}
+      >
+        {t(compact ? 'store.createShort' : 'catalogue.create')}
+      </Button>
+      <Menu position="bottom-end" withinPortal onExitTransitionEnd={runPending}>
+        <Menu.Target>
+          <ActionIcon
+            size={44}
+            variant="filled"
+            className="store-create-more"
+            aria-label={t('store.createWays')}
+            title={t('store.createWays')}
+            onClick={(event) => rememberTrigger(event.currentTarget)}
+          >
+            <ChevronDown size={18} aria-hidden="true" />
+          </ActionIcon>
+        </Menu.Target>
+        <Menu.Dropdown>
+          <Menu.Item
+            leftSection={<Plus size={18} aria-hidden="true" />}
+            onClick={() => later(() => startEditor('blank'))}
+          >
+            {t('store.create.blank')}
+          </Menu.Item>
+          <Menu.Item
+            leftSection={<Copy size={18} aria-hidden="true" />}
+            onClick={() => later(() => startEditor('existing'))}
+          >
+            {t('store.create.existing')}
+          </Menu.Item>
+          {describe && (
+            <Menu.Item
+              leftSection={<Sparkles size={18} aria-hidden="true" />}
+              onClick={() => later(() => startEditor('describe'))}
+            >
+              {t('store.create.describe')}
+            </Menu.Item>
+          )}
+          {importer && (
+            <Menu.Item
+              leftSection={<FileInput size={18} aria-hidden="true" />}
+              onClick={() => later(() => importer.open('item'))}
+            >
+              {t('aiImport.open')}
+            </Menu.Item>
+          )}
+        </Menu.Dropdown>
+      </Menu>
+    </div>
+  )
+  const moreMenu = (
+    <Menu
+      position="bottom-end"
+      withinPortal
+      withInitialFocusPlaceholder={false}
+      onExitTransitionEnd={runPending}
+    >
+      <Menu.Target>
+        <ActionIcon
+          ref={menuButton}
+          variant="default"
+          size={44}
+          className="store-more"
+          onClick={() => rememberTrigger(menuButton.current)}
+          aria-label={t('store.menu')}
+          title={t('common.moreActions')}
+        >
+          <Ellipsis size={20} aria-hidden="true" />
+        </ActionIcon>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Item
+          leftSection={<PackagePlus size={18} aria-hidden="true" />}
+          onClick={() => later(() => setImporting(true))}
+        >
+          {t('items.import.open')}
+        </Menu.Item>
+        <Menu.Item
+          leftSection={<GitMerge size={18} aria-hidden="true" />}
+          onClick={() =>
+            later(() => {
+              setMergeSource(null)
+              setManaging(true)
+            })
+          }
+        >
+          {t('loot.manage')}
+        </Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
+  )
+  const viewProps = {
+    items,
+    openId: sheetItem?.id ?? null,
+    pane,
+    onOpen: (item: ItemDefinition, from: HTMLElement) => openItem(item, from),
+    onMove: (item: ItemDefinition, to: HTMLElement) => {
+      // Escape from the pane returns to the item the arrows reached, not the first one clicked.
+      rememberTrigger(to)
+      if (sheetItem) setSheetId(item.id)
+    },
+  }
+  const renderSheet = (item: ItemDefinition, placement: 'pane' | 'sheet') => (
+    <ItemSheet
+      key={item.id}
+      placement={placement}
+      campaignId={campaignId}
+      item={item}
+      onClose={closeSheet}
+      onEdit={() => {
+        setSheetId(null)
+        setEditor({ item })
+      }}
+      onShop={() => {
+        setSheetId(null)
+        setShop(item)
+      }}
+      onMerge={() => {
+        setSheetId(null)
+        setMerging(item)
+      }}
+      onDelete={() => {
+        setSheetId(null)
+        setRemoving(item)
+      }}
+      onTemplate={() => {
+        setSheetId(null)
+        toggleTemplate(item)
+        returnFocus()
+      }}
+      onShare={() => {
+        setSheetId(null)
+        setGive(item)
+      }}
+      onGiven={(character, quantity) => {
+        setSheetId(null)
+        setNotice({
+          tone: 'ok',
+          text:
+            quantity > 1
+              ? t('store.givenMany', { name: nameOf(item), character, count: quantity })
+              : t('store.givenOne', { name: nameOf(item), character }),
+        })
+        returnFocus()
+      }}
+    />
+  )
+
   return (
-    <section aria-labelledby="store-heading" className="item-store">
+    <section
+      ref={sizeRef}
+      aria-labelledby="store-heading"
+      className="item-store"
+      style={{ '--store-sticky-h': `${Math.round(stickyHeight) + 16}px` } as CSSProperties}
+    >
       <Title order={2} id="store-heading" className="store-title">
         {t('catalogue.title')}
       </Title>
-      <div className="store-sticky">
-        <div className="store-find">
-          <TextInput
-            className="store-search"
-            ref={searchInput}
-            type="search"
-            enterKeyHint="go"
-            aria-label={t('catalogue.search')}
-            placeholder={t('store.searchPlaceholder')}
-            rightSectionWidth={48}
-            leftSection={<Search size={16} aria-hidden="true" />}
-            value={search}
-            onChange={(event) => setSearch(event.currentTarget.value)}
-            onKeyDown={(event) => {
-              // Enter opens the best match.
-              if (event.key !== 'Enter' || event.nativeEvent.isComposing || !items[0]) return
-              event.preventDefault()
-              openItem(items[0], searchInput.current)
-            }}
-            rightSection={
-              search ? (
-                <ActionIcon
-                  variant="subtle"
-                  size={44}
-                  aria-label={t('store.clearSearch')}
-                  onClick={() => {
-                    setSearch('')
-                    searchInput.current?.focus()
-                  }}
-                >
-                  <X size={16} aria-hidden="true" />
-                </ActionIcon>
-              ) : null
-            }
-          />
-          <div className="store-tools">
-            {all.length > 0 && (
-              <Button
-                variant="default"
-                className="store-filters-button"
-                data-active={filterCount > 0 || undefined}
-                leftSection={<SlidersHorizontal size={18} aria-hidden="true" />}
-                onClick={(event) => {
-                  remember(event.currentTarget)
-                  setFiltering(true)
-                }}
-              >
-                {t('store.filters')}
-                {filterCount > 0 && (
-                  <>
-                    <span className="store-filters-count tabular" aria-hidden="true">
-                      {filterCount}
-                    </span>
-                    <span className="visually-hidden">
-                      {t('store.filtersActive', { count: filterCount })}
-                    </span>
-                  </>
-                )}
-              </Button>
-            )}
-            <Menu
-              position="bottom-end"
-              withinPortal
-              withInitialFocusPlaceholder={false}
-              onExitTransitionEnd={() => {
-                const run = pendingAction.current
-                pendingAction.current = null
-                run?.()
-              }}
-            >
-              <Menu.Target>
-                <ActionIcon
-                  ref={menuButton}
-                  variant="default"
-                  size={44}
-                  onClick={() => remember(menuButton.current)}
-                  aria-label={t('store.menu')}
-                  title={t('common.moreActions')}
-                >
-                  <Ellipsis size={20} aria-hidden="true" />
-                </ActionIcon>
-              </Menu.Target>
-              <Menu.Dropdown>
-                <Menu.Item
-                  leftSection={<Plus size={18} aria-hidden="true" />}
-                  onClick={choose(() => setEditor({ item: null }))}
-                >
-                  {t('catalogue.create')}
-                </Menu.Item>
-                {importer && (
-                  <Menu.Item
-                    leftSection={<FileInput size={18} aria-hidden="true" />}
-                    onClick={choose(() => importer.open('item'))}
-                  >
-                    {t('aiImport.open')}
-                  </Menu.Item>
-                )}
-                <Menu.Item
-                  leftSection={<PackagePlus size={18} aria-hidden="true" />}
-                  onClick={choose(() => {
-                    setMergeSource(null)
-                    setManaging(true)
-                  })}
-                >
-                  {t('loot.manage')}
-                </Menu.Item>
-              </Menu.Dropdown>
-            </Menu>
+      <div className="store-sticky" ref={stickyRef}>
+        {twoRows ? (
+          <>
+            <div className="store-find">
+              {searchField}
+              {viewToggle}
+              {moreMenu}
+            </div>
+            <div className="store-find store-find-second" data-compact={compact || undefined}>
+              {sortMenu}
+              {filtersButton}
+              {!compact && <span className="store-tools-gap" aria-hidden="true" />}
+              {!phone && lootButton}
+              {createButton}
+            </div>
+          </>
+        ) : (
+          <div className="store-find">
+            {searchField}
+            {viewToggle}
+            {sortMenu}
+            {filtersButton}
+            <span className="store-tools-gap" aria-hidden="true" />
+            {lootButton}
+            {createButton}
+            {moreMenu}
           </div>
-        </div>
+        )}
+        {presentCategories.length > 1 && (
+          <div className="store-categories" role="group" aria-label={t('store.categories')}>
+            {(['all', ...presentCategories] as const)
+              .filter((key) => key === 'all' || key === category || counts.has(key))
+              .map((key) => (
+                <UnstyledButton
+                  key={key}
+                  className="store-category"
+                  aria-pressed={category === key}
+                  onClick={() => setCategory(key)}
+                >
+                  <span>{t(`inventory.category.${key}`)}</span>
+                  <span className="store-category-count tabular">
+                    {key === 'all' ? narrowed.length : (counts.get(key) ?? 0)}
+                  </span>
+                </UnstyledButton>
+              ))}
+          </div>
+        )}
         {filterParts.length > 0 && (
           <FilterLine
             className="store-filter-line"
             text={filterParts.join(' · ')}
             clearLabel={t('store.clearActive')}
             clearName={t('store.clearActiveFilters')}
-            onClear={() => {
-              setCategory('all')
-              setSort('name')
-            }}
+            onClear={() => setFilter(noFilter)}
           />
         )}
         <StatusRail
@@ -443,25 +794,11 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
           </ActionIcon>
         </StatusRail>
       </div>
-      {all.length > 0 && (
-        <Button
-          fullWidth
-          size="md"
-          className="store-loot"
-          leftSection={<Gift size={18} aria-hidden="true" />}
-          onClick={(event) => {
-            remember(event.currentTarget)
-            setGive(true)
-          }}
-        >
-          {t('loot.open')}
-        </Button>
-      )}
       {pendingProposals > 0 && (
         <UnstyledButton
           className="store-proposals"
           onClick={(event) => {
-            remember(event.currentTarget)
+            rememberTrigger(event.currentTarget)
             setReviewing(true)
           }}
         >
@@ -484,232 +821,98 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
         </Alert>
       )}
       {query.data && all.length > 0 && <p className="store-count">{countText}</p>}
-      {query.data && items.length === 0 && !(packSearch && packsShown) && (
-        <Stack align="center" gap="xs" py="xl" className="store-empty">
-          <ItemIcon icon="package" size={36} />
-          <Text>
-            {t(
-              all.length
-                ? category === 'all'
-                  ? 'store.noMatch'
-                  : 'store.noResults'
-                : 'items.import.empty',
-            )}
-          </Text>
-          {all.length === 0 && (
-            <Group justify="center" gap="xs">
-              <Button
-                variant="light"
-                onClick={(event) => {
-                  remember(event.currentTarget)
-                  setImporting(true)
-                }}
-              >
-                {t('items.import.open')}
-              </Button>
-              <Button
-                variant="outline"
-                leftSection={<Plus size={18} aria-hidden="true" />}
-                onClick={(event) => {
-                  remember(event.currentTarget)
-                  setEditor({ item: null })
-                }}
-              >
-                {t('catalogue.create')}
-              </Button>
-            </Group>
+      <div
+        className="store-work"
+        data-pane={(pane && sheetItem && 'open') || undefined}
+        onKeyDown={(event) => {
+          // Escape from the list closes the open pane and leaves focus on the item.
+          if (event.key !== 'Escape' || !pane || !sheetItem || event.defaultPrevented) return
+          // Keys from the pane or its portalled ··· menu are the pane's own.
+          if (!(event.target as HTMLElement).closest('.store-results')) return
+          event.preventDefault()
+          setSheetId(null)
+        }}
+      >
+        <div className="store-results">
+          {query.data && items.length === 0 && !(packSearch && packsShown) && (
+            <Stack align="center" gap="xs" py="xl" className="store-empty">
+              <ItemIcon icon="package" size={36} />
+              <Text>
+                {t(
+                  all.length
+                    ? category === 'all' && activeFilters === 0
+                      ? 'store.noMatch'
+                      : 'store.noResults'
+                    : 'items.import.empty',
+                )}
+              </Text>
+              {all.length === 0 && (
+                <Group justify="center" gap="xs">
+                  <Button
+                    variant="light"
+                    onClick={(event) => {
+                      rememberTrigger(event.currentTarget)
+                      setImporting(true)
+                    }}
+                  >
+                    {t('items.import.open')}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    leftSection={<Plus size={18} aria-hidden="true" />}
+                    onClick={(event) => startEditor('choose', event.currentTarget)}
+                  >
+                    {t('catalogue.create')}
+                  </Button>
+                </Group>
+              )}
+              {filtersActive && (
+                <Button variant="subtle" onClick={clearAll}>
+                  {t('store.clearFilters')}
+                </Button>
+              )}
+            </Stack>
           )}
-          {filtersActive && (
-            <Button
-              variant="subtle"
-              onClick={() => {
-                setSearch('')
-                setCategory('all')
-              }}
-            >
-              {t('store.clearFilters')}
-            </Button>
+          {items.length > 0 && shownView === 'list' && <StoreList {...viewProps} />}
+          {items.length > 0 && shownView === 'table' && (
+            <StoreTable {...viewProps} order={order} onOrder={setOrder} />
           )}
-        </Stack>
-      )}
-
-      {items.length > 0 && view === 'list' && (
-        <div className="store-lists">
-          {chunks.map((chunk, index) => (
-            <Windowed
-              key={chunk[0]!.id}
-              estimate={chunk.length * rowEstimate}
-              initiallyMounted={index < 2}
-            >
-              <ul className="store-list" aria-label={t('catalogue.title')}>
-                {chunk.map((item) => (
-                  <li key={item.id} className="store-row">
-                    <UnstyledButton
-                      className="store-row-main"
-                      aria-haspopup="dialog"
-                      onClick={(event) => openItem(item, event.currentTarget)}
-                    >
-                      <span className={`store-glyph rarity-${item.rarity}`} aria-hidden="true">
-                        <ItemIcon icon={item.icon} imagePath={item.image_path} size={22} />
-                      </span>
-                      <span className="store-row-body">
-                        <span className="store-row-name user-copy">
-                          {nameOf(item)}
-                          {item.is_template && (
-                            <span className="store-template-mark" title={t('items.template.mark')}>
-                              <BookmarkCheck size={14} aria-hidden="true" />
-                              <span className="visually-hidden"> · {t('items.template.mark')}</span>
-                            </span>
-                          )}
-                        </span>
-                        <span className="store-row-meta">
-                          <span className="store-meta-part">
-                            {t(`inventory.category.${item.category}`)}
-                          </span>
-                          <span className="store-meta-part">
-                            {t(`inventory.rarity.${item.rarity}`)}
-                          </span>
-                          {text.weight(item) && (
-                            <span className="store-meta-part">{text.weight(item)}</span>
-                          )}
-                        </span>
-                      </span>
-                      <span
-                        className="store-value"
-                        data-empty={item.value_gp === null || undefined}
-                      >
-                        {text.price(item)}
-                      </span>
-                    </UnstyledButton>
-                  </li>
-                ))}
-              </ul>
-            </Windowed>
-          ))}
+          {items.length > 0 && shownView === 'cards' && <StoreCards {...viewProps} />}
+          {packSearch && query.data && (
+            <PackFinds
+              campaignId={campaignId}
+              search={search}
+              definitions={query.data}
+              category={category}
+              storeroomEmpty={items.length === 0}
+              fallbackFocus={searchInput}
+              onShown={setPackShown}
+              onAdded={(message) => setNotice({ tone: 'ok', text: message })}
+            />
+          )}
         </div>
-      )}
-      {items.length > 0 && view === 'grid' && (
-        <div className="store-grids">
-          {chunks.map((chunk, index) => (
-            <Windowed
-              key={chunk[0]!.id}
-              estimate={Math.ceil(chunk.length / 3) * 140}
-              initiallyMounted={index < 2}
-            >
-              <ul className="store-grid" aria-label={t('catalogue.title')}>
-                {chunk.map((item) => (
-                  <li key={item.id} className={`store-tile rarity-${item.rarity}`}>
-                    <UnstyledButton
-                      className="store-tile-main"
-                      aria-haspopup="dialog"
-                      onClick={(event) => openItem(item, event.currentTarget)}
-                    >
-                      <span className="store-tile-icon" aria-hidden="true">
-                        <ItemIcon icon={item.icon} imagePath={item.image_path} size={30} />
-                      </span>
-                      <span className="store-tile-name user-copy">
-                        {nameOf(item)}
-                        {item.is_template && (
-                          <span className="visually-hidden"> · {t('items.template.mark')}</span>
-                        )}
-                      </span>
-                      <span
-                        className="store-tile-meta"
-                        data-empty={item.value_gp === null || undefined}
-                      >
-                        {text.price(item)}
-                      </span>
-                      <span className="item-rarity-pips" aria-hidden="true">
-                        {'◆'.repeat(rarityPips[item.rarity])}
-                      </span>
-                    </UnstyledButton>
-                  </li>
-                ))}
-              </ul>
-            </Windowed>
-          ))}
-        </div>
-      )}
-      {packSearch && query.data && (
-        <PackFinds
-          campaignId={campaignId}
-          search={search}
-          definitions={query.data}
-          category={category}
-          storeroomEmpty={items.length === 0}
-          fallbackFocus={searchInput}
-          onShown={setPackShown}
-          onAdded={(message) => setNotice({ tone: 'ok', text: message })}
-        />
-      )}
+        {sheetItem && pane && renderSheet(sheetItem, 'pane')}
+      </div>
+      {phone && lootButton && <div className="store-loot-dock">{lootButton}</div>}
 
       {filtering && (
         <StoreFilters
-          counts={counts}
-          total={all.length}
-          category={category}
-          sort={sort}
-          view={view}
+          rarityCounts={rarityCounts}
+          filter={filter}
           shown={items.length}
-          onCategory={setCategory}
-          onSort={setSort}
-          onView={setView}
+          onChange={setFilter}
           onClose={() => {
             setFiltering(false)
             returnFocus()
           }}
         />
       )}
-      {sheetItem && (
-        <ItemSheet
-          campaignId={campaignId}
-          item={sheetItem}
-          onClose={() => {
-            setSheetId(null)
-            returnFocus()
-          }}
-          onEdit={() => {
-            setSheetId(null)
-            setEditor({ item: sheetItem })
-          }}
-          onShop={() => {
-            setSheetId(null)
-            setShop(sheetItem)
-          }}
-          onMerge={() => {
-            setSheetId(null)
-            setMerging(sheetItem)
-          }}
-          onDelete={() => {
-            setSheetId(null)
-            setRemoving(sheetItem)
-          }}
-          onTemplate={() => {
-            setSheetId(null)
-            toggleTemplate(sheetItem)
-            returnFocus()
-          }}
-          onShare={() => {
-            setSheetId(null)
-            setGive(sheetItem)
-          }}
-          onGiven={(character, quantity) => {
-            setSheetId(null)
-            setNotice({
-              tone: 'ok',
-              text:
-                quantity > 1
-                  ? t('store.givenMany', { name: nameOf(sheetItem), character, count: quantity })
-                  : t('store.givenOne', { name: nameOf(sheetItem), character }),
-            })
-            returnFocus()
-          }}
-        />
-      )}
+      {sheetItem && !pane && renderSheet(sheetItem, 'sheet')}
       {editor && (
         <DefinitionEditor
           campaignId={campaignId}
           definition={editor.item}
+          start={editor.start ?? 'choose'}
           allowGive
           title={
             editor.give?.length

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createElement, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Button,
   CloseButton,
@@ -13,19 +13,31 @@ import {
 } from '@mantine/core'
 import { Drawer } from '@/shared/ui/overlays'
 import {
-  ArrowDown01,
   ArrowDownAZ,
+  ArrowDownUp,
+  Heart,
   LayoutGrid,
   List,
   Package,
   Search,
+  Shapes,
+  Shield,
   SlidersHorizontal,
+  Swords,
+  Zap,
+  type LucideIcon,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Popover } from '@mantine/core'
-import { challengeRatings, type CreatureFilters } from '@/features/bestiary'
+import {
+  challengeRatings,
+  creatureSorts,
+  type CreatureFilters,
+  type CreatureSort,
+} from '@/features/bestiary'
 import { FilterLine } from '@/shared/ui/rail-line'
 import { usePhone } from '@/shared/ui/use-viewport'
+import { directionIcon, directionKey, type BestiaryOrder } from './bestiary-order'
 import { SizeScale, TileGroup, TypeTiles } from './bestiary-widgets'
 
 const crCount = challengeRatings.length - 1
@@ -42,6 +54,15 @@ const crTiers = [
 /** RYT-204: the bestiary shows its creatures as ruled rows or as picture cards. */
 export type BestiaryView = 'list' | 'cards'
 
+const sortIcons: Record<CreatureSort, LucideIcon> = {
+  name: ArrowDownAZ,
+  cr: Swords,
+  ac: Shield,
+  hp: Heart,
+  initiative: Zap,
+  type: Shapes,
+}
+
 export function Toolbar({
   packs,
   view,
@@ -52,6 +73,8 @@ export function Toolbar({
   count,
   total,
   menu,
+  order,
+  setOrder,
   onFirst,
   onEnter,
 }: {
@@ -67,6 +90,9 @@ export function Toolbar({
   total: number
   /** The phone's `···` menu, at the end of the search row. */
   menu?: ReactNode
+  /** RYT-205: the order, set from the Sort button beside Filters; it is not a filter. */
+  order: BestiaryOrder
+  setOrder: (order: BestiaryOrder) => void
   onFirst: () => void
   onEnter: () => void
 }) {
@@ -150,7 +176,6 @@ export function Toolbar({
           }),
         ]
       : []),
-    ...(filters.sort !== 'name' ? [t('bestiary.filter.sortLine')] : []),
   ]
   const panel = (
     <Stack gap="md" className="bst-filters">
@@ -239,41 +264,11 @@ export function Toolbar({
         value={filters.sizes}
         onChange={(sizes) => set({ sizes })}
       />
-      <TileGroup
-        legend={t('bestiary.sort.label')}
-        className="bst-choice-tiles"
-        value={filters.sort}
-        onChange={(sort) => set({ sort })}
-        options={[
-          {
-            value: 'name' as const,
-            content: (
-              <span className="bst-choice">
-                <ArrowDownAZ size={18} aria-hidden="true" />
-                <span>
-                  <span className="bst-choice-title">{t('bestiary.sort.name')}</span>
-                </span>
-              </span>
-            ),
-          },
-          {
-            value: 'cr' as const,
-            content: (
-              <span className="bst-choice">
-                <ArrowDown01 size={18} aria-hidden="true" />
-                <span>
-                  <span className="bst-choice-title">{t('bestiary.sort.cr')}</span>
-                </span>
-              </span>
-            ),
-          },
-        ]}
-      />
       <Group justify="space-between" className="bst-filter-actions">
         <Button
           variant="subtle"
           disabled={activeFilters === 0}
-          onClick={() => set({ packs: [], types: [], sizes: [], crRange: null, sort: 'name' })}
+          onClick={() => set({ packs: [], types: [], sizes: [], crRange: null })}
         >
           {t('bestiary.filter.clear')}
         </Button>
@@ -305,6 +300,47 @@ export function Toolbar({
       )}
     </Button>
   )
+  const filterControl = (
+    <>
+      <Popover
+        opened={open && !sheet}
+        onChange={setOpen}
+        position="bottom-end"
+        width={420}
+        trapFocus
+        returnFocus
+        shadow="md"
+        withinPortal
+        // The button owns aria-expanded: the filters may open in the sheet instead.
+        withRoles={false}
+        // Fit the space beside the button and scroll inside: scrolling the page to reach the
+        // results button would take the button out of view and hide the dropdown.
+        middlewares={{ size: { padding: 8 } }}
+      >
+        <Popover.Target>{filterButton}</Popover.Target>
+        <Popover.Dropdown
+          role="dialog"
+          aria-label={t('bestiary.filter.title')}
+          className="bst-filter-dropdown"
+        >
+          {panel}
+        </Popover.Dropdown>
+      </Popover>
+      <Drawer
+        opened={open && sheet}
+        onClose={() => setOpen(false)}
+        position={phone ? 'bottom' : 'right'}
+        title={t('bestiary.filter.title')}
+        closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
+        size={phone ? 'auto' : 440}
+        zIndex={320}
+        classNames={{ content: 'bst-filter-drawer', body: 'bst-filter-sheet' }}
+      >
+        {panel}
+      </Drawer>
+    </>
+  )
+  const sortControl = <SortControl order={order} setOrder={setOrder} phone={phone} />
   return (
     <>
       <div className="bst-toolbar-search">
@@ -378,42 +414,8 @@ export function Toolbar({
               },
             ]}
           />
-          <Popover
-            opened={open && !sheet}
-            onChange={setOpen}
-            position="bottom-end"
-            width={420}
-            trapFocus
-            returnFocus
-            shadow="md"
-            withinPortal
-            // The button owns aria-expanded: the filters may open in the sheet instead.
-            withRoles={false}
-            // Fit the space beside the button and scroll inside: scrolling the page to reach the
-            // results button would take the button out of view and hide the dropdown.
-            middlewares={{ size: { padding: 8 } }}
-          >
-            <Popover.Target>{filterButton}</Popover.Target>
-            <Popover.Dropdown
-              role="dialog"
-              aria-label={t('bestiary.filter.title')}
-              className="bst-filter-dropdown"
-            >
-              {panel}
-            </Popover.Dropdown>
-          </Popover>
-          <Drawer
-            opened={open && sheet}
-            onClose={() => setOpen(false)}
-            position={phone ? 'bottom' : 'right'}
-            title={t('bestiary.filter.title')}
-            closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
-            size={phone ? 'auto' : 440}
-            zIndex={320}
-            classNames={{ content: 'bst-filter-drawer', body: 'bst-filter-sheet' }}
-          >
-            {panel}
-          </Drawer>
+          {!phone && sortControl}
+          {!phone && filterControl}
           {menu}
         </div>
       </div>
@@ -438,6 +440,13 @@ export function Toolbar({
               data={sources}
             />
           )}
+          {/* RYT-205: on phones Sort and Filters share the source's row, with their names. */}
+          {phone && (
+            <div className="bst-toolbar-pair">
+              {sortControl}
+              {filterControl}
+            </div>
+          )}
         </div>
         {summary.length > 0 && (
           <FilterLine
@@ -445,7 +454,7 @@ export function Toolbar({
             text={summary.join(' · ')}
             clearLabel={t('bestiary.filter.clear')}
             onClear={() => {
-              set({ packs: [], types: [], sizes: [], crRange: null, sort: 'name' })
+              set({ packs: [], types: [], sizes: [], crRange: null })
               // The line goes with its button: focus goes to the Filters button.
               requestAnimationFrame(() =>
                 document.querySelector<HTMLElement>('.bst-filter-button')?.focus(),
@@ -455,5 +464,139 @@ export function Toolbar({
         )}
       </div>
     </>
+  )
+}
+
+/**
+ * RYT-205: the Sort button beside Filters names the order in force; it opens the six orders and the
+ * direction in a dropdown, or in a bottom sheet on phones. A choice applies at once.
+ */
+function SortControl({
+  order,
+  setOrder,
+  phone,
+}: {
+  order: BestiaryOrder
+  setOrder: (order: BestiaryOrder) => void
+  phone: boolean
+}) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const directionId = useId()
+  const direction = (descending: boolean) => t(directionKey(order.sort, descending))
+  const panel = (
+    <Stack gap="md" className="bst-sort">
+      <TileGroup
+        legend={t('bestiary.sort.label')}
+        // The phone sheet's title already says it.
+        hideLegend={phone}
+        className="bst-choice-tiles bst-sort-tiles"
+        value={order.sort}
+        // A new order starts from A or from the lowest value.
+        onChange={(sort) => setOrder({ sort, descending: false })}
+        options={creatureSorts.map((sort) => {
+          const Icon = sortIcons[sort]
+          return {
+            value: sort,
+            content: (
+              <span className="bst-choice">
+                <Icon size={18} aria-hidden="true" />
+                <span className="bst-choice-title">{t(`bestiary.sort.${sort}`)}</span>
+              </span>
+            ),
+          }
+        })}
+      />
+      <div>
+        <Text size="sm" fw={600} id={directionId}>
+          {t('bestiary.sort.direction')}
+        </Text>
+        <SegmentedControl
+          mt={6}
+          fullWidth
+          className="bst-sort-direction ink-seg"
+          aria-labelledby={directionId}
+          value={order.descending ? 'desc' : 'asc'}
+          onChange={(value) => setOrder({ ...order, descending: value === 'desc' })}
+          data={[
+            { value: 'asc', label: direction(false) },
+            { value: 'desc', label: direction(true) },
+          ]}
+        />
+      </div>
+    </Stack>
+  )
+  const short = t(`bestiary.sort.short.${order.sort}`)
+  const full = t(`bestiary.sort.${order.sort}`)
+  const button = (
+    <Button
+      variant="default"
+      // Phones show the order alone ("PG" and its direction): the glyph says it sorts.
+      leftSection={phone ? undefined : <ArrowDownUp size={16} aria-hidden="true" />}
+      onClick={() => setOpen(!open)}
+      aria-haspopup="dialog"
+      aria-expanded={open}
+      // The name starts with what the button shows (WCAG 2.5.3), then says it whole.
+      aria-label={
+        short === full
+          ? t('bestiary.sort.current', { short, direction: direction(order.descending) })
+          : t('bestiary.sort.currentLong', {
+              short,
+              order: full.toLocaleLowerCase(),
+              direction: direction(order.descending).toLocaleLowerCase(),
+            })
+      }
+      className="bst-sort-button"
+    >
+      {!phone && <span className="bst-sort-label">{t('bestiary.sort.button')}</span>}
+      {/* The order in force, short: "PG" and the 9-0 glyph. */}
+      <span className="bst-sort-value">
+        {short}
+        {createElement(directionIcon(order.sort, order.descending), {
+          size: 16,
+          'aria-hidden': true,
+        })}
+      </span>
+    </Button>
+  )
+  if (phone)
+    return (
+      <>
+        {button}
+        <Drawer
+          opened={open}
+          onClose={() => setOpen(false)}
+          position="bottom"
+          title={t('bestiary.sort.label')}
+          closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
+          size="auto"
+          zIndex={320}
+          classNames={{ content: 'bst-filter-drawer', body: 'bst-filter-sheet' }}
+        >
+          {panel}
+        </Drawer>
+      </>
+    )
+  return (
+    <Popover
+      opened={open}
+      onChange={setOpen}
+      position="bottom-end"
+      width={340}
+      trapFocus
+      returnFocus
+      shadow="md"
+      withinPortal
+      withRoles={false}
+    >
+      <Popover.Target>{button}</Popover.Target>
+      <Popover.Dropdown
+        role="dialog"
+        aria-label={t('bestiary.sort.label')}
+        className="bst-filter-dropdown"
+      >
+        {panel}
+      </Popover.Dropdown>
+    </Popover>
   )
 }

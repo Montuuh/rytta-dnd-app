@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { identityFixture, campaignId } from './fixtures/identity.ts'
 import { expectTouchTargets, capture, limitMatrix, expectArtPrompt } from './fixtures/audit.ts'
-import { giveItem, storeAction } from './fixtures/storeroom.ts'
+import { forgeStep, forgeToEnd, giveItem, storeAction } from './fixtures/storeroom.ts'
 
 const url = `./campaign/${campaignId}/inventory`
 async function audit(page: Page, path: string) {
@@ -168,8 +168,6 @@ test('the DM forges from an existing item, gives it out and sees the hidden-modu
   await expect(page.getByRole('link', { name: 'Almacén de objetos' })).toHaveCount(0)
   await page.goto(`./campaign/${campaignId}/members?panel=items`)
   await storeAction(page, 'new')
-  // RYT-104: the static SRD list is gone; the helper searches the campaign, templates first.
-  const picker = page.getByRole('combobox', { name: 'Partir de un objeto existente' })
   await page.getByRole('textbox', { name: 'Nombre', exact: true }).fill('Custom')
   // RYT-154: the prompt follows the name typed so far.
   await expectArtPrompt(
@@ -177,6 +175,16 @@ test('the DM forges from an existing item, gives it out and sees the hidden-modu
     page,
     /^Create a square \(1:1\) image, 1024×1024 px\. Item icon: "Custom" [^]*\nStyle: original painterly dark-fantasy still life/,
   )
+  // RYT-206: starting from an existing item is one of the ways a new item starts.
+  await page.keyboard.press('Escape')
+  await page
+    .getByRole('dialog', { name: '¿Descartar este objeto?' })
+    .getByRole('button', { name: 'Descartar', exact: true })
+    .click()
+  await page.getByRole('button', { name: 'Nuevo objeto', exact: true }).first().click()
+  await page.getByRole('button', { name: /^Desde un objeto existente/ }).click()
+  // RYT-104: the static SRD list is gone; the helper searches the campaign, templates first.
+  const picker = page.getByRole('combobox', { name: 'Partir de un objeto existente' })
   await picker.click()
   expect(
     await picker.evaluate((field) => parseFloat(getComputedStyle(field).fontSize)),
@@ -214,9 +222,11 @@ test('the DM forges from an existing item, gives it out and sees the hidden-modu
   await expect(page.getByRole('textbox', { name: 'Nombre', exact: true })).toHaveValue(
     'Espada larga',
   )
-  await expect(page.getByLabel('Dados de daño')).toHaveValue('1d8')
   await page.getByRole('textbox', { name: 'Nombre', exact: true }).fill('Espada del alba')
+  await forgeStep(page.getByRole('dialog'), 'Tipo y reglas')
+  await expect(page.getByLabel('Dados de daño')).toHaveValue('1d8')
   await audit(page, info.outputPath('forge.png'))
+  await forgeToEnd(page.getByRole('dialog'))
   await page.getByRole('dialog').getByRole('button', { name: 'Forjar objeto' }).click()
   await expect(page.getByRole('status')).toContainText('Objeto guardado: Espada del alba')
   // Row, Give, character, Give to: the storeroom's four taps, then a line on the list.

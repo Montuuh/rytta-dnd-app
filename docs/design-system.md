@@ -156,7 +156,9 @@ How it works:
 ## Primary action and selection (RYT-151)
 
 The filled accent marks one action per screen: the one the DM uses at the table. Item
-storeroom: Distribute loot (New item and Manage catalogue in the `···` menu). Members: Invite
+storeroom (RYT-206): New item, split from a chevron that lists the other ways to create (blank,
+from an existing item, describe with AI, import); Distribute loot sits beside it outlined, and
+`···` keeps Import items and Manage catalogue. Members: Invite
 player. Party level: Raise to level N (Set level N under "Another level" is outlined). Content:
 Review changes, only while a pack version waits. Dice, Modules and Audit have none. Shops: Add item (New shop outlined). Combat: the fight-flow button (Start, Next turn);
 adding party members or creatures uses the light variant. Bestiary: Add to encounter in the
@@ -268,9 +270,17 @@ encounter in progress, or the one opened last in the session, the bar is a count
 to {encounter}"; a ruled status line above the bar says what was added, with Undo and a link to
 the encounter. The dialog stays for another encounter, a new one or other options, under `···`.
 
-Storeroom: Distribute loot is the one filled action; the proposals row shows only while one
-waits and opens the proposal itself when it is the only one. An item opens a read-only sheet with
-Give (filled), Edit and `···`. Giving is quantity, the characters as a radio list and "Give to
+Storeroom (RYT-206): the whole panel width; one toolbar (search, list/table/cards toggle, Sort,
+Filters | Distribute loot, New item, `···`) that takes two rows below a 1120px panel (below a
+700px panel Sort shows its glyph and New item its short label) and on phones keeps Distribute loot docked above the bottom
+bar; category tabs with counts; Filters holds rarity, price and templates; Sort is not a filter.
+The proposals row shows only while one waits and opens the proposal itself when it is the only
+one. An item opens in a pane beside the items from an 832px panel (↑/↓ move it, Escape closes
+it), otherwise in a side or bottom sheet: a large picture, both names, the properties, weight and
+price, then Give (filled), Edit and `···`. The item form is a wide window with the live card
+beside it (one row above the steps on phones and narrow windows), in three steps: names and
+descriptions in both languages with the picture, type and rules, value and delivery; a new
+storeroom item first chooses how to start. Giving is quantity, the characters as a radio list and "Give to
 {character}"; the result is a status line on the list. Loot is one line per item (recipients as
 toggles in ink and underline, an All toggle, quantity per recipient), a searchable alphabetical
 picker, a summary per character and one pinned "Deliver n items" action that says why when it

@@ -343,3 +343,256 @@
   margin: 0 0 var(--mantine-spacing-sm);
   font-weight: 600;
 }
+
+/* RYT-206: the item form as a wide window in three steps, the live card in a column beside it on
+   wide screens; a full screen on phones with the card as one row above the steps. */
+.forge-modal-body {
+  padding-bottom: 0;
+  container: forge-body / inline-size;
+}
+.forge-layout {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+}
+.forge-layout[data-aside] {
+  grid-template-columns: minmax(12rem, 15rem) minmax(0, 1fr);
+}
+.forge-main {
+  min-width: 0;
+  container: forge-main / inline-size;
+}
+/* The card beside the form needs room: below about 52em of window the card becomes one row above
+   the steps, as on phones. Em units follow the text size. */
+.forge-compact-preview:not([data-phone]) {
+  display: none;
+}
+@container forge-body (max-width: 52em) {
+  .forge-layout[data-aside] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .forge-aside {
+    display: none;
+  }
+  .forge-compact-preview:not([data-phone]) {
+    display: block;
+  }
+}
+.forge-aside {
+  position: sticky;
+  top: calc(var(--mantine-spacing-md) * 2 + 44px);
+}
+.forge-aside .forge-preview {
+  position: static;
+  flex-direction: column;
+  align-items: stretch;
+}
+.forge-preview[data-large] .forge-preview-glyph {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 12px;
+}
+.forge-preview[data-large] .forge-preview-glyph img {
+  width: 100%;
+  height: 100%;
+}
+.forge-preview[data-large] .forge-preview-text {
+  -webkit-line-clamp: 6;
+}
+
+/* The steps: numbered because they are a sequence; the current one in accent ink. */
+.forge-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0 0 6px;
+  list-style: none;
+  border-bottom: 1px solid var(--app-border);
+}
+.forge-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 6px;
+  border-radius: 10px;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  line-height: 1.2;
+  text-align: start;
+}
+.forge-step:not(:disabled):hover {
+  background: var(--app-raised);
+  color: var(--app-text);
+}
+.forge-step:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.forge-step[aria-current='step'] {
+  color: var(--app-text);
+  font-weight: 700;
+}
+.forge-step-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1.5px solid var(--app-border);
+  font-variant-numeric: tabular-nums;
+}
+.forge-step[aria-current='step'] .forge-step-mark {
+  border-color: var(--app-accent);
+  color: var(--app-accent);
+}
+.forge-step[data-done] .forge-step-mark:has(svg) {
+  background: var(--app-accent);
+  border-color: var(--app-accent);
+  color: var(--app-on-accent);
+}
+.forge-step-name {
+  min-width: 0;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+/* Narrow: the three numbers stay, and only the current step says its name. */
+@container forge-main (max-width: 30em) {
+  .forge-step:not([aria-current='step']) .forge-step-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .forge-steps {
+    display: flex;
+  }
+  .forge-steps > li {
+    flex: none;
+  }
+  .forge-steps > li:has([aria-current='step']) {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .forge-step:not([aria-current='step']) {
+    justify-content: center;
+    min-width: 44px;
+  }
+}
+.forge-step-body {
+  padding-top: 4px;
+}
+/* One height for every step: the fields scroll and the footer stays put, so a second tap on Next
+   never lands on the next step's fields or outside the window. */
+.forge-form {
+  display: flex;
+  flex-direction: column;
+  height: min(46rem, calc(90dvh - 6.5rem));
+}
+.forge-modal[data-full-screen] .forge-form {
+  height: calc(100dvh - 5.5rem);
+}
+.forge-form > .forge-layout {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-inline: 2px;
+}
+.forge-form .forge-aside {
+  top: 0;
+}
+
+/* Both languages side by side, each under its own name. */
+.forge-languages {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+@container forge-main (max-width: 34em) {
+  .forge-languages {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.forge-language > legend {
+  margin-bottom: 8px;
+  font-family: Georgia, Cambria, serif;
+  font-size: var(--fs-h3);
+}
+.forge-language-tabs .mantine-Tabs-tab {
+  min-height: 44px;
+}
+
+/* The footer: the step count, then Back, Next and the save on the right. */
+.forge-dock-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.forge-dock-reason {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.forge-modal .forge-dock {
+  position: static;
+  flex: none;
+  margin-top: 12px;
+  padding: 12px 0 16px;
+  border-top: 1px solid var(--app-border);
+  background: var(--mantine-color-body);
+}
+
+/* How a new item starts: three rows that read as choices, not buttons. */
+.forge-way {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 10px 14px;
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  background: var(--app-surface);
+  color: var(--app-accent);
+}
+.forge-way:hover {
+  border-color: color-mix(in srgb, var(--app-accent) 55%, var(--app-border));
+  background: var(--app-raised);
+}
+.forge-way-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.forge-way-title {
+  color: var(--app-text);
+  font-weight: 700;
+}
+.forge-way-hint {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+@media (max-width: 47.99em) {
+  .forge-step-name {
+    font-size: var(--fs-tag);
+  }
+  .forge-dock-reason:empty {
+    display: none;
+  }
+  .forge-dock-row > .mantine-Button-root {
+    flex: 1 1 auto;
+  }
+}
+/* Six rarities in one row need room; a narrow form (or large text) takes them in two rows. */
+@container forge-main (max-width: 36em) {
+  .forge-rarity-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

@@ -1,6 +1,11 @@
 html {
   scrollbar-gutter: stable;
 }
+/* The gutter above already holds the scrollbar's place. The scroll lock of a sheet or dialog adds
+   the scrollbar's width again as a body margin, which pushed the page left under it. */
+html body[data-scroll-locked] {
+  margin-right: 0 !important;
+}
 
 :root {
   --app-bg: #140f0b;
@@ -3804,7 +3809,7 @@ html[data-mantine-color-scheme='light'] .order-counter {
 }
 .forge-category-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(max(96px, 6.5em), 1fr));
   gap: 6px;
 }
 .forge-tile {
@@ -3882,7 +3887,8 @@ html[data-mantine-color-scheme='light'] .order-counter {
   transform: rotate(45deg) scale(1.12);
 }
 .forge-swatch-label {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 @media (max-width: 30em) {
   .forge-rarity-row {

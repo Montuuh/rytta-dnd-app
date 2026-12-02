@@ -1,9 +1,8 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import {
   Alert,
   Button,
   Checkbox,
-  Collapse,
   Combobox,
   Group,
   Loader,
@@ -11,16 +10,17 @@ import {
   SimpleGrid,
   Stack,
   Switch,
+  Tabs,
   Text,
   TextInput,
   Textarea,
   UnstyledButton,
   useCombobox,
 } from '@mantine/core'
-import { Drawer, Modal } from '@/shared/ui/overlays'
+import { Modal } from '@/shared/ui/overlays'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronDown, Languages, SlidersHorizontal } from 'lucide-react'
+import { ArrowLeft, Check, Copy, Plus, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { CopyArtPrompt } from '@/shared/ui/copy-art-prompt'
 import { useAuth } from '@/features/auth'
@@ -59,6 +59,8 @@ import './catalogue.css'
 export type ForgeTarget = { id: string; name: string; portrait: React.ReactNode }
 /** What the forge hands back besides the draft: recipients and amount, or the proposal extras. */
 export type ForgeExtra = { characterIds: string[]; amount: number; suggestedGp: number | null }
+/** RYT-206: how a new DM item starts; "choose" asks first. */
+export type EditorStart = 'choose' | 'blank' | 'existing' | 'describe'
 type Language = 'en' | 'es'
 
 const defaultSlot: Partial<Record<ItemCategory, SlotKind>> = {
@@ -125,6 +127,7 @@ function ForgePreview({
   priced,
   image,
   imagePath,
+  large = false,
 }: {
   draft: DefinitionDraft
   name: string
@@ -132,6 +135,8 @@ function ForgePreview({
   priced: number | null | undefined
   image?: string | null
   imagePath?: string | null
+  /** RYT-206: the column beside the form on wide screens shows the card upright and large. */
+  large?: boolean
 }) {
   const { t, i18n } = useTranslation()
   const { format } = useWeightFormat()
@@ -167,7 +172,11 @@ function ForgePreview({
         : t('store.value', { value: formatGp(priced, i18n.language) }),
   ].filter(Boolean)
   return (
-    <section className={`forge-preview rarity-${draft.rarity}`} aria-label={t('forge.preview')}>
+    <section
+      className={`forge-preview rarity-${draft.rarity}`}
+      data-large={large || undefined}
+      aria-label={t('forge.preview')}
+    >
       {/* RYT-098: the chosen picture opens the viewer, so it can be checked before saving. */}
       {image ? (
         <ViewerButton
@@ -184,7 +193,7 @@ function ForgePreview({
           icon={draft.icon}
           imagePath={imagePath}
           category={draft.category}
-          size={44}
+          size={large ? 168 : 44}
           viewable
           name={shown}
           frame="forge-preview-glyph"
@@ -217,9 +226,11 @@ function ForgePreview({
  */
 function StartingPoint({
   campaignId,
+  autoFocus = false,
   onPick,
 }: {
   campaignId: string
+  autoFocus?: boolean
   onPick: (item: CatalogueItem) => void
 }) {
   const { t, i18n } = useTranslation()
@@ -250,7 +261,9 @@ function StartingPoint({
         <Combobox.EventsTarget withExpandedAttribute>
           <TextInput
             label={label}
-            description={t('items.start.hint')}
+            data-autofocus={autoFocus || undefined}
+            // Chosen as a way to start, the field needs no explanation of what it does.
+            description={autoFocus ? undefined : t('items.start.hint')}
             placeholder={t('items.start.placeholder')}
             value={list.dropdownOpened ? query : chosen}
             rightSection={search.isFetching ? <Loader size={16} /> : undefined}
@@ -318,6 +331,7 @@ export function Forge({
   initial,
   initialName,
   lead,
+  start = 'blank',
   unsaved = false,
   media,
   image,
@@ -339,8 +353,10 @@ export function Forge({
   initial?: DefinitionDraft
   /** Name of a new item, e.g. the text searched without results. */
   initialName?: string
-  /** RYT-192: shown above a new item's form ("Describe", whose draft fills the form). */
+  /** RYT-192: "Describe", whose draft fills the form; one of the ways a new item starts. */
   lead?: React.ReactNode
+  /** RYT-206: how a new DM item starts; callers that already offered a choice start blank. */
+  start?: EditorStart
   /** Content the form does not count itself (a Forge draft) that closing would lose. */
   unsaved?: boolean
   media?: React.ReactNode
@@ -375,8 +391,17 @@ export function Forge({
         : { ...emptyDraft(), name: initialName?.trim().slice(0, 100) ?? '' }),
   )
   const [texts, setTexts] = useState<Texts>(() => splitTexts(draft, language))
-  const [secondOpen, setSecondOpen] = useState(() => Boolean(texts.otherName))
-  const [moreOpen, setMoreOpen] = useState(false)
+  // RYT-206: a new DM item first chooses how to start, unless the caller already knows.
+  const [phase, setPhase] = useState<'choose' | 'existing' | 'describe' | 'form'>(() =>
+    !dm || definition || initial || initialName?.trim() || start === 'blank'
+      ? 'form'
+      : start === 'describe' && !lead
+        ? 'choose'
+        : start,
+  )
+  const [step, setStep] = useState(0)
+  const [visited, setVisited] = useState(0)
+  const [languageTab, setLanguageTab] = useState<Language>(language)
   const [give, setGive] = useState<string[]>(() => initialGive ?? [])
   const [amount, setAmount] = useState<number | null>(initialAmount)
   const [suggested, setSuggested] = useState<number | null>(null)
@@ -388,12 +413,16 @@ export function Forge({
   const p = draft.properties
   // A new item with typed content asks before Escape, Back or the close button throw it away.
   const [discarding, setDiscarding] = useState(false)
+  // What the form started from (a name searched, a copied item): only changes to it ask.
+  const [baseline, setBaseline] = useState(() => ({
+    name: texts.name.trim(),
+    description: texts.description.trim(),
+  }))
   const dirty =
     unsaved ||
     (!definition &&
       !initial &&
-      (texts.name.trim() !== (initialName?.trim().slice(0, 100) ?? '') ||
-        texts.description.trim() !== ''))
+      (texts.name.trim() !== baseline.name || texts.description.trim() !== baseline.description))
   // The question opens after the key press that asked it: the same Escape would otherwise reach
   // the dialog's own Escape listener, added while the event was still travelling, and close it.
   const requestClose = () =>
@@ -440,17 +469,665 @@ export function Forge({
   // A preselected recipient ("New item for Arin") is shown first so the target is obvious.
   const giveFirst = Boolean(initialGive?.length)
   const container = p.container
+  const free = Boolean(definition || initial)
+  const stepNames = [
+    t('forge.step.identity'),
+    t('forge.step.rules'),
+    t(dm ? 'forge.step.value' : 'forge.step.amount'),
+  ]
+  // A step that cannot be left yet says why beside the button that would leave it.
+  const stepIssue = (index: number) =>
+    index === 0 && !texts.name.trim()
+      ? 'forge.nameNeeded'
+      : index === 1 && diceInvalid
+        ? 'inventory.forge.diceError'
+        : null
+  const blocker =
+    [0, 1, 2]
+      .slice(0, step + 1)
+      .map(stepIssue)
+      .find(Boolean) ?? null
+  const reachable = (index: number) =>
+    index <= step ||
+    ((free || index <= visited) && [0, 1, 2].slice(0, index).every((at) => !stepIssue(at)))
+  // A new step puts focus on its first field; a touch screen focuses the step itself instead, so
+  // the keyboard does not cover the step for a field most items leave as it is.
+  const goTo = (index: number) => {
+    setStep(index)
+    setVisited((current) => Math.max(current, index))
+    const touch = window.matchMedia('(pointer: coarse)').matches
+    requestAnimationFrame(() =>
+      document
+        .querySelector<HTMLElement>(
+          touch
+            ? '.forge-step[aria-current="step"]'
+            : `[data-forge-step="${index}"] :is(input:not([type="hidden"]), textarea)`,
+        )
+        ?.focus({ preventScroll: true }),
+    )
+  }
+  // The modal's own autofocus acts once; every later way to start or back to the choice puts focus
+  // on what it shows first.
+  const shownPhase = useRef(phase)
+  useEffect(() => {
+    if (shownPhase.current === phase) return
+    shownPhase.current = phase
+    const frame = requestAnimationFrame(() => {
+      const root = document.querySelector('.forge-modal')
+      const target =
+        phase === 'choose'
+          ? root?.querySelector('.forge-way')
+          : phase === 'form'
+            ? root?.querySelector('[data-forge-step] :is(input:not([type="hidden"]), textarea)')
+            : phase === 'existing'
+              ? root?.querySelector('[role="combobox"], input')
+              : root?.querySelector('textarea')
+      ;(target as HTMLElement | null)?.focus({ preventScroll: true })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [phase])
+  const save = () => {
+    if (!valid || pending) return
+    onSave(
+      {
+        ...draft,
+        name: texts.name.trim(),
+        description: texts.description,
+        translations: joinTexts(texts, language),
+        value_gp: dm ? draft.value_gp : null,
+      },
+      { characterIds: give, amount: amount ?? 1, suggestedGp: dm ? null : suggested },
+    )
+  }
+  const languageName = (code: Language) =>
+    t(code === 'en' ? 'forge.language.en' : 'forge.language.es')
+  const ownFields = (
+    <>
+      <TextInput
+        required
+        data-autofocus
+        maxLength={100}
+        label={t('inventory.forge.name')}
+        value={texts.name}
+        onChange={(event) => setText({ name: event.currentTarget.value })}
+      />
+      <Textarea
+        autosize
+        minRows={4}
+        maxRows={14}
+        maxLength={dm ? descriptionLimit : proposalDescriptionLimit}
+        label={t('inventory.forge.description')}
+        value={texts.description}
+        onChange={(event) => setText({ description: event.currentTarget.value })}
+      />
+    </>
+  )
+  // The second language: its fields read "Nombre" on screen under the language's heading and
+  // carry the language in their accessible name.
+  const otherFields = (
+    <>
+      <TextInput
+        maxLength={100}
+        lang={other}
+        label={t('inventory.forge.name')}
+        aria-label={t('items.language.name', { language: otherLabel })}
+        value={texts.otherName}
+        onChange={(event) => setText({ otherName: event.currentTarget.value })}
+      />
+      <Textarea
+        autosize
+        minRows={4}
+        maxRows={14}
+        maxLength={dm ? descriptionLimit : proposalDescriptionLimit}
+        lang={other}
+        label={t('inventory.forge.description')}
+        aria-label={t('items.language.description', { language: otherLabel })}
+        description={t('items.language.needsName')}
+        inputWrapperOrder={['label', 'input', 'description', 'error']}
+        value={texts.otherDescription}
+        onChange={(event) => setText({ otherDescription: event.currentTarget.value })}
+      />
+    </>
+  )
+  const identity = (
+    <Stack gap="lg">
+      {phone ? (
+        <Tabs
+          value={languageTab}
+          onChange={(next) => setLanguageTab((next as Language) ?? language)}
+        >
+          <Tabs.List grow className="forge-language-tabs">
+            {[language, other].map((code) => {
+              const named = code === language ? texts.name.trim() : texts.otherName.trim()
+              return (
+                <Tabs.Tab key={code} value={code} rightSection={named ? <Check size={14} /> : null}>
+                  {languageName(code)}
+                </Tabs.Tab>
+              )
+            })}
+          </Tabs.List>
+          <Tabs.Panel value={language} pt="md">
+            <Stack gap="md">{ownFields}</Stack>
+          </Tabs.Panel>
+          <Tabs.Panel value={other} pt="md">
+            <Stack gap="md">{otherFields}</Stack>
+          </Tabs.Panel>
+        </Tabs>
+      ) : (
+        <div className="forge-languages">
+          <fieldset className="plain-fieldset forge-language">
+            <legend>{languageName(language)}</legend>
+            <Stack gap="md">{ownFields}</Stack>
+          </fieldset>
+          <fieldset className="plain-fieldset forge-language">
+            <legend>{languageName(other)}</legend>
+            <Stack gap="md">{otherFields}</Stack>
+          </fieldset>
+        </div>
+      )}
+      {media}
+      {media && (
+        <CopyArtPrompt
+          subject={{
+            kind: 'item',
+            name: texts.name,
+            traits: [draft.category, draft.rarity],
+            details: texts.description,
+          }}
+        />
+      )}
+    </Stack>
+  )
+  const rules = (
+    <Stack gap="lg">
+      <fieldset className="plain-fieldset">
+        <legend>
+          <Text fw={600} size="sm" mb={6}>
+            {t('inventory.forge.category')}
+          </Text>
+        </legend>
+        <div className="forge-category-grid">
+          {itemCategories.map((category) => (
+            <label key={category} className="forge-tile">
+              <input
+                type="radio"
+                className="forge-radio"
+                name={`${id}-category`}
+                value={category}
+                checked={draft.category === category}
+                onChange={() =>
+                  set({
+                    category,
+                    slot_kind: defaultSlot[category] ?? 'none',
+                    // Keep a custom icon; otherwise follow the category mark.
+                    icon:
+                      draft.icon === 'package' || draft.icon === categoryIcons[draft.category]
+                        ? categoryIcons[category]
+                        : draft.icon,
+                  })
+                }
+              />
+              <ItemIcon icon={categoryIcons[category]} size={22} />
+              <span>{t(`inventory.category.${category}`)}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset className="plain-fieldset">
+        <legend>
+          <Text fw={600} size="sm" mb={6}>
+            {t('inventory.forge.rarity')}
+          </Text>
+        </legend>
+        <div className="forge-rarity-row">
+          {rarities.map((rarity) => (
+            <label key={rarity} className={`forge-swatch rarity-${rarity}`}>
+              <input
+                type="radio"
+                className="forge-radio"
+                name={`${id}-rarity`}
+                value={rarity}
+                checked={draft.rarity === rarity}
+                onChange={() => set({ rarity })}
+              />
+              <span className="forge-gem" aria-hidden="true" />
+              <span className="forge-swatch-label">{t(`inventory.rarity.${rarity}`)}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset className="plain-fieldset">
+        <legend>
+          <Text fw={600} size="sm" mb={6}>
+            {t('inventory.forge.icon')}
+          </Text>
+        </legend>
+        <div className="icon-picker" role="group">
+          {iconKeys.map((icon) => (
+            <UnstyledButton
+              key={icon}
+              type="button"
+              aria-pressed={draft.icon === icon}
+              aria-label={t('inventory.forge.iconLabel', {
+                icon: t(`inventory.icon.${icon}` as 'inventory.icon.package'),
+              })}
+              className="icon-choice"
+              onClick={() => set({ icon })}
+            >
+              <ItemIcon icon={icon} size={22} />
+            </UnstyledButton>
+          ))}
+        </div>
+      </fieldset>
+      <NativeSelect
+        label={t('inventory.forge.slot')}
+        value={draft.slot_kind}
+        data={slotKinds.map((kind) => ({
+          value: kind,
+          label: t(`inventory.slotKind.${kind}`),
+        }))}
+        onChange={(event) => set({ slot_kind: event.currentTarget.value as SlotKind })}
+      />
+      {draft.category === 'armor' && (
+        <fieldset className="plain-fieldset forge-props">
+          <legend>
+            <Text fw={600} size="sm" mb={6}>
+              {t('forge.properties')}
+            </Text>
+          </legend>
+          <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm">
+            <Stepper
+              label={t('inventory.forge.armorBase')}
+              min={0}
+              max={30}
+              value={p.base ?? 10}
+              onChange={(value) => setProps({ base: value ?? undefined })}
+            />
+            <Stepper
+              label={t('inventory.forge.acBonus')}
+              min={-5}
+              max={10}
+              value={p.acBonus ?? 0}
+              onChange={(value) => setProps({ acBonus: value ? value : undefined })}
+            />
+            <NativeSelect
+              label={t('inventory.forge.dexCap')}
+              value={p.dexCap === null || p.dexCap === undefined ? 'none' : String(p.dexCap)}
+              data={[
+                { value: 'none', label: t('inventory.forge.dexFull') },
+                { value: '2', label: '+2' },
+                { value: '0', label: t('inventory.forge.dexNone') },
+              ]}
+              onChange={(event) =>
+                setProps({
+                  dexCap:
+                    event.currentTarget.value === 'none' ? null : Number(event.currentTarget.value),
+                })
+              }
+            />
+            <Checkbox
+              label={t('inventory.card.stealth')}
+              checked={p.stealthDisadvantage ?? false}
+              onChange={(event) => setProps({ stealthDisadvantage: event.currentTarget.checked })}
+            />
+          </SimpleGrid>
+        </fieldset>
+      )}
+      {draft.category === 'shield' && (
+        <Stepper
+          label={t('inventory.card.shield')}
+          min={0}
+          max={10}
+          value={p.acBonus ?? 2}
+          onChange={(value) => setProps({ acBonus: value ?? undefined })}
+        />
+      )}
+      {draft.category === 'weapon' && (
+        <fieldset className="plain-fieldset forge-props">
+          <legend>
+            <Text fw={600} size="sm" mb={6}>
+              {t('forge.properties')}
+            </Text>
+          </legend>
+          <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm">
+            <TextInput
+              label={t('inventory.forge.dice')}
+              placeholder="1d8"
+              value={p.dice ?? ''}
+              error={diceInvalid ? t('inventory.forge.diceError') : undefined}
+              onChange={(event) => setProps({ dice: event.currentTarget.value || undefined })}
+            />
+            <NativeSelect
+              label={t('inventory.forge.damageType')}
+              value={p.damageType ?? 'slashing'}
+              data={(['bludgeoning', 'piercing', 'slashing'] as const).map((type) => ({
+                value: type,
+                label: t(`inventory.damage.${type}`),
+              }))}
+              onChange={(event) =>
+                setProps({
+                  damageType: event.currentTarget.value as 'bludgeoning' | 'piercing' | 'slashing',
+                })
+              }
+            />
+            <Stepper
+              label={t('inventory.forge.attackBonus')}
+              min={-5}
+              max={10}
+              value={p.attackBonus ?? 0}
+              onChange={(value) => setProps({ attackBonus: value ? value : undefined })}
+            />
+            <Stepper
+              label={t('inventory.forge.damageBonus')}
+              min={-5}
+              max={10}
+              value={p.damageBonus ?? 0}
+              onChange={(value) => setProps({ damageBonus: value ? value : undefined })}
+            />
+            <Checkbox
+              label={t('inventory.forge.finesse')}
+              checked={p.finesse ?? false}
+              onChange={(event) => setProps({ finesse: event.currentTarget.checked })}
+            />
+            <Checkbox
+              label={t('inventory.forge.ranged')}
+              checked={p.ranged ?? false}
+              onChange={(event) => setProps({ ranged: event.currentTarget.checked })}
+            />
+          </SimpleGrid>
+        </fieldset>
+      )}
+      {draft.category === 'consumable' && (
+        <fieldset className="plain-fieldset forge-props">
+          <legend>
+            <Text fw={600} size="sm">
+              {t('items.supplies.title')}
+            </Text>
+            <Text size="sm" c="dimmed">
+              {t('items.supplies.hint')}
+            </Text>
+          </legend>
+          <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm" mt={6}>
+            <Stepper
+              label={t('items.supplies.rations')}
+              min={0}
+              max={100}
+              step={0.5}
+              decimalScale={1}
+              value={p.rations ?? 0}
+              onChange={(value) => setProps({ rations: value ? value : undefined })}
+            />
+            <Stepper
+              label={t('items.supplies.water')}
+              min={0}
+              max={100}
+              step={0.5}
+              decimalScale={1}
+              value={p.water ?? 0}
+              onChange={(value) => setProps({ water: value ? value : undefined })}
+            />
+          </SimpleGrid>
+        </fieldset>
+      )}
+      {draft.category === 'gear' && (
+        <fieldset className="plain-fieldset forge-props">
+          <legend className="visually-hidden-live">{t('items.container.title')}</legend>
+          <Switch
+            size="md"
+            label={t('items.container.toggle')}
+            description={t('items.container.hint')}
+            checked={Boolean(container)}
+            onChange={(event) =>
+              setProps({
+                container: event.currentTarget.checked
+                  ? { capacityLb: 30, loadReductionPercent: 0 }
+                  : undefined,
+              })
+            }
+          />
+          {container && (
+            <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm" mt="sm">
+              <Stepper
+                label={t(
+                  unit === 'kg' ? 'items.container.capacityKg' : 'items.container.capacityLb',
+                )}
+                min={0}
+                max={unit === 'kg' ? 5000 : 10000}
+                step={unit === 'kg' ? 5 : 10}
+                decimalScale={3}
+                value={fromPounds(container.capacityLb, unit)}
+                onChange={(value) =>
+                  setProps({
+                    container: { ...container, capacityLb: toPounds(value ?? 0, unit) },
+                  })
+                }
+              />
+              <Stepper
+                label={t('items.container.reduction')}
+                min={0}
+                max={90}
+                step={5}
+                suffix=" %"
+                value={container.loadReductionPercent}
+                onChange={(value) =>
+                  setProps({
+                    container: { ...container, loadReductionPercent: Math.round(value ?? 0) },
+                  })
+                }
+              />
+            </SimpleGrid>
+          )}
+        </fieldset>
+      )}
+      {draft.slot_kind !== 'none' && draft.category !== 'armor' && draft.category !== 'shield' && (
+        <fieldset className="plain-fieldset forge-props">
+          <legend>
+            <Text fw={600} size="sm" mb={6}>
+              {t('inventory.forge.modifiers')}
+            </Text>
+          </legend>
+          <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm">
+            <Stepper
+              label={t('inventory.forge.acBonus')}
+              min={-5}
+              max={10}
+              value={p.acBonus ?? 0}
+              onChange={(value) => setProps({ acBonus: value ? value : undefined })}
+            />
+            <Stepper
+              label={t('inventory.forge.speedBonus')}
+              min={-30}
+              max={60}
+              step={5}
+              value={p.speedBonus ?? 0}
+              onChange={(value) => setProps({ speedBonus: value ? value : undefined })}
+            />
+          </SimpleGrid>
+        </fieldset>
+      )}
+    </Stack>
+  )
+  const value = (
+    <Stack gap="lg">
+      {giveFirst && giveBlock}
+      <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="md">
+        <WeightFields
+          label={t('items.weight.each')}
+          pounds={draft.weight_lb}
+          onChange={(weight_lb) => set({ weight_lb })}
+        />
+        {dm ? (
+          <GpInput
+            withSteps
+            label={t('inventory.forge.value')}
+            placeholder={t('store.noValue')}
+            value={draft.value_gp}
+            onChange={(value_gp) => set({ value_gp })}
+          />
+        ) : (
+          <GpInput
+            withSteps
+            label={t('items.propose.suggested')}
+            description={t('items.propose.suggestedHint')}
+            placeholder={t('items.propose.noSuggestion')}
+            value={suggested}
+            onChange={setSuggested}
+          />
+        )}
+      </SimpleGrid>
+      {!giveFirst && giveBlock}
+      {(give.length > 0 || !dm || amountLabel) && (
+        <Stepper
+          label={amountLabel ?? t(dm ? 'inventory.card.amount' : 'items.propose.quantity')}
+          min={1}
+          max={1000}
+          required
+          longPress
+          value={amount}
+          onChange={setAmount}
+        />
+      )}
+    </Stack>
+  )
+  const submitText =
+    submitLabel ??
+    t(!dm ? 'items.propose.send' : definition ? 'inventory.forge.save' : 'inventory.forge.create')
+  const preview = (
+    <ForgePreview
+      draft={draft}
+      name={texts.name}
+      description={texts.description}
+      priced={dm ? draft.value_gp : suggested === null ? undefined : suggested}
+      image={image}
+      imagePath={imagePath}
+      large
+    />
+  )
+  // Phones and narrow windows show the card as one row above the steps (container query).
+  const compactPreview = (
+    <ForgePreview
+      draft={draft}
+      name={texts.name}
+      description={texts.description}
+      priced={dm ? draft.value_gp : suggested === null ? undefined : suggested}
+      image={image}
+      imagePath={imagePath}
+    />
+  )
+  const ways = (
+    <Stack gap="sm" className="forge-ways">
+      <Text fw={600}>{t('forge.start.title')}</Text>
+      <UnstyledButton
+        type="button"
+        className="forge-way"
+        data-autofocus
+        onClick={() => setPhase('form')}
+      >
+        <Plus size={20} aria-hidden="true" />
+        <span className="forge-way-copy">
+          <span className="forge-way-title">{t('store.create.blank')}</span>
+          <span className="forge-way-hint">{t('forge.start.blankHint')}</span>
+        </span>
+      </UnstyledButton>
+      <UnstyledButton type="button" className="forge-way" onClick={() => setPhase('existing')}>
+        <Copy size={20} aria-hidden="true" />
+        <span className="forge-way-copy">
+          <span className="forge-way-title">{t('store.create.existing')}</span>
+          <span className="forge-way-hint">{t('forge.start.existingHint')}</span>
+        </span>
+      </UnstyledButton>
+      {lead && (
+        <UnstyledButton type="button" className="forge-way" onClick={() => setPhase('describe')}>
+          <Sparkles size={20} aria-hidden="true" />
+          <span className="forge-way-copy">
+            <span className="forge-way-title">{t('store.create.describe')}</span>
+            <span className="forge-way-hint">{t('forge.start.describeHint')}</span>
+          </span>
+        </UnstyledButton>
+      )}
+    </Stack>
+  )
+  const backToWays = (
+    <Button
+      variant="subtle"
+      w="fit-content"
+      leftSection={<ArrowLeft size={16} aria-hidden="true" />}
+      onClick={() => setPhase('choose')}
+    >
+      {t('forge.start.other')}
+    </Button>
+  )
+  const steps = (
+    <ol className="forge-steps" aria-label={t('forge.steps')}>
+      {stepNames.map((name, index) => (
+        <li key={name}>
+          <UnstyledButton
+            type="button"
+            className="forge-step"
+            aria-current={step === index ? 'step' : undefined}
+            data-done={index < step || (free && index !== step) || undefined}
+            disabled={!reachable(index)}
+            onClick={() => goTo(index)}
+          >
+            <span className="forge-step-mark" aria-hidden="true">
+              {index < visited && index !== step && !stepIssue(index) ? (
+                <Check size={14} />
+              ) : (
+                index + 1
+              )}
+            </span>
+            <span className="forge-step-name">{name}</span>
+          </UnstyledButton>
+        </li>
+      ))}
+    </ol>
+  )
+  const body =
+    phase === 'choose' ? (
+      ways
+    ) : phase === 'existing' ? (
+      <Stack gap="md">
+        {backToWays}
+        <StartingPoint
+          campaignId={campaignId}
+          autoFocus
+          onPick={(item) => {
+            const next = draftFrom(item, true)
+            setDraft(next)
+            const split = splitTexts(next, language)
+            setTexts(split)
+            setBaseline({ name: split.name.trim(), description: split.description.trim() })
+            setPhase('form')
+          }}
+        />
+      </Stack>
+    ) : phase === 'describe' ? (
+      <Stack gap="md">
+        {backToWays}
+        {lead}
+      </Stack>
+    ) : (
+      <Stack gap="lg">
+        <div className="forge-compact-preview" data-phone={phone || undefined}>
+          {compactPreview}
+        </div>
+        {steps}
+        <div data-forge-step={step} key={step} className="forge-step-body">
+          {step === 0 ? identity : step === 1 ? rules : value}
+        </div>
+      </Stack>
+    )
   return (
     <>
-      <Drawer
+      <Modal
         returnFocus={false}
         opened
         onClose={requestClose}
         closeOnEscape={!discarding}
         trapFocus={!discarding}
         closeOnClickOutside={!discarding}
-        position={phone ? 'bottom' : 'right'}
-        size={phone ? '92%' : 560}
+        fullScreen={phone}
+        size={phase === 'form' ? 920 : 560}
         title={
           title ??
           t(
@@ -463,535 +1140,80 @@ export function Forge({
         }
         closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
         className="forge-drawer"
+        classNames={{ body: 'forge-modal-body', content: 'forge-modal' }}
       >
-        {lead}
-        <form
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (!valid || pending) return
-            onSave(
-              {
-                ...draft,
-                name: texts.name.trim(),
-                description: texts.description,
-                translations: joinTexts(texts, language),
-                value_gp: dm ? draft.value_gp : null,
-              },
-              {
-                characterIds: give,
-                amount: amount ?? 1,
-                suggestedGp: dm ? null : suggested,
-              },
-            )
-          }}
-        >
-          <Stack gap="lg">
-            <ForgePreview
-              draft={draft}
-              name={texts.name}
-              description={texts.description}
-              priced={dm ? draft.value_gp : suggested === null ? undefined : suggested}
-              image={image}
-              imagePath={imagePath}
-            />
-            {giveFirst && giveBlock}
-            {dm && !definition && !initial && (
-              <StartingPoint
-                campaignId={campaignId}
-                onPick={(item) => {
-                  const next = draftFrom(item, true)
-                  setDraft(next)
-                  const split = splitTexts(next, language)
-                  setTexts(split)
-                  if (split.otherName) setSecondOpen(true)
-                }}
-              />
-            )}
-            <TextInput
-              required
-              data-autofocus
-              maxLength={100}
-              label={t('inventory.forge.name')}
-              value={texts.name}
-              onChange={(event) => setText({ name: event.currentTarget.value })}
-            />
-            <fieldset className="plain-fieldset">
-              <legend>
-                <Text fw={600} size="sm" mb={6}>
-                  {t('inventory.forge.category')}
-                </Text>
-              </legend>
-              <div className="forge-category-grid">
-                {itemCategories.map((category) => (
-                  <label key={category} className="forge-tile">
-                    <input
-                      type="radio"
-                      className="forge-radio"
-                      name={`${id}-category`}
-                      value={category}
-                      checked={draft.category === category}
-                      onChange={() =>
-                        set({
-                          category,
-                          slot_kind: defaultSlot[category] ?? 'none',
-                          // Keep a custom icon; otherwise follow the category mark.
-                          icon:
-                            draft.icon === 'package' || draft.icon === categoryIcons[draft.category]
-                              ? categoryIcons[category]
-                              : draft.icon,
-                        })
+        {phase === 'form' ? (
+          <form
+            className="forge-form"
+            onSubmit={(event) => {
+              event.preventDefault()
+              // Enter in a field of a new item moves on; the last step, or an edit, saves.
+              if (!free && step < 2) {
+                if (!stepIssue(step)) goTo(step + 1)
+                return
+              }
+              save()
+            }}
+          >
+            <div className="forge-layout" data-aside={!phone || undefined}>
+              {!phone && <div className="forge-aside">{preview}</div>}
+              <div className="forge-main">{body}</div>
+            </div>
+            {phase === 'form' && (
+              <div className="forge-dock">
+                {error && (
+                  <Alert color="red" role="alert" mb="xs">
+                    {error}
+                  </Alert>
+                )}
+                <div className="forge-dock-row">
+                  {/* J3-19: a step that cannot be left says what is missing, beside the button. */}
+                  <Text size="sm" c="dimmed" className="forge-dock-reason" aria-live="polite">
+                    {blocker && !pending ? t(blocker as 'forge.nameNeeded') : ''}
+                  </Text>
+                  {step > 0 && (
+                    <Button type="button" variant="default" onClick={() => goTo(step - 1)}>
+                      {t('forge.previous')}
+                    </Button>
+                  )}
+                  {step < 2 && (
+                    // A new item's Next is the form's submit button, so Enter in a field moves on.
+                    <Button
+                      type={free ? 'button' : 'submit'}
+                      variant={free ? 'default' : 'filled'}
+                      aria-disabled={Boolean(stepIssue(step)) || undefined}
+                      onClick={
+                        free
+                          ? () => {
+                              if (!stepIssue(step)) goTo(step + 1)
+                            }
+                          : undefined
                       }
-                    />
-                    <ItemIcon icon={categoryIcons[category]} size={22} />
-                    <span>{t(`inventory.category.${category}`)}</span>
-                  </label>
-                ))}
+                    >
+                      {t('forge.next')}
+                    </Button>
+                  )}
+                  {(free || step === 2) && (
+                    <Button
+                      type="submit"
+                      aria-disabled={pending || !valid}
+                      aria-busy={pending}
+                      leftSection={pending ? <Loader size={16} /> : undefined}
+                      disabled={!valid && !pending}
+                    >
+                      {submitText}
+                    </Button>
+                  )}
+                </div>
               </div>
-            </fieldset>
-            {/* J3-19: a proposal starts short (name, kind, description, how many); the rest is one tap away. */}
-            {!dm && (
-              <UnstyledButton
-                type="button"
-                className="forge-second-toggle"
-                aria-expanded={moreOpen}
-                aria-controls={`${id}-more`}
-                onClick={() => setMoreOpen((open) => !open)}
-              >
-                <SlidersHorizontal size={18} aria-hidden="true" />
-                <span className="forge-second-copy">
-                  <span className="forge-second-title">{t('items.propose.more')}</span>
-                  <span className="forge-second-hint">{t('items.propose.moreHint')}</span>
-                </span>
-                <ChevronDown size={18} aria-hidden="true" className="forge-second-chevron" />
-              </UnstyledButton>
             )}
-            <Collapse expanded={dm || moreOpen} id={`${id}-more`}>
-              <Stack gap="lg">
-                <fieldset className="plain-fieldset">
-                  <legend>
-                    <Text fw={600} size="sm" mb={6}>
-                      {t('inventory.forge.rarity')}
-                    </Text>
-                  </legend>
-                  <div className="forge-rarity-row">
-                    {rarities.map((rarity) => (
-                      <label key={rarity} className={`forge-swatch rarity-${rarity}`}>
-                        <input
-                          type="radio"
-                          className="forge-radio"
-                          name={`${id}-rarity`}
-                          value={rarity}
-                          checked={draft.rarity === rarity}
-                          onChange={() => set({ rarity })}
-                        />
-                        <span className="forge-gem" aria-hidden="true" />
-                        <span className="forge-swatch-label">
-                          {t(`inventory.rarity.${rarity}`)}
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-                {media}
-                {media && (
-                  <CopyArtPrompt
-                    subject={{
-                      kind: 'item',
-                      name: texts.name,
-                      traits: [draft.category, draft.rarity],
-                      details: texts.description,
-                    }}
-                  />
-                )}
-                <fieldset className="plain-fieldset">
-                  <legend>
-                    <Text fw={600} size="sm" mb={6}>
-                      {t('inventory.forge.icon')}
-                    </Text>
-                  </legend>
-                  <div className="icon-picker" role="group">
-                    {iconKeys.map((icon) => (
-                      <UnstyledButton
-                        key={icon}
-                        type="button"
-                        aria-pressed={draft.icon === icon}
-                        aria-label={t('inventory.forge.iconLabel', {
-                          icon: t(`inventory.icon.${icon}` as 'inventory.icon.package'),
-                        })}
-                        className="icon-choice"
-                        onClick={() => set({ icon })}
-                      >
-                        <ItemIcon icon={icon} size={22} />
-                      </UnstyledButton>
-                    ))}
-                  </div>
-                </fieldset>
-                <WeightFields
-                  label={t('items.weight.each')}
-                  pounds={draft.weight_lb}
-                  onChange={(weight_lb) => set({ weight_lb })}
-                />
-                {dm ? (
-                  <GpInput
-                    withSteps
-                    label={t('inventory.forge.value')}
-                    placeholder={t('store.noValue')}
-                    value={draft.value_gp}
-                    onChange={(value_gp) => set({ value_gp })}
-                  />
-                ) : (
-                  <GpInput
-                    withSteps
-                    label={t('items.propose.suggested')}
-                    description={t('items.propose.suggestedHint')}
-                    placeholder={t('items.propose.noSuggestion')}
-                    value={suggested}
-                    onChange={setSuggested}
-                  />
-                )}
-                <NativeSelect
-                  label={t('inventory.forge.slot')}
-                  value={draft.slot_kind}
-                  data={slotKinds.map((kind) => ({
-                    value: kind,
-                    label: t(`inventory.slotKind.${kind}`),
-                  }))}
-                  onChange={(event) => set({ slot_kind: event.currentTarget.value as SlotKind })}
-                />
-                {draft.category === 'armor' && (
-                  <fieldset className="plain-fieldset forge-props">
-                    <legend>
-                      <Text fw={600} size="sm" mb={6}>
-                        {t('forge.properties')}
-                      </Text>
-                    </legend>
-                    <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm">
-                      <Stepper
-                        label={t('inventory.forge.armorBase')}
-                        min={0}
-                        max={30}
-                        value={p.base ?? 10}
-                        onChange={(value) => setProps({ base: value ?? undefined })}
-                      />
-                      <Stepper
-                        label={t('inventory.forge.acBonus')}
-                        min={-5}
-                        max={10}
-                        value={p.acBonus ?? 0}
-                        onChange={(value) => setProps({ acBonus: value ? value : undefined })}
-                      />
-                      <NativeSelect
-                        label={t('inventory.forge.dexCap')}
-                        value={
-                          p.dexCap === null || p.dexCap === undefined ? 'none' : String(p.dexCap)
-                        }
-                        data={[
-                          { value: 'none', label: t('inventory.forge.dexFull') },
-                          { value: '2', label: '+2' },
-                          { value: '0', label: t('inventory.forge.dexNone') },
-                        ]}
-                        onChange={(event) =>
-                          setProps({
-                            dexCap:
-                              event.currentTarget.value === 'none'
-                                ? null
-                                : Number(event.currentTarget.value),
-                          })
-                        }
-                      />
-                      <Checkbox
-                        label={t('inventory.card.stealth')}
-                        checked={p.stealthDisadvantage ?? false}
-                        onChange={(event) =>
-                          setProps({ stealthDisadvantage: event.currentTarget.checked })
-                        }
-                      />
-                    </SimpleGrid>
-                  </fieldset>
-                )}
-                {draft.category === 'shield' && (
-                  <Stepper
-                    label={t('inventory.card.shield')}
-                    min={0}
-                    max={10}
-                    value={p.acBonus ?? 2}
-                    onChange={(value) => setProps({ acBonus: value ?? undefined })}
-                  />
-                )}
-                {draft.category === 'weapon' && (
-                  <fieldset className="plain-fieldset forge-props">
-                    <legend>
-                      <Text fw={600} size="sm" mb={6}>
-                        {t('forge.properties')}
-                      </Text>
-                    </legend>
-                    <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm">
-                      <TextInput
-                        label={t('inventory.forge.dice')}
-                        placeholder="1d8"
-                        value={p.dice ?? ''}
-                        error={diceInvalid ? t('inventory.forge.diceError') : undefined}
-                        onChange={(event) =>
-                          setProps({ dice: event.currentTarget.value || undefined })
-                        }
-                      />
-                      <NativeSelect
-                        label={t('inventory.forge.damageType')}
-                        value={p.damageType ?? 'slashing'}
-                        data={(['bludgeoning', 'piercing', 'slashing'] as const).map((type) => ({
-                          value: type,
-                          label: t(`inventory.damage.${type}`),
-                        }))}
-                        onChange={(event) =>
-                          setProps({
-                            damageType: event.currentTarget.value as
-                              'bludgeoning' | 'piercing' | 'slashing',
-                          })
-                        }
-                      />
-                      <Stepper
-                        label={t('inventory.forge.attackBonus')}
-                        min={-5}
-                        max={10}
-                        value={p.attackBonus ?? 0}
-                        onChange={(value) => setProps({ attackBonus: value ? value : undefined })}
-                      />
-                      <Stepper
-                        label={t('inventory.forge.damageBonus')}
-                        min={-5}
-                        max={10}
-                        value={p.damageBonus ?? 0}
-                        onChange={(value) => setProps({ damageBonus: value ? value : undefined })}
-                      />
-                      <Checkbox
-                        label={t('inventory.forge.finesse')}
-                        checked={p.finesse ?? false}
-                        onChange={(event) => setProps({ finesse: event.currentTarget.checked })}
-                      />
-                      <Checkbox
-                        label={t('inventory.forge.ranged')}
-                        checked={p.ranged ?? false}
-                        onChange={(event) => setProps({ ranged: event.currentTarget.checked })}
-                      />
-                    </SimpleGrid>
-                  </fieldset>
-                )}
-                {draft.category === 'consumable' && (
-                  <fieldset className="plain-fieldset forge-props">
-                    <legend>
-                      <Text fw={600} size="sm">
-                        {t('items.supplies.title')}
-                      </Text>
-                      <Text size="sm" c="dimmed">
-                        {t('items.supplies.hint')}
-                      </Text>
-                    </legend>
-                    <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm" mt={6}>
-                      <Stepper
-                        label={t('items.supplies.rations')}
-                        min={0}
-                        max={100}
-                        step={0.5}
-                        decimalScale={1}
-                        value={p.rations ?? 0}
-                        onChange={(value) => setProps({ rations: value ? value : undefined })}
-                      />
-                      <Stepper
-                        label={t('items.supplies.water')}
-                        min={0}
-                        max={100}
-                        step={0.5}
-                        decimalScale={1}
-                        value={p.water ?? 0}
-                        onChange={(value) => setProps({ water: value ? value : undefined })}
-                      />
-                    </SimpleGrid>
-                  </fieldset>
-                )}
-                {draft.category === 'gear' && (
-                  <fieldset className="plain-fieldset forge-props">
-                    <legend className="visually-hidden-live">{t('items.container.title')}</legend>
-                    <Switch
-                      size="md"
-                      label={t('items.container.toggle')}
-                      description={t('items.container.hint')}
-                      checked={Boolean(container)}
-                      onChange={(event) =>
-                        setProps({
-                          container: event.currentTarget.checked
-                            ? { capacityLb: 30, loadReductionPercent: 0 }
-                            : undefined,
-                        })
-                      }
-                    />
-                    {container && (
-                      <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm" mt="sm">
-                        <Stepper
-                          label={t(
-                            unit === 'kg'
-                              ? 'items.container.capacityKg'
-                              : 'items.container.capacityLb',
-                          )}
-                          min={0}
-                          max={unit === 'kg' ? 5000 : 10000}
-                          step={unit === 'kg' ? 5 : 10}
-                          decimalScale={3}
-                          value={fromPounds(container.capacityLb, unit)}
-                          onChange={(value) =>
-                            setProps({
-                              container: { ...container, capacityLb: toPounds(value ?? 0, unit) },
-                            })
-                          }
-                        />
-                        <Stepper
-                          label={t('items.container.reduction')}
-                          min={0}
-                          max={90}
-                          step={5}
-                          suffix=" %"
-                          value={container.loadReductionPercent}
-                          onChange={(value) =>
-                            setProps({
-                              container: {
-                                ...container,
-                                loadReductionPercent: Math.round(value ?? 0),
-                              },
-                            })
-                          }
-                        />
-                      </SimpleGrid>
-                    )}
-                  </fieldset>
-                )}
-                {draft.slot_kind !== 'none' &&
-                  draft.category !== 'armor' &&
-                  draft.category !== 'shield' && (
-                    <fieldset className="plain-fieldset forge-props">
-                      <legend>
-                        <Text fw={600} size="sm" mb={6}>
-                          {t('inventory.forge.modifiers')}
-                        </Text>
-                      </legend>
-                      <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm">
-                        <Stepper
-                          label={t('inventory.forge.acBonus')}
-                          min={-5}
-                          max={10}
-                          value={p.acBonus ?? 0}
-                          onChange={(value) => setProps({ acBonus: value ? value : undefined })}
-                        />
-                        <Stepper
-                          label={t('inventory.forge.speedBonus')}
-                          min={-30}
-                          max={60}
-                          step={5}
-                          value={p.speedBonus ?? 0}
-                          onChange={(value) => setProps({ speedBonus: value ? value : undefined })}
-                        />
-                      </SimpleGrid>
-                    </fieldset>
-                  )}
-              </Stack>
-            </Collapse>
-            <Textarea
-              autosize
-              minRows={2}
-              maxRows={14}
-              maxLength={dm ? descriptionLimit : proposalDescriptionLimit}
-              label={t('inventory.forge.description')}
-              value={texts.description}
-              onChange={(event) => setText({ description: event.currentTarget.value })}
-            />
-            <div className="forge-second">
-              <UnstyledButton
-                type="button"
-                className="forge-second-toggle"
-                aria-expanded={secondOpen}
-                aria-controls={`${id}-second`}
-                onClick={() => setSecondOpen((open) => !open)}
-              >
-                <Languages size={18} aria-hidden="true" />
-                <span className="forge-second-copy">
-                  <span className="forge-second-title">
-                    {t('items.language.toggle', { language: otherLabel })}
-                  </span>
-                  <span className="forge-second-hint">
-                    {texts.otherName.trim()
-                      ? texts.otherName
-                      : t('items.language.hint', { language: otherLabel })}
-                  </span>
-                </span>
-                <ChevronDown size={18} aria-hidden="true" className="forge-second-chevron" />
-              </UnstyledButton>
-              <Collapse expanded={secondOpen} id={`${id}-second`}>
-                <Stack gap="sm" pt="sm">
-                  <TextInput
-                    maxLength={100}
-                    lang={other}
-                    label={t('items.language.name', { language: otherLabel })}
-                    value={texts.otherName}
-                    onChange={(event) => setText({ otherName: event.currentTarget.value })}
-                  />
-                  <Textarea
-                    autosize
-                    minRows={2}
-                    maxRows={14}
-                    maxLength={dm ? descriptionLimit : proposalDescriptionLimit}
-                    lang={other}
-                    label={t('items.language.description', { language: otherLabel })}
-                    description={t('items.language.needsName')}
-                    value={texts.otherDescription}
-                    onChange={(event) => setText({ otherDescription: event.currentTarget.value })}
-                  />
-                </Stack>
-              </Collapse>
-            </div>
-            {!giveFirst && giveBlock}
-            {(give.length > 0 || !dm || amountLabel) && (
-              <Stepper
-                label={amountLabel ?? t(dm ? 'inventory.card.amount' : 'items.propose.quantity')}
-                min={1}
-                max={1000}
-                required
-                longPress
-                value={amount}
-                onChange={setAmount}
-              />
-            )}
-            <div className="forge-dock">
-              {error && (
-                <Alert color="red" role="alert" mb="xs">
-                  {error}
-                </Alert>
-              )}
-              {/* J3-19: a disabled submit says what is missing, next to the button. */}
-              {!valid && !pending && (
-                <Text size="sm" c="dimmed" mb="xs" role="status">
-                  {t(diceInvalid ? 'inventory.forge.diceError' : 'forge.nameNeeded')}
-                </Text>
-              )}
-              <Button
-                type="submit"
-                size="md"
-                fullWidth
-                aria-disabled={pending || !valid}
-                aria-busy={pending}
-                leftSection={pending ? <Loader size={16} /> : undefined}
-                disabled={!valid && !pending}
-              >
-                {submitLabel ??
-                  t(
-                    !dm
-                      ? 'items.propose.send'
-                      : definition
-                        ? 'inventory.forge.save'
-                        : 'inventory.forge.create',
-                  )}
-              </Button>
-            </div>
-          </Stack>
-        </form>
-      </Drawer>
+          </form>
+        ) : (
+          // The ways to start hold their own forms (the Forge's description), so no form wraps
+          // them: a nested form would submit this one.
+          <div className="forge-main">{body}</div>
+        )}
+      </Modal>
       <Modal
         opened={discarding}
         onClose={() => setDiscarding(false)}

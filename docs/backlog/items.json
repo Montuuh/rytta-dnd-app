@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-01",
+  "updatedAt": "2026-12-02",
   "items": [
     {
       "id": "RYT-000",
@@ -6266,6 +6266,36 @@
         "UI review"
       ],
       "evidence": ["docs/evidence/RYT-204/validation.md"]
+    },
+    {
+      "id": "RYT-206",
+      "title": "Item storeroom across the full width with list, table and cards views, an item pane, and a stepped item form",
+      "priority": "P2",
+      "owner": "frontend",
+      "status": "review",
+      "dependsOn": ["RYT-027", "RYT-192"],
+      "sources": [
+        "Owner, 2 December 2026: the storeroom is too narrow and wastes the screen, there is only a cards grid, Sort belongs outside Filters, New item outside the ··· menu, the page shifts a few pixels left when an item sheet opens, and the create/edit form should go in steps (names in both languages, description and image first); the item Forge does not fill the English name.",
+        "Design options answered 2 December 2026: P1 A (list and item pane side by side), P2 A (list, table and cards), P3 B (split New item button with the ways to create), P4 A (Sort menu, table headings sort), P5 A (category tabs with counts), P6 A (full item sheet), P7 A (three steps), P8 A (two language columns, tabs on phones), P9 A (wide form window with the live card), P10 A (choose how to start), P11 A (free steps and Save when editing), P12 A (Player proposals in steps too); comment: keep Copy art prompt."
+      ],
+      "scope": "DM storeroom in the Command Center: no 44rem cap; a toolbar with search, a list/table/cards toggle remembered on the device (table from tablet width), a Sort menu (name, category, rarity, price, weight; ascending or descending; remembered), Filters for rarity, templates and items without a price, Share loot, a split New item button (blank, from an existing item, describe with AI when the campaign has it, import) and ··· for import, catalogue management and merges; category tabs with counts; the item opens in a pane beside the list when the panel is wide enough (arrow keys move the open item) and in a side or bottom sheet otherwise, showing the large picture, both names, rarity, description, properties, weight, price and Give, Edit, ···. The item form (DM create and edit, proposal review and Player proposals) is a wide window with the live card on desktop and a full screen on phones, in three steps: names and descriptions in both languages with the picture and Copy art prompt; type and rules; value and delivery. A new DM item first chooses how to start. The scroll lock no longer adds the scrollbar gutter twice, and the item Forge asks for both names and keeps the second one in the form.",
+      "acceptance": [
+        "At 1280 and 1920px the storeroom uses the panel's whole width; at 1280px and wider the open item sits beside the list without covering it and ↑/↓ move the open item.",
+        "The view toggle switches list, table and cards and survives a reload; the table is not offered on phones; a table heading sorts by its column and a second press reverses it.",
+        "Sort sits outside Filters, names the order in force, survives a reload and is neither counted nor cleared as a filter.",
+        "New item is visible in the toolbar; its menu offers blank, from an existing item, describe with AI (only with AI) and import; ··· no longer holds New item.",
+        "Opening an item sheet or any dialog does not move the page horizontally on a desktop with a classic scrollbar.",
+        "The form has three steps; a new item advances with Next and Back and keeps visited steps reachable; editing reaches any step directly and can save from any step; the second-language name and description sit beside the first on desktop and in tabs on phones; Copy art prompt stays next to the picture.",
+        "An item drafted by the Forge in a Spanish campaign fills the English name.",
+        "390px, tablet and 1440px captures in both themes, keyboard flow, axe clean."
+      ],
+      "validation": [
+        "npm run check",
+        "npx playwright test tests/e2e/campaign-items.spec.ts tests/e2e/inventory.spec.ts tests/e2e/quick-switcher.spec.ts tests/e2e/ai-forge.spec.ts tests/e2e/shops.spec.ts",
+        "390/820/1440 captures",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-206/validation.md"]
     }
   ]
 }

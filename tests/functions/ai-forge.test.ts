@@ -90,6 +90,7 @@ describe('Forge input and plans (RYT-192, RYT-193, RYT-195)', () => {
     expect(text).toContain('<request>\nUn no-muerto de pantano\n</request>')
     expect(text).toContain('cr: 5; role: brute')
     expect(text).toContain('Spanish only')
+    expect(text).toContain('fill name_en and name_es')
 
     const encounter = forgePlan(parseForgeInput(forge({ kind: 'encounter' })))
     expect(encounter).toMatchObject({ tier: 'deep', system: 'table', streamEntries: false })

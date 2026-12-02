@@ -1,107 +1,97 @@
-import { Button, SegmentedControl, Stack } from '@mantine/core'
+import { Button, SegmentedControl, Stack, Switch } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import { Drawer, Modal } from '@/shared/ui/overlays'
 import { usePhone } from '@/shared/ui/use-viewport'
-import { itemCategories, type ItemCategory } from '../domain/item'
-import { categoryIcons } from './item-visuals'
-import { ItemIcon } from './item-icon'
+import { rarities } from '../domain/item'
+import { filterCount, noFilter, type StoreFilter, type StorePrice } from '../domain/store-order'
 import './store-filters.css'
 
-export type StoreSort = 'name' | 'category' | 'rarity' | 'value'
-export type StoreView = 'list' | 'grid'
-const storeSorts: readonly StoreSort[] = ['name', 'category', 'rarity', 'value']
-
 /**
- * The storeroom's Filters sheet: the category (with its count as a numeral), the order and the
- * list or grid view. Every choice applies at once; the one filled action closes the sheet on the
- * number of items it leaves.
+ * RYT-206: the storeroom's Filters sheet narrows by rarity, templates and price. The category has
+ * its own tabs and the order its own button, so neither is a filter. Every choice applies at once;
+ * the filled action closes the sheet on the number of items left.
  */
 export function StoreFilters({
-  counts,
-  total,
-  category,
-  sort,
-  view,
+  rarityCounts,
+  filter,
   shown,
-  onCategory,
-  onSort,
-  onView,
+  onChange,
   onClose,
 }: {
-  counts: ReadonlyMap<string, number>
-  total: number
-  category: ItemCategory | 'all'
-  sort: StoreSort
-  view: StoreView
-  /** Items the current filters leave. */
+  rarityCounts: ReadonlyMap<string, number>
+  filter: StoreFilter
+  /** Items the current category, search and filters leave. */
   shown: number
-  onCategory: (category: ItemCategory | 'all') => void
-  onSort: (sort: StoreSort) => void
-  onView: (view: StoreView) => void
+  onChange: (filter: StoreFilter) => void
   onClose: () => void
 }) {
   const { t } = useTranslation()
   const phone = usePhone()
-  const options = (['all', ...itemCategories] as const).filter(
-    (key) => key === 'all' || counts.has(key),
-  )
+  const set = (change: Partial<StoreFilter>) => onChange({ ...filter, ...change })
   const body = (
-    <Stack gap="md">
-      <div role="group" aria-labelledby="store-filter-category">
-        <p className="store-filter-label" id="store-filter-category">
-          {t('store.category')}
+    <Stack gap="lg">
+      <div role="group" aria-labelledby="store-filter-rarity">
+        <p className="store-filter-label" id="store-filter-rarity">
+          {t('inventory.forge.rarity')}
         </p>
         <div className="store-filter-options">
-          {options.map((key) => (
-            <button
-              type="button"
-              key={key}
-              className="store-filter-option"
-              aria-pressed={category === key}
-              onClick={() => onCategory(key)}
-            >
-              <ItemIcon icon={key === 'all' ? 'package' : categoryIcons[key]} size={16} />
-              <span className="store-filter-name">{t(`inventory.category.${key}`)}</span>
-              <span className="store-filter-count">{key === 'all' ? total : counts.get(key)}</span>
-            </button>
-          ))}
+          {rarities
+            .filter((rarity) => rarityCounts.has(rarity) || filter.rarities.includes(rarity))
+            .map((rarity) => {
+              const on = filter.rarities.includes(rarity)
+              return (
+                <button
+                  type="button"
+                  key={rarity}
+                  className={`store-filter-option rarity-${rarity}`}
+                  aria-pressed={on}
+                  onClick={() =>
+                    set({
+                      rarities: on
+                        ? filter.rarities.filter((entry) => entry !== rarity)
+                        : [...filter.rarities, rarity],
+                    })
+                  }
+                >
+                  <span className="store-filter-gem" aria-hidden="true" />
+                  <span className="store-filter-name">{t(`inventory.rarity.${rarity}`)}</span>
+                  <span className="store-filter-count">{rarityCounts.get(rarity) ?? 0}</span>
+                </button>
+              )
+            })}
         </div>
       </div>
       <div>
-        <p className="store-filter-label" id="store-filter-sort">
-          {t('store.sort')}
+        <p className="store-filter-label" id="store-filter-price">
+          {t('store.filter.price')}
         </p>
         <SegmentedControl
           fullWidth
           className="ink-seg wrap-segments"
-          aria-labelledby="store-filter-sort"
-          value={sort}
-          onChange={(next) => onSort(next as StoreSort)}
-          data={storeSorts.map((key) => ({
-            value: key,
-            label: t(`store.sort${key[0]!.toUpperCase()}${key.slice(1)}` as 'store.sortName'),
-          }))}
-        />
-      </div>
-      <div>
-        <p className="store-filter-label" id="store-filter-view">
-          {t('store.view')}
-        </p>
-        <SegmentedControl
-          fullWidth
-          className="ink-seg wrap-segments"
-          aria-labelledby="store-filter-view"
-          value={view}
-          onChange={(next) => onView(next as StoreView)}
+          aria-labelledby="store-filter-price"
+          value={filter.price}
+          onChange={(price) => set({ price: price as StorePrice })}
           data={[
-            { value: 'list', label: t('store.viewList') },
-            { value: 'grid', label: t('store.viewGrid') },
+            { value: 'all', label: t('store.filter.priceAll') },
+            { value: 'priced', label: t('store.filter.priced') },
+            { value: 'unpriced', label: t('store.noValue') },
           ]}
         />
       </div>
-      <Button size="md" fullWidth onClick={onClose}>
-        {t('store.showItems', { count: shown })}
-      </Button>
+      <Switch
+        size="md"
+        label={t('store.filter.templates')}
+        checked={filter.templates}
+        onChange={(event) => set({ templates: event.currentTarget.checked })}
+      />
+      <div className="store-filter-actions">
+        <Button variant="subtle" disabled={filterCount(filter) === 0} onClick={() => onChange(noFilter)}>
+          {t('store.clearFilters')}
+        </Button>
+        <Button size="md" onClick={onClose}>
+          {t('store.showItems', { count: shown })}
+        </Button>
+      </div>
     </Stack>
   )
   const props = {

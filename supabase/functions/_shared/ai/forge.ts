@@ -186,7 +186,7 @@ export function forgePlan(input: ForgeInput, context?: string): ForgePlan {
   const destination =
     input.target === 'library'
       ? 'It goes to a content pack: write both languages, English and Spanish.'
-      : `It goes to one campaign's homebrew. Write it in ${languageName(input.language)} only.`
+      : `It goes to one campaign's homebrew. Write it in ${languageName(input.language)} only, but give its name in both languages: fill name_en and name_es.`
   const fields = describeFields(input.fields)
   const ask = [
     `Draft ${kindAsks[input.kind]}.`,

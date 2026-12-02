@@ -66,6 +66,7 @@ export { PurseBar } from './ui/purse-bar'
 export { clampAmount, formatAmount, readAmount, separatorOf } from './domain/amount'
 export { useWeightFormat } from './ui/use-weight'
 export { DefinitionEditor, type GiveOutcome } from './ui/definition-editor'
+export type { EditorStart } from './ui/forge'
 export { DeleteItemDialog } from './ui/delete-item'
 export { categoryIcons, rarityPips } from './ui/item-visuals'
 export type { BasicItem } from './domain/basic-items'
@@ -83,7 +84,21 @@ export {
 export { LootDrawer } from './ui/loot-drawer'
 export { SquareImageEditor } from './ui/portrait-editor'
 export { ItemSheet } from './ui/item-sheet'
-export { StoreFilters, type StoreSort, type StoreView } from './ui/store-filters'
+export { StoreFilters } from './ui/store-filters'
+export {
+  defaultOrder,
+  filterCount,
+  filterItems,
+  noFilter,
+  readOrder,
+  readView,
+  sortItems,
+  storeSorts,
+  type StoreFilter,
+  type StoreOrder,
+  type StoreSort,
+  type StoreView,
+} from './domain/store-order'
 export { useItemText } from './ui/item-text'
 // RYT-191: the importer saves items as storeroom definitions.
 export type { DefinitionDraft } from './domain/item'

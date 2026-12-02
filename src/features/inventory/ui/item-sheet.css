@@ -129,3 +129,100 @@
 .give-char .mantine-Radio-radio {
   flex: none;
 }
+
+/* RYT-206: the picture leads, both names and the rarity under it, figures in two columns. */
+.item-sheet-hero {
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  border-radius: 14px;
+  background: radial-gradient(
+    circle at 50% 45%,
+    color-mix(in srgb, var(--rarity, var(--app-border)) 22%, var(--app-raised)),
+    var(--app-surface) 78%
+  );
+  box-shadow: inset 0 0 0 1px var(--app-border);
+  color: var(--app-accent);
+}
+.item-sheet-picture {
+  display: grid;
+  place-items: center;
+  width: var(--sheet-picture, 132px);
+  height: var(--sheet-picture, 132px);
+  border-radius: 12px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+}
+.item-sheet-picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 12px;
+}
+.item-sheet-names {
+  display: grid;
+  gap: 2px;
+}
+.item-sheet-second {
+  margin: 0;
+  color: var(--app-muted);
+  font-family: Georgia, Cambria, serif;
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+.item-sheet-rarity {
+  color: var(--rarity, var(--app-text));
+  font-weight: 700;
+}
+.item-sheet-figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.item-sheet-figures > div {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--app-raised);
+}
+.item-sheet-figures dt {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.item-sheet-figures dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.item-sheet-figures dd:not([data-empty]) {
+  color: var(--gold-accent);
+}
+.item-sheet-figures div:first-child dd {
+  color: var(--app-text);
+}
+
+/* The pane beside the list: it stays in view under the sticky toolbar and scrolls on its own. */
+.item-sheet-pane {
+  --sheet-picture: 140px;
+  position: sticky;
+  top: var(--store-sticky-h, 120px);
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  max-height: calc(100dvh - var(--store-sticky-h, 120px) - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 16px 16px;
+  border: 1px solid var(--app-border);
+  border-radius: 14px;
+  background: var(--app-surface);
+}
+.item-sheet-pane-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.item-sheet-pane-head .item-sheet-title {
+  margin: 8px 0 0;
+}
+

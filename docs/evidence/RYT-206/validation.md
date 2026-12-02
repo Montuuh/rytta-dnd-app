@@ -45,8 +45,10 @@ name.
 - The item Forge for a campaign wrote one language and left `name_en` empty; the request now
   asks for both names (`supabase/functions/_shared/ai/forge.ts`), and `toDefinition` keeps both
   names even when only one description exists (the missing description falls back to the
-  written one). The server change needs a deploy of the `ai` and `ai-pre` functions; the owner
-  chose to deploy it with this redesign.
+  written one). Deployed with the redesign (owner, 2 December 2026): `ai-pre` version 13 and `ai`
+  version 7 on `ekscdsmniukuxqjixapu`, verify_jwt on; the deployed source of both equals commit
+  `ff0ca1ff` byte for byte, file by file (8 files each). Both answer a CORS preflight with 204 and
+  refuse a request without a session (401).
 
 ## Checks (2 December 2026)
 
@@ -115,6 +117,7 @@ Report: `docs/evidence/ui-review/ryt-206/review.md`.
 
 ## Not tested
 
-- The hosted Forge with the new request (the functions are not deployed yet).
+- A live Forge request through the deployed functions (it needs a signed-in DM and spends credit);
+  the unit test covers the request text and the e2e test the form with a Spanish-only draft.
 - A desktop with a classic scrollbar in a real browser: headless Chromium uses overlay
   scrollbars, so the removed body margin was checked by computed style (0px while locked).

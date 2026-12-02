@@ -2000,8 +2000,12 @@ const homebrew = (server: ReturnType<typeof combatServer>, name: string) => {
 }
 /** The whole bestiary's size in the placeholder; the phone field takes the short form or, on a
  *  wider font, the plain word, since the longest form that fits is chosen by measuring. */
+// The field picks the longest form its width holds; font metrics differ between systems, so a
+// tablet may get the short form. The room check after each use proves the chosen text fits.
 const sizedPlaceholder = (info: TestInfo, total: number) =>
-  phone(info) ? new RegExp(`^Buscar(?: en ${total})?$`) : `Buscar entre ${total} criaturas`
+  phone(info)
+    ? new RegExp(`^Buscar(?: en ${total})?$`)
+    : new RegExp(`^Buscar (?:entre ${total} criaturas|en ${total})$`)
 async function favouriting(page: Page, favorites: string[]) {
   await page.addInitScript(
     ([key, list]) => localStorage.setItem(key!, list!),

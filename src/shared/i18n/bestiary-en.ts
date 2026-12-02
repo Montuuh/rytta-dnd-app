@@ -161,6 +161,7 @@ export const bestiaryEn = {
   'bestiary.quickHint':
     'This creature only has its combat numbers. Complete its stat block to have its actions at hand.',
   'bestiary.srdPage': 'SRD 5.2.1, p. {{page}} · Wizards of the Coast LLC, CC-BY-4.0',
+  'bestiary.packPage': '{{pack}}, p. {{page}}',
   'bestiary.srdPageChanged':
     'SRD 5.2.1, p. {{page}} · Wizards of the Coast LLC, CC-BY-4.0 · changed by {{pack}}',
   'bestiary.notesLine': 'DM notes: {{notes}}',

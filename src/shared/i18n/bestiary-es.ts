@@ -162,6 +162,7 @@ export const bestiaryEs = {
   'bestiary.quickHint':
     'Esta criatura solo tiene los números de combate. Completa su ficha para tener sus acciones a mano.',
   'bestiary.srdPage': 'SRD 5.2.1, p. {{page}} · Wizards of the Coast LLC, CC-BY-4.0',
+  'bestiary.packPage': '{{pack}}, p. {{page}}',
   'bestiary.srdPageChanged':
     'SRD 5.2.1, p. {{page}} · Wizards of the Coast LLC, CC-BY-4.0 · modificado por {{pack}}',
   'bestiary.notesLine': 'Notas del DM: {{notes}}',

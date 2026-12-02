@@ -13,10 +13,8 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { signed, statBlockToText, StatBlockView, type CreatureListItem } from '@/features/bestiary'
-import { entryOrigin, type EntryOrigin } from '@/shared/api/pack-origins'
 import { usePackOrigins } from '@/shared/ui/pack-origins-context'
 import type { EncounterSummary } from '../domain/combat'
 import { AddStatus, AddStepper } from './bestiary-add'
@@ -27,14 +25,7 @@ import { focusAddButton } from './focus-add'
 import { itemArt, type useCreatureCatalog } from './creatures'
 import type { useEncounterAdd } from './encounter-add'
 import { VersionNote } from './official-bestiary'
-
-/** RYT-174: the stat block's source line by the creature's origin in the base pack. */
-function creatureSource(t: TFunction, origin: EntryOrigin | null, page: number, pack: string) {
-  if (origin === 'own') return pack
-  return origin === 'changed'
-    ? t('bestiary.srdPageChanged', { page, pack })
-    : t('bestiary.srdPage', { page })
-}
+import { creatureSource } from './creature-source'
 
 /**
  * One creature's stat block, in the table order (the numbers first, then the actions, then the
@@ -300,12 +291,13 @@ export function CreatureDetail({
   const footnote = [
     based ? t('bestiary.basedOn', { name: based }) : null,
     row
-      ? creatureSource(
-          t,
-          entryOrigin(origins, 'creature', item.id),
-          row.pages[catalog.language],
-          origins.title?.[catalog.language] ?? '',
-        )
+      ? creatureSource(t, {
+          id: item.id,
+          page: row.pages[catalog.language],
+          pack: item.pack,
+          origins,
+          language: catalog.language,
+        })
       : template?.notes
         ? t('bestiary.notesLine', { notes: template.notes })
         : null,

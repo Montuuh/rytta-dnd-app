@@ -85,7 +85,11 @@ export function StoreFilters({
         onChange={(event) => set({ templates: event.currentTarget.checked })}
       />
       <div className="store-filter-actions">
-        <Button variant="subtle" disabled={filterCount(filter) === 0} onClick={() => onChange(noFilter)}>
+        <Button
+          variant="subtle"
+          disabled={filterCount(filter) === 0}
+          onClick={() => onChange(noFilter)}
+        >
           {t('store.clearFilters')}
         </Button>
         <Button size="md" onClick={onClose}>

@@ -139,7 +139,8 @@ export const storeEn = {
   'forge.previous': 'Back',
   'forge.start.title': 'How do you want to start?',
   'forge.start.blankHint': 'Fill in every field yourself.',
-  'forge.start.existingHint': 'Copy an item from the storeroom, your packs or the SRD and change it.',
+  'forge.start.existingHint':
+    'Copy an item from the storeroom, your packs or the SRD and change it.',
   'forge.start.describeHint': 'Say it in a sentence; you review the draft step by step.',
   'forge.start.other': 'Another way to start',
   'forge.language.es': 'Español',

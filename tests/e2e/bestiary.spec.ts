@@ -2064,11 +2064,12 @@ test('RYT-184 the bestiary opens on De la campaña with a favourite, a used crea
   )
   await expect(page.locator('[data-row-key^="hb:"]')).toContainText('Sierpe del pantano')
   await expect(page.locator('[data-row-key="srd:goblin"]')).toHaveCount(0)
-  // The reason costs at most one more line of the meta.
+  // RYT-205: the reason costs at most one more line of the meta, and a long name one of its own
+  // (a wider face on a phone wraps both).
   const heights = await page
     .locator('.bst-row')
     .evaluateAll((nodes) => nodes.map((n) => Math.round(n.getBoundingClientRect().height)))
-  expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(24)
+  expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(48)
   await expectTouchTargets(page, '.bst-row-main')
   await audit(page)
   await evidence(page, info, 'landing', 'RYT-184')

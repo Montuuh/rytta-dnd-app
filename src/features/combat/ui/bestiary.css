@@ -48,15 +48,15 @@
   gap: 8px;
   align-items: center;
 }
-/* Phones and tablets without the side pane: the head keeps the list's measure on a wide window. */
-.bst:has(.bst-split:not([data-pane])) > .bst-toolbar-search {
+/* The list without a stat block beside it: the head keeps the list's measure on a wide window. */
+.bst:has(.bst-work[data-view='list']:not([data-pane])) > .bst-toolbar-search {
   max-width: calc(46rem + 8px);
 }
-.bst:has(.bst-split:not([data-pane])) > .bst-toolbar {
+.bst:has(.bst-work[data-view='list']:not([data-pane])) > .bst-toolbar {
   max-width: 46rem;
 }
-/* Phones and tablets (no side pane): the search row stays at the top while the list scrolls. */
-.bst:not([data-split]) > .bst-toolbar-search {
+/* Phones: the search row stays at the top while the list scrolls with the page. */
+.bst:not([data-desk]) > .bst-toolbar-search {
   position: sticky;
   top: 0;
   z-index: 6;
@@ -67,7 +67,7 @@
 }
 /* A row reached by Shift+Tab scrolls clear of the sticky search row (WCAG 2.4.11): the page
    reserves the row's height at the top while the phone or tablet bestiary is open. */
-html:has(.bst:not([data-split])) {
+html:has(.bst:not([data-desk])) {
   scroll-padding-top: 8rem;
 }
 .bst-toolbar-row {
@@ -112,6 +112,38 @@ html:has(.bst:not([data-split])) {
     min-height: 44px;
     padding-inline: clamp(4px, 1.3vw, 10px);
   }
+}
+@media (max-width: 47.99em) {
+  .bst-filter-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .bst-filter-button {
+    min-width: var(--bst-control);
+    padding-inline: 12px;
+  }
+  .bst-filter-button .mantine-Button-section[data-position='left'] {
+    margin-inline-end: 0;
+  }
+}
+/* RYT-204: list or cards, two glyph segments as tall as the search field. */
+.bst-view {
+  flex: none;
+  height: var(--bst-control);
+}
+.bst-view .mantine-SegmentedControl-control {
+  display: flex;
+}
+.bst-view .mantine-SegmentedControl-label {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 100%;
+  padding-inline: 10px;
 }
 .bst-filter-button {
   flex: none;
@@ -310,6 +342,14 @@ html:has(.bst:not([data-split])) {
 .bst-attribution p {
   margin: 0;
   overflow-wrap: anywhere;
+}
+/* RYT-204: in the workspace the license lines close the scrolling list. */
+.bst-list > .bst-attribution {
+  padding: 20px 8px 8px;
+}
+.bst-empty > .bst-attribution {
+  margin-top: 12px;
+  text-align: start;
 }
 .combat-bestiary-link .mantine-Button-root {
   flex: none;
@@ -1023,8 +1063,8 @@ html:has(.bst:not([data-split])) {
   outline: 3px solid var(--app-focus);
   outline-offset: -3px;
 }
-/* Phones, and tablets with no room for a pane: the line stays under the pinned search row. */
-.bst:not([data-split]) .bst-index-row {
+/* Phones: the line stays under the pinned search row. */
+.bst:not([data-desk]) .bst-index-row {
   position: sticky;
   top: var(--bst-search-height);
   z-index: 5;
@@ -1200,51 +1240,212 @@ html:has(.bst:not([data-split])) {
   filter: brightness(0.88) saturate(0.92);
 }
 
-/* Wide panels: the stat block opens in a pane beside the list, inside the panel. With nothing open
-   the list takes the width, its rows capped to a readable measure. */
-.bst-split {
+/* RYT-204: from 48em a workspace. The search stays put; the creatures fill the rest of the window
+   (measured: --bst-work-height) in a box with its own scroll, and the open stat block takes a box
+   of the same height beside the list. With nothing open the rows keep a readable measure. A window
+   that leaves the box too little room scrolls the page instead (no data-desk), as on a phone. */
+.bst-work {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   align-items: start;
 }
-.bst-split[data-pane] {
-  grid-template-columns: clamp(14rem, 40%, 22rem) minmax(0, 1fr);
+.bst[data-desk] .bst-work {
+  align-items: stretch;
+  height: var(--bst-work-height, 70dvh);
 }
-.bst-split .bst-list {
-  position: sticky;
-  top: 12px;
-  max-height: calc(100dvh - 180px);
+.bst-work[data-pane] {
+  grid-template-columns: minmax(20rem, 26rem) minmax(24rem, 1fr);
+}
+.bst[data-desk] .bst-work > .bst-list,
+.bst[data-desk] .bst-work > .bst-empty {
+  /* Positioned, so hidden labels far down the list stay inside the box and never lengthen the page. */
+  position: relative;
+  min-height: 0;
+  padding-top: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
+  /* A row reached by Shift+Tab scrolls clear of the sticky index row and group heading (2.4.11). */
+  scroll-padding-top: calc(44px + 2.5rem);
 }
-.bst-split:not([data-pane]) .bst-list {
+.bst-work[data-view='list']:not([data-pane]) > .bst-list {
+  width: 100%;
   max-width: 46rem;
 }
-.bst-split .bst-index-row {
+.bst[data-desk] .bst-work .bst-index-row {
   position: sticky;
   top: 0;
   z-index: 2;
 }
-.bst-split .bst-group-head {
+.bst[data-desk] .bst-work .bst-group-head {
   position: sticky;
   top: 44px;
   z-index: 1;
   background: var(--app-bg);
-  scroll-margin-top: 49px;
+  /* A jumped-to heading lands right under the index row: its margin takes back the box's padding. */
+  scroll-margin-top: calc(49px - 44px - 2.5rem);
 }
 .bst-detail {
-  position: sticky;
-  top: 12px;
+  position: relative;
   min-width: 0;
-  max-height: calc(100dvh - 24px);
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0 16px 16px;
   border: 1px solid var(--app-border);
   border-radius: 12px;
   background: var(--app-surface);
+}
+/* The page scrolls: the stat block stays in view under the pinned search row. */
+.bst:not([data-desk]) .bst-detail {
+  position: sticky;
+  top: calc(var(--bst-search-height) + 8px);
+  max-height: calc(100dvh - var(--bst-search-height) - 16px);
+}
+.bst-close {
+  flex: none;
+}
+
+/* RYT-204: the cards. A painted plate, the name in the stat block's face, the kind, and armor class
+   and hit points on a ruled foot; the challenge rating is a seal on the picture. The open creature
+   is outlined in accent ink, like the open row. */
+.bst-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 10px 2px 12px;
+  list-style: none;
+}
+.bst-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+.bst-card-main {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  background: var(--app-surface);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.bst-card-main:hover {
+  border-color: color-mix(in srgb, var(--app-accent) 50%, var(--app-border));
+}
+.bst-card-main:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+}
+.bst-card[data-current] .bst-card-main {
+  border-color: var(--app-accent);
+  box-shadow: 0 0 0 1px var(--app-accent);
+}
+.bst-card-art {
+  --ring: var(--danger);
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: radial-gradient(
+    circle at 34% 28%,
+    color-mix(in srgb, var(--ring) 30%, var(--app-raised)),
+    color-mix(in srgb, var(--ring) 8%, var(--app-bg)) 78%
+  );
+}
+.bst-card-art[data-side='ally'] {
+  --ring: var(--success);
+}
+.bst-card-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+[data-mantine-color-scheme='dark'] .bst-card-art img {
+  filter: brightness(0.9) saturate(0.94);
+}
+.bst-card-glyph {
+  width: 38%;
+  height: 38%;
+  color: var(--app-text);
+  opacity: 0.85;
+}
+.bst-card-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 10px 10px;
+}
+.bst-card .bst-row-name {
+  font-family: Georgia, Cambria, serif;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+.bst-card[data-current] .bst-row-name {
+  color: var(--app-accent);
+}
+.bst-card-kind {
+  font-size: var(--fs-meta);
+  line-height: 1.3;
+  color: var(--app-muted);
+  overflow-wrap: break-word;
+}
+.bst-card-numbers {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 6px;
+  border-top: 1px solid var(--app-border);
+  font-weight: 700;
+}
+.bst-card-label {
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  color: var(--app-muted);
+}
+.bst-card-cr {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 8px;
+  padding: 2px 7px;
+  border: 1px solid var(--app-accent);
+  border-radius: 6px;
+  background: var(--app-bg);
+  color: var(--app-accent);
+  font-size: var(--fs-meta);
+  font-weight: 700;
+  line-height: 1.35;
+}
+/* In an encounter, the comparison toggle sits on the picture's other corner. */
+.bst-card > .mantine-ActionIcon-root {
+  position: absolute;
+  top: 4px;
+  inset-inline-start: 4px;
+  background: var(--app-bg);
+}
+/* The pack filter: the pack's name and how many creatures it holds. */
+.bst-pack-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.bst-pack-count {
+  font-size: var(--fs-meta);
+  color: var(--app-muted);
 }
 
 /* The stat block: its bar holds the add and the ··· menu in one row. In the phone sheet it is

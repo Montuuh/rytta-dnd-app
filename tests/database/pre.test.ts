@@ -67,7 +67,8 @@ describe('public to pre bulk refresh', () => {
     // RYT-006 adds quests, quest_objectives, quest_signals, private.quest_notes and quest_reads.
     // RYT-162 adds content_entry_versions, campaign_content and campaign_content_hidden.
     // RYT-190 adds ai_requests and private.ai_budget, ai_prices, ai_access and ai_results.
-    expect(report.rows[0]!.result.tables).toHaveLength(77)
+    // RYT-196 adds private.ai_refusals.
+    expect(report.rows[0]!.result.tables).toHaveLength(78)
     expect((await db.query("select to_regnamespace('pre') ns")).rows).toEqual([{ ns: null }])
     await db.exec('commit')
   })

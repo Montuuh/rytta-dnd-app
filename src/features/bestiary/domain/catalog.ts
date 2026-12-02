@@ -78,11 +78,13 @@ export function srdItems(
 export type CreatureSort = 'name' | 'cr'
 export type CreatureFilters = {
   query: string
+  /** RYT-184: `campaign` lists the ones this campaign has touched (see `campaignCreatures`). */
+  source: 'all' | 'campaign' | 'homebrew' | 'favorites'
   /**
-   * RYT-094: `pack:<id>` lists one content pack's creatures (and campaign versions of them).
-   * RYT-184: `campaign` lists the ones this campaign has touched (see `campaignCreatures`).
+   * RYT-204: the content packs to list (their creatures and campaign versions of them); empty lists
+   * every pack and the campaign's own creatures.
    */
-  source: 'all' | 'campaign' | 'homebrew' | 'favorites' | `pack:${string}`
+  packs: string[]
   types: CreatureType[]
   sizes: CreatureSize[]
   /** Inclusive CR range by index in `challengeRatings`. */
@@ -92,6 +94,7 @@ export type CreatureFilters = {
 export const emptyFilters: CreatureFilters = {
   query: '',
   source: 'all',
+  packs: [],
   types: [],
   sizes: [],
   crRange: null,
@@ -114,7 +117,7 @@ export function filterCreatures(
   const scored: { item: CreatureListItem; score: number }[] = []
   for (const item of items) {
     // RYT-089: a campaign version of an official creature still belongs to its pack.
-    if (filters.source.startsWith('pack:') && item.packId !== filters.source.slice(5)) continue
+    if (filters.packs.length && (!item.packId || !filters.packs.includes(item.packId))) continue
     if (filters.source === 'homebrew' && item.source !== 'homebrew') continue
     if (filters.source === 'favorites' && !favorites.has(item.key)) continue
     if (filters.source === 'campaign' && !campaign.has(item.key)) continue

@@ -24,6 +24,7 @@ import { libraryEs } from './library-es'
 import { viewerEs } from './viewer-es'
 import { legalEs } from './legal-es'
 import { adminEs } from './admin-es'
+import { adminAiEs } from './admin-ai-es'
 import { aiImportEs } from './ai-import-es'
 import { aiForgeEs } from './ai-forge-es'
 import { aiOracleEs } from './ai-oracle-es'
@@ -44,6 +45,7 @@ export const es = {
   ...activationEs,
   ...legalEs,
   ...adminEs,
+  ...adminAiEs,
   ...aiImportEs,
   ...aiForgeEs,
   ...aiOracleEs,

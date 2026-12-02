@@ -8,8 +8,9 @@ import { combatServer } from './fixtures/combat.ts'
 // keeps its own versions of them, and hides single creatures.
 const size = (project: string) =>
   project === 'identity-mobile' ? 'mobile' : project === 'identity-tablet' ? 'tablet' : null
-/** Phones open the stat block in a full screen sheet; from 48em it opens in a pane beside the list. */
-const sheet = (info: TestInfo) => (info.project.use.viewport?.width ?? 1440) < 768
+// RYT-204: the stat block opens beside the list only when the panel holds a 20rem list and a
+// 24rem stat block (the laptop); the tablet gets a side sheet, the phone a full screen one.
+const sheet = (info: TestInfo) => (info.project.use.viewport?.width ?? 1440) < 1200
 async function evidence(page: Page, info: TestInfo, name: string) {
   const s = size(info.project.name)
   if (s && process.env.RYT_EVIDENCE)
@@ -45,6 +46,15 @@ async function chooseSource(page: Page, name: string) {
   } else {
     await segment.click()
   }
+}
+
+/** RYT-204: ticks packs in the Filters panel (a dropdown or a sheet) and shows the results. */
+async function choosePacks(page: Page, names: string[]) {
+  await page.getByRole('button', { name: /^Filtros/ }).click()
+  const panel = page.getByRole('dialog', { name: 'Filtros' })
+  for (const name of names) await panel.locator('label.bst-tile', { hasText: name }).click()
+  await panel.getByRole('button', { name: /^Ver \d+ criaturas?$/ }).click()
+  await expect(panel).toBeHidden()
 }
 
 async function open(page: Page, info: TestInfo, query: string, name: string) {
@@ -102,10 +112,12 @@ test('RYT-094 the bestiary reads the SRD pack, edits a creature in place and hid
   await closeSheet(page, info)
   await page.getByRole('searchbox', { name: 'Buscar criatura' }).fill('lobo')
   await expect(rows(page, 'Lobo')).toHaveCount(1)
-  // The version still belongs to its pack's source.
-  await chooseSource(page, 'SRD')
-  await expect(rows(page, 'Lobo')).toHaveCount(1)
-  await chooseSource(page, 'Todas')
+  // RYT-204: one pack leaves nothing to choose: Filters has no pack section.
+  await page.getByRole('button', { name: /^Filtros/ }).click()
+  await expect(page.getByRole('dialog', { name: 'Filtros' })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Paquetes' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'Filtros' })).toBeHidden()
 
   // Back to the pack's version: the campaign version is deleted after a question.
   pane = await open(page, info, 'lobo', 'Lobo')
@@ -203,7 +215,7 @@ test('RYT-094 with no creature pack, the bestiary and the fight screens lead to 
   expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44)
 })
 
-test('RYT-094 two creature packs: a source list, the pack on each row, its creatures in fights', async ({
+test('RYT-094 two creature packs: a pack filter, the pack on each row, its creatures in fights', async ({
   page,
 }, info) => {
   test.setTimeout(120_000)
@@ -222,16 +234,25 @@ test('RYT-094 two creature packs: a source list, the pack on each row, its creat
   await expect(rows(page, 'Yeti')).toContainText('Bestias del Norte')
   await page.getByRole('searchbox', { name: 'Buscar criatura' }).fill('')
 
-  // Several packs: one list of sources instead of segments.
-  const source = page.getByRole('combobox', { name: 'Origen' })
-  await source.click()
-  await page.getByRole('option', { name: 'Bestias del Norte' }).click()
-  await expect(page.getByText('2 criaturas', { exact: true })).toBeVisible()
+  // RYT-204: several packs are a filter of their own, each with its count, combinable.
+  await choosePacks(page, ['Bestias del Norte'])
+  await expect(page.locator('.bst-count-line')).toHaveText('2 criaturas')
+  await expect(page.locator('.bst-filter-line')).toContainText('Bestias del Norte')
+  await choosePacks(page, ['SRD'])
+  await expect(page.locator('.bst-count-line')).toHaveText('332 criaturas')
+  await page.getByRole('button', { name: /^Filtros/ }).click()
+  const filters = page.getByRole('dialog', { name: 'Filtros' })
+  await filters.locator('label.bst-tile', { hasText: 'SRD' }).click()
+  await expect(filters.getByRole('checkbox', { name: /^SRD/ })).not.toBeChecked()
+  await filters.getByRole('button', { name: /^Ver/ }).click()
+  await expect(page.locator('.bst-count-line')).toHaveText('2 criaturas')
   await audit(page)
   await evidence(page, info, 'two-packs')
 
   // A pack creature joins the fight with its pack reference.
-  const pane = await open(page, info, 'yeti', 'Yeti')
+  await open(page, info, 'yeti', 'Yeti')
+  // The encounter's bestiary has the whole width: a tablet holds the pane beside the list there.
+  const pane = page.locator('.bst-sheet').or(page.locator('.bst-detail'))
   await pane.getByRole('button', { name: 'Añadir a Paso helado', exact: true }).click()
   const fight = server.encounters.find((e) => e.id === created.encounter_id)!
   await expect.poll(() => fight.combatants.map((c) => c.srd_id)).toEqual(['abcdef12--yeti'])
@@ -321,7 +342,7 @@ test('RYT-184 a creature of another pack is used by its `<pack ref>--<key>` refe
   const row = page.locator('[data-row-key="srd:abcdef12--yeti"]')
   await expect(row).toBeVisible()
   await expect(row).toContainText('en un encuentro')
-  // Several packs are enabled: the row names its pack, and the source is a list of them.
+  // Several packs are enabled: the row names its pack.
   await expect(row.locator('.bst-row-pack')).toContainText(/\S/)
   await chooseSource(page, 'Todas')
   await expect(page.getByText('332 criaturas', { exact: true })).toBeVisible()

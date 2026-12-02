@@ -6021,22 +6021,29 @@
       "title": "AI panel in Administration: spend, campaign access, caps and the kill switch",
       "priority": "P1",
       "owner": "frontend",
-      "status": "planned",
+      "status": "review",
       "dependsOn": ["RYT-190"],
       "sources": [
         "Owner, 29 November 2026: \"Meter IA. Por ejemplo, una IA para el DM para poder facilitar la creación de bestias, skills, ítems, encuentros, etc... TODO lo de una campaña. Luego otra IA para los jugadores que sea modo consulta solamente, preguntarle dudas etc. En teoría tengo 100$ en monthly API credits para poder utilizar.\"",
         "Owner, 29 November 2026, options page 28e3UgUx4i6h824Stf41j9: \"Todas las recomendadas\" (P1 A enabled campaigns only, P2 A mixed tiers, P3 A Importer first, P4 A Oracle knows rules and the own character, P5 A DM imports to campaign homebrew and editors to a private pack, P6 A Oracle history stays on the device). Recorded in ADR 062.",
         "docs/decisions/062-ai-assistants.md",
-        "Split from RYT-190 on 29 November 2026: the ledger and its admin RPCs shipped there; this is the interface over them."
+        "Split from RYT-190 on 29 November 2026: the ledger and its admin RPCs shipped there; this is the interface over them.",
+        "Owner, 1 December 2026: \"me gustaría que desde el panel de admin pudiera gestionar el tema de IA. Una auditoría, de gasto, seleccionar campañas disponibles, ver creditos restantes, etc.. y mas propuestas que ves como buen diseño.\"",
+        "Owner, 1 December 2026, options page 41J4FUHHH8fqTjRPZAiQPe: P1 A one IA tab read top to bottom; P2 A remaining sentence and a month strip by assistant with the month-end projection; P3 B a provider credit the owner declares; P4 A campaign rows with a check per assistant and a detail sheet; P5 A a kill switch row that asks before turning off; P6 A inline limits with one save; P7 A request log by day with filters; P8 A username and role, email in the detail; P9 A record refusals without cost; P10 A warnings at 80 percent and at the cap, also in the Administration header; P11 A a manual connection check with its last result; P12 A a month selector; P13 A a CSV download of the month; P14 A removing deletes the configuration; P15 A one Oracle cap for every campaign; P16 A a PRE line when the section reads PRE."
       ],
-      "scope": "A section of Administration for super admins over admin_ai_overview, admin_ai_set_access and admin_ai_set_budget: the month spend against the cap (total, by assistant and by campaign), the enabled campaigns with their assistants and optional cap, adding or removing a campaign, the default caps and rate, the kill switch with a confirmation, and a connection check that runs the health assistant. No model id or price table is shown. Follows the design flow (options page first) and the UI review.",
+      "scope": "An IA tab in Administration for super admins, one page read top to bottom (P1 A). The month: a sentence with what is left of the cap until the month resets and a strip scaled to the cap, split by assistant with a texture each and the open reservations, with a month-end projection at the current pace (P2 A); a provider credit the owner declares per month, what Rytta used of it and a warning when the total cap is above it, since the provider offers no balance (P3 B); a month selector for past months (P12 A); warnings at 80 percent and at the cap, repeated in the Administration header (P10 A); a line when the section reads PRE (P16 A). Campaigns: rows with a check per assistant that saves on tap, the campaign spend against its cap, a search to add a campaign and a detail sheet with spend by member, its own cap, recent requests and removal, which deletes the configuration (P4 A, P14 A). The kill switch as a row at the top that asks before turning off and says since when it is off (P5 A). Limits as inline values with one save (P6 A); one Oracle cap for every campaign (P15 A). The request log of the month by day, filtered by failures, campaign and assistant, with username and role and the email in the detail, cost, tokens and the error in words, never prompt text (P7 A, P8 A), and a CSV download of the month (P13 A). Refusals before the provider (switch off, rate, cap, unconfigured tier, not allowed) are recorded without cost, counted per minute, and listed in the log (P9 A). A connection check runs the health assistant on demand and shows its last result, time and cost (P11 A). The Audit tab reads the AI access and limit changes. No model id or price table is shown. Migration: provider credit on the budget, the refusal table and its service-role recorder, and admin RPCs for a month view and its log; the server functions record refusals.",
       "acceptance": [
-        "A super admin sees spend that equals the sum of ai_requests for the month, by assistant and by campaign.",
-        "Enabling or removing a campaign and changing caps or the kill switch take effect on the next request and appear in the admin audit log.",
-        "The connection check reports success or the refusal code in plain words.",
-        "Non super admins never see the section; the changed screens pass the UI review at 390px and tablet size."
+        "A super admin sees spend that equals the sum of ai_requests for the month, by assistant and by campaign, for the current or a past month, with the remaining amount, the projection and, when declared, what is left of the provider credit.",
+        "Enabling a campaign, changing its assistants or cap, removing it, changing limits, the provider credit or the kill switch take effect on the next request and appear in the Audit tab in words.",
+        "Turning the kill switch off asks first; while off the row says since when.",
+        "The request log lists the month by day with refusals, filters by failures, campaign and assistant, shows no prompt text and downloads as CSV.",
+        "The connection check reports success or the refusal code in plain words, with its last result.",
+        "Warnings appear at 80 percent and at the cap, in the section and in the Administration header.",
+        "Non super admins never see the section and every new RPC refuses anon, outsiders, Players and DMs; only service_role records refusals.",
+        "The changed screens pass the UI review at 390px and tablet size, in both themes and languages."
       ],
-      "validation": ["npm run check", "E2E with the fixture backend", "Independent UI review"]
+      "validation": ["npm run check", "E2E with the fixture backend", "Independent UI review"],
+      "evidence": ["docs/evidence/RYT-196/validation.md"]
     },
     {
       "id": "RYT-197",
@@ -6210,7 +6217,7 @@
       "title": "A missing build file answers 404, never the app page under the one-year cache",
       "priority": "P1",
       "owner": "fullstack",
-      "status": "review",
+      "status": "done",
       "dependsOn": [],
       "sources": [
         "Release of 1 December 2026 (PR #47): the edge stored the page fallback for /assets/index-Do7cwIep.js under the immutable rule of /assets/* and the site stayed blank until the prefix rytta.app/assets/ was purged.",
@@ -6230,6 +6237,35 @@
         "curl -sI on https://rytta.app after the release"
       ],
       "evidence": ["docs/evidence/RYT-203/validation.md", "docs/deployment.md", "docs/security.md"]
+    },
+    {
+      "id": "RYT-204",
+      "title": "Bestiary list and cards views, a pack filter and a stat block that holds long values",
+      "priority": "P2",
+      "owner": "frontend",
+      "status": "review",
+      "dependsOn": ["RYT-184", "RYT-187"],
+      "sources": [
+        "Owner, 1 December 2026: \"Me gustaría que hubiera dos modos de vista, el modo listado actual, y luego uno modo cards\", the open creature cannot be closed, scrolling is inconsistent, the boxes do not match, the Aberrant Spirit breaks, and a content pack filter.",
+        "Design options answered 1 December 2026: every recommended option (P1-P13 A)."
+      ],
+      "scope": "DM bestiary: a list/cards toggle beside Filters remembered on the device; plate cards (art, name, type, AC, HP, CR seal, favourite mark, pack name when several packs, comparison box in an encounter) under the same letter or CR headings and jump bar; on wide panels a workspace where the search stays put and the list and the stat block share one height, each scrolling on its own; a close button on the open stat block and a second tap on the open row close it; the stat block opens beside the list only when a 20rem list and a 24rem stat block fit, otherwise (and always from the cards) in a side sheet over the page; a multi-select Packs section in Filters with counts, while Source keeps All, Campaign, Own and Favourites; the stat block vitals give a long value (summoned creatures of Tasha's and Xanathar's) a row of its own.",
+      "acceptance": [
+        "The view mode toggles between list and cards and survives a reload.",
+        "A creature open beside the list closes with its close button, a second tap on its row, Escape and system Back; focus returns to its row.",
+        "On a wide panel the list and the stat block start and end at the same height and the search row never scrolls away.",
+        "Between 820 and 1100px the list keeps its meta line and jump bar; the stat block opens in a side sheet.",
+        "Packs can be combined in Filters, with each pack's count; the filter line names them and clears them.",
+        "The Aberrant Spirit stat block shows AC, HP, Initiative and Speed whole at 390, 820, 1280 and 1920px with no clipped or one-letter column.",
+        "390px and tablet captures in both themes, keyboard flow, axe clean."
+      ],
+      "validation": [
+        "npm run check",
+        "npx playwright test tests/e2e/bestiary.spec.ts tests/e2e/bestiary-official.spec.ts tests/e2e/list-scroll.spec.ts",
+        "390/820/1280/1920 captures",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-204/validation.md"]
     }
   ]
 }

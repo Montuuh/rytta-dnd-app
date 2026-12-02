@@ -144,6 +144,15 @@ const blockText = (content: unknown[]) =>
     )
     .join('')
 
+/** The ledger refusals the panel counts (the `forbidden` code covers every access refusal). */
+const refusalReasons = new Set([
+  'forbidden',
+  'ai_disabled',
+  'ai_rate',
+  'ai_budget',
+  'ai_unconfigured',
+])
+
 export function serveAi(schema: Schema) {
   const url = env('SUPABASE_URL')
   const ledger = createClient(url, serviceKey(), {
@@ -154,6 +163,32 @@ export function serveAi(schema: Schema) {
     auth: { persistSession: false, autoRefreshToken: false },
   })
   const provider = new Anthropic({ apiKey: env('AI_PROVIDER_KEY'), maxRetries: 1 })
+
+  /**
+   * RYT-196 (P9 A): a refusal before the provider is counted for the panel after the answer is
+   * sent; it never delays or changes the answer.
+   */
+  function recordRefusal(
+    user: string,
+    request: { campaignId: string | null; assistant: string },
+    code: string,
+  ) {
+    if (!refusalReasons.has(code)) return
+    const work = Promise.resolve(
+      ledger
+        .rpc('ai_refused', {
+          p_user: user,
+          p_campaign: request.campaignId,
+          p_assistant: request.assistant,
+          p_reason: code,
+        })
+        .abortSignal(AbortSignal.timeout(5_000)),
+    ).then(
+      () => undefined,
+      () => undefined,
+    )
+    if (typeof EdgeRuntime !== 'undefined') EdgeRuntime.waitUntil(work)
+  }
 
   async function settle(
     id: string,
@@ -340,7 +375,10 @@ export function serveAi(schema: Schema) {
         p_tier: plan.tier,
       })
       if (modelError) throw new AiError('ledger_unavailable', 503)
-      if (typeof model !== 'string' || !model) throw new AiError('ai_unconfigured', 503)
+      if (typeof model !== 'string' || !model) {
+        recordRefusal(who.user.id, request, 'ai_unconfigured')
+        throw new AiError('ai_unconfigured', 503)
+      }
       const system = [{ type: 'text', text: plan.system, cache_control: { type: 'ephemeral' } }]
       let counted: number
       try {
@@ -370,7 +408,11 @@ export function serveAi(schema: Schema) {
         p_batch: batch,
         p_kind: batch ? (plan.kind ?? null) : null,
       })
-      if (reserveError) throw ledgerError(reserveError)
+      if (reserveError) {
+        const refusal = ledgerError(reserveError)
+        recordRefusal(who.user.id, request, refusal.code)
+        throw refusal
+      }
       const r = reservation as {
         status: 'reserved' | 'replay'
         state?: string

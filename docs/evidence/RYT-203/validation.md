@@ -66,3 +66,17 @@ with error 10000 (the Workers API works with the same sign-in). After the next r
 https://rytta.app with a new name (for example `/assets/check-<date>.js`): expect 404 and
 `cache-control: no-store`, and no HIT on a second request; a real file from `index.html` keeps the
 `immutable` rule; `/` and `/campaign/x/party` answer 200 HTML.
+
+## On rytta.app after the release
+
+PR #48 merged as `d906a4f6`, built `d906a4f64f5b` (1 December 2026, 18:11 UTC):
+
+```text
+== /assets/check-20261201191148.js   404, text/html, Cache-Control: no-store, cf-cache-status: BYPASS
+   (second request)                  404, no-store, BYPASS
+== /assets/index-DCG9OWcS.js         200, application/javascript, public, max-age=31536000, immutable
+== /                                 200, text/html, no-cache
+== /campaign/x/party                 200, text/html (single-page fallback)
+```
+
+All 32 files the entry and `index.html` name answer with a script or style type.

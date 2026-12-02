@@ -34,7 +34,16 @@ export const adminAccessSchema = z.object({ campaign_id: z.uuid(), expires_at: z
 export const auditEntrySchema = z.object({
   id: z.uuid(),
   at: z.string(),
-  action: z.enum(['enter', 'exit', 'favourite', 'unfavourite', 'account_lookup']),
+  action: z.enum([
+    'enter',
+    'exit',
+    'favourite',
+    'unfavourite',
+    'account_lookup',
+    'ai_access',
+    'ai_budget',
+    'ai_credit',
+  ]),
   actor: z.string().nullable(),
   campaign_id: z.uuid().nullable(),
   campaign: z.string().nullable(),

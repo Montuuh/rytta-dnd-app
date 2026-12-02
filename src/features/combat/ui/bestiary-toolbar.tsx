@@ -9,9 +9,18 @@ import {
   Text,
   TextInput,
   Group,
+  VisuallyHidden,
 } from '@mantine/core'
 import { Drawer } from '@/shared/ui/overlays'
-import { ArrowDown01, ArrowDownAZ, Search, SlidersHorizontal } from 'lucide-react'
+import {
+  ArrowDown01,
+  ArrowDownAZ,
+  LayoutGrid,
+  List,
+  Package,
+  Search,
+  SlidersHorizontal,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Popover } from '@mantine/core'
 import { challengeRatings, type CreatureFilters } from '@/features/bestiary'
@@ -30,8 +39,13 @@ const crTiers = [
   { key: 'epic', range: [crAt('17'), crCount] },
 ] as const satisfies readonly { key: string; range: readonly [number, number] }[]
 
+/** RYT-204: the bestiary shows its creatures as ruled rows or as picture cards. */
+export type BestiaryView = 'list' | 'cards'
+
 export function Toolbar({
   packs,
+  view,
+  setView,
   filters,
   setFilters,
   activeFilters,
@@ -41,8 +55,10 @@ export function Toolbar({
   onFirst,
   onEnter,
 }: {
-  /** RYT-094: the enabled creature packs, each a source to filter by. */
-  packs: { id: string; title: string; short: string }[]
+  /** RYT-094/204: the enabled creature packs and how many creatures each lists. */
+  packs: { id: string; title: string; count: number }[]
+  view: BestiaryView
+  setView: (view: BestiaryView) => void
   filters: CreatureFilters
   setFilters: (next: CreatureFilters) => void
   activeFilters: number
@@ -71,7 +87,7 @@ export function Toolbar({
   // (several packs, a phone, large text): a second row of segments is never an option.
   const rowRef = useRef<HTMLDivElement>(null)
   const [roomy, setRoomy] = useState(false)
-  const segments = packs.length + 4
+  const segments = 4
   useLayoutEffect(() => {
     const node = rowRef.current
     if (!node) return
@@ -87,10 +103,6 @@ export function Toolbar({
   const sources = [
     { value: 'campaign', label: t('bestiary.source.campaign') },
     { value: 'all', label: t('bestiary.source.all') },
-    ...packs.map((pack) => ({
-      value: `pack:${pack.id}`,
-      label: packs.length === 1 ? pack.short : pack.title,
-    })),
     { value: 'homebrew', label: t('bestiary.source.own') },
     { value: 'favorites', label: t('bestiary.source.favorites') },
   ]
@@ -122,7 +134,12 @@ export function Toolbar({
   const range = filters.crRange ?? [0, crCount]
   // The filters in force as one muted line of words: "Dragón · VD 5–10 · por desafío". Each one is
   // taken off in the Filters sheet; the line's own button clears them all.
+  const packTitle = new Map(packs.map((pack) => [pack.id, pack.title]))
   const summary = [
+    ...filters.packs.flatMap((id) => {
+      const title = packTitle.get(id)
+      return title ? [title] : []
+    }),
     ...filters.types.map((type) => t(`bestiary.type.${type}`)),
     ...filters.sizes.map((size) => t(`bestiary.size.${size}`)),
     ...(filters.crRange
@@ -137,6 +154,30 @@ export function Toolbar({
   ]
   const panel = (
     <Stack gap="md" className="bst-filters">
+      {/* RYT-204: one pack needs no choice; with several, any combination of them. */}
+      {packs.length > 1 && (
+        <TileGroup
+          legend={t('bestiary.filter.packs')}
+          className="bst-choice-tiles bst-pack-tiles"
+          multiple
+          value={filters.packs}
+          onChange={(next) => set({ packs: next })}
+          options={packs.map((pack) => ({
+            value: pack.id,
+            content: (
+              <span className="bst-choice">
+                <Package size={18} aria-hidden="true" />
+                <span className="bst-pack-text">
+                  <span className="bst-choice-title">{pack.title}</span>
+                  <span className="bst-pack-count tabular">
+                    {t('bestiary.count', { count: pack.count })}
+                  </span>
+                </span>
+              </span>
+            ),
+          }))}
+        />
+      )}
       <div>
         <Text size="sm" fw={600} id="bst-filter-cr">
           {t('bestiary.filter.cr', {
@@ -232,7 +273,7 @@ export function Toolbar({
         <Button
           variant="subtle"
           disabled={activeFilters === 0}
-          onClick={() => set({ types: [], sizes: [], crRange: null, sort: 'name' })}
+          onClick={() => set({ packs: [], types: [], sizes: [], crRange: null, sort: 'name' })}
         >
           {t('bestiary.filter.clear')}
         </Button>
@@ -250,7 +291,8 @@ export function Toolbar({
       aria-expanded={open}
       className="bst-filter-button"
     >
-      {t('bestiary.filter.button')}
+      {/* RYT-204: on phones the glyph alone, so the search, the view and Filters share one row. */}
+      <span className="bst-filter-label">{t('bestiary.filter.button')}</span>
       {activeFilters > 0 && (
         <>
           <span className="bst-filter-count tabular" aria-hidden="true">
@@ -310,6 +352,32 @@ export function Toolbar({
           }
         />
         <div className="bst-toolbar-tools">
+          <SegmentedControl
+            className="bst-view ink-seg"
+            aria-label={t('bestiary.view.label')}
+            value={view}
+            onChange={(next) => setView(next as BestiaryView)}
+            data={[
+              {
+                value: 'list',
+                label: (
+                  <>
+                    <List size={18} aria-hidden="true" />
+                    <VisuallyHidden>{t('bestiary.view.list')}</VisuallyHidden>
+                  </>
+                ),
+              },
+              {
+                value: 'cards',
+                label: (
+                  <>
+                    <LayoutGrid size={18} aria-hidden="true" />
+                    <VisuallyHidden>{t('bestiary.view.cards')}</VisuallyHidden>
+                  </>
+                ),
+              },
+            ]}
+          />
           <Popover
             opened={open && !sheet}
             onChange={setOpen}
@@ -351,7 +419,7 @@ export function Toolbar({
       </div>
       <div className="bst-toolbar">
         <div className="bst-toolbar-row" ref={rowRef}>
-          {roomy && packs.length <= 1 ? (
+          {roomy ? (
             <SegmentedControl
               className="bst-source ink-seg"
               aria-label={t('bestiary.source.label')}
@@ -377,7 +445,7 @@ export function Toolbar({
             text={summary.join(' · ')}
             clearLabel={t('bestiary.filter.clear')}
             onClear={() => {
-              set({ types: [], sizes: [], crRange: null, sort: 'name' })
+              set({ packs: [], types: [], sizes: [], crRange: null, sort: 'name' })
               // The line goes with its button: focus goes to the Filters button.
               requestAnimationFrame(() =>
                 document.querySelector<HTMLElement>('.bst-filter-button')?.focus(),

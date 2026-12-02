@@ -23,6 +23,7 @@ import { libraryEn } from './library-en'
 import { viewerEn } from './viewer-en'
 import { legalEn } from './legal-en'
 import { adminEn } from './admin-en'
+import { adminAiEn } from './admin-ai-en'
 import { aiImportEn } from './ai-import-en'
 import { aiForgeEn } from './ai-forge-en'
 import { aiOracleEn } from './ai-oracle-en'
@@ -42,6 +43,7 @@ export const en = {
   ...activationEn,
   ...legalEn,
   ...adminEn,
+  ...adminAiEn,
   ...aiImportEn,
   ...aiForgeEn,
   ...aiOracleEn,

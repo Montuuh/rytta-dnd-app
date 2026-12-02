@@ -8,13 +8,18 @@ import {
   type ReactNode,
 } from 'react'
 import { Button, Text } from '@mantine/core'
+import { useQuery } from '@tanstack/react-query'
 import { Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { useAuth } from '@/features/auth'
 import { searchKey, type CampaignReason, type CreatureListItem } from '@/features/bestiary'
+import { usePicture } from '@/shared/ui/use-picture'
 import { centreUntilSettled } from '@/shared/ui/centre-until-settled'
 import { showTopOf } from '@/shared/ui/scroll-parent'
 import { Windowed } from '@/shared/ui/windowed'
+import { combatImageQuery } from '../api'
 import { BestiaryComparisonToggle } from './bestiary-encounter'
+import type { BestiaryView } from './bestiary-toolbar'
 import { FavouriteMark } from './bestiary-widgets'
 import { typeGlyphs } from './bestiary-glyphs'
 import { itemArt } from './creatures'
@@ -59,6 +64,8 @@ const chunkSize = 40
 const firstRowEstimate = () => 58
 
 export function CreatureList({
+  view = 'list',
+  footer,
   items,
   grouping,
   selectedKey,
@@ -73,6 +80,10 @@ export function CreatureList({
   reasons,
   clearLabel,
 }: {
+  /** RYT-204: ruled rows, or picture cards in a grid under the same headings. */
+  view?: BestiaryView
+  /** RYT-204: the license lines, at the end of the scrolling list in the workspace. */
+  footer?: ReactNode
   /** The campaign's own view says why a creature is in it, when that is not obvious. */
   reasons?: ReadonlyMap<string, CampaignReason>
   /** The label of the empty state's one action. */
@@ -93,6 +104,7 @@ export function CreatureList({
   clear: () => void
 }) {
   const { t } = useTranslation()
+  const cards = view === 'cards'
   const listId = useId()
   const listRef = useRef<HTMLDivElement>(null)
   const groups = useMemo(() => {
@@ -163,6 +175,7 @@ export function CreatureList({
         <Button variant="light" onClick={clear}>
           {clearLabel}
         </Button>
+        {footer}
       </div>
     )
   const goTo = (key: string) => {
@@ -177,20 +190,49 @@ export function CreatureList({
   }
   // Arrow keys move between rows across groups (from a row or its picture); Home and End jump to
   // the ends. They follow the data, so a row that is not mounted yet is reached too.
+  // In the cards the left and right arrows step one card and up and down one row of the grid.
+  const keys = [
+    'ArrowDown',
+    'ArrowUp',
+    'Home',
+    'End',
+    ...(cards ? ['ArrowLeft', 'ArrowRight'] : []),
+  ]
   const onKey = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
+    if (!keys.includes(event.key)) return
     const active = document.activeElement
     if (!active?.matches('.bst-row-main, .combat-token-open')) return
     const current = active.closest('[data-row-key]')?.getAttribute('data-row-key')
     const at = items.findIndex((item) => item.key === current)
     if (at < 0) return
     event.preventDefault()
+    // In the cards, up and down go to the card above or below in the same column, also across a
+    // group heading; a row that is not mounted yet is reached by its place in the data.
+    if (cards && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+      const target = verticalCard(active as HTMLElement, event.key === 'ArrowDown')
+      if (target) {
+        target.focus()
+        const key = target.closest('[data-row-key]')?.getAttribute('data-row-key')
+        if (followSelection && key) select(key, target)
+        return
+      }
+    }
+    const grid = cards ? active.closest('ul') : null
+    const columns = grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').length : 1
+    const step =
+      event.key === 'ArrowDown'
+        ? columns
+        : event.key === 'ArrowUp'
+          ? -columns
+          : event.key === 'ArrowRight'
+            ? 1
+            : -1
     const next =
       event.key === 'Home'
         ? 0
         : event.key === 'End'
           ? items.length - 1
-          : Math.max(0, Math.min(items.length - 1, at + (event.key === 'ArrowDown' ? 1 : -1)))
+          : Math.max(0, Math.min(items.length - 1, at + step))
     goTo(items[next]!.key)
     if (followSelection && next !== at) select(items[next]!.key, active as HTMLElement)
   }
@@ -203,6 +245,62 @@ export function CreatureList({
   const row = (item: CreatureListItem) => {
     const current = item.key === selectedKey
     const art = itemArt(item)
+    if (cards)
+      return (
+        <li
+          key={item.key}
+          data-row-key={item.key}
+          className="bst-card"
+          data-current={current || undefined}
+        >
+          <button
+            type="button"
+            className="bst-row-main bst-card-main"
+            aria-current={current ? 'true' : undefined}
+            onClick={(event) => {
+              scrolledTo.current = item.key
+              select(item.key, event.currentTarget)
+            }}
+          >
+            <CardArt item={item} art={art?.full ?? null} />
+            <span className="bst-card-text">
+              <span className="bst-row-name">
+                {item.name}
+                {favorites.has(item.key) && <FavouriteMark size={14} />}
+              </span>
+              <span className="bst-card-kind">
+                {[
+                  item.type ? t(`bestiary.type.${item.type}`) : '',
+                  showPack ? (item.pack ?? '') : '',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
+              <span className="bst-card-numbers tabular">
+                <span>
+                  <span className="bst-card-label">{t('bestiary.ac')}</span> {item.ac}
+                </span>
+                <span>
+                  <span className="bst-card-label">{t('bestiary.hp')}</span> {item.hp}
+                </span>
+              </span>
+            </span>
+            {item.cr !== null && (
+              <span className="bst-card-cr tabular">
+                <span className="visually-hidden"> · </span>
+                {t('bestiary.crShort', { cr: item.cr })}
+              </span>
+            )}
+          </button>
+          {comparisonKeys && (
+            <BestiaryComparisonToggle
+              item={item}
+              keys={comparisonKeys}
+              onToggle={toggleComparison}
+            />
+          )}
+        </li>
+      )
     return (
       <li
         key={item.key}
@@ -271,7 +369,7 @@ export function CreatureList({
     </Windowed>
   )
   return (
-    <div className="bst-list" ref={listRef} onKeyDown={onKey}>
+    <div className="bst-list" data-view={view} ref={listRef} onKeyDown={onKey}>
       <div className="bst-index-row">
         {countLine}
         {grouping !== null && groups.length > 1 && (
@@ -289,7 +387,7 @@ export function CreatureList({
               group,
               index,
               <ul
-                className="bst-items"
+                className={cards ? 'bst-cards' : 'bst-items'}
                 aria-label={
                   groups.length === 1
                     ? t('bestiary.listLabel')
@@ -318,13 +416,17 @@ export function CreatureList({
             {windowed(
               group,
               index,
-              <ul className="bst-items" aria-labelledby={`${listId}-${index}`}>
+              <ul
+                className={cards ? 'bst-cards' : 'bst-items'}
+                aria-labelledby={`${listId}-${index}`}
+              >
                 {group.items.map(row)}
               </ul>,
             )}
           </div>
         ),
       )}
+      {footer}
     </div>
   )
 }
@@ -355,4 +457,50 @@ function RowMeta({
       {pack && <span className="bst-row-pack">{` · ${pack}`}</span>}
     </span>
   )
+}
+
+/**
+ * RYT-204: a card's picture: the campaign's or the pack's image, else the bundled painting, else the
+ * creature type's glyph on the token colour. Decorative: the name is printed under it.
+ */
+function CardArt({ item, art }: { item: CreatureListItem; art: string | null }) {
+  const { state } = useAuth()
+  const path = item.imagePath ?? item.packPath ?? null
+  const url = useQuery(combatImageQuery(state.user?.id ?? 'anonymous', 'creature', path))
+  const picture = usePicture(url.data, !path || !url.isPending ? art : null)
+  const Glyph = item.type ? typeGlyphs[item.type] : null
+  return (
+    <span className="bst-card-art" data-side={item.side ?? 'enemy'} aria-hidden="true">
+      {picture.src ? (
+        <img
+          src={picture.src}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          onError={picture.onError}
+        />
+      ) : Glyph ? (
+        <Glyph className="bst-card-glyph" strokeWidth={1.75} />
+      ) : null}
+    </span>
+  )
+}
+
+/** The mounted card in the next row up or down whose centre is nearest the current card's. */
+function verticalCard(from: HTMLElement, down: boolean) {
+  const list = from.closest('.bst-list')
+  if (!list) return null
+  const here = from.getBoundingClientRect()
+  const centre = here.left + here.width / 2
+  let best: { node: HTMLElement; row: number; gap: number } | null = null
+  for (const node of list.querySelectorAll<HTMLElement>('.bst-card-main')) {
+    const box = node.getBoundingClientRect()
+    const row = down ? box.top - here.top : here.top - box.top
+    if (row <= 1) continue
+    const gap = Math.abs(box.left + box.width / 2 - centre)
+    if (!best || row < best.row - 1 || (Math.abs(row - best.row) <= 1 && gap < best.gap))
+      best = { node, row, gap }
+  }
+  return best?.node ?? null
 }

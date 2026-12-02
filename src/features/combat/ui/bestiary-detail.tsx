@@ -11,6 +11,7 @@ import {
   SlidersHorizontal,
   Swords,
   Trash2,
+  X,
 } from 'lucide-react'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
@@ -64,6 +65,7 @@ export function CreatureDetail({
   onHide,
   onRestore,
   onCopied,
+  onClose,
 }: {
   campaignId: string
   item: CreatureListItem
@@ -95,6 +97,8 @@ export function CreatureDetail({
   /** RYT-089: deletes the campaign version, the official creature is listed again. */
   onRestore: (target: HTMLElement) => void
   onCopied: () => void
+  /** RYT-204: beside the list, the stat block closes from its own bar (the sheets have theirs). */
+  onClose?: () => void
 }) {
   const { t } = useTranslation()
   const origins = usePackOrigins()
@@ -279,6 +283,17 @@ export function CreatureDetail({
             )}
           </Menu.Dropdown>
         </Menu>
+        {onClose && (
+          <ActionIcon
+            variant="default"
+            size={44}
+            className="bst-close"
+            aria-label={t('bestiary.close', { name: item.name })}
+            onClick={onClose}
+          >
+            <X size={20} aria-hidden="true" />
+          </ActionIcon>
+        )}
       </div>
     </div>
   )

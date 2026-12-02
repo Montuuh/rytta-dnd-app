@@ -5,7 +5,7 @@ import { config } from '@/shared/lib/config'
  * The provider key and the model never reach the browser; this only streams what the function
  * says. Shared by the importer, the Forge and the Oracle.
  */
-export type AiAssistant = 'importer' | 'forge' | 'oracle'
+export type AiAssistant = 'importer' | 'forge' | 'oracle' | 'health'
 
 /** A refusal or failure the interface explains: the function's codes plus the browser's own. */
 export class AiCallError extends Error {

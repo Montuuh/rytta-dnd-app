@@ -6268,6 +6268,36 @@
       "evidence": ["docs/evidence/RYT-204/validation.md"]
     },
     {
+      "id": "RYT-205",
+      "title": "Bestiary list across the full width with large portraits, and a Sort button beside Filters",
+      "priority": "P2",
+      "owner": "frontend",
+      "status": "review",
+      "dependsOn": ["RYT-204"],
+      "sources": [
+        "Owner, 2 December 2026: \"Quiero que se aproveche mucho mas el ancho de pantalla, no se porque se corta, se pierde información. Y la imagen queda muy pequeña\"; the cards grid is the guide; \"sacaría un botón y lo pondría al lado de filtros, que sea Ordenar\".",
+        "Design options answered 2 December 2026: P1 B (rows with a large portrait and number columns), P2 A (square painting with a side ring), P3 A (six sort keys and a direction), P4 A (column headings sort), P5 A (sort is not a filter), P6 B (type groups, numbers flat), P7 A (phone second row: source, Sort, Filters), P8 A (compact row beside the stat block), P9 A (sort remembered on the device), P10 A (one sort for list and cards)."
+      ],
+      "scope": "DM bestiary list view: the search, the jump bar and the list use the whole panel width (no 46rem cap); each row shows a 76px painting (64px on phones, 52px beside the stat block) with a ring in its side's colour, the name in the card face, type, size, pack, reason and legendary actions in whole words, and AC, HP, Initiative and CR in fixed right-hand columns under sortable column headings; a Sort button beside Filters (on phones on the second row with the source and Filters) sorts by name, challenge, AC, HP, initiative or type, ascending or descending, for list and cards, remembered on the device and no longer counted, listed or cleared as a filter; type order groups by type with its jump bar, numeric orders are one flat list.",
+      "acceptance": [
+        "At 1280 and 1920px the list, the search row and the jump bar reach the right edge of the panel in list view, as in cards.",
+        "Rows show the painting at 76px (64px at 390px), type, size and pack in full words, and AC, HP, Initiative and CR aligned in columns; nothing is cut with an ellipsis at 820px and above.",
+        "Sort offers name, challenge, AC, HP, initiative and type in both directions; the button names the current order; a column heading sorts by its column and a second press reverses it.",
+        "The sort survives a reload, applies to list and cards, and neither the filter count, the filter line nor Clear filters change it.",
+        "Sorting by type shows type headings with a jump bar; AC, HP and initiative are one list without headings.",
+        "Beside the open stat block the rows are compact (52px painting, name, type, CR, AC and HP).",
+        "On a 390px phone the search keeps the first row with the view toggle and the menu; the source, Sort and Filters share the second row.",
+        "390px and tablet captures in both themes, keyboard flow, axe clean."
+      ],
+      "validation": [
+        "npm run check",
+        "npx playwright test tests/e2e/bestiary.spec.ts tests/e2e/bestiary-official.spec.ts tests/e2e/list-scroll.spec.ts",
+        "390/820/1280/1920 captures",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-205/validation.md"]
+    },
+    {
       "id": "RYT-206",
       "title": "Item storeroom across the full width with list, table and cards views, an item pane, and a stepped item form",
       "priority": "P2",

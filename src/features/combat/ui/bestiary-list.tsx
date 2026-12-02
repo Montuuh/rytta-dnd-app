@@ -1,4 +1,5 @@
 import {
+  createElement,
   useEffect,
   useId,
   useMemo,
@@ -12,28 +13,34 @@ import { useQuery } from '@tanstack/react-query'
 import { Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
-import { searchKey, type CampaignReason, type CreatureListItem } from '@/features/bestiary'
+import {
+  searchKey,
+  type CampaignReason,
+  type CreatureListItem,
+  type CreatureSort,
+} from '@/features/bestiary'
 import { usePicture } from '@/shared/ui/use-picture'
 import { centreUntilSettled } from '@/shared/ui/centre-until-settled'
 import { showTopOf } from '@/shared/ui/scroll-parent'
 import { Windowed } from '@/shared/ui/windowed'
 import { combatImageQuery } from '../api'
 import { BestiaryComparisonToggle } from './bestiary-encounter'
+import { directionIcon, directionKey, type BestiaryOrder } from './bestiary-order'
 import type { BestiaryView } from './bestiary-toolbar'
 import { FavouriteMark } from './bestiary-widgets'
 import { typeGlyphs } from './bestiary-glyphs'
 import { itemArt } from './creatures'
 import { JumpIndex } from './jump-index'
-import { Token } from './token'
+type Grouping = 'letter' | 'cr' | 'type' | null
 
-type Grouping = 'letter' | 'cr' | null
-
-/** Without a query the list reads like an index: letter rules by name, CR rules by challenge. */
+/**
+ * Without a query the list reads like an index: letter rules by name, CR rules by challenge and
+ * (RYT-205) type rules by type.
+ */
 function groupsOf(
   items: CreatureListItem[],
   grouping: Grouping,
-  noCr: string,
-  crLabel: (cr: string) => string,
+  label: (item: CreatureListItem) => string,
 ) {
   if (!grouping) return [{ key: 'all', label: null as string | null, items }]
   // Groups are merged by key, so unsorted input never repeats a letter or a challenge rating.
@@ -42,17 +49,14 @@ function groupsOf(
     const key =
       grouping === 'cr'
         ? (item.cr ?? '-')
-        : /^\p{L}/u.test(searchKey(item.name))
-          ? searchKey(item.name)[0]!.toLocaleUpperCase()
-          : '#'
+        : grouping === 'type'
+          ? (item.type ?? '-')
+          : /^\p{L}/u.test(searchKey(item.name))
+            ? searchKey(item.name)[0]!.toLocaleUpperCase()
+            : '#'
     const group = byKey.get(key)
     if (group) group.items.push(item)
-    else
-      byKey.set(key, {
-        key,
-        label: grouping === 'cr' ? (item.cr === null ? noCr : crLabel(item.cr)) : key,
-        items: [item],
-      })
+    else byKey.set(key, { key, label: grouping === 'letter' ? key : label(item), items: [item] })
   }
   const groups = [...byKey.values()]
   return groups
@@ -61,7 +65,7 @@ function groupsOf(
 /** Rows per spacer-backed chunk when a flat (searched) list has no letter or CR groups. */
 const chunkSize = 40
 /** Row height before any section was measured; measured sections refine it. */
-const firstRowEstimate = () => 58
+const firstRowEstimate = () => 84
 
 export function CreatureList({
   view = 'list',
@@ -79,7 +83,12 @@ export function CreatureList({
   favorites,
   reasons,
   clearLabel,
+  order,
+  setOrder,
 }: {
+  /** RYT-205: the order in force; the list's column headings set it. */
+  order: BestiaryOrder
+  setOrder: (order: BestiaryOrder) => void
   /** RYT-204: ruled rows, or picture cards in a grid under the same headings. */
   view?: BestiaryView
   /** RYT-204: the license lines, at the end of the scrolling list in the workspace. */
@@ -108,8 +117,14 @@ export function CreatureList({
   const listId = useId()
   const listRef = useRef<HTMLDivElement>(null)
   const groups = useMemo(() => {
-    const grouped = groupsOf(items, grouping, t('bestiary.group.noCr'), (cr) =>
-      t('bestiary.crShort', { cr }),
+    const grouped = groupsOf(items, grouping, (item) =>
+      grouping === 'cr'
+        ? item.cr === null
+          ? t('bestiary.group.noCr')
+          : t('bestiary.crShort', { cr: item.cr })
+        : item.type === null
+          ? t('bestiary.group.noType')
+          : t(`bestiary.type.${item.type}`),
     )
     // RYT-117: a long flat result is cut into chunks, each its own windowed list.
     if (grouping !== null || items.length <= chunkSize) return grouped
@@ -301,6 +316,7 @@ export function CreatureList({
           )}
         </li>
       )
+    const initiative = item.initiative < 0 ? `−${-item.initiative}` : `+${item.initiative}`
     return (
       <li
         key={item.key}
@@ -318,26 +334,48 @@ export function CreatureList({
             select(item.key, event.currentTarget)
           }}
         >
-          <Token
-            name={item.name}
-            side={item.side ?? 'enemy'}
-            imageKind="creature"
-            path={item.imagePath ?? item.packPath ?? null}
-            art={art?.thumb}
-            size={32}
-            glyph={item.type ? typeGlyphs[item.type] : undefined}
+          <CardArt
+            item={item}
+            art={art?.full ?? null}
+            thumb={art?.thumb ?? null}
+            className="bst-row-art"
           />
           <span className="bst-row-text">
             <span className="bst-row-name">
               {item.name}
               {favorites.has(item.key) && <FavouriteMark size={14} />}
             </span>
-            <RowMeta
-              kind={item.type ? t(`bestiary.type.${item.type}`) : ''}
-              pack={showPack ? (item.pack ?? '') : ''}
-              numbers={t('bestiary.rowNumbers', { ac: item.ac, hp: item.hp })}
-              reason={reasons?.get(item.key) === 'used' ? t('bestiary.reason.used') : undefined}
-            />
+            <span className="bst-row-meta">
+              {[
+                item.type ? t(`bestiary.type.${item.type}`) : '',
+                item.size.map((size) => t(`bestiary.size.${size}`)).join(' / '),
+                showPack ? (item.pack ?? '') : '',
+                reasons?.get(item.key) === 'used' ? t('bestiary.reason.used') : '',
+                item.legendary > 0 ? t('bestiary.legendaryCount', { count: item.legendary }) : '',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
+            {/* A narrow list (a phone, beside the stat block) puts the numbers under the name. */}
+            <span className="bst-row-numbers tabular">
+              {t('bestiary.rowNumbersInit', { ac: item.ac, hp: item.hp, initiative })}
+            </span>
+          </span>
+          {/* A wide list sets the numbers in columns under the list's headings. */}
+          <span className="bst-row-stats tabular">
+            {(
+              [
+                ['ac', String(item.ac)],
+                ['hp', String(item.hp)],
+                ['initiative', initiative],
+                ['cr', item.cr ?? '–'],
+              ] as const
+            ).map(([sort, value]) => (
+              <span key={sort} className="bst-row-stat" data-sort={sort}>
+                <span className="visually-hidden">{` · ${t(`bestiary.sort.short.${sort}`)} `}</span>
+                {value}
+              </span>
+            ))}
           </span>
           {item.cr !== null && (
             <span className="bst-cr tabular">
@@ -379,6 +417,8 @@ export function CreatureList({
             onJump={jumpTo}
           />
         )}
+        {/* RYT-205: the column headings stay pinned with the count and the jump bar. */}
+        {!cards && <ListHead order={order} setOrder={setOrder} />}
       </div>
       {groups.map((group, index) =>
         group.label === null ? (
@@ -432,48 +472,84 @@ export function CreatureList({
 }
 
 /**
- * The meta line of a row: kind, numbers, the reason, then the pack. The numbers always show whole;
- * the pack mark, the longest and the least needed to tell creatures apart, gives way first.
+ * RYT-205: the headings over a wide list: Name over the names, and AC, HP, Initiative and CR over
+ * their columns. A heading sorts by its column; pressed again it reverses the order.
  */
-function RowMeta({
-  kind,
-  numbers,
-  reason,
-  pack,
+function ListHead({
+  order,
+  setOrder,
 }: {
-  kind: string
-  numbers: string
-  reason?: string
-  pack?: string
+  order: BestiaryOrder
+  setOrder: (order: BestiaryOrder) => void
 }) {
+  const { t } = useTranslation()
+  const heading = (sort: CreatureSort) => {
+    const on = order.sort === sort
+    const short = t(`bestiary.sort.short.${sort}`)
+    const column = t(`bestiary.sort.${sort}`).toLocaleLowerCase()
+    const direction = t(directionKey(sort, order.descending)).toLocaleLowerCase()
+    return (
+      <button
+        type="button"
+        className="bst-head-cell"
+        data-sort={sort}
+        data-on={on || undefined}
+        // The name starts with the heading's own text (WCAG 2.5.3): "CA: ordenar por clase…".
+        aria-label={
+          on
+            ? t('bestiary.sort.columnActive', { short, column, direction })
+            : t('bestiary.sort.column', { short, column })
+        }
+        onClick={() => setOrder({ sort, descending: on ? !order.descending : false })}
+      >
+        {short}
+        {on &&
+          createElement(directionIcon(sort, order.descending), { size: 15, 'aria-hidden': true })}
+      </button>
+    )
+  }
   return (
-    <span className="bst-row-meta">
-      {kind && <span className="bst-row-kind">{kind}</span>}
-      <span className="bst-row-numbers">
-        {kind ? ' · ' : ''}
-        {numbers}
+    <div className="bst-list-head">
+      {heading('name')}
+      <span className="bst-list-head-stats">
+        {heading('ac')}
+        {heading('hp')}
+        {heading('initiative')}
+        {heading('cr')}
       </span>
-      {reason && <span className="bst-row-reason">{` · ${reason}`}</span>}
-      {pack && <span className="bst-row-pack">{` · ${pack}`}</span>}
-    </span>
+    </div>
   )
 }
 
 /**
  * RYT-204: a card's picture: the campaign's or the pack's image, else the bundled painting, else the
- * creature type's glyph on the token colour. Decorative: the name is printed under it.
+ * creature type's glyph on the token colour. Decorative: the name is printed beside or under it.
+ * RYT-205: a list row shows it too, from the small painting unless the screen is sharp.
  */
-function CardArt({ item, art }: { item: CreatureListItem; art: string | null }) {
+function CardArt({
+  item,
+  art,
+  thumb = null,
+  className = 'bst-card-art',
+}: {
+  item: CreatureListItem
+  art: string | null
+  thumb?: string | null
+  className?: string
+}) {
   const { state } = useAuth()
   const path = item.imagePath ?? item.packPath ?? null
   const url = useQuery(combatImageQuery(state.user?.id ?? 'anonymous', 'creature', path))
   const picture = usePicture(url.data, !path || !url.isPending ? art : null)
   const Glyph = item.type ? typeGlyphs[item.type] : null
+  const bundled = Boolean(thumb) && picture.src === art
   return (
-    <span className="bst-card-art" data-side={item.side ?? 'enemy'} aria-hidden="true">
+    <span className={className} data-side={item.side ?? 'enemy'} aria-hidden="true">
       {picture.src ? (
         <img
-          src={picture.src}
+          src={bundled ? thumb! : picture.src}
+          srcSet={bundled ? `${thumb} 128w, ${art} 720w` : undefined}
+          sizes={bundled ? '76px' : undefined}
           alt=""
           loading="lazy"
           decoding="async"

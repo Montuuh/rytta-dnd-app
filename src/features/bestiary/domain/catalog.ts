@@ -75,7 +75,9 @@ export function srdItems(
   }))
 }
 
-export type CreatureSort = 'name' | 'cr'
+/** RYT-205: the orders the Sort button offers; each runs either way, ties by name. */
+export const creatureSorts = ['name', 'cr', 'ac', 'hp', 'initiative', 'type'] as const
+export type CreatureSort = (typeof creatureSorts)[number]
 export type CreatureFilters = {
   query: string
   /** RYT-184: `campaign` lists the ones this campaign has touched (see `campaignCreatures`). */
@@ -90,6 +92,8 @@ export type CreatureFilters = {
   /** Inclusive CR range by index in `challengeRatings`. */
   crRange: [number, number] | null
   sort: CreatureSort
+  /** RYT-205: the largest value (or Z) first. */
+  descending: boolean
 }
 export const emptyFilters: CreatureFilters = {
   query: '',
@@ -99,6 +103,7 @@ export const emptyFilters: CreatureFilters = {
   sizes: [],
   crRange: null,
   sort: 'name',
+  descending: false,
 }
 
 /**
@@ -111,6 +116,8 @@ export function filterCreatures(
   favorites: ReadonlySet<string>,
   crOrder: readonly string[],
   campaign: ReadonlyMap<string, unknown> = new Map(),
+  /** The type's name in the interface language, which the type order follows. */
+  typeName: (type: CreatureType) => string = (type) => type,
 ): CreatureListItem[] {
   const query = searchKey(filters.query)
   const words = query ? query.split(' ') : []
@@ -139,15 +146,38 @@ export function filterCreatures(
   }
   const byName = (a: CreatureListItem, b: CreatureListItem) =>
     a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
-  const byCr = (a: CreatureListItem, b: CreatureListItem) =>
-    (a.cr === null ? -1 : crValue(a.cr)) - (b.cr === null ? -1 : crValue(b.cr)) || byName(a, b)
-  return scored
-    .sort(
-      (a, b) =>
-        a.score - b.score ||
-        (filters.sort === 'cr' ? byCr(a.item, b.item) : byName(a.item, b.item)),
-    )
-    .map((x) => x.item)
+  // The chosen value orders the list, either way; a creature without it (no CR, no type) goes last
+  // in both directions, and equal values keep name order.
+  const valueOf = (item: CreatureListItem): number | string | null => {
+    switch (filters.sort) {
+      case 'cr':
+        return item.cr === null ? null : crValue(item.cr)
+      case 'ac':
+        return item.ac
+      case 'hp':
+        return item.hp
+      case 'initiative':
+        return item.initiative
+      case 'type':
+        return item.type === null ? null : typeName(item.type)
+      case 'name':
+        return null
+    }
+  }
+  const direction = filters.descending ? -1 : 1
+  const bySort = (a: CreatureListItem, b: CreatureListItem) => {
+    if (filters.sort === 'name') return direction * byName(a, b)
+    const left = valueOf(a)
+    const right = valueOf(b)
+    if (left === null || right === null)
+      return (left === null ? 1 : 0) - (right === null ? 1 : 0) || byName(a, b)
+    const order =
+      typeof left === 'number' && typeof right === 'number'
+        ? left - right
+        : String(left).localeCompare(String(right), undefined, { sensitivity: 'base' })
+    return direction * order || byName(a, b)
+  }
+  return scored.sort((a, b) => a.score - b.score || bySort(a.item, b.item)).map((x) => x.item)
 }
 
 /** RYT-184: the creatures the campaign used in encounters (the `get_campaign_used_creatures` read). */

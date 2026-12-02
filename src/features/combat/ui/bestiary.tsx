@@ -30,6 +30,7 @@ import {
   campaignCreatures,
   challengeRatings,
   emptyFilters,
+  creatureSorts,
   filterCreatures,
   packTitle,
   referenceKey,
@@ -50,6 +51,7 @@ import { focusAddButton } from './focus-add'
 import { BestiaryComparison } from './bestiary-encounter'
 import { CreatureDetail } from './bestiary-detail'
 import { CreatureList } from './bestiary-list'
+import type { BestiaryOrder } from './bestiary-order'
 import { Toolbar, type BestiaryView } from './bestiary-toolbar'
 import { CreatureEditor } from './creature-editor'
 import { blankDraft, draftFromBlock, type CreatureDraft } from './creature-draft'
@@ -109,6 +111,30 @@ function useView() {
   }
   return [view, choose] as const
 }
+
+/** RYT-205: the order, remembered on this device for every campaign, for the list and the cards. */
+const orderKey = 'rytta.bestiary.order'
+function useOrder() {
+  const [order, setOrder] = useState<BestiaryOrder>(() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem(orderKey) ?? 'null') as Partial<BestiaryOrder>
+      const sort = creatureSorts.find((candidate) => candidate === stored?.sort)
+      return sort ? { sort, descending: stored.descending === true } : defaultOrder
+    } catch {
+      return defaultOrder
+    }
+  })
+  const choose = (next: BestiaryOrder) => {
+    setOrder(next)
+    try {
+      localStorage.setItem(orderKey, JSON.stringify(next))
+    } catch {
+      // Blocked storage keeps the order for this visit only.
+    }
+  }
+  return [order, choose] as const
+}
+const defaultOrder: BestiaryOrder = { sort: 'name', descending: false }
 
 /**
  * RYT-204: from 48em the bestiary is a workspace. The search stays where it is and the creatures
@@ -207,6 +233,7 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
   const { state } = useAuth()
   const phone = usePhone()
   const [view, setView] = useView()
+  const [order, setOrder] = useOrder()
   const { ref: panelRef, roomy, flow, height: workHeight } = useWorkspace(!phone)
   // The stat block opens beside the list only; the cards and narrow panels get a side sheet.
   const wide = roomy && view === 'list'
@@ -284,8 +311,13 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
   )
   // A pack the campaign stops using leaves the filter.
   const filters = useMemo<CreatureFilters>(
-    () => ({ ...stored, source, packs: stored.packs.filter((id) => enabledPacks.has(id)) }),
-    [stored, source, enabledPacks],
+    () => ({
+      ...stored,
+      ...order,
+      source,
+      packs: stored.packs.filter((id) => enabledPacks.has(id)),
+    }),
+    [stored, order, source, enabledPacks],
   )
   const setFilters = (next: CreatureFilters) => {
     if (next.source !== source) setPicked(next.source)
@@ -364,10 +396,11 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
           favorites,
           challengeRatings,
           reasons,
+          (type) => t(`bestiary.type.${type}`),
         ),
         deferredQuery,
       ),
-    [catalog.items, filters, deferredQuery, favorites, reasons],
+    [catalog.items, filters, deferredQuery, favorites, reasons, t],
   )
   // RYT-089: an official creature that gets a campaign version stays open as that version.
   const selected =
@@ -523,11 +556,7 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
   const templateOf = (item: CreatureListItem | null) =>
     item?.source === 'homebrew' ? (catalog.templateById.get(item.id) ?? null) : null
   const activeFilters =
-    filters.packs.length +
-    filters.types.length +
-    filters.sizes.length +
-    (filters.crRange ? 1 : 0) +
-    (filters.sort !== 'name' ? 1 : 0)
+    filters.packs.length + filters.types.length + filters.sizes.length + (filters.crRange ? 1 : 0)
   function draftFromTemplate(template: CombatantTemplate): CreatureDraft {
     const block = templateBlock(template)
     const hints = {
@@ -738,6 +767,8 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
           activeFilters={activeFilters}
           count={results.length}
           total={catalog.items.length}
+          order={order}
+          setOrder={setOrder}
           menu={
             !encounterId ? (
               <Menu position="bottom-end" withinPortal zIndex={420}>
@@ -810,15 +841,18 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
             key={`${view}:${flow}`}
             view={view}
             // A short list of the campaign's own creatures needs no letter headings or jump bar.
+            // RYT-205: challenge and type keep their headings; AC, HP and initiative read as one list.
             grouping={
               deferredQuery.trim()
                 ? null
-                : filters.sort === 'cr'
-                  ? 'cr'
-                  : source === 'campaign' && results.length < 12
+                : order.sort === 'cr' || order.sort === 'type'
+                  ? order.sort
+                  : order.sort !== 'name' || (source === 'campaign' && results.length < 12)
                     ? null
                     : 'letter'
             }
+            order={order}
+            setOrder={setOrder}
             showPack={catalog.severalPacks}
             reasons={source === 'campaign' ? reasons : undefined}
             favorites={favorites}

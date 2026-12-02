@@ -35,25 +35,22 @@
   align-items: center;
   /* Field, Filters and ··· share one height: 48px, or the field's own height at large text. */
   --bst-control: max(48px, 2.25rem);
+  container-type: inline-size;
 }
 .bst-toolbar-search .bst-search {
   flex: 1 1 0;
   min-width: 6rem;
 }
-/* Filters and ··· travel together: when they do not fit beside the field they take the next row
-   as a pair and the field keeps the whole first row. */
+/* The view, Sort, Filters and ··· travel together: when they do not fit beside the field they take
+   the next row and the field keeps the whole first row; at large text they wrap among themselves
+   rather than widen the page. */
 .bst-toolbar-tools {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
-}
-/* The list without a stat block beside it: the head keeps the list's measure on a wide window. */
-.bst:has(.bst-work[data-view='list']:not([data-pane])) > .bst-toolbar-search {
-  max-width: calc(46rem + 8px);
-}
-.bst:has(.bst-work[data-view='list']:not([data-pane])) > .bst-toolbar {
-  max-width: 46rem;
+  max-width: 100%;
 }
 /* Phones: the search row stays at the top while the list scrolls with the page. */
 .bst:not([data-desk]) > .bst-toolbar-search {
@@ -113,23 +110,6 @@ html:has(.bst:not([data-desk])) {
     padding-inline: clamp(4px, 1.3vw, 10px);
   }
 }
-@media (max-width: 47.99em) {
-  .bst-filter-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  .bst-filter-button {
-    min-width: var(--bst-control);
-    padding-inline: 12px;
-  }
-  .bst-filter-button .mantine-Button-section[data-position='left'] {
-    margin-inline-end: 0;
-  }
-}
 /* RYT-204: list or cards, two glyph segments as tall as the search field. */
 .bst-view {
   flex: none;
@@ -145,10 +125,69 @@ html:has(.bst:not([data-desk])) {
   height: 100%;
   padding-inline: 10px;
 }
-.bst-filter-button {
+.bst-filter-button,
+.bst-sort-button {
   flex: none;
   height: var(--bst-control);
   min-height: var(--bst-control);
+}
+/* RYT-205: the order in force, short and in ink: "PG ↓". */
+.bst-sort-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-inline-start: 8px;
+  color: var(--app-accent);
+  font-weight: 650;
+}
+/* A narrow row (a portrait tablet at large text) keeps the tools on one line: Sort shows the
+   order alone ("PG" and its direction) and Filters its glyph and count; both keep their names for
+   assistive technology. */
+@container (max-width: 33rem) {
+  .bst-toolbar-tools .bst-sort-label,
+  .bst-toolbar-tools .bst-filter-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .bst-toolbar-tools .bst-sort-button .mantine-Button-section[data-position='left'] {
+    display: none;
+  }
+  .bst-toolbar-tools .bst-sort-button,
+  .bst-toolbar-tools .bst-filter-button {
+    min-width: var(--bst-control);
+    padding-inline: 12px;
+  }
+  .bst-toolbar-tools .bst-sort-value {
+    margin-inline-start: 0;
+  }
+  .bst-toolbar-tools .bst-filter-button .mantine-Button-section[data-position='left'] {
+    margin-inline-end: 0;
+  }
+}
+/* Phones: the source, Sort and Filters share the second row. */
+.bst-toolbar-pair {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  --bst-control: max(44px, 2.25rem);
+}
+.bst-toolbar-pair .mantine-Button-root {
+  padding-inline: 12px;
+}
+.bst-toolbar-pair .bst-sort-value {
+  margin-inline-start: 0;
+}
+.bst-toolbar-row:has(.bst-toolbar-pair) {
+  justify-content: flex-start;
+  gap: 8px;
+}
+.bst-toolbar-row:has(.bst-toolbar-pair) .bst-source-select {
+  flex: 1 1 0;
+  min-width: 5rem;
 }
 /* The ··· button is as tall as the field and Filters at any text size. */
 .bst-toolbar-tools > .mantine-ActionIcon-root {
@@ -1030,8 +1069,12 @@ html:has(.bst:not([data-desk])) {
 /* The count and the jump strip share one line. */
 .bst-index-row {
   display: flex;
+  /* The list box is a column that would shrink it: it keeps its line and the headings whole. */
+  flex: none;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 0 8px;
+  min-height: 44px;
   min-width: 0;
   border-bottom: 1px solid var(--app-border);
   background: var(--app-bg);
@@ -1111,8 +1154,8 @@ html:has(.bst:not([data-desk])) {
   min-width: 0;
   min-height: 56px;
   align-items: center;
-  gap: 12px;
-  padding: 6px 8px;
+  gap: 16px;
+  padding: 8px;
   border: 0;
   background: none;
   color: inherit;
@@ -1127,107 +1170,177 @@ html:has(.bst:not([data-desk])) {
   outline: 3px solid var(--app-focus);
   outline-offset: -3px;
 }
+/* RYT-205: a row is the painting (76px, the side's colour as a ring), the name in the cards' face
+   with its kind, size, pack and legendary actions in whole words, and AC, HP, Initiative and CR in
+   columns under the list's headings. */
+.bst-row-art {
+  --ring: var(--danger);
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 76px;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 8px;
+  background: radial-gradient(
+    circle at 34% 28%,
+    color-mix(in srgb, var(--ring) 30%, var(--app-raised)),
+    color-mix(in srgb, var(--ring) 8%, var(--app-bg)) 78%
+  );
+}
+.bst-row-art[data-side='ally'] {
+  --ring: var(--success);
+}
+.bst-row-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ring) 70%, transparent);
+  pointer-events: none;
+}
+.bst-row-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+[data-mantine-color-scheme='dark'] .bst-row-art img {
+  filter: brightness(0.9) saturate(0.94);
+}
 .bst-row-text {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-width: 0;
-  gap: 1px;
+  gap: 2px;
 }
 .bst-row-name {
-  font-weight: 650;
+  font-family: Georgia, Cambria, serif;
+  font-size: 1.125rem;
+  font-weight: 700;
   line-height: 1.25;
   /* Words stay whole: a name wraps at its spaces, and only a word wider than the line breaks. */
   overflow-wrap: break-word;
 }
-/* One line: a wider face never makes the row taller (a name may wrap). The kind gives way with
-   an ellipsis; armor class and hit points always show whole. */
+/* The meta line wraps rather than cutting a word: nothing in it is shortened. */
 .bst-row-meta {
-  display: flex;
-  min-width: 0;
   font-size: var(--fs-meta);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.3;
+  line-height: 1.35;
   color: var(--app-muted);
-  white-space: nowrap;
-  overflow: hidden;
-}
-/* Almost no share of the shrinking: the reason and the pack mark give way first, so a sliver of
-   overflow never puts an ellipsis in a word of the kind. */
-.bst-row-kind {
-  flex: 0 0.01 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: break-word;
 }
 .bst-row-numbers {
-  flex: none;
-  white-space: pre;
-}
-/* Why a creature is in the campaign's view. It shows only when the row has room for it beside the
-   kind, in em of the list so that larger text asks for a wider row; it never shortens the kind. */
-.bst-row-reason {
   display: none;
-  flex: 0 100 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: pre;
-}
-@container (min-width: 28em) {
-  .bst-row-reason {
-    display: block;
-  }
-}
-/* The pack mark closes the line and is what is cut first (a row of several packs). */
-.bst-row-pack {
-  flex: 0 100 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: pre;
-}
-/* Challenge rating: text at the row's end, not a chip. */
-.bst-cr {
-  flex: none;
   font-size: var(--fs-meta);
   font-weight: 600;
-  white-space: nowrap;
-  color: var(--app-muted);
+  line-height: 1.35;
 }
+.bst-row-stats,
+.bst-list-head-stats {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(4, 4rem);
+  text-align: center;
+}
+.bst-row-stat {
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+.bst-row-stat[data-sort='cr'],
 .bst-row[data-current] .bst-row-name,
 .bst-row[data-current] .bst-cr {
   color: var(--app-accent);
 }
-/* A narrow list (a tablet beside the stat block, measured in pixels so large text does not change
-   it) shows the name and the challenge rating only. */
-@container (max-width: 300px) {
-  .bst-row-meta {
+/* Challenge rating at the row's end when the numbers sit under the name. */
+.bst-cr {
+  display: none;
+  flex: none;
+  align-self: flex-start;
+  padding-top: 3px;
+  font-size: var(--fs-meta);
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--app-accent);
+}
+/* The headings, as wide as the rows: Name over the names, the numbers over their columns. */
+.bst-list-head {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  gap: 16px;
+  /* The row's 8px padding and the painting with its gap, less the heading's own padding. */
+  padding-inline: calc(8px + 76px + 16px - 10px) 8px;
+  border-top: 1px solid var(--app-border);
+}
+.bst-list-head-stats {
+  margin-inline-start: auto;
+}
+/* In an encounter each row ends with its comparison box, sized in rem like the box. */
+.bst-list:has(.bst-row > .mantine-ActionIcon-root) .bst-list-head {
+  padding-inline-end: calc(8px + 2.75rem);
+}
+.bst-head-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--app-muted);
+  font: inherit;
+  font-size: var(--fs-meta);
+  font-weight: 650;
+  cursor: pointer;
+}
+.bst-head-cell[data-on] {
+  color: var(--app-accent);
+}
+.bst-head-cell:hover {
+  background: var(--app-hover);
+}
+.bst-head-cell:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: -3px;
+}
+/* A narrow list (a phone, or beside the stat block; in rem, so larger text asks for more width):
+   the numbers go under the name and the challenge rating to the row's end; no headings. */
+@container (max-width: 34rem) {
+  .bst-row-main {
+    align-items: flex-start;
+  }
+  .bst-row-art {
+    align-self: center;
+    width: 64px;
+  }
+  .bst-row-name {
+    font-size: 1.0625rem;
+  }
+  .bst-row-stats,
+  .bst-list-head {
     display: none;
   }
-  /* The challenge rating moves under the name, so the name keeps the whole width beside the token
-     and does not break inside a word. */
-  .bst-row-main {
-    display: grid;
-    grid-template-columns: 32px minmax(0, 1fr);
-    grid-template-areas:
-      'token text'
-      'token cr';
-    align-content: center;
-    column-gap: 12px;
-    min-height: 56px;
-  }
-  .bst-row-main > :first-child {
-    grid-area: token;
-    align-self: center;
-  }
-  .bst-row-text {
-    grid-area: text;
-  }
+  .bst-row-numbers,
   .bst-cr {
-    grid-area: cr;
-    line-height: 1.2;
+    display: block;
   }
+}
+/* Beside the stat block the painting is smaller still. */
+.bst-work[data-pane] .bst-row-art {
+  width: 52px;
+}
+/* With headings in the pinned index row, group headings stick under both. */
+@container (min-width: 34.0625rem) {
+  .bst[data-desk] .bst-work .bst-list[data-view='list'] .bst-group-head {
+    top: 89px;
+  }
+}
+.bst[data-desk] .bst-work > .bst-list[data-view='list'] {
+  scroll-padding-top: calc(89px + 2.5rem);
 }
 .bst-fav-mark {
   display: inline-flex;
@@ -1268,10 +1381,6 @@ html:has(.bst:not([data-desk])) {
   scrollbar-gutter: stable;
   /* A row reached by Shift+Tab scrolls clear of the sticky index row and group heading (2.4.11). */
   scroll-padding-top: calc(44px + 2.5rem);
-}
-.bst-work[data-view='list']:not([data-pane]) > .bst-list {
-  width: 100%;
-  max-width: 46rem;
 }
 .bst[data-desk] .bst-work .bst-index-row {
   position: sticky;

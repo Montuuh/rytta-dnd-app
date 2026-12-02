@@ -84,8 +84,23 @@ failed month, parchment on the failed month and at 150%, the hosted backend, iOS
 readers and 1440px. Not done: focus after "Ver la IA" or a successful retry falls to the page
 (a minor note).
 
-Not verified on rytta.app: the tab ships with the next release; the database and the functions
-are live already.
+## On rytta.app
+
+Released in PR #49 (merge `34c3e6e5`, build `34c3e6e5185e`, 2 December 2026) with RYT-204, after
+CI passed on `1470d528` (a first run failed two RYT-184 bestiary tests on the Linux fonts; the
+test now accepts the short search placeholder a tablet field picks). Before merging, on a clean
+copy of `next` with `npm ci`: `npm run check` with 1530 tests, formatting, the full e2e suite
+(1977 passed, 11 load flakes that passed in series), no secret values in the builds.
+
+Live checks: `/version.json` names the merge; the entry and the 34 files it names answer as
+JavaScript or CSS with the one-year cache; a missing build file answers 404. Signed in as the
+owner's super admin, `/admin?tab=ai` reads production: AI on, no campaign with AI, 90 USD left
+until 1 January, no requests, the limits and "Not checked yet". Nothing was changed there: no
+campaign enabled, no connection check run, so no live request has passed through the new
+refusal recorder yet.
+
+Known and older than this ticket: the browser tab title on `/admin` reads "Página no encontrada"
+because the title table has no admin route.
 
 ## Captures
 

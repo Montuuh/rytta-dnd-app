@@ -6021,7 +6021,7 @@
       "title": "AI panel in Administration: spend, campaign access, caps and the kill switch",
       "priority": "P1",
       "owner": "frontend",
-      "status": "review",
+      "status": "done",
       "dependsOn": ["RYT-190"],
       "sources": [
         "Owner, 29 November 2026: \"Meter IA. Por ejemplo, una IA para el DM para poder facilitar la creación de bestias, skills, ítems, encuentros, etc... TODO lo de una campaña. Luego otra IA para los jugadores que sea modo consulta solamente, preguntarle dudas etc. En teoría tengo 100$ en monthly API credits para poder utilizar.\"",

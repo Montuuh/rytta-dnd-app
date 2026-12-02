@@ -51,7 +51,8 @@ Bestiary list across the full width with large portraits, and a Sort button besi
   and its direction glyph. Re-review: PASS (browser at 390, 820, 1180, 1280 and 1920, ES and EN,
   both themes, 100-200% text, encounter context, axe clean). Notes left open: after a mouse
   click, Escape on the Sort dropdown can leave focus on the page (keyboard and the phone sheet
-  return it to Sort); phones show the order without the word "Ordenar".
+  return it to Sort). Phones show the order without the word "Ordenar" ("PG" and its
+  direction glyph): the owner confirmed it on 2 December 2026 ("Sí, así está bien").
 
 ## Not covered
 

@@ -54,6 +54,17 @@ Bestiary list across the full width with large portraits, and a Sort button besi
   return it to Sort). Phones show the order without the word "Ordenar" ("PG" and its
   direction glyph): the owner confirmed it on 2 December 2026 ("Sí, así está bien").
 
+## Release (2 December 2026)
+
+- Released with RYT-206 in pull request 50, merge commit 33f646fb; rytta.app serves build
+  `33f646fb99e4` (version.json, built 16:36 UTC). CI on the release head: checks and the four
+  e2e shards pass. Two specs that still looked for the old row token (combat, media fallback)
+  and a row-height bound that Linux fonts exceeded on phones were updated before the merge.
+- On rytta.app, signed in as a DM: the bestiary list fills the panel with the painted rows,
+  the column headings and the Sort button; no console errors, no failed requests, no horizontal
+  overflow; the backend is the production project.
+- No migrations in this release.
+
 ## Not covered
 
 - Hosted Supabase: no data or permission change in this delivery.

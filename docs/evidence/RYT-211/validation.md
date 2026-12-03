@@ -58,3 +58,10 @@ All in this folder, `-mobile` and `-tablet`: `give-*`, `give-done-*`, `give-link
   is the implementer's reading of the lead decision.
 - Gold handed out from the loot drawer has no Undo.
 - Independent UI review PASS on its third round (3 December 2026).
+
+## Acceptance (3 December 2026)
+
+The owner accepted RYT-208 to RYT-212 as Done after the combined UI review passed (Re-review 8)
+and CI on `next` was green, without a check on a real iPhone or iPad or with VoiceOver. Those
+layers stay untested. A WebKit accessibility-tree read at 390 px named every finding, purse
+meter (value and status), section and dialog control.

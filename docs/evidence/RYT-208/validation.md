@@ -31,3 +31,10 @@ Implemented on 3 December 2026; independent UI review PASS on its third round.
 
 - The interface against hosted Supabase: browser tests use the fixture backend, and the PGlite
   tests are not hosted integration. A real screen reader and iOS Safari.
+
+## Acceptance (3 December 2026)
+
+The owner accepted RYT-208 to RYT-212 as Done after the combined UI review passed (Re-review 8)
+and CI on `next` was green, without a check on a real iPhone or iPad or with VoiceOver. Those
+layers stay untested. A WebKit accessibility-tree read at 390 px named every finding, purse
+meter (value and status), section and dialog control.

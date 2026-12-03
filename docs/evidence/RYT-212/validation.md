@@ -72,3 +72,10 @@ multiply). Implemented on 3 December 2026; independent UI review PASS on its sec
   the focused button off screen (phone, 4 of 15 runs); `fixes.spec.ts:470` sometimes measures
   1.19:1 contrast on "Merge and keep" mid-animation at 390 (1 of 4 runs).
 - Not tested: a real iPad or iPhone, and screen-reader speech.
+
+## Acceptance (3 December 2026)
+
+The owner accepted RYT-208 to RYT-212 as Done after the combined UI review passed (Re-review 8)
+and CI on `next` was green, without a check on a real iPhone or iPad or with VoiceOver. Those
+layers stay untested. A WebKit accessibility-tree read at 390 px named every finding, purse
+meter (value and status), section and dialog control.

@@ -6380,7 +6380,7 @@
       "title": "Treasury: an economy engine that finds money machines, contradictory prices and wealth drift",
       "priority": "P2",
       "owner": "fullstack",
-      "status": "review",
+      "status": "done",
       "dependsOn": [],
       "sources": [
         "Owner, 2 December 2026: \"Quiero crear una feature en rytta que sea un helper en la economía. Que sea una herramienta del dnd para analizar y detectar incongruencias en la economía del juego, items, tienda, cuanto oro dar, etc.\" Design only first, iterated until robust.",
@@ -6411,7 +6411,7 @@
       "title": "Treasury marks beside prices, and fixes the DM applies with one tap and can undo",
       "priority": "P2",
       "owner": "fullstack",
-      "status": "review",
+      "status": "done",
       "dependsOn": ["RYT-208"],
       "sources": [
         "Owner, 2 December 2026: \"Quiero crear una feature en rytta que sea un helper en la economía. Que sea una herramienta del dnd para analizar y detectar incongruencias en la economía del juego, items, tienda, cuanto oro dar, etc.\" Design only first, iterated until robust.",
@@ -6441,7 +6441,7 @@
       "title": "Reward sheet: how much gold to give, as a range with dice, and the magic still due",
       "priority": "P2",
       "owner": "frontend",
-      "status": "review",
+      "status": "done",
       "dependsOn": ["RYT-208"],
       "sources": [
         "Owner, 2 December 2026: \"Quiero crear una feature en rytta que sea un helper en la economía. Que sea una herramienta del dnd para analizar y detectar incongruencias en la economía del juego, items, tienda, cuanto oro dar, etc.\" Design only first, iterated until robust.",
@@ -6468,7 +6468,7 @@
       "title": "Gold with a purpose: a gold journal, Give gold, Charge gold and promised rewards on quests",
       "priority": "P3",
       "owner": "fullstack",
-      "status": "review",
+      "status": "done",
       "dependsOn": ["RYT-208", "RYT-210"],
       "sources": [
         "Owner, 2 December 2026: \"Quiero crear una feature en rytta que sea un helper en la economía. Que sea una herramienta del dnd para analizar y detectar incongruencias en la economía del juego, items, tienda, cuanto oro dar, etc.\" Design only first, iterated until robust.",
@@ -6498,7 +6498,7 @@
       "title": "Living market: events the DM declares that move prices by category or region",
       "priority": "P3",
       "owner": "fullstack",
-      "status": "review",
+      "status": "done",
       "dependsOn": ["RYT-208", "RYT-209"],
       "sources": [
         "Owner, 2 December 2026: \"Quiero crear una feature en rytta que sea un helper en la economía. Que sea una herramienta del dnd para analizar y detectar incongruencias en la economía del juego, items, tienda, cuanto oro dar, etc.\" Design only first, iterated until robust.",

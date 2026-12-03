@@ -46,3 +46,10 @@ Re-validated with `reward.spec.ts` (20 runs at 390px and 820px) and the unit tes
 - The no-level state is covered by the unit test, not by a browser capture.
 - Captures: `reward-*` in this folder (mobile and tablet; rolled, loading, error, nobody and
   no-characters states included).
+
+## Acceptance (3 December 2026)
+
+The owner accepted RYT-208 to RYT-212 as Done after the combined UI review passed (Re-review 8)
+and CI on `next` was green, without a check on a real iPhone or iPad or with VoiceOver. Those
+layers stay untested. A WebKit accessibility-tree read at 390 px named every finding, purse
+meter (value and status), section and dialog control.

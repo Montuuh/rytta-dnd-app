@@ -44,6 +44,17 @@ export const personSchema = z.object({
   updated_by: authorSchema,
   /** The DM note; Players never receive it (null for them). */
   note: z.string().nullable(),
+  /** RYT-009: an album picture the viewer may see; `removed` leaves a gap with its caption. */
+  portrait: z
+    .object({
+      id: z.uuid(),
+      thumb_path: z.string(),
+      full_path: z.string(),
+      caption: z.string(),
+      removed: z.boolean(),
+    })
+    .nullable()
+    .default(null),
   facts: z.array(factSchema),
 })
 export type Person = z.infer<typeof personSchema>
@@ -164,7 +175,7 @@ export function latestEpisode(chronicle: Chronicle) {
   return Math.min(latest, 999)
 }
 
-const fold = (text: string) =>
+export const fold = (text: string) =>
   text
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
@@ -247,9 +258,11 @@ export function parseAliases(text: string) {
 }
 
 export type ChronicleErrorCode =
-  'forbidden' | 'stale' | 'quota' | 'invalid' | 'gone' | 'unavailable'
+  'forbidden' | 'stale' | 'quota' | 'invalid' | 'gone' | 'taken' | 'removed' | 'unavailable'
 export function chronicleError(message: string): ChronicleErrorCode {
   if (/Forbidden|permission denied/i.test(message)) return 'forbidden'
+  if (/Album taken/i.test(message)) return 'taken'
+  if (/^Removed$/.test(message)) return 'removed'
   if (/Stale revision/i.test(message)) return 'stale'
   if (/Quota/i.test(message)) return 'quota'
   if (/Invalid/i.test(message)) return 'invalid'

@@ -1,7 +1,7 @@
 # Chronicles: design analysis
 
-Status: agreed with the owner. All three rounds are answered (2026-12-03, sections 2, 4 and 5). Nothing here
-is implemented. ADR 065 records the decisions. The deliveries are RYT-213 to RYT-219, plus RYT-009,
+Status: agreed with the owner. All four rounds are answered (2026-12-03, sections 2, 4, 5 and 6). RYT-213
+(the cast) is built. ADR 065 records the decisions. The deliveries are RYT-213 to RYT-219, plus RYT-009,
 which becomes the album. They replace RYT-009 as first written and the relationship half of
 RYT-012.
 
@@ -145,3 +145,21 @@ in a browser. The owner accepted every recommendation:
 | R7 DM secrets               | A person, a status or a milestone can be DM only; the DM note sits in a dashed box at the end of the card; "View as player" checks what the table sees |
 | R8 Moving between places    | Tabs under the title for Book, Threads, Album and Cast, each with its own address; the module opens on Cast while the others are not built             |
 | R9 Episodes                 | Episode numbers are free: writing "ep. 10" is enough; the title and date of an episode are optional and can be added at any time                       |
+
+## 6. Round four: the album (2026-12-03)
+
+The fourth options page had a working album at phone and tablet width: uploads with progress and
+a failure, the viewer, details, tags, the Player view and removing a picture in use. The owner
+accepted every recommendation:
+
+| Question          | Decision                                                                                                                                                                        |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Á1 The album page | A roll per episode (number, title, date) with its pictures in a contact sheet that keeps each picture's shape; Maps, Portraits and the table's albums are tabs above it         |
+| Á2 Uploading      | Pictures appear at once in the latest episode's roll with their progress, a failed one retries in place; a sheet then moves the batch, files it in an album or makes it DM only |
+| Á3 The viewer     | Full screen, swipe, arrows and keys; caption and people below; Details opens a side panel on tablet and a sheet on the phone where everything is edited in place                |
+| Á4 Who is in it   | A list of cast members added by searching name or alias; the person card shows the pictures they appear in                                                                      |
+| Á5 Removing       | Anyone removes, with Undo; "Removed" keeps a picture 30 days, then the file is deleted; a picture in use warns first and leaves a visible gap with its caption                  |
+| Á6 Size and space | 2560 px WebP up to 4 MB with a 480 px thumbnail, no location data; the album has its own quota of 1000 pictures and 1 GB per campaign, inside the owner's 2 GB and the 8 GB cap |
+| Á7 Albums         | Automatic rolls, fixed Maps and Portraits, and named albums anyone at the table creates; a picture can sit in several                                                           |
+| Á8 Portraits      | In this delivery: the person card picks its portrait from the album or uploads one, clipped to the person's shape, and the cast list shows it instead of the monogram           |
+| Á9 DM pictures    | A DM-only switch per picture and per upload; the DM sees a lock and can reveal it at any time; a Player never receives its link                                                 |

@@ -354,33 +354,34 @@
       "title": "Álbum: the campaign album in Crónicas, one home for every picture of the story",
       "priority": "P2",
       "owner": "fullstack",
-      "status": "planned",
+      "status": "review",
       "dependsOn": ["RYT-213", "RYT-198"],
       "sources": [
         "Drive: memory album",
         "Owner, 3 December 2026: \"Vamos a trabajar en el nuevo módulo de rytta \\\"Crónicas\\\"… Debería haber un libro, donde se escribirá lo ocurrido en la historia durante un día, y se guardará en un capitulo. Luego quiero hacer una especie de mapa de personajes, con las vinculaciones entre ellas (algo parecido a lo que hace kumu)… Me gustaría que hubiera una especie de album… Quiero que el libro sea completamente editable, con una UX exquisita.\"",
         "Options page round one answered 3 December 2026: P1–P13 all A (Crónicas with Libro, Hilos, Álbum and Reparto; the whole table writes; the book is what the party knows, DM notes apart; Tiptap page; live notes then a draft at session close; network map with focus; milestones and plot threads as a layer; thread kinds plus motive, direction and certainty; validity by episode with a slider; rolls per session and tags; pictures through the image queue; one import, PRE first; one writer per chapter).",
         "Options page round two answered 3 December 2026: M1–M15 all A and every special block chosen (drag-to-connect and Connect with…; edit in place plus panel or sheet; semantic zoom; free shapes and sizes; thread kinds the table creates; sticky notes anywhere; portraits and thread pictures from the album; zones and automatic grouping; fit, minimap, search and focus; the whole table edits with history; everything on the phone; four picture layouts; margin notes and DM notes; draggable index and versions; mentions change the world).",
+        "Options page round four answered 3 December 2026: Á1–Á9 all A (rolls per episode with Maps, Portraits and the table's albums as tabs; instant upload with retry in place and a batch sheet; a full-screen viewer with a details panel or sheet; tags as a list of cast members; removing keeps 30 days with Undo and a gap where the picture was used; 2560 px WebP up to 4 MB with a 480 px thumbnail and an album quota of 1000 pictures and 1 GB per campaign; named albums; portraits on the cast in this delivery; a DM-only switch per picture).",
         "docs/chronicles-design.md and ADR 065 (docs/decisions/065-chronicles.md)."
       ],
-      "scope": "Rolls per session, fixed albums (Maps, Portraits) and tags for the people in a picture, on the private R2 bucket (ADR 063) with media_objects records, signed links, the per-user quota and the 8 GB cap. Pictures are resized in the browser to 2560 px WebP with a thumbnail and stripped of location data. A viewer, captions, alt text, upload retry, DM-only pictures. A picker used by the cast, the map and the book, so one picture serves every place by id. Generated pictures come through the image queue.",
+      "scope": "Album pictures in a new private R2 bucket (chronicle-pictures, ADR 063) with media records: 2560 px WebP (JPEG where the browser cannot encode WebP) up to 4 MB plus a 480 px thumbnail, re-encoded in the browser so no location data survives; 1000 pictures and 1 GB per campaign, counted in the owner's 2 GB and the 8 GB cap. Pictures (roll episode, caption, alt text, albums, tagged people, DM only, revision) written through RPCs; named albums; removal to Removed for 30 days, after which the media Worker's hourly cron deletes the files, as it does for uploads whose picture was never recorded. The Álbum place: rolls per episode, Maps, Portraits and named albums as tabs, upload with progress and retry, a batch sheet, drag and drop on tablet, a full-screen viewer with swipe and keys, a details panel or sheet, tags searched from the cast, removal with Undo and a Removed list. Portraits on the cast: a person card picks or uploads its portrait, clipped to the person's shape, the list shows it, and the card lists the pictures the person appears in. Generated pictures still come through the image queue.",
       "acceptance": [
-        "Private buckets and signed URLs enforce campaign ownership; a DM-only picture never receives a link for a Player.",
-        "File size and type are validated; location data is removed before upload; alt text and upload retry exist.",
-        "The same picture used as a portrait, on a thread and in a chapter is stored once.",
-        "Deleting a picture in use asks first and leaves a visible placeholder where it was used; retention is defined.",
-        "Denial tests for album rows and signing requests (anon, outsider, Player where the rule forbids it, cross-campaign DM).",
+        "Private bucket and signed links enforce campaign membership and the module switch; a DM-only picture never receives a link for a Player and never reaches a Player payload or cache.",
+        "File size and type are validated in the browser, the Worker and the database; location data is removed by re-encoding; alt text and upload retry exist.",
+        "The same picture used as a portrait and in the album is stored once; a removed picture leaves a visible gap where it is used, comes back with Undo or from Removed, and its files are deleted after 30 days.",
+        "The album quota (1000 pictures, 1 GB per campaign) and the owner and global caps refuse an upload before any byte is stored.",
+        "Denial tests for pictures, albums, portraits, file signing and the purge (anon, outsider, Player where the rule forbids it, cross-campaign DM).",
         "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS."
       ],
       "validation": [
         "npm run check",
         "PGlite denial tests",
-        "Worker signing tests",
+        "Worker unit tests",
         "npx playwright test tests/e2e/chronicles-album.spec.ts",
         "390/820 captures",
         "UI review"
       ],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-009/validation.md"]
     },
     {
       "id": "RYT-010",

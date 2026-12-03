@@ -3,7 +3,15 @@ import { useTranslation } from 'react-i18next'
 import type { ChronicleErrorCode } from '../domain/chronicle'
 import { UndoLine } from './undo-line'
 
-const codes: ChronicleErrorCode[] = ['forbidden', 'stale', 'quota', 'invalid', 'gone']
+const codes: ChronicleErrorCode[] = [
+  'forbidden',
+  'stale',
+  'quota',
+  'invalid',
+  'gone',
+  'removed',
+  'taken',
+]
 
 /** A refused or failed write, said in words. */
 export function useSaveFailed() {

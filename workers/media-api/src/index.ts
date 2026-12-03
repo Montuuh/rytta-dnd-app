@@ -157,13 +157,49 @@ export async function sweep(env: Env) {
   return outcome
 }
 
+/**
+ * RYT-009: album pictures removed more than 30 days ago, and album uploads never recorded as a
+ * picture after a day, are forgotten by the database, which returns their paths; their bytes go
+ * here. A file R2 fails to delete stays in R2 without a record (logged), never the other way round.
+ */
+export async function purge(env: Env) {
+  const outcome = { expired: 0, deleted: 0, failed: 0 }
+  if ((env.WORKER_KEY ?? '').length < 32) return outcome
+  const expired = await rpc<unknown[]>(env, 'media_expired', { max_rows: 200 }, null, true)
+  if (!Array.isArray(expired)) return outcome
+  const groups = new Map<string, { bucket: Bucket; environment: Environment; keys: string[] }>()
+  for (const entry of expired) {
+    const { bucket, name } = (entry ?? {}) as { bucket?: unknown; name?: unknown }
+    if (typeof bucket !== 'string' || !isBucket(bucket) || typeof name !== 'string') continue
+    const environment = environmentOf(name)
+    if (!environment) continue
+    outcome.expired += 1
+    const group = groups.get(`${bucket} ${environment}`) ?? { bucket, environment, keys: [] }
+    group.keys.push(objectKey(bucket, name))
+    groups.set(`${bucket} ${environment}`, group)
+  }
+  for (const { bucket, environment, keys } of groups.values()) {
+    try {
+      await store(env, bucket, environment).delete(keys)
+      outcome.deleted += keys.length
+    } catch {
+      outcome.failed += keys.length
+    }
+  }
+  return outcome
+}
+
 export default {
   async scheduled(
     _controller: unknown,
     env: Env,
     context: { waitUntil: (promise: Promise<unknown>) => void },
   ) {
-    context.waitUntil(sweep(env).then((outcome) => console.log(JSON.stringify({ sweep: outcome }))))
+    context.waitUntil(
+      Promise.all([sweep(env), purge(env)]).then(([outcome, expired]) =>
+        console.log(JSON.stringify({ sweep: outcome, purge: expired })),
+      ),
+    )
   },
 
   async fetch(request: Request, env: Env): Promise<Response> {

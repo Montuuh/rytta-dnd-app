@@ -269,6 +269,11 @@ describe('RYT-198 media authorisation and records', () => {
       )
     ).rows
     // RYT-202: the sweep RPCs refuse any caller without the Worker key (media-denials.test.ts).
-    expect(rows.map((row) => row.routine)).toEqual(['media_settle', 'media_unsettled'])
+    // RYT-009: so does the album purge (chronicles-album.test.ts).
+    expect(rows.map((row) => row.routine)).toEqual([
+      'media_expired',
+      'media_settle',
+      'media_unsettled',
+    ])
   })
 })

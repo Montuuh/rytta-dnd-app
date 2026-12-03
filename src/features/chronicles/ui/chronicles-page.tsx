@@ -6,13 +6,14 @@ import { PageHead } from '@/shared/ui/page-head'
 import { RefreshControl } from '@/shared/ui/refresh-control'
 import { useChronicleAccess, useChronicles } from '../api'
 import { playerView } from '../domain/chronicle'
+import { AlbumPlace } from './album-place'
 import { CastPlace } from './cast-place'
 import './chronicles.css'
 
 const places = ['book', 'threads', 'album', 'cast'] as const
 type Place = (typeof places)[number]
 
-/** RYT-213: Crónicas, with its four places. Only the cast is built; the others say what comes. */
+/** RYT-213: Crónicas, with its four places. The cast and (RYT-009) the album are built. */
 export function ChroniclesPage() {
   const { t } = useTranslation()
   const { open } = useChronicleAccess()
@@ -73,6 +74,7 @@ function Chronicles() {
         <Routes>
           <Route index element={<Navigate to="cast" replace />} />
           <Route path="cast" element={<CastPlace chronicle={chronicle} />} />
+          <Route path="album" element={<AlbumPlace chronicle={chronicle} />} />
           <Route path=":place" element={<PlannedPlace />} />
         </Routes>
       )}
@@ -83,9 +85,8 @@ function Chronicles() {
 function PlannedPlace() {
   const { t } = useTranslation()
   const { place } = useParams()
-  if (place !== 'book' && place !== 'threads' && place !== 'album')
-    return <Navigate to="../cast" replace />
-  const known: Exclude<Place, 'cast'> = place
+  if (place !== 'book' && place !== 'threads') return <Navigate to="../cast" replace />
+  const known: Exclude<Place, 'cast' | 'album'> = place
   return (
     <Paper p="xl" className="chr-panel chr-planned">
       <Title order={2}>{t(`chronicles.place.${known}`)}</Title>

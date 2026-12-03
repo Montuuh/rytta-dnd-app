@@ -51,6 +51,7 @@ const person = (over: Partial<Person>): Person => ({
   updated_by: null,
   note: null,
   facts: [],
+  portrait: null,
   ...over,
 })
 

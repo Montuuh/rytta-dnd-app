@@ -49,3 +49,7 @@ export const when = (iso: string, language: string) =>
   new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(
     new Date(iso),
   )
+
+/** A roll in a picker: its episode and, when it has one, its title. */
+export const rollLabel = (t: TFunction, number: number, title: string | undefined) =>
+  title ? t('chronicles.album.rollOption', { number, title }) : t('chronicles.ep', { number })

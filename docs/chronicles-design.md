@@ -1,0 +1,130 @@
+# Chronicles: design analysis
+
+Status: agreed with the owner. Both rounds are answered (2026-12-03, sections 2 and 4). Nothing here
+is implemented. ADR 065 records the decisions. The deliveries are RYT-213 to RYT-219, plus RYT-009,
+which becomes the album. They replace RYT-009 as first written and the relationship half of
+RYT-012.
+
+Sources:
+
+- The owner's campaign record, "Las Crónicas de Eryndor". It has 9 episodes, 51 characters, 52
+  relations, missions, objects and maps.
+- ADR 049 (session close and recap), ADR 050 (quest journal), ADR 052 (campaign shell on device),
+  ADR 059 (shadcn kit beside Mantine), ADR 062 (assistants) and ADR 063 (media on Cloudflare).
+
+## 1. The module
+
+The module is named **Crónicas**. It has four places, and every one of them shares a single
+**cast**:
+
+- **Libro.** Parts, then chapters, one chapter per session.
+- **Hilos.** The map of the cast and the threads between its members.
+- **Álbum.** Rolls of pictures per session, plus fixed albums such as Maps and Portraits.
+- **Reparto.** A card for each member of the cast.
+
+Writing the book weaves the map. A mention or a marked milestone in a chapter proposes a thread
+and adds a line to the life of each person it names. Missions stay in the quest journal and
+objects stay in the inventory. Crónicas links to both and never copies them.
+
+## 2. Round one: owner's answers (2026-12-03)
+
+The owner accepted every recommendation:
+
+| Question                | Decision                                                                                                                                                                                             |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P1 Name                 | `Crónicas`, with Libro, Hilos, Álbum and Reparto                                                                                                                                                     |
+| P2 Who writes           | The whole table. Players and DM write and edit, chapters show their authors, and the DM can hide or withdraw anything                                                                                |
+| P3 Whose truth          | The book is what the party knows, with suspicions and rumours marked. DM-only notes are stored apart, anchored to paragraphs, threads or cards                                                       |
+| P4 Writing              | One page of paper: `/` to insert, a format bubble on selection, `@` to mention. Built on Tiptap through Mantine                                                                                      |
+| P5 How a chapter starts | Live notes during the session. Closing the session creates the draft. An optional button turns the notes into prose with the Rytta assistants; this spends the monthly budget and is always reviewed |
+| P6 Map form             | A network with focus on tablet. The phone opens centred on one person. A list view is always available                                                                                               |
+| P7 On the map           | People, with milestones and open plot threads as a layer that can be switched on                                                                                                                     |
+| P8 Thread kinds         | Kinds with a colour, plus a free motive, a direction and a certainty                                                                                                                                 |
+| P9 Time                 | Each thread and status is valid from one episode until another. A slider shows the world after any episode                                                                                           |
+| P10 Album               | A roll per session, fixed albums and tags for the people in a picture                                                                                                                                |
+| P11 Generated pictures  | Through the image queue (docs/art-queue.md)                                                                                                                                                          |
+| P12 The existing record | Imported once: reviewed in PRE, then production                                                                                                                                                      |
+| P13 Concurrent writing  | One writer per chapter with a notice, autosave and versions                                                                                                                                          |
+
+### Story facts for the import
+
+1. The record belongs to the whole table, and everyone writes it.
+2. Leovigildo's Chronicles, which Vera inherits, are not the book. If they are needed, they will
+   be an appendix.
+3. The surname is **Veyr** everywhere, including "los túneles de los Veyr".
+4. Captain John and John the knob-polisher are two different people.
+5. Prepucio is dead, but he appeared, mysteriously, inside the special mirror. Import him as dead,
+   with that note.
+6. The map can say "the same person?" between two people (Celia and Isolde), as a suspicion.
+7. Serrano McQuinn rarely appears, and Serrano plays him when he does. What happens if the missing
+   characters return is not decided yet.
+8. The map lets the viewer choose how to group the cast: by place or by faction.
+9. Episodes keep the dates the record has (6, 7 and 9). The table will add the others.
+10. Whether episode 10 opens a third part is unknown. The book must let a part start at any
+    chapter.
+11. The import adds the threads between companions and with their helpers: Gobta swore to follow
+    the party, Evran pays it and Conga is its partner.
+12. People with no thread stay without one: Prepucio, Bren, John, the healer and the crows.
+13. Lilia's prophecies ("do not go back to Orvannis", "follow the Moon") are imported as open
+    plot threads.
+14. Gold and objects stay out of the Treasury for now.
+
+## 3. Constraints that shape the design
+
+- **Private notes.** Row-level security cannot hide part of a document. DM notes are rows in a
+  private table, anchored to node ids. The chapter document that players receive never contains
+  them.
+- **No raw HTML.** Chapters are stored as JSON documents. The server validates them against the
+  allowed node types, and components render them. Pasted content is reduced to that schema.
+- **Losing text.** A local draft is saved every few seconds. Live notes go into an offline queue.
+- **Mentions.** A mention stores the person's id. Renaming a person updates every chapter.
+  Deleting a person who is mentioned archives them instead.
+- **The map.** Positions are saved, so the map does not move between visits. Only new people are
+  placed automatically. Phones open in focus.
+- **Pictures.** Pictures are resized in the browser to 2560 px WebP with a thumbnail, and their
+  GPS data is removed. They are stored in the private R2 bucket under its quota and its 8 GB cap.
+- **Weight.** The editor and the map load only when Crónicas opens.
+
+## 4. Round two: editing (2026-12-03)
+
+The owner asked, above everything else, for the book and the map to be very easy to change, with
+many ways to create on both. The options page included a working map editor. It was checked in a
+browser: zoom, fit, drag, connect, edit in place, thread kinds, pictures, notes and undo. The owner
+accepted every recommendation:
+
+| Question                             | Decision                                                                                                                                              |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M1 Creating a thread                 | Drag from the `+` handle of a selected person on tablet; long press, then Thread, on the phone; "Connect with…" with search, also by keyboard         |
+| M2 Where to edit                     | Double tap writes on the name or the motive in place; everything else in the side panel (tablet) or a bottom sheet (phone)                            |
+| M3 Zoom                              | Semantic zoom: a dot far away, portrait and name at normal size, role and status close up                                                             |
+| M4 Shapes                            | Free choice per person: circle, square, diamond or hexagon, in three sizes                                                                            |
+| M5 Thread kinds                      | The whole table creates and edits them: name, colour, stroke (solid, dashed, dotted, double), width, arrow, icon. Editing a kind restyles its threads |
+| M6 Sticky notes                      | On a person, a thread or a paragraph, or loose; colours, text, a picture; folding; one switch shows or hides them; DM-only notes possible             |
+| M7 Pictures on the map               | A portrait clipped to the person's shape and a picture at the middle of a thread, opened in a viewer; picked from the album or uploaded into it       |
+| M8 Grouping                          | Drawn zones (named colour frames that carry their people) and automatic grouping by place or faction                                                  |
+| M9 Moving around                     | Wheel, pinch and buttons, fit to screen, minimap, search and centre, focus on one person                                                              |
+| M10 Who edits the map                | The whole table, like the book: every change keeps who and when, with undo and restore                                                                |
+| M11 Phone                            | Everything also on the phone: long press menu, bottom sheet, gestures                                                                                 |
+| M12 Pictures in the book             | Four layouts: full width, beside the text, gallery of two or three, and full bleed; caption and tagged people                                         |
+| M13 Notes in the book                | The map's sticky note anchored to a paragraph, and DM notes in another style that only the DM receives                                                |
+| M14 Ordering the book                | Draggable index of parts and chapters, a new part at any chapter, blocks moved by their handle, versions compared and restored                        |
+| M15 Changing the world from the text | From a mention, create new people and change status, milestones and threads from that episode; the map follows                                        |
+
+Special blocks, all chosen: dialogue with portrait, letter or document, prophecy or tarot card,
+dice roll, milestone, threads of the chapter, quote, full-bleed picture, the ⁂ separator and the DM
+note.
+
+### What the editing decisions imply
+
+- **Element history.** Every person, thread, kind, note and zone keeps a revision log with author
+  and time. Undo sends the inverse change through the same RPCs; restore picks any earlier
+  revision from the log.
+- **Concurrent map edits.** Changes are small writes per element with a revision check, not one
+  saved document. Two people moving different people never collide. A stale write to the same
+  element is refused, and the editor reloads that element.
+- **Kinds are campaign data.** A kind is a row. Deleting a kind that is in use asks which kind its
+  threads move to.
+- **Pictures have one home.** Portraits, thread pictures, note pictures and book images are album
+  pictures referenced by id, so one file serves every place.
+- **Private parts stay apart.** DM notes and DM-only sticky notes live in private tables, as in
+  section 3, and never reach a player's payload or cache.

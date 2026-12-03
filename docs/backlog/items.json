@@ -351,19 +351,35 @@
     },
     {
       "id": "RYT-009",
-      "title": "Campaign memories album",
+      "title": "Álbum: the campaign album in Crónicas, one home for every picture of the story",
       "priority": "P2",
-      "owner": "frontend",
+      "owner": "fullstack",
       "status": "planned",
-      "dependsOn": ["RYT-002"],
-      "sources": ["Drive: memory album"],
-      "scope": "Private campaign media, captions and published visibility.",
-      "acceptance": [
-        "Private buckets and signed URLs enforce campaign ownership.",
-        "Validate file size/type; provide alt text and upload retry.",
-        "DM-only media never receives a public URL; define retention/deletion."
+      "dependsOn": ["RYT-213", "RYT-198"],
+      "sources": [
+        "Drive: memory album",
+        "Owner, 3 December 2026: \"Vamos a trabajar en el nuevo módulo de rytta \\\"Crónicas\\\"… Debería haber un libro, donde se escribirá lo ocurrido en la historia durante un día, y se guardará en un capitulo. Luego quiero hacer una especie de mapa de personajes, con las vinculaciones entre ellas (algo parecido a lo que hace kumu)… Me gustaría que hubiera una especie de album… Quiero que el libro sea completamente editable, con una UX exquisita.\"",
+        "Options page round one answered 3 December 2026: P1–P13 all A (Crónicas with Libro, Hilos, Álbum and Reparto; the whole table writes; the book is what the party knows, DM notes apart; Tiptap page; live notes then a draft at session close; network map with focus; milestones and plot threads as a layer; thread kinds plus motive, direction and certainty; validity by episode with a slider; rolls per session and tags; pictures through the image queue; one import, PRE first; one writer per chapter).",
+        "Options page round two answered 3 December 2026: M1–M15 all A and every special block chosen (drag-to-connect and Connect with…; edit in place plus panel or sheet; semantic zoom; free shapes and sizes; thread kinds the table creates; sticky notes anywhere; portraits and thread pictures from the album; zones and automatic grouping; fit, minimap, search and focus; the whole table edits with history; everything on the phone; four picture layouts; margin notes and DM notes; draggable index and versions; mentions change the world).",
+        "docs/chronicles-design.md and ADR 065 (docs/decisions/065-chronicles.md)."
       ],
-      "validation": ["Storage access integration", "Invalid upload tests", "Mobile album review"],
+      "scope": "Rolls per session, fixed albums (Maps, Portraits) and tags for the people in a picture, on the private R2 bucket (ADR 063) with media_objects records, signed links, the per-user quota and the 8 GB cap. Pictures are resized in the browser to 2560 px WebP with a thumbnail and stripped of location data. A viewer, captions, alt text, upload retry, DM-only pictures. A picker used by the cast, the map and the book, so one picture serves every place by id. Generated pictures come through the image queue.",
+      "acceptance": [
+        "Private buckets and signed URLs enforce campaign ownership; a DM-only picture never receives a link for a Player.",
+        "File size and type are validated; location data is removed before upload; alt text and upload retry exist.",
+        "The same picture used as a portrait, on a thread and in a chapter is stored once.",
+        "Deleting a picture in use asks first and leaves a visible placeholder where it was used; retention is defined.",
+        "Denial tests for album rows and signing requests (anon, outsider, Player where the rule forbids it, cross-campaign DM).",
+        "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "Worker signing tests",
+        "npx playwright test tests/e2e/chronicles-album.spec.ts",
+        "390/820 captures",
+        "UI review"
+      ],
       "evidence": []
     },
     {
@@ -408,17 +424,19 @@
     },
     {
       "id": "RYT-012",
-      "title": "DM crafting and relationships",
+      "title": "DM crafting",
       "priority": "P2",
       "owner": "producer",
       "status": "planned",
       "dependsOn": ["RYT-004"],
-      "sources": ["Drive: DM crafting and relationships"],
-      "scope": "Discover crafting costs/results and character relationship visibility.",
+      "sources": [
+        "Drive: DM crafting and relationships",
+        "Owner, 3 December 2026: relationships move to Crónicas (Hilos, RYT-214, ADR 065); this ticket keeps crafting only."
+      ],
+      "scope": "Discover crafting costs and results. Character relationships are covered by Crónicas (RYT-213–RYT-215).",
       "acceptance": [
         "Define recipe, ingredient, outcome and failure rules with the group.",
-        "Specify DM-only versus shared relationships.",
-        "Split crafting transactions and relationship editor into deliverable tickets."
+        "Split crafting transactions into deliverable tickets."
       ],
       "validation": ["Product rule examples", "ADR and dependency review"],
       "evidence": []
@@ -6506,6 +6524,214 @@
         "UI review"
       ],
       "evidence": ["docs/evidence/RYT-212/validation.md"]
+    },
+    {
+      "id": "RYT-213",
+      "title": "Crónicas foundation: the cast, its timeline and the four places of the module",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "planned",
+      "dependsOn": ["RYT-002"],
+      "sources": [
+        "Owner, 3 December 2026: \"Vamos a trabajar en el nuevo módulo de rytta \\\"Crónicas\\\"… Debería haber un libro, donde se escribirá lo ocurrido en la historia durante un día, y se guardará en un capitulo. Luego quiero hacer una especie de mapa de personajes, con las vinculaciones entre ellas (algo parecido a lo que hace kumu)… Me gustaría que hubiera una especie de album… Quiero que el libro sea completamente editable, con una UX exquisita.\"",
+        "Options page round one answered 3 December 2026: P1–P13 all A (Crónicas with Libro, Hilos, Álbum and Reparto; the whole table writes; the book is what the party knows, DM notes apart; Tiptap page; live notes then a draft at session close; network map with focus; milestones and plot threads as a layer; thread kinds plus motive, direction and certainty; validity by episode with a slider; rolls per session and tags; pictures through the image queue; one import, PRE first; one writer per chapter).",
+        "docs/chronicles-design.md and ADR 065 (docs/decisions/065-chronicles.md)."
+      ],
+      "scope": "Schema, RLS and RPCs for chronicle episodes, people (name, aliases, role, faction, place, played by, portrait id, shape, size), statuses and milestones valid from one episode until another, and a revision log per element with author and time; DM-only fields and notes in private tables. The Crónicas route with Libro, Hilos, Álbum and Reparto (empty places say what will live there), lazy-loaded. Reparto: a searchable list grouped by place or faction, and a card per person with their life line by episode, editable by the whole table, with restore from the revision log. Archive instead of delete when a person is referenced.",
+      "acceptance": [
+        "Any campaign member creates and edits a person, a status and a milestone; each change records author and time and can be restored.",
+        "A status valid from episode 4 until 7 shows on the card at episodes 4–6 only.",
+        "DM-only fields and notes never reach a Player payload or cache.",
+        "Deleting a referenced person archives it; it disappears from lists but references still resolve.",
+        "Crónicas and its libraries load only when the route opens (bundle check).",
+        "Denial tests for every new table and RPC (anon, outsider, Player where the rule forbids it, cross-campaign DM).",
+        "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "npx playwright test tests/e2e/chronicles-cast.spec.ts",
+        "390/820 captures",
+        "UI review"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "RYT-214",
+      "title": "Hilos: the map of threads, easy to change on tablet and desktop",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "planned",
+      "dependsOn": ["RYT-213", "RYT-009"],
+      "sources": [
+        "Owner, 3 December 2026: \"lo más importante de todo, a parte de que el frontend y la UX sea exquisita y perfecta al 100%, quiero que se haga super sencillo el modificar tanto el libro como el mapa de personajes… quiero que haya mucha posibilidad de modificación y creación en estos apartados.\"",
+        "Options page round two answered 3 December 2026: M1–M15 all A and every special block chosen (drag-to-connect and Connect with…; edit in place plus panel or sheet; semantic zoom; free shapes and sizes; thread kinds the table creates; sticky notes anywhere; portraits and thread pictures from the album; zones and automatic grouping; fit, minimap, search and focus; the whole table edits with history; everything on the phone; four picture layouts; margin notes and DM notes; draggable index and versions; mentions change the world).",
+        "docs/chronicles-design.md and ADR 065 (docs/decisions/065-chronicles.md)."
+      ],
+      "scope": "Threads (from, to, kind, motive, direction, certainty confirmed/suspicion/rumour, episodes from and until, picture id), thread kinds per campaign (name, colour, stroke solid/dashed/dotted/double, width, arrow, icon), sticky notes (on a person, a thread or loose; colour, text, picture, folded, DM-only), zones (named colour frames that carry their people) and saved positions, each written through an RPC with a revision check and logged. A React Flow map: semantic zoom, wheel and pinch, fit, minimap, search and centre, focus on one person, grouping by place or faction, a layer for milestones and open plot threads, an episode slider, a list view. Editing: the + handle drags a new thread and focuses its motive, Connect with… with search, double tap writes in place, a side panel for everything else, a kinds manager where editing a kind restyles its threads, portraits clipped to the shape and thread pictures picked from the album or uploaded into it, undo and redo as inverse changes.",
+      "acceptance": [
+        "A new thread is created by dragging from the + handle and by Connect with… using only the keyboard.",
+        "Editing a kind changes every thread of that kind at once; deleting a kind in use asks where its threads go.",
+        "Two members moving different people at the same time both keep their changes; a stale write to the same element is refused and that element reloads.",
+        "Labels stay readable at every zoom and on every kind colour; fit shows every person; the slider at episode N hides threads that start later.",
+        "A DM-only sticky note never reaches a Player payload or cache.",
+        "Undo and redo cover create, move, edit, restyle and delete; restore picks an earlier revision of an element.",
+        "Denial tests for threads, kinds, notes, zones and positions (anon, outsider, Player where the rule forbids it, cross-campaign DM).",
+        "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "npx playwright test tests/e2e/chronicles-map.spec.ts",
+        "820/1280 captures",
+        "UI review"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "RYT-215",
+      "title": "Hilos on the phone: open on one person, long press to create, a bottom sheet to edit",
+      "priority": "P2",
+      "owner": "frontend",
+      "status": "planned",
+      "dependsOn": ["RYT-214"],
+      "sources": [
+        "Owner, 3 December 2026: \"lo más importante de todo, a parte de que el frontend y la UX sea exquisita y perfecta al 100%, quiero que se haga super sencillo el modificar tanto el libro como el mapa de personajes… quiero que haya mucha posibilidad de modificación y creación en estos apartados.\"",
+        "Options page round two answered 3 December 2026: M1–M15 all A and every special block chosen (drag-to-connect and Connect with…; edit in place plus panel or sheet; semantic zoom; free shapes and sizes; thread kinds the table creates; sticky notes anywhere; portraits and thread pictures from the album; zones and automatic grouping; fit, minimap, search and focus; the whole table edits with history; everything on the phone; four picture layouts; margin notes and DM notes; draggable index and versions; mentions change the world).",
+        "docs/chronicles-design.md and ADR 065 (docs/decisions/065-chronicles.md)."
+      ],
+      "scope": "The phone opens the map in focus on one person. A long press opens a radial menu (edit, thread, picture, note, focus); dragging to Thread and releasing over a person creates a thread. A bottom sheet holds the same fields as the tablet panel, including the kinds manager. Pinch, fit and the list view work with one hand.",
+      "acceptance": [
+        "Every edit available on tablet is available on a 390px phone.",
+        "A thread is created with one long press and one drag; a sheet field change saves without leaving the map.",
+        "Gestures never fight page scroll; Escape and back close the sheet.",
+        "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS."
+      ],
+      "validation": [
+        "npm run check",
+        "npx playwright test tests/e2e/chronicles-map-phone.spec.ts",
+        "390px captures on Pixel-size and Desktop Chrome",
+        "UI review"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "RYT-216",
+      "title": "Libro: chapters on one page of paper, with pictures, versions and a draggable index",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "planned",
+      "dependsOn": ["RYT-213", "RYT-009"],
+      "sources": [
+        "Owner, 3 December 2026: \"Vamos a trabajar en el nuevo módulo de rytta \\\"Crónicas\\\"… Debería haber un libro, donde se escribirá lo ocurrido en la historia durante un día, y se guardará en un capitulo. Luego quiero hacer una especie de mapa de personajes, con las vinculaciones entre ellas (algo parecido a lo que hace kumu)… Me gustaría que hubiera una especie de album… Quiero que el libro sea completamente editable, con una UX exquisita.\"",
+        "Owner, 3 December 2026: \"lo más importante de todo, a parte de que el frontend y la UX sea exquisita y perfecta al 100%, quiero que se haga super sencillo el modificar tanto el libro como el mapa de personajes… quiero que haya mucha posibilidad de modificación y creación en estos apartados.\"",
+        "Options page round one answered 3 December 2026: P1–P13 all A (Crónicas with Libro, Hilos, Álbum and Reparto; the whole table writes; the book is what the party knows, DM notes apart; Tiptap page; live notes then a draft at session close; network map with focus; milestones and plot threads as a layer; thread kinds plus motive, direction and certainty; validity by episode with a slider; rolls per session and tags; pictures through the image queue; one import, PRE first; one writer per chapter).",
+        "Options page round two answered 3 December 2026: M1–M15 all A and every special block chosen (drag-to-connect and Connect with…; edit in place plus panel or sheet; semantic zoom; free shapes and sizes; thread kinds the table creates; sticky notes anywhere; portraits and thread pictures from the album; zones and automatic grouping; fit, minimap, search and focus; the whole table edits with history; everything on the phone; four picture layouts; margin notes and DM notes; draggable index and versions; mentions change the world).",
+        "docs/chronicles-design.md and ADR 065 (docs/decisions/065-chronicles.md)."
+      ],
+      "scope": "Parts and chapters (title, episode, date, authors, summary, cover) stored as ProseMirror JSON validated on the server against the allowed node types, capped in size, rendered by components. A Tiptap editor through @mantine/tiptap: / to insert, a bubble on selection, @ to mention by id, text, heading, quote, list, ⁂ separator, pictures from the album in four layouts (full width, beside the text, gallery of two or three, full bleed) with caption and tagged people, blocks moved by their handle. One writer per chapter with a notice, autosave, a local draft, versions with author, compare and restore. A draggable index of parts and chapters; a new part can start at any chapter. Pasted content is reduced to the schema.",
+      "acceptance": [
+        "Pasting HTML or a script never stores or renders raw HTML; the server refuses a document with an unknown node.",
+        "Closing the tab mid-sentence and reopening restores the local draft.",
+        "A second writer sees who is writing and can read but not overwrite; a stale save is refused.",
+        "A version from yesterday can be compared and restored, and the restore is itself a version.",
+        "Renaming a person updates every mention.",
+        "Denial tests for chapters, parts and versions (anon, outsider, Player where the rule forbids it, cross-campaign DM).",
+        "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests and schema validation tests",
+        "npx playwright test tests/e2e/chronicles-book.spec.ts",
+        "390/820 captures",
+        "UI review"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "RYT-217",
+      "title": "Libro blocks of a chronicle, margin notes, DM notes, and mentions that change the world",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "planned",
+      "dependsOn": ["RYT-216", "RYT-214"],
+      "sources": [
+        "Owner, 3 December 2026: \"lo más importante de todo, a parte de que el frontend y la UX sea exquisita y perfecta al 100%, quiero que se haga super sencillo el modificar tanto el libro como el mapa de personajes… quiero que haya mucha posibilidad de modificación y creación en estos apartados.\"",
+        "Options page round two answered 3 December 2026: M1–M15 all A and every special block chosen (drag-to-connect and Connect with…; edit in place plus panel or sheet; semantic zoom; free shapes and sizes; thread kinds the table creates; sticky notes anywhere; portraits and thread pictures from the album; zones and automatic grouping; fit, minimap, search and focus; the whole table edits with history; everything on the phone; four picture layouts; margin notes and DM notes; draggable index and versions; mentions change the world).",
+        "docs/chronicles-design.md and ADR 065 (docs/decisions/065-chronicles.md)."
+      ],
+      "scope": "Special blocks: dialogue with portrait, letter or document, prophecy or tarot card (open until marked fulfilled, listed as open plot threads on the map), dice roll, milestone, threads of the chapter (a small map of the threads that changed in that episode), and DM note. Sticky notes anchored to a paragraph in the margin, the same element as on the map. DM notes in a private table anchored to paragraph ids. From a mention: create a person, change a status, add a milestone or a thread from the chapter episode; the map and the card update.",
+      "acceptance": [
+        "A DM note and a DM-only margin note never reach a Player payload or cache, and the chapter document holds only their anchor ids on the DM side.",
+        "Marking a prophecy fulfilled closes its plot thread on the map from that episode.",
+        "A status changed from a mention in chapter 10 is valid from episode 10 and shows on the map slider.",
+        "Moving or deleting the anchored paragraph keeps or orphans its notes visibly, never silently.",
+        "Denial tests for DM notes and margin notes (anon, outsider, Player where the rule forbids it, cross-campaign DM).",
+        "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "npx playwright test tests/e2e/chronicles-blocks.spec.ts",
+        "390/820 captures",
+        "UI review"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "RYT-218",
+      "title": "Live notes during the session become the chapter draft at session close",
+      "priority": "P3",
+      "owner": "fullstack",
+      "status": "planned",
+      "dependsOn": ["RYT-216"],
+      "sources": [
+        "Owner, 3 December 2026: \"Vamos a trabajar en el nuevo módulo de rytta \\\"Crónicas\\\"… Debería haber un libro, donde se escribirá lo ocurrido en la historia durante un día, y se guardará en un capitulo. Luego quiero hacer una especie de mapa de personajes, con las vinculaciones entre ellas (algo parecido a lo que hace kumu)… Me gustaría que hubiera una especie de album… Quiero que el libro sea completamente editable, con una UX exquisita.\"",
+        "Options page round one answered 3 December 2026: P1–P13 all A (Crónicas with Libro, Hilos, Álbum and Reparto; the whole table writes; the book is what the party knows, DM notes apart; Tiptap page; live notes then a draft at session close; network map with focus; milestones and plot threads as a layer; thread kinds plus motive, direction and certainty; validity by episode with a slider; rolls per session and tags; pictures through the image queue; one import, PRE first; one writer per chapter).",
+        "docs/chronicles-design.md and ADR 065 (docs/decisions/065-chronicles.md).",
+        "ADR 049 (session close and recap) and ADR 062 (assistants)."
+      ],
+      "scope": "Quick live notes during play (text, mention, milestone, picture), kept in an offline queue. Closing the session creates the chapter draft from them. An optional button turns the notes into prose with the assistants, spending the campaign budget, as a proposal the writer reviews and accepts.",
+      "acceptance": [
+        "Notes taken offline arrive once, in order, when the connection returns.",
+        "Session close creates exactly one draft per session, even when retried.",
+        "The prose proposal is never saved without a person accepting it, and its spend shows in the ledger.",
+        "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite tests for draft idempotency",
+        "npx playwright test tests/e2e/chronicles-live-notes.spec.ts",
+        "UI review"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "RYT-219",
+      "title": "Import \"Las Crónicas de Eryndor\" into Crónicas, reviewed in PRE, then production",
+      "priority": "P3",
+      "owner": "backend",
+      "status": "planned",
+      "dependsOn": ["RYT-214", "RYT-217"],
+      "sources": [
+        "Owner, 3 December 2026: \"Vamos a trabajar en el nuevo módulo de rytta \\\"Crónicas\\\"… Debería haber un libro, donde se escribirá lo ocurrido en la historia durante un día, y se guardará en un capitulo. Luego quiero hacer una especie de mapa de personajes, con las vinculaciones entre ellas (algo parecido a lo que hace kumu)… Me gustaría que hubiera una especie de album… Quiero que el libro sea completamente editable, con una UX exquisita.\"",
+        "Options page round one answered 3 December 2026: P1–P13 all A (Crónicas with Libro, Hilos, Álbum and Reparto; the whole table writes; the book is what the party knows, DM notes apart; Tiptap page; live notes then a draft at session close; network map with focus; milestones and plot threads as a layer; thread kinds plus motive, direction and certainty; validity by episode with a slider; rolls per session and tags; pictures through the image queue; one import, PRE first; one writer per chapter).",
+        "Story facts 1–14 in docs/chronicles-design.md section 2.",
+        "docs/chronicles-design.md and ADR 065 (docs/decisions/065-chronicles.md)."
+      ],
+      "scope": "A one-time import of the owner's record: 9 episodes as chapters in two parts, 51 people, 52 relations plus the companion and helper threads, statuses (Prepucio dead with the mirror note, the suspicion that Celia and Isolde are the same person), Lilia's prophecies as open plot threads, missions linked to the quest journal, and existing dates only. People with no thread stay loose. The surname is Veyr everywhere. Leovigildo's Chronicles and the gold stay out. Reviewed by the owner in PRE before production; idempotent and reversible by import id.",
+      "acceptance": [
+        "The owner reviews the imported campaign in PRE and approves it before the production run.",
+        "Running the import twice changes nothing; removing it by import id leaves the campaign as before.",
+        "Every story fact in section 2 of the design analysis is checked in the evidence."
+      ],
+      "validation": [
+        "npm run check",
+        "Import dry run in PRE with counts",
+        "Owner review in PRE",
+        "Production run with the same counts"
+      ],
+      "evidence": []
     }
   ]
 }

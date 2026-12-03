@@ -271,6 +271,40 @@ test('RYT-208 the charter sheet saves with its revision and recovers from a stal
   await expect(treasury.getByRole('button', { name: 'Cambiar la carta económica' })).toBeFocused()
 })
 
+test('RYT-208 slips that leave after a charter save keep focus on the charter control', async ({
+  page,
+  context,
+}) => {
+  await identityFixture(page, { modules: ['party'] })
+  // After the charter is saved, the next read has no listings, so the shop slips leave with it.
+  const server: ReturnType<typeof economyServer> = economyServer({
+    extra: () =>
+      server.calls.some((call) => call.method === 'save_economy_charter') ? { listings: [] } : {},
+  })
+  await server.install(page)
+  await page.goto(panel)
+  const treasury = region(page)
+  const slips = treasury.locator('.tr-slip')
+  await expect(slips.first()).toBeVisible()
+  const before = await slips.count()
+  // The DM was on a slip before going to the charter.
+  await treasury.getByRole('button', { name: /^Corregir: Bera gana/ }).focus()
+  const trigger = treasury.getByRole('button', { name: 'Cambiar la carta económica' })
+  await trigger.focus()
+  await page.keyboard.press('Enter')
+  const sheet = page.getByRole('dialog', { name: 'Carta económica' })
+  await sheet.getByRole('radiogroup', { name: 'Riqueza' }).getByText('Tesoro').click()
+  await sheet.getByRole('button', { name: 'Guardar la carta' }).click()
+  await expect(sheet).toHaveCount(0)
+  await expect(trigger).toBeFocused()
+  // A reconnection refetches the snapshot: the money machine leaves while focus is on the charter.
+  await context.setOffline(true)
+  await context.setOffline(false)
+  await expect.poll(() => slips.count()).toBeLessThan(before)
+  await page.waitForTimeout(1200)
+  await expect(trigger).toBeFocused()
+})
+
 test('RYT-208 a custom curve needs distinct levels', async ({ page }) => {
   await identityFixture(page, { modules: ['party'] })
   await economyServer().install(page)

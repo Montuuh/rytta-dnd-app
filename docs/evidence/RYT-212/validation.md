@@ -42,5 +42,12 @@ multiply). Implemented on 3 December 2026; independent UI review PASS on its sec
   where Safari does not focus, moves neither focus nor the page.
 - `npm run check`: 196 files, 1783 tests and the build pass. Treasury, fixes, gold, reward and
   market e2e at 390 and 820: 137 passed, 11 skipped by the matrix limit.
-- Not tested: a real iPad with Safari (tap behaviour emulated), screen-reader speech and hosted
-  Supabase from the browser.
+- Slips that leave after a charter save keep focus on "Cambiar la carta económica", even when the
+  DM was on a slip before (treasury.spec, 390 and 820).
+- Hosted production, 3 December 2026, in rolled-back transactions: anon has no execute on any of
+  the 19 economy, gold and market functions, and every one is security definer with a pinned
+  search path. An authenticated outsider gets `42501 Forbidden` from the snapshot, the gold
+  journal, the market notes, starting an event, giving gold and saving the charter. The
+  campaign's DM reads the snapshot with its market and gold fields, the journal and the notes.
+  The five new tables have RLS on and no grants to anon or authenticated.
+- Not tested: a real iPad with Safari (tap behaviour emulated) and screen-reader speech.

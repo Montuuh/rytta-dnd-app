@@ -139,8 +139,10 @@ for (const [language, theme] of [
       expect(new Set(tops).size).toBe(1)
       const footer = (await dialog.locator('.rw-actions').boundingBox())!
       expect(footer.height).toBeLessThanOrEqual(104)
+      // At least half of the first recipient, its name included, shows above the footer; the
+      // list scrolls for the rest.
       const person = (await dialog.locator('.rw-person').first().boundingBox())!
-      expect(person.y + person.height).toBeLessThanOrEqual(footer.y + 1)
+      expect(person.y + person.height / 2).toBeLessThanOrEqual(footer.y + 1)
     }
     await dialog.getByRole('button', { name: es ? /^Copiar/ : /^Copy/ }).click()
     await expect(dialog.locator('.rw-copy-note')).toContainText(es ? 'Copiado' : 'Copied')

@@ -50,4 +50,7 @@ multiply). Implemented on 3 December 2026; independent UI review PASS on its sec
   journal, the market notes, starting an event, giving gold and saving the charter. The
   campaign's DM reads the snapshot with its market and gold fields, the journal and the notes.
   The five new tables have RLS on and no grants to anon or authenticated.
+- With a wider system font (CI's Linux fonts, Verdana locally) the reward sheet's "Añadir
+  objetos" wraps inside its button, centred; the closing buttons keep one row and at least half
+  of the first recipient shows above the footer, the list scrolling for the rest.
 - Not tested: a real iPad with Safari (tap behaviour emulated) and screen-reader speech.

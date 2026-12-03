@@ -25,6 +25,7 @@ import { MomentChoice } from './moment-choice'
 import { Recipients } from './recipients'
 import { RewardBasis, RewardResult, type Rolled } from './reward-result'
 import { useRewardPlan } from './use-reward-plan'
+import { openerOf } from '@/shared/ui/opener'
 import './reward.css'
 
 function MagicLine({ magic, plan }: { magic: RewardMagic; plan: RewardReady }) {
@@ -110,7 +111,7 @@ export function RewardSheet({
   // (the entry in the loot drawer or the ended fight), unless the sheet leaves for the loot drawer.
   const leavingForLoot = useRef(false)
   useEffect(() => {
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const opener = openerOf()
     return () => {
       if (opener?.isConnected && !leavingForLoot.current) focusWhenReady(() => opener)
     }

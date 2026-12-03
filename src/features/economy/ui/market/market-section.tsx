@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Alert, Button } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronDown, Plus, TriangleAlert } from 'lucide-react'
@@ -27,6 +27,7 @@ export function MarketSection({ campaignId }: { campaignId: string }) {
   const [creating, setCreating] = useState(false)
   const [ending, setEnding] = useState<MarketEvent | null>(null)
   const [showEnded, setShowEnded] = useState(false)
+  const newTrigger = useRef<HTMLButtonElement | null>(null)
 
   const head = (
     <h3 id="mk-title" tabIndex={-1} className="tr-h mk-title">
@@ -70,6 +71,7 @@ export function MarketSection({ campaignId }: { campaignId: string }) {
       <div className="mk-head">
         {head}
         <Button
+          ref={newTrigger}
           variant="default"
           leftSection={<Plus size={16} aria-hidden="true" />}
           onClick={() => setCreating(true)}
@@ -124,7 +126,14 @@ export function MarketSection({ campaignId }: { campaignId: string }) {
         campaignId={campaignId}
         snapshot={snapshot}
         opened={creating}
-        onClose={() => setCreating(false)}
+        onClose={() => {
+          setCreating(false)
+          // A sheet closed before its trap took focus can still pull it in late; hold the return
+          // until it has gone.
+          focusWhenReady(() => newTrigger.current, {
+            leaving: '.mk-drawer',
+          })
+        }}
       />
       <EndEventDialog
         campaignId={campaignId}

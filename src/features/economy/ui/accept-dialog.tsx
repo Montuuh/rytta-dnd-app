@@ -70,6 +70,7 @@ export function AcceptDialog({
       closeOnEscape={!acknowledge.isPending}
       closeOnClickOutside={!acknowledge.isPending}
       closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
+      classNames={{ content: 'tr-accept-dialog' }}
       centered
     >
       {finding && (

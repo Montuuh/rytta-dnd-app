@@ -251,7 +251,7 @@ export function TreasuryPanel({ campaignId }: { campaignId: string }) {
         finding={accepting}
         onClose={() => {
           setAccepting(null)
-          focusWhenReady(() => acceptTrigger.current)
+          focusWhenReady(() => acceptTrigger.current, { leaving: '.tr-accept-dialog' })
         }}
         onDone={() => {
           setAccepting(null)
@@ -264,12 +264,13 @@ export function TreasuryPanel({ campaignId }: { campaignId: string }) {
         opened={charterOpen}
         onClose={() => {
           setCharterOpen(false)
-          focusWhenReady(() => charterTrigger.current)
+          // Closed before its trap took focus, the sheet can still pull focus in late.
+          focusWhenReady(() => charterTrigger.current, { leaving: '.tr-charter-sheet' })
         }}
         onSaved={() => {
           setCharterOpen(false)
           setAnnounce(t('economy.sheet.saved'))
-          focusWhenReady(() => charterTrigger.current)
+          focusWhenReady(() => charterTrigger.current, { leaving: '.tr-charter-sheet' })
         }}
       />
     </section>

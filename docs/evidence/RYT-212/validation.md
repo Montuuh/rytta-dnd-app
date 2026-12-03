@@ -53,4 +53,22 @@ multiply). Implemented on 3 December 2026; independent UI review PASS on its sec
 - With a wider system font (CI's Linux fonts, Verdana locally) the reward sheet's "Añadir
   objetos" wraps inside its button, centred; the closing buttons keep one row and at least half
   of the first recipient shows above the footer, the list scrolling for the rest.
-- Not tested: a real iPad with Safari (tap behaviour emulated) and screen-reader speech.
+- WebKit (Playwright, iPhone 13 and iPad Mini profiles, 390 and 820): 133 of 141 economy specs
+  pass in one full run; seven assume the test engine (WebKit has no clipboard-write permission,
+  and one check reads the project name), and one was a load flake that passed on repeat.
+  Chromium passes all 141. WebKit found three focus races, now fixed, each with a unit test:
+  - Escape right after opening the charter, a new market event or "It is intended" left focus
+    on the page. The return now waits for the sheet even when it mounts after the close
+    (`focusWhenReady` reads a selector each frame); an e2e test covers it in both engines. The
+    "It is intended" check (`treasury.spec.ts:173`) failed 11 of 20 runs in WebKit before and
+    passed 99 of 100 after.
+  - A tap does not focus the button it hits, and a click on the DM panel focuses the panel, so
+    the gold, reward and promise sheets now remember the control that was pressed (`openerOf`),
+    and focus that an overlay hands back to a region around the target is taken back.
+  - A return still in its short hold window pulled focus back when the DM tapped the next control
+    at once; any press now ends it.
+- Seen in WebKit and already present before this delivery, left for a separate check on a real
+  device: closing "New event" with the keyboard sometimes scrolls the panel to the top, leaving
+  the focused button off screen (phone, 4 of 15 runs); `fixes.spec.ts:470` sometimes measures
+  1.19:1 contrast on "Merge and keep" mid-animation at 390 (1 of 4 runs).
+- Not tested: a real iPad or iPhone, and screen-reader speech.

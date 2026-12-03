@@ -18,6 +18,7 @@ import {
 } from '@/shared/ui/promise-context'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { afterOverlayEntriesSettle } from '@/shared/ui/use-back-to-close'
+import { openerOf } from '@/shared/ui/opener'
 
 // The slots are lazy: each wrapper brings its own Suspense so a screen renders them like any component.
 const Quest = (props: QuestPromisesProps) => (
@@ -86,8 +87,7 @@ export function GoldHost({
   })
   const show = useCallback((next: Open) => {
     if (current.current === null) {
-      const active = document.activeElement
-      opener.current = active instanceof HTMLElement && active !== document.body ? active : null
+      opener.current = openerOf()
     }
     setOpen(next)
   }, [])

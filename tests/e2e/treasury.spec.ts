@@ -305,6 +305,27 @@ test('RYT-208 slips that leave after a charter save keep focus on the charter co
   await expect(trigger).toBeFocused()
 })
 
+test('RYT-208 a sheet closed the instant it opens gives focus back to its control', async ({
+  page,
+}) => {
+  await identityFixture(page, { modules: ['party'] })
+  await economyServer().install(page)
+  await page.goto(panel)
+  const treasury = region(page)
+  await expect(treasury.locator('.tr-slip').first()).toBeVisible()
+  // Escape before the sheet's focus trap has run: in WebKit the trap could land late and the
+  // sheet's removal then dropped focus on the page.
+  for (const name of ['Cambiar la carta económica', 'Nuevo suceso']) {
+    const trigger = treasury.getByRole('button', { name, exact: true })
+    await trigger.focus()
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await page.waitForTimeout(800)
+    await expect(trigger).toBeFocused()
+  }
+})
+
 test('RYT-208 a custom curve needs distinct levels', async ({ page }) => {
   await identityFixture(page, { modules: ['party'] })
   await economyServer().install(page)

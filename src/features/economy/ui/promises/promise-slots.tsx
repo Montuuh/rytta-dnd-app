@@ -13,6 +13,7 @@ import type { RewardPromise } from '../../domain/gold'
 import { usePromises, useSetPromiseStatus } from '../../gold-api'
 import { PromiseEditor } from './promise-editor'
 import { PromiseRows } from './promise-rows'
+import { openerOf } from '@/shared/ui/opener'
 import './promises.css'
 
 /** The Pay now button leaves with the open promise: focus moves to the heading that names the list. */
@@ -35,8 +36,7 @@ function useActions(campaignId: string, encounterId?: string | null) {
     editing,
     /** Opens the form and remembers the control that asked: the form unmounts, so it cannot return focus. */
     setEditing: (next: RewardPromise | 'new') => {
-      const active = document.activeElement
-      opener.current = active instanceof HTMLElement && active !== document.body ? active : null
+      opener.current = openerOf()
       setEditing(next)
     },
     closeEditor: () => {
@@ -248,8 +248,7 @@ export function PromiseThis({ campaignId, text, encounterId }: PromiseThisProps)
         variant="light"
         w="fit-content"
         onClick={() => {
-          const active = document.activeElement
-          opener.current = active instanceof HTMLElement ? active : null
+          opener.current = openerOf()
           setEditing(true)
         }}
       >

@@ -11,6 +11,7 @@ import { RewardContext, type RewardSource } from '@/shared/ui/reward-context'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { afterOverlayEntriesSettle } from '@/shared/ui/use-back-to-close'
 import { GoldHost } from './gold-host'
+import { openerOf } from '@/shared/ui/opener'
 
 /**
  * RYT-210: the DM's reward sheet, available on every campaign page. The loot drawer and the end of
@@ -61,9 +62,7 @@ function RewardLayer({ campaignId, children }: { campaignId: string | null; chil
       campaignId
         ? {
             open: (next: RewardSource) => {
-              const active = document.activeElement
-              opener.current =
-                active instanceof HTMLElement && active !== document.body ? active : null
+              opener.current = openerOf()
               setSource(next)
             },
           }

@@ -346,12 +346,12 @@ export function CharterSheet({
       {...shared}
       position="bottom"
       size="auto"
-      classNames={{ content: 'tr-drawer', body: 'tr-drawer-body' }}
+      classNames={{ content: 'tr-drawer tr-charter-sheet', body: 'tr-drawer-body' }}
     >
       {body}
     </Drawer>
   ) : (
-    <Modal {...shared} centered size="lg">
+    <Modal {...shared} centered size="lg" classNames={{ content: 'tr-charter-sheet' }}>
       {body}
     </Modal>
   )

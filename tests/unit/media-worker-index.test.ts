@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import worker, { purge, sweep, sweepHoldAbove, type Env } from '../../workers/media-api/src/index.ts'
+import worker, {
+  purge,
+  sweep,
+  sweepHoldAbove,
+  type Env,
+} from '../../workers/media-api/src/index.ts'
 import { signToken } from '../../workers/media-api/src/lib.ts'
 
 // RYT-198: the media Worker end to end against fake R2 buckets and a fake Supabase.

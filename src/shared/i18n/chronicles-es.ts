@@ -162,7 +162,8 @@ export const chroniclesEs: Record<keyof typeof chroniclesEn, string> = {
   'chronicles.album.discardShort': 'Descartar',
   'chronicles.album.untagShort': 'Quitar',
   'chronicles.album.deleteTitle': '¿Borrar «{{name}}»?',
-  'chronicles.album.deleteBody': 'Sus fotos se quedan en sus rollos y otros álbumes. El álbum desaparece para toda la mesa.',
+  'chronicles.album.deleteBody':
+    'Sus fotos se quedan en sus rollos y otros álbumes. El álbum desaparece para toda la mesa.',
   'chronicles.album.deleteConfirm': 'Borrar el álbum',
   'chronicles.album.batchTitle_one': '{{count}} foto subida',
   'chronicles.album.batchTitle_other': '{{count}} fotos subidas',

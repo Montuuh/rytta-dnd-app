@@ -153,13 +153,15 @@ export const chroniclesEn = {
   'chronicles.album.noCaption': 'Picture without caption',
   'chronicles.album.uploading': 'Uploading {{name}}',
   'chronicles.album.uploadFailed': 'Not uploaded.',
-  'chronicles.album.uploadQuota': 'The album is full (1000 pictures or 1 GB). Discard this picture.',
+  'chronicles.album.uploadQuota':
+    'The album is full (1000 pictures or 1 GB). Discard this picture.',
   'chronicles.album.uploadInvalid': 'This file is not a picture Rytta can read.',
   'chronicles.album.discard': 'Discard {{name}}',
   'chronicles.album.discardShort': 'Discard',
   'chronicles.album.untagShort': 'Remove',
   'chronicles.album.deleteTitle': 'Delete “{{name}}”?',
-  'chronicles.album.deleteBody': 'Its pictures stay in their rolls and other albums. The album goes for the whole table.',
+  'chronicles.album.deleteBody':
+    'Its pictures stay in their rolls and other albums. The album goes for the whole table.',
   'chronicles.album.deleteConfirm': 'Delete album',
   'chronicles.album.batchTitle_one': '{{count}} picture uploaded',
   'chronicles.album.batchTitle_other': '{{count}} pictures uploaded',

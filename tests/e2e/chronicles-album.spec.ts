@@ -236,9 +236,9 @@ test('RYT-009 named albums: create, refuse a taken name, delete keeping the pict
   await expect(page.getByRole('tab', { name: /The sea/ })).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByText('Nada en este álbum todavía.')).toBeVisible()
   // A picture sent into the empty album shows in a roll while it goes up and after.
-  await page.locator('input[type=file]').setInputFiles([
-    { name: 'wave.png', mimeType: 'image/png', buffer: png },
-  ])
+  await page
+    .locator('input[type=file]')
+    .setInputFiles([{ name: 'wave.png', mimeType: 'image/png', buffer: png }])
   const sheet = page.getByRole('dialog', { name: '1 foto subida' })
   await expect(sheet).toBeVisible()
   await sheet.getByRole('button', { name: 'Listo' }).click()

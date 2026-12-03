@@ -1,6 +1,6 @@
 # Chronicles: design analysis
 
-Status: agreed with the owner. Both rounds are answered (2026-12-03, sections 2 and 4). Nothing here
+Status: agreed with the owner. All three rounds are answered (2026-12-03, sections 2, 4 and 5). Nothing here
 is implemented. ADR 065 records the decisions. The deliveries are RYT-213 to RYT-219, plus RYT-009,
 which becomes the album. They replace RYT-009 as first written and the relationship half of
 RYT-012.
@@ -128,3 +128,20 @@ note.
   pictures referenced by id, so one file serves every place.
 - **Private parts stay apart.** DM notes and DM-only sticky notes live in private tables, as in
   section 3, and never reach a player's payload or cache.
+
+## 5. Round three: the cast and the module shell (2026-12-03)
+
+The third options page had a working cast list and person card at tablet and phone width, checked
+in a browser. The owner accepted every recommendation:
+
+| Question                    | Decision                                                                                                                                               |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| R1 The cast list            | Rows grouped by place or by faction: shape and faction colour, name, status after the chosen episode and role; search also matches aliases             |
+| R2 Where the card opens     | Beside the list on tablet and as a bottom sheet on the phone, as in the quest journal; Back or Escape closes the sheet                                 |
+| R3 Adding a status or event | A composer under the life line: status or milestone, the episode already set to the one shown, certainty and DM only, without leaving the card         |
+| R4 The moment in the story  | A stepper "After ep. N" above the cast that changes every status in the list and the card; it starts at the latest episode                             |
+| R5 History and restore      | A history panel per person covering the person, the life line and the note, with author and time; restoring writes a new change                        |
+| R6 Removing someone         | Archive from the card menu, with Undo; "Archived (n)" at the end of the list brings people back; mentions keep working                                 |
+| R7 DM secrets               | A person, a status or a milestone can be DM only; the DM note sits in a dashed box at the end of the card; "View as player" checks what the table sees |
+| R8 Moving between places    | Tabs under the title for Book, Threads, Album and Cast, each with its own address; the module opens on Cast while the others are not built             |
+| R9 Episodes                 | Episode numbers are free: writing "ep. 10" is enough; the title and date of an episode are optional and can be added at any time                       |

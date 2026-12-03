@@ -71,7 +71,9 @@ describe('public to pre bulk refresh', () => {
     // RYT-208 adds economy_charters and economy_acknowledgements.
     // RYT-211 adds gold_movements and reward_promises.
     // RYT-212 adds market_events and market_listing_state.
-    expect(report.rows[0]!.result.tables).toHaveLength(84)
+    // RYT-213 adds chronicle_episodes, chronicle_people, chronicle_facts, chronicle_signals and
+    // private.chronicle_notes and chronicle_revisions.
+    expect(report.rows[0]!.result.tables).toHaveLength(90)
     expect((await db.query("select to_regnamespace('pre') ns")).rows).toEqual([{ ns: null }])
     await db.exec('commit')
   })

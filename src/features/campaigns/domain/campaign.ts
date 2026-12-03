@@ -6,6 +6,7 @@ export const campaignModuleKeys = [
   'inventory',
   'shops',
   'quests',
+  'chronicles',
   'combat',
   'atlas',
   'glossary',

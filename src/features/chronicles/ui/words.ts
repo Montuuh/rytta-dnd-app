@@ -1,0 +1,51 @@
+import type { TFunction } from 'i18next'
+import type { Fact, Revision } from '../domain/chronicle'
+
+/** A status or milestone in words, with its certainty when it is not confirmed. */
+export function factText(t: TFunction, fact: Pick<Fact, 'kind' | 'status' | 'body' | 'certainty'>) {
+  const text =
+    fact.kind === 'milestone' || fact.status === 'other' || fact.status === null
+      ? fact.body
+      : t(`chronicles.status.${fact.status}`)
+  return fact.certainty === 'confirmed'
+    ? text
+    : t(`chronicles.withCertainty.${fact.certainty}`, { text })
+}
+
+/** One line of a person's history: what changed, by its logged snapshot. */
+export function revisionText(t: TFunction, revision: Revision, name: string) {
+  const snap = revision.snapshot
+  if (revision.kind === 'fact') {
+    const text = factText(t, {
+      kind: snap.kind === 'milestone' ? 'milestone' : 'status',
+      status: (typeof snap.status === 'string' ? snap.status : null) as Fact['status'],
+      body: typeof snap.body === 'string' ? snap.body : '',
+      certainty: (typeof snap.certainty === 'string'
+        ? snap.certainty
+        : 'confirmed') as Fact['certainty'],
+    })
+    const verb =
+      revision.action === 'delete' || revision.action === 'restore'
+        ? revision.action
+        : revision.action === 'create'
+          ? 'create'
+          : 'update'
+    return t(`chronicles.rev.fact.${verb}`, { text })
+  }
+  if (revision.kind === 'note')
+    return t(
+      `chronicles.rev.note.${revision.action === 'delete' ? 'delete' : revision.action === 'restore' ? 'restore' : 'update'}`,
+    )
+  const verb =
+    (['create', 'archive', 'unarchive', 'restore'] as const).find((v) => v === revision.action) ??
+    'update'
+  return t(`chronicles.rev.person.${verb}`, {
+    name: typeof snap.name === 'string' ? snap.name : name,
+  })
+}
+
+/** A date and time in the reader's language. */
+export const when = (iso: string, language: string) =>
+  new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(
+    new Date(iso),
+  )

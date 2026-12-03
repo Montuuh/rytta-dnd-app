@@ -6530,7 +6530,7 @@
       "title": "Crónicas foundation: the cast, its timeline and the four places of the module",
       "priority": "P2",
       "owner": "fullstack",
-      "status": "planned",
+      "status": "review",
       "dependsOn": ["RYT-002"],
       "sources": [
         "Owner, 3 December 2026: \"Vamos a trabajar en el nuevo módulo de rytta \\\"Crónicas\\\"… Debería haber un libro, donde se escribirá lo ocurrido en la historia durante un día, y se guardará en un capitulo. Luego quiero hacer una especie de mapa de personajes, con las vinculaciones entre ellas (algo parecido a lo que hace kumu)… Me gustaría que hubiera una especie de album… Quiero que el libro sea completamente editable, con una UX exquisita.\"",
@@ -6554,7 +6554,7 @@
         "390/820 captures",
         "UI review"
       ],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-213/validation.md"]
     },
     {
       "id": "RYT-214",

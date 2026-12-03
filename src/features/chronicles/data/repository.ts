@@ -1,0 +1,175 @@
+import { z } from 'zod'
+import { config } from '@/shared/lib/config'
+import { trackLiveChannel } from '@/shared/lib/live-poll'
+import {
+  chronicleError,
+  chronicleSchema,
+  factSchema,
+  personSchema,
+  revisionSchema,
+  type FactDraft,
+  type PersonDraft,
+} from '../domain/chronicle'
+
+async function client() {
+  if (config.VITE_DATA_MODE !== 'supabase') throw new Error('Demo is read-only')
+  const { getSupabase } = await import('@/shared/api/supabase')
+  return getSupabase(config.VITE_SUPABASE_URL!, config.VITE_SUPABASE_PUBLISHABLE_KEY!)
+}
+
+const fail = (message: string) => new Error(chronicleError(message))
+const uuid = (value: string) => z.uuid().parse(value)
+
+/** RYT-213: the cast and episodes, as the database lets the caller read them. */
+export async function getChronicles(campaignId: string, signal: AbortSignal) {
+  const { data, error } = await (
+    await client()
+  )
+    .rpc('get_chronicles', { target_campaign: uuid(campaignId) })
+    .abortSignal(signal)
+  if (error) throw fail(error.message)
+  return chronicleSchema.parse(data)
+}
+
+export async function savePerson(
+  campaignId: string,
+  personId: string,
+  revision: number | null,
+  draft: PersonDraft,
+) {
+  const { data, error } = await (
+    await client()
+  ).rpc('save_chronicle_person', {
+    target_campaign: uuid(campaignId),
+    target_person: uuid(personId),
+    expected_revision: revision,
+    payload: draft,
+  })
+  if (error) throw fail(error.message)
+  return personSchema.parse(data)
+}
+
+export async function archivePerson(
+  campaignId: string,
+  personId: string,
+  revision: number,
+  archived: boolean,
+) {
+  const { data, error } = await (
+    await client()
+  ).rpc('archive_chronicle_person', {
+    target_campaign: uuid(campaignId),
+    target_person: uuid(personId),
+    expected_revision: revision,
+    archived,
+  })
+  if (error) throw fail(error.message)
+  return personSchema.parse(data)
+}
+
+export async function saveNote(campaignId: string, personId: string, body: string) {
+  const { data, error } = await (
+    await client()
+  ).rpc('save_chronicle_note', {
+    target_campaign: uuid(campaignId),
+    target_person: uuid(personId),
+    body,
+  })
+  if (error) throw fail(error.message)
+  return personSchema.parse(data)
+}
+
+export async function saveFact(
+  campaignId: string,
+  factId: string,
+  revision: number | null,
+  draft: FactDraft,
+) {
+  const { data, error } = await (
+    await client()
+  ).rpc('save_chronicle_fact', {
+    target_campaign: uuid(campaignId),
+    target_fact: uuid(factId),
+    expected_revision: revision,
+    payload: draft,
+  })
+  if (error) throw fail(error.message)
+  return factSchema.parse(data)
+}
+
+export async function deleteFact(campaignId: string, factId: string, revision: number) {
+  const { error } = await (
+    await client()
+  ).rpc('delete_chronicle_fact', {
+    target_campaign: uuid(campaignId),
+    target_fact: uuid(factId),
+    expected_revision: revision,
+  })
+  if (error) throw fail(error.message)
+}
+
+/** Every logged change of a person, its life line and its note, newest first. */
+export async function listPersonHistory(campaignId: string, personId: string, signal: AbortSignal) {
+  const { data, error } = await (
+    await client()
+  )
+    .rpc('list_chronicle_person_history', {
+      target_campaign: uuid(campaignId),
+      target_person: uuid(personId),
+    })
+    .abortSignal(signal)
+  if (error) throw fail(error.message)
+  return z.array(revisionSchema).parse(data)
+}
+
+export async function restoreRevision(campaignId: string, revisionId: number) {
+  const { error } = await (
+    await client()
+  ).rpc('restore_chronicle_revision', {
+    target_campaign: uuid(campaignId),
+    target_revision: z.number().int().positive().parse(revisionId),
+  })
+  if (error) throw fail(error.message)
+}
+
+export const chroniclesChannelKey = (campaignId: string) => `chronicles:${campaignId}`
+
+/** Follows the campaign's secret-free chronicle signal; polling covers a missing channel. */
+export function subscribeChronicles(campaignId: string, onChange: () => void) {
+  let stop: (() => void) | undefined
+  let cancelled = false
+  const status = trackLiveChannel(chroniclesChannelKey(campaignId))
+  void (async () => {
+    try {
+      const db = await client()
+      const { activeSchema } = await import('@/shared/api/supabase')
+      const campaign = uuid(campaignId)
+      const channel = db
+        .channel(`chronicles:${campaign}`)
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: activeSchema(),
+            table: 'chronicle_signals',
+            filter: `campaign_id=eq.${campaign}`,
+          },
+          () => onChange(),
+        )
+        .subscribe((next) => {
+          if (cancelled) return
+          status.set(next === 'SUBSCRIBED')
+          if (next === 'SUBSCRIBED') onChange()
+        })
+      stop = () => void db.removeChannel(channel)
+      if (cancelled) stop()
+    } catch {
+      // Polling keeps the cast fresh without realtime.
+    }
+  })()
+  return () => {
+    cancelled = true
+    status.release()
+    stop?.()
+  }
+}

@@ -9,6 +9,7 @@ import type { TabletopFunctions } from './tabletop-functions'
 import type { ProfileFunctions } from './profile-functions'
 import type { AdminFunctions } from './admin-functions'
 import type { QuestFunctions } from './quest-functions'
+import type { ChronicleFunctions } from './chronicle-functions'
 import type { EconomyFunctions } from './economy-functions'
 import type { GoldFunctions } from './gold-functions'
 import type { MarketFunctions } from './market-functions'
@@ -185,6 +186,7 @@ type PublicDatabase = Omit<GeneratedDatabase, 'public'> & {
       ProfileFunctions &
       AdminFunctions &
       QuestFunctions &
+      ChronicleFunctions &
       EconomyFunctions &
       GoldFunctions &
       MarketFunctions &

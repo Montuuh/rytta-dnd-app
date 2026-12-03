@@ -1,0 +1,511 @@
+/* RYT-213: Crónicas and its cast. The life line is the one strong element: an amber rail with the
+   episode as its spine, cut where the chosen moment of the story ends. */
+.chr-places {
+  margin-top: -8px;
+}
+.chr-places a {
+  text-decoration: none;
+}
+
+/* Faction colours: pastel marks with dark ink, readable in Hearth and Parchment. */
+.chr-mono {
+  --chr-faction: #cbb699;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  background: var(--chr-faction);
+  color: #160f09;
+  font-weight: 700;
+  font-size: 0.875rem;
+  letter-spacing: 0.02em;
+}
+.chr-mono[data-faction='0'] {
+  --chr-faction: #c3a8ee;
+}
+.chr-mono[data-faction='1'] {
+  --chr-faction: #8fb6f0;
+}
+.chr-mono[data-faction='2'] {
+  --chr-faction: #6fd0c8;
+}
+.chr-mono[data-faction='3'] {
+  --chr-faction: #e8c46a;
+}
+.chr-mono[data-faction='4'] {
+  --chr-faction: #9fd0a8;
+}
+.chr-mono[data-faction='5'] {
+  --chr-faction: #f0a08e;
+}
+html[data-mantine-color-scheme='light'] .chr-mono {
+  box-shadow: inset 0 0 0 1px rgba(42, 28, 17, 0.28);
+}
+.chr-mono.is-large {
+  width: 64px;
+  height: 64px;
+  font-size: 1.375rem;
+}
+.chr-shape-circle {
+  border-radius: 50%;
+}
+.chr-shape-square {
+  border-radius: 8px;
+}
+.chr-shape-diamond {
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+.chr-shape-hexagon {
+  clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%);
+}
+
+.chr-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.chr-search {
+  flex: 1 1 220px;
+}
+.chr-search input {
+  min-height: 44px;
+}
+.chr-toolbar .mantine-SegmentedControl-root,
+.chr-composer .mantine-SegmentedControl-root {
+  min-height: 44px;
+}
+.chr-toolbar .mantine-SegmentedControl-label,
+.chr-composer .mantine-SegmentedControl-label {
+  min-height: 36px;
+  display: grid;
+  place-items: center;
+}
+.chr-stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+}
+.chr-stepper-value {
+  min-width: 7.5em;
+  white-space: nowrap;
+  text-align: center;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.chr-new {
+  min-height: 44px;
+}
+/* The stepper's ends are tap targets, not buttons: a disabled end simply fades. */
+.chr-stepper .mantine-ActionIcon-root:disabled,
+.chr-stepper .mantine-ActionIcon-root[data-disabled] {
+  background: transparent;
+  color: var(--app-muted);
+  opacity: 0.45;
+}
+@media (max-width: 47.99em) {
+  .chr-search,
+  .chr-new {
+    flex: 1 1 100%;
+  }
+  /* Beside the grouping while it fits; on its own row with larger text. */
+  .chr-stepper {
+    flex: 1 1 11rem;
+    justify-content: space-between;
+  }
+  .chr-stepper-value {
+    min-width: 0;
+  }
+}
+
+.chr-layout {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+}
+@media (min-width: 48em) {
+  .chr-layout {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+  .chr-layout > .chr-card {
+    position: sticky;
+    top: 80px;
+    max-height: calc(100dvh - 100px);
+    overflow: auto;
+  }
+}
+.chr-panel,
+.chr-layout > .chr-card {
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+}
+.chr-layout > .chr-card {
+  padding: 18px 20px 22px;
+}
+.chr-planned {
+  display: grid;
+  gap: 10px;
+  max-width: 60ch;
+}
+
+.chr-list {
+  display: grid;
+  gap: 14px;
+}
+.chr-group {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 1.05rem;
+  color: var(--app-muted);
+  border-bottom: 1px solid var(--app-border);
+  padding-bottom: 4px;
+  margin: 0 0 4px;
+}
+.chr-count {
+  font-family: var(--mantine-font-family);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.chr-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.chr-row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.chr-row:hover {
+  background: var(--app-hover);
+}
+.chr-row[aria-current] {
+  background: var(--app-select-tint);
+  box-shadow: var(--select-rail);
+}
+.chr-row[aria-current] .chr-row-name {
+  color: var(--app-accent);
+}
+.chr-row-text {
+  display: grid;
+  min-width: 0;
+}
+.chr-row-name {
+  font-weight: 600;
+}
+.chr-row-line {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chr-row.is-dead .chr-row-name {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  color: var(--app-muted);
+}
+.chr-archived-toggle {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--app-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.chr-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  align-content: start;
+}
+.chr-who {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+}
+.chr-who-actions {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.chr-who-text {
+  display: grid;
+  gap: 2px;
+}
+.chr-name {
+  font-size: var(--fs-h2);
+  margin: 0;
+  line-height: 1.15;
+}
+.chr-secret-mark {
+  color: var(--app-accent);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.chr-row-name .chr-secret-mark {
+  margin-inline-start: 8px;
+  vertical-align: 1px;
+}
+.chr-inline {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 2px 0;
+  border: 0;
+  border-bottom: 1px dashed transparent;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: text;
+}
+.chr-inline:hover,
+.chr-inline:focus-visible {
+  border-bottom-color: var(--app-muted);
+}
+.chr-inline.is-empty {
+  color: var(--app-muted);
+  font-style: italic;
+}
+.chr-name-field.chr-inline-input input {
+  font-family: var(--mantine-font-family-headings);
+  font-size: var(--fs-h2);
+  min-height: 44px;
+}
+.chr-archived {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+.chr-now {
+  margin: 0;
+  display: grid;
+  gap: 2px;
+}
+.chr-now-when {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+/* The status carries the life line's dot: the card opens on the line's present. */
+.chr-now-status {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  font-family: var(--mantine-font-family-headings);
+  font-size: var(--fs-h3);
+  font-weight: 600;
+}
+.chr-now-status.is-none {
+  color: var(--app-muted);
+}
+.chr-now-status.is-none::before {
+  display: none;
+}
+.chr-now-status::before {
+  content: '';
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--app-accent);
+}
+.chr-fields {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 2px 16px;
+  margin: 0;
+}
+.chr-fields dt {
+  color: var(--app-muted);
+  padding-top: 11px;
+}
+.chr-fields dd {
+  margin: 0;
+}
+.chr-section-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 6px;
+  font-family: var(--mantine-font-family);
+  font-size: var(--fs-meta);
+  font-weight: 700;
+  color: var(--app-muted);
+}
+.chr-section-title > span:first-child {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.chr-meta {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  font-weight: 400;
+}
+
+/* The life line: an amber rail, the episode as its spine. */
+.chr-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 4px;
+  border-left: 2px solid var(--app-accent);
+}
+.chr-fact {
+  position: relative;
+  display: grid;
+  grid-template-columns: 4.2em minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+  padding: 8px 0 8px 12px;
+}
+.chr-fact::before {
+  content: '';
+  position: absolute;
+  left: -10px;
+  top: 16px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--app-surface);
+  border: 2px solid var(--app-accent);
+}
+.chr-fact-ep {
+  font-family: var(--mantine-font-family-headings);
+  font-weight: 600;
+  color: var(--app-accent);
+  font-variant-numeric: tabular-nums;
+  padding-top: 2px;
+}
+.chr-fact-body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.chr-cert-suspected,
+.chr-cert-rumour {
+  font-style: italic;
+}
+.chr-fact.is-later {
+  color: var(--app-muted);
+}
+.chr-fact.is-later::before {
+  border-color: var(--app-muted);
+}
+.chr-fact.is-cut {
+  margin-top: 26px;
+}
+.chr-fact.is-cut::after {
+  content: attr(data-cut);
+  position: absolute;
+  left: -6px;
+  right: 0;
+  top: -22px;
+  border-top: 1px dashed var(--app-accent);
+  padding-top: 2px;
+  color: var(--app-accent);
+  font-size: var(--fs-tag);
+  font-weight: 700;
+}
+
+.chr-composer {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  background: var(--app-raised);
+}
+.chr-composer-title {
+  margin: 0;
+  font-weight: 700;
+  font-size: var(--fs-meta);
+  color: var(--app-muted);
+}
+.chr-episodes {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.chr-episode-input {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 6.25rem;
+}
+.chr-select {
+  flex: 1 1 9rem;
+  max-width: 15rem;
+}
+.chr-secret {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.chr-note {
+  border: 1px dashed var(--app-accent);
+  border-radius: 12px;
+  padding: 10px 12px 12px;
+}
+
+.chr-sheet {
+  max-height: 92dvh;
+}
+.chr-sheet-title {
+  font-family: var(--mantine-font-family-headings);
+  font-size: 1.25rem;
+}
+.chr-revisions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.chr-revisions li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-top: 1px solid var(--app-border);
+}
+.chr-revision-text {
+  display: grid;
+  gap: 2px;
+}
+.chr-notice {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}

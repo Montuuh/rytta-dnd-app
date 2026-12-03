@@ -140,8 +140,9 @@ describe('foreign keys to auth.users', () => {
     // RYT-190 adds ai_requests.user_id (set null): spend stays counted after an account goes.
     // RYT-211 adds gold_movements.actor_id and reward_promises.created_by (set null).
     // RYT-212 adds market_events.created_by (set null).
-    expect(bySchema('public')).toBe(30)
-    expect(bySchema('pre')).toBe(30)
+    // RYT-213 adds created_by and updated_by (set null) on the three chronicle tables.
+    expect(bySchema('public')).toBe(36)
+    expect(bySchema('pre')).toBe(36)
     expect(
       keys
         .filter((k) => k.action === 'c')

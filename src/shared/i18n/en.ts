@@ -28,6 +28,7 @@ import { aiImportEn } from './ai-import-en'
 import { aiForgeEn } from './ai-forge-en'
 import { aiOracleEn } from './ai-oracle-en'
 import { questsEn } from './quests-en'
+import { chroniclesEn } from './chronicles-en'
 import { economyEn } from './economy-en'
 import { rewardEn } from './reward-en'
 import { goldEn } from './gold-en'
@@ -53,6 +54,7 @@ export const en = {
   ...aiForgeEn,
   ...aiOracleEn,
   ...questsEn,
+  ...chroniclesEn,
   ...economyEn,
   ...rewardEn,
   ...goldEn,

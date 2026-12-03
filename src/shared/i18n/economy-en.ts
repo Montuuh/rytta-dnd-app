@@ -85,7 +85,8 @@ export const economyEn = {
   'economy.sheet.save': 'Save the charter',
   'economy.sheet.saved': 'Charter saved: the findings were recalculated.',
   'economy.sheet.errorTitle': 'The charter was not saved',
-  'economy.sheet.error.stale': 'Another screen saved the charter. We put your changes on top of the new version: check and save.',
+  'economy.sheet.error.stale':
+    'Another screen saved the charter. We put your changes on top of the new version: check and save.',
   'economy.sheet.error.forbidden': 'Only the campaign DM can change the charter.',
   'economy.sheet.error.quota': 'The charter reached its limit.',
   'economy.sheet.error.invalid': 'A value is not valid. Check the numbers.',
@@ -179,16 +180,21 @@ export const economyEn = {
   'economy.f.C1.evidence': '{{shopLow}}: {{lowGp}}. {{shopHigh}}: {{highGp}}.',
   'economy.f.C1.fix': 'Align the price to {{fixPriceGp}} in every shop.',
   'economy.f.C1.alt': 'If {{shopHigh}} is expensive on purpose, accept it with a note.',
-  'economy.f.C2.low.headline': '{{item}} at {{priceText}} falls below the price of {{rarityPlural}} items',
-  'economy.f.C2.low.evidence': 'Reference {{refGp}}: {{rarityNoun}} {{rarityGp}}{{baseText}}. The band runs from {{lowGp}} to {{highGp}}.',
+  'economy.f.C2.low.headline':
+    '{{item}} at {{priceText}} falls below the price of {{rarityPlural}} items',
+  'economy.f.C2.low.evidence':
+    'Reference {{refGp}}: {{rarityNoun}} {{rarityGp}}{{baseText}}. The band runs from {{lowGp}} to {{highGp}}.',
   'economy.f.C2.low.fix':
     'Set its value to {{refGp}}, or change its rarity if the price is what you want.',
-  'economy.f.C2.high.headline': '{{item}} at {{priceText}} rises above the price of {{rarityPlural}} items',
-  'economy.f.C2.high.evidence': 'Reference {{refGp}}: {{rarityNoun}} {{rarityGp}}{{baseText}}. The band runs from {{lowGp}} to {{highGp}}.',
+  'economy.f.C2.high.headline':
+    '{{item}} at {{priceText}} rises above the price of {{rarityPlural}} items',
+  'economy.f.C2.high.evidence':
+    'Reference {{refGp}}: {{rarityNoun}} {{rarityGp}}{{baseText}}. The band runs from {{lowGp}} to {{highGp}}.',
   'economy.f.C2.high.fix':
     'Set its value to {{refGp}}, or change its rarity if the price is what you want.',
   'economy.f.C3.headline': '{{item}} should be {{impliedNoun}}, not {{rarityNoun}}',
-  'economy.f.C3.evidence': 'SRD 5.2.1 rates a +{{bonus}} bonus on this kind of item as {{impliedNoun}}.',
+  'economy.f.C3.evidence':
+    'SRD 5.2.1 rates a +{{bonus}} bonus on this kind of item as {{impliedNoun}}.',
   'economy.f.C3.fix': 'Raise its rarity to {{impliedNoun}}.',
   'economy.f.C4.consumable.headline': '{{item}} is a consumable priced like a permanent item',
   'economy.f.C4.consumable.evidence':
@@ -243,8 +249,10 @@ export const economyEn = {
   'economy.f.H1.evidence': '{{names}}{{moreText}}.',
   'economy.andMore_one': ' and {{count}} more',
   'economy.andMore_other': ' and {{count}} more',
-  'economy.partial_one': 'Partial analysis: {{what}} exceeds the limit, so findings may be missing.',
-  'economy.partial_other': 'Partial analysis: {{what}} exceed the limit, so findings may be missing.',
+  'economy.partial_one':
+    'Partial analysis: {{what}} exceeds the limit, so findings may be missing.',
+  'economy.partial_other':
+    'Partial analysis: {{what}} exceed the limit, so findings may be missing.',
   'economy.budget.lineOver': '{{current}}; target {{target}}',
   'economy.magic.missing_one': '{{count}} short',
   'economy.magic.missing_other': '{{count}} short',
@@ -273,8 +281,10 @@ export const economyEn = {
   'economy.more.accepted_other': '{{count}} accepted',
   'economy.more.line': 'And {{list}}',
   'economy.purse.fixFor': 'Fix {{name}}',
-  'economy.f.H1.fix_one': 'Give it a value from the storeroom: without one, shops cannot set a resale price.',
-  'economy.f.H1.fix_other': 'Give them a value from the storeroom: without one, shops cannot set a resale price.',
+  'economy.f.H1.fix_one':
+    'Give it a value from the storeroom: without one, shops cannot set a resale price.',
+  'economy.f.H1.fix_other':
+    'Give them a value from the storeroom: without one, shops cannot set a resale price.',
   'economy.ruler.aria_one': 'Price ruler with the band of each rarity and {{count}} item',
   'economy.ruler.aria_other': 'Price ruler with the band of each rarity and {{count}} items',
 } as const

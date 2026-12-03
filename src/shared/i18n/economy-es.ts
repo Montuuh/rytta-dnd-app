@@ -84,7 +84,8 @@ export const economyEs = {
   'economy.sheet.save': 'Guardar la carta',
   'economy.sheet.saved': 'Carta guardada: los hallazgos se han recalculado.',
   'economy.sheet.errorTitle': 'No se guardó la carta',
-  'economy.sheet.error.stale': 'Otra pantalla guardó la carta. Hemos puesto tus cambios sobre la versión nueva: revisa y guarda.',
+  'economy.sheet.error.stale':
+    'Otra pantalla guardó la carta. Hemos puesto tus cambios sobre la versión nueva: revisa y guarda.',
   'economy.sheet.error.forbidden': 'Solo el DM de la campaña puede cambiar la carta.',
   'economy.sheet.error.quota': 'La carta ha llegado a su límite.',
   'economy.sheet.error.invalid': 'Algún valor no es válido. Revisa los números.',
@@ -176,16 +177,21 @@ export const economyEs = {
   'economy.f.C1.evidence': '{{shopLow}}: {{lowGp}}. {{shopHigh}}: {{highGp}}.',
   'economy.f.C1.fix': 'Iguala el precio en {{fixPriceGp}} en todas las tiendas.',
   'economy.f.C1.alt': 'Si {{shopHigh}} es cara a propósito, acéptalo con una nota.',
-  'economy.f.C2.low.headline': '{{item}} a {{priceText}} queda por debajo del precio de los objetos {{rarityPlural}}',
-  'economy.f.C2.low.evidence': 'Referencia {{refGp}}: rareza {{rarityNoun}} {{rarityGp}}{{baseText}}. La banda va de {{lowGp}} a {{highGp}}.',
+  'economy.f.C2.low.headline':
+    '{{item}} a {{priceText}} queda por debajo del precio de los objetos {{rarityPlural}}',
+  'economy.f.C2.low.evidence':
+    'Referencia {{refGp}}: rareza {{rarityNoun}} {{rarityGp}}{{baseText}}. La banda va de {{lowGp}} a {{highGp}}.',
   'economy.f.C2.low.fix':
     'Fija su valor en {{refGp}} o cambia su rareza si el precio es el que quieres.',
-  'economy.f.C2.high.headline': '{{item}} a {{priceText}} queda por encima del precio de los objetos {{rarityPlural}}',
-  'economy.f.C2.high.evidence': 'Referencia {{refGp}}: rareza {{rarityNoun}} {{rarityGp}}{{baseText}}. La banda va de {{lowGp}} a {{highGp}}.',
+  'economy.f.C2.high.headline':
+    '{{item}} a {{priceText}} queda por encima del precio de los objetos {{rarityPlural}}',
+  'economy.f.C2.high.evidence':
+    'Referencia {{refGp}}: rareza {{rarityNoun}} {{rarityGp}}{{baseText}}. La banda va de {{lowGp}} a {{highGp}}.',
   'economy.f.C2.high.fix':
     'Fija su valor en {{refGp}} o cambia su rareza si el precio es el que quieres.',
   'economy.f.C3.headline': '{{item}}: le corresponde rareza {{impliedNoun}}, no {{rarityNoun}}',
-  'economy.f.C3.evidence': 'El SRD 5.2.1 da rareza {{impliedNoun}} a un bonificador +{{bonus}} en este tipo de objeto.',
+  'economy.f.C3.evidence':
+    'El SRD 5.2.1 da rareza {{impliedNoun}} a un bonificador +{{bonus}} en este tipo de objeto.',
   'economy.f.C3.fix': 'Sube su rareza a {{impliedNoun}}.',
   'economy.f.C4.consumable.headline': '{{item}} es consumible y cuesta como uno permanente',
   'economy.f.C4.consumable.evidence':
@@ -241,7 +247,8 @@ export const economyEs = {
   'economy.andMore_one': ' y {{count}} más',
   'economy.andMore_other': ' y {{count}} más',
   'economy.partial_one': 'Análisis parcial: {{what}} supera el límite y pueden faltar hallazgos.',
-  'economy.partial_other': 'Análisis parcial: {{what}} superan el límite y pueden faltar hallazgos.',
+  'economy.partial_other':
+    'Análisis parcial: {{what}} superan el límite y pueden faltar hallazgos.',
   'economy.budget.lineOver': '{{current}}; objetivo {{target}}',
   'economy.magic.missing_one': 'falta {{count}}',
   'economy.magic.missing_other': 'faltan {{count}}',
@@ -270,8 +277,10 @@ export const economyEs = {
   'economy.more.accepted_other': '{{count}} aceptadas',
   'economy.more.line': 'Y {{list}}',
   'economy.purse.fixFor': 'Corregir {{name}}',
-  'economy.f.H1.fix_one': 'Dale un valor desde el almacén: sin él, las tiendas no pueden fijar la reventa.',
-  'economy.f.H1.fix_other': 'Dales un valor desde el almacén: sin él, las tiendas no pueden fijar la reventa.',
+  'economy.f.H1.fix_one':
+    'Dale un valor desde el almacén: sin él, las tiendas no pueden fijar la reventa.',
+  'economy.f.H1.fix_other':
+    'Dales un valor desde el almacén: sin él, las tiendas no pueden fijar la reventa.',
   'economy.ruler.aria_one': 'Regla de precios con las bandas de cada rareza y {{count}} objeto',
   'economy.ruler.aria_other': 'Regla de precios con las bandas de cada rareza y {{count}} objetos',
 } as const

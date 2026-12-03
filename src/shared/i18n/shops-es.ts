@@ -318,7 +318,8 @@ export const shopsEs = {
   'admin.notice.itemsAddedHidden_other':
     '{{count}} objetos añadidos. Sin valor del DM, {{hidden}} entran ocultos: ponles precio y muéstralos.',
   'admin.shop.autoSaveHint': 'Los cambios de esta tarjeta se guardan solos al tocarlos.',
-  'admin.listing.moved': 'Esta existencia ha cambiado mientras la editabas. Tus cambios siguen aquí; revisa el precio antes de guardar.',
+  'admin.listing.moved':
+    'Esta existencia ha cambiado mientras la editabas. Tus cambios siguen aquí; revisa el precio antes de guardar.',
   'admin.listing.useCurrent': 'Usar los valores actuales',
   'admin.listing.unsaved': 'Sin guardar',
   'admin.listing.pickHelp':

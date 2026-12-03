@@ -9,6 +9,8 @@ export function leadChange(id: FixOption['id'], changes: Change[]): Change | und
   if (id === 'rarity' || id === 'rarityValue')
     return changes.find((change) => change.field === 'rarity') ?? changes[0]
   if (id === 'value' || id === 'align' || id === 'price')
-    return changes.find((change) => change.field === 'price' || change.field === 'value') ?? changes[0]
+    return (
+      changes.find((change) => change.field === 'price' || change.field === 'value') ?? changes[0]
+    )
   return changes[0]
 }

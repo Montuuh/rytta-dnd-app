@@ -320,9 +320,7 @@ test('RYT-209 apply clears the mark, Undo brings it back and a stale screen is r
   // Undo re-sends the inverse under a new request id; the previous values are back.
   expect(server.fixCalls[2]!.requestId).not.toBe(server.fixCalls[1]!.requestId)
   expect(server.rows().listings.find((l) => l.id === ringListing)!.price).toBe(300)
-  await expect(row(page, 'Anillo de la marea').locator('.fx-note')).toContainText(
-    'Bajo para raro',
-  )
+  await expect(row(page, 'Anillo de la marea').locator('.fx-note')).toContainText('Bajo para raro')
   // One statement of the mark: the open editor carries the note, the row's own mark is hidden.
   await expect(marked.locator('.fx-mark')).toHaveCount(0)
 

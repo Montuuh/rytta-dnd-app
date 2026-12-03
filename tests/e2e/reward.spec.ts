@@ -132,8 +132,13 @@ for (const [language, theme] of [
     await expect(dialog.locator('.rw-range')).toContainText(es ? 'Sugerido' : 'Suggested')
     if (info.project.name.endsWith('mobile')) {
       // One row of closing actions, and a recipient still on screen with the roll showing.
+      // A label may wrap with a wider system font; the buttons still share one row.
+      const tops = await dialog
+        .locator('.rw-buttons > *')
+        .evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().top)))
+      expect(new Set(tops).size).toBe(1)
       const footer = (await dialog.locator('.rw-actions').boundingBox())!
-      expect(footer.height).toBeLessThanOrEqual(84)
+      expect(footer.height).toBeLessThanOrEqual(104)
       const person = (await dialog.locator('.rw-person').first().boundingBox())!
       expect(person.y + person.height).toBeLessThanOrEqual(footer.y + 1)
     }

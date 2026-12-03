@@ -211,6 +211,7 @@ check) live in the feature; formulas shared with shops sit in `shared/lib/pricin
 imports `shops`.
 The rest of the Treasury (RYT-209 to RYT-212) reaches other features through shared contexts, never
 imports:
+
 - `shared/ui/treasury-context.ts` carries the price marks and fixes into shops, the storeroom and the Forge.
   The fixes apply in one batch through `apply_economy_fix`, which returns its own undo.
 - `shared/ui/reward-context.ts` carries the reward sheet (`app/reward-host.tsx`).

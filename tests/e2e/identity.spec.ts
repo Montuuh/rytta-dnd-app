@@ -2065,7 +2065,7 @@ test('RYT-180 Modules: one muted line, no badge, no fill; one tap saves', async 
   const f = await identityFixture(page)
   await page.goto(`./campaign/${campaignId}/members?panel=modules`)
   const section = page.getByRole('region', { name: 'Módulos activos', exact: true })
-  await expect(section.getByText('Los jugadores ven 1 de 7')).toBeVisible()
+  await expect(section.getByText('Los jugadores ven 1 de 8')).toBeVisible()
   await expect(section.locator('.mantine-Badge-root')).toHaveCount(0)
   await expect(section.getByText('Elige qué módulos ven')).toHaveCount(0)
   // The active row is full ink and has no fill; the others are muted.
@@ -2090,7 +2090,7 @@ test('RYT-180 Modules: one muted line, no badge, no fill; one tap saves', async 
   }
   await section.getByRole('switch', { name: 'Tiendas: visible para jugadores' }).focus()
   await page.keyboard.press('Space')
-  await expect(section.getByText('Los jugadores ven 2 de 7')).toBeVisible()
+  await expect(section.getByText('Los jugadores ven 2 de 8')).toBeVisible()
   expect(f.calls.filter((c) => c.method === 'set_campaign_modules')).toHaveLength(1)
   await axeClean(page)
   await expectTouchTargets(

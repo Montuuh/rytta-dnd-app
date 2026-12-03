@@ -72,6 +72,8 @@ export type CharacterFunctions = {
       new_rations: number
       new_exhaustion: number
       request_id: string
+      // RYT-211: why the gold changed (<= 200); null or absent when it did not or none was given.
+      gold_reason?: string | null
     }
     Returns: number
   }

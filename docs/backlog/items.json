@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-02",
+  "updatedAt": "2026-12-03",
   "items": [
     {
       "id": "RYT-000",
@@ -9,7 +9,9 @@
       "owner": "producer",
       "status": "done",
       "dependsOn": [],
-      "sources": ["User scaffold request"],
+      "sources": [
+        "User scaffold request"
+      ],
       "scope": "Scaffold, architecture, permissions baseline and documentation.",
       "acceptance": [
         "Demo runs without credentials and planned modules are explicit.",
@@ -36,7 +38,9 @@
       "priority": "P0",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-000"],
+      "dependsOn": [
+        "RYT-000"
+      ],
       "sources": [
         "Drive: roles",
         "User: Google-only open registration and campaign hub",
@@ -71,7 +75,9 @@
       "priority": "P0",
       "owner": "backend",
       "status": "done",
-      "dependsOn": ["RYT-001"],
+      "dependsOn": [
+        "RYT-001"
+      ],
       "sources": [
         "Drive: DM/player roles",
         "User: multi-campaign hub, in-app invitations and multiple DMs",
@@ -106,7 +112,9 @@
       "priority": "P0",
       "owner": "backend",
       "status": "done",
-      "dependsOn": ["RYT-002"],
+      "dependsOn": [
+        "RYT-002"
+      ],
       "sources": [
         "Drive: character sheets and resources",
         "User: DM creates characters and invites a Player to one character per campaign",
@@ -142,7 +150,9 @@
       "priority": "P0",
       "owner": "producer",
       "status": "done",
-      "dependsOn": ["RYT-003"],
+      "dependsOn": [
+        "RYT-003"
+      ],
       "sources": [
         "User: define local and production database workflow in the next backlog item",
         "docs/decisions/005-homebrew-resources-account-home.md",
@@ -178,7 +188,10 @@
       "priority": "P0",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-003", "RYT-017"],
+      "dependsOn": [
+        "RYT-003",
+        "RYT-017"
+      ],
       "sources": [
         "Drive: items, equipment, encumbrance",
         "Drive: AplicaciÃ³n Rol â€º Objetos / Equipo (icons, use and undo, encumbrance bar, equipment slots, character picture)",
@@ -212,7 +225,9 @@
       "priority": "P0",
       "owner": "backend",
       "status": "done",
-      "dependsOn": ["RYT-004"],
+      "dependsOn": [
+        "RYT-004"
+      ],
       "sources": [
         "Drive: shops, prices, per-player visibility",
         "User 2026-11-02: several shops, hidden shops and listings, character-only listings, per-shop auto or DM approval with counter-offers, DM revert, sales, limited stock, per-character discounts, multi-item cart, whole gold; keep the RYT-004 inventory",
@@ -234,7 +249,10 @@
         "Hosted PRE probe and PROD migration",
         "Independent rendered UI review"
       ],
-      "evidence": ["docs/decisions/016-shops-merchants.md", "docs/evidence/RYT-005/validation.md"]
+      "evidence": [
+        "docs/decisions/016-shops-merchants.md",
+        "docs/evidence/RYT-005/validation.md"
+      ]
     },
     {
       "id": "RYT-006",
@@ -242,7 +260,9 @@
       "priority": "P1",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-002"],
+      "dependsOn": [
+        "RYT-002"
+      ],
       "sources": [
         "Drive: quest register",
         "Delivered 2026-11-22 (block G): owner chose the recommended options (objectives revealed one by one with a DM note, four statuses, journal by status, bottom sheet on phones, quiet change marks, in-place DM editor, Players read only); migration applied to staging, production and PRE; independent UI review PASS."
@@ -253,8 +273,14 @@
         "DM can publish/advance quests and players see authorized changes.",
         "Statuses and journal navigation work with keyboard and touch."
       ],
-      "validation": ["RLS hidden content tests", "Mobile journal e2e"],
-      "evidence": ["docs/evidence/RYT-006/validation.md", "docs/decisions/050-quest-journal.md"]
+      "validation": [
+        "RLS hidden content tests",
+        "Mobile journal e2e"
+      ],
+      "evidence": [
+        "docs/evidence/RYT-006/validation.md",
+        "docs/decisions/050-quest-journal.md"
+      ]
     },
     {
       "id": "RYT-007",
@@ -262,7 +288,9 @@
       "priority": "P1",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-003"],
+      "dependsOn": [
+        "RYT-003"
+      ],
       "sources": [
         "User 2026-11-03: design, UI, UX and feature analysis for a useful, accessible combat screen for DM and Players; full module in one delivery.",
         "Drive: HP and initiative",
@@ -306,7 +334,9 @@
       "priority": "P1",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-002"],
+      "dependsOn": [
+        "RYT-002"
+      ],
       "sources": [
         "Drive: keyword glossary",
         "User 2026-11-03: glossary as a D&D 5.5e bible, clickable terms everywhere, DM and Players share permissions, rules and spells, 2014 rules folded, homebrew editable, module switch respected."
@@ -355,15 +385,23 @@
       "priority": "P2",
       "owner": "frontend",
       "status": "planned",
-      "dependsOn": ["RYT-002"],
-      "sources": ["Drive: memory album"],
+      "dependsOn": [
+        "RYT-002"
+      ],
+      "sources": [
+        "Drive: memory album"
+      ],
       "scope": "Private campaign media, captions and published visibility.",
       "acceptance": [
         "Private buckets and signed URLs enforce campaign ownership.",
         "Validate file size/type; provide alt text and upload retry.",
         "DM-only media never receives a public URL; define retention/deletion."
       ],
-      "validation": ["Storage access integration", "Invalid upload tests", "Mobile album review"],
+      "validation": [
+        "Storage access integration",
+        "Invalid upload tests",
+        "Mobile album review"
+      ],
       "evidence": []
     },
     {
@@ -372,7 +410,9 @@
       "priority": "P2",
       "owner": "producer",
       "status": "planned",
-      "dependsOn": ["RYT-003"],
+      "dependsOn": [
+        "RYT-003"
+      ],
       "sources": [
         "Drive: routes and travel",
         "Legacy: maps/submaps/terrain",
@@ -385,7 +425,10 @@
         "Define marker visibility, route calculation tests and caching policy.",
         "Produce an ADR and separately scoped implementation tickets."
       ],
-      "validation": ["ADR review", "Representative route calculations and map prototype"],
+      "validation": [
+        "ADR review",
+        "Representative route calculations and map prototype"
+      ],
       "evidence": []
     },
     {
@@ -394,8 +437,12 @@
       "priority": "P2",
       "owner": "backend",
       "status": "planned",
-      "dependsOn": ["RYT-003"],
-      "sources": ["Drive: Mano Hundida"],
+      "dependsOn": [
+        "RYT-003"
+      ],
+      "sources": [
+        "Drive: Mano Hundida"
+      ],
       "scope": "Stronghold treasury, staff, allies/enemies and scheduled upkeep.",
       "acceptance": [
         "Model Mano Hundida as a campaign-owned stronghold.",
@@ -403,7 +450,10 @@
         "Period settlement is authorized, idempotent and auditable.",
         "Separate treasury from personal inventory balances."
       ],
-      "validation": ["Ledger/period boundary tests", "Permission denial tests"],
+      "validation": [
+        "Ledger/period boundary tests",
+        "Permission denial tests"
+      ],
       "evidence": []
     },
     {
@@ -412,15 +462,22 @@
       "priority": "P2",
       "owner": "producer",
       "status": "planned",
-      "dependsOn": ["RYT-004"],
-      "sources": ["Drive: DM crafting and relationships"],
+      "dependsOn": [
+        "RYT-004"
+      ],
+      "sources": [
+        "Drive: DM crafting and relationships"
+      ],
       "scope": "Discover crafting costs/results and character relationship visibility.",
       "acceptance": [
         "Define recipe, ingredient, outcome and failure rules with the group.",
         "Specify DM-only versus shared relationships.",
         "Split crafting transactions and relationship editor into deliverable tickets."
       ],
-      "validation": ["Product rule examples", "ADR and dependency review"],
+      "validation": [
+        "Product rule examples",
+        "ADR and dependency review"
+      ],
       "evidence": []
     },
     {
@@ -429,7 +486,9 @@
       "priority": "P0",
       "owner": "backend",
       "status": "done",
-      "dependsOn": ["RYT-003"],
+      "dependsOn": [
+        "RYT-003"
+      ],
       "sources": [
         "User: multi-device companion",
         "D&D Sync: live sync",
@@ -443,8 +502,14 @@
         "Offline/stale/reconnecting states are visible; no automatic economic replay.",
         "Refetch on reconnect and foreground without private-data leakage."
       ],
-      "validation": ["Two-client Supabase Realtime tests", "Network loss and identity-switch e2e"],
-      "evidence": ["docs/evidence/RYT-013/validation.md", "docs/offline-shell.md"]
+      "validation": [
+        "Two-client Supabase Realtime tests",
+        "Network loss and identity-switch e2e"
+      ],
+      "evidence": [
+        "docs/evidence/RYT-013/validation.md",
+        "docs/offline-shell.md"
+      ]
     },
     {
       "id": "RYT-014",
@@ -452,8 +517,12 @@
       "priority": "P2",
       "owner": "backend",
       "status": "planned",
-      "dependsOn": ["RYT-004"],
-      "sources": ["Legacy Rytta JSON export"],
+      "dependsOn": [
+        "RYT-004"
+      ],
+      "sources": [
+        "Legacy Rytta JSON export"
+      ],
       "scope": "Document formats and design validated dry-run import; no automatic migration.",
       "acceptance": [
         "Inventory format versions from user-approved samples without changing legacy files.",
@@ -461,7 +530,10 @@
         "Show dry-run report, backup plan and rollback before live import.",
         "Create separate implementation tickets after format evidence."
       ],
-      "validation": ["Malformed/oversized fixture tests", "Dry-run output review"],
+      "validation": [
+        "Malformed/oversized fixture tests",
+        "Dry-run output review"
+      ],
       "evidence": []
     },
     {
@@ -470,7 +542,15 @@
       "priority": "P0",
       "owner": "reviewer",
       "status": "planned",
-      "dependsOn": ["RYT-001", "RYT-002", "RYT-003", "RYT-004", "RYT-005", "RYT-013", "RYT-116"],
+      "dependsOn": [
+        "RYT-001",
+        "RYT-002",
+        "RYT-003",
+        "RYT-004",
+        "RYT-005",
+        "RYT-013",
+        "RYT-116"
+      ],
       "sources": [
         "User: mobile/tablet and Pages",
         "Producer upkeep 2026-11-18: added RYT-116 as a dependency. Criterion 4 (backup and restore) and the multi-account checks need the staging project with its own sign-in and the restore rehearsal that RYT-116 delivers."
@@ -498,8 +578,12 @@
       "priority": "P0",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-000"],
-      "sources": ["User: dark/light, Spanish/English and UI/UX reviewer"],
+      "dependsOn": [
+        "RYT-000"
+      ],
+      "sources": [
+        "User: dark/light, Spanish/English and UI/UX reviewer"
+      ],
       "scope": "Persistent dark/light and ES/EN preferences for the scaffold, semantic palettes and a required independent UI/UX review workflow.",
       "acceptance": [
         "Fresh visits default to dark and Spanish regardless of OS/browser preferences.",
@@ -514,7 +598,9 @@
         "the UI review check",
         "Independent UI/UX report"
       ],
-      "evidence": ["docs/evidence/RYT-016/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-016/validation.md"
+      ]
     },
     {
       "id": "RYT-018",
@@ -522,7 +608,9 @@
       "priority": "P0",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-003"],
+      "dependsOn": [
+        "RYT-003"
+      ],
       "sources": [
         "User: right-side settings and account controls; member character assignment; DM Player preview; disable unfinished modules"
       ],
@@ -550,7 +638,9 @@
       "priority": "P0",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-018"],
+      "dependsOn": [
+        "RYT-018"
+      ],
       "sources": [
         "User: four browser comments on duplicate account panel, campaign invitation UX, oversized hamburger drawer and theme icons"
       ],
@@ -580,7 +670,10 @@
       "priority": "P0",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-018", "RYT-019"],
+      "dependsOn": [
+        "RYT-018",
+        "RYT-019"
+      ],
       "sources": [
         "User: unlink on kick; characters on member cards; invite without character; impersonate Player POV"
       ],
@@ -608,8 +701,12 @@
       "priority": "P0",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-020"],
-      "sources": ["User: simplify the confusing split between Party and Members & invitations"],
+      "dependsOn": [
+        "RYT-020"
+      ],
+      "sources": [
+        "User: simplify the confusing split between Party and Members & invitations"
+      ],
       "scope": "Keep character creation, resources and Player link/unlink in Party. Members owns access, roles and membership invitations with clear navigation between the two.",
       "acceptance": [
         "Party is the only screen with character creation, resource editing and Player link/unlink; each card shows assignment status and the linked Player name when available.",
@@ -635,7 +732,11 @@
       "priority": "P0",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-016", "RYT-019", "RYT-021"],
+      "dependsOn": [
+        "RYT-016",
+        "RYT-019",
+        "RYT-021"
+      ],
       "sources": [
         "User: stacked 2-row top navbar without left sidebar; direct ES/EN and theme toggles; unified Profile menu; warm dark brown/orange/yellow palette; D&D Sync UX/UI reference"
       ],
@@ -665,7 +766,9 @@
       "priority": "P0",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-022"],
+      "dependsOn": [
+        "RYT-022"
+      ],
       "sources": [
         "User: DM Command Center with members/invitations, active module toggles, enriched audit log with diffs/filters, and quick revelations queue; DM-only access; Players only see Basecamp and active modules; single topbar Player POV switcher; responsive laptop (DM) and scaled mobile (Player) design"
       ],
@@ -695,7 +798,10 @@
       "priority": "P0",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-003", "RYT-017"],
+      "dependsOn": [
+        "RYT-003",
+        "RYT-017"
+      ],
       "sources": [
         "User 2026-10-30: design and implement character creation and the character sheet, using the D&D Sync sheet as reference",
         "User 2026-10-30: 5.5e + homebrew rules; core sheet, features and resources, spells, conditions and inspiration; the Player creates their sheet",
@@ -729,7 +835,12 @@
       "priority": "P0",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-022", "RYT-023", "RYT-024", "RYT-004"],
+      "dependsOn": [
+        "RYT-022",
+        "RYT-023",
+        "RYT-024",
+        "RYT-004"
+      ],
       "sources": [
         "User 2026-11-01: design critique roast of the deployed app; implement every proposal (widgets instead of plain buttons, mobile and laptop rescaling)."
       ],
@@ -760,7 +871,10 @@
       "priority": "P0",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-004", "RYT-005"],
+      "dependsOn": [
+        "RYT-004",
+        "RYT-005"
+      ],
       "sources": [
         "User 2026-11-02: approved campaign items, uploaded images, direct gold editing and Player equipment plan."
       ],
@@ -777,7 +891,10 @@
         "Hosted PRE and production migration verification",
         "Independent UI review"
       ],
-      "evidence": ["docs/decisions/017-campaign-items.md", "docs/evidence/RYT-026/validation.md"]
+      "evidence": [
+        "docs/decisions/017-campaign-items.md",
+        "docs/evidence/RYT-026/validation.md"
+      ]
     },
     {
       "id": "RYT-027",
@@ -785,7 +902,11 @@
       "priority": "P0",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-025", "RYT-026", "RYT-005"],
+      "dependsOn": [
+        "RYT-025",
+        "RYT-026",
+        "RYT-005"
+      ],
       "sources": [
         "User 2026-11-02: rename the items panel to catálogo/almacén de objetos, unify DM panels, improve the item manager, create items for a character, compact list/grid with icons, DM Command Center first, drop the revelations queue, edit items from shop listings, improve Party for DM and Player and fix the narrower Player width."
       ],
@@ -816,7 +937,9 @@
       "priority": "P1",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-027"],
+      "dependsOn": [
+        "RYT-027"
+      ],
       "sources": [
         "User 2026-11-03: feedback list (shops ledger, storefront, equipment, sheet, party sharing, camp removal, DM width, storeroom, settings themes, discoveries removal, player trades)."
       ],
@@ -834,7 +957,9 @@
         "independent UI review PASS",
         "Independent rendered UI review"
       ],
-      "evidence": ["docs/evidence/RYT-028/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-028/validation.md"
+      ]
     },
     {
       "id": "RYT-029",
@@ -842,7 +967,9 @@
       "priority": "P1",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-027"],
+      "dependsOn": [
+        "RYT-027"
+      ],
       "sources": [
         "User 2026-11-03: feedback list (shops ledger, storefront, equipment, sheet, party sharing, camp removal, DM width, storeroom, settings themes, discoveries removal, player trades)."
       ],
@@ -875,7 +1002,9 @@
       "priority": "P1",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-027"],
+      "dependsOn": [
+        "RYT-027"
+      ],
       "sources": [
         "User 2026-11-03: feedback list (shops ledger, storefront, equipment, sheet, party sharing, camp removal, DM width, storeroom, settings themes, discoveries removal, player trades)."
       ],
@@ -911,7 +1040,10 @@
       "priority": "P1",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-028", "RYT-029"],
+      "dependsOn": [
+        "RYT-028",
+        "RYT-029"
+      ],
       "sources": [
         "User 2026-11-03: feedback list (shops ledger, storefront, equipment, sheet, party sharing, camp removal, DM width, storeroom, settings themes, discoveries removal, player trades)."
       ],
@@ -947,7 +1079,10 @@
       "priority": "P1",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-028", "RYT-030"],
+      "dependsOn": [
+        "RYT-028",
+        "RYT-030"
+      ],
       "sources": [
         "User 2026-11-03: feedback list (shops ledger, storefront, equipment, sheet, party sharing, camp removal, DM width, storeroom, settings themes, discoveries removal, player trades)."
       ],
@@ -992,7 +1127,9 @@
       "priority": "P1",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-029"],
+      "dependsOn": [
+        "RYT-029"
+      ],
       "sources": [
         "User 2026-11-03: feedback list (shops ledger, storefront, equipment, sheet, party sharing, camp removal, DM width, storeroom, settings themes, discoveries removal, player trades)."
       ],
@@ -1021,7 +1158,10 @@
       "priority": "P1",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-031", "RYT-032"],
+      "dependsOn": [
+        "RYT-031",
+        "RYT-032"
+      ],
       "sources": [
         "User 2026-11-03: feedback list (shops ledger, storefront, equipment, sheet, party sharing, camp removal, DM width, storeroom, settings themes, discoveries removal, player trades)."
       ],
@@ -1070,7 +1210,10 @@
       "priority": "P1",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-033", "RYT-034"],
+      "dependsOn": [
+        "RYT-033",
+        "RYT-034"
+      ],
       "sources": [
         "User 2026-11-03: full frontend and UI/UX review of every DM and Player screen at laptop, tablet and phone sizes; fix every bug found and improve the overall visuals."
       ],
@@ -1113,7 +1256,9 @@
       "priority": "P1",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-007"],
+      "dependsOn": [
+        "RYT-007"
+      ],
       "sources": [
         "User 2026-11-03: design, UI, UX and feature analysis for a useful, accessible combat screen for DM and Players; full module in one delivery."
       ],
@@ -1144,7 +1289,9 @@
       "priority": "P1",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-007"],
+      "dependsOn": [
+        "RYT-007"
+      ],
       "sources": [
         "User 2026-11-03: design, UI, UX and feature analysis for a useful, accessible combat screen for DM and Players; full module in one delivery."
       ],
@@ -1179,7 +1326,9 @@
       "priority": "P2",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-007"],
+      "dependsOn": [
+        "RYT-007"
+      ],
       "sources": [
         "User 2026-11-03: design, UI, UX and feature analysis for a useful, accessible combat screen for DM and Players; full module in one delivery."
       ],
@@ -1207,7 +1356,10 @@
       "priority": "P3",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-007", "RYT-008"],
+      "dependsOn": [
+        "RYT-007",
+        "RYT-008"
+      ],
       "sources": [
         "RYT-008 UI review round 6 observation: combat condition labels such as \"Derribado\" do not open their glossary definition.",
         "User 2026-11-03: do it as a separate change, directly on main without a PR."
@@ -1239,7 +1391,9 @@
       "priority": "P1",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-008"],
+      "dependsOn": [
+        "RYT-008"
+      ],
       "sources": [
         "User 2026-11-03: improvement list (glossary, combat, character creation flow); roadmap split into small blocks."
       ],
@@ -1292,7 +1446,11 @@
       "priority": "P1",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-007", "RYT-037", "RYT-038"],
+      "dependsOn": [
+        "RYT-007",
+        "RYT-037",
+        "RYT-038"
+      ],
       "sources": [
         "User 2026-11-03: improvement list (glossary, combat, character creation flow); roadmap split into small blocks."
       ],
@@ -1346,7 +1504,9 @@
       "priority": "P1",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-041"],
+      "dependsOn": [
+        "RYT-041"
+      ],
       "sources": [
         "User 2026-11-03: improvement list (glossary, combat, character creation flow); roadmap split into small blocks."
       ],
@@ -1409,7 +1569,9 @@
       "priority": "P2",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-042"],
+      "dependsOn": [
+        "RYT-042"
+      ],
       "sources": [
         "User 2026-11-03: improvement list (glossary, combat, character creation flow); roadmap split into small blocks."
       ],
@@ -1465,7 +1627,10 @@
       "priority": "P1",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-021", "RYT-024"],
+      "dependsOn": [
+        "RYT-021",
+        "RYT-024"
+      ],
       "sources": [
         "User 2026-11-03: improvement list (glossary, combat, character creation flow); roadmap split into small blocks.",
         "User 2026-11-03: archive characters instead of deleting them (RYT-044 second round)."
@@ -1533,7 +1698,10 @@
       "priority": "P1",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-042", "RYT-043"],
+      "dependsOn": [
+        "RYT-042",
+        "RYT-043"
+      ],
       "sources": [
         "User 2026-11-03: after RYT-042 removed Player combat actions, Players keep death saving throws and ending their own turn in the table view."
       ],
@@ -1586,7 +1754,10 @@
       "sources": [
         "User 2026-11-04: DM-only bestiary with most D&D monsters imported, homebrew creatures from templates, full stat blocks; implement all phases inside the DM Command Center with strong UX, UI and accessibility for the DM."
       ],
-      "dependsOn": ["RYT-036", "RYT-008"],
+      "dependsOn": [
+        "RYT-036",
+        "RYT-008"
+      ],
       "scope": "Import the 330 SRD 5.2.1 monster and animal stat blocks (English and official Spanish, CC-BY-4.0) as lazy bundled content and give the DM a Bestiary tab in the Command Center to search, filter, read and add creatures to encounters. DM only.",
       "acceptance": [
         "SRD content is generated by a reviewed script, paired EN/ES, attributed, and validated by content tests.",
@@ -1626,7 +1797,9 @@
       "sources": [
         "User 2026-11-04: DM-only bestiary with most D&D monsters imported, homebrew creatures from templates, full stat blocks; implement all phases inside the DM Command Center with strong UX, UI and accessibility for the DM."
       ],
-      "dependsOn": ["RYT-046"],
+      "dependsOn": [
+        "RYT-046"
+      ],
       "scope": "Store full stat blocks on campaign creature templates and provide an accessible editor with computed values, live preview, customising an SRD creature and duplicating homebrew.",
       "acceptance": [
         "combatant_templates stores a validated stat block, SRD origin, hit dice, CR and type; RPCs keep revision checks and idempotency.",
@@ -1662,7 +1835,9 @@
       "sources": [
         "User 2026-11-04: DM-only bestiary with most D&D monsters imported, homebrew creatures from templates, full stat blocks; implement all phases inside the DM Command Center with strong UX, UI and accessibility for the DM."
       ],
-      "dependsOn": ["RYT-047"],
+      "dependsOn": [
+        "RYT-047"
+      ],
       "scope": "Combat gains a table alias per creature, server-rolled hit points, per-creature recharge and uses trackers with server recharge rolls at turn start, and the stat block in the DM console.",
       "acceptance": [
         "Players and the table see the alias in rows, log and summary, and no image while it is set; the DM reveals the real name.",
@@ -1700,7 +1875,9 @@
       "sources": [
         "User 2026-11-04: DM-only bestiary with most D&D monsters imported, homebrew creatures from templates, full stat blocks; implement all phases inside the DM Command Center with strong UX, UI and accessibility for the DM."
       ],
-      "dependsOn": ["RYT-047"],
+      "dependsOn": [
+        "RYT-047"
+      ],
       "scope": "Start homebrew creatures from an archetype and CR (numbers from SRD medians), insert reusable SRD traits, and draft a creature from pasted stat block text.",
       "acceptance": [
         "Archetype and CR produce a coherent starting stat block the DM can edit.",
@@ -1708,7 +1885,11 @@
         "Pasting a stat block in English or Spanish (2024 or 2014 layout) drafts a creature for review without storing anything until saved.",
         "Unit tests cover the parser and the template maths."
       ],
-      "validation": ["npm run check", "npm run test:e2e", "independent UI review PASS"],
+      "validation": [
+        "npm run check",
+        "npm run test:e2e",
+        "independent UI review PASS"
+      ],
       "evidence": [
         "docs/evidence/RYT-046/validation.md",
         "docs/decisions/028-bestiary.md",
@@ -1731,7 +1912,9 @@
       "sources": [
         "User 2026-11-04: improve the overall frontend and UI/UX of the DM Command Center bestiary."
       ],
-      "dependsOn": ["RYT-046"],
+      "dependsOn": [
+        "RYT-046"
+      ],
       "scope": "Make the 330-creature list faster to scan and the filters easier to read and undo: index rules, a CR chip per row, the filters button beside the search, removable active-filter chips, pinned stat block actions on laptops and a / shortcut.",
       "acceptance": [
         "Without a query the list is grouped under letter rules (by name) or CR rules (by challenge rating), each with its size; with a query it keeps the ranked order without rules.",
@@ -1741,8 +1924,15 @@
         "From 62em the stat block actions stay pinned while the stat block scrolls; / focuses the search when no field or dialog has focus.",
         "Axe, touch targets and no horizontal scroll hold at 390px, tablet and laptop sizes."
       ],
-      "validation": ["npm run check", "npm run test:e2e", "independent UI review PASS"],
-      "evidence": ["tests/e2e/bestiary.spec.ts", "docs/design-system.md"]
+      "validation": [
+        "npm run check",
+        "npm run test:e2e",
+        "independent UI review PASS"
+      ],
+      "evidence": [
+        "tests/e2e/bestiary.spec.ts",
+        "docs/design-system.md"
+      ]
     },
     {
       "id": "RYT-051",
@@ -1753,7 +1943,9 @@
       "sources": [
         "User 2026-11-04: review every bestiary panel, button and form, replace generic buttons and pills with distinctive frontend widgets."
       ],
-      "dependsOn": ["RYT-050"],
+      "dependsOn": [
+        "RYT-050"
+      ],
       "scope": "Replace the generic pills, segmented controls, selects and number fields in the bestiary (Filters, quick creature, Add to an encounter, archetype start, editor, stat block) with one set of accessible tabletop instruments (ADR 029).",
       "acceptance": [
         "Filters use type glyph tiles, a size scale of miniature bases, sort cards and CR bands; every state reads without colour.",
@@ -1761,7 +1953,11 @@
         "Editor abilities are dial tiles with a saving throw seal; the hit die is a row of die tiles.",
         "All instruments are native inputs or ARIA spin buttons with 44px targets, keyboard support and named steppers; axe passes at 390px, tablet and laptop in both themes."
       ],
-      "validation": ["npm run check", "npm run test:e2e", "independent UI review PASS"],
+      "validation": [
+        "npm run check",
+        "npm run test:e2e",
+        "independent UI review PASS"
+      ],
       "evidence": [
         "docs/decisions/029-bestiary-instruments.md",
         "tests/e2e/bestiary.spec.ts",
@@ -1782,7 +1978,9 @@
       "sources": [
         "User 2026-11-04: run the design critique and audit on the bestiary and fix everything they found (mobile list and filters first, compact navigation)."
       ],
-      "dependsOn": ["RYT-051"],
+      "dependsOn": [
+        "RYT-051"
+      ],
       "scope": "Fix the critique (29/40) and audit (15/20) findings: phone list reach, filters sheet actions, Add to an encounter density and ending, Customise/Duplicate overlap, scannable list tokens, 150% text overflow, copy and content errata, slider and clear-button targets, theme tokens and deferred filtering.",
       "acceptance": [
         "On phones and tablets the search row stays visible while the list scrolls; the filters sheet shows Clear and Show N creatures without scrolling.",
@@ -1791,7 +1989,11 @@
         "Customise is the only copy action for SRD creatures and its editor title names the source; copy has no gendered participles; delete says it cannot be undone; the Spanish SRD text has no split words.",
         "Slider thumbs and the search clear button have 44px targets; filters use app tokens; filtering is deferred while typing; no horizontal overflow at 390px with 150% text."
       ],
-      "validation": ["npm run check", "npm run test:e2e", "independent UI review PASS"],
+      "validation": [
+        "npm run check",
+        "npm run test:e2e",
+        "independent UI review PASS"
+      ],
       "evidence": [
         "tests/e2e/bestiary.spec.ts",
         "docs/design-system.md",
@@ -1810,7 +2012,9 @@
       "sources": [
         "User 2026-11-05: an image on every bestiary monster from any free source; tapping a creature image (SRD or homebrew) lets the DM view it or change it. The user chose the free mix (Commons, Battle for Wesnoth, game-icons.net) over paid AI art."
       ],
-      "dependsOn": ["RYT-052"],
+      "dependsOn": [
+        "RYT-052"
+      ],
       "scope": "Bundle openly licensed art and credits for the 330 SRD creatures (ADR 030), a per-campaign DM image for SRD creatures (table, RPCs, storage prefix), a token menu to view, change, restore or remove the image, an image viewer with the credit, list thumbnails and DM combat tokens with the bundled art.",
       "acceptance": [
         "Every SRD creature has a WebP image and a thumbnail with origin, author, licence and source; no NC, ND or non-free licences.",
@@ -1846,7 +2050,9 @@
         "User 2026-11-05: build the encounter builder module taking ideas from D&D Sync (dndsync.com, reviewed in the browser with the user's account) and improve Rytta's encounter preparation.",
         "SRD 5.2.1 Gameplay Toolbox, Combat Encounters (pages 201-202, CC-BY-4.0): XP Budget per Character and Troubleshooting."
       ],
-      "dependsOn": ["RYT-048"],
+      "dependsOn": [
+        "RYT-048"
+      ],
       "scope": "While a fight is prepared (draft) or collecting initiative, the DM console measures the encounter against the party with the SRD 5.2.1 XP budget: a difficulty gauge with Low, Moderate and High thresholds, the party and creature ledgers behind it, SRD troubleshooting notes triggered by the draft, and a suggestion dialog that proposes creature groups to reach a chosen difficulty and adds one with the existing add RPC. No schema change.",
       "acceptance": [
         "The party budget is the sum of each character's SRD 5.2.1 Low, Moderate and High budget; the party is the characters in the draft, or everyone in play while none was added; characters without a sheet count as level 1 and say so.",
@@ -1903,7 +2109,10 @@
       ],
       "id": "RYT-055",
       "title": "Tabletop foundation: scenes, maps, grid calibration and the table screen",
-      "dependsOn": ["RYT-007", "RYT-053"],
+      "dependsOn": [
+        "RYT-007",
+        "RYT-053"
+      ],
       "scope": "A tabletop campaign module (ADR 032): scenes with a blank, uploaded or generated map and its grid, one scene on the table, a DM editor with pan and zoom and the table frame, a chrome-less table screen at the calibrated scale and a read-only Player view; data, RPCs, storage and realtime for the whole tabletop.",
       "acceptance": [
         "Scenes are created, renamed, re-gridded and deleted by the DM; one is on the table; prepared scenes never reach Players or the table screen.",
@@ -1942,7 +2151,9 @@
       ],
       "id": "RYT-056",
       "title": "Tabletop map generator: dungeon, crypt, cave, forest and tavern",
-      "dependsOn": ["RYT-055"],
+      "dependsOn": [
+        "RYT-055"
+      ],
       "scope": "Seeded original generators that produce a map image, its rooms and editable doors and props, in an ink-on-parchment or painted look, sized for the calibrated table or a preset.",
       "acceptance": [
         "The same recipe gives the same map; reroll changes the seed; sizes include the table, presets and custom up to 80 x 80.",
@@ -1975,14 +2186,20 @@
       ],
       "id": "RYT-057",
       "title": "Tabletop tokens linked to combat",
-      "dependsOn": ["RYT-055"],
+      "dependsOn": [
+        "RYT-055"
+      ],
       "scope": "Place encounter combatants (one, every enemy, the party) or free tokens on the map, sized by creature size, hidden until seen, with the active turn, defeated state and health band from the combat projection on the table.",
       "acceptance": [
         "Token size follows SRD Creature Size and Space; free tokens have a label and colour.",
         "Hidden tokens and tokens of hidden combatants or draft encounters never reach the table projection; aliases hide real names and art.",
         "The DM moves tokens by drag or arrow keys with snap; the table shows the active turn and defeated creatures."
       ],
-      "validation": ["npm run test:db", "npm run test:e2e", "independent UI review PASS"]
+      "validation": [
+        "npm run test:db",
+        "npm run test:e2e",
+        "independent UI review PASS"
+      ]
     },
     {
       "owner": "frontend",
@@ -2004,7 +2221,9 @@
       ],
       "id": "RYT-058",
       "title": "Tabletop measuring and areas of effect",
-      "dependsOn": ["RYT-055"],
+      "dependsOn": [
+        "RYT-055"
+      ],
       "scope": "A measuring tool with waypoints following SRD 5.2.1 grid counting, shown on the table on demand, and the six SRD area shapes with affected squares and tokens, temporary or lasting.",
       "acceptance": [
         "Each segment costs max(|dx|, |dy|) squares of 5 feet; totals read in feet and squares; snapping is optional.",
@@ -2035,14 +2254,20 @@
       ],
       "id": "RYT-059",
       "title": "Tabletop fog, rooms and doors",
-      "dependsOn": ["RYT-055"],
+      "dependsOn": [
+        "RYT-055"
+      ],
       "scope": "Fog hidden by default when enabled, revealed or hidden with a brush, a box or a room, and doors on square edges that open, close, lock and stay secret until discovered.",
       "acceptance": [
         "The DM sees through fog; the table and Players see it opaque.",
         "Reveal and hide all; operations are capped and appended server-side.",
         "Secret doors are DM-only until discovered; opening a door can reveal the room behind it."
       ],
-      "validation": ["npm run test:db", "npm run test:e2e", "independent UI review PASS"]
+      "validation": [
+        "npm run test:db",
+        "npm run test:e2e",
+        "independent UI review PASS"
+      ]
     },
     {
       "owner": "frontend",
@@ -2064,14 +2289,20 @@
       ],
       "id": "RYT-060",
       "title": "Tabletop notes, events and story cards",
-      "dependsOn": ["RYT-055"],
+      "dependsOn": [
+        "RYT-055"
+      ],
       "scope": "Private DM notes on the map, events that reveal a room or radius, show nearby hidden tokens, show a story card and start an ambience or sound in one tap, and story cards shown on the table and phones.",
       "acceptance": [
         "Notes and events never reach the table projection.",
         "Firing an event applies its actions in one transaction and marks it fired; it can be reset.",
         "A shown story card appears on the table and on Players phones; hiding it removes it."
       ],
-      "validation": ["npm run test:db", "npm run test:e2e", "independent UI review PASS"]
+      "validation": [
+        "npm run test:db",
+        "npm run test:e2e",
+        "independent UI review PASS"
+      ]
     },
     {
       "owner": "frontend",
@@ -2093,7 +2324,9 @@
       ],
       "id": "RYT-061",
       "title": "Tabletop audio: synthesized ambience, effects and uploaded tracks",
-      "dependsOn": ["RYT-055"],
+      "dependsOn": [
+        "RYT-055"
+      ],
       "scope": "The table screen plays synthesized ambiences and effects (Web Audio, original) and uploaded tracks chosen by the DM, with volume, loop and stop, after a tap to enable sound.",
       "acceptance": [
         "Eight ambiences and five effects are generated in code; nothing is bundled or copied.",
@@ -2125,7 +2358,9 @@
       ],
       "id": "RYT-062",
       "title": "Tabletop props library",
-      "dependsOn": ["RYT-055"],
+      "dependsOn": [
+        "RYT-055"
+      ],
       "scope": "An original vector prop library in the ink style placed, rotated, resized, hidden and locked on the map, also used by the generator.",
       "acceptance": [
         "At least thirty props in six categories, drawn by Rytta and searchable in both languages.",
@@ -2159,7 +2394,9 @@
       ],
       "id": "RYT-063",
       "title": "Tabletop: map generator v2, map doctrine and a full-width DM section",
-      "dependsOn": ["RYT-056"],
+      "dependsOn": [
+        "RYT-056"
+      ],
       "scope": "Generator v2 (layouts, roles, doors, notes, variants) and painter v2 (traced walls, textures, hatching, trails and trees) following a written map doctrine; the DM tabletop library and editor span the window.",
       "acceptance": [
         "Dungeons place rooms by size with A* passages and loops, an entrance by the edge, a goal farthest by walking, treasure in a dead end and locked or secret doors where they mean something; crypts roll a nave or catacombs with niches; caves are caverns joined by tunnels with one mouth; forests string clearings with a purpose on a trail with a stream and spaced trees.",
@@ -2195,7 +2432,9 @@
       ],
       "id": "RYT-064",
       "title": "Tabletop: painted 2D sprites and dressed painted maps",
-      "dependsOn": ["RYT-063"],
+      "dependsOn": [
+        "RYT-063"
+      ],
       "scope": "Rytta-drawn painted sprites for every library prop on painted maps (board, table, Player view, generator preview) and a dressed painted look: masonry walls, round-room rings, wall torches with light, cobwebs, cracks, puddles, cave stone rims, textured crowns, grass, stone tavern walls; painted as the default look.",
       "acceptance": [
         "Every prop in the library has a painted sprite with shadow and light; light sources carry a halo; a prop keeps its box as its target.",
@@ -2228,7 +2467,9 @@
       ],
       "id": "RYT-065",
       "title": "Tabletop: Universal VTT import (Dungeon Alchemist, Dungeondraft)",
-      "dependsOn": ["RYT-055"],
+      "dependsOn": [
+        "RYT-055"
+      ],
       "scope": "Upload accepts .dd2vtt, .uvtt and .df2vtt: picture fitted, grid from the file, closed portals as doors, reveal areas from walls, doors joined to the areas on both sides; grid read from image file names such as 30x20.",
       "acceptance": [
         "A Universal VTT file creates an upload scene with the file grid, its doors and fog areas split along walls, doors and windows; the dialog shows squares, pixels, doors and areas and asks no grid alignment.",
@@ -2247,7 +2488,9 @@
       "priority": "P2",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-064"],
+      "dependsOn": [
+        "RYT-064"
+      ],
       "sources": [
         "User 2026-11-05: use ChatGPT image generation (ChatGPT Plus) to create the sprites.",
         "OpenAI Terms of Use: the user owns the output (docs/sprite-art.md).",
@@ -2281,7 +2524,10 @@
       "priority": "P2",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-053", "RYT-066"],
+      "dependsOn": [
+        "RYT-053",
+        "RYT-066"
+      ],
       "sources": [
         "User 2026-11-06: rate every bestiary image from 1 to 10 by how well it fits its creature, prefer art over photos of real animals, and give an Excel with a ChatGPT prompt, the folder and the file name of each picture.",
         "User 2026-11-06: prepare the import of the generated pictures into the bestiary.",
@@ -2317,7 +2563,9 @@
       "priority": "P2",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-066"],
+      "dependsOn": [
+        "RYT-066"
+      ],
       "sources": [
         "User 2026-11-07: all sprites but 3 props are generated; import them and improve Rytta's map generation until interface and maps are polished, easy for the DM and beautiful, visual and useful for players and DM.",
         "User 2026-11-07: a map without a ground, such as a cave, must leave the rock outside untextured; paint the outside like D&D Sync does, or black.",
@@ -2361,7 +2609,9 @@
       "priority": "P2",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-033"],
+      "dependsOn": [
+        "RYT-033"
+      ],
       "sources": [
         "User 2026-11-07: unify class colors with dark and light; classes whose colors contrast better on dark become dark themes and the rest light themes, like D&D Sync.",
         "D&D Sync themes reviewed in the in-app browser with the user's account (theme.js/theme.css: navy, light, toxic, plant; dark mode follows the theme).",
@@ -2399,7 +2649,11 @@
       "priority": "P1",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-024", "RYT-031", "RYT-007"],
+      "dependsOn": [
+        "RYT-024",
+        "RYT-031",
+        "RYT-007"
+      ],
       "sources": [
         "User 2026-11-09: simplify character creation and the sheet; three ways to create (blank, full wizard, quick like D&D Beyond); show abilities, saves, level, AC, initiative, speed, proficiency, passive Perception; configurable tracking; modern widgets; collapsible blocks; class skills linked to the library; players must not change their own HP; better portrait widget; portraits everywhere; ask every design question and start with a page of options.",
         "Design options page and the user's answers P1–P12 (2026-11-09).",
@@ -2434,7 +2688,10 @@
       "priority": "P1",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-008", "RYT-024"],
+      "dependsOn": [
+        "RYT-008",
+        "RYT-024"
+      ],
       "sources": [
         "User 2026-11-09: simplify character creation and the sheet; three ways to create (blank, full wizard, quick like D&D Beyond); show abilities, saves, level, AC, initiative, speed, proficiency, passive Perception; configurable tracking; modern widgets; collapsible blocks; class skills linked to the library; players must not change their own HP; better portrait widget; portraits everywhere; ask every design question and start with a page of options.",
         "Design options page and the user's answers P1–P12 (2026-11-09).",
@@ -2448,7 +2705,11 @@
         "Choosing a class adds its resources and features up to the level; levelling up adds new ones and raises maxima; removed ones stay removed.",
         "Spells and features can be added from the glossary filtered by class and level."
       ],
-      "validation": ["npm run check", "content contract tests", "unit tests for progression"],
+      "validation": [
+        "npm run check",
+        "content contract tests",
+        "unit tests for progression"
+      ],
       "evidence": [
         "docs/decisions/035-character-sheet-redesign.md",
         "docs/evidence/RYT-073/validation.md",
@@ -2463,7 +2724,10 @@
       "priority": "P1",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-024", "RYT-071"],
+      "dependsOn": [
+        "RYT-024",
+        "RYT-071"
+      ],
       "sources": [
         "User 2026-11-09: simplify character creation and the sheet; three ways to create (blank, full wizard, quick like D&D Beyond); show abilities, saves, level, AC, initiative, speed, proficiency, passive Perception; configurable tracking; modern widgets; collapsible blocks; class skills linked to the library; players must not change their own HP; better portrait widget; portraits everywhere; ask every design question and start with a page of options.",
         "Design options page and the user's answers P1–P12 (2026-11-09).",
@@ -2497,7 +2761,11 @@
       "priority": "P1",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-024", "RYT-070", "RYT-071"],
+      "dependsOn": [
+        "RYT-024",
+        "RYT-070",
+        "RYT-071"
+      ],
       "sources": [
         "User 2026-11-09: simplify character creation and the sheet; three ways to create (blank, full wizard, quick like D&D Beyond); show abilities, saves, level, AC, initiative, speed, proficiency, passive Perception; configurable tracking; modern widgets; collapsible blocks; class skills linked to the library; players must not change their own HP; better portrait widget; portraits everywhere; ask every design question and start with a page of options.",
         "Design options page and the user's answers P1–P12 (2026-11-09).",
@@ -2531,7 +2799,9 @@
       "priority": "P1",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-024"],
+      "dependsOn": [
+        "RYT-024"
+      ],
       "sources": [
         "User 2026-11-09: simplify character creation and the sheet; three ways to create (blank, full wizard, quick like D&D Beyond); show abilities, saves, level, AC, initiative, speed, proficiency, passive Perception; configurable tracking; modern widgets; collapsible blocks; class skills linked to the library; players must not change their own HP; better portrait widget; portraits everywhere; ask every design question and start with a page of options.",
         "Design options page and the user's answers P1–P12 (2026-11-09).",
@@ -2564,7 +2834,9 @@
       "priority": "P1",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-055"],
+      "dependsOn": [
+        "RYT-055"
+      ],
       "sources": [
         "User 2026-11-09: the DM should choose which portion of a larger map the table shows; the DM should be able to delete scenes from the tabletop; placing a prop should show a translucent preview of the item, let the DM rotate its sprite, and the whole prop placement UX should improve."
       ],
@@ -2597,7 +2869,9 @@
       "priority": "P1",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-055"],
+      "dependsOn": [
+        "RYT-055"
+      ],
       "sources": [
         "User 2026-11-09: the DM should choose which portion of a larger map the table shows; the DM should be able to delete scenes from the tabletop; placing a prop should show a translucent preview of the item, let the DM rotate its sprite, and the whole prop placement UX should improve."
       ],
@@ -2627,7 +2901,10 @@
       "priority": "P1",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-061", "RYT-068"],
+      "dependsOn": [
+        "RYT-061",
+        "RYT-068"
+      ],
       "sources": [
         "User 2026-11-09: the DM should choose which portion of a larger map the table shows; the DM should be able to delete scenes from the tabletop; placing a prop should show a translucent preview of the item, let the DM rotate its sprite, and the whole prop placement UX should improve."
       ],
@@ -2660,7 +2937,10 @@
       "priority": "P1",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-002", "RYT-069"],
+      "dependsOn": [
+        "RYT-002",
+        "RYT-069"
+      ],
       "sources": [
         "User 2026-11-09: design and implement a username; decide whether it should be global per account or per campaign.",
         "User 2026-11-10: after every sign-in on the web, a missing username opens a dialog to assign one; an existing username changes only in Settings."
@@ -2699,7 +2979,10 @@
       "priority": "P1",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-044", "RYT-070"],
+      "dependsOn": [
+        "RYT-044",
+        "RYT-070"
+      ],
       "sources": [
         "User 2026-11-10: rest requests checked first, confirmed, then voted by every active Player in a lobby that shows what each character gets back; the DM marks characters as not coming; Create character inside the party list, for Players too.",
         "User 2026-11-10 (design rounds 1 and 2): fixed notice, Hoguera panel, unanimity, 10-minute expiry, dice typed or rolled in 3D, absence as a separate state from the 3-dot menu, the DM also chooses a Player's active character, New character card."
@@ -2735,7 +3018,10 @@
       "priority": "P1",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-073", "RYT-079"],
+      "dependsOn": [
+        "RYT-073",
+        "RYT-079"
+      ],
       "sources": [
         "User 2026-11-10: rest requests checked first, confirmed, then voted by every active Player in a lobby that shows what each character gets back; the DM marks characters as not coming; Create character inside the party list, for Players too.",
         "User 2026-11-10 (design rounds 1 and 2): fixed notice, Hoguera panel, unanimity, 10-minute expiry, dice typed or rolled in 3D, absence as a separate state from the 3-dot menu, the DM also chooses a Player's active character, New character card."
@@ -2775,7 +3061,9 @@
       "priority": "P2",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-044"],
+      "dependsOn": [
+        "RYT-044"
+      ],
       "sources": [
         "User 2026-11-10: rest requests checked first, confirmed, then voted by every active Player in a lobby that shows what each character gets back; the DM marks characters as not coming; Create character inside the party list, for Players too.",
         "User 2026-11-10 (design rounds 1 and 2): fixed notice, Hoguera panel, unanimity, 10-minute expiry, dice typed or rolled in 3D, absence as a separate state from the 3-dot menu, the DM also chooses a Player's active character, New character card."
@@ -2805,7 +3093,9 @@
       "priority": "P2",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-080"],
+      "dependsOn": [
+        "RYT-080"
+      ],
       "sources": [
         "User 2026-11-10 (design rounds 1 and 2): fixed notice, Hoguera panel, unanimity, 10-minute expiry, dice typed or rolled in 3D, absence as a separate state from the 3-dot menu, the DM also chooses a Player's active character, New character card."
       ],
@@ -2815,7 +3105,10 @@
         "Reduced motion shows no animation; failures still produce an even roll.",
         "The vendored build keeps its MIT, Apache-2.0 and zlib notices."
       ],
-      "validation": ["npm run test:e2e", "manual check of the 3D roll"],
+      "validation": [
+        "npm run test:e2e",
+        "manual check of the 3D roll"
+      ],
       "evidence": [
         "docs/decisions/037-group-rest-and-absence.md",
         "docs/evidence/RYT-080/validation.md",
@@ -2862,7 +3155,9 @@
       "priority": "P3",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-084"],
+      "dependsOn": [
+        "RYT-084"
+      ],
       "sources": [
         "docs/evidence/RYT-084/ui-review.md findings 2 and 3, and its sign-in re-review note (pre-existing, out of RYT-084 scope)."
       ],
@@ -2879,7 +3174,9 @@
         "npx playwright test tests/e2e/tabletop.spec.ts tests/e2e/identity.spec.ts",
         "390px and 820px probes and captures, both themes and languages"
       ],
-      "evidence": ["docs/evidence/RYT-085/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-085/validation.md"
+      ]
     },
     {
       "id": "RYT-086",
@@ -2887,7 +3184,9 @@
       "priority": "P3",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-085"],
+      "dependsOn": [
+        "RYT-085"
+      ],
       "sources": [
         "docs/evidence/RYT-085/ui-review.md finding 1: the fixed rem offset breaks when the scene title wraps."
       ],
@@ -2903,7 +3202,9 @@
         "npx playwright test tests/e2e/tabletop.spec.ts",
         "390px and 820px probes with one- and two-line titles, 100% and 150% text, both themes and languages"
       ],
-      "evidence": ["docs/evidence/RYT-086/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-086/validation.md"
+      ]
     },
     {
       "id": "RYT-087",
@@ -2911,7 +3212,9 @@
       "priority": "P3",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-067"],
+      "dependsOn": [
+        "RYT-067"
+      ],
       "sources": [
         "User 2026-11-11: the creature prompts must refer explicitly to Dungeons & Dragons so the pictures follow the official creatures; update the Excel so every row has the right prompt."
       ],
@@ -2937,7 +3240,10 @@
       "priority": "P2",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-067", "RYT-087"],
+      "dependsOn": [
+        "RYT-067",
+        "RYT-087"
+      ],
       "sources": [
         "User 2026-11-12: 330 pictures generated in art/bestiary/source; import them into Rytta and give the image more emphasis on the enemies' stat block, so it reads well.",
         "User 2026-11-12, options page: P1 A plate above the name on phones, P2 B two columns on tablets, P3 A portrait in the combat header, P4 A matted plate with photo corners, P5 A tap opens the image and a pencil changes it."
@@ -2976,7 +3282,10 @@
       "priority": "P2",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-053", "RYT-054"],
+      "dependsOn": [
+        "RYT-053",
+        "RYT-054"
+      ],
       "sources": [
         "User 2026-11-12: make the bestiary per campaign; the DM imports the basic SRD bestiaries with a 'download official bestiary' button; changes to creatures are per campaign and never modify the official bestiary.",
         "User 2026-11-12 (options page answers): P1 link, P2 all at once, P3 edit in place, P4 existing campaigns start empty, P5 everywhere, P6 one or all can be removed."
@@ -2998,7 +3307,10 @@
         "independent UI review PASS",
         "hosted PRE rehearsal and production migration with advisors"
       ],
-      "evidence": ["docs/decisions/039-campaign-bestiary.md", "docs/evidence/RYT-089/validation.md"]
+      "evidence": [
+        "docs/decisions/039-campaign-bestiary.md",
+        "docs/evidence/RYT-089/validation.md"
+      ]
     },
     {
       "id": "RYT-090",
@@ -3006,7 +3318,10 @@
       "priority": "P2",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-073", "RYT-074"],
+      "dependsOn": [
+        "RYT-073",
+        "RYT-074"
+      ],
       "sources": [
         "User 2026-11-12: improve the character sheet visuals; the portrait feels secondary or small; improve the overall frontend and UX of the screen.",
         "User 2026-11-12, options page: P1 A full-bleed plate, P2 c AC and initiative featured, P3 b neutral segmented HP bar, P4 b six abilities in one row on phones, P5 b inspiration badge on the portrait, P6 a full-screen viewer, P7 b monogram plus Add portrait, P8 b refresh icon in the top bar."
@@ -3028,7 +3343,10 @@
         "design critique and audit",
         "independent UI review PASS"
       ],
-      "evidence": ["docs/evidence/RYT-090/validation.md", "tests/e2e/character-sheet.spec.ts"]
+      "evidence": [
+        "docs/evidence/RYT-090/validation.md",
+        "tests/e2e/character-sheet.spec.ts"
+      ]
     },
     {
       "id": "RYT-091",
@@ -3036,7 +3354,9 @@
       "priority": "P3",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-088"],
+      "dependsOn": [
+        "RYT-088"
+      ],
       "sources": [
         "User 2026-11-13: improve the UX of the creature stat block on the web; the space under the creature's picture is unused; make it flex and reuse the space.",
         "User 2026-11-13, options page: P1 side pane A (flow under the picture), P2 wide sheet B (stat column).",
@@ -3073,7 +3393,9 @@
       "priority": "P1",
       "owner": "backend",
       "status": "done",
-      "dependsOn": ["RYT-089"],
+      "dependsOn": [
+        "RYT-089"
+      ],
       "sources": [
         "User 2026-11-13: a download endpoint for game data instead of static files in the repository; the DM downloads what they choose. Build the endpoint and a manager to create and change general downloadable data, in this repository. The SRD goes to the endpoint first; much more downloadable data will be added by hand later.",
         "User 2026-11-13: content from owned books lives in a private library: visible only to its owner and to the campaigns where it is enabled, never offered to other DMs.",
@@ -3093,7 +3415,10 @@
         "security review of the migration and RPCs",
         "hosted PRE rehearsal and production migration with advisors"
       ],
-      "evidence": ["docs/decisions/040-content-library.md", "docs/evidence/RYT-092/validation.md"]
+      "evidence": [
+        "docs/decisions/040-content-library.md",
+        "docs/evidence/RYT-092/validation.md"
+      ]
     },
     {
       "id": "RYT-093",
@@ -3101,7 +3426,9 @@
       "priority": "P1",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-092"],
+      "dependsOn": [
+        "RYT-092"
+      ],
       "sources": [
         "User 2026-11-13: a download endpoint for game data instead of static files in the repository; the DM downloads what they choose. Build the endpoint and a manager to create and change general downloadable data, in this repository. The SRD goes to the endpoint first; much more downloadable data will be added by hand later.",
         "User 2026-11-13, options page 9XBLMuP5evGHf7roKGgjbj: accepted every recommendation: P1 A account page, P2 A three columns, P3 A form per kind with JSON beside it, P4 A draft and publish, P5 A both languages side by side and one is enough, P6 A JSON file with a dry-run report plus a one-time SRD upload, P7 A endpoint and manager first.",
@@ -3133,7 +3460,10 @@
       "priority": "P2",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-093", "RYT-162"],
+      "dependsOn": [
+        "RYT-093",
+        "RYT-162"
+      ],
       "sources": [
         "User 2026-11-13: a download endpoint for game data instead of static files in the repository; the DM downloads what they choose. Build the endpoint and a manager to create and change general downloadable data, in this repository. The SRD goes to the endpoint first; much more downloadable data will be added by hand later.",
         "User 2026-11-13, options page 9XBLMuP5evGHf7roKGgjbj: accepted every recommendation: P1 A account page, P2 A three columns, P3 A form per kind with JSON beside it, P4 A draft and publish, P5 A both languages side by side and one is enough, P6 A JSON file with a dry-run report plus a one-time SRD upload, P7 A endpoint and manager first.",
@@ -3163,7 +3493,9 @@
       "priority": "P1",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-002"],
+      "dependsOn": [
+        "RYT-002"
+      ],
       "sources": [
         "User 2026-11-13: you cannot leave a campaign.",
         "User 2026-11-13, options page 819TKMGV5tM87WgG8RQ8RM: accepted every recommendation: P1 A portrait plate, P2 A DM plate with counters, P3 A unshared teammates appear without live state, P4 A trade icon on the portrait, P5 A full-screen viewer, P6 A the image is its own button, P7 A a player claims a free character directly, P8 B free characters also in My characters, P9 A leave from the campaign card and the profile menu.",
@@ -3197,7 +3529,9 @@
       "priority": "P1",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-044"],
+      "dependsOn": [
+        "RYT-044"
+      ],
       "sources": [
         "User 2026-11-13: a Player without a linked character should first see the unlinked characters already created; would it be good to let them assign one to themselves?",
         "User 2026-11-13, options page 819TKMGV5tM87WgG8RQ8RM: accepted every recommendation: P1 A portrait plate, P2 A DM plate with counters, P3 A unshared teammates appear without live state, P4 A trade icon on the portrait, P5 A full-screen viewer, P6 A the image is its own button, P7 A a player claims a free character directly, P8 B free characters also in My characters, P9 A leave from the campaign card and the profile menu."
@@ -3234,7 +3568,10 @@
       "priority": "P1",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-098", "RYT-031"],
+      "dependsOn": [
+        "RYT-098",
+        "RYT-031"
+      ],
       "sources": [
         "User 2026-11-13: redesign the Party panel; the big New character button is useless; use the space for bigger character images and some sheet facts; the Trade button is not needed because you can trade with a specific character directly.",
         "User 2026-11-13, options page 819TKMGV5tM87WgG8RQ8RM: accepted every recommendation: P1 A portrait plate, P2 A DM plate with counters, P3 A unshared teammates appear without live state, P4 A trade icon on the portrait, P5 A full-screen viewer, P6 A the image is its own button, P7 A a player claims a free character directly, P8 B free characters also in My characters, P9 A leave from the campaign card and the profile menu."
@@ -3274,7 +3611,9 @@
       "priority": "P1",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-088"],
+      "dependsOn": [
+        "RYT-088"
+      ],
       "sources": [
         "User 2026-11-13: clicking any image, of another character or a creature, should open it large, in every panel that has an image.",
         "User 2026-11-13, options page 819TKMGV5tM87WgG8RQ8RM: accepted every recommendation: P1 A portrait plate, P2 A DM plate with counters, P3 A unshared teammates appear without live state, P4 A trade icon on the portrait, P5 A full-screen viewer, P6 A the image is its own button, P7 A a player claims a free character directly, P8 B free characters also in My characters, P9 A leave from the campaign card and the profile menu."
@@ -3308,7 +3647,9 @@
       "priority": "P1",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-098"],
+      "dependsOn": [
+        "RYT-098"
+      ],
       "sources": [
         "User 2026-11-14: why do uploaded photos have such low resolution and quality?",
         "User 2026-11-14: make the fix, commit and push."
@@ -3338,7 +3679,10 @@
       "priority": "P1",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-097", "RYT-099"],
+      "dependsOn": [
+        "RYT-097",
+        "RYT-099"
+      ],
       "sources": [
         "User 2026-11-14: the picture does not look right on the sheet, it seems cut; on the Party view at high resolutions (PC) the player picture is cut too."
       ],
@@ -3369,7 +3713,10 @@
       "priority": "P1",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-059", "RYT-085"],
+      "dependsOn": [
+        "RYT-059",
+        "RYT-085"
+      ],
       "sources": [
         "User 2026-11-14: fix map ruler, doors and area steppers; overhaul lighting and fog with remembered exploration.",
         "User 2026-11-14: only the DM moves tokens; Players activate lights and effects."
@@ -3404,7 +3751,9 @@
       "priority": "P1",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-071"],
+      "dependsOn": [
+        "RYT-071"
+      ],
       "sources": [
         "User 2026-11-15: list of shop, item and sheet improvements. Default trackers for every limited-use class, subclass, species and feat feature (Savage Attacker, Goliath Giant Ancestry, Large Form, Breath Weapon...), once-per-turn features, and abilities that spend a resource (Monk Flurry of Blows, Patient Defense, Step of the Wind, Channel Divinity options...) as separate entries.",
         "Close-out 2026-11-16: independent UI review PASS on the current source (round 2, after 4 major and 8 minor round-1 findings were fixed; RYT-104 record). Stays in review: the first acceptance criterion is only partly met (no test enumerates every limited-use SRD 5.2.1 feature); add the test or record a decision amending the criterion."
@@ -3424,7 +3773,9 @@
         "npm run test:e2e (character-sheet at 390px and 820px)",
         "independent UI review PASS"
       ],
-      "evidence": ["docs/evidence/RYT-102/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-102/validation.md"
+      ]
     },
     {
       "id": "RYT-103",
@@ -3432,7 +3783,9 @@
       "priority": "P1",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-026"],
+      "dependsOn": [
+        "RYT-026"
+      ],
       "sources": [
         "User 2026-11-15: list of shop, item and sheet improvements. A basic items catalogue with names, descriptions, effects, weight and cost, homebrew backpack tiers and shop types with default stock.",
         "User decisions 2026-11-15: money in gp with two decimals; an item proposed by a Player reaches the inventory only when the DM accepts; 1 lb = 0.5 kg with a per-user unit preference (default kg in Spanish, lb in English); the second language of own items is optional and typed by hand, no online translation service.",
@@ -3446,8 +3799,13 @@
         "Every shop preset references only existing catalogue keys and has at least one item.",
         "The CC-BY-4.0 attribution for SRD 5.2.1 ships with the data; no non-SRD text is included."
       ],
-      "validation": ["unit tests for the catalogue schema, keys and shop presets", "npm run check"],
-      "evidence": ["docs/evidence/RYT-103/validation.md"]
+      "validation": [
+        "unit tests for the catalogue schema, keys and shop presets",
+        "npm run check"
+      ],
+      "evidence": [
+        "docs/evidence/RYT-103/validation.md"
+      ]
     },
     {
       "id": "RYT-104",
@@ -3455,7 +3813,11 @@
       "priority": "P1",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-103", "RYT-026", "RYT-032"],
+      "dependsOn": [
+        "RYT-103",
+        "RYT-026",
+        "RYT-032"
+      ],
       "sources": [
         "User 2026-11-15: list of shop, item and sheet improvements. Decimal gold, weight in lb or kg, optional translations, descriptions everywhere, importing the basic catalogue, own items as templates, backpacks as containers and food and drink that add rations and water.",
         "User decisions 2026-11-15: money in gp with two decimals; an item proposed by a Player reaches the inventory only when the DM accepts; 1 lb = 0.5 kg with a per-user unit preference (default kg in Spanish, lb in English); the second language of own items is optional and typed by hand, no online translation service.",
@@ -3480,7 +3842,9 @@
         "PRE then production migration verification",
         "independent UI review PASS"
       ],
-      "evidence": ["docs/evidence/RYT-104/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-104/validation.md"
+      ]
     },
     {
       "id": "RYT-105",
@@ -3488,7 +3852,9 @@
       "priority": "P1",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-104"],
+      "dependsOn": [
+        "RYT-104"
+      ],
       "sources": [
         "User 2026-11-15: list of shop, item and sheet improvements. Players search existing campaign items first and otherwise propose one; the DM reviews, edits, accepts, merges or rejects; the DM merges duplicate definitions.",
         "User decisions 2026-11-15: money in gp with two decimals; an item proposed by a Player reaches the inventory only when the DM accepts; 1 lb = 0.5 kg with a per-user unit preference (default kg in Spanish, lb in English); the second language of own items is optional and typed by hand, no online translation service.",
@@ -3512,7 +3878,9 @@
         "PRE then production migration verification",
         "independent UI review PASS"
       ],
-      "evidence": ["docs/evidence/RYT-105/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-105/validation.md"
+      ]
     },
     {
       "id": "RYT-106",
@@ -3520,7 +3888,11 @@
       "priority": "P2",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-104", "RYT-026", "RYT-098"],
+      "dependsOn": [
+        "RYT-104",
+        "RYT-026",
+        "RYT-098"
+      ],
       "sources": [
         "User 2026-11-15: list of shop, item and sheet improvements. Check that item pictures show for the DM and the Players.",
         "Close-out 2026-11-16: independent UI review PASS on the current source (round 2; RYT-104 record). Stays in review: the first acceptance criterion needs the surface matrix before and after the fixes and only the after state was recorded; accept the after matrix by decision or reconstruct the before column. The cart drawer shows the icon only; confirm it is outside the listed surfaces."
@@ -3537,7 +3909,9 @@
         "npm run test:e2e (campaign-items, inventory, merchants and trades at 390px and 820px)",
         "independent UI review PASS"
       ],
-      "evidence": ["docs/evidence/RYT-106/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-106/validation.md"
+      ]
     },
     {
       "id": "RYT-107",
@@ -3545,7 +3919,12 @@
       "priority": "P1",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-103", "RYT-104", "RYT-030", "RYT-098"],
+      "dependsOn": [
+        "RYT-103",
+        "RYT-104",
+        "RYT-030",
+        "RYT-098"
+      ],
       "sources": [
         "User 2026-11-15: list of shop, item and sheet improvements. The create-item action in the add-items drawer needs scrolling; shop types with default stock; a shop image.",
         "Close-out 2026-11-16: independent UI review PASS on the current source (round 2; RYT-104 record). Part 2 of the migration (20261121120000_items_player_authoring_close.sql) was applied to production on 2026-11-16 (hosted version 20261116081923) with the frontend release; the switches were verified there. The new flows were not exercised in production with real accounts."
@@ -3567,7 +3946,9 @@
         "PRE then production migration verification",
         "independent UI review PASS"
       ],
-      "evidence": ["docs/evidence/RYT-107/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-107/validation.md"
+      ]
     },
     {
       "id": "RYT-108",
@@ -3575,7 +3956,9 @@
       "priority": "P2",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-107"],
+      "dependsOn": [
+        "RYT-107"
+      ],
       "sources": [
         "Independent UI review of RYT-102..RYT-107, round 2 on 2026-11-16 (RYT-104 record): two non-blocking notes. Notification close buttons have no accessible name across the app (pre-existing); \"show all\" in the shop add-items dock leaves focus on the document body.",
         "Close-out 2026-11-16: optional copy pass over the pre-existing explanatory hints in shops and trades that were deliberately left during RYT-107.",
@@ -3594,7 +3977,9 @@
         "npm run test:e2e (shops, trades and one notification surface at 390px and 820px)",
         "independent UI review PASS"
       ],
-      "evidence": ["docs/evidence/RYT-108/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-108/validation.md"
+      ]
     },
     {
       "id": "RYT-109",
@@ -3602,7 +3987,10 @@
       "priority": "P2",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-105", "RYT-106"],
+      "dependsOn": [
+        "RYT-105",
+        "RYT-106"
+      ],
       "sources": [
         "Close-out 2026-11-16 of RYT-105 and RYT-106: the trade state carries no image_path or description, so the partner side of a trade shows only the category icon (amendment recorded in RYT-106); Players can read value_gp of definitions they carry directly from the table (known and accepted in the RYT-104 record).",
         "Split on 2026-11-20 during delivery: the value_gp protection moves to RYT-156, because revoking the column breaks the deployed frontend and needs a release in between; this ticket keeps the trade part."
@@ -3622,7 +4010,9 @@
         "staging and PRE then production migration verification",
         "independent UI review PASS"
       ],
-      "evidence": ["docs/evidence/RYT-109/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-109/validation.md"
+      ]
     },
     {
       "id": "RYT-110",
@@ -3630,7 +4020,9 @@
       "priority": "P2",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-102"],
+      "dependsOn": [
+        "RYT-102"
+      ],
       "sources": [
         "Close-out 2026-11-16 of RYT-102: recorded limit, Metamagic options and Font of Magic conversions are not implemented."
       ],
@@ -3647,7 +4039,9 @@
         "npm run test:e2e (character-sheet at 390px and 820px)",
         "independent UI review PASS"
       ],
-      "evidence": ["docs/evidence/RYT-110/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-110/validation.md"
+      ]
     },
     {
       "id": "RYT-111",
@@ -3655,7 +4049,9 @@
       "priority": "P2",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-102"],
+      "dependsOn": [
+        "RYT-102"
+      ],
       "sources": [
         "Close-out 2026-11-16 of RYT-102: species options (for example the Goliath Giant Ancestry) are chosen on the sheet, not in the creation wizard."
       ],
@@ -3672,7 +4068,9 @@
         "npm run test:e2e (characters and character-sheet at 390px and 820px)",
         "independent UI review PASS"
       ],
-      "evidence": ["docs/evidence/RYT-111/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-111/validation.md"
+      ]
     },
     {
       "id": "RYT-112",
@@ -3702,7 +4100,9 @@
         "npm run test:e2e (landing, campaigns, characters, shops, inventory, combat and not-found at 390px and 820px)",
         "independent UI review PASS"
       ],
-      "evidence": ["docs/evidence/RYT-112/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-112/validation.md"
+      ]
     },
     {
       "id": "RYT-113",
@@ -3735,7 +4135,9 @@
         "PRE then production migration verification",
         "independent UI review PASS for any changed error copy"
       ],
-      "evidence": ["docs/evidence/RYT-113/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-113/validation.md"
+      ]
     },
     {
       "id": "RYT-114",
@@ -3768,7 +4170,9 @@
         "hosted performance and security advisors before and after",
         "PRE then production migration verification"
       ],
-      "evidence": ["docs/evidence/RYT-114/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-114/validation.md"
+      ]
     },
     {
       "id": "RYT-115",
@@ -3776,7 +4180,9 @@
       "priority": "P1",
       "owner": "backend",
       "status": "done",
-      "dependsOn": ["RYT-113"],
+      "dependsOn": [
+        "RYT-113"
+      ],
       "sources": [
         "Launch audit 2026-11-17 (rendered UX audit, backend security audit, scalability and environment audit)",
         "Security audit finding M-3 and operations gaps 1 and 2: foreign keys to auth users block erasure, no account deletion or export exists, and there is no privacy policy, terms or attribution page.",
@@ -3876,7 +4282,9 @@
         "bundle size before and after",
         "independent UI review PASS"
       ],
-      "evidence": ["docs/evidence/RYT-117/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-117/validation.md"
+      ]
     },
     {
       "id": "RYT-118",
@@ -3884,7 +4292,9 @@
       "priority": "P2",
       "owner": "backend",
       "status": "done",
-      "dependsOn": ["RYT-112"],
+      "dependsOn": [
+        "RYT-112"
+      ],
       "sources": [
         "UI review of RYT-112, finding F8 (2026-11-17): the Table combat projection carries no character reference, so player tokens fall back to initials while the DM console shows class emblems.",
         "Delivered 2026-11-17: migrations applied to production (hosted 20261117063556, 20261117063639 and the combat leave mask in 20261117063840) and mirrored to PRE with baseline row counts unchanged; independent security review safe to apply; hosted PRE alias masking check passed (RYT-119). Final checks 2026-11-17 on the current tree: npm run check passed (627 unit and database tests, build), format check clean, npm run test:e2e 680 passed, 59 skipped, 0 failed. UI review round 2 PASS. Accepted residuals in docs/security.md. Not committed or released (RYT-122).",
@@ -3903,7 +4313,9 @@
         "PRE then production migration verification",
         "independent UI review PASS"
       ],
-      "evidence": ["docs/evidence/RYT-118/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-118/validation.md"
+      ]
     },
     {
       "id": "RYT-119",
@@ -3911,7 +4323,10 @@
       "priority": "P1",
       "owner": "backend",
       "status": "done",
-      "dependsOn": ["RYT-113", "RYT-114"],
+      "dependsOn": [
+        "RYT-113",
+        "RYT-114"
+      ],
       "sources": [
         "RYT-113 and RYT-114 evidence 2026-11-17: actor-level, realtime, storage quota and concurrency behaviour were tested only on PGlite; pg_cron is not installed, so private.prune_stale_rows is not scheduled.",
         "Progress 2026-11-17: hosted PRE actor checks and production catalog checks done for both rollouts (seven migrations). Open: realtime delivery filtering, real Storage rejection text, true concurrency, the per-recipient flood trade-off record, production Auth-user deletion and scheduling private.prune_stale_rows (pg_cron absent; first run needs owner approval).",
@@ -3934,7 +4349,9 @@
         "query plan capture",
         "owner approval record for pruning"
       ],
-      "evidence": ["docs/evidence/RYT-119/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-119/validation.md"
+      ]
     },
     {
       "id": "RYT-120",
@@ -3942,7 +4359,9 @@
       "priority": "P2",
       "owner": "backend",
       "status": "done",
-      "dependsOn": ["RYT-115"],
+      "dependsOn": [
+        "RYT-115"
+      ],
       "sources": [
         "Found during RYT-115 (2026-11-17): change_campaign_member refuses a Player leaving while their character is absent, with the error Character absent.",
         "Delivered 2026-11-17: migration 20261129120000_absent_character_leave.sql applied to production and mirrored to PRE (hosted version 20261117075346) after an independent security review (safe to apply); npm run test:db 306 passed; a hosted PRE check in a rolled-back transaction showed a Player with an absent character leaving without error and the character back in the pool still absent; production data untouched. No frontend release is needed. Remaining: commit with the release checklist (RYT-122); no behavioural check in production.",
@@ -3959,7 +4378,9 @@
         "npm run check",
         "PRE then production migration verification"
       ],
-      "evidence": ["docs/evidence/RYT-120/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-120/validation.md"
+      ]
     },
     {
       "id": "RYT-121",
@@ -3967,7 +4388,9 @@
       "priority": "P2",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-115"],
+      "dependsOn": [
+        "RYT-115"
+      ],
       "sources": [
         "UI review of RYT-115 round 2 (2026-11-17), notes R2-b and R2-c: in the account dialog the stacked actions have a visual order that differs from the tab order, and the post-deletion notice shows a focus ring that its stylesheet comment says is suppressed.",
         "Implemented 2026-11-17 and covered by the UI review of RYT-117: action order and the notice focus ring judged correct in rounds 1-4 with no finding; the formal PASS comes with the RYT-117 re-review on the current source.",
@@ -3984,7 +4407,9 @@
         "npm run test:e2e (settings and account deletion at 390px and 820px)",
         "independent UI review PASS"
       ],
-      "evidence": ["docs/evidence/RYT-117/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-117/validation.md"
+      ]
     },
     {
       "id": "RYT-122",
@@ -3992,7 +4417,12 @@
       "priority": "P1",
       "owner": "producer",
       "status": "done",
-      "dependsOn": ["RYT-112", "RYT-113", "RYT-115", "RYT-118"],
+      "dependsOn": [
+        "RYT-112",
+        "RYT-113",
+        "RYT-115",
+        "RYT-118"
+      ],
       "sources": [
         "Producer upkeep 2026-11-17: RYT-112, RYT-113, RYT-115 and RYT-118 are in review with implementation, checks, reviews and hosted migrations complete; the working tree is uncommitted and the new frontend is not deployed, so Players follow combat by polling until it is published.",
         "Release update 2026-11-18: PR 13 merged to main on 2026-11-18 and the frontend is live at https://rytta.pages.dev on Cloudflare Pages (the GitHub Pages site and the first Worker are gone; the repository is private); the owner verified sign-in there and approved the legal texts. Not closed: still without evidence are the Quality workflow result of PR 13, where the contact and site variables are set now that the build runs on Cloudflare Pages, the hosted Auth settings with their date, the published build matching the merged commit, and the smoke test of Player combat realtime, an image upload and an account export.",
@@ -4015,7 +4445,9 @@
         "repository variable and hosted Auth settings check",
         "production smoke test record"
       ],
-      "evidence": ["docs/evidence/RYT-122/owner-checks-2026-11-20.md"]
+      "evidence": [
+        "docs/evidence/RYT-122/owner-checks-2026-11-20.md"
+      ]
     },
     {
       "id": "RYT-123",
@@ -4045,7 +4477,9 @@
         "npm run test:e2e (hub, invitations, settings, account deletion and Back closing overlays at 390px and 820px)",
         "independent UI review PASS"
       ],
-      "evidence": ["docs/evidence/RYT-123/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-123/validation.md"
+      ]
     },
     {
       "id": "RYT-124",
@@ -4073,7 +4507,9 @@
         "npm run test:e2e (roster, the three creation paths and the sheet at 390px and 820px)",
         "independent UI review PASS"
       ],
-      "evidence": ["docs/evidence/RYT-124/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-124/validation.md"
+      ]
     },
     {
       "id": "RYT-125",
@@ -4101,7 +4537,9 @@
         "npm run test:e2e (inventory, storefront, cart, orders and trade window at 390px and 820px)",
         "independent UI review PASS"
       ],
-      "evidence": ["docs/evidence/RYT-125/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-125/validation.md"
+      ]
     },
     {
       "id": "RYT-126",
@@ -4129,7 +4567,9 @@
         "npm run test:e2e (Player combat, map and rest at 390px and 820px; table screen at 1280px and 1920px)",
         "independent UI review PASS"
       ],
-      "evidence": ["docs/evidence/RYT-126/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-126/validation.md"
+      ]
     },
     {
       "id": "RYT-127",
@@ -4155,7 +4595,9 @@
         "recorded decisions",
         "npm run check:docs"
       ],
-      "evidence": ["docs/decisions/046-table-pieces.md"]
+      "evidence": [
+        "docs/decisions/046-table-pieces.md"
+      ]
     },
     {
       "id": "RYT-128",
@@ -4163,7 +4605,9 @@
       "priority": "P2",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-117"],
+      "dependsOn": [
+        "RYT-117"
+      ],
       "sources": [
         "Player journey audit 2026-11-17, finding J1-10: a reload while offline shows the browser error page because the manifest has no service worker.",
         "Delivered 2026-11-21 with RYT-013 (block B) after the owner chose the options P1 A, P2 A, P3 A; independent UI review PASS."
@@ -4182,7 +4626,10 @@
         "npm run test:e2e (offline reload and update notice on the production subpath at 390px and 820px)",
         "independent UI review PASS"
       ],
-      "evidence": ["docs/evidence/RYT-128/validation.md", "docs/offline-shell.md"]
+      "evidence": [
+        "docs/evidence/RYT-128/validation.md",
+        "docs/offline-shell.md"
+      ]
     },
     {
       "id": "RYT-129",
@@ -4208,7 +4655,9 @@
         "npm run check",
         "hosted migration result in PRE and production"
       ],
-      "evidence": ["docs/evidence/RYT-129/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-129/validation.md"
+      ]
     },
     {
       "id": "RYT-130",
@@ -4216,7 +4665,9 @@
       "priority": "P1",
       "owner": "backend",
       "status": "done",
-      "dependsOn": ["RYT-124"],
+      "dependsOn": [
+        "RYT-124"
+      ],
       "sources": [
         "Player journey audit 2026-11-17, finding J2-06: there is no level-up flow; level, hit points and features are edited by hand.",
         "Owner decision 2026-11-17 on the RYT-127 options page, recorded in ADR 046.",
@@ -4239,7 +4690,9 @@
         "PRE then production migration verification",
         "independent UI review PASS"
       ],
-      "evidence": ["docs/evidence/RYT-130/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-130/validation.md"
+      ]
     },
     {
       "id": "RYT-131",
@@ -4247,7 +4700,9 @@
       "priority": "P1",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-126"],
+      "dependsOn": [
+        "RYT-126"
+      ],
       "sources": [
         "Player journey audit 2026-11-17, findings J4-01, J4-02 and J4-19: combat on a shared screen keeps DM chrome, scrolls and uses small type.",
         "Owner decision 2026-11-17 on the RYT-127 options page, recorded in ADR 046.",
@@ -4272,7 +4727,9 @@
         "npm run test:e2e (table screen with and without a map at 820px, 1280px and 1920px, opened by a DM and by a Player)",
         "independent UI review PASS"
       ],
-      "evidence": ["docs/evidence/RYT-131/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-131/validation.md"
+      ]
     },
     {
       "id": "RYT-132",
@@ -4280,7 +4737,9 @@
       "priority": "P1",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-126"],
+      "dependsOn": [
+        "RYT-126"
+      ],
       "sources": [
         "Player journey audit 2026-11-17, finding J4-05: on a phone the map is a small board under page chrome.",
         "Owner decision 2026-11-17 on the RYT-127 options page, recorded in ADR 046.",
@@ -4302,7 +4761,9 @@
         "npm run test:e2e (Player map at 390px portrait and landscape and at 820px)",
         "independent UI review PASS"
       ],
-      "evidence": ["docs/evidence/RYT-132/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-132/validation.md"
+      ]
     },
     {
       "id": "RYT-133",
@@ -4310,7 +4771,9 @@
       "priority": "P1",
       "owner": "backend",
       "status": "done",
-      "dependsOn": ["RYT-124"],
+      "dependsOn": [
+        "RYT-124"
+      ],
       "sources": [
         "Player journey audit 2026-11-17, findings J2-26 and J4-21: there are no dice outside the short rest and the sheet does not say what to roll.",
         "Owner decision 2026-11-17 on the RYT-127 options page, recorded in ADR 046.",
@@ -4337,7 +4800,9 @@
         "PRE then production migration verification",
         "independent UI review PASS"
       ],
-      "evidence": ["docs/evidence/RYT-133/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-133/validation.md"
+      ]
     },
     {
       "id": "RYT-134",
@@ -4345,7 +4810,9 @@
       "priority": "P1",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-124"],
+      "dependsOn": [
+        "RYT-124"
+      ],
       "sources": [
         "Player journey audit 2026-11-17, finding J2-24: there is no casting, slot choice or concentration.",
         "Owner decision 2026-11-17 on the RYT-127 options page, recorded in ADR 046.",
@@ -4369,7 +4836,9 @@
         "npm run test:e2e (casting from the sheet at 390px and 820px)",
         "independent UI review PASS"
       ],
-      "evidence": ["docs/evidence/RYT-134/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-134/validation.md"
+      ]
     },
     {
       "id": "RYT-135",
@@ -4377,7 +4846,13 @@
       "priority": "P2",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-130", "RYT-131", "RYT-132", "RYT-133", "RYT-134"],
+      "dependsOn": [
+        "RYT-130",
+        "RYT-131",
+        "RYT-132",
+        "RYT-133",
+        "RYT-134"
+      ],
       "sources": [
         "Independent UI review PASS on RYT-130 at 916776e, non-blocking findings (docs/evidence/RYT-130/validation.md).",
         "Open check from the RYT-130 production record (2026-11-18): keyboard focus on an option at 150% text on a phone may sit under the sticky footer.",
@@ -4424,7 +4899,9 @@
         "npm run test:e2e (level-up sheet and DM party-level dialog at 390px and 820px; table screen focus return, long names and load error at 820px, 1280px and 1920px; phone map notices, keyboard pan, focus ring, similar names and name plates at 390px portrait and landscape and 820px; members dialogs Tab and Escape timing at 820px; dice result card, strip, initiative and hit dice at 390px and 820px; casting result note, manual-tap cast, party plates and group rest panel at 390px and 820px)",
         "independent UI review PASS"
       ],
-      "evidence": ["docs/evidence/RYT-135/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-135/validation.md"
+      ]
     },
     {
       "id": "RYT-136",
@@ -4448,7 +4925,9 @@
         "npm run test:e2e (profile menu focus return at 390px and 820px)",
         "independent UI review PASS"
       ],
-      "evidence": ["docs/evidence/RYT-135/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-135/validation.md"
+      ]
     },
     {
       "id": "RYT-137",
@@ -4456,7 +4935,9 @@
       "priority": "P2",
       "owner": "backend",
       "status": "done",
-      "dependsOn": ["RYT-133"],
+      "dependsOn": [
+        "RYT-133"
+      ],
       "sources": [
         "RYT-133 decision 2026-11-18: in app mode a Player rolls initiative once per fight and hit dice once per rest, but the guard is presentation only, derived from the Player's roll log (newest 50 rolls) matched by time to the fight's opening event (newest 60 events) or the rest's creation; outside those windows the roll button is offered again (docs/evidence/RYT-133/validation.md).",
         "RYT-133 known limit: the DM console can overwrite a Player's initiative but cannot clear or re-roll it.",
@@ -4478,7 +4959,9 @@
         "PRE then production migration verification",
         "independent UI review PASS"
       ],
-      "evidence": ["docs/evidence/RYT-137/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-137/validation.md"
+      ]
     },
     {
       "id": "RYT-138",
@@ -4486,7 +4969,9 @@
       "priority": "P3",
       "owner": "frontend",
       "status": "planned",
-      "dependsOn": ["RYT-133"],
+      "dependsOn": [
+        "RYT-133"
+      ],
       "sources": [
         "RYT-133 decision 2026-11-18: the server rolls in app mode and the 3D animation fades before the dice settle because the bundled engine cannot land on chosen faces (docs/evidence/RYT-133/validation.md)."
       ],
@@ -4513,7 +4998,9 @@
       "priority": "P2",
       "owner": "backend",
       "status": "done",
-      "dependsOn": ["RYT-134"],
+      "dependsOn": [
+        "RYT-134"
+      ],
       "sources": [
         "RYT-134 decision 2026-11-18: the sheet's concentration marker and the fight's (kept by the DM console, driving the concentration reminder on damage) are separate; during a fight the sheet says the DM keeps a separate record and asks the Player to tell the DM (docs/evidence/RYT-134/validation.md).",
         "Independent UI review CHANGES_REQUIRED on RYT-134 at 9e5472e: two different concentrations for one character during a fight."
@@ -4535,7 +5022,9 @@
         "PRE then production migration verification",
         "independent UI review PASS"
       ],
-      "evidence": ["docs/evidence/RYT-139/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-139/validation.md"
+      ]
     },
     {
       "id": "RYT-140",
@@ -4559,7 +5048,9 @@
         "npm run test:e2e (a refused combat action showing the toast over the list at 390px and 820px)",
         "independent UI review PASS"
       ],
-      "evidence": ["docs/evidence/RYT-140/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-140/validation.md"
+      ]
     },
     {
       "id": "RYT-141",
@@ -4583,7 +5074,9 @@
         "npm run test:e2e (repeated Escape then Enter on the DM row menu at 390px and 820px)",
         "independent UI review PASS when the interface changes"
       ],
-      "evidence": ["docs/evidence/RYT-141/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-141/validation.md"
+      ]
     },
     {
       "id": "RYT-142",
@@ -4591,7 +5084,9 @@
       "priority": "P2",
       "owner": "backend",
       "status": "done",
-      "dependsOn": ["RYT-137"],
+      "dependsOn": [
+        "RYT-137"
+      ],
       "sources": [
         "Security review residuals on RYT-137, 2026-11-18 (docs/evidence/RYT-137/validation.md): in app mode the server rolls the d20 but the initiative modifier is declared by the client, so a Player calling the RPC by hand can declare d20+30; and a DM re-roll sent straight to reset_initiative_roll for a hidden combatant is stored with the campaign roll visibility instead of roller-and-DM."
       ],
@@ -4612,7 +5107,9 @@
         "security review",
         "independent UI review PASS when the interface changes"
       ],
-      "evidence": ["docs/evidence/RYT-142/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-142/validation.md"
+      ]
     },
     {
       "id": "RYT-143",
@@ -4633,7 +5130,9 @@
         "npm run test:e2e (the RYT-043 enemy health test repeated 30 times, then the full suite)",
         "npm run check"
       ],
-      "evidence": ["docs/evidence/RYT-143/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-143/validation.md"
+      ]
     },
     {
       "id": "RYT-144",
@@ -4642,7 +5141,9 @@
       "owner": "producer",
       "status": "review",
       "dependsOn": [],
-      "sources": ["Product audit, 18 November 2026: activate a table and prepare a campaign."],
+      "sources": [
+        "Product audit, 18 November 2026: activate a table and prepare a campaign."
+      ],
       "scope": "Public turn example, invitation handoff, first session, campaign context, command centre, character assignment, reviewed loot distribution and shop management.",
       "acceptance": [
         "Show the same turn across three roles and copy the in-app invitation steps.",
@@ -4655,7 +5156,9 @@
       "validation": [
         "Project checks, browser workflows at 390px and 820px, accessibility, independent UI review, SQL and hosted migration verification."
       ],
-      "evidence": ["docs/evidence/RYT-144/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-144/validation.md"
+      ]
     },
     {
       "id": "RYT-145",
@@ -4663,7 +5166,9 @@
       "priority": "P1",
       "owner": "producer",
       "status": "done",
-      "dependsOn": ["RYT-144"],
+      "dependsOn": [
+        "RYT-144"
+      ],
       "sources": [
         "19 November 2026: implement the creatures, encounters and live session section of the product audit. The session close uses one optional step per screen."
       ],
@@ -4679,7 +5184,9 @@
       "validation": [
         "Focused unit, SQL denial and mobile/tablet browser tests; project checks; independent UI and security reviews; hosted staging and PRE rehearsal."
       ],
-      "evidence": ["docs/evidence/RYT-145/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-145/validation.md"
+      ]
     },
     {
       "id": "RYT-147",
@@ -4704,7 +5211,10 @@
       "validation": [
         "Query tested on staging data with known counts; first production run recorded; no migration unless reviewed."
       ],
-      "evidence": ["docs/evidence/RYT-147/validation.md", "docs/metrics.md"]
+      "evidence": [
+        "docs/evidence/RYT-147/validation.md",
+        "docs/metrics.md"
+      ]
     },
     {
       "id": "RYT-148",
@@ -4712,7 +5222,9 @@
       "priority": "P1",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-122"],
+      "dependsOn": [
+        "RYT-122"
+      ],
       "sources": [
         "Product audit of the DM experience, 18 November 2026, reviewed by the producer on 19 November 2026.",
         "Producer review: the legal copy still reads that the contact address is pending and will be published before launch, and the service has been open since 18 November 2026.",
@@ -4729,7 +5241,9 @@
       "validation": [
         "Browser tests for the uninvited account and the missing variable; project checks; independent UI review."
       ],
-      "evidence": ["docs/evidence/RYT-148/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-148/validation.md"
+      ]
     },
     {
       "id": "RYT-152",
@@ -4756,7 +5270,10 @@
       "validation": [
         "Comparison sheet in both themes and on a slow connection; asset weight against the current hero; independent UI review."
       ],
-      "evidence": ["docs/evidence/RYT-152/verdict.md", "docs/evidence/RYT-152/composition.md"]
+      "evidence": [
+        "docs/evidence/RYT-152/verdict.md",
+        "docs/evidence/RYT-152/composition.md"
+      ]
     },
     {
       "id": "RYT-149",
@@ -4764,7 +5281,9 @@
       "priority": "P2",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-125"],
+      "dependsOn": [
+        "RYT-125"
+      ],
       "sources": [
         "Product audit of the DM experience, 18 November 2026, reviewed by the producer on 19 November 2026.",
         "Changed from the audit: the hold-to-use seal is an approved design and already has tap and keyboard paths, so it is not replaced without an owner decision. Only the order of actions and the result line are in scope.",
@@ -4782,7 +5301,9 @@
       "validation": [
         "Browser tests for the three activation paths; captures at 390px and 820px; independent UI review."
       ],
-      "evidence": ["docs/evidence/RYT-149/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-149/validation.md"
+      ]
     },
     {
       "id": "RYT-150",
@@ -4790,7 +5311,9 @@
       "priority": "P2",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-145"],
+      "dependsOn": [
+        "RYT-145"
+      ],
       "sources": [
         "Product audit of the DM experience, 18 November 2026, reviewed by the producer on 19 November 2026.",
         "Kept from the feedback section only where a second person depends on the result. Level-up, rest and dice flourishes, filter transitions and persistent invitation states are dropped or already delivered."
@@ -4806,7 +5329,9 @@
       "validation": [
         "Browser tests with throttled network and reduced motion; project checks; independent UI review."
       ],
-      "evidence": ["docs/evidence/RYT-150/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-150/validation.md"
+      ]
     },
     {
       "id": "RYT-151",
@@ -4814,7 +5339,9 @@
       "priority": "P2",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-144"],
+      "dependsOn": [
+        "RYT-144"
+      ],
       "sources": [
         "Product audit of the DM experience, 18 November 2026, reviewed by the producer on 19 November 2026.",
         "Merged from the art direction section (colour and borders, icons and tabs). The shop banner strip is dropped: it contradicts the audit request to show stock first and the taller banner already agreed in RYT-125.",
@@ -4831,7 +5358,9 @@
       "validation": [
         "Before and after captures per screen; design critique of the rendered result; independent UI review."
       ],
-      "evidence": ["docs/evidence/RYT-151/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-151/validation.md"
+      ]
     },
     {
       "id": "RYT-153",
@@ -4839,7 +5368,9 @@
       "priority": "P2",
       "owner": "producer",
       "status": "done",
-      "dependsOn": ["RYT-093"],
+      "dependsOn": [
+        "RYT-093"
+      ],
       "sources": [
         "Owner request, 20 November 2026: \"Haz que haya super admins, mete a [the owner's admin Google account]. Este super admin va a poder buscar todas las campañas para suscribirse o guardar como favoritos, y va a poder acceder con herramientas de superadmin / DM (valorar si es lo mismo o no). Super admin será también el encargado de manejar la biblioteca de contenido. Yo haría un panel de superadmin con múltiples y útiles herramientas. Este super admin, los DM y jugadores no deben poder verlo en el apartado jugadores de la campaña.\"",
         "The account address is kept out of the repository: the grant is made in each environment, as for content editors.",
@@ -4857,7 +5388,9 @@
       "validation": [
         "PGlite denial tests for anon, outsider, Player, DM and cross-campaign DM; hosted check of the grant in production; browser tests for the panel and the hidden presence; independent UI review."
       ],
-      "evidence": ["docs/evidence/RYT-153/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-153/validation.md"
+      ]
     },
     {
       "id": "RYT-154",
@@ -4882,7 +5415,9 @@
       "validation": [
         "Unit tests for the templates; browser tests for copying on each picker; independent UI review."
       ],
-      "evidence": ["docs/evidence/RYT-154/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-154/validation.md"
+      ]
     },
     {
       "id": "RYT-155",
@@ -4890,7 +5425,9 @@
       "priority": "P2",
       "owner": "backend",
       "status": "done",
-      "dependsOn": ["RYT-139"],
+      "dependsOn": [
+        "RYT-139"
+      ],
       "sources": [
         "Security review of RYT-139 on 2026-11-20 (finding M1, pre-existing part): set_concentration and apply_combat_hp log the spell name (detail.spell, detail.concentration, detail.concentration_dc) with the fight's own visibility, and get_combat_state returns event details to every member, although the projection hides the concentration of a character that does not share live state or plays under an alias."
       ],
@@ -4906,7 +5443,9 @@
         "npm run check",
         "hosted migration result in staging and production"
       ],
-      "evidence": ["docs/evidence/RYT-155/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-155/validation.md"
+      ]
     },
     {
       "id": "RYT-156",
@@ -4914,7 +5453,9 @@
       "priority": "P2",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-109"],
+      "dependsOn": [
+        "RYT-109"
+      ],
       "sources": [
         "Split from RYT-109 on 2026-11-20: Players can read value_gp of definitions they carry directly from the table (known and accepted in the RYT-104 record). Column grants are per role, so the DM cannot keep a plain table read once the column is revoked."
       ],
@@ -4932,7 +5473,9 @@
         "npm run test:e2e (inventory, shops and the item store at 390px and 820px)",
         "staging and PRE then production migration verification per phase"
       ],
-      "evidence": ["docs/evidence/RYT-156/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-156/validation.md"
+      ]
     },
     {
       "id": "RYT-157",
@@ -4962,7 +5505,9 @@
         "hosted check with a test account on PRE (localhost) and production: confirmation and reset emails delivered, Google and password reach the same user",
         "independent UI review PASS"
       ],
-      "evidence": ["docs/evidence/RYT-157/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-157/validation.md"
+      ]
     },
     {
       "id": "RYT-158",
@@ -4970,7 +5515,9 @@
       "priority": "P2",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-157"],
+      "dependsOn": [
+        "RYT-157"
+      ],
       "sources": [
         "Owner decision 2026-11-21 (RYT-157): send Auth email from a free sender without an own domain for now, and keep in the backlog the move to an own domain later, covering every system, the email sender included.",
         "Progress 2026-11-24: the owner bought rytta.app at Cloudflare Registrar in the project account. Because Pages serves an apex domain only from its own account and connects a repository to one account only, the build moved to the new Pages project rytta-app in that account (ADR 055); the first project rytta lost its repository connection and keeps serving rytta.pages.dev. rytta.app and www.rytta.app serve the main build with the same headers and Google sign-in works there; the Supabase Site URL, the redirect from rytta.pages.dev, the email sender on the domain, Search Console and the branding are still open. Later the same day the switch was made: Supabase Site URL https://rytta.app, rytta.pages.dev and www.rytta.app answer 301 to rytta.app keeping path and query; the email sender on the domain, Search Console and the branding remain. See docs/evidence/RYT-158/validation.md.",
@@ -4990,7 +5537,9 @@
         "hosted check on the own domain with a test account",
         "email authentication results (SPF, DKIM, DMARC) recorded"
       ],
-      "evidence": ["docs/evidence/RYT-158/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-158/validation.md"
+      ]
     },
     {
       "id": "RYT-159",
@@ -4998,7 +5547,9 @@
       "priority": "P1",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-157"],
+      "dependsOn": [
+        "RYT-157"
+      ],
       "sources": [
         "Owner request 2026-11-21 during RYT-119: a way to create test accounts in PRE now that sign-in is not only Google; production checks may use the owner's own accounts, plus test accounts where needed."
       ],
@@ -5014,7 +5565,10 @@
         "owner sign-in on localhost:5173 and localhost:5174",
         "RYT-119 real-session checks run with them"
       ],
-      "evidence": ["docs/test-accounts.md", "docs/evidence/RYT-119/validation.md"]
+      "evidence": [
+        "docs/test-accounts.md",
+        "docs/evidence/RYT-119/validation.md"
+      ]
     },
     {
       "id": "RYT-160",
@@ -5022,7 +5576,9 @@
       "priority": "P3",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-128"],
+      "dependsOn": [
+        "RYT-128"
+      ],
       "sources": [
         "Independent UI review of RYT-128 and RYT-013, 2026-11-21 (M1): a cold reload without signal inside a campaign shows the offline placeholder without the campaign name, its navigation or the screen title, because no campaign data is stored on the device."
       ],
@@ -5036,7 +5592,9 @@
         "owner decision record",
         "browser test of the cold offline reload inside a campaign at 390 and 820 px"
       ],
-      "evidence": ["docs/evidence/RYT-160/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-160/validation.md"
+      ]
     },
     {
       "id": "RYT-161",
@@ -5044,16 +5602,26 @@
       "priority": "P3",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-013"],
-      "sources": ["Independent UI review of RYT-013, 2026-11-21 (non-blocking notes)."],
+      "dependsOn": [
+        "RYT-013"
+      ],
+      "sources": [
+        "Independent UI review of RYT-013, 2026-11-21 (non-blocking notes)."
+      ],
       "scope": "Apply the RYT-013 rule (keep what is on screen after a refetch fails for a connection or server reason; show the error above it otherwise) to the remaining screens: party, sheet, inventory, shops, glossary, journal and combat. When the 6 s limit ends the refresh before every screen has loaded, the line says connection back without claiming the data is up to date.",
       "acceptance": [
         "Each listed screen keeps its data after a failed refetch and shows one error with Retry, or none when the connection line already says it.",
         "The recovery line says up to date only when every query on screen has refreshed.",
         "Browser tests at 390 and 820 px for at least the party, inventory and combat screens."
       ],
-      "validation": ["npm run check", "npm run test:e2e", "independent UI review"],
-      "evidence": ["docs/evidence/RYT-161/validation.md"]
+      "validation": [
+        "npm run check",
+        "npm run test:e2e",
+        "independent UI review"
+      ],
+      "evidence": [
+        "docs/evidence/RYT-161/validation.md"
+      ]
     },
     {
       "id": "RYT-162",
@@ -5061,7 +5629,10 @@
       "priority": "P1",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-093", "RYT-153"],
+      "dependsOn": [
+        "RYT-093",
+        "RYT-153"
+      ],
       "sources": [
         "Owner, 22 November 2026: the super admin manages downloadable packs (the SRD and their own) for creatures, spells, classes and subclasses, rules and items, and adds, changes or deletes their entries; DMs download the packs each campaign uses. Options page 1bnxdcQGHBRsmqZ4GmjSun: every recommendation accepted (ADR 051).",
         "Delivered 2026-11-22 (block H): owner chose the recommended options (Content tab by category with a switch per pack, five categories, a review with collapsible New / Changed / Withdrawn lists, hiding in Content and later in modules, new campaigns start with the SRD, Players do not see Content); only creatures are offered until their modules read the other categories; campaign versions stay in the bestiary until RYT-094; migration applied to staging, production and PRE; independent UI review PASS."
@@ -5091,7 +5662,9 @@
       "priority": "P2",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-162"],
+      "dependsOn": [
+        "RYT-162"
+      ],
       "sources": [
         "Owner, 22 November 2026: the super admin manages downloadable packs (the SRD and their own) for creatures, spells, classes and subclasses, rules and items, and adds, changes or deletes their entries; DMs download the packs each campaign uses. Options page 1bnxdcQGHBRsmqZ4GmjSun: every recommendation accepted (ADR 051)."
       ],
@@ -5107,7 +5680,9 @@
         "library and campaign content e2e",
         "independent UI review PASS"
       ],
-      "evidence": ["docs/evidence/RYT-166/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-166/validation.md"
+      ]
     },
     {
       "id": "RYT-164",
@@ -5115,7 +5690,9 @@
       "priority": "P2",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-162"],
+      "dependsOn": [
+        "RYT-162"
+      ],
       "sources": [
         "Delivered 2026-11-23 (block I) with RYT-164 and RYT-165: spells, class features and rules read from the campaign's packs for every member, hidden entries kept where characters have them and no longer offered, the glossary outside a campaign reads the published SRD, the sheet keeps working without the library; migration applied to staging, production and PRE; independent UI review PASS.",
         "Owner, 23 November 2026, block I options page 4PFMyrBvXR9fZ9HqhJgULf: every recommendation accepted (P1 A spells, class features and rules now, classes and subclasses in RYT-168; P2 A hidden entries stay on characters that already have them and are no longer offered; P3 A the glossary outside a campaign reads the published SRD, demo keeps the bundled sample; P4 A the sheet keeps working without the library while creation and level up wait for it).",
@@ -5144,7 +5721,9 @@
       "priority": "P2",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-162"],
+      "dependsOn": [
+        "RYT-162"
+      ],
       "sources": [
         "Delivered 2026-11-23 (block I) with RYT-164 and RYT-165: spells, class features and rules read from the campaign's packs for every member, hidden entries kept where characters have them and no longer offered, the glossary outside a campaign reads the published SRD, the sheet keeps working without the library; migration applied to staging, production and PRE; independent UI review PASS.",
         "Owner, 23 November 2026, block I options page 4PFMyrBvXR9fZ9HqhJgULf: every recommendation accepted (P1 A spells, class features and rules now, classes and subclasses in RYT-168; P2 A hidden entries stay on characters that already have them and are no longer offered; P3 A the glossary outside a campaign reads the published SRD, demo keeps the bundled sample; P4 A the sheet keeps working without the library while creation and level up wait for it).",
@@ -5156,7 +5735,11 @@
         "Hidden entries leave the glossary and stop linking.",
         "390px and 820px, both themes and languages, keyboard and Escape, axe clean; options page answered (ADR 051); independent UI review PASS on the current source."
       ],
-      "validation": ["npm run check", "glossary e2e", "independent UI review PASS"],
+      "validation": [
+        "npm run check",
+        "glossary e2e",
+        "independent UI review PASS"
+      ],
       "evidence": [
         "docs/evidence/RYT-164/validation.md",
         "docs/decisions/051-campaign-content-packs.md"
@@ -5168,7 +5751,9 @@
       "priority": "P2",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-162"],
+      "dependsOn": [
+        "RYT-162"
+      ],
       "sources": [
         "Owner, 22 November 2026: the super admin manages downloadable packs (the SRD and their own) for creatures, spells, classes and subclasses, rules and items, and adds, changes or deletes their entries; DMs download the packs each campaign uses. Options page 1bnxdcQGHBRsmqZ4GmjSun: every recommendation accepted (ADR 051)."
       ],
@@ -5185,7 +5770,9 @@
         "campaign-items, shops and inventory e2e",
         "independent UI review PASS"
       ],
-      "evidence": ["docs/evidence/RYT-166/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-166/validation.md"
+      ]
     },
     {
       "id": "RYT-167",
@@ -5193,7 +5780,13 @@
       "priority": "P3",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-094", "RYT-164", "RYT-165", "RYT-166", "RYT-168"],
+      "dependsOn": [
+        "RYT-094",
+        "RYT-164",
+        "RYT-165",
+        "RYT-166",
+        "RYT-168"
+      ],
       "sources": [
         "Owner, 22 November 2026: the super admin manages downloadable packs (the SRD and their own) for creatures, spells, classes and subclasses, rules and items, and adds, changes or deletes their entries; DMs download the packs each campaign uses. Options page 1bnxdcQGHBRsmqZ4GmjSun: every recommendation accepted (ADR 051).",
         "Owner, 23 November 2026, block L options page: every recommendation accepted (P1 A creatures, glossary, items and class tables leave the code, species, backgrounds and feats move to packs in RYT-171; P2 A a Content step when creating a campaign with the SRD and Rytta basics ticked; P3 A existing campaigns move to the SRD version with classes; P4 A the demo reads the published SRD without an account)."
@@ -5212,7 +5805,9 @@
         "hosted counts of the SRD pack",
         "independent UI review PASS"
       ],
-      "evidence": ["docs/evidence/RYT-167/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-167/validation.md"
+      ]
     },
     {
       "id": "RYT-168",
@@ -5220,7 +5815,9 @@
       "priority": "P3",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-164"],
+      "dependsOn": [
+        "RYT-164"
+      ],
       "sources": [
         "Owner, 23 November 2026, block I options page 4PFMyrBvXR9fZ9HqhJgULf: every recommendation accepted (P1 A spells, class features and rules now, classes and subclasses in RYT-168; P2 A hidden entries stay on characters that already have them and are no longer offered; P3 A the glossary outside a campaign reads the published SRD, demo keeps the bundled sample; P4 A the sheet keeps working without the library while creation and level up wait for it)."
       ],
@@ -5231,8 +5828,14 @@
         "Existing characters keep their class, subclass and features.",
         "390px and 820px, both themes and languages, keyboard and Escape, axe clean; options page answered; independent UI review PASS on the current source."
       ],
-      "validation": ["npm run check", "creation and level-up e2e", "independent UI review PASS"],
-      "evidence": ["docs/evidence/RYT-168/validation.md"]
+      "validation": [
+        "npm run check",
+        "creation and level-up e2e",
+        "independent UI review PASS"
+      ],
+      "evidence": [
+        "docs/evidence/RYT-168/validation.md"
+      ]
     },
     {
       "id": "RYT-169",
@@ -5257,7 +5860,9 @@
         "Panel upload, refused non-PNG upload and review tab captured at desktop and 390px",
         "npm run check"
       ],
-      "evidence": ["docs/evidence/RYT-169/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-169/validation.md"
+      ]
     },
     {
       "id": "RYT-170",
@@ -5265,7 +5870,9 @@
       "priority": "P3",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-169"],
+      "dependsOn": [
+        "RYT-169"
+      ],
       "sources": [
         "Owner, 23 November 2026: create the first image queue requests to test it, after checking which packs, creatures, items or other data should have a picture and do not. Inventory: the 330 SRD creatures, 12 classes, 12 shop types, 9 item categories, 8 covers and 6 empty states already have paintings; the 200 basic items share their 9 category paintings; spells, rules, conditions and class features use icons by design. Pilot batch IMG-001 to IMG-006 (potion of healing, longsword, dagger, healer's kit, torch, spell scroll level 1).",
         "Owner, 23 November 2026: queue the prompts for every item's own picture; one full Copy prompt button per request in the queue panel."
@@ -5280,7 +5887,9 @@
         "Captures at 390px and tablet of inventory and shop tiles",
         "Independent UI review"
       ],
-      "evidence": ["docs/evidence/RYT-178/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-178/validation.md"
+      ]
     },
     {
       "id": "RYT-171",
@@ -5288,7 +5897,9 @@
       "priority": "P3",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-167"],
+      "dependsOn": [
+        "RYT-167"
+      ],
       "sources": [
         "Owner, 23 November 2026, block L options page: every recommendation accepted (P1 A creatures, glossary, items and class tables leave the code, species, backgrounds and feats move to packs in RYT-171; P2 A a Content step when creating a campaign with the SRD and Rytta basics ticked; P3 A existing campaigns move to the SRD version with classes; P4 A the demo reads the published SRD without an account).",
         "Owner, 23 November 2026, block M options page: every recommendation accepted (P1 A tables in packs, automatic effects for the SRD only; P2 A the classes category, renamed \"Characters\"; P3 A library forms; P4 A the quick sheet offers species of every pack; P5 A level up offers the campaign's feats)."
@@ -5300,8 +5911,14 @@
         "Existing characters keep their species, background and feats.",
         "390px and 820px, both themes and languages, keyboard and Escape, axe clean; options page answered; independent UI review PASS on the current source."
       ],
-      "validation": ["npm run check", "creation e2e", "independent UI review PASS"],
-      "evidence": ["docs/evidence/RYT-171/validation.md"]
+      "validation": [
+        "npm run check",
+        "creation e2e",
+        "independent UI review PASS"
+      ],
+      "evidence": [
+        "docs/evidence/RYT-171/validation.md"
+      ]
     },
     {
       "id": "RYT-172",
@@ -5309,7 +5926,10 @@
       "priority": "P2",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-167", "RYT-170"],
+      "dependsOn": [
+        "RYT-167",
+        "RYT-170"
+      ],
       "sources": [
         "Owner, 23 November 2026: from the super admin's data library it should be possible to view and edit the images of the records. Block P options page, all recommended options chosen the same day."
       ],
@@ -5327,7 +5947,9 @@
         "independent UI review",
         "hosted apply"
       ],
-      "evidence": ["docs/evidence/RYT-172/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-172/validation.md"
+      ]
     },
     {
       "id": "RYT-173",
@@ -5335,7 +5957,11 @@
       "priority": "P1",
       "owner": "backend",
       "status": "done",
-      "dependsOn": ["RYT-153", "RYT-163", "RYT-172"],
+      "dependsOn": [
+        "RYT-153",
+        "RYT-163",
+        "RYT-172"
+      ],
       "sources": [
         "Owner, 23 November 2026: \"Estos datos base los setean los superadmins de momento solamente\" (the admin account named in RYT-153; the address stays out of the repository).",
         "Library audit of 23 November 2026: writes are open to content editors and to super admins, and any editor can edit, publish or change the visibility of any pack, the SRD included (docs/security.md). Production holds one super admin and two content editor grants, and the SRD and the Rytta basics are owned by an editor account that is not a super admin.",
@@ -5354,7 +5980,9 @@
         "security review of the migration",
         "hosted apply (staging, PRE, production) with the role and ownership verified"
       ],
-      "evidence": ["docs/evidence/RYT-173/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-173/validation.md"
+      ]
     },
     {
       "id": "RYT-174",
@@ -5362,7 +5990,10 @@
       "priority": "P2",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-173", "RYT-171"],
+      "dependsOn": [
+        "RYT-173",
+        "RYT-171"
+      ],
       "sources": [
         "Owner, 23 November 2026: \"Mi plan es que los datos de origen base, descargables, de momento sean SRD solo, pero con superadmin iremos añadiendo, modificando y eliminando datos de este SRD, para hacerlo de 'Rytta' basado en el SRD. Así asentamos la base para poder añadir mas features, subclases, hechizos, monstruos, etc.. que no están en el SRD, sino en el origen de datos de 'Rytta'.\"",
         "Library audit of 23 November 2026: the base pack is recognised by its slug srd-5-2-1, which cannot change once published; its title, description and attribution can. The app names it \"SRD\" in fixed interface text (source filters and licence lines; 26 Spanish strings mention it). Entries carry no origin and the pack one licence, CC-BY-4.0, which asks that changes be indicated and would label Rytta's own entries. Nothing stops the withdrawal of entries the code relies on: the 14 conditions the sheet tracks, the 12 SRD classes, the SRD species and backgrounds whose effects the app applies, and the creature-baselines table.",
@@ -5388,7 +6019,9 @@
         "independent UI review PASS",
         "hosted apply"
       ],
-      "evidence": ["docs/evidence/RYT-174/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-174/validation.md"
+      ]
     },
     {
       "id": "RYT-175",
@@ -5396,7 +6029,12 @@
       "priority": "P2",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-163", "RYT-168", "RYT-171", "RYT-174"],
+      "dependsOn": [
+        "RYT-163",
+        "RYT-168",
+        "RYT-171",
+        "RYT-174"
+      ],
       "sources": [
         "Owner, 24 November 2026: \"Quiero que hagas un análisis de los libros manual del jugador, y del dungeon master. Sé que tiene copyright, pero para jugar en local sin publicar, qué data dirías que se debería importar en rytta como basico. Por ejemplo mas subclases, skills, features, criaturas, items, etc...\" and, after the analysis: \"Sí, prepara un ticket que sirva para importar la data faltante del manual del jugador, de momento en privado.\"",
         "Analysis of 24 November 2026 against the published base pack: it holds 12 subclasses (one per class), 17 feats, 4 backgrounds, 9 species and 339 spells; the Player's Handbook (2024) has 48 subclasses, about 75 feats, 16 backgrounds, 10 species and about 390 spells. Classes, their features, skills, conditions, rules, weapons and armour are already complete. The book figures are approximate and are confirmed when the import files are prepared.",
@@ -5419,7 +6057,9 @@
         "hosted actor checks in PRE and production for who reads the private pack",
         "independent UI review PASS"
       ],
-      "evidence": ["docs/evidence/RYT-175/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-175/validation.md"
+      ]
     },
     {
       "id": "RYT-176",
@@ -5427,7 +6067,12 @@
       "priority": "P2",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-103", "RYT-104", "RYT-167", "RYT-174"],
+      "dependsOn": [
+        "RYT-103",
+        "RYT-104",
+        "RYT-167",
+        "RYT-174"
+      ],
       "sources": [
         "Owner, 24 November 2026, to the offer \"¿Importo ahora los objetos mágicos del SRD 5.2.1 al paquete base?\": \"Sí, objetos SRD\".",
         "Audit of 24 November 2026: the base pack has 197 items, all mundane (75 gear, 40 weapons, 38 tools, 26 consumables, 12 armours, 5 ammunition, 1 shield) and no magic item, although the \"Magic Items\" chapter of the System Reference Document 5.2.1 is CC-BY-4.0 like the rest of the pack.",
@@ -5454,7 +6099,9 @@
         "hosted checks in PRE and production: counts, origin of the new entries, a campaign before and after the update",
         "independent UI review PASS"
       ],
-      "evidence": ["docs/evidence/RYT-176/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-176/validation.md"
+      ]
     },
     {
       "id": "RYT-177",
@@ -5462,7 +6109,9 @@
       "priority": "P3",
       "owner": "frontend",
       "status": "planned",
-      "dependsOn": ["RYT-176"],
+      "dependsOn": [
+        "RYT-176"
+      ],
       "sources": [
         "UI review of RYT-176, 24 November 2026, findings left as follow-ups: with the longest SRD magic item (about 8500 characters) at 390px and text at 150%, the actions of the item card are about thirteen screens below the top, and some thirty glossary terms come before them in keyboard order; the shop detail has the same shape with its quantity field. Table captions read as body text, and a three-column table with long cells is hard to read on a phone as one line per row. A full stop after a glossary term can drop alone to the next line. \"Tricks\" in Bag of Tricks links to the cantrip entry. The pick list clamps a description to four lines with no way to read on. The catalogue does not show an item's rarity before it is taken."
       ],
@@ -5488,7 +6137,10 @@
       "priority": "P3",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-170", "RYT-172"],
+      "dependsOn": [
+        "RYT-170",
+        "RYT-172"
+      ],
       "sources": [
         "Owner, 24 November 2026: \"Actualiza tambien el listado de imagenes a generar con todo el dataset nuevo de SRD y del manual del jugador.\" Inventory of the two packs the same day: only creature, item and class entries carry a picture (RYT-172). The base pack's 330 creatures and 12 classes are painted and its 200 basic items are queued (RYT-170); its 268 magic items share the 9 category paintings. The handbook pack holds subclasses, features, feats, backgrounds, one species and spells, none of which the app draws."
       ],
@@ -5502,7 +6154,9 @@
         "Captures at 390px and tablet of the library list, inventory and shop tiles",
         "Independent UI review"
       ],
-      "evidence": ["docs/evidence/RYT-178/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-178/validation.md"
+      ]
     },
     {
       "id": "RYT-179",
@@ -5510,7 +6164,10 @@
       "priority": "P2",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-144", "RYT-151"],
+      "dependsOn": [
+        "RYT-144",
+        "RYT-151"
+      ],
       "sources": [
         "Owner, 25 November 2026: \"Audita, mejora y orquestra un revamp a la UX y UI del centro de mando de DM, veo demasiados clicks y poca accesibilidad\".",
         "Audit of the rendered command centre the same day at 390px, 820px and 1280px (docs/evidence/RYT-179/audit.md): three taps and a scroll to reach any panel, panel content from 525px of 844 on a phone, eight sibling panels that mix session tools with one-time settings, no current-page mark inside the panels; axe WCAG 2.2 AA clean and no target under 44px.",
@@ -5532,7 +6189,10 @@
         "The audit measurement repeated after the change: taps per task, offset of the first panel control, axe and target sizes at the three widths",
         "Before and after captures; design critique of the rendered result; independent UI review"
       ],
-      "evidence": ["docs/evidence/RYT-179/audit.md", "docs/evidence/RYT-179/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-179/audit.md",
+        "docs/evidence/RYT-179/validation.md"
+      ]
     },
     {
       "id": "RYT-180",
@@ -5540,7 +6200,9 @@
       "priority": "P2",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-179"],
+      "dependsOn": [
+        "RYT-179"
+      ],
       "sources": [
         "Owner decision on the RYT-179 options page, 25 November 2026: scope C, the administration panels are redesigned inside after the navigation and the home.",
         "RYT-179 audit (docs/evidence/RYT-179/audit.md): Invite player is cut by the bottom navigation in the first phone screen, Modules and Audit have no heading, and Refresh appears on panels it does not refresh.",
@@ -5572,7 +6234,10 @@
       "priority": "P2",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-179", "RYT-180"],
+      "dependsOn": [
+        "RYT-179",
+        "RYT-180"
+      ],
       "sources": [
         "Owner decision on the RYT-179 options page, 25 November 2026: scope C, the bestiary and the storeroom are redesigned inside as the third delivery.",
         "RYT-179 audit (docs/evidence/RYT-179/audit.md): on a phone the bestiary page is 37,618px tall with 106 controls in the main area, and giving an item takes five taps from the navigation.",
@@ -5605,7 +6270,9 @@
       "priority": "P3",
       "owner": "frontend",
       "status": "planned",
-      "dependsOn": ["RYT-181"],
+      "dependsOn": [
+        "RYT-181"
+      ],
       "sources": [
         "Owner request, 25 November 2026: open a ticket with the minor points left open by RYT-181.",
         "RYT-181 validation record (docs/evidence/RYT-181/validation.md, Open) and the three rounds of its UI review.",
@@ -5627,7 +6294,9 @@
         "npm run test:e2e",
         "Captures of each fixed state; independent UI review"
       ],
-      "evidence": ["docs/evidence/RYT-182/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-182/validation.md"
+      ]
     },
     {
       "id": "RYT-183",
@@ -5664,7 +6333,11 @@
       "priority": "P1",
       "owner": "frontend",
       "status": "review",
-      "dependsOn": ["RYT-183", "RYT-162", "RYT-181"],
+      "dependsOn": [
+        "RYT-183",
+        "RYT-162",
+        "RYT-181"
+      ],
       "sources": [
         "Owner request, 26 November 2026: improve how downloadable content is shown to the DM without overwhelming them with data they may not use.",
         "Audit of 26 November 2026 (docs/evidence/RYT-184/audit.md): 24 findings in art, interface and information load.",
@@ -5696,7 +6369,9 @@
       "priority": "P1",
       "owner": "backend",
       "status": "review",
-      "dependsOn": ["RYT-153"],
+      "dependsOn": [
+        "RYT-153"
+      ],
       "sources": [
         "Owner request, 26 November 2026: inside a campaign entered from Administration the super admin cannot see the characters; the super admin must have the same permissions as the campaign DM, and the other players must not see that a super admin is inside."
       ],
@@ -5724,7 +6399,10 @@
       "priority": "P2",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-116", "RYT-128"],
+      "dependsOn": [
+        "RYT-116",
+        "RYT-128"
+      ],
       "sources": [
         "Owner question and request, 26 November 2026: why the routing has a /#/, and remove it if it is no longer needed, reviewing Cloudflare, Supabase and Google sign-in."
       ],
@@ -5743,7 +6421,10 @@
         "npm run check:supabase",
         "curl of rytta.app deep paths after deploy"
       ],
-      "evidence": ["docs/evidence/RYT-186/verification.md", "docs/decisions/061-path-routing.md"]
+      "evidence": [
+        "docs/evidence/RYT-186/verification.md",
+        "docs/decisions/061-path-routing.md"
+      ]
     },
     {
       "id": "RYT-187",
@@ -5751,7 +6432,9 @@
       "priority": "P2",
       "owner": "fullstack",
       "status": "in_progress",
-      "dependsOn": ["RYT-175"],
+      "dependsOn": [
+        "RYT-175"
+      ],
       "sources": [
         "Owner, 26 November 2026: \"He movido los libros de tasha y xanatar (mios comprados) a la carpeta de dnd_books. Quiero que hagas la importación de datos de ambos libros a dos paquetes respectivamente. Un paquete para cada libro. Si no puedes importar los datos por CC, quiero que te encargues de crear la estructura de todos los datos que consideras necesarios importar (monstruos, hechizos, items, feats,....). Con la estructura me refiero a crear los registros, ponerle nombre, el nombre de la API, etc... Yo luego relleno los datos. Recuerda que es rytta.dnd@gmail.com la cuenta superadmin que puede modificar la biblioteca de paquetes.\"",
         "Both books are 2014-rules supplements the owner bought. Private packs are for content from books the owner bought (ADR 040, ADR 051): offered only to the campaigns a super admin adds, never in the public base pack or repository. Same method as RYT-175: line files and import files under the ignored content-private/ folder."
@@ -5772,7 +6455,9 @@
         "hosted actor check (super admin and an unrelated DM) in a rolled-back transaction",
         "npm run check:fast"
       ],
-      "evidence": ["docs/evidence/RYT-187/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-187/validation.md"
+      ]
     },
     {
       "id": "RYT-188",
@@ -5780,7 +6465,9 @@
       "priority": "P2",
       "owner": "fullstack",
       "status": "review",
-      "dependsOn": ["RYT-168"],
+      "dependsOn": [
+        "RYT-168"
+      ],
       "sources": [
         "Owner, 28 November 2026: \"Planifica, analiza, importa y testea todos sus niveles, skills, feats... TODO. Es la clase Tarot Master, una homebrew. Molaría que esta clase tuviera un panel especial para ver las cartas de la mano del tarotista. Por ejemplo, que pueda seleccionar un ace de fuerza 4 y salga lo que es. Tambien para las major arcana.\"",
         "Owner, 28 November 2026: \"Quiero que esta clase y todas sus skills, etc, la pongas en el paquete de rytta homebrew (donde estan las mochilas de rytta). Si no se llama asi el paquete, renombralo.\"",
@@ -5803,7 +6490,9 @@
         "import report and MD5 of stored entries in PRE (and production when published)",
         "npm run check, npm run test:e2e"
       ],
-      "evidence": ["docs/evidence/RYT-188/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-188/validation.md"
+      ]
     },
     {
       "id": "RYT-189",
@@ -5811,7 +6500,10 @@
       "priority": "P1",
       "owner": "frontend",
       "status": "review",
-      "dependsOn": ["RYT-130", "RYT-071"],
+      "dependsOn": [
+        "RYT-130",
+        "RYT-071"
+      ],
       "sources": [
         "Owner, 29 November 2026: \"el mago, al subir a nivel 4, me ha dicho que desde móvil no puede ver todos sus hechizos para aprender. Me dice que hay algo tipo, 47 hechizos más, refina la búsqueda, pero no debería ser asi, deberían o mostrarse todos, o filtrarse, etc.\"",
         "Owner, 29 November 2026: \"en android, en la ficha de un mago nivel 4, en el apartado de conjuros, le ha dado a añadir desde la biblioteca, y ha elegido el apartado de clase, y la pantalla se ha vuelto loca.\""
@@ -5828,7 +6520,9 @@
         "tests/e2e/spell-library.spec.ts on identity-mobile (Pixel 7 emulation)",
         "character-sheet, level-up, casting and pack-classes specs"
       ],
-      "evidence": ["docs/evidence/RYT-189/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-189/validation.md"
+      ]
     },
     {
       "id": "RYT-190",
@@ -5872,7 +6566,9 @@
       "priority": "P1",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-190"],
+      "dependsOn": [
+        "RYT-190"
+      ],
       "sources": [
         "Owner, 29 November 2026: \"Importador de skills. Aquí podemos utilizar la IA también por ejemplo. Una herramienta que tu le pasas la descripción de una skill, o una pagina web, y la herramienta te crea la skill. Igual que las criaturas se podría hacer algo parecido.\"",
         "Owner, 29 November 2026, options page 28e3UgUx4i6h824Stf41j9: \"Todas las recomendadas\" (P1 A enabled campaigns only, P2 A mixed tiers, P3 A Importer first, P4 A Oracle knows rules and the own character, P5 A DM imports to campaign homebrew and editors to a private pack, P6 A Oracle history stays on the device). Recorded in ADR 062.",
@@ -5907,7 +6603,9 @@
       "priority": "P2",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-191"],
+      "dependsOn": [
+        "RYT-191"
+      ],
       "sources": [
         "Owner, 29 November 2026: \"Meter IA. Por ejemplo, una IA para el DM para poder facilitar la creación de bestias, skills, ítems, encuentros, etc... TODO lo de una campaña. Luego otra IA para los jugadores que sea modo consulta solamente, preguntarle dudas etc. En teoría tengo 100$ en monthly API credits para poder utilizar.\"",
         "Owner, 29 November 2026, options page 28e3UgUx4i6h824Stf41j9: \"Todas las recomendadas\" (P1 A enabled campaigns only, P2 A mixed tiers, P3 A Importer first, P4 A Oracle knows rules and the own character, P5 A DM imports to campaign homebrew and editors to a private pack, P6 A Oracle history stays on the device). Recorded in ADR 062.",
@@ -5920,7 +6618,11 @@
         "The Forge eval (30 requests) keeps the computed CR within one of the request.",
         "Players never see the Forge; the changed screens pass the UI review."
       ],
-      "validation": ["npm run check", "Forge eval on ai-pre", "Independent UI review"],
+      "validation": [
+        "npm run check",
+        "Forge eval on ai-pre",
+        "Independent UI review"
+      ],
       "evidence": [
         "docs/evidence/RYT-192/verification.md",
         "docs/evidence/RYT-192/describe-spell-mobile.png",
@@ -5936,7 +6638,9 @@
       "priority": "P2",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-192"],
+      "dependsOn": [
+        "RYT-192"
+      ],
       "sources": [
         "Owner, 29 November 2026: \"Meter IA. Por ejemplo, una IA para el DM para poder facilitar la creación de bestias, skills, ítems, encuentros, etc... TODO lo de una campaña. Luego otra IA para los jugadores que sea modo consulta solamente, preguntarle dudas etc. En teoría tengo 100$ en monthly API credits para poder utilizar.\"",
         "Owner, 29 November 2026, options page 28e3UgUx4i6h824Stf41j9: \"Todas las recomendadas\" (P1 A enabled campaigns only, P2 A mixed tiers, P3 A Importer first, P4 A Oracle knows rules and the own character, P5 A DM imports to campaign homebrew and editors to a private pack, P6 A Oracle history stays on the device). Recorded in ADR 062.",
@@ -5948,7 +6652,11 @@
         "Shop stock, loot and quest drafts open in their existing forms; nothing is added without the DM.",
         "The changed screens pass the UI review."
       ],
-      "validation": ["npm run check", "Encounter eval on ai-pre", "Independent UI review"],
+      "validation": [
+        "npm run check",
+        "Encounter eval on ai-pre",
+        "Independent UI review"
+      ],
       "evidence": [
         "docs/evidence/RYT-192/verification.md",
         "docs/evidence/RYT-193/quest-hook-mobile.png",
@@ -5962,7 +6670,9 @@
       "priority": "P2",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-190"],
+      "dependsOn": [
+        "RYT-190"
+      ],
       "sources": [
         "Owner, 29 November 2026: \"Meter IA. Por ejemplo, una IA para el DM para poder facilitar la creación de bestias, skills, ítems, encuentros, etc... TODO lo de una campaña. Luego otra IA para los jugadores que sea modo consulta solamente, preguntarle dudas etc. En teoría tengo 100$ en monthly API credits para poder utilizar.\"",
         "Owner, 29 November 2026, options page 28e3UgUx4i6h824Stf41j9: \"Todas las recomendadas\" (P1 A enabled campaigns only, P2 A mixed tiers, P3 A Importer first, P4 A Oracle knows rules and the own character, P5 A DM imports to campaign homebrew and editors to a private pack, P6 A Oracle history stays on the device). Recorded in ADR 062.",
@@ -5995,7 +6705,10 @@
       "priority": "P3",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-193", "RYT-194"],
+      "dependsOn": [
+        "RYT-193",
+        "RYT-194"
+      ],
       "sources": [
         "Owner, 29 November 2026: \"Meter IA. Por ejemplo, una IA para el DM para poder facilitar la creación de bestias, skills, ítems, encuentros, etc... TODO lo de una campaña. Luego otra IA para los jugadores que sea modo consulta solamente, preguntarle dudas etc. En teoría tengo 100$ en monthly API credits para poder utilizar.\"",
         "Owner, 29 November 2026, options page 28e3UgUx4i6h824Stf41j9: \"Todas las recomendadas\" (P1 A enabled campaigns only, P2 A mixed tiers, P3 A Importer first, P4 A Oracle knows rules and the own character, P5 A DM imports to campaign homebrew and editors to a private pack, P6 A Oracle history stays on the device). Recorded in ADR 062.",
@@ -6007,7 +6720,11 @@
         "A 50-entry document imports through a batch job whose cost is settled once in the ledger.",
         "The changed screens pass the UI review."
       ],
-      "validation": ["npm run check", "Batch job on ai-pre", "Independent UI review"],
+      "validation": [
+        "npm run check",
+        "Batch job on ai-pre",
+        "Independent UI review"
+      ],
       "evidence": [
         "docs/evidence/RYT-192/verification.md",
         "docs/evidence/RYT-195/jobs-mobile.png",
@@ -6022,7 +6739,9 @@
       "priority": "P1",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-190"],
+      "dependsOn": [
+        "RYT-190"
+      ],
       "sources": [
         "Owner, 29 November 2026: \"Meter IA. Por ejemplo, una IA para el DM para poder facilitar la creación de bestias, skills, ítems, encuentros, etc... TODO lo de una campaña. Luego otra IA para los jugadores que sea modo consulta solamente, preguntarle dudas etc. En teoría tengo 100$ en monthly API credits para poder utilizar.\"",
         "Owner, 29 November 2026, options page 28e3UgUx4i6h824Stf41j9: \"Todas las recomendadas\" (P1 A enabled campaigns only, P2 A mixed tiers, P3 A Importer first, P4 A Oracle knows rules and the own character, P5 A DM imports to campaign homebrew and editors to a private pack, P6 A Oracle history stays on the device). Recorded in ADR 062.",
@@ -6042,8 +6761,14 @@
         "Non super admins never see the section and every new RPC refuses anon, outsiders, Players and DMs; only service_role records refusals.",
         "The changed screens pass the UI review at 390px and tablet size, in both themes and languages."
       ],
-      "validation": ["npm run check", "E2E with the fixture backend", "Independent UI review"],
-      "evidence": ["docs/evidence/RYT-196/validation.md"]
+      "validation": [
+        "npm run check",
+        "E2E with the fixture backend",
+        "Independent UI review"
+      ],
+      "evidence": [
+        "docs/evidence/RYT-196/validation.md"
+      ]
     },
     {
       "id": "RYT-197",
@@ -6051,7 +6776,10 @@
       "priority": "P2",
       "owner": "frontend",
       "status": "review",
-      "dependsOn": ["RYT-174", "RYT-187"],
+      "dependsOn": [
+        "RYT-174",
+        "RYT-187"
+      ],
       "sources": [
         "Owner, 30 November 2026: \"Mejora el origen de fuente de datos del glosario, creo que está poniendo origen SRD a todos los packs independientemente. Después, quiero que quites el nombre del paquete del que viene un hechizo, subclase, etc... a los jugadores, es demasiado texto (puedes mirar por ejemplo el selector de subclases).\"",
         "Finding, 30 November 2026: the source line of a pack entry already named its pack (RYT-187), but the SRD licence notice sat right under every entry read alone, Rytta Homebrew entries cited a placeholder page 1, and the sheet link to a definition said \"SRD definition\" for entries of any pack."
@@ -6069,7 +6797,9 @@
         "Captures at 390px and 820px",
         "Independent UI review"
       ],
-      "evidence": ["docs/evidence/RYT-197/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-197/validation.md"
+      ]
     },
     {
       "id": "RYT-198",
@@ -6077,7 +6807,10 @@
       "priority": "P2",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-178", "RYT-187"],
+      "dependsOn": [
+        "RYT-178",
+        "RYT-187"
+      ],
       "sources": [
         "Owner, 30 November 2026, after comparing both free plans: \"yo lo que haría seria unificar todo, o todo en supabase, o todo en cloudflare\" and \"Todo en Cloudflare\".",
         "Owner answers, 30 November 2026: everything at once; public pack pictures at media.rytta.app; PRE in its own buckets. Recorded in ADR 063.",
@@ -6112,7 +6845,9 @@
       "priority": "P2",
       "owner": "backend",
       "status": "done",
-      "dependsOn": ["RYT-194"],
+      "dependsOn": [
+        "RYT-194"
+      ],
       "sources": [
         "Owner, 1 December 2026: \"La IA del oraculo, tiene el contexto de los jugadores? Me gustaria que si al oraculo le preguntas algo sobre la campaña, jugadores, objetos, etc.. cogiera contexto y lo tuviera en cuenta\"",
         "docs/decisions/062-ai-assistants.md (extends P4 A: the Oracle knew the rules and the asking member's own character)"
@@ -6142,7 +6877,9 @@
       "priority": "P2",
       "owner": "frontend",
       "status": "review",
-      "dependsOn": ["RYT-198"],
+      "dependsOn": [
+        "RYT-198"
+      ],
       "sources": [
         "Owner, 1 December 2026, after the RYT-198 release: \"Orquestra los tickets relacionados con este que han quedado pendientes\".",
         "docs/evidence/ui-review/ryt-198/review.md finding 1 (UI review of RYT-198, 1 December 2026)"
@@ -6158,7 +6895,9 @@
         "e2e that aborts the media hosts and checks party, bestiary, shop and library tiles at 390 and 820 px",
         "UI review"
       ],
-      "evidence": ["docs/evidence/RYT-200/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-200/validation.md"
+      ]
     },
     {
       "id": "RYT-201",
@@ -6166,7 +6905,9 @@
       "priority": "P2",
       "owner": "fullstack",
       "status": "done",
-      "dependsOn": ["RYT-198"],
+      "dependsOn": [
+        "RYT-198"
+      ],
       "sources": [
         "Owner, 1 December 2026, after the RYT-198 release: \"Orquestra los tickets relacionados con este que han quedado pendientes\".",
         "docs/evidence/RYT-198/validation.md (open items)",
@@ -6184,7 +6925,10 @@
         "cf-cache-status on repeated requests",
         "a scripted burst against files.rytta.app"
       ],
-      "evidence": ["docs/evidence/RYT-201/validation.md", "docs/security.md"]
+      "evidence": [
+        "docs/evidence/RYT-201/validation.md",
+        "docs/security.md"
+      ]
     },
     {
       "id": "RYT-202",
@@ -6192,7 +6936,9 @@
       "priority": "P2",
       "owner": "backend",
       "status": "review",
-      "dependsOn": ["RYT-198"],
+      "dependsOn": [
+        "RYT-198"
+      ],
       "sources": [
         "Owner, 1 December 2026, after the RYT-198 release: \"Orquestra los tickets relacionados con este que han quedado pendientes\".",
         "docs/evidence/RYT-198/validation.md (open items: security review follow-ups, stronger tests)"
@@ -6210,7 +6956,9 @@
         "PRE integration script",
         "security review"
       ],
-      "evidence": ["docs/evidence/RYT-202/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-202/validation.md"
+      ]
     },
     {
       "id": "RYT-203",
@@ -6236,7 +6984,11 @@
         "wrangler pages dev on a demo build (the Pages asset server)",
         "curl -sI on https://rytta.app after the release"
       ],
-      "evidence": ["docs/evidence/RYT-203/validation.md", "docs/deployment.md", "docs/security.md"]
+      "evidence": [
+        "docs/evidence/RYT-203/validation.md",
+        "docs/deployment.md",
+        "docs/security.md"
+      ]
     },
     {
       "id": "RYT-204",
@@ -6244,7 +6996,10 @@
       "priority": "P2",
       "owner": "frontend",
       "status": "review",
-      "dependsOn": ["RYT-184", "RYT-187"],
+      "dependsOn": [
+        "RYT-184",
+        "RYT-187"
+      ],
       "sources": [
         "Owner, 1 December 2026: \"Me gustaría que hubiera dos modos de vista, el modo listado actual, y luego uno modo cards\", the open creature cannot be closed, scrolling is inconsistent, the boxes do not match, the Aberrant Spirit breaks, and a content pack filter.",
         "Design options answered 1 December 2026: every recommended option (P1-P13 A)."
@@ -6265,7 +7020,9 @@
         "390/820/1280/1920 captures",
         "UI review"
       ],
-      "evidence": ["docs/evidence/RYT-204/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-204/validation.md"
+      ]
     },
     {
       "id": "RYT-205",
@@ -6273,7 +7030,9 @@
       "priority": "P2",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-204"],
+      "dependsOn": [
+        "RYT-204"
+      ],
       "sources": [
         "Owner, 2 December 2026: \"Quiero que se aproveche mucho mas el ancho de pantalla, no se porque se corta, se pierde información. Y la imagen queda muy pequeña\"; the cards grid is the guide; \"sacaría un botón y lo pondría al lado de filtros, que sea Ordenar\".",
         "Design options answered 2 December 2026: P1 B (rows with a large portrait and number columns), P2 A (square painting with a side ring), P3 A (six sort keys and a direction), P4 A (column headings sort), P5 A (sort is not a filter), P6 B (type groups, numbers flat), P7 A (phone second row: source, Sort, Filters), P8 A (compact row beside the stat block), P9 A (sort remembered on the device), P10 A (one sort for list and cards)."
@@ -6295,7 +7054,9 @@
         "390/820/1280/1920 captures",
         "UI review"
       ],
-      "evidence": ["docs/evidence/RYT-205/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-205/validation.md"
+      ]
     },
     {
       "id": "RYT-206",
@@ -6303,7 +7064,10 @@
       "priority": "P2",
       "owner": "frontend",
       "status": "done",
-      "dependsOn": ["RYT-027", "RYT-192"],
+      "dependsOn": [
+        "RYT-027",
+        "RYT-192"
+      ],
       "sources": [
         "Owner, 2 December 2026: the storeroom is too narrow and wastes the screen, there is only a cards grid, Sort belongs outside Filters, New item outside the ··· menu, the page shifts a few pixels left when an item sheet opens, and the create/edit form should go in steps (names in both languages, description and image first); the item Forge does not fill the English name.",
         "Design options answered 2 December 2026: P1 A (list and item pane side by side), P2 A (list, table and cards), P3 B (split New item button with the ways to create), P4 A (Sort menu, table headings sort), P5 A (category tabs with counts), P6 A (full item sheet), P7 A (three steps), P8 A (two language columns, tabs on phones), P9 A (wide form window with the live card), P10 A (choose how to start), P11 A (free steps and Save when editing), P12 A (Player proposals in steps too); comment: keep Copy art prompt."
@@ -6325,7 +7089,9 @@
         "390/820/1440 captures",
         "UI review"
       ],
-      "evidence": ["docs/evidence/RYT-206/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-206/validation.md"
+      ]
     },
     {
       "id": "RYT-207",
@@ -6333,7 +7099,9 @@
       "priority": "P2",
       "owner": "fullstack",
       "status": "review",
-      "dependsOn": ["RYT-187"],
+      "dependsOn": [
+        "RYT-187"
+      ],
       "sources": [
         "Owner, 2 December 2026: \"He metido en los libros, otro de mis libros comprados, the book of many things, quiero que hagas lo mismo que hiciste con tasha y xanathar. Aqui esta el libro docsdnd_booksEN-The-Book-of-Many-Things.pdf . Revisa toda la data y contenido extraíble, importalo en rytta, revisa y testea que todo esta bien integrado y funciona bien, y luego crea en la cola de imagenes lo que sea necesario.\"",
         "A 2014-rules supplement the owner bought (2023). Same method as RYT-187: line files, text modules and import files under the ignored content-private/ folder, never in the repository."
@@ -6355,14 +7123,16 @@
         "npm run check:fast",
         "src/features/combat/ui/creature-source.test.ts and the RYT-184 test of tests/e2e/bestiary-official.spec.ts"
       ],
-      "evidence": ["docs/evidence/RYT-207/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-207/validation.md"
+      ]
     },
     {
       "id": "RYT-208",
       "title": "Treasury: an economy engine that finds money machines, contradictory prices and wealth drift",
       "priority": "P2",
       "owner": "fullstack",
-      "status": "planned",
+      "status": "review",
       "dependsOn": [],
       "sources": [
         "Owner, 2 December 2026: \"Quiero crear una feature en rytta que sea un helper en la economía. Que sea una herramienta del dnd para analizar y detectar incongruencias en la economía del juego, items, tienda, cuanto oro dar, etc.\" Design only first, iterated until robust.",
@@ -6386,21 +7156,25 @@
         "390/820 captures",
         "UI review"
       ],
-      "evidence": ["docs/evidence/RYT-208/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-208/validation.md"
+      ]
     },
     {
       "id": "RYT-209",
       "title": "Treasury marks beside prices, and fixes the DM applies with one tap and can undo",
       "priority": "P2",
       "owner": "fullstack",
-      "status": "planned",
-      "dependsOn": ["RYT-208"],
+      "status": "review",
+      "dependsOn": [
+        "RYT-208"
+      ],
       "sources": [
         "Owner, 2 December 2026: \"Quiero crear una feature en rytta que sea un helper en la economía. Que sea una herramienta del dnd para analizar y detectar incongruencias en la economía del juego, items, tienda, cuanto oro dar, etc.\" Design only first, iterated until robust.",
         "Design options answered 2 December 2026: P1 A (Treasury panel, home row and marks in context), P2 A (ledger slips with evidence, fix and Intended), P3 A (each purse on its band), P4 A (range with dice), P5 A (SRD curve with presets and custom anchors), P6 A (warn only), P7 A (journal, give, charge, promises), P8 A (promises DM-only), P9 B (no lifestyle upkeep), P10 A (living market later), P11 A (Tesorería), P12 A (Forge proposals analysed).",
         "docs/economy-design.md and ADR 064 (docs/decisions/064-economy-treasury.md)."
       ],
-      "scope": "A mark beside the price of each shop listing a finding touches, with the reference in words; the resale slider shows where a money machine opens; the storeroom item pane shows the reference price, its source and the rarity check; Forge stock and loot proposals are analysed before the DM accepts them. Fixes from a finding or a mark: listing price, shop resale or mode, item value or rarity, character modifier, merge of look-alike items, through save_listing, save_shop, save_item_definition, set_shop_modifier and merge_item_definitions, plus one batch RPC for fixes that touch several rows; each fix shows before and after and the finding that disappears, carries a request id and revision, and offers Undo.",
+      "scope": "A mark beside the price of each shop listing a finding touches, with the reference in words; the resale slider shows where a money machine opens; the storeroom item pane shows the reference price, its source and the rarity check; Forge stock and loot proposals are analysed before the DM accepts them. Fixes from a finding or a mark: listing price, shop resale or mode, item value or rarity, character modifier, merge of look-alike items, through save_listing, save_shop, save_item_definition, set_shop_modifier and merge_item_definitions, plus one batch RPC for fixes that touch several rows; each fix shows before and after and the finding that disappears, carries a request id and revision, and offers Undo. As built (3 December 2026): every fix, single-row ones included, goes through the one batch RPC apply_economy_fix, which checks each row revision and returns its own undo; merging look-alike items has no undo and asks for a second confirmation.",
       "acceptance": [
         "A listing touched by a finding shows the mark with the reference in words; a listing that is not touched shows nothing.",
         "Applying a fix changes only the rows it previewed and clears its finding, and Undo restores the previous values; a stale screen is refused by the revision check.",
@@ -6416,15 +7190,19 @@
         "390/820 captures",
         "UI review"
       ],
-      "evidence": ["docs/evidence/RYT-209/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-209/validation.md"
+      ]
     },
     {
       "id": "RYT-210",
       "title": "Reward sheet: how much gold to give, as a range with dice, and the magic still due",
       "priority": "P2",
       "owner": "frontend",
-      "status": "planned",
-      "dependsOn": ["RYT-208"],
+      "status": "review",
+      "dependsOn": [
+        "RYT-208"
+      ],
       "sources": [
         "Owner, 2 December 2026: \"Quiero crear una feature en rytta que sea un helper en la economía. Que sea una herramienta del dnd para analizar y detectar incongruencias en la economía del juego, items, tienda, cuanto oro dar, etc.\" Design only first, iterated until robust.",
         "Design options answered 2 December 2026: P1 A (Treasury panel, home row and marks in context), P2 A (ledger slips with evidence, fix and Intended), P3 A (each purse on its band), P4 A (range with dice), P5 A (SRD curve with presets and custom anchors), P6 A (warn only), P7 A (journal, give, charge, promises), P8 A (promises DM-only), P9 B (no lifestyle upkeep), P10 A (living market later), P11 A (Tesorería), P12 A (Forge proposals analysed).",
@@ -6443,15 +7221,20 @@
         "390/820 captures",
         "UI review"
       ],
-      "evidence": ["docs/evidence/RYT-210/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-210/validation.md"
+      ]
     },
     {
       "id": "RYT-211",
       "title": "Gold with a purpose: a gold journal, Give gold, Charge gold and promised rewards on quests",
       "priority": "P3",
       "owner": "fullstack",
-      "status": "planned",
-      "dependsOn": ["RYT-208", "RYT-210"],
+      "status": "review",
+      "dependsOn": [
+        "RYT-208",
+        "RYT-210"
+      ],
       "sources": [
         "Owner, 2 December 2026: \"Quiero crear una feature en rytta que sea un helper en la economía. Que sea una herramienta del dnd para analizar y detectar incongruencias en la economía del juego, items, tienda, cuanto oro dar, etc.\" Design only first, iterated until robust.",
         "Design options answered 2 December 2026: P1 A (Treasury panel, home row and marks in context), P2 A (ledger slips with evidence, fix and Intended), P3 A (each purse on its band), P4 A (range with dice), P5 A (SRD curve with presets and custom anchors), P6 A (warn only), P7 A (journal, give, charge, promises), P8 A (promises DM-only), P9 B (no lifestyle upkeep), P10 A (living market later), P11 A (Tesorería), P12 A (Forge proposals analysed).",
@@ -6473,27 +7256,46 @@
         "390/820 captures",
         "UI review"
       ],
-      "evidence": ["docs/evidence/RYT-211/validation.md"]
+      "evidence": [
+        "docs/evidence/RYT-211/validation.md"
+      ]
     },
     {
       "id": "RYT-212",
       "title": "Living market: events the DM declares that move prices by category or region",
       "priority": "P3",
-      "owner": "producer",
-      "status": "planned",
-      "dependsOn": ["RYT-209"],
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": [
+        "RYT-208",
+        "RYT-209"
+      ],
       "sources": [
         "Owner, 2 December 2026: \"Quiero crear una feature en rytta que sea un helper en la economía. Que sea una herramienta del dnd para analizar y detectar incongruencias en la economía del juego, items, tienda, cuanto oro dar, etc.\" Design only first, iterated until robust.",
         "Design options answered 2 December 2026: P1 A (Treasury panel, home row and marks in context), P2 A (ledger slips with evidence, fix and Intended), P3 A (each purse on its band), P4 A (range with dice), P5 A (SRD curve with presets and custom anchors), P6 A (warn only), P7 A (journal, give, charge, promises), P8 A (promises DM-only), P9 B (no lifestyle upkeep), P10 A (living market later), P11 A (Tesorería), P12 A (Forge proposals analysed).",
-        "docs/economy-design.md and ADR 064 (docs/decisions/064-economy-treasury.md)."
+        "docs/economy-design.md and ADR 064 (docs/decisions/064-economy-treasury.md).",
+        "Owner answers to the market options page, 3 December 2026: P1 A (apply the change to listing prices and undo it when the event ends; a price edited by hand during the event stays), P2 A (categories and chosen shops), P3 A (ends when the DM ends it), P4 A (an optional line for Players in the affected shop, never the percent), P5 A (a Market section in the Treasury), P6 A (templates Siege, Fair, Shortage, Bonanza), P7 A (-75 % to +300 %), P8 A (several events on one price multiply)."
       ],
-      "scope": "Later; needs its own design options before building. The DM declares a market event (a siege, a festival, a shortage) that raises or lowers prices for an item category or a set of shops for a while; the economy engine reads it as part of the reference price, and shops can apply it to their listings through the existing fix flow. Non-goals: a supply-and-demand simulation, automatic price changes.",
+      "scope": "The DM declares a market event in the Treasury Market section, from a template or blank: a name, the item categories and shops it covers, a change from -75 % to +300 % and an optional line for Players. Starting it rewrites the covered listing prices in one reviewable step (start_market_event, with a preview of every price before and after); several active events on one price multiply. Ending it (end_market_event) restores the listings still at the event price and keeps any price edited by hand. The engine reads a listing still at its event price at its base price, so an event does not raise findings. Players see only the optional line in the shop (get_shop_market_notes). Non-goals: a supply-and-demand simulation, automatic price changes, events that end on their own.",
       "acceptance": [
-        "An options page with the event model and the shop and Treasury views is answered by the owner before implementation.",
-        "Findings and marks take active events into account and say which event explains a price."
+        "The owner answered the options page before implementation.",
+        "Starting an event changes only the listings in its categories and shops, and the preview matches the prices written; two events on one price multiply.",
+        "Ending an event restores the listings still at the event price and keeps a price edited by hand; ending one of two events leaves the other applied.",
+        "Findings do not flag a price an event explains.",
+        "Players read the optional line of a shop they can see and never the percent, categories or events.",
+        "Denial tests for every new table and RPC (anon, outsider, Player, cross-campaign DM).",
+        "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS."
       ],
-      "validation": ["Owner answers to the options page"],
-      "evidence": ["docs/evidence/RYT-212/validation.md"]
+      "validation": [
+        "npm run check",
+        "tests/database/market-events.test.ts",
+        "npx playwright test tests/e2e/market.spec.ts tests/e2e/shops.spec.ts",
+        "390/820 captures",
+        "UI review"
+      ],
+      "evidence": [
+        "docs/evidence/RYT-212/validation.md"
+      ]
     }
   ]
 }

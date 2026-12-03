@@ -201,3 +201,21 @@ private helpers/audit/idempotency targets. Auth remains shared in this project. 
 is an owner-only maintenance schema, absent from exposed Data API schemas. Its one-way
 ETL clones live application structure and data in a stable transaction and retains full
 PRE schema backups on explicit replacement. See ADR 007 and docs/pre-environment.md.
+
+ADR 064 (RYT-208) adds the `economy` feature: a DM-only server snapshot (`get_economy_snapshot`, one
+round trip, bounded, with the charter and the acknowledgements) feeds a pure rules engine in the
+browser (`economy/domain`: wealth curve, rarity bands, rules M1-M3, C1-C5, D1-D6, H1, fingerprints on a
+1.25x log scale). The Treasury panel, the command centre home row and the charter and acknowledgement
+writes (`save_economy_charter`, `acknowledge_finding`, `revoke_acknowledgement`, request ids, revision
+check) live in the feature; formulas shared with shops sit in `shared/lib/pricing.ts`, so `economy` never
+imports `shops`.
+The rest of the Treasury (RYT-209 to RYT-212) reaches other features through shared contexts, never
+imports:
+- `shared/ui/treasury-context.ts` carries the price marks and fixes into shops, the storeroom and the Forge.
+  The fixes apply in one batch through `apply_economy_fix`, which returns its own undo.
+- `shared/ui/reward-context.ts` carries the reward sheet (`app/reward-host.tsx`).
+- `shared/ui/promise-context.ts` carries Give gold, Charge gold, the gold journal and promised rewards
+  (`app/gold-host.tsx`, backed by the `gold_movements` journal).
+- Living market events (`start_market_event`, `end_market_event`) rewrite listing prices and restore
+  them when an event ends. The engine reads a listing still at its event price at its base price,
+  and the storefront reads the Players' notes through `get_shop_market_notes`, owned by shops.

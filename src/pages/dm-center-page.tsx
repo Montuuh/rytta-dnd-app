@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Navigate, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -19,6 +20,7 @@ import {
   MemberCharacterSheet,
   partyOverviewQuery,
 } from '@/features/characters'
+import { TreasuryPanel, TreasuryRefresh } from '@/features/economy'
 import { usePendingProposalCount } from '@/features/inventory'
 import { useAuth } from '@/features/auth'
 import { useAiTools } from '@/shared/ui/ai-tools-context'
@@ -78,6 +80,14 @@ function DmCenter() {
           </>
         ) : undefined
       }
+      treasuryPanel={
+        dm ? (
+          <Suspense fallback={<QueryFeedback pending error={false} retry={() => {}} />}>
+            <TreasuryPanel campaignId={campaign.id} />
+          </Suspense>
+        ) : undefined
+      }
+      treasuryRefresh={dm ? <TreasuryRefresh campaignId={campaign.id} /> : undefined}
       rosterFeedback={
         <QueryFeedback
           pending={roster.isPending}

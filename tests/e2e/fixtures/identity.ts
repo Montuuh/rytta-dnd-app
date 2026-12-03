@@ -38,6 +38,34 @@ export const freeIds = [
   '40000000-0000-4000-8000-000000000a03',
   '40000000-0000-4000-8000-000000000a04',
 ]
+/** RYT-208: a campaign with no characters, shops or findings (test data, never live). */
+export const emptyEconomySnapshot = {
+  version: 1,
+  generated_at: '2026-12-03T10:00:00Z',
+  since: null,
+  partial: [],
+  campaign: { party_level: null, level_since: null, suggested_level: null },
+  charter: {
+    wealth_factor: 1,
+    magic_factor: 1,
+    price_index: 1,
+    tolerance: 'normal',
+    rewards_per_level: 8,
+    custom_curve: null,
+    revision: 0,
+  },
+  characters: [],
+  holdings: [],
+  definitions: [],
+  pack_bases: [],
+  shops: [],
+  listings: [],
+  flows: [],
+  level_history: [],
+  quests: { rumour: 0, active: 0, completed: 0, failed: 0 },
+  acknowledgements: [],
+}
+
 export const storageKey = 'sb-rytta-test-auth-token'
 /** RYT-157: the one password the auth fixture accepts. */
 export const passwordFixture = 'correct horse battery'
@@ -2484,6 +2512,18 @@ export async function identityFixture(
     if (method === 'get_content_library') return respond({ editor: false, packs: [] })
     // RYT-153: the account menu asks whether the account is a super admin.
     if (method === 'admin_status') return respond({ super_admin: false, access: [] })
+    // RYT-208: the command centre home reads the Treasury; an empty campaign raises nothing.
+    if (method === 'get_economy_snapshot') return respond(emptyEconomySnapshot)
+    // RYT-211: an empty campaign promised nothing and moved no gold; fixtures/gold.ts answers with state.
+    if (method === 'list_reward_promises') return respond([])
+    if (method === 'list_gold_movements') return respond({ movements: [], next_before: null })
+    // RYT-212: no market event unless a spec routes one (fixtures/market.ts); a campaign with no
+    // events has no Player lines, and starting or ending one is not for this account.
+    if (method === 'get_shop_market_notes') return respond([])
+    if (method === 'start_market_event' || method === 'end_market_event')
+      return respond({ message: 'Forbidden' }, 403)
+    // RYT-209: an empty campaign has nothing to fix; the economy fixture answers fixes with state.
+    if (method === 'apply_economy_fix') return respond({ message: 'Forbidden' }, 403)
     // RYT-006: the navigation asks a Player's journal for news.
     if (method === 'list_quests') return respond({ dm: false, quests: [] })
     // RYT-179: the DM home reads the encounters; no fight unless a spec routes one (combat.ts).

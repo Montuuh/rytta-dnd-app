@@ -1,6 +1,6 @@
 import { lazy } from 'react'
 
-export { useQuestsUnseen, useSaveQuest } from './api'
+export { questsQuery, useQuestsUnseen, useSaveQuest } from './api'
 export { emptyDraft as emptyQuestDraft, questLimits, type QuestDraft } from './domain/quest'
 // The journal loads when a campaign's quests are opened.
 export const QuestsPage = lazy(() =>

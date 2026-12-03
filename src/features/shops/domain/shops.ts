@@ -1,3 +1,4 @@
+import { toCents } from '@/shared/lib/pricing'
 import { z } from 'zod'
 import {
   itemCategories,
@@ -201,15 +202,7 @@ export type ListingDraft = z.infer<typeof listingDraftSchema>
 export type CartLine = { listingId: string; quantity: number; offeredPrice: number | null }
 export type SaleLine = { definitionId: string; quantity: number; offeredPrice: number | null }
 
-/** Money adds up in copper so decimal gold never drifts (0.1 + 0.2 stays 0.3). */
-export const toCents = (gp: number) => Math.round(gp * 100)
-
-/**
- * A modified price as the server computes it: integer copper, rounded half up
- * (1.13 gp at +50 % is 1.70 gp). What a Player pays is still the server's own price.
- */
-export const modifiedPrice = (base: number, percent: number) =>
-  Math.max(0, Math.floor((toCents(base) * (100 + percent) + 50) / 100) / 100)
+export { modifiedPrice, toCents } from '@/shared/lib/pricing'
 export const sumGp = (amounts: number[]) =>
   amounts.reduce((sum, value) => sum + toCents(value), 0) / 100
 /** Price of a line: unit price times quantity, in exact cents. */

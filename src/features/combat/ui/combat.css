@@ -2450,3 +2450,9 @@ button.combat-row-main:focus-visible {
 .combat-menu .combat-menu-danger {
   color: var(--danger);
 }
+
+/* RYT-210: from the recap to the reward sheet (DM only). */
+.combat-reward {
+  display: flex;
+  max-width: 52rem;
+}

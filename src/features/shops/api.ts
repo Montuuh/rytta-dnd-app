@@ -6,6 +6,7 @@ import { carriedTenths, inventoryQuery } from '@/features/inventory'
 import {
   changeShop,
   getShopAdmin,
+  getShopMarketNotes,
   getStorefront,
   listOrders,
   shopImageUrl,
@@ -17,6 +18,14 @@ export const storefrontQuery = (userId: string, campaignId: string, characterId:
     queryKey: ['private', userId, 'campaign', campaignId, 'shops', 'storefront', characterId],
     queryFn: ({ signal }) => getStorefront(campaignId, characterId, signal),
     refetchInterval: 20_000,
+  })
+/** RYT-212: the lines the DM wrote for Players about the market of one shop (never a percentage). */
+export const shopMarketNotesQuery = (userId: string, campaignId: string, shopId: string) =>
+  queryOptions({
+    queryKey: ['private', userId, 'campaign', campaignId, 'shops', 'market-notes', shopId],
+    queryFn: ({ signal }) => getShopMarketNotes(campaignId, shopId, signal),
+    refetchInterval: 60_000,
+    retry: 1,
   })
 export const shopAdminQuery = (userId: string, campaignId: string) =>
   queryOptions({

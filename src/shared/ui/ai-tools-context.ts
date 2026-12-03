@@ -54,6 +54,8 @@ export type ProposeProps = {
   kind: TableProposal['kind']
   /** What the place already knows: the shop's name, the scene, a CR… sent with the request. */
   context?: string
+  /** What the proposal is for, so the Treasury can check it (a shop's stock): RYT-209. */
+  subject?: { shopId: string }
   /** Choices the place offers beside the description (an encounter's difficulty). */
   fields?: Record<string, string | number>
   /** One line the place computes for a proposal (XP and difficulty, item names); null hides it. */

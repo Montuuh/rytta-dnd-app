@@ -114,6 +114,28 @@ item/recipient pair. All grants and the optional named batch commit together. At
 the inventory request ledger and its 30-day pruning window. A saved batch belongs to the
 campaign and is readable by its DMs, 20 per page through `list_loot_batches`. It keeps item IDs,
 character IDs and quantities, so removed items or recipients must be replaced before reuse.
+
+Treasury fixes (RYT-209, migration `20270107120000`): `apply_economy_fix` is a DM-only security
+definer function. It takes the campaign lock, replays by request id and checks the revision of every
+row it touches. It applies a batch of listing, shop, item and modifier changes atomically and returns
+the undo batch. A stale revision rolls the whole batch back. Merging look-alike items has no undo and
+asks for a second confirmation in the interface.
+
+Living market (RYT-212, migration `20270109120000`): `market_events` and `market_listing_state`
+have RLS enabled and no client grants. `start_market_event` and `end_market_event` are DM-only, with
+the shop lock, request-id replay and a quota of 20 active and 200 total events per campaign. Ending an
+event restores only the listings still at the event price (`event_price`); a price edited by hand stays.
+Players read the market only through `get_shop_market_notes`, which returns the DM's optional line
+for shops they can see, never the percent, the categories or the events themselves.
+
+Gold journal (RYT-211, migration `20270108120000`): every gold change writes one
+`gold_movements` row in the same transaction, and a deferred constraint trigger refuses at
+commit any gold change without a newer revision and its journal row. `award_gold`,
+`charge_gold`, `undo_gold`, `list_gold_movements` and the reward promise RPCs are DM-only
+security definer functions with the campaign lock and request-id replay; both tables have no
+client grants. `undo_gold` reverses award, charge and loot batches once. Undoing a loot batch
+reverses its gold only, never its items, and skips characters deleted since. Account deletion
+clears the actor and author columns; the export lists the account's movements without balances.
 Each receipt entry identifies its inventory event. The per-campaign batch quota defaults to 100.
 A campaign DM can free a slot through the idempotent `delete_loot_batch` RPC without changing stock.
 The private batch table has RLS enabled and no client grants. Campaign deletion removes its batches.

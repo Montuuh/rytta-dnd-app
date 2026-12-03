@@ -1,0 +1,527 @@
+/* RYT-210: the reward sheet. A ledger page: ruled lines, one figure in the serif, no cards. */
+
+.rw-drawer {
+  display: flex;
+  flex-direction: column;
+}
+/* Only the phone's bottom sheet stops short of the top; the tablet's side drawer is full height. */
+@media (max-width: 47.99em) {
+  .rw-drawer {
+    max-height: 92dvh;
+  }
+}
+.rw-drawer-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding-bottom: 0;
+}
+.rw-scroll {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+  padding-bottom: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* Nothing in the scrolling page shrinks: a notice keeps its whole sentence. */
+.rw-scroll > * {
+  flex: none;
+}
+.rw-loading {
+  display: grid;
+  gap: 12px;
+}
+.rw-empty {
+  border-radius: 12px;
+}
+
+.rw-field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.rw-legend {
+  padding: 0;
+  margin-bottom: 8px;
+  color: var(--app-muted);
+  font-family: var(--mantine-font-family-headings);
+  font-size: 1.05rem;
+  font-weight: 500;
+}
+.rw-h {
+  margin: 0;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--app-border);
+  color: var(--app-muted);
+  font-family: var(--mantine-font-family-headings);
+  font-size: 1.05rem;
+  font-weight: 500;
+}
+.rw-note,
+.rw-magic,
+.rw-basis {
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  line-height: 1.45;
+}
+.rw-note {
+  padding: 12px 14px;
+  border: 1px dashed var(--app-border);
+  border-radius: 10px;
+}
+.rw-magic {
+  padding-top: 10px;
+  border-top: 1px solid var(--app-border);
+  color: var(--app-text);
+}
+
+/* The six moments: native radios in two rows of three. */
+.rw-moments {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.rw-moment {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 56px;
+  padding: 14px 22px;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  background: var(--app-surface);
+  color: var(--app-text);
+  font-size: var(--fs-meta);
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+.rw-moment input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.rw-moment svg {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  box-sizing: content-box;
+  width: 12px;
+  height: 12px;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--app-accent);
+  color: var(--app-bg);
+  visibility: hidden;
+}
+.rw-moment:has(input:checked) {
+  border-color: var(--app-accent);
+  background: color-mix(in srgb, var(--app-accent) 16%, var(--app-surface));
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px var(--app-accent);
+}
+.rw-moment:has(input:checked) svg {
+  visibility: visible;
+}
+.rw-moment:has(input:focus-visible) {
+  outline: 3px solid var(--app-focus, var(--app-accent));
+  outline-offset: 2px;
+}
+
+/* The people: ruled rows, the whole row is the target. */
+.rw-people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--app-border);
+}
+.rw-people li {
+  border-bottom: 1px solid var(--app-border);
+}
+.rw-person {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+}
+.rw-person .mantine-Checkbox-body {
+  width: 100%;
+  align-items: center;
+}
+.rw-person .mantine-Checkbox-labelWrapper {
+  flex: 1;
+  min-width: 0;
+}
+.rw-person .mantine-Checkbox-label {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding-inline-start: 12px;
+  cursor: pointer;
+}
+.rw-person-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.rw-person-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.rw-person-purse {
+  flex: none;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+
+/* The answer. */
+.rw-result {
+  display: grid;
+  gap: 12px;
+  padding: 14px 0 4px;
+  border-top: 3px double var(--app-border);
+}
+.rw-figure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+/* The figure never breaks inside its number: when it and Copy do not fit, Copy takes its own line. */
+.rw-figure-text {
+  display: grid;
+  flex: 1 1 14rem;
+  gap: 2px;
+  min-width: min-content;
+}
+.rw-copy {
+  flex: none;
+  min-height: 44px;
+  color: var(--app-text);
+}
+.rw-dice-line strong {
+  white-space: nowrap;
+}
+.rw-caption {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.rw-big {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  color: var(--app-text);
+  font-family: Georgia, Cambria, serif;
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+.rw-big[data-rolled] {
+  color: var(--app-accent);
+}
+.rw-unit {
+  color: var(--app-muted);
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+.rw-range {
+  margin: 0;
+  font-weight: 600;
+}
+
+.rw-scale {
+  display: grid;
+  gap: 4px;
+  padding-inline: 12px;
+}
+.rw-scale-line {
+  position: relative;
+  height: 22px;
+  border-bottom: 2px solid var(--app-text);
+  background: repeating-linear-gradient(
+    90deg,
+    var(--app-border) 0 1px,
+    transparent 1px calc(10% - 0.5px)
+  );
+  background-position: bottom;
+  background-size: 100% 8px;
+  background-repeat: no-repeat;
+}
+.rw-scale-band {
+  position: absolute;
+  top: 4px;
+  bottom: 0;
+  background: color-mix(in srgb, var(--app-accent) 26%, var(--app-raised));
+  border-inline: 2px solid var(--app-accent);
+}
+.rw-scale-mid {
+  position: absolute;
+  top: -4px;
+  bottom: -2px;
+  width: 4px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--app-accent);
+  box-shadow: 0 0 0 2px var(--app-bg);
+}
+.rw-scale-roll {
+  position: absolute;
+  bottom: -9px;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border: 3px solid var(--app-bg);
+  border-radius: 50%;
+  background: var(--app-text);
+  box-shadow: 0 0 0 1px var(--app-text);
+}
+
+.rw-dice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--app-border);
+}
+.rw-dice-icon {
+  flex: none;
+  color: var(--app-accent);
+}
+/* The formula keeps one line; when it and Roll do not fit, Roll takes its own row. */
+.rw-dice-line {
+  flex: 1 1 8rem;
+  min-width: min-content;
+  margin: 0;
+}
+.rw-dice > .mantine-Button-root {
+  flex: none;
+  margin-inline-start: auto;
+}
+.rw-dice-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.rw-dice-result:empty {
+  display: none;
+}
+.rw-rolled {
+  margin: 0;
+  font-weight: 700;
+}
+.rw-fail {
+  margin: 0;
+  color: var(--danger, var(--warn));
+}
+
+/* Impact: a mini band per character, like the Treasury's purses. */
+.rw-impact {
+  display: grid;
+  gap: 8px;
+}
+.rw-impact-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rw-impact-row {
+  display: grid;
+  gap: 2px;
+}
+.rw-impact-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.rw-impact-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.rw-impact-gain {
+  flex: none;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.rw-bed {
+  position: relative;
+  height: 12px;
+  margin: 6px 11px;
+  border-radius: 999px;
+  background: var(--app-raised);
+}
+.rw-bed-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--success) 26%, var(--app-raised));
+  border-inline: 1px solid var(--success);
+}
+.rw-bed-target {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--app-text);
+}
+.rw-bed-before,
+.rw-bed-token {
+  position: absolute;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+}
+.rw-bed-before {
+  border: 2px dashed var(--app-muted);
+  background: transparent;
+}
+.rw-bed-token {
+  background: var(--app-accent);
+  border: 3px solid var(--app-bg);
+  box-shadow: 0 0 0 1px var(--app-accent);
+}
+.rw-impact-row[data-status='above'] .rw-bed-token,
+.rw-impact-row[data-status='below'] .rw-bed-token {
+  width: 15px;
+  height: 15px;
+  margin: -7.5px 0 0 -7.5px;
+  border-radius: 3px;
+  transform: rotate(45deg);
+}
+.rw-impact-status {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.rw-impact-row[data-status='above'] .rw-impact-status {
+  color: var(--warn);
+}
+.rw-impact-row[data-status='below'] .rw-impact-status {
+  color: var(--info);
+}
+.rw-budget {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-meta);
+  color: var(--app-muted);
+}
+.rw-budget[data-over] {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+/* Above the curve. */
+.rw-over {
+  display: grid;
+  gap: 8px;
+  padding: 14px 0 4px;
+  border-top: 3px double var(--app-border);
+}
+.rw-over p {
+  margin: 0;
+}
+.rw-over-title {
+  margin: 0;
+  font-family: Georgia, Cambria, serif;
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+.rw-ideas {
+  display: grid;
+  gap: 0;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--app-border);
+}
+.rw-ideas li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--app-border);
+}
+
+/* Closing actions: pinned under the scrolling page. */
+.rw-actions {
+  display: grid;
+  gap: 8px;
+  padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--app-border);
+  background: var(--app-bg);
+}
+.rw-copy-note {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.rw-buttons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 8px;
+}
+.rw-buttons .mantine-Button-root {
+  height: auto;
+  min-height: 44px;
+  padding-block: 6px;
+}
+.rw-buttons .mantine-Button-label {
+  white-space: normal;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rw-scale-roll {
+    animation: rw-drop 0.35s ease-out both;
+  }
+  @keyframes rw-drop {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
+  .rw-big {
+    transition: color 0.2s;
+  }
+}
+
+/* On a phone the two closing actions share one line: their icons give way to the words. */
+@media (max-width: 30em) {
+  .rw-buttons .mantine-Button-section {
+    display: none;
+  }
+}

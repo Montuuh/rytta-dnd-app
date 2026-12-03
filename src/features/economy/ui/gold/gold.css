@@ -1,0 +1,502 @@
+/* RYT-211: Give gold, Charge gold, the gold river and the journal. A ledger page: ruled lines,
+   figures in tabular numerals, no cards. Every tone is a semantic token and travels with words. */
+
+.gd-drawer {
+  display: flex;
+  flex-direction: column;
+}
+/* Only the bottom sheet stops short of the top; the side drawer is full height like the others. */
+.gd-sheet {
+  max-height: 92dvh;
+}
+.gd-form {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+/* At large text the second option wraps instead of being cut off. */
+.gd-split .mantine-SegmentedControl-label {
+  min-height: 44px;
+  line-height: 1.2;
+  text-align: center;
+  white-space: normal;
+}
+.gd-drawer-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding-bottom: 0;
+}
+.gd-scroll {
+  display: grid;
+  flex: 1 1 auto;
+  align-content: start;
+  gap: 20px;
+  min-height: 0;
+  padding-bottom: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.gd-loading {
+  display: grid;
+  gap: 12px;
+}
+.gd-empty {
+  border-radius: 12px;
+}
+.gd-quiet {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  line-height: 1.45;
+}
+.gd-h {
+  margin: 0 0 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--app-border);
+  color: var(--app-muted);
+  font-family: var(--mantine-font-family-headings);
+  font-size: 1.05rem;
+  font-weight: 500;
+}
+
+.gd-field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.gd-legend {
+  padding: 0;
+  color: var(--app-muted);
+  font-family: var(--mantine-font-family-headings);
+  font-size: 1.05rem;
+  font-weight: 500;
+}
+.gd-split .mantine-SegmentedControl-label {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* The promise this payment settles. */
+.gd-promise {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--app-select-tint);
+  line-height: 1.4;
+}
+.gd-promise svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--app-accent);
+}
+
+/* The people: ruled rows; the whole row is the target. */
+.gd-people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--app-border);
+}
+.gd-person {
+  display: grid;
+  gap: 2px;
+  border-bottom: 1px solid var(--app-border);
+}
+.gd-check {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+}
+.gd-check .mantine-Checkbox-body {
+  width: 100%;
+  align-items: center;
+}
+.gd-check .mantine-Checkbox-labelWrapper {
+  flex: 1;
+  min-width: 0;
+}
+.gd-check .mantine-Checkbox-label {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  padding-inline-start: 12px;
+  cursor: pointer;
+}
+.gd-person-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+.gd-person-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.gd-person-purse {
+  flex: none;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.gd-person[data-on] .gd-person-purse {
+  color: var(--app-text);
+}
+.gd-person-purse[data-short] {
+  color: var(--danger);
+  font-weight: 700;
+}
+.gd-each {
+  padding: 0 0 10px 34px;
+}
+.gd-short {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0 0 10px 34px;
+  color: var(--danger);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+}
+.gd-short svg {
+  flex: none;
+}
+
+/* Closing action, pinned under the scrolling page. */
+.gd-actions {
+  display: grid;
+  gap: 8px;
+  padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--app-border);
+  background: var(--app-bg);
+}
+.gd-wait:empty {
+  margin-bottom: -8px;
+}
+.gd-wait {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  line-height: 1.4;
+}
+.gd-actions .mantine-Button-root {
+  height: auto;
+  min-height: 48px;
+  padding-block: 6px;
+}
+.gd-actions .mantine-Button-label {
+  white-space: normal;
+}
+
+/* The notification that offers Undo. */
+.gd-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.gd-notice-text {
+  flex: 1 1 12rem;
+  margin: 0;
+  line-height: 1.4;
+}
+.gd-notice-undo {
+  min-height: 44px;
+}
+
+/* The journal sheet. */
+.gd-journal-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 8px;
+}
+.gd-journal-actions .mantine-Button-root {
+  min-height: 44px;
+}
+
+/* The river: one ledger per level, the current one open. */
+.gd-river {
+  display: grid;
+  border-top: 1px solid var(--app-border);
+}
+.gd-level {
+  border-bottom: 1px solid var(--app-border);
+}
+.gd-level-summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 0 12px;
+  min-height: 52px;
+  padding: 8px 0;
+  cursor: pointer;
+  list-style: none;
+}
+.gd-level-summary::-webkit-details-marker {
+  display: none;
+}
+.gd-level-summary:focus-visible {
+  outline: 2px solid var(--app-focus, var(--app-accent));
+  outline-offset: 2px;
+}
+.gd-level-title {
+  font-family: var(--mantine-font-family-headings);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.gd-level-net {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-self: center;
+  font-weight: 700;
+}
+.gd-level-when {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.gd-level[open] .gd-level-summary {
+  border-bottom: 1px dashed var(--app-border);
+}
+.gd-ledger td[data-sign='up'],
+.gd-level-net[data-sign='up'],
+.gd-entry-delta[data-sign='up'] {
+  color: var(--success);
+}
+.gd-ledger td[data-sign='down'],
+.gd-level-net[data-sign='down'],
+.gd-entry-delta[data-sign='down'] {
+  color: var(--danger);
+}
+.gd-ledger {
+  width: 100%;
+  margin: 8px 0;
+  border-collapse: collapse;
+}
+.gd-ledger th,
+.gd-ledger td {
+  padding: 8px 0;
+  text-align: start;
+  vertical-align: baseline;
+}
+.gd-ledger th[scope='row'] {
+  font-weight: 400;
+}
+.gd-ledger td {
+  position: relative;
+  text-align: end;
+  white-space: nowrap;
+}
+.gd-ledger-head th {
+  padding-top: 12px;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.gd-ledger-line td {
+  min-width: 7.5rem;
+}
+.gd-rule {
+  position: absolute;
+  inset-block-end: 3px;
+  inset-inline-end: 0;
+  max-width: 100%;
+  height: 2px;
+  background: var(--app-border);
+}
+.gd-ledger-line[data-side='in'] .gd-rule {
+  background: color-mix(in srgb, var(--success) 60%, var(--app-border));
+}
+.gd-ledger-line[data-side='out'] .gd-rule {
+  background: color-mix(in srgb, var(--danger) 60%, var(--app-border));
+}
+.gd-ledger-total th,
+.gd-ledger-total td {
+  border-top: 1px solid var(--app-border);
+  font-weight: 700;
+}
+.gd-ledger-net th,
+.gd-ledger-net td {
+  border-top: 3px double var(--app-border);
+  font-family: var(--mantine-font-family-headings);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.gd-level > .gd-quiet {
+  padding: 8px 0 12px;
+}
+
+/* The movements: entries, newest first. */
+.gd-moves {
+  display: grid;
+  gap: 12px;
+}
+.gd-moves-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.gd-moves-head .gd-h {
+  margin: 0;
+  flex: 1 1 auto;
+  border-bottom: 0;
+}
+.gd-moves-filter {
+  flex: 0 1 12rem;
+}
+.gd-entries {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--app-border);
+}
+.gd-entry {
+  display: grid;
+  gap: 4px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--app-border);
+}
+.gd-entry[data-undone] .gd-entry-reason,
+.gd-entry[data-undone] .gd-entry-lines {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  color: var(--app-muted);
+}
+.gd-entry-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 0;
+}
+.gd-entry-top .gd-entry-delta,
+.gd-run-summary .gd-entry-delta {
+  flex: none;
+}
+.gd-entry-reason {
+  min-width: 0;
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.gd-entry-meta {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.gd-day {
+  display: grid;
+  gap: 4px;
+}
+.gd-day-h {
+  margin: 8px 0 0;
+  color: var(--app-muted);
+  font-family: var(--mantine-font-family-headings);
+  font-size: 1rem;
+  font-weight: 600;
+}
+.gd-day-h::first-letter {
+  text-transform: uppercase;
+}
+.gd-run {
+  border-bottom: 1px solid var(--app-border);
+}
+.gd-run-summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  min-height: 44px;
+  padding: 10px 0;
+  cursor: pointer;
+}
+.gd-run-summary:focus-visible,
+.gd-entry-reason:focus-visible {
+  outline: 2px solid var(--app-focus, var(--app-accent));
+  outline-offset: 2px;
+}
+.gd-run-entries {
+  padding-inline-start: 12px;
+  border-top: 0;
+}
+.gd-entry-lines {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gd-entry-lines li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 12px;
+}
+.gd-entry-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.gd-entry-delta {
+  font-weight: 700;
+}
+.gd-entry-after {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  font-weight: 400;
+}
+.gd-entry-undo {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  padding-top: 4px;
+}
+.gd-entry-undo .mantine-Button-root {
+  min-height: 44px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gd-person,
+  .gd-person-purse {
+    transition: color 0.2s;
+  }
+}
+
+/* A fold shows it opens: a chevron that turns when it does. */
+.gd-level-title,
+.gd-run-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.gd-chev {
+  flex: none;
+  color: var(--app-muted);
+}
+details[open] > summary .gd-chev {
+  transform: rotate(180deg);
+}
+.gd-moves .gd-quiet:empty {
+  margin-block: -6px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gd-chev {
+    transition: transform 0.2s;
+  }
+}

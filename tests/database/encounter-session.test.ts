@@ -113,6 +113,8 @@ describe.each(schemas)('%s encounter plans and continuity', (schema) => {
       pendingReward: '',
       sharedRecap: '',
       revision: 0,
+      // RYT-211: the open reward promises of the campaign.
+      promises: [],
     })
     const a = await scalar(`select ${schema}.create_character($1,'Arin') result`, [campaign])
     const b = await scalar(`select ${schema}.create_character($1,'Bea') result`, [campaign])

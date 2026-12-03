@@ -65,6 +65,7 @@ import { useConnection } from './use-connection'
 import { ConnectionContext } from '@/shared/lib/connection-context'
 import { SettingsPanel } from '@/pages/settings-panel'
 import { DmQuickSwitcher } from './dm-switcher'
+import { RewardHost } from './reward-host'
 import { useSwitcherShortcuts } from './use-switcher-shortcuts'
 
 /**
@@ -820,7 +821,9 @@ export function Layout() {
             <main id="main-content" ref={mainRef} tabIndex={-1}>
               <ConnectionContext.Provider value={connection.phase}>
                 <SettingsDrawerContext.Provider value={settings.open}>
-                  <Outlet key={state.user?.id ?? 'guest'} />
+                  <RewardHost campaignId={switcherOn && campaign ? campaign.id : null}>
+                    <Outlet key={state.user?.id ?? 'guest'} />
+                  </RewardHost>
                 </SettingsDrawerContext.Provider>
               </ConnectionContext.Provider>
             </main>

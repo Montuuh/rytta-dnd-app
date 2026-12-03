@@ -21,9 +21,12 @@ export const switcherEn = {
   'switcher.kw.dice': 'dice rolls',
   'switcher.kw.content': 'content packs rules homebrew',
   'switcher.kw.audit': 'audit log history changes',
+  'switcher.kw.treasury': 'treasury economy gold money prices wealth findings charter',
   'switcher.kw.invite': 'invite player join link',
   'switcher.kw.newCreature': 'create creature monster bestiary',
   'switcher.kw.newItem': 'create item storeroom',
+  'switcher.reward': 'Reward',
+  'switcher.kw.reward': 'reward gold money how much give prize',
   'switcher.kw.loot': 'loot treasure give distribute items',
   'switcher.kw.setLevel': 'level party set characters',
 } as const

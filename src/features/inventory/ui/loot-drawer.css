@@ -151,3 +151,9 @@
   color: var(--app-muted);
   font-size: var(--fs-meta);
 }
+
+/* RYT-210: the way into the reward sheet, above the lines. */
+.loot-reward {
+  display: flex;
+  margin-bottom: 12px;
+}

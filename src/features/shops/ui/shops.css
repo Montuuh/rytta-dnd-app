@@ -628,3 +628,28 @@
   color: var(--mantine-color-anchor);
   font-weight: 600;
 }
+
+/* RYT-212: the DM's lines about the market of a shop, quiet and ruled like a notice on the stall. */
+.market-notes {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.market-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px dashed var(--app-border);
+  border-radius: 10px;
+  color: var(--app-text);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.market-note svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--app-accent);
+}

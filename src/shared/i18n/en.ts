@@ -28,6 +28,11 @@ import { aiImportEn } from './ai-import-en'
 import { aiForgeEn } from './ai-forge-en'
 import { aiOracleEn } from './ai-oracle-en'
 import { questsEn } from './quests-en'
+import { economyEn } from './economy-en'
+import { rewardEn } from './reward-en'
+import { goldEn } from './gold-en'
+import { marketEn } from './market-en'
+import { fixEn } from './fix-en'
 import { campaignContentEn } from './campaign-content-en'
 import { contentChoiceEn } from './content-choice-en'
 import { diceEn } from './dice-en'
@@ -48,6 +53,11 @@ export const en = {
   ...aiForgeEn,
   ...aiOracleEn,
   ...questsEn,
+  ...economyEn,
+  ...rewardEn,
+  ...goldEn,
+  ...marketEn,
+  ...fixEn,
   ...campaignContentEn,
   ...contentChoiceEn,
   ...diceEn,

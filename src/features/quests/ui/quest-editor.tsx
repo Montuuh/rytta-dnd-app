@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { useCampaign } from '@/features/campaigns'
 import { useAiTools } from '@/shared/ui/ai-tools-context'
+import { usePromiseTools } from '@/shared/ui/promise-context'
 import { Modal } from '@/shared/ui/overlays'
 import { useDeleteQuest, useSaveQuest } from '../api'
 import {
@@ -52,6 +53,9 @@ export function QuestEditor({
   // RYT-193 (P11 A, P12 A): a new quest can start from a proposed hook or NPC.
   const Propose = useAiTools()?.Propose
   const remove = useDeleteQuest(campaign.id)
+  // RYT-211: the DM's promised rewards on this quest, composed by the app (the DM only).
+  const promises = usePromiseTools()
+  const [promiseDialog, setPromiseDialog] = useState(false)
   const [base, setBase] = useState<QuestDraft>(() => (quest ? draftOf(quest) : emptyDraft()))
   const [draft, setDraft] = useState<QuestDraft>(() => unsavedDraft(account, id) ?? base)
   const [notice, setNotice] = useState<string | null>(null)
@@ -61,8 +65,8 @@ export function QuestEditor({
   const title = useRef<HTMLInputElement>(null)
   // Reported before paint, so a key press right after typing already finds the page guarded.
   useLayoutEffect(() => {
-    onStateChange({ dirty, dialog: confirming })
-  }, [dirty, confirming, onStateChange])
+    onStateChange({ dirty, dialog: confirming || promiseDialog })
+  }, [dirty, confirming, promiseDialog, onStateChange])
   useEffect(() => {
     keepUnsaved(account, id, dirty ? draft : null)
   }, [account, id, dirty, draft])
@@ -304,6 +308,16 @@ export function QuestEditor({
             onChange={(event) => update({ note: event.currentTarget.value })}
           />
         </div>
+
+        {quest && promises && (
+          <promises.QuestPromises
+            campaignId={campaign.id}
+            questId={quest.id}
+            questTitle={quest.title}
+            questStatus={quest.status}
+            onDialogChange={setPromiseDialog}
+          />
+        )}
 
         {saveError && (
           <Alert color="red" role="alert">

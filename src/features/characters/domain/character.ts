@@ -28,7 +28,14 @@ export type CharacterAction =
   | { kind: 'create'; name: string }
   | { kind: 'invite'; characterId: string; email: string }
   | { kind: 'unassign'; characterId: string; expectedUser: string }
-  | { kind: 'resources'; characterId: string; values: Resources; requestId: string }
+  | {
+      kind: 'resources'
+      characterId: string
+      values: Resources
+      requestId: string
+      /** RYT-211: why the gold changed, optional (<= 200); sent only when the gold changed. */
+      goldReason?: string
+    }
   | { kind: 'liveSharing'; characterId: string; enabled: boolean }
   // RYT-044: a Player's own roster.
   | { kind: 'createOwn'; name: string; requestId: string }

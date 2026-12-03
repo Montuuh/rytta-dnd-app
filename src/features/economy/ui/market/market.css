@@ -1,0 +1,453 @@
+/* RYT-212: the Mercado section and its sheets. A ledger page like the Treasury's: ruled rows,
+   figures in tabular numerals, one perforated edge per event. Tone is a semantic token on that
+   edge only and always comes with words (the signed percent), never alone. */
+
+.mk-section {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.mk-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--app-border);
+}
+.mk-head .mk-title {
+  flex: 1 1 8rem;
+  min-width: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.mk-loading {
+  display: grid;
+  gap: 12px;
+}
+.mk-quiet {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  font-weight: 400;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.mk-none {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px dashed var(--app-border);
+  border-radius: 10px;
+}
+.mk-none-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* The events: one slip each. The border is neutral; the perforated edge carries the tone. */
+.mk-events {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mk-event {
+  --tone: var(--warn);
+  position: relative;
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px 8px 22px;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 4px 12px 12px 4px;
+}
+.mk-event[data-tone='cheaper'] {
+  --tone: var(--success);
+}
+.mk-event::before {
+  content: '';
+  position: absolute;
+  inset: 8px auto 8px 6px;
+  width: 4px;
+  background: radial-gradient(circle, var(--tone) 1.7px, transparent 2px) 0 0 / 4px 8px repeat-y;
+}
+.mk-event-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.mk-event-head p {
+  margin: 0;
+}
+.mk-event-name {
+  min-width: 0;
+  font-family: var(--mantine-font-family-headings);
+  font-size: 1.1rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.mk-event-percent {
+  flex: none;
+  font-size: 1.1rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.mk-event-end {
+  justify-self: end;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+.mk-ended {
+  display: grid;
+  gap: 12px;
+}
+.mk-ended-toggle {
+  justify-self: start;
+  min-height: 44px;
+  padding-inline-start: 0;
+  color: var(--app-muted);
+}
+.mk-ended-toggle:hover {
+  color: var(--app-text);
+}
+.mk-chevron {
+  transition: transform 0.15s ease;
+}
+.mk-chevron[data-open='true'] {
+  transform: rotate(180deg);
+}
+.mk-ended .mk-event {
+  --tone: var(--app-muted);
+  background: transparent;
+  padding-bottom: 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mk-chevron {
+    transition: none;
+  }
+}
+
+/* The new-event sheet. */
+.mk-drawer {
+  display: flex;
+  flex-direction: column;
+}
+/* Only the bottom sheet stops short of the top; the side drawer runs the full height. */
+.mk-drawer-bottom {
+  max-height: 92dvh;
+}
+.mk-drawer-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding-bottom: 0;
+}
+.mk-scroll {
+  display: grid;
+  flex: 1 1 auto;
+  align-content: start;
+  gap: 20px;
+  min-height: 0;
+  padding-bottom: 16px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Room for focus rings at the edges: the scroll area clips what leaves it. */
+  padding-inline: 3px;
+  margin-inline: -3px;
+}
+.mk-scroll > * {
+  min-width: 0;
+}
+.mk-field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.mk-legend,
+.mk-h {
+  margin: 0;
+  padding: 0;
+  color: var(--app-muted);
+  font-family: var(--mantine-font-family-headings);
+  font-size: 1.05rem;
+  font-weight: 500;
+}
+.mk-h {
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--app-border);
+}
+/* A group: its legend and its select-all key share a row, and the key wraps under the legend
+   when the text is large (never on top of it). */
+.mk-field.mantine-InputWrapper-root {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 8px;
+}
+.mk-field .mk-legend {
+  flex: 1 1 auto;
+}
+.mk-group-toggle {
+  flex: 0 0 auto;
+  margin: 0;
+}
+.mk-field > :not(.mk-legend):not(.mk-group-toggle) {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.mk-toggle {
+  min-height: 44px;
+}
+.mk-empty {
+  border-radius: 12px;
+}
+
+/* Starting points and checks: ruled rows, the whole row is the target. */
+.mk-templates,
+.mk-checks {
+  display: grid;
+  border-top: 1px solid var(--app-border);
+}
+.mk-checks-two {
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  column-gap: 16px;
+}
+/* An odd last item takes the full row, so its rule runs the whole width. */
+.mk-checks-two > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.mk-choice {
+  position: relative;
+}
+/* The label covers the whole ruled row, description included: any tap on it selects. */
+.mk-choice .mantine-Radio-label::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.mk-choice,
+.mk-check {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  border-bottom: 1px solid var(--app-border);
+}
+.mk-check {
+  min-height: 48px;
+}
+.mk-choice .mantine-Radio-body,
+.mk-check .mantine-Checkbox-body {
+  width: 100%;
+  align-items: center;
+}
+.mk-choice .mantine-Radio-labelWrapper,
+.mk-check .mantine-Checkbox-labelWrapper {
+  flex: 1;
+  min-width: 0;
+}
+.mk-choice .mantine-Radio-label,
+.mk-check .mantine-Checkbox-label {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline-start: 12px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.mk-choice .mantine-Radio-label {
+  min-height: 28px;
+  font-weight: 600;
+}
+.mk-choice .mantine-Radio-description {
+  padding-inline-start: 12px;
+  padding-bottom: 6px;
+  margin-top: -4px;
+  overflow-wrap: anywhere;
+}
+.mk-choice .mantine-Radio-labelWrapper {
+  display: grid;
+  align-content: center;
+  padding-block: 4px;
+}
+
+/* The percent: the stepper and the quick values under it, one row of equal keys. */
+.mk-percent {
+  display: flex;
+}
+.mk-presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(3.9rem, 1fr));
+  gap: 6px;
+}
+.mk-presets .mantine-Chip-root {
+  display: block;
+  min-width: 0;
+}
+.mk-presets .mantine-Chip-label {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding-inline: 4px;
+  justify-content: center;
+  border-radius: var(--mantine-radius-md);
+  font-size: var(--fs-meta);
+}
+/* The house selection: accent ink on the select tint, no check glyph. */
+.mk-presets .mantine-Chip-iconWrapper {
+  display: none;
+}
+.mk-presets .mantine-Chip-input:checked + .mantine-Chip-label {
+  border-color: var(--app-accent);
+  background: var(--app-select-tint);
+  color: var(--app-accent);
+  font-weight: 600;
+}
+.mk-switch .mantine-Switch-body {
+  align-items: center;
+  min-height: 44px;
+}
+
+/* What changes. */
+.mk-preview {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.mk-count {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+.mk-rows-wrap,
+.mk-groups {
+  display: grid;
+  gap: 4px;
+}
+.mk-groups {
+  gap: 12px;
+}
+.mk-group {
+  display: grid;
+  gap: 2px;
+}
+.mk-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--app-border);
+}
+.mk-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--app-border);
+}
+.mk-row-what {
+  display: grid;
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+.mk-row-note {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.mk-row-item {
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.mk-row-shop {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.mk-row-price {
+  flex: none;
+  white-space: nowrap;
+}
+.mk-more {
+  justify-self: start;
+  min-height: 44px;
+  padding-inline-start: 0;
+}
+.mk-more[aria-expanded='true'] .mk-chevron {
+  transform: rotate(180deg);
+}
+
+/* The action: one primary, with the reason it waits just above it. */
+.mk-actions {
+  display: grid;
+  gap: 8px;
+  padding-block: 12px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--app-border);
+  background: var(--app-bg);
+}
+.mk-wait {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  line-height: 1.4;
+}
+
+/* Ending an event. */
+.mk-end-body {
+  display: grid;
+  gap: 14px;
+}
+.mk-end-body p {
+  margin: 0;
+}
+.mk-end-summary:focus-visible {
+  outline: 2px solid var(--app-focus, var(--app-accent));
+  outline-offset: 3px;
+}
+.mk-staying {
+  display: grid;
+  gap: 8px;
+}
+.mk-end-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+@media (max-width: 30em) {
+  .mk-end-actions > * {
+    flex: 1 1 100%;
+  }
+}
+.mk-end-actions .mantine-Button-root {
+  height: auto;
+  min-height: 44px;
+}
+.mk-end-actions .mantine-Button-inner {
+  justify-content: center;
+}
+.mk-end-actions .mantine-Button-label {
+  white-space: normal;
+  text-align: center;
+}
+
+.mk-title:focus-visible,
+.mk-event-end:focus-visible,
+.mk-more:focus-visible,
+.mk-toggle:focus-visible,
+.mk-ended-toggle:focus-visible {
+  outline: 2px solid var(--app-focus, var(--app-accent));
+  outline-offset: 2px;
+}

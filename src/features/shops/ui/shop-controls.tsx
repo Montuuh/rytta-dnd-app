@@ -13,6 +13,7 @@ import {
 } from '@mantine/core'
 import { Pencil, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { useTreasury } from '@/shared/ui/treasury-context'
 import {
   draftOf,
   type AdminShop,
@@ -83,6 +84,8 @@ export function ShopControls({
   onArchive: () => void
 }) {
   const { t } = useTranslation()
+  // RYT-209: where this resale starts to pay for someone who buys here and sells back.
+  const ResaleHint = useTreasury()?.ResaleHint
   const { view, change } = useAutoSave({
     server: draftOf(shop),
     revision: shop.revision,
@@ -215,6 +218,7 @@ export function ShopControls({
           <Text size="xs" c="dimmed" mt={28}>
             {t('admin.shop.resaleHelp')}
           </Text>
+          {ResaleHint && <ResaleHint shopId={shop.id} value={view.resale_percent} />}
         </div>
       </Stack>
     </Paper>

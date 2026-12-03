@@ -428,7 +428,10 @@ test('the DM panel fits at 150% text with the stock editor open', async ({ page 
   await page.goto(shops)
   await page.addStyleTag({ content: 'html { font-size: 150%; }' })
   await page.getByRole('button', { name: /Poción de curación/ }).click()
-  await page.getByText('Algunos personajes', { exact: true }).last().click()
+  await page
+    .getByRole('radiogroup', { name: 'Quién ve este objeto' })
+    .getByText('Algunos personajes', { exact: true })
+    .click()
   await audit(page, info.outputPath('admin-150.png'))
   await page.getByRole('tab', { name: /Bitácora/ }).click()
   await page

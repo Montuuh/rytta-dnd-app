@@ -18,6 +18,7 @@ import {
 } from '@mantine/core'
 import { useBackToClose } from '@/shared/ui/use-back-to-close'
 import { useAiTools } from '@/shared/ui/ai-tools-context'
+import { listingMarkId, useTreasury } from '@/shared/ui/treasury-context'
 import { usePhone } from '@/shared/ui/use-viewport'
 import {
   Check,
@@ -171,6 +172,10 @@ function ListingRow({
 }) {
   const { t, i18n } = useTranslation()
   const gp = useGp()
+  // RYT-209: the DM's Treasury words a price a finding touches, and the fix that clears it.
+  const treasury = useTreasury()
+  const ListingMark = treasury?.ListingMark
+  const ListingFix = treasury?.ListingFix
   const name = localizedName(item, i18n.language)
   const initial: ListingDraft = {
     definition_id: listing.definition_id,
@@ -181,6 +186,18 @@ function ListingRow({
   }
   const [draft, setDraft] = useState(initial)
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial)
+  // RYT-209: when the server row moves (a fix, another DM), a clean draft follows it; a draft
+  // with edits of its own keeps them and says the row changed, so a save never writes over it.
+  const serverKey = JSON.stringify(initial)
+  const [seen, setSeen] = useState(serverKey)
+  const [moved, setMoved] = useState(false)
+  if (seen !== serverKey) {
+    setSeen(serverKey)
+    if (JSON.stringify(draft) === seen) {
+      setDraft(initial)
+      setMoved(false)
+    } else setMoved(true)
+  }
   const panelId = `listing-panel-${listing.id}`
   const pictured = useItemPicture(item.image_path)
   const names = listing.access
@@ -205,6 +222,7 @@ function ListingRow({
           className="stock-row-main"
           aria-expanded={expanded}
           aria-controls={panelId}
+          aria-describedby={ListingMark && !expanded ? listingMarkId(listing.id) : undefined}
           onClick={() => {
             // Unsaved edits survive collapsing (the row says so); a clean editor reopens
             // from the server row so it never shows stale values.
@@ -224,6 +242,8 @@ function ListingRow({
                   ? t('shop.soldOut')
                   : t('admin.listing.stockCount', { count: listing.stock })}
             </span>
+            {/* The open editor carries the note with its fix: one statement of the mark, not two. */}
+            {ListingMark && !expanded && <ListingMark listingId={listing.id} />}
             {dirty && !expanded && (
               <Badge variant="filled" size="sm" className="unsaved-badge">
                 {t('admin.listing.unsaved')}
@@ -254,6 +274,32 @@ function ListingRow({
       <Collapse expanded={expanded} id={panelId}>
         {expanded && (
           <Stack gap="md" className="stock-row-editor">
+            {moved && dirty && (
+              <Alert color="yellow" role="status">
+                <Group justify="space-between" gap="sm" wrap="wrap">
+                  <Text size="sm">{t('admin.listing.moved')}</Text>
+                  <Button
+                    variant="default"
+                    onClick={() => {
+                      setDraft(initial)
+                      setMoved(false)
+                      // The button leaves with the notice: focus goes to the Price field it reset.
+                      requestAnimationFrame(() =>
+                        document.querySelector<HTMLElement>(`#${panelId} input`)?.focus(),
+                      )
+                    }}
+                  >
+                    {t('admin.listing.useCurrent')}
+                  </Button>
+                </Group>
+              </Alert>
+            )}
+            {ListingFix && (
+              <ListingFix
+                listingId={listing.id}
+                onFixed={() => document.getElementById(`listing-main-${listing.id}`)?.focus()}
+              />
+            )}
             {onEditItem && (
               <div className="stock-item-link">
                 <Button
@@ -610,6 +656,7 @@ export function AddItemsDrawer({
               <Propose
                 kind="shop"
                 context={shop.name}
+                subject={{ shopId: shop.id }}
                 disabled={busy}
                 describe={(proposal) => {
                   if (proposal.kind !== 'shop') return null

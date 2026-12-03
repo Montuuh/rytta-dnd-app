@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Group, Slider, Stack, Text, Title } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
+import { useTreasury } from '@/shared/ui/treasury-context'
 import { modifiedPrice, type AdminShop, type ShopAdmin } from '../domain/shops'
 import { useGp } from './use-gp'
 
@@ -17,6 +18,8 @@ function ModifierSlider({
 }) {
   const { t } = useTranslation()
   const gp = useGp()
+  // RYT-209: whether this modifier, with the shop's resale, lets the character gain by reselling.
+  const ModifierHint = useTreasury()?.ModifierHint
   const current = shop.modifiers.find((m) => m.character_id === character.id)?.percent ?? 0
   // The value the DM chose, shown until the server row agrees. The latest value is always
   // sent; keyboard bursts are coalesced and a change made mid-save is sent right after it.
@@ -92,6 +95,7 @@ function ModifierSlider({
         thumbSize={32}
         className="touch-slider"
       />
+      {ModifierHint && <ModifierHint shopId={shop.id} characterId={character.id} percent={value} />}
     </div>
   )
 }

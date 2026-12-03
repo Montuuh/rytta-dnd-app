@@ -76,6 +76,7 @@ import {
   type StoreOrder,
   type StoreView,
 } from '@/features/inventory'
+import { ItemReference } from '@/features/economy'
 import { CatalogueShopPicker } from '@/features/shops'
 import { newRequestId } from '@/shared/lib/request-id'
 import { rankSearch } from '@/shared/lib/search-rank'
@@ -698,6 +699,7 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
         setSheetId(null)
         setGive(item)
       }}
+      reference={<ItemReference campaignId={campaignId} definitionId={item.id} />}
       onGiven={(character, quantity) => {
         setSheetId(null)
         setNotice({

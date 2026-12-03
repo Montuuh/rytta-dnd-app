@@ -48,7 +48,7 @@ import { AmountDialog, InitiativeDialog } from './amount-dialog'
 import { CombatLog } from './combat-log'
 import { CombatSummary } from './combat-summary'
 import { CombatantDetail, ConditionPicker } from './combatant-detail'
-import { EncounterBalance } from './encounter-balance'
+import { CombatReward, EncounterBalance } from './encounter-balance'
 import { InitiativeRail } from './initiative-rail'
 import { onlyTopDialog, useRunner } from './helpers'
 import { useDiceMode } from '@/features/dice'
@@ -673,6 +673,15 @@ function DmConsoleBody({
         />
       )}
       {status === 'ended' && <CombatSummary encounter={encounter} combatants={state.combatants} />}
+      {status === 'ended' && (
+        <div className="combat-reward">
+          <CombatReward
+            campaignId={campaignId}
+            encounterId={encounter.id}
+            combatants={combatants}
+          />
+        </div>
+      )}
 
       {wide ? (
         <div className="combat-columns">

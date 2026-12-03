@@ -76,6 +76,7 @@ import {
 } from '../domain/shops'
 import { CartDrawer } from './cart-drawer'
 import { ListingCard, ListingDrawer } from './listing-card'
+import { MarketNotes } from './market-notes'
 import { OrderCard } from './orders'
 import { EmptyNote, GoldAmount, ItemGlyph } from './visuals'
 import { newRequestId } from '@/shared/lib/request-id'
@@ -365,6 +366,7 @@ export function Storefront() {
             </Tabs.List>
             <Tabs.Panel value="buy" pt="md">
               <Stack gap="md">
+                <MarketNotes campaignId={campaign.id} shopId={shop.id} />
                 {/* Filters earn their space: search past a short shelf, chips past one kind. */}
                 {shop.listings.length > SEARCH_FROM && (
                   <TextInput

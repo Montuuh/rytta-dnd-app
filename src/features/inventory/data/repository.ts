@@ -716,27 +716,40 @@ const lootAllocationSchema = z.object({
 const reviewedAllocations = lootAllocationSchema
   .extend({ revision: z.number().int().nonnegative() })
   .array()
-  .min(1)
   .max(100)
+// RYT-211: a gold line ({lines, reason?}) goes with the items, or alone.
+const lootGold = z.object({
+  lines: z
+    .object({ character_id: z.uuid(), amount: z.number().positive().max(100_000_000) })
+    .array()
+    .min(1)
+    .max(100),
+  reason: z.string().trim().max(200).optional(),
+})
+export type LootGold = z.infer<typeof lootGold>
 export type LootAllocation = z.infer<typeof lootAllocationSchema>
 export type LootRequest = {
   allocations: z.infer<typeof reviewedAllocations>
+  gold?: LootGold | null
   name: string | null
   requestId: string
 }
 
 export async function distributeLoot(campaignId: string, input: LootRequest) {
   const db = await client()
+  const gold = input.gold ? lootGold.parse(input.gold) : null
+  if (input.allocations.length === 0 && !gold) throw new Error('invalid')
   const result = await db.rpc('distribute_loot', {
     target_campaign: z.uuid().parse(campaignId),
     allocations: reviewedAllocations.parse(input.allocations),
     batch_name: z.string().trim().min(1).max(80).nullable().parse(input.name),
     request_id: z.uuid().parse(input.requestId),
+    ...(gold ? { gold } : {}),
   })
   if (result.error) throw failure(result.error)
   return z
     .object({
-      allocations: lootAllocationSchema.array().min(1).max(100),
+      allocations: lootAllocationSchema.array().max(100),
       batch_id: z.uuid().nullable(),
     })
     .parse(result.data)

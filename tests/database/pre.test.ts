@@ -68,7 +68,10 @@ describe('public to pre bulk refresh', () => {
     // RYT-162 adds content_entry_versions, campaign_content and campaign_content_hidden.
     // RYT-190 adds ai_requests and private.ai_budget, ai_prices, ai_access and ai_results.
     // RYT-196 adds private.ai_refusals.
-    expect(report.rows[0]!.result.tables).toHaveLength(78)
+    // RYT-208 adds economy_charters and economy_acknowledgements.
+    // RYT-211 adds gold_movements and reward_promises.
+    // RYT-212 adds market_events and market_listing_state.
+    expect(report.rows[0]!.result.tables).toHaveLength(84)
     expect((await db.query("select to_regnamespace('pre') ns")).rows).toEqual([{ ns: null }])
     await db.exec('commit')
   })
@@ -108,6 +111,27 @@ describe('public to pre bulk refresh', () => {
       { gold: 99 },
     ])
     expect((await db.query('select * from public.character_resources')).rows).toEqual(baseline.rows)
+    // RYT-211: the PRE edit is journaled in PRE only, and the deferred guard is cloned as such.
+    await db.exec('reset role')
+    expect(
+      (await db.query('select delta::float8 delta, kind from pre.gold_movements')).rows,
+    ).toEqual([{ delta: 99, kind: 'manual' }])
+    expect((await db.query('select * from public.gold_movements')).rows).toEqual([])
+    expect(
+      (
+        await db.query(
+          `select n.nspname schema, t.tgdeferrable deferrable, t.tginitdeferred deferred,
+              p.oid::regprocedure::text fn
+             from pg_trigger t join pg_class c on c.oid = t.tgrelid
+             join pg_namespace n on n.oid = c.relnamespace join pg_proc p on p.oid = t.tgfoid
+            where t.tgname = 'gold_journal_guard' order by 1`,
+        )
+      ).rows,
+    ).toEqual([
+      { schema: 'pre', deferrable: true, deferred: true, fn: 'pre_private.gold_journal_guard()' },
+      { schema: 'public', deferrable: true, deferred: true, fn: 'private.gold_journal_guard()' },
+    ])
+    await asUser(dm)
     expect((await db.query('select * from pre.character_events')).rows).toHaveLength(4)
     expect((await db.query('select * from public.character_events')).rows).toHaveLength(3)
     await expect(db.query('update pre.character_resources set gold=123')).rejects.toThrow(

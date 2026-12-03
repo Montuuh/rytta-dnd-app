@@ -68,6 +68,8 @@ export function CampaignMembers({
   itemsPanel,
   bestiaryPanel,
   contentPanel,
+  treasuryPanel,
+  treasuryRefresh,
   rosterFeedback,
   memberCharacters,
   memberCharacterSheet,
@@ -80,6 +82,10 @@ export function CampaignMembers({
   bestiaryPanel?: ReactNode
   /** RYT-162: the packs this campaign uses, composed by the page like the bestiary. */
   contentPanel?: ReactNode
+  /** RYT-208: the Treasury, composed by the page like the bestiary (DM only). */
+  treasuryPanel?: ReactNode
+  /** RYT-208: the Treasury's refresh control, which the shell places like the other panels'. */
+  treasuryRefresh?: ReactNode
   rosterFeedback?: ReactNode
   /** RYT-180: the second line of a member's row (the active character), or null for nothing. */
   memberCharacters?: (member: Member) => ReactNode
@@ -108,6 +114,7 @@ export function CampaignMembers({
     items: itemsPanel,
     bestiary: bestiaryPanel,
     content: contentPanel,
+    treasury: treasuryPanel,
   }
   const activePanel: DmPanel = requested in slots && !slots[requested] ? 'members' : requested
   const [auditFilter, setAuditFilter] = useState<AuditFilter>('all')
@@ -631,6 +638,7 @@ export function CampaignMembers({
       />
     ),
     content: contentPanel,
+    treasury: treasuryPanel,
     items: itemsPanel,
     bestiary: bestiaryPanel,
     audit: auditPanel,
@@ -643,9 +651,15 @@ export function CampaignMembers({
           current={activePanel}
           pendingProposals={pendingProposals}
           refresh={
-            (activePanel === 'members' || activePanel === 'audit') && (
-              <RefreshControl onRefresh={refreshAll} fetching={fetching} updatedAt={updatedAt} />
-            )
+            activePanel === 'treasury'
+              ? treasuryRefresh
+              : (activePanel === 'members' || activePanel === 'audit') && (
+                  <RefreshControl
+                    onRefresh={refreshAll}
+                    fetching={fetching}
+                    updatedAt={updatedAt}
+                  />
+                )
           }
         >
           <Stack gap="xl">

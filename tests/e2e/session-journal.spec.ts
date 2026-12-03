@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { identityFixture, campaignId } from './fixtures/identity.ts'
 import { capture, expectTouchTargets } from './fixtures/audit.ts'
+import { goldServer } from './fixtures/gold.ts'
 
 test('RYT-145 the DM can skip combat, grant loot, and carry private and published notes across sessions', async ({
   page,
@@ -17,6 +18,8 @@ test('RYT-145 the DM can skip combat, grant loot, and carry private and publishe
     revision: 0,
   }
   await identityFixture(page, { inventory: true, party: true })
+  // RYT-211: the pending reward is a promise now; the journal keeps them.
+  await goldServer().install(page)
   await page.route('**/rpc/list_encounters', (r) => r.fulfill({ json: [] }))
   await page.route('**/rpc/get_session_continuity', (r) => r.fulfill({ json: saved }))
   await page.route('**/rpc/save_session_continuity', (r) => {
@@ -36,7 +39,12 @@ test('RYT-145 the DM can skip combat, grant loot, and carry private and publishe
   await page.getByRole('button', { name: 'Cerrar sesión de juego', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Revisar combate' })).toBeFocused()
   await page.getByRole('button', { name: 'Omitir' }).click()
-  await page.getByLabel('Recompensas pendientes').fill('Dos monedas para Bea')
+  await page.getByRole('button', { name: 'Prometer una recompensa' }).click()
+  const promise = page.getByRole('dialog', { name: 'Prometer una recompensa' })
+  await promise.getByLabel('Objetos o favores').fill('Dos monedas para Bea')
+  await promise.getByRole('button', { name: 'Guardar la promesa' }).click()
+  await expect(promise).toHaveCount(0)
+  await expect(page.getByText('Dos monedas para Bea', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Repartir objetos ahora' }).click()
   const loot = page.getByRole('dialog')
   await loot.getByRole('button', { name: /Poción de curación/ }).click()

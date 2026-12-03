@@ -1,0 +1,167 @@
+/* RYT-211: promised rewards. Ruled rows, the amount first, the state in words and an icon. */
+
+.pm {
+  display: grid;
+  gap: 10px;
+  padding-top: 14px;
+}
+.pm-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-family: var(--mantine-font-family-headings);
+  font-size: 1.3rem;
+  line-height: 1.2;
+}
+.pm-title:focus-visible {
+  outline: 2px solid var(--app-focus, var(--app-accent));
+  outline-offset: 3px;
+}
+.pm-hint,
+.pm-quiet {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  line-height: 1.45;
+}
+
+.pm-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--app-border);
+}
+.pm-row {
+  display: grid;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--app-border);
+}
+.pm-row[data-status='void'] .pm-what,
+.pm-row[data-status='void'] .pm-amount {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  color: var(--app-muted);
+}
+.pm-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  text-align: start;
+}
+.pm-edit {
+  position: relative;
+  width: 100%;
+  min-height: 44px;
+  padding-inline-end: 28px;
+  color: inherit;
+  cursor: pointer;
+}
+.pm-edit:hover .pm-pencil,
+.pm-edit:focus-visible .pm-pencil {
+  color: var(--app-text);
+}
+.pm-edit:focus-visible {
+  outline: 2px solid var(--app-focus, var(--app-accent));
+  outline-offset: 3px;
+}
+.pm-pencil {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: 4px;
+  color: var(--app-muted);
+}
+.pm-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.pm-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 0;
+}
+.pm-amount {
+  font-family: var(--mantine-font-family-headings);
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.pm-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+}
+.pm-what {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.pm-meta {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.pm-meta:empty {
+  display: none;
+}
+.pm-due {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0;
+  color: var(--warn);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+}
+.pm-due svg {
+  flex: none;
+}
+.pm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.pm-actions .mantine-Button-root {
+  min-height: 44px;
+}
+.pm-paid {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+
+.pm-settled summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  cursor: pointer;
+  color: var(--app-muted);
+  font-weight: 600;
+}
+.pm-settled summary:focus-visible {
+  outline: 2px solid var(--app-focus, var(--app-accent));
+  outline-offset: 2px;
+}
+
+.pm-chev {
+  flex: none;
+}
+details[open] > summary .pm-chev {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pm-chev {
+    transition: transform 0.2s;
+  }
+}

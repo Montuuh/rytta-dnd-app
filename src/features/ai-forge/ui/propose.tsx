@@ -3,6 +3,7 @@ import { Sparkles } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ProposeProps, TableProposal } from '@/shared/ui/ai-tools-context'
+import { useTreasury } from '@/shared/ui/treasury-context'
 import { tableProposals } from '../domain/forge'
 import { aiErrorKey } from './error-text'
 import { StepLine } from './forge-panel'
@@ -30,6 +31,7 @@ export function Propose({
   describe,
   usable,
   onProposal,
+  subject,
   disabled,
 }: ProposeProps & { campaignId: string }) {
   const { t, i18n } = useTranslation()
@@ -38,6 +40,8 @@ export function Propose({
   const [text, setText] = useState('')
   const [proposals, setProposals] = useState<TableProposal[] | null>(null)
   const forge = useForgeRequest(campaignId)
+  // RYT-209: the DM's Treasury checks a stock or loot proposal against the charter before "Use".
+  const ProposalCheck = useTreasury()?.ProposalCheck
   const id = useId()
   const list = useRef<HTMLUListElement>(null)
   const box = useRef<HTMLTextAreaElement>(null)
@@ -195,6 +199,7 @@ export function Propose({
                     {t('aiForge.propose.use')}
                   </Button>
                 )}
+                {ProposalCheck && <ProposalCheck proposal={proposal} shopId={subject?.shopId} />}
               </li>
             )
           })}

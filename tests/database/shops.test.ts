@@ -100,7 +100,12 @@ const gold = async (ch: string) => {
 }
 const setGold = async (ch: string, value: number) => {
   await db.exec('reset role')
-  await db.query('update public.character_resources set gold=$2 where character_id=$1', [ch, value])
+  // RYT-211: gold changes only with its journal row (the deferred guard refuses a raw update).
+  await db.query(
+    `select private.move_gold(campaign_id, character_id, $2 - gold, 'manual', null)
+       from public.character_resources where character_id = $1 and gold <> $2`,
+    [ch, value],
+  )
 }
 const grant = async (c: string, ch: string, def: string, amount: number) => {
   await asUser(dm)

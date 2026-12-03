@@ -28,6 +28,7 @@ import {
 } from '@/features/combat'
 import { LootDrawer, catalogueQuery } from '@/features/inventory'
 import { PageHead } from '@/shared/ui/page-head'
+import { usePromiseTools } from '@/shared/ui/promise-context'
 import './session-page.css'
 
 function useContinuity() {
@@ -68,6 +69,7 @@ function PlayerRecap() {
 
 function DmJournal() {
   const campaign = useCampaign()
+  const promises = usePromiseTools()
   const { t } = useTranslation()
   const saved = useContinuity()
   const [params, setParams] = useSearchParams()
@@ -126,10 +128,14 @@ function DmJournal() {
                     </Button>
                   </div>
                 )}
-                <JournalField
-                  label={t('session.pending')}
-                  value={saved.data.pendingReward || t('session.noRewards')}
-                />
+                {promises ? (
+                  <promises.SessionPromises campaignId={campaign.id} readOnly />
+                ) : (
+                  <JournalField
+                    label={t('session.pending')}
+                    value={saved.data.pendingReward || t('session.noRewards')}
+                  />
+                )}
                 <JournalField label={t('session.scene')} value={saved.data.nextScene} />
                 <JournalField label={t('session.note')} value={saved.data.privateNote} />
                 <JournalField label={t('session.recap')} value={saved.data.sharedRecap} />
@@ -201,8 +207,17 @@ function PlannedReward({
   const campaign = useCampaign()
   const { state } = useAuth()
   const { t } = useTranslation()
+  const promises = usePromiseTools()
   const plan = useQuery(encounterPlanQuery(state.user!.id, campaign.id, id))
   const reward = plan.data?.reward.trim()
+  // RYT-211: with promises the planned reward becomes one ("Promise this"), not text to append.
+  if (reward && promises)
+    return (
+      <Stack gap="xs">
+        <JournalField label={t('session.planned')} value={reward} />
+        <promises.PromiseThis campaignId={campaign.id} text={reward} encounterId={id} />
+      </Stack>
+    )
   if (!reward || pending.includes(reward)) return null
   const combined = [pending.trim(), reward].filter(Boolean).join('\n')
   return (
@@ -235,6 +250,7 @@ function CloseSession({
   const campaign = useCampaign()
   const { state } = useAuth()
   const save = useSaveSessionContinuity(campaign.id)
+  const promises = usePromiseTools()
   const [base] = useState(saved)
   const [step, setStep] = useState(0)
   const [encounterId, setEncounter] = useState(requestedEncounter ?? base.lastEncounter?.id ?? '')
@@ -311,14 +327,21 @@ function CloseSession({
               {encounterId && (
                 <PlannedReward id={encounterId} pending={pendingReward} onAdd={setReward} />
               )}
-              <Textarea
-                label={t('session.pending')}
-                maxLength={2000}
-                value={pendingReward}
-                onChange={(e) => setReward(e.currentTarget.value)}
-                autosize
-                minRows={2}
-              />
+              {promises ? (
+                <promises.SessionPromises
+                  campaignId={campaign.id}
+                  encounterId={encounterId || null}
+                />
+              ) : (
+                <Textarea
+                  label={t('session.pending')}
+                  maxLength={2000}
+                  value={pendingReward}
+                  onChange={(e) => setReward(e.currentTarget.value)}
+                  autosize
+                  minRows={2}
+                />
+              )}
               <Button variant="light" w="fit-content" onClick={() => setGiving(true)}>
                 {t('session.distribute')}
               </Button>

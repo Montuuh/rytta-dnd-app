@@ -120,6 +120,10 @@ for (const [language, theme] of [
     const describe = es ? /^Descripción: Añadir una descripción/ : /^Description: Add a description/
     await card.getByRole('button', { name: describe }).click()
     const description = card.getByRole('textbox', { name: es ? 'Descripción' : 'Description' })
+    await expect(description).toHaveAttribute(
+      'placeholder',
+      es ? 'Añadir una descripción' : 'Add a description',
+    )
     await description.fill('Heir to Orvannis.')
     await description.press('Enter')
     await description.pressSequentially('Went after Celia.')
@@ -128,6 +132,13 @@ for (const [language, theme] of [
     expect(server.people().find((p) => p.id === andyId)?.description).toBe(
       'Heir to Orvannis.\nWent after Celia.',
     )
+    // Opened again, the caret waits at the end of the text; Escape leaves it as it was.
+    await card.getByRole('button', { name: /Heir to Orvannis\./ }).press('Enter')
+    await expect(description).toBeFocused()
+    expect(await description.evaluate((node: HTMLTextAreaElement) => node.selectionStart)).toBe(
+      'Heir to Orvannis.\nWent after Celia.'.length,
+    )
+    await description.press('Escape')
 
     // A milestone, written at the episode on screen.
     await card.locator('label', { hasText: es ? 'Hito' : 'Milestone' }).click()

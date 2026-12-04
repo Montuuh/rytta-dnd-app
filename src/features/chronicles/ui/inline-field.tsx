@@ -68,6 +68,12 @@ export function InlineField({
         {...props}
         autosize
         minRows={3}
+        placeholder={empty}
+        // The caret waits at the end, where a new sentence goes.
+        onFocus={(event) => {
+          const end = event.currentTarget.value.length
+          event.currentTarget.setSelectionRange(end, end)
+        }}
         onChange={(event) => setDraft(event.currentTarget.value)}
         onKeyDown={keys}
       />

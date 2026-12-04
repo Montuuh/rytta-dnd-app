@@ -28,7 +28,7 @@ nuevo"): a Description on the person card, under the current status.
   (`authenticated` executes `save_chronicle_person`; snapshots closed). Security advisors show
   the same four categories as before.
 - `npm run check`: passed (212 files, 1951 tests, build).
-- UI review of the description field: pending.
+- UI review of the description field: PASS on 4 December 2026, after one round of fixes (a placeholder in the open field; the caret at the end of the text).
 
 ## Import tools (content-private)
 

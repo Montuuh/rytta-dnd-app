@@ -22,28 +22,16 @@ import {
   useCampaignView,
   useIsRealDm,
 } from '@/features/campaigns'
-import { newRequestId } from '@/shared/lib/request-id'
-import { localizedName } from '@/shared/lib/translations'
-import {
-  inventoryQuery,
-  proposalsQuery,
-  rosterQuery,
-  useInventoryAction,
-  useProposeItem,
-} from '../api'
+import { inventoryQuery, proposalsQuery, rosterQuery, useInventoryAction } from '../api'
+import { isPersonal, stackName } from '../domain/copy'
 import { canEquip, equippedBySlot, slotsFor } from '../domain/equipment'
-import type {
-  DefinitionDraft,
-  InventoryEvent,
-  ItemDefinition,
-  ItemStack,
-  Supplies,
-} from '../domain/item'
+import type { InventoryEvent, ItemDefinition, ItemStack, Supplies } from '../domain/item'
 import { AddItemChooser } from './add-item-chooser'
 import { DefinitionEditor } from './definition-editor'
-import { Forge, type ForgeExtra } from './forge'
 import { PlayerAddItem } from './player-add-item'
 import { ProposalShelf } from './proposal-shelf'
+import { ProposalForm } from './proposal-form'
+import { CopyEditor } from './copy-editor'
 import { ItemCard } from './item-card'
 import { Ledger } from './ledger'
 import { PaperDoll } from './paper-doll'
@@ -96,9 +84,11 @@ export function InventoryPage() {
   const [forge, setForge] = useState<{ definition: ItemDefinition | null } | null>(null)
   const [adding, setAdding] = useState(false)
   const [searching, setSearching] = useState(false)
-  const [proposing, setProposing] = useState<{ name: string } | null>(null)
-  const propose = useProposeItem(campaign.id)
-  const proposalRequest = useRef({ payload: '', id: newRequestId() })
+  const [copying, setCopying] = useState<ItemStack | null>(null)
+  const [proposing, setProposing] = useState<{
+    name: string
+    change?: { stack: ItemStack; definition: ItemDefinition }
+  } | null>(null)
   const [fuse, setFuse] = useState<
     (FuseEntry & { characterId: string; usedStack?: string }) | null
   >(null)
@@ -211,7 +201,7 @@ export function InventoryPage() {
   }
   const nameOf = (stack: ItemStack) => {
     const definition = definitions.get(stack.definition_id)
-    return definition ? localizedName(definition, i18n.language) : ''
+    return definition ? stackName(stack, definition, i18n.language) : ''
   }
   // RYT-104: food and drink report what they added to the character's supplies.
   const suppliesText = (supplies: Supplies | undefined) =>
@@ -254,40 +244,6 @@ export function InventoryPage() {
         ? t('inventory.ledger.you')
         : (members.data?.find((m) => m.user_id === id)?.display_name ??
           t('inventory.ledger.someone'))
-  const sendProposal = (draft: DefinitionDraft, extra: ForgeExtra) => {
-    const payload = {
-      name: draft.name,
-      description: draft.description,
-      ...(draft.translations ? { translations: draft.translations } : {}),
-      category: draft.category,
-      icon: draft.icon,
-      rarity: draft.rarity,
-      slot_kind: draft.slot_kind,
-      properties: draft.properties,
-      weight_lb: draft.weight_lb,
-      ...(extra.suggestedGp === null ? {} : { suggested_value_gp: extra.suggestedGp }),
-    }
-    const key = JSON.stringify([payload, extra.amount])
-    if (proposalRequest.current.payload !== key)
-      proposalRequest.current = { payload: key, id: newRequestId() }
-    setError(null)
-    propose.mutate(
-      {
-        draft: payload,
-        characterId: character.id,
-        quantity: extra.amount,
-        requestId: proposalRequest.current.id,
-      },
-      {
-        onError: (failure) => setError(errorText(failure.message)),
-        onSuccess: () => {
-          setProposing(null)
-          setNotice(t('items.propose.sent', { name: draft.name }))
-          restoreFocus()
-        },
-      },
-    )
-  }
   const openStack = card ? stackById.get(card) : undefined
   const views: View[] = ['satchel', 'equipment', 'ledger']
 
@@ -367,7 +323,7 @@ export function InventoryPage() {
         </Text>
       )}
       <StaleLine queries={[roster, members, inventory, proposals]} />
-      {error && !openStack && !forge && !proposing && (
+      {error && !openStack && !forge && !proposing && !copying && (
         <Alert color="red" role="alert">
           {error}
         </Alert>
@@ -448,9 +404,18 @@ export function InventoryPage() {
       {openStack && definitions.get(openStack.definition_id) && (
         <ItemCard
           stack={openStack}
-          total={stacks
-            .filter((s) => s.definition_id === openStack.definition_id && !s.equipped_slot)
-            .reduce((sum, s) => sum + s.quantity, 0)}
+          total={
+            isPersonal(openStack)
+              ? openStack.quantity
+              : stacks
+                  .filter(
+                    (s) =>
+                      s.definition_id === openStack.definition_id &&
+                      !s.equipped_slot &&
+                      !isPersonal(s),
+                  )
+                  .reduce((sum, s) => sum + s.quantity, 0)
+          }
           definition={definitions.get(openStack.definition_id)!}
           canEdit={canEdit}
           dm={dm && !playerPreview}
@@ -532,6 +497,26 @@ export function InventoryPage() {
               setCard(null)
               openForge(definitions.get(openStack.definition_id)!)
             },
+            ...(!dm && canEdit
+              ? {
+                  personalize: () => {
+                    setCard(null)
+                    setError(null)
+                    setCopying(openStack)
+                  },
+                  proposeChange: () => {
+                    setCard(null)
+                    setError(null)
+                    setProposing({
+                      name: '',
+                      change: {
+                        stack: openStack,
+                        definition: definitions.get(openStack.definition_id)!,
+                      },
+                    })
+                  },
+                }
+              : {}),
           }}
         />
       )}
@@ -580,36 +565,39 @@ export function InventoryPage() {
           }}
           onPropose={(name) => {
             setSearching(false)
-            propose.reset()
             setError(null)
             setProposing({ name })
           }}
         />
       )}
-      {proposing && (
-        <Forge
+      {copying && definitions.get(copying.definition_id) && (
+        <CopyEditor
           campaignId={campaign.id}
-          definition={null}
-          initial={{
-            name: proposing.name,
-            category: 'gear',
-            icon: 'package',
-            rarity: 'common',
-            weight_lb: 0,
-            value_gp: null,
-            description: '',
-            translations: null,
-            slot_kind: 'none',
-            properties: {},
+          stack={copying}
+          definition={definitions.get(copying.definition_id)!}
+          onSaved={(message) => {
+            setCopying(null)
+            setNotice(message)
+            restoreFocus()
           }}
-          mode="proposal"
-          title={t('items.propose.titleFor', { name: character.name })}
-          targets={[]}
-          pending={propose.isPending}
-          error={error}
-          onSave={sendProposal}
           onClose={() => {
-            if (propose.isPending) return
+            setCopying(null)
+            restoreFocus()
+          }}
+        />
+      )}
+      {proposing && (
+        <ProposalForm
+          campaignId={campaign.id}
+          character={character}
+          initialName={proposing.name}
+          change={proposing.change}
+          onSent={(message) => {
+            setProposing(null)
+            setNotice(message)
+            restoreFocus()
+          }}
+          onClose={() => {
             setProposing(null)
             setError(null)
             restoreFocus()
@@ -623,7 +611,8 @@ export function InventoryPage() {
         !forge &&
         !adding &&
         !searching &&
-        !proposing && (
+        !proposing &&
+        !copying && (
           <UndoFuse
             entry={fuse}
             pending={action.isPending}

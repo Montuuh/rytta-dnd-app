@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Alert,
   Button,
+  Checkbox,
   Group,
   Loader,
+  Radio,
   Stack,
   Text,
   Textarea,
@@ -22,10 +24,16 @@ import { newRequestId } from '@/shared/lib/request-id'
 import { StatusRail } from '@/shared/ui/rail-line'
 import { localizedDescription, localizedName } from '@/shared/lib/translations'
 import { usePhone } from '@/shared/ui/use-viewport'
-import { proposalsQuery, useResolveProposal } from '../api'
-import type { Resolution } from '../data/repository'
+import {
+  proposalsQuery,
+  useResolveChange,
+  useResolveProposal,
+  useTakeProposalPicture,
+} from '../api'
+import type { ChangeResolution, Resolution } from '../data/repository'
 import { proposalToDraft, sortProposals, type ItemProposal } from '../domain/catalogue'
 import { draftIssue, type DefinitionDraft, type ItemDefinition } from '../domain/item'
+import { ChangeDiff } from './change-diff'
 import { Forge } from './forge'
 import { ItemIcon } from './item-icon'
 import { statusGlyphs } from './item-visuals'
@@ -39,8 +47,15 @@ const resolveErrors: Record<string, string> = {
   stale: 'items.review.stale',
   closed: 'items.review.closed',
   gone: 'items.merge.gone',
+  imageGone: 'items.review.imageGone',
   cents: 'inventory.error.cents',
 }
+
+/** RYT-224: a change no one else carries applies to the whole campaign; otherwise to the copy. */
+const scopeFor = (p: ItemProposal) =>
+  p.kind === 'change' && !p.other_holders ? ('campaign' as const) : ('copy' as const)
+/** The picture a proposal shows: its own, else the item a change starts from. */
+const pictureOf = (p: ItemProposal) => p.image_path ?? p.current?.image_path ?? null
 
 /** The draft sent to `resolve_item_proposal`: definition fields and the DM's price. */
 const acceptDraft = (draft: DefinitionDraft) => ({
@@ -86,7 +101,22 @@ export function ProposalReview({
       : t('items.review.from', { character, player })
   }
   const query = useQuery(proposalsQuery(state.user!.id, campaignId, null))
-  const resolve = useResolveProposal(campaignId)
+  const resolveNew = useResolveProposal(campaignId)
+  const resolveChange = useResolveChange(campaignId)
+  /** Both resolutions read as one: at most one runs at a time. */
+  const resolve = {
+    isPending: resolveNew.isPending || resolveChange.isPending,
+    error: resolveNew.error ?? resolveChange.error,
+    reset: () => {
+      resolveNew.reset()
+      resolveChange.reset()
+    },
+  }
+  /** RYT-224: where an accepted change applies; the copy alone unless the DM says otherwise. */
+  const [applyTo, setApplyTo] = useState<'copy' | 'campaign'>('copy')
+  /** RYT-220: a merge puts the proposal's picture on the chosen item unless the DM unticks it. */
+  const [takePicture, setTakePicture] = useState(true)
+  const picture = useTakeProposalPicture(campaignId)
   const [openId, setOpenId] = useState<string | null>(null)
   const [step, setStep] = useState<Step>('detail')
   const [forging, setForging] = useState(false)
@@ -127,6 +157,8 @@ export function ProposalReview({
     setQuantity(p.quantity)
     setTarget(null)
     setSearch('')
+    setApplyTo(scopeFor(p))
+    setTakePicture(true)
     focusSoon(headword)
   }
   // One proposal waiting: opening the review lands on its card, so accepting it is the next tap.
@@ -137,6 +169,7 @@ export function ProposalReview({
     if (only) {
       setOpenId(only.id)
       setQuantity(only.quantity)
+      setApplyTo(scopeFor(only))
     }
   }
   useEffect(() => {
@@ -163,33 +196,78 @@ export function ProposalReview({
     setOpenId(null)
     requestAnimationFrame(() => listHeading.current?.focus())
   }
-  const decide = (p: ItemProposal, decision: Resolution, message: string) => {
-    if (resolve.isPending) return
-    const payload = { ...decision, note }
+  const requestFor = (p: ItemProposal, payload: unknown) => {
     const key = JSON.stringify([p.id, p.revision, payload])
     if (!requests.current.has(key)) requests.current.set(key, newRequestId())
-    resolve.mutate(
+    return requests.current.get(key)!
+  }
+  const finished = (p: ItemProposal, message: string) => () => {
+    setForging(false)
+    // The last proposal closes the view and the storeroom list says it; otherwise the
+    // list of what is left says it.
+    if (pending.every((entry) => entry.id === p.id)) {
+      onNotice(message)
+      onClose()
+    } else {
+      setResult(message)
+      back()
+    }
+  }
+  const decide = (
+    p: ItemProposal,
+    decision: Resolution,
+    message: string,
+    /** A merge that keeps the proposal's picture: copied once the merge is saved. */
+    keepPicture?: { definitionId: string; path: string; failed: string },
+  ) => {
+    if (resolve.isPending || picture.isPending) return
+    const payload = { ...decision, note }
+    resolveNew.mutate(
       {
         proposal: { id: p.id, revision: p.revision },
         decision: payload,
-        requestId: requests.current.get(key)!,
+        requestId: requestFor(p, payload),
       },
       {
-        onSuccess: () => {
-          setForging(false)
-          // The last proposal closes the view and the storeroom list says it; otherwise the
-          // list of what is left says it.
-          if (pending.every((entry) => entry.id === p.id)) {
-            onNotice(message)
-            onClose()
-          } else {
-            setResult(message)
-            back()
-          }
-        },
+        onSuccess: keepPicture
+          ? () =>
+              picture.mutate(
+                { definitionId: keepPicture.definitionId, path: keepPicture.path },
+                {
+                  onSuccess: finished(p, message),
+                  onError: finished(p, keepPicture.failed),
+                },
+              )
+          : finished(p, message),
       },
     )
   }
+  const decideChange = (p: ItemProposal, decision: ChangeResolution, message: string) => {
+    if (resolve.isPending) return
+    const payload = { ...decision, note }
+    resolveChange.mutate(
+      {
+        proposal: { id: p.id, revision: p.revision },
+        decision: payload,
+        requestId: requestFor(p, payload),
+      },
+      { onSuccess: finished(p, message) },
+    )
+  }
+  /** The proposed item with the DM's current price: a change never takes the Player's price. */
+  const changeDraft = (p: ItemProposal): DefinitionDraft => ({
+    ...proposalToDraft(p.draft, true),
+    value_gp: p.current?.value_gp ?? null,
+  })
+  const acceptChange = (p: ItemProposal, draft: DefinitionDraft) =>
+    decideChange(
+      p,
+      { resolution: 'accept', applyTo, draft: acceptDraft(draft) },
+      t(applyTo === 'copy' ? 'items.review.changedCopy' : 'items.review.changedAll', {
+        name: draft.name,
+        character: p.character_name ?? '',
+      }),
+    )
   const errorKey = resolve.error
     ? (resolveErrors[resolve.error.message] ?? 'items.review.error')
     : null
@@ -216,12 +294,36 @@ export function ProposalReview({
     )
     .sort((a, b) => localizedName(a, i18n.language).localeCompare(localizedName(b, i18n.language)))
 
+  if (forging && proposal?.kind === 'change')
+    return (
+      <Forge
+        campaignId={campaignId}
+        definition={null}
+        initial={changeDraft(proposal)}
+        storedImage={pictureOf(proposal)}
+        mode="dm"
+        targets={[]}
+        title={t('items.review.changeTitle', { name: nameOf(proposal) })}
+        submitLabel={t(applyTo === 'copy' ? 'items.review.applyCopy' : 'items.review.applyAll', {
+          name: proposal.character_name ?? '',
+        })}
+        pending={resolve.isPending}
+        error={errorKey ? t(errorKey as 'items.review.error') : null}
+        onClose={() => {
+          if (resolve.isPending) return
+          resolve.reset()
+          setForging(false)
+        }}
+        onSave={(draft) => acceptChange(proposal, draft)}
+      />
+    )
   if (forging && proposal)
     return (
       <Forge
         campaignId={campaignId}
         definition={null}
         initial={proposalToDraft(proposal.draft, true)}
+        storedImage={proposal.image_path}
         mode="dm"
         targets={[]}
         initialAmount={proposal.quantity}
@@ -254,11 +356,16 @@ export function ProposalReview({
       <li key={p.id}>
         <UnstyledButton className="review-row" onClick={() => open(p)}>
           <span className={`store-glyph rarity-${p.draft.rarity}`} aria-hidden="true">
-            <ItemIcon icon={p.draft.icon} size={22} />
+            <ItemIcon icon={p.draft.icon} size={22} imagePath={pictureOf(p)} />
           </span>
           <span className="store-row-body">
             <span className="store-row-name user-copy">
-              {nameOf(p)} <span className="proposal-qty">×{p.quantity}</span>
+              {nameOf(p)}{' '}
+              {p.kind === 'change' ? (
+                <span className="proposal-qty">{t('items.review.changeBadge')}</span>
+              ) : (
+                <span className="proposal-qty">×{p.quantity}</span>
+              )}
             </span>
             <span className="store-row-meta">
               {p.status === 'pending' ? proposedFor(p) : t(`items.proposals.status.${p.status}`)}
@@ -329,7 +436,15 @@ export function ProposalReview({
           </Button>
           <article className={`item-card rarity-${proposal.draft.rarity}`}>
             <header className="item-card-head">
-              <ItemIcon icon={proposal.draft.icon} size={40} frame="item-card-icon" />
+              <ItemIcon
+                icon={proposal.draft.icon}
+                size={pictureOf(proposal) || proposal.current?.basic_key ? 64 : 40}
+                frame="item-card-icon"
+                imagePath={pictureOf(proposal)}
+                basicKey={proposal.current?.basic_key}
+                viewable={Boolean(pictureOf(proposal))}
+                name={nameOf(proposal)}
+              />
               <div>
                 <h3
                   ref={headword}
@@ -341,7 +456,10 @@ export function ProposalReview({
                 </h3>
                 <Text size="sm" className="item-card-rarity">
                   {t(`inventory.rarity.${proposal.draft.rarity}`)} ·{' '}
-                  {t(`inventory.category.${proposal.draft.category}`)} · ×{proposal.quantity}
+                  {t(`inventory.category.${proposal.draft.category}`)}
+                  {proposal.kind === 'change'
+                    ? ` · ${t('items.review.changeBadge')}`
+                    : ` · ×${proposal.quantity}`}
                 </Text>
               </div>
             </header>
@@ -373,10 +491,21 @@ export function ProposalReview({
                 </dd>
               </div>
             </dl>
-            {localizedDescription(proposal.draft, i18n.language) && (
+            {proposal.kind !== 'change' && localizedDescription(proposal.draft, i18n.language) && (
               <Text size="sm" className="item-card-description user-copy preserve-lines">
                 {localizedDescription(proposal.draft, i18n.language)}
               </Text>
+            )}
+            {proposal.kind === 'change' && <ChangeDiff proposal={proposal} />}
+            {proposal.balance_note && (
+              <div className="balance-note">
+                <Text size="sm" fw={600}>
+                  {t('items.review.balance')}
+                </Text>
+                <Text size="sm" className="user-copy preserve-lines">
+                  {proposal.balance_note}
+                </Text>
+              </div>
             )}
             {proposal.status !== 'pending' && (
               <Text size="sm" role="status">
@@ -390,7 +519,77 @@ export function ProposalReview({
               {t(errorKey as 'items.review.error')}
             </Alert>
           )}
-          {proposal.status === 'pending' && step === 'detail' && (
+          {proposal.kind === 'change' && proposal.status === 'pending' && step === 'detail' && (
+            <Stack gap="sm">
+              <Radio.Group
+                label={t('items.review.applyWhere')}
+                value={applyTo}
+                onChange={(value) => setApplyTo(value === 'campaign' ? 'campaign' : 'copy')}
+              >
+                <div className="apply-choices">
+                  <Radio.Card value="copy" className="choice-card apply-choice" radius="md">
+                    <Radio.Indicator />
+                    <span className="apply-choice-text">
+                      <span className="apply-choice-label user-copy">
+                        {t('items.review.applyCopyLabel', { name: proposal.character_name ?? '' })}
+                      </span>
+                      <span className="apply-choice-hint">{t('items.review.applyCopyHint')}</span>
+                    </span>
+                  </Radio.Card>
+                  <Radio.Card value="campaign" className="choice-card apply-choice" radius="md">
+                    <Radio.Indicator />
+                    <span className="apply-choice-text">
+                      <span className="apply-choice-label">{t('items.review.applyAllLabel')}</span>
+                      <span className="apply-choice-hint">
+                        {proposal.other_holders
+                          ? t('items.review.applyAllHint', { count: proposal.other_holders })
+                          : t('items.review.applyAllAlone')}
+                      </span>
+                    </span>
+                  </Radio.Card>
+                </div>
+              </Radio.Group>
+              {issue ? (
+                <Text size="sm" c="dimmed">
+                  {t(issue === 'name' ? 'items.review.needsName' : 'items.review.needsDice')}
+                </Text>
+              ) : (
+                <Button
+                  size="md"
+                  aria-disabled={resolve.isPending || undefined}
+                  aria-busy={resolve.isPending}
+                  leftSection={resolve.isPending ? <Loader size={16} /> : undefined}
+                  onClick={() => acceptChange(proposal, changeDraft(proposal))}
+                >
+                  {t(applyTo === 'copy' ? 'items.review.applyCopy' : 'items.review.applyAll', {
+                    name: proposal.character_name ?? '',
+                  })}
+                </Button>
+              )}
+              <Button
+                size="md"
+                variant={issue ? 'filled' : 'outline'}
+                leftSection={<Hammer size={18} aria-hidden="true" />}
+                onClick={() => {
+                  resolve.reset()
+                  setForging(true)
+                }}
+              >
+                {t('items.review.edit')}
+              </Button>
+              <Group gap="xs" justify="flex-end">
+                <UnstyledButton
+                  ref={rejectLink}
+                  className="quiet-link danger"
+                  onClick={() => goTo('reject')}
+                >
+                  <X size={16} aria-hidden="true" />
+                  {t('items.review.rejectOpen')}
+                </UnstyledButton>
+              </Group>
+            </Stack>
+          )}
+          {proposal.kind !== 'change' && proposal.status === 'pending' && step === 'detail' && (
             <Stack gap="sm">
               {issue ? (
                 <Text size="sm" c="dimmed">
@@ -473,6 +672,32 @@ export function ProposalReview({
                 value={quantity}
                 onChange={setQuantity}
               />
+              {proposal.image_path && (
+                <Checkbox.Card
+                  className="choice-card apply-choice"
+                  radius="md"
+                  checked={takePicture}
+                  onChange={setTakePicture}
+                  disabled={resolve.isPending || picture.isPending}
+                >
+                  <Checkbox.Indicator />
+                  <ItemIcon icon={proposal.draft.icon} size={40} imagePath={proposal.image_path} />
+                  <span className="apply-choice-text">
+                    <span className="apply-choice-label">{t('items.review.mergePicture')}</span>
+                    <span className="apply-choice-hint user-copy">
+                      {!merged
+                        ? t('items.review.mergePictureLater')
+                        : merged.image_path || merged.basic_key
+                          ? t('items.review.mergePictureReplace', {
+                              name: localizedName(merged, i18n.language),
+                            })
+                          : t('items.review.mergePictureNew', {
+                              name: localizedName(merged, i18n.language),
+                            })}
+                    </span>
+                  </span>
+                </Checkbox.Card>
+              )}
               <Textarea
                 autosize
                 minRows={2}
@@ -506,21 +731,31 @@ export function ProposalReview({
               <Button
                 size="lg"
                 fullWidth
-                disabled={!merged && !resolve.isPending}
-                aria-disabled={resolve.isPending || !merged || undefined}
-                aria-busy={resolve.isPending}
-                leftSection={resolve.isPending ? <Loader size={16} /> : undefined}
-                onClick={() =>
-                  merged &&
+                disabled={!merged && !resolve.isPending && !picture.isPending}
+                aria-disabled={resolve.isPending || picture.isPending || !merged || undefined}
+                aria-busy={resolve.isPending || picture.isPending}
+                leftSection={
+                  resolve.isPending || picture.isPending ? <Loader size={16} /> : undefined
+                }
+                onClick={() => {
+                  if (!merged) return
+                  const words = {
+                    name: localizedName(merged, i18n.language),
+                    character: proposal.character_name ?? '',
+                  }
                   decide(
                     proposal,
                     { resolution: 'merge', definitionId: merged.id, quantity: quantity ?? 1 },
-                    t('items.review.merged', {
-                      name: localizedName(merged, i18n.language),
-                      character: proposal.character_name ?? '',
-                    }),
+                    t('items.review.merged', words),
+                    proposal.image_path && takePicture
+                      ? {
+                          definitionId: merged.id,
+                          path: proposal.image_path,
+                          failed: t('items.review.mergedNoPicture', words),
+                        }
+                      : undefined,
                   )
-                }
+                }}
               >
                 {merged
                   ? t('items.review.mergeConfirm', {
@@ -541,11 +776,17 @@ export function ProposalReview({
                 aria-disabled={resolve.isPending || undefined}
                 leftSection={resolve.isPending ? <Loader size={16} /> : undefined}
                 onClick={() =>
-                  decide(
-                    proposal,
-                    { resolution: 'reject' },
-                    t('items.review.rejected', { name: nameOf(proposal) }),
-                  )
+                  proposal.kind === 'change'
+                    ? decideChange(
+                        proposal,
+                        { resolution: 'reject' },
+                        t('items.review.rejected', { name: nameOf(proposal) }),
+                      )
+                    : decide(
+                        proposal,
+                        { resolution: 'reject' },
+                        t('items.review.rejected', { name: nameOf(proposal) }),
+                      )
                 }
               >
                 {t('items.review.rejectConfirm')}

@@ -1,4 +1,4 @@
-import { localizedName } from '@/shared/lib/translations'
+import { stackImage, stackName } from '../domain/copy'
 import { GlossaryTerm, glossaryIds } from '@/features/glossary'
 import { useRef, useState, type ReactNode } from 'react'
 import { Stack, Text, UnstyledButton } from '@mantine/core'
@@ -185,7 +185,7 @@ export function PaperDoll({
     : []
   const current = picking ? equipped.get(picking) : undefined
   // RYT-098: the equipped item's picture opens the viewer beside the unequip row, never inside it.
-  const pictured = useItemPicture(current?.definition.image_path)
+  const pictured = useItemPicture(current ? stackImage(current.stack, current.definition) : null)
   return (
     <div className="paper-doll-view">
       <div className="paper-doll" role="list" aria-label={t('inventory.view.equipment')}>
@@ -206,7 +206,7 @@ export function PaperDoll({
                   entry
                     ? t('inventory.socket.filled', {
                         slot: label,
-                        name: localizedName(entry.definition, i18n.language),
+                        name: stackName(entry.stack, entry.definition, i18n.language),
                       })
                     : blocked
                       ? t('inventory.socket.blocked', { slot: label })
@@ -220,12 +220,12 @@ export function PaperDoll({
               >
                 <ItemIcon
                   icon={entry ? entry.definition.icon : blocked ? 'swords' : slotIcons[slot]}
-                  imagePath={entry?.definition.image_path}
+                  imagePath={entry ? stackImage(entry.stack, entry.definition) : null}
                   size={24}
                 />
               </UnstyledButton>
               <span className="socket-label" aria-hidden="true">
-                {entry ? localizedName(entry.definition, i18n.language) : label}
+                {entry ? stackName(entry.stack, entry.definition, i18n.language) : label}
               </span>
             </div>
           )
@@ -269,12 +269,12 @@ export function PaperDoll({
                 {pictured && (
                   <ItemIcon
                     icon={current.definition.icon}
-                    imagePath={current.definition.image_path}
+                    imagePath={stackImage(current.stack, current.definition)}
                     category={current.definition.category}
                     basicKey={current.definition.basic_key}
                     size={40}
                     viewable
-                    name={localizedName(current.definition, i18n.language)}
+                    name={stackName(current.stack, current.definition, i18n.language)}
                     frame={`picker-picture rarity-${current.definition.rarity}`}
                   />
                 )}
@@ -289,13 +289,13 @@ export function PaperDoll({
                   {!pictured && (
                     <ItemIcon
                       icon={current.definition.icon}
-                      imagePath={current.definition.image_path}
+                      imagePath={stackImage(current.stack, current.definition)}
                       size={22}
                     />
                   )}
                   <span className="user-copy">
                     {t('inventory.socket.unequip', {
-                      name: localizedName(current.definition, i18n.language),
+                      name: stackName(current.stack, current.definition, i18n.language),
                     })}
                   </span>
                 </UnstyledButton>
@@ -314,8 +314,12 @@ export function PaperDoll({
                       closePicker()
                     }}
                   >
-                    <ItemIcon icon={definition.icon} imagePath={definition.image_path} size={22} />
-                    <span className="user-copy">{localizedName(definition, i18n.language)}</span>
+                    <ItemIcon
+                      icon={definition.icon}
+                      imagePath={stackImage(stack, definition)}
+                      size={22}
+                    />
+                    <span className="user-copy">{stackName(stack, definition, i18n.language)}</span>
                     {stack.quantity > 1 && <span className="picker-count">×{stack.quantity}</span>}
                   </UnstyledButton>
                 )

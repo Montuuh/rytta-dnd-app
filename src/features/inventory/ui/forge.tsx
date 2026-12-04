@@ -42,7 +42,7 @@ import {
   rarities,
   slotKinds,
   draftIssue,
-  unitPounds,
+  definitionToDraft,
   type DefinitionDraft,
   type ItemCategory,
   type ItemDefinition,
@@ -79,18 +79,6 @@ const emptyDraft = (): DefinitionDraft => ({
   translations: null,
   slot_kind: 'none',
   properties: {},
-})
-const fromDefinition = (definition: ItemDefinition): DefinitionDraft => ({
-  name: definition.name,
-  category: definition.category,
-  icon: definition.icon,
-  rarity: definition.rarity,
-  weight_lb: unitPounds(definition),
-  value_gp: definition.value_gp,
-  description: definition.description,
-  translations: definition.translations ?? null,
-  slot_kind: definition.slot_kind,
-  properties: definition.properties,
 })
 
 type Texts = { name: string; description: string; otherName: string; otherDescription: string }
@@ -334,7 +322,9 @@ export function Forge({
   start = 'blank',
   unsaved = false,
   media,
+  note,
   image,
+  storedImage,
   mode,
   targets,
   initialGive,
@@ -360,9 +350,14 @@ export function Forge({
   /** Content the form does not count itself (a Forge draft) that closing would lose. */
   unsaved?: boolean
   media?: React.ReactNode
+  /** After the picture and its art prompt: a Player's balance note for the DM (RYT-221). */
+  note?: React.ReactNode
   /** Freshly chosen image (object URL) or null when removed; shown in the live preview. */
   image?: string | null
-  mode: 'dm' | 'proposal'
+  /** Without a definition: the stored picture the item keeps (a Player's proposal under review). */
+  storedImage?: string | null
+  /** RYT-224 'change': a Player proposes the whole item as it should be; no amount. */
+  mode: 'dm' | 'proposal' | 'change'
   targets: ForgeTarget[]
   /** Characters preselected to receive a new item (for example "New item for Arin"). */
   initialGive?: string[]
@@ -380,6 +375,7 @@ export function Forge({
   const language: Language = i18n.language.startsWith('en') ? 'en' : 'es'
   const other: Language = language === 'en' ? 'es' : 'en'
   const dm = mode === 'dm'
+  const change = mode === 'change'
   const phone = usePhone()
   const id = useId()
   const { unit } = useWeightFormat()
@@ -387,7 +383,7 @@ export function Forge({
     () =>
       initial ??
       (definition
-        ? fromDefinition(definition)
+        ? definitionToDraft(definition)
         : { ...emptyDraft(), name: initialName?.trim().slice(0, 100) ?? '' }),
   )
   const [texts, setTexts] = useState<Texts>(() => splitTexts(draft, language))
@@ -418,19 +414,38 @@ export function Forge({
     name: texts.name.trim(),
     description: texts.description.trim(),
   }))
+  // A Player's proposal or change asks before losing any edit, its starting draft included.
+  const snapshot = () => JSON.stringify([draft, texts, suggested, amount])
+  const [opened] = useState(snapshot)
   const dirty =
     unsaved ||
+    (!dm && snapshot() !== opened) ||
     (!definition &&
       !initial &&
       (texts.name.trim() !== baseline.name || texts.description.trim() !== baseline.description))
   // The question opens after the key press that asked it: the same Escape would otherwise reach
   // the dialog's own Escape listener, added while the event was still travelling, and close it.
-  const requestClose = () =>
-    dirty && !pending ? void window.setTimeout(() => setDiscarding(true), 0) : onClose()
+  // Where focus was when closing was asked, so "Keep editing" puts it back there.
+  const resumeAt = useRef<HTMLElement | null>(null)
+  const requestClose = () => {
+    if (!dirty || pending) return onClose()
+    resumeAt.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    void window.setTimeout(() => setDiscarding(true), 0)
+  }
+  const keepEditing = () => setDiscarding(false)
+  useEffect(() => {
+    if (discarding || !resumeAt.current) return
+    // The trap focuses its first field when it turns back on; this runs after it.
+    const timer = window.setTimeout(() => {
+      resumeAt.current?.focus()
+      resumeAt.current = null
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [discarding])
   const issue = draftIssue({ name: texts.name, properties: p })
   const diceInvalid = issue === 'dice'
   const valid = issue === null
-  const imagePath = image === null ? null : definition?.image_path
+  const imagePath = image === null ? null : (definition?.image_path ?? storedImage)
   const otherLabel = t(other === 'en' ? 'items.language.en' : 'items.language.es')
   const giveBlock = dm && targets.length > 0 && (
     <fieldset className="plain-fieldset">
@@ -473,7 +488,7 @@ export function Forge({
   const stepNames = [
     t('forge.step.identity'),
     t('forge.step.rules'),
-    t(dm ? 'forge.step.value' : 'forge.step.amount'),
+    t(dm ? 'forge.step.value' : change ? 'forge.step.weight' : 'forge.step.amount'),
   ]
   // A step that cannot be left yet says why beside the button that would leave it.
   const stepIssue = (index: number) =>
@@ -636,6 +651,7 @@ export function Forge({
           }}
         />
       )}
+      {note}
     </Stack>
   )
   const rules = (
@@ -976,7 +992,7 @@ export function Forge({
         )}
       </SimpleGrid>
       {!giveFirst && giveBlock}
-      {(give.length > 0 || !dm || amountLabel) && (
+      {(give.length > 0 || (!dm && !change) || amountLabel) && (
         <Stepper
           label={amountLabel ?? t(dm ? 'inventory.card.amount' : 'items.propose.quantity')}
           min={1}
@@ -991,7 +1007,15 @@ export function Forge({
   )
   const submitText =
     submitLabel ??
-    t(!dm ? 'items.propose.send' : definition ? 'inventory.forge.save' : 'inventory.forge.create')
+    t(
+      change
+        ? 'items.change.send'
+        : !dm
+          ? 'items.propose.send'
+          : definition
+            ? 'inventory.forge.save'
+            : 'inventory.forge.create',
+    )
   const preview = (
     <ForgePreview
       draft={draft}
@@ -1108,6 +1132,8 @@ export function Forge({
       </Stack>
     ) : (
       <Stack gap="lg">
+        {/* RYT-221: a Player's proposal offers the Forge above the form it fills. */}
+        {!dm && lead}
         <div className="forge-compact-preview" data-phone={phone || undefined}>
           {compactPreview}
         </div>
@@ -1131,11 +1157,13 @@ export function Forge({
         title={
           title ??
           t(
-            !dm
-              ? 'items.propose.title'
-              : definition
-                ? 'inventory.forge.editTitle'
-                : 'inventory.forge.title',
+            change
+              ? 'items.change.title'
+              : !dm
+                ? 'items.propose.title'
+                : definition
+                  ? 'inventory.forge.editTitle'
+                  : 'inventory.forge.title',
           )
         }
         closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
@@ -1216,10 +1244,10 @@ export function Forge({
       </Modal>
       <Modal
         opened={discarding}
-        onClose={() => setDiscarding(false)}
-        title={t('forge.discardTitle')}
+        onClose={keepEditing}
+        title={t(change ? 'items.change.discardTitle' : 'forge.discardTitle')}
         closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
-        returnFocus
+        returnFocus={false}
         centered
         // Above the forge it was asked from.
         zIndex={300}
@@ -1227,7 +1255,7 @@ export function Forge({
         <Stack gap="md">
           <Text>{t('forge.discardBody')}</Text>
           <Group justify="flex-end" gap="sm">
-            <Button variant="default" data-autofocus onClick={() => setDiscarding(false)}>
+            <Button variant="default" data-autofocus onClick={keepEditing}>
               {t('forge.keepEditing')}
             </Button>
             <Button color="red" variant="light" onClick={onClose}>

@@ -9,6 +9,8 @@ import {
   Ellipsis,
   Gift,
   Hand,
+  MessageSquarePlus,
+  Palette,
   Pencil,
   Trash2,
   Undo2,
@@ -17,6 +19,7 @@ import { useTranslation } from 'react-i18next'
 import { useItemOffer } from '@/shared/lib/item-offer'
 import { formatGp } from '@/shared/lib/money'
 import { localizedDescription, localizedName } from '@/shared/lib/translations'
+import { stackImage, stackName } from '../domain/copy'
 import { slotsFor } from '../domain/equipment'
 import {
   isUsable,
@@ -30,6 +33,7 @@ import { HoldSeal } from './hold-seal'
 import { ItemIcon } from './item-icon'
 import { Stepper } from './stepper'
 import { useFuseLeft } from './use-fuse-left'
+import './catalogue.css'
 
 export type CardActions = {
   use: () => void
@@ -37,6 +41,10 @@ export type CardActions = {
   equip: () => void
   grant: (amount: number) => void
   edit: () => void
+  /** RYT-224, Players: their own name, notes and picture for this copy. */
+  personalize?: () => void
+  /** RYT-224, Players: propose a change of the item to the DM. */
+  proposeChange?: () => void
 }
 
 /** The parchment "trading card" for one stack. Actions are seals and quiet links, not buttons. */
@@ -94,7 +102,9 @@ export function ItemCard({
   // What "Discard" will take is never more than the stack, so the button says exactly that.
   const discard = Math.min(count, stack.quantity)
   const props = definition.properties
-  const name = localizedName(definition, i18n.language)
+  const original = localizedName(definition, i18n.language)
+  const name = stackName(stack, definition, i18n.language)
+  const image = stackImage(stack, definition)
   const description = localizedDescription(definition, i18n.language)
   const facts: [string, ReactNode][] = [
     [t('inventory.card.weight'), format(unitPounds(definition), 3)],
@@ -366,7 +376,7 @@ export function ItemCard({
             <header className="item-card-head">
               <ItemIcon
                 icon={definition.icon}
-                imagePath={definition.image_path}
+                imagePath={image}
                 category={definition.category}
                 basicKey={definition.basic_key}
                 size={40}
@@ -380,6 +390,9 @@ export function ItemCard({
                   {name}
                 </h3>
                 <Text size="sm" className="item-card-rarity">
+                  {name !== original && (
+                    <span className="user-copy">{t('items.copy.of', { name: original })} · </span>
+                  )}
                   {t(`inventory.rarity.${definition.rarity}`)} · ×{stack.quantity}
                   {total > stack.quantity && ` · ${t('inventory.card.inTotal', { count: total })}`}
                 </Text>
@@ -402,6 +415,16 @@ export function ItemCard({
               <Text size="sm" className="item-card-description user-copy preserve-lines">
                 <GlossaryText text={description} />
               </Text>
+            )}
+            {stack.notes && (
+              <div className="item-card-notes">
+                <Text size="sm" fw={600}>
+                  {t('items.copy.notes')}
+                </Text>
+                <Text size="sm" className="user-copy preserve-lines">
+                  {stack.notes}
+                </Text>
+              </div>
             )}
             {error && (
               <Alert color="red" role="alert" mb="sm">
@@ -434,11 +457,7 @@ export function ItemCard({
                         actions.use()
                       }}
                     >
-                      <ItemIcon
-                        icon={definition.icon}
-                        imagePath={definition.image_path}
-                        size={26}
-                      />
+                      <ItemIcon icon={definition.icon} imagePath={image} size={26} />
                       <span>{t('inventory.card.use')}</span>
                     </HoldSeal>
                   )}
@@ -581,6 +600,30 @@ export function ItemCard({
                     </UnstyledButton>
                   </div>
                 </div>
+                {!dm && (actions.personalize || actions.proposeChange) && (
+                  <Group justify="space-between" gap="xs" className="item-card-links">
+                    {actions.personalize && (
+                      <UnstyledButton
+                        className="quiet-link"
+                        aria-disabled={pending || undefined}
+                        onClick={() => !pending && actions.personalize?.()}
+                      >
+                        <Palette size={16} aria-hidden="true" />
+                        {t('items.copy.open')}
+                      </UnstyledButton>
+                    )}
+                    {actions.proposeChange && (
+                      <UnstyledButton
+                        className="quiet-link"
+                        aria-disabled={pending || undefined}
+                        onClick={() => !pending && actions.proposeChange?.()}
+                      >
+                        <MessageSquarePlus size={16} aria-hidden="true" />
+                        {t('items.change.open')}
+                      </UnstyledButton>
+                    )}
+                  </Group>
+                )}
                 {dm && (
                   <Group justify="space-between" gap="xs" className="item-card-links">
                     <UnstyledButton

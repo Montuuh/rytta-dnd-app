@@ -23,7 +23,18 @@ import {
   listItemProposals,
   mergeItemDefinitions,
   proposeItem,
+  proposeItemChange,
   resolveItemProposal,
+  resolveItemChange,
+  setItemCopy,
+  setProposalImage,
+  uploadItemImage,
+  discardItemUpload,
+  adoptItemImage,
+  listTakeablePackItems,
+  takePackItem,
+  setPlayersTakePackItems,
+  type ChangeResolution,
   searchCampaignItems,
   setItemTemplate,
   type ProposalInput,
@@ -32,6 +43,8 @@ import {
   loadItemPacks,
 } from './data/repository'
 import { buildItemCatalogue } from './domain/pack-items'
+import { packImageBlob } from '@/shared/api/pack-images'
+import { toItemImage } from './ui/item-image'
 import type { ImportItem } from './domain/catalogue'
 import type { InventoryAction } from './domain/item'
 
@@ -294,8 +307,157 @@ export function useCampaignItemCatalogue(campaignId: string) {
   return useQuery(campaignItemCatalogueQuery(state.user?.id ?? '', campaignId))
 }
 
+/**
+ * Sends the proposal, then its picture (RYT-220). The proposal stands when only the picture fails:
+ * `pictureFailed` tells the form to say so.
+ */
+async function withPicture(
+  campaignId: string,
+  sent: { id: string; revision: number },
+  image: Blob | undefined,
+  requestId: string,
+) {
+  if (!image) return { ...sent, pictureFailed: false }
+  let path: string | null = null
+  try {
+    path = await uploadItemImage(campaignId, sent.id, image)
+    await setProposalImage(campaignId, sent, path, requestId)
+    return { ...sent, pictureFailed: false }
+  } catch {
+    if (path) await discardItemUpload(campaignId, path).catch(() => {})
+    return { ...sent, pictureFailed: true }
+  }
+}
 export function useProposeItem(campaignId: string) {
-  return useCatalogueMutation(campaignId, (input: ProposalInput) => proposeItem(campaignId, input))
+  return useCatalogueMutation(
+    campaignId,
+    async (input: ProposalInput & { image?: Blob; imageRequestId: string }) =>
+      withPicture(
+        campaignId,
+        await proposeItem(campaignId, input),
+        input.image,
+        input.imageRequestId,
+      ),
+  )
+}
+/** RYT-224: a change to an item a character carries, with an optional new picture. */
+export function useProposeChange(campaignId: string) {
+  return useCatalogueMutation(
+    campaignId,
+    async (input: {
+      itemId: string
+      draft: Record<string, unknown>
+      requestId: string
+      image?: Blob
+      imageRequestId: string
+    }) =>
+      withPicture(
+        campaignId,
+        await proposeItemChange(campaignId, input.itemId, input.draft, input.requestId),
+        input.image,
+        input.imageRequestId,
+      ),
+  )
+}
+export function useResolveChange(campaignId: string) {
+  return useCatalogueMutation(
+    campaignId,
+    (input: {
+      proposal: { id: string; revision: number }
+      decision: ChangeResolution & { note: string }
+      requestId: string
+    }) => resolveItemChange(campaignId, input.proposal, input.decision, input.requestId),
+  )
+}
+/**
+ * RYT-224: the Player's own name, notes and picture for one copy. `image` undefined keeps the
+ * stored picture, null removes it, a Blob replaces it.
+ */
+export function useItemCopy(campaignId: string) {
+  return useCatalogueMutation(
+    campaignId,
+    async (input: {
+      stack: { id: string; revision: number; image_path: string | null }
+      customName: string
+      notes: string
+      image: Blob | null | undefined
+      requestId: string
+    }) => {
+      const path =
+        input.image === undefined
+          ? input.stack.image_path
+          : input.image === null
+            ? null
+            : await uploadItemImage(campaignId, input.stack.id, input.image)
+      try {
+        const saved = await setItemCopy(
+          campaignId,
+          input.stack,
+          { customName: input.customName, notes: input.notes, imagePath: path },
+          input.requestId,
+        )
+        const previous = input.stack.image_path
+        if (previous && previous !== saved.image_path)
+          await discardItemUpload(campaignId, previous).catch(() => {})
+        return saved
+      } catch (failure) {
+        if (path && path !== input.stack.image_path)
+          await discardItemUpload(campaignId, path).catch(() => {})
+        throw failure
+      }
+    },
+  )
+}
+export const takeablePackItemsQuery = (userId: string, campaignId: string, search: string) =>
+  queryOptions({
+    queryKey: ['private', userId, 'campaign', campaignId, 'takeable-pack-items', search],
+    queryFn: ({ signal }) => listTakeablePackItems(campaignId, search, signal),
+    staleTime: 30_000,
+  })
+export function useTakePackItem(campaignId: string) {
+  return useCatalogueMutation(
+    campaignId,
+    (input: {
+      characterId: string
+      item: { pack_id: string; key: string }
+      amount: number
+      requestId: string
+    }) => takePackItem(campaignId, input.characterId, input.item, input.amount, input.requestId),
+  )
+}
+/**
+ * RYT-223: copies the pack picture of storeroom items into the campaign's own pictures, one by
+ * one; items that already have a picture are left alone. Says how many were copied and failed.
+ */
+export function useCopyPackPictures(campaignId: string) {
+  return useCatalogueMutation(
+    campaignId,
+    async (items: { definitionId: string; packPath: string }[]) => {
+      let copied = 0
+      let failed = 0
+      for (const item of items)
+        try {
+          const image = await toItemImage(await packImageBlob(item.packPath))
+          if (await adoptItemImage(campaignId, item.definitionId, image)) copied += 1
+        } catch {
+          failed += 1
+        }
+      return { copied, failed }
+    },
+  )
+}
+/** RYT-220: the DM merged a proposal and keeps its picture on the item it went to. */
+export function useTakeProposalPicture(campaignId: string) {
+  return useCatalogueMutation(campaignId, async (input: { definitionId: string; path: string }) => {
+    const response = await fetch(await itemImageUrl(input.path))
+    if (!response.ok) throw new Error('unavailable')
+    await adoptItemImage(campaignId, input.definitionId, await response.blob(), true)
+  })
+}
+export function useSetPlayersTakePackItems(campaignId: string) {
+  return useCatalogueMutation(campaignId, (enabled: boolean) =>
+    setPlayersTakePackItems(campaignId, enabled),
+  )
 }
 export function useCancelProposal(campaignId: string) {
   return useCatalogueMutation(

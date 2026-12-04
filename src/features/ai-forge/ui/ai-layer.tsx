@@ -57,6 +57,20 @@ function CampaignForgePanel(props: ForgePanelProps) {
   )
 }
 
+/** RYT-221: the Forge in a Player's item proposal; the campaign's spend stays with the DM. */
+function CampaignProposalForge(props: Omit<ForgePanelProps, 'kind' | 'kinds' | 'purpose'>) {
+  const config = useContext(ConfigContext)!
+  return (
+    <ForgePanel
+      {...props}
+      kind="item"
+      purpose="proposal"
+      campaignId={config.campaignId}
+      partyCr={config.partyCr}
+    />
+  )
+}
+
 function CampaignPropose(props: ProposeProps) {
   const config = useContext(ConfigContext)!
   return <Propose {...props} campaignId={config.campaignId} />
@@ -92,6 +106,8 @@ export function CampaignAiLayer() {
   const assistants = status.data?.assistants ?? []
   const forge = campaign.role === 'dm' && assistants.includes('forge')
   const oracle = assistants.includes('oracle')
+  // RYT-221 (P4 B): Players draft item proposals whenever the campaign has the Forge.
+  const proposalForge = campaign.role !== 'dm' && assistants.includes('forge')
   const party = useQuery({ ...partyOverviewQuery(userId, campaign.id), enabled: live && forge })
   const levels = (party.data ?? []).filter((row) => row.is_assigned).map((row) => row.level)
   const partyCr = crForParty(levels)
@@ -120,7 +136,7 @@ export function CampaignAiLayer() {
   )
   const tools = useMemo<AiTools | null>(
     () =>
-      forge || oracle
+      forge || oracle || proposalForge
         ? {
             campaignId: campaign.id,
             ...(forge
@@ -130,6 +146,7 @@ export function CampaignAiLayer() {
                   JobsPanel: CampaignJobs,
                 }
               : {}),
+            ...(proposalForge ? { ProposalForge: CampaignProposalForge } : {}),
             ...(oracle
               ? {
                   openOracle: (next?: { question?: string; about?: 'character' }) => {
@@ -141,7 +158,7 @@ export function CampaignAiLayer() {
               : {}),
           }
         : null,
-    [forge, oracle, campaign.id],
+    [forge, oracle, proposalForge, campaign.id],
   )
 
   return (

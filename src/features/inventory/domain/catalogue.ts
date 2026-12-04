@@ -178,6 +178,16 @@ const proposalDraftSchema = z.object({
 })
 export type ProposalDraft = z.infer<typeof proposalDraftSchema>
 
+/** RYT-224: the item as it is now, beside a change proposal. */
+const currentItemSchema = proposalDraftSchema.omit({ suggested_value_gp: true }).extend({
+  image_path: z.string().nullable().catch(null),
+  value_gp: money.nullable().optional().catch(null),
+  basic_key: z.string().nullable().catch(null),
+  revision,
+  archived: z.boolean().catch(false),
+})
+export type CurrentItem = z.infer<typeof currentItemSchema>
+
 export const proposalSchema = z.object({
   id: z.uuid(),
   character_id: z.uuid(),
@@ -193,6 +203,17 @@ export const proposalSchema = z.object({
   created_at: z.iso.datetime({ offset: true }),
   updated_at: z.iso.datetime({ offset: true }),
   resolved_at: z.iso.datetime({ offset: true }).nullable(),
+  // RYT-220/221/224: picture, balance note and change proposals.
+  kind: z.enum(['new', 'change']).catch('new'),
+  image_path: z.string().nullable().catch(null),
+  balance_note: z.string().catch(''),
+  applied_to: z.enum(['copy', 'campaign']).nullable().catch(null),
+  target_item_id: z.uuid().nullable().catch(null),
+  target_definition_id: z.uuid().nullable().catch(null),
+  base_revision: z.number().int().nullable().catch(null),
+  current: currentItemSchema.nullable().catch(null),
+  /** DM only: how many other characters carry the item a change targets. */
+  other_holders: z.number().int().min(0).nullable().catch(null),
 })
 export type ItemProposal = z.infer<typeof proposalSchema>
 

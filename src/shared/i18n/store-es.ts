@@ -140,6 +140,7 @@ export const storeEs = {
   'forge.step.rules': 'Tipo y reglas',
   'forge.step.value': 'Valor y entrega',
   'forge.step.amount': 'Cantidad y precio',
+  'forge.step.weight': 'Peso y precio',
   'forge.next': 'Siguiente',
   'forge.previous': 'Atrás',
   'forge.start.title': '¿Cómo quieres empezar?',

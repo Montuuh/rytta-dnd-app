@@ -48,4 +48,34 @@ export type ItemFunctions = {
       target_revision: number
     }
   >
+  // RYT-220/224 (20270113120000): proposal pictures, change proposals and own copies.
+  propose_item_change: Call<Keyed & { target_item: string; draft: Json }>
+  set_proposal_image: Call<
+    Keyed & { target_proposal: string; expected_revision: number; new_path: string | null }
+  >
+  resolve_item_change: Call<
+    Keyed & {
+      target_proposal: string
+      resolution: 'accept' | 'reject'
+      apply_to: 'copy' | 'campaign' | null
+      draft: Json | null
+      note: string
+      expected_revision: number
+    }
+  >
+  set_item_copy: Call<
+    Keyed & {
+      target_item: string
+      expected_revision: number
+      custom_name: string | null
+      notes: string
+      image_path: string | null
+    }
+  >
+  // RYT-222 (20270114120000): Players take common pack items when the DM allows it.
+  set_players_take_pack_items: Call<{ enabled: boolean }>
+  list_takeable_pack_items: Call<{ search_query: string; max_results?: number }>
+  take_pack_item: Call<
+    Keyed & { target_character: string; target_pack: string; entry_key: string; amount: number }
+  >
 }

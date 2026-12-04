@@ -129,6 +129,8 @@ type PublicDatabase = Omit<GeneratedDatabase, 'public'> & {
           equipped_slot: string | null
           source: string
           notes: string
+          custom_name: string | null
+          image_path: string | null
           revision: number
           created_at: string
         }

@@ -227,3 +227,55 @@ export type Adventure = z.infer<typeof adventureSchema>
 /** A bestiary catalog key for a creature reference the Forge gave (`srd:` packs, `hb:` own). */
 export const catalogKeyOf = (ref: string) =>
   ref.startsWith('template:') ? `hb:${ref.slice('template:'.length)}` : `srd:${ref}`
+
+/** The storeroom fields a Player's change starts from (an inventory `DefinitionDraft`). */
+export type BaseItem = {
+  name: string
+  category: string
+  icon: string
+  rarity: string
+  slot_kind: string
+  weight_lb: number
+  description: string
+  properties: unknown
+  translations?: Partial<Record<'en' | 'es', { name?: string; description?: string }>> | null
+}
+
+const entryKey = (name: string) =>
+  name
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .slice(0, 80)
+    .replace(/^-+|-+$/g, '') || 'item'
+
+/**
+ * RYT-224: the item a Player wants to change, as the entry the Forge revises. Both names travel
+ * when the item has them; the body is written in the reader's language.
+ */
+export function itemEntry(item: BaseItem, language: 'es' | 'en') {
+  const other = language === 'es' ? 'en' : 'es'
+  const name = (lang: 'es' | 'en') =>
+    item.translations?.[lang]?.name?.trim() || (lang === language ? item.name.trim() : '')
+  const own = item.translations?.[language]?.description?.trim() || item.description.trim()
+  const second = item.translations?.[other]?.description?.trim()
+  return {
+    kind: 'item' as const,
+    key: entryKey(name('en') || item.name),
+    name_en: name('en'),
+    name_es: name('es'),
+    data: {
+      index: {
+        category: item.category,
+        icon: item.icon,
+        slot_kind: item.slot_kind,
+        rarity: item.rarity,
+        weightLb: item.weight_lb,
+        properties: item.properties ?? {},
+      },
+      [language]: { description: own || item.name },
+      ...(second ? { [other]: { description: second } } : {}),
+    },
+  }
+}

@@ -12,6 +12,8 @@ export type ForgeRequest = {
   fields?: Record<string, string | number | boolean>
   previous?: unknown
   change?: string
+  /** RYT-221: a Player's item proposal. */
+  purpose?: 'proposal'
 }
 
 export type ForgeCall = {

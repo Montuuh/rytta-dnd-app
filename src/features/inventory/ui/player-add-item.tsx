@@ -9,14 +9,26 @@ import { useAuth } from '@/features/auth'
 import { newRequestId } from '@/shared/lib/request-id'
 import { localizedDescription, localizedName } from '@/shared/lib/translations'
 import { usePhone } from '@/shared/ui/use-viewport'
-import { catalogueSearchQuery, useInventoryAction } from '../api'
+import {
+  catalogueSearchQuery,
+  takeablePackItemsQuery,
+  useInventoryAction,
+  useTakePackItem,
+} from '../api'
+import type { TakeableItem } from '../data/repository'
+import { itemCategories, type ItemCategory } from '../domain/item'
 import { PickList } from './pick-list'
 import { Stepper } from './stepper'
 import { useWeightFormat } from './use-weight'
 
+const isCategory = (value: string): value is ItemCategory =>
+  (itemCategories as readonly string[]).includes(value)
+
 /**
  * RYT-105 Player "Add item": search the basic items of the campaign first and add one with an
- * amount; when nothing fits, propose a new item for the DM to review.
+ * amount; when nothing fits, propose a new item for the DM to review. RYT-222: with the DM's
+ * switch on, the common items of the campaign's packs are offered too and join the storeroom
+ * when taken.
  */
 export function PlayerAddItem({
   campaignId,
@@ -41,7 +53,10 @@ export function PlayerAddItem({
   const query = useQuery({
     ...catalogueSearchQuery(state.user!.id, campaignId, debounced, 60),
   })
+  const packs = useQuery(takeablePackItemsQuery(state.user!.id, campaignId, debounced))
   const action = useInventoryAction(campaignId)
+  const take = useTakePackItem(campaignId)
+  const busy = action.isPending || take.isPending
   const [picked, setPicked] = useState<string | null>(null)
   const [amount, setAmount] = useState<number | null>(1)
   const [failed, setFailed] = useState(false)
@@ -52,24 +67,40 @@ export function PlayerAddItem({
     .sort((a, b) =>
       localizedName(a, i18n.language).localeCompare(localizedName(b, i18n.language), i18n.language),
     )
+  const packName = (entry: TakeableItem) =>
+    (i18n.language.startsWith('en') ? entry.name_en : entry.name_es) ||
+    entry.name_es ||
+    entry.name_en
+  const packId = (entry: TakeableItem) => `pack:${entry.pack_id}:${entry.key}`
+  // Pack items the storeroom already holds are listed by the server as storeroom items instead.
+  const packItems = packs.data?.enabled ? packs.data.items : []
   const item = items.find((entry) => entry.id === picked) ?? null
+  const packItem = item ? null : (packItems.find((entry) => packId(entry) === picked) ?? null)
   const give = async () => {
-    if (!item || action.isPending) return
+    if ((!item && !packItem) || busy) return
     const quantity = amount ?? 1
-    const key = `${item.id}:${quantity}`
+    const key = `${picked}:${quantity}`
     if (!requests.current.has(key)) requests.current.set(key, newRequestId())
     setFailed(false)
     try {
-      await action.mutateAsync({
-        kind: 'grant',
-        characterId: character.id,
-        definitionId: item.id,
-        amount: quantity,
-        requestId: requests.current.get(key),
-      })
+      if (item)
+        await action.mutateAsync({
+          kind: 'grant',
+          characterId: character.id,
+          definitionId: item.id,
+          amount: quantity,
+          requestId: requests.current.get(key),
+        })
+      else
+        await take.mutateAsync({
+          characterId: character.id,
+          item: packItem!,
+          amount: quantity,
+          requestId: requests.current.get(key)!,
+        })
       onDone(
         t('addItem.taken', {
-          item: localizedName(item, i18n.language),
+          item: item ? localizedName(item, i18n.language) : packName(packItem!),
           amount: quantity,
         }),
       )
@@ -80,7 +111,7 @@ export function PlayerAddItem({
   const propose = (
     <UnstyledButton
       className="quiet-link propose-link"
-      disabled={action.isPending}
+      disabled={busy}
       onClick={() => onPropose(search.trim())}
     >
       <Hammer size={16} aria-hidden="true" />
@@ -88,7 +119,14 @@ export function PlayerAddItem({
     </UnstyledButton>
   )
   // Nothing to pick: proposing is the only way forward, so it is the action of the drawer.
-  const nothingToPick = Boolean(query.data) && items.length === 0
+  const nothingToPick =
+    Boolean(query.data) && !packs.isPending && items.length === 0 && packItems.length === 0
+  const anything = items.length + packItems.length > 0
+  const pick = (id: string) => {
+    setPicked(id)
+    setFailed(false)
+  }
+  const picking = Boolean(item || packItem)
   const description = item ? localizedDescription(item, i18n.language) : ''
   return (
     <Drawer
@@ -97,7 +135,7 @@ export function PlayerAddItem({
       position={phone ? 'bottom' : 'right'}
       size={phone ? '92%' : 480}
       title={t('addItem.title', { name: character.name })}
-      onClose={() => !action.isPending && onClose()}
+      onClose={() => !busy && onClose()}
       closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
       className="add-item-drawer"
     >
@@ -134,22 +172,19 @@ export function PlayerAddItem({
               size="lg"
               fullWidth
               leftSection={<Hammer size={18} aria-hidden="true" />}
-              disabled={action.isPending}
+              disabled={busy}
               onClick={() => onPropose(search.trim())}
             >
               {t('items.propose.openEmpty')}
             </Button>
           </Stack>
         )}
-        {items.length > 0 && (
+        {anything && items.length > 0 && (
           <PickList
             label={t('addItem.pickGroup')}
             selected={picked}
-            disabled={action.isPending}
-            onPick={(id) => {
-              setPicked(id)
-              setFailed(false)
-            }}
+            disabled={busy}
+            onPick={pick}
             entries={items.map((entry) => ({
               id: entry.id,
               name: localizedName(entry, i18n.language),
@@ -165,7 +200,36 @@ export function PlayerAddItem({
             }))}
           />
         )}
-        {items.length > 0 && propose}
+        {/* RYT-222: what the packs offer is its own group, under its own heading. */}
+        {anything && packItems.length > 0 && (
+          <Stack gap={6}>
+            <Text size="sm" fw={600}>
+              {t('items.take.fromPack')}
+            </Text>
+            <PickList
+              label={t('items.take.fromPack')}
+              selected={picked}
+              disabled={busy}
+              onPick={pick}
+              entries={packItems.map((entry) => ({
+                id: packId(entry),
+                name: packName(entry),
+                meta: [
+                  entry.category && isCategory(entry.category)
+                    ? t(`inventory.category.${entry.category}`)
+                    : null,
+                  entry.weight_lb ? format(entry.weight_lb) : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · '),
+                icon: entry.icon ?? 'package',
+                imagePath: null,
+                rarity: 'common' as const,
+              }))}
+            />
+          </Stack>
+        )}
+        {anything && propose}
         {!nothingToPick && (
           <div className="pick-dock">
             {item && description && (
@@ -179,7 +243,7 @@ export function PlayerAddItem({
                 {t('addItem.containerCaveat')}
               </Text>
             ) : null}
-            {item && (
+            {picking && (
               <Stepper
                 label={t('inventory.card.amount')}
                 min={1}
@@ -188,7 +252,7 @@ export function PlayerAddItem({
                 longPress
                 value={amount}
                 onChange={setAmount}
-                disabled={action.isPending}
+                disabled={busy}
               />
             )}
             {failed && (
@@ -200,13 +264,13 @@ export function PlayerAddItem({
               size="lg"
               fullWidth
               mt="xs"
-              aria-busy={action.isPending}
-              aria-disabled={action.isPending || !item || undefined}
-              disabled={!item && !action.isPending}
-              leftSection={action.isPending ? <Loader size={16} /> : undefined}
+              aria-busy={busy}
+              aria-disabled={busy || !picking || undefined}
+              disabled={!picking && !busy}
+              leftSection={busy ? <Loader size={16} /> : undefined}
               onClick={() => void give()}
             >
-              {item
+              {picking
                 ? failed
                   ? t('common.retry')
                   : t('addItem.take', { amount: amount ?? 1 })

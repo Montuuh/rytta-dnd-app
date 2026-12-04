@@ -119,7 +119,7 @@ export function makeAssistants(bundle: SchemaBundle): Partial<Record<AssistantNa
           effort: plan.effort,
           language: input.language,
           target: input.target,
-          kind: input.kind,
+          kind: input.purpose === 'proposal' ? 'proposal' : input.kind,
           batchOnly: input.kind === 'adventure',
         }
       },

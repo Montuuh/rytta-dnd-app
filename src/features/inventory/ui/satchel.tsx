@@ -11,6 +11,7 @@ import {
 import { LayoutGrid, List, Plus, Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { localizedName } from '@/shared/lib/translations'
+import { groupKey, stackImage, stackName } from '../domain/copy'
 import { carriedLoad } from '../domain/encumbrance'
 import {
   itemCategories,
@@ -52,7 +53,6 @@ export function Satchel({
 }) {
   const { t, i18n } = useTranslation()
   const { format } = useWeightFormat()
-  const nameOf = (definition: ItemDefinition) => localizedName(definition, i18n.language)
   const [view, setViewState] = useState<SatchelView>(savedView)
   const setView = (next: SatchelView) => {
     setViewState(next)
@@ -70,8 +70,9 @@ export function Satchel({
     const groups = new Map<string, { stack: ItemStack; total: number }>()
     for (const stack of stacks) {
       if (stack.equipped_slot) continue
-      const group = groups.get(stack.definition_id)
-      if (!group) groups.set(stack.definition_id, { stack, total: stack.quantity })
+      const key = groupKey(stack)
+      const group = groups.get(key)
+      if (!group) groups.set(key, { stack, total: stack.quantity })
       else {
         group.total += stack.quantity
         if (stack.quantity > group.stack.quantity) group.stack = stack
@@ -87,9 +88,11 @@ export function Satchel({
         if (!definition) return false
         if (filter !== 'all' && definition.category !== filter) return false
         const needle = search.trim().toLocaleLowerCase()
-        return [definition.name, localizedName(definition, i18n.language)].some((name) =>
-          name.toLocaleLowerCase().includes(needle),
-        )
+        return [
+          definition.name,
+          localizedName(definition, i18n.language),
+          stack.custom_name ?? '',
+        ].some((name) => name.toLocaleLowerCase().includes(needle))
       }),
     [loose, definitions, filter, search, i18n.language],
   )
@@ -159,11 +162,11 @@ export function Satchel({
           {visible.map(({ stack, total }) => {
             const definition = definitions.get(stack.definition_id)!
             return (
-              <li key={stack.definition_id} className="store-row">
+              <li key={groupKey(stack)} className="store-row">
                 <UnstyledButton
                   className="store-row-main"
                   aria-label={t('inventory.tileLabel', {
-                    name: nameOf(definition),
+                    name: stackName(stack, definition, i18n.language),
                     quantity: total,
                     rarity: t(`inventory.rarity.${definition.rarity}`),
                   })}
@@ -172,14 +175,16 @@ export function Satchel({
                   <span className={`store-glyph rarity-${definition.rarity}`} aria-hidden="true">
                     <ItemIcon
                       icon={definition.icon}
-                      imagePath={definition.image_path}
+                      imagePath={stackImage(stack, definition)}
                       category={definition.category}
                       basicKey={definition.basic_key}
                       size={40}
                     />
                   </span>
                   <span className="store-row-body">
-                    <span className="store-row-name user-copy">{nameOf(definition)}</span>
+                    <span className="store-row-name user-copy">
+                      {stackName(stack, definition, i18n.language)}
+                    </span>
                     <span className="store-row-meta">
                       {t(`inventory.category.${definition.category}`)}
                       {unitPounds(definition) > 0 && ` · ${format(unitPounds(definition) * total)}`}
@@ -212,11 +217,11 @@ export function Satchel({
           {visible.map(({ stack, total }) => {
             const definition = definitions.get(stack.definition_id)!
             return (
-              <li key={stack.definition_id}>
+              <li key={groupKey(stack)}>
                 <UnstyledButton
                   className={`item-tile rarity-${definition.rarity}`}
                   aria-label={t('inventory.tileLabel', {
-                    name: nameOf(definition),
+                    name: stackName(stack, definition, i18n.language),
                     quantity: total,
                     rarity: t(`inventory.rarity.${definition.rarity}`),
                   })}
@@ -225,13 +230,15 @@ export function Satchel({
                   <span className="item-tile-icon">
                     <ItemIcon
                       icon={definition.icon}
-                      imagePath={definition.image_path}
+                      imagePath={stackImage(stack, definition)}
                       category={definition.category}
                       basicKey={definition.basic_key}
                       size={44}
                     />
                   </span>
-                  <span className="item-tile-name">{nameOf(definition)}</span>
+                  <span className="item-tile-name">
+                    {stackName(stack, definition, i18n.language)}
+                  </span>
                   <span className="item-rarity-pips" aria-hidden="true">
                     {'◆'.repeat(rarityPips[definition.rarity])}
                   </span>

@@ -406,7 +406,8 @@ export function serveAi(schema: Schema) {
         p_input_tokens: inputBound,
         p_max_output_tokens: plan.maxOutputTokens,
         p_batch: batch,
-        p_kind: batch ? (plan.kind ?? null) : null,
+        // A Player's Forge draft (RYT-221) names itself: the ledger lets a Player reserve only that.
+        p_kind: batch ? (plan.kind ?? null) : plan.kind === 'proposal' ? 'proposal' : null,
       })
       if (reserveError) {
         const refusal = ledgerError(reserveError)

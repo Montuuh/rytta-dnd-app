@@ -13,6 +13,7 @@ import type { ItemCategory, ItemDefinition } from '../domain/item'
 import { itemDifferences, itemPackTitle, type ItemDifference } from '../domain/pack-items'
 import { ItemIcon } from './item-icon'
 import { categoryIcons } from './item-visuals'
+import { TakePackItemsSwitch } from './player-takes'
 import './catalogue.css'
 
 type Run = 'import' | 'update'
@@ -350,6 +351,9 @@ export function BasicImport({
             {t('items.import.credit')}
           </Text>
         )}
+        <div className="import-players">
+          <TakePackItemsSwitch campaignId={campaignId} />
+        </div>
       </Stack>
     </Drawer>
   )

@@ -138,6 +138,9 @@ export const stackSchema = z.object({
   equipped_slot: z.enum(equipmentSlots).nullable(),
   source: z.enum(['dm', 'player', 'shop']),
   notes: z.string().max(500),
+  /** RYT-224: the Player's own name and picture for this copy. */
+  custom_name: z.string().max(100).nullable().catch(null),
+  image_path: z.string().nullable().catch(null),
   revision: safeRevision,
 })
 export type ItemStack = z.infer<typeof stackSchema>
@@ -241,3 +244,17 @@ export function undoRemainingMs(event: InventoryEvent, now: number, dm: boolean,
   if (event.actor_id !== userId) return 0
   return Math.max(0, Date.parse(event.created_at) + UNDO_WINDOW_MS - now)
 }
+
+/** A storeroom item as a form draft (the Forge's starting point for an edit or a change). */
+export const definitionToDraft = (definition: ItemDefinition): DefinitionDraft => ({
+  name: definition.name,
+  category: definition.category,
+  icon: definition.icon,
+  rarity: definition.rarity,
+  weight_lb: unitPounds(definition),
+  value_gp: definition.value_gp,
+  description: definition.description,
+  translations: definition.translations ?? null,
+  slot_kind: definition.slot_kind,
+  properties: definition.properties,
+})

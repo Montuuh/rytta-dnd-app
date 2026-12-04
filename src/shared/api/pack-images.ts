@@ -40,6 +40,19 @@ export async function packImageUrl(path: string) {
   return base ? `${base}/${path}` : sign(path)
 }
 
+/**
+ * RYT-223: the bytes of one pack picture, always through a link the media Worker signs (it
+ * answers the app's origin), to copy it into a campaign's storeroom.
+ */
+export async function packImageBlob(path: string) {
+  const { activeSchema } = await import('@/shared/api/supabase')
+  if (!isPackImagePath(path) || !path.startsWith(`${activeSchema()}/`))
+    throw new Error('unavailable')
+  const response = await fetch(await sign(path))
+  if (!response.ok) throw new Error('unavailable')
+  return response.blob()
+}
+
 /** Uploads a picture for a pack entry; the entry names it when its draft is saved. */
 export async function uploadPackImage(packId: string, image: Blob) {
   if (!(uploadTypes as readonly string[]).includes(image.type) || image.size > packImageBytes)

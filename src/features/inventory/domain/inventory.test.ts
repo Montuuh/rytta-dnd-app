@@ -55,6 +55,8 @@ const stack = (
   equipped_slot: slot,
   source: 'dm',
   notes: '',
+  custom_name: null,
+  image_path: null,
   revision: 0,
 })
 

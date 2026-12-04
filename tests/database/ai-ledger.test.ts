@@ -210,6 +210,22 @@ describe('AI ledger (RYT-190)', () => {
       role: 'player',
     })
     await fails(/Invalid request/, reserveSql, reserve(dmA, campaignA, 'scenes'))
+    // RYT-221: a Player streams a Forge draft of an item proposal, and nothing else of the Forge.
+    const kindSql = 'select public.ai_reserve($1, $2, $3, $4, $5, $6, $7, $8, $9) result'
+    const withKind = (user: string, campaign: string, batch: boolean, kind: string | null) => [
+      ...reserve(user, campaign, 'forge'),
+      batch,
+      kind,
+    ]
+    expect(
+      await scalar<Json>(kindSql, withKind(playerA, campaignA, false, 'proposal')),
+    ).toMatchObject({ status: 'reserved', role: 'player', mode: 'stream' })
+    await refused(kindSql, withKind(playerA, campaignA, true, 'proposal'))
+    await refused(kindSql, withKind(playerA, campaignA, false, 'item'))
+    await refused(kindSql, withKind(playerA, campaignA, false, null))
+    await refused(kindSql, withKind(dmB, campaignA, false, 'proposal'))
+    await refused(kindSql, withKind(outsider, campaignA, false, 'proposal'))
+    await refused(kindSql, withKind(playerA, campaignB, false, 'proposal'))
   })
 
   it('settles once from token counts, replays a request id and keeps results out of the Oracle', async () => {
@@ -381,7 +397,9 @@ describe('AI ledger (RYT-190)', () => {
     expect(mine.rows.length).toBeGreaterThan(0)
     expect(mine.rows.every((r) => r.user_id === playerA)).toBe(true)
     expect(await scalar<Json>('select public.ai_my_status($1) result', [campaignA])).toMatchObject({
-      assistants: ['oracle'],
+      assistants: ['forge', 'oracle'],
+      campaign_spent_usd: null,
+      campaign_cap_usd: null,
     })
     await asUser(dmA)
     const dmRows = await db.query<{ user_id: string }>('select user_id from public.ai_requests')

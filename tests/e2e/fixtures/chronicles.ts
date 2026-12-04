@@ -406,6 +406,15 @@ export function chronicleServer(
     calls,
     people: () => people,
     facts: () => facts,
+    /** A fact written by another RPC, such as a live milestone note (RYT-218). */
+    addFact(personId: string, over: Partial<Fact>) {
+      const added = fact(personId, over)
+      facts = [...facts, added]
+      return added
+    },
+    removeFact(id: string) {
+      facts = facts.filter((f) => f.id !== id)
+    },
     pictures: () => pictures,
     uploads: () => uploads,
     async install(page: Page) {

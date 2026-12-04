@@ -1,6 +1,6 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Button, Group, Menu, Stack, Text, TextInput } from '@mantine/core'
-import { GripVertical, MoreHorizontal } from 'lucide-react'
+import { Feather, GripVertical, MoreHorizontal } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Modal } from '@/shared/ui/overlays'
 import { useMenuEscape } from '@/shared/ui/use-menu-escape'
@@ -25,12 +25,15 @@ export function BookIndex({
   onOpen,
   onCreate,
   creating,
+  today,
 }: {
   book: Book
   current: string | null
   onOpen: (chapterId: string) => void
   onCreate: () => void
   creating: boolean
+  /** RYT-218: the open session's sheet, before the chapters. */
+  today?: { current: boolean; onOpen: () => void } | null
 }) {
   const { t } = useTranslation()
   const writes = useBookWrites()
@@ -122,6 +125,17 @@ export function BookIndex({
 
   return (
     <nav className="chr-book-rail" aria-label={t('book.contents')}>
+      {today && (
+        <button
+          type="button"
+          className="chr-book-entry live-today-entry"
+          aria-current={today.current ? 'page' : undefined}
+          onClick={today.onOpen}
+        >
+          <Feather className="chr-book-num" aria-hidden="true" />
+          <span className="chr-book-entry-title">{t('live.today')}</span>
+        </button>
+      )}
       <ol ref={listRef}>
         {entries.map((entry, index) => {
           const id = entryId(entry)

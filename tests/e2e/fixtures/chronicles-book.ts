@@ -312,6 +312,19 @@ export function bookServer(
   return {
     calls,
     chapters: () => chapters,
+    /** RYT-218: a draft the session close made, with its author holding no pen. */
+    addChapter(id: string, over: Partial<Chapter>) {
+      const created = chapter(id, {
+        position:
+          Math.max(0, ...chapters.map((c) => c.position), ...parts.map((x) => x.position)) + 1,
+        authors: [me],
+        updated_by: me,
+        ...over,
+      })
+      chapters = [...chapters, created]
+      orderRevision += 1
+      return chapterJson(created, options.pictures?.() ?? [])
+    },
     parts: () => parts,
     notes: () => notes,
     async install(page: Page) {

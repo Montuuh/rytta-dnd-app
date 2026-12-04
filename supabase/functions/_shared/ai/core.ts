@@ -13,6 +13,13 @@ import {
 } from './importer.ts'
 import { forgePlan, forgeSystem, parseForgeInput, tableResult, tableSystem } from './forge.ts'
 import { oraclePlan, oracleResult, oracleSystem, parseOracleInput } from './oracle.ts'
+import {
+  isProseRequest,
+  parseProseInput,
+  prosePlan,
+  proseResult,
+  proseSystem,
+} from './chronicle.ts'
 import { isToolName } from './tools.ts'
 
 export type Schema = 'public' | 'pre'
@@ -43,6 +50,8 @@ export interface Plan {
   kind?: string
   /** Only as a batch job (an adventure): the app polls it. */
   batchOnly?: boolean
+  /** RYT-218: the chapter a prose proposal reads (with the caller's session) before it runs. */
+  chapter?: { id: string; revision: number }
 }
 
 /** Whether the plan's tools are Rytta's own, run by the function with the caller's session. */
@@ -56,7 +65,7 @@ export interface Assistant {
   /** What to send for this input; throws on bad input. */
   plan: (input: unknown) => Plan
   /** The validated result kept for a replay; throws when the model output does not fit. */
-  result: (text: string) => unknown
+  result: (text: string, plan?: Plan) => unknown
 }
 
 const healthSystem = 'You are a connectivity check. Reply with the single word: ready'
@@ -104,6 +113,18 @@ export function makeAssistants(bundle: SchemaBundle): Partial<Record<AssistantNa
     forge: {
       maxBodyBytes: MAX_BODY_BYTES,
       plan: (raw) => {
+        // RYT-218: a chapter's prose; the function fills the content once it has read the chapter.
+        if (isProseRequest(raw)) {
+          const prose = parseProseInput(raw)
+          return {
+            ...prosePlan(prose, { text: '' }),
+            system: proseSystem,
+            language: prose.language,
+            target: 'campaign',
+            kind: 'chapter-prose',
+            chapter: { id: prose.chapterId, revision: prose.revision },
+          }
+        }
         const input = parseForgeInput(raw)
         const plan = forgePlan(input)
         return {
@@ -123,7 +144,8 @@ export function makeAssistants(bundle: SchemaBundle): Partial<Record<AssistantNa
           batchOnly: input.kind === 'adventure',
         }
       },
-      result: (text) => {
+      result: (text, plan) => {
+        if (plan?.kind === 'chapter-prose') return proseResult(text)
         try {
           return importResult(text)
         } catch {

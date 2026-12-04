@@ -31,6 +31,7 @@ import { questsEn } from './quests-en'
 import { chroniclesEn } from './chronicles-en'
 import { threadsEn } from './threads-en'
 import { bookEn } from './book-en'
+import { liveEn } from './live-en'
 import { economyEn } from './economy-en'
 import { rewardEn } from './reward-en'
 import { goldEn } from './gold-en'
@@ -59,6 +60,7 @@ export const en = {
   ...chroniclesEn,
   ...threadsEn,
   ...bookEn,
+  ...liveEn,
   ...economyEn,
   ...rewardEn,
   ...goldEn,

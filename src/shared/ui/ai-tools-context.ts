@@ -83,6 +83,9 @@ export type AiTools = {
   openOracle?: (seed?: { question?: string; about?: 'character' }) => void
   /** The DM Center's adventures and jobs in preparation (P18 A, P21 A). */
   JobsPanel?: ComponentType
+  /** RYT-218 (S12 B): the campaign's AI includes the Forge, so a chapter's pen holder may ask
+   * for prose. */
+  chapterProse?: true
 }
 
 export const AiToolsContext = createContext<AiTools | null>(null)

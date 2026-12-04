@@ -69,6 +69,13 @@ export function useChapter(chapterId: string | null, writing: boolean) {
   })
 }
 
+/** RYT-218: the page as the cache holds it right now, for a request made after a save. */
+export function useChapterSnapshot(chapterId: string) {
+  const { campaign, userId } = useChronicleAccess()
+  const cache = useQueryClient()
+  return () => cache.getQueryData<ChapterPage>(chapterKey(userId, campaign.id, chapterId))
+}
+
 export function useVersions(chapterId: string | null) {
   const { campaign, userId, open } = useChronicleAccess()
   return useQuery({

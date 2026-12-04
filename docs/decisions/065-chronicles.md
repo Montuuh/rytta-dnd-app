@@ -64,6 +64,37 @@ map editor that was checked in a browser.
 10. **The existing record is imported once,** reviewed in PRE and then applied to production, with
     the story facts listed in the design analysis.
 
+## Live notes and the session draft (RYT-218)
+
+Answered on the options page for round eight on 4 December 2026: S1–S11 A, S12 B, S13 A.
+
+- **Where.** While a session is open, a Note button sits on every campaign screen; the play
+  screens offer it before the first note too. The whole session sheet lives in the Libro as
+  "Sesión de hoy" (S1 A).
+- **When.** The first note opens the session for the episode after the last one; the DM corrects
+  the number at close (S2 A). One open session per campaign.
+- **Who.** The whole table writes; each note keeps its author. The DM may mark a note DM only:
+  Players never receive it and it becomes a DM note in the draft (S3 A).
+- **What.** One line with `@` mentions, a Milestone switch and a picture (S4 A). A milestone joins
+  the person's life line as soon as the note arrives, with Undo (S5 A). A picture goes to the
+  album roll of the session's episode and the note links it (S6 A).
+- **Offline.** Notes and pictures wait on the device in the order they were taken. Each shows "por
+  enviar"; when the connection returns they are sent alone, once and in order, because every note
+  carries the id it was given on the device (S7 A).
+- **Close.** The session close (ADR 049) gains a fourth step, Chapter: episode, title and the notes
+  that go in. Closing creates exactly one draft per session; a retried close returns the same
+  chapter (S8 A). The server writes one paragraph per note, milestones as milestone blocks,
+  pictures as picture blocks and DM-only notes as DM notes, with no authors or times (S9 A). The
+  notes stay with the chapter, folded under the page and read only (S10 A).
+- **Prose.** "Pasar a prosa" on the chapter's bar asks the Forge for a proposal (ADR 062, kind
+  `chapter-prose`). It shows on the page, marked as written by AI and unsaved, with "Usar esta
+  versión", "Pedir otra" and "Descartar"; using it saves a new version (S11 A). Whoever holds the
+  chapter's pen may ask, in a campaign whose AI access includes the Forge, against the campaign
+  budget (S12 B). One style: a chronicle in the past tense and third person, in the campaign's
+  language, inventing nothing and keeping mentions, milestones, pictures and the blocks DM notes
+  hang from (S13 A). The function reads the chapter with the caller's session, so a Player's
+  request never carries DM notes.
+
 ## Consequences
 
 - Persistent people arrive in Rytta. Combat creatures and Crónicas people stay separate; a later

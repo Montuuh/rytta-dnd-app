@@ -108,6 +108,8 @@ export function CampaignAiLayer() {
   const oracle = assistants.includes('oracle')
   // RYT-221 (P4 B): Players draft item proposals whenever the campaign has the Forge.
   const proposalForge = campaign.role !== 'dm' && assistants.includes('forge')
+  // RYT-218 (S12 B): any pen holder may turn a chapter into prose when the campaign has the Forge.
+  const chapterProse = assistants.includes('forge')
   const party = useQuery({ ...partyOverviewQuery(userId, campaign.id), enabled: live && forge })
   const levels = (party.data ?? []).filter((row) => row.is_assigned).map((row) => row.level)
   const partyCr = crForParty(levels)
@@ -147,6 +149,7 @@ export function CampaignAiLayer() {
                 }
               : {}),
             ...(proposalForge ? { ProposalForge: CampaignProposalForge } : {}),
+            ...(chapterProse ? { chapterProse: true as const } : {}),
             ...(oracle
               ? {
                   openOracle: (next?: { question?: string; about?: 'character' }) => {
@@ -158,7 +161,7 @@ export function CampaignAiLayer() {
               : {}),
           }
         : null,
-    [forge, oracle, proposalForge, campaign.id],
+    [forge, oracle, proposalForge, chapterProse, campaign.id],
   )
 
   return (

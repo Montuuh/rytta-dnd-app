@@ -175,4 +175,27 @@ export type ChronicleFunctions = {
     Args: { target_campaign: string; target_note: string; expected_revision: number }
     Returns: Json
   }
+  // RYT-218 (20270119120000_chronicle_live_notes): live notes and the session draft.
+  get_chronicle_live: { Args: { target_campaign: string }; Returns: Json }
+  get_chronicle_session_notes: {
+    Args: { target_campaign: string; target_chapter: string }
+    Returns: Json
+  }
+  add_chronicle_live_note: {
+    Args: { target_campaign: string; target_note: string; payload: Json }
+    Returns: Json
+  }
+  delete_chronicle_live_note: {
+    Args: { target_campaign: string; target_note: string }
+    Returns: Json
+  }
+  close_chronicle_session: {
+    Args: {
+      target_campaign: string
+      target_session: string
+      target_chapter: string
+      payload: Json
+    }
+    Returns: Json
+  }
 }

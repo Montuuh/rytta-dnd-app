@@ -226,6 +226,13 @@ describe('AI ledger (RYT-190)', () => {
     await refused(kindSql, withKind(dmB, campaignA, false, 'proposal'))
     await refused(kindSql, withKind(outsider, campaignA, false, 'proposal'))
     await refused(kindSql, withKind(playerA, campaignB, false, 'proposal'))
+    // RYT-218: the pen holder asks the Forge for a chapter's prose, streamed only.
+    expect(
+      await scalar<Json>(kindSql, withKind(playerA, campaignA, false, 'chapter-prose')),
+    ).toMatchObject({ status: 'reserved', role: 'player', mode: 'stream' })
+    await refused(kindSql, withKind(playerA, campaignA, true, 'chapter-prose'))
+    await refused(kindSql, withKind(dmB, campaignA, false, 'chapter-prose'))
+    await refused(kindSql, withKind(outsider, campaignA, false, 'chapter-prose'))
   })
 
   it('settles once from token counts, replays a request id and keeps results out of the Oracle', async () => {

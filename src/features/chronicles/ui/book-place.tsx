@@ -9,16 +9,25 @@ import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { openerOf } from '@/shared/ui/opener'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { useChronicleAccess } from '../api'
-import { useBook, useBookWrites, useChapter, useVersion, useVersions } from '../book-api'
+import {
+  useBook,
+  useBookWrites,
+  useChapter,
+  useChapterSnapshot,
+  useVersion,
+  useVersions,
+} from '../book-api'
 import {
   bookEntries,
   chapterWord,
   compareDocs,
+  draftOf,
   emptyDoc,
   nextEpisode,
   penState,
   pictureMap,
   type Book,
+  type BookDoc,
   type BookErrorCode,
   type Chapter,
   type ChapterPage,
@@ -26,6 +35,10 @@ import {
 } from '../domain/book'
 import type { Chronicle, Person } from '../domain/chronicle'
 import { BookIndex } from './book-index'
+import { useLiveTools, useProseAvailable } from './live-context'
+import { ChapterProse, ProseButton } from './live-prose'
+import { SessionNotes } from './live-session-notes'
+import { SessionSlip } from './live-slip'
 import { NotesToggle } from './book-notes'
 import { useChapterNotes, useNotesShown } from './book-note-rows'
 import { WorldChangesList, WorldDialogs, type WorldAction } from './book-world'
@@ -68,6 +81,9 @@ export function BookPlace({
   // folds into a button (B7 A).
   const [notesShown, toggleNotes] = useNotesShown()
   const folded = phone || notesShown
+  // RYT-218: the open session's sheet sits before the chapters; it opens first while play goes on.
+  const liveTools = useLiveTools()
+  const sessionOpen = liveTools?.live.data?.session != null
 
   if (book.isPending) return <Loader aria-label={t('common.loading')} />
   if (!book.data)
@@ -85,7 +101,10 @@ export function BookPlace({
   const entries = bookEntries(data)
   const chapters = entries.flatMap((e) => (e.kind === 'chapter' ? [e] : []))
   const asked = params.get('c')
-  const current = chapters.find((e) => e.chapter.id === asked) ?? chapters.at(-1) ?? null
+  const slip = liveTools !== null && (asked === 'session' || (asked === null && sessionOpen))
+  const current = slip
+    ? null
+    : (chapters.find((e) => e.chapter.id === asked) ?? chapters.at(-1) ?? null)
   // The server's clock minus this device's, for the pen's two minutes.
   const skew = Date.parse(data.now) - book.dataUpdatedAt
 
@@ -127,6 +146,7 @@ export function BookPlace({
       onOpen={open}
       onCreate={() => void create()}
       creating={creating}
+      today={liveTools ? { current: slip, onOpen: () => open('session') } : null}
     />
   )
   const contentsButton = folded ? (
@@ -145,13 +165,15 @@ export function BookPlace({
 
   return (
     <div
-      className={`chr-book${phone ? ' is-phone' : ''}${entries.length && !folded ? '' : ' no-rail'}${
+      className={`chr-book${phone ? ' is-phone' : ''}${(entries.length || liveTools) && !folded ? '' : ' no-rail'}${
         notesShown ? ' has-notes' : ''
       }`}
     >
-      {!folded && entries.length > 0 && index}
+      {!folded && (entries.length > 0 || liveTools) && index}
       <div className="chr-book-desk">
-        {current ? (
+        {slip ? (
+          <SessionSlip bar={contentsButton} />
+        ) : current ? (
           <ChapterView
             key={current.chapter.id}
             book={data}
@@ -177,6 +199,11 @@ export function BookPlace({
               <Button loading={creating} onClick={() => void create()}>
                 {t('book.writeFirst')}
               </Button>
+              {liveTools && (
+                <Button variant="subtle" color="gray" onClick={() => open('session')}>
+                  {t('live.today')}
+                </Button>
+              )}
             </div>
           </div>
         )}
@@ -252,6 +279,11 @@ function ChapterView({
   const [versions, setVersions] = useState(false)
   const [compare, setCompare] = useState<number | null>(null)
   const [epoch, setEpoch] = useState(0)
+  // RYT-218: the Forge's prose for the pen holder, and whether its proposal covers the page.
+  const proseAvailable = useProseAvailable()
+  const [prose, setProse] = useState(false)
+  const [proposing, setProposing] = useState(false)
+  const snapshot = useChapterSnapshot(chapter.id)
   const leaving = useRef(false)
   const wasWriting = useRef(writing)
   // Where the keyboard goes once the page under it changes (Listo, Pedir el turno, a restore).
@@ -376,6 +408,25 @@ function ChapterView({
   }
 
   const shown = page.data
+  const canProse = proseAvailable && (shown?.body.content?.length ?? 0) > 0
+  // "Use this version" saves the proposal as the next version and reopens the editor on it.
+  const applyProse = async (doc: BookDoc, revision: number) => {
+    const current = snapshot()
+    if (!current || current.revision !== revision) return false
+    try {
+      await writes.save.mutateAsync({
+        id: chapter.id,
+        revision,
+        draft: { ...draftOf(current), body: doc },
+      })
+    } catch (error) {
+      failed(error)
+      return false
+    }
+    setEpoch((n) => n + 1)
+    notifications.show({ message: t('live.prose.used') })
+    return true
+  }
   const card = person ? people.get(person) : undefined
   const personCard = card ? (
     <PersonCard
@@ -432,38 +483,60 @@ function ChapterView({
             }
             focusTitle={focusTitle}
             numeral={numeral}
-            bar={bar}
-            notice={(flush) =>
-              pen.askedBy ? (
-                <div className="chr-book-pen" role="status">
-                  <span className="chr-book-pen-who user-copy">
-                    {t('book.askedYou', { name: pen.askedBy.name ?? t('book.someone') })}
-                  </span>
-                  <span className="chr-book-pen-actions">
-                    <Button
-                      variant="default"
-                      size="compact-md"
-                      mih={44}
-                      onClick={async () => {
-                        if (!(await flush())) return
-                        leaving.current = true
-                        await act('release')
-                      }}
-                    >
-                      {t('book.give')}
-                    </Button>
-                    <Button
-                      variant="subtle"
-                      size="compact-md"
-                      mih={44}
-                      onClick={() => void act('keep')}
-                    >
-                      {t('book.keep')}
-                    </Button>
-                  </span>
-                </div>
-              ) : null
+            bar={
+              <>
+                {bar}
+                {canProse && !prose && <ProseButton onClick={() => setProse(true)} />}
+              </>
             }
+            proposing={prose && proposing}
+            notice={(flush) => (
+              <>
+                {prose && (
+                  <ChapterProse
+                    chapterId={chapter.id}
+                    flush={flush}
+                    snapshot={snapshot}
+                    context={context}
+                    onUse={applyProse}
+                    onProposing={setProposing}
+                    onClose={() => {
+                      setProse(false)
+                      setProposing(false)
+                    }}
+                  />
+                )}
+                {pen.askedBy ? (
+                  <div className="chr-book-pen" role="status">
+                    <span className="chr-book-pen-who user-copy">
+                      {t('book.askedYou', { name: pen.askedBy.name ?? t('book.someone') })}
+                    </span>
+                    <span className="chr-book-pen-actions">
+                      <Button
+                        variant="default"
+                        size="compact-md"
+                        mih={44}
+                        onClick={async () => {
+                          if (!(await flush())) return
+                          leaving.current = true
+                          await act('release')
+                        }}
+                      >
+                        {t('book.give')}
+                      </Button>
+                      <Button
+                        variant="subtle"
+                        size="compact-md"
+                        mih={44}
+                        onClick={() => void act('keep')}
+                      >
+                        {t('book.keep')}
+                      </Button>
+                    </span>
+                  </div>
+                ) : null}
+              </>
+            )}
             onDone={() => {
               leaving.current = true
               focusNext.current = `chr-book-write-${chapter.id}`
@@ -485,8 +558,19 @@ function ChapterView({
             <>
               {bar}
               <NotesToggle shown={notesShown} onToggle={onToggleNotes} />
+              {canProse && pen.holder !== 'other' && (
+                <ProseButton
+                  onClick={() => {
+                    setProse(true)
+                    setVersions(false)
+                    setCompare(null)
+                    void act('take')
+                  }}
+                />
+              )}
             </>
           }
+          sessionNotes={<SessionNotes chapterId={chapter.id} people={people} dm={book.dm} />}
           changes={<WorldChangesList changes={world.changes} people={people} kinds={world.kinds} />}
           versions={versions}
           compare={compare}
@@ -614,6 +698,7 @@ function ReadPage({
   onVersions,
   onWrite,
   onAsk,
+  sessionNotes,
 }: {
   page: ChapterPage
   chapter: Chapter
@@ -630,6 +715,8 @@ function ReadPage({
   onVersions: () => void
   onWrite: () => void
   onAsk: () => void
+  /** RYT-218 (S10 A): the notes the chapter was drafted from, folded under it. */
+  sessionNotes?: ReactNode
 }) {
   const { t, i18n } = useTranslation()
   const played = chronicle.episodes.find((e) => e.number === chapter.episode)?.played_on
@@ -713,6 +800,7 @@ function ReadPage({
         <>
           <BookBody doc={page.body} context={context} />
           {changes}
+          {sessionNotes}
         </>
       )}
     </article>

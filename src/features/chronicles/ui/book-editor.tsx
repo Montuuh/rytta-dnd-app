@@ -118,6 +118,8 @@ export type BookEditorProps = {
   bar?: ReactNode
   /** The pen notice under the bar (someone asks for it); `flush` saves before handing over. */
   notice?: (flush: () => Promise<boolean>) => ReactNode
+  /** RYT-218: a prose proposal covers the page's own text until it is used or dropped. */
+  proposing?: boolean
   /** Done: saved and the pen given back. */
   onDone: () => void
   /** The pen or the chapter is gone: leave writing; the local copy stays. */
@@ -163,6 +165,7 @@ export default function BookEditor({
   numeral,
   bar,
   notice,
+  proposing,
   onDone,
   onLost,
   world,
@@ -642,7 +645,10 @@ export default function BookEditor({
   return (
     <PictureCtx.Provider value={context}>
       <BlocksProvider people={peopleMap} world={world}>
-        <article className="chr-book-page" aria-labelledby={`chr-book-title-${page.id}`}>
+        <article
+          className={`chr-book-page${proposing ? ' is-proposing' : ''}`}
+          aria-labelledby={`chr-book-title-${page.id}`}
+        >
           <div className="chr-book-pagebar">
             {bar}
             <span className="chr-book-status">
@@ -656,7 +662,14 @@ export default function BookEditor({
                       : 'book.unsaved',
               )}
             </span>
-            <Button variant="default" size="compact-md" mih={44} onClick={() => void done()}>
+            {/* RYT-218: a prose proposal is used or discarded first, so a paid one is never lost. */}
+            <Button
+              variant="default"
+              size="compact-md"
+              mih={44}
+              disabled={proposing}
+              onClick={() => void done()}
+            >
               {t('book.done')}
             </Button>
             {/* Only a save kept on this device is read out; the routine "Saved" stays quiet. */}

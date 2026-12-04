@@ -22,6 +22,7 @@ export const sessionEn = {
   'session.audience': 'Players will see only the text entered here.',
   'session.playerTitle': 'Session recap',
   'session.retry': 'Retry save',
+  'session.retryDraft': 'Create the draft again',
   'session.next': 'Next',
   'session.back': 'Back',
   'session.skip': 'Skip',
@@ -33,4 +34,11 @@ export const sessionEn = {
   'session.noRecap': 'No recap has been shared.',
   'session.error': 'The session could not be saved. Your changes are still here.',
   'session.reload': 'Discard my draft and load the saved session',
+  'session.progressFour': 'Step {{current}} of 4 · Optional',
+  'session.chapter': 'Chapter',
+  'session.chapterError':
+    'The journal is saved, but the chapter draft could not be created. Try again.',
+  'session.closeWithoutChapter': 'Finish without a chapter',
+  'session.finishDraft': 'Close and create the draft',
+  'session.openDraft': 'Open the draft',
 } as const

@@ -24,6 +24,7 @@ export const sessionEs = {
   'session.audience': 'Los jugadores solo verán el texto que escribas aquí.',
   'session.playerTitle': 'Resumen de la sesión',
   'session.retry': 'Reintentar guardado',
+  'session.retryDraft': 'Crear el borrador otra vez',
   'session.next': 'Siguiente',
   'session.back': 'Atrás',
   'session.skip': 'Omitir',
@@ -35,4 +36,11 @@ export const sessionEs = {
   'session.noRecap': 'Todavía no se ha compartido un resumen.',
   'session.error': 'No se ha podido guardar la sesión. Tus cambios siguen aquí.',
   'session.reload': 'Descartar mi borrador y cargar la sesión guardada',
+  'session.progressFour': 'Paso {{current}} de 4 · Opcional',
+  'session.chapter': 'Capítulo',
+  'session.chapterError':
+    'El diario está guardado, pero no se pudo crear el borrador del capítulo. Vuelve a intentarlo.',
+  'session.closeWithoutChapter': 'Terminar sin capítulo',
+  'session.finishDraft': 'Cerrar y crear el borrador',
+  'session.openDraft': 'Abrir el borrador',
 } satisfies Record<keyof typeof sessionEn, string>

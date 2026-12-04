@@ -32,6 +32,7 @@ import { questsEs } from './quests-es'
 import { chroniclesEs } from './chronicles-es'
 import { threadsEs } from './threads-es'
 import { bookEs } from './book-es'
+import { liveEs } from './live-es'
 import { economyEs } from './economy-es'
 import { rewardEs } from './reward-es'
 import { goldEs } from './gold-es'
@@ -61,6 +62,7 @@ export const es = {
   ...chroniclesEs,
   ...threadsEs,
   ...bookEs,
+  ...liveEs,
   ...economyEs,
   ...rewardEs,
   ...goldEs,

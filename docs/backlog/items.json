@@ -6691,15 +6691,16 @@
       "title": "Live notes during the session become the chapter draft at session close",
       "priority": "P3",
       "owner": "fullstack",
-      "status": "planned",
+      "status": "review",
       "dependsOn": ["RYT-216"],
       "sources": [
         "Owner, 3 December 2026: \"Vamos a trabajar en el nuevo módulo de rytta \\\"Crónicas\\\"… Debería haber un libro, donde se escribirá lo ocurrido en la historia durante un día, y se guardará en un capitulo. Luego quiero hacer una especie de mapa de personajes, con las vinculaciones entre ellas (algo parecido a lo que hace kumu)… Me gustaría que hubiera una especie de album… Quiero que el libro sea completamente editable, con una UX exquisita.\"",
         "Options page round one answered 3 December 2026: P1–P13 all A (Crónicas with Libro, Hilos, Álbum and Reparto; the whole table writes; the book is what the party knows, DM notes apart; Tiptap page; live notes then a draft at session close; network map with focus; milestones and plot threads as a layer; thread kinds plus motive, direction and certainty; validity by episode with a slider; rolls per session and tags; pictures through the image queue; one import, PRE first; one writer per chapter).",
         "docs/chronicles-design.md and ADR 065 (docs/decisions/065-chronicles.md).",
-        "ADR 049 (session close and recap) and ADR 062 (assistants)."
+        "ADR 049 (session close and recap) and ADR 062 (assistants).",
+        "Options page round eight answered 4 December 2026: \"Crónicas, notas en vivo: S1: A, S2: A, S3: A, S4: A, S5: A, S6: A, S7: A, S8: A, S9: A, S10: A, S11: A, S12: B, S13: A\" (whoever holds the pen asks for the prose). Recorded in ADR 065, section Live notes and the session draft."
       ],
-      "scope": "Quick live notes during play (text, mention, milestone, picture), kept in an offline queue. Closing the session creates the chapter draft from them. An optional button turns the notes into prose with the assistants, spending the campaign budget, as a proposal the writer reviews and accepts.",
+      "scope": "Quick live notes during play (text with mentions, milestone, picture) from a Note button on every campaign screen, kept in an offline queue and shown in the Libro as the session sheet. The first note opens the session; the whole table writes, the DM may keep a note DM only. Closing the session gains a Chapter step that creates exactly one draft from the notes. Whoever holds the chapter pen may ask the Forge for a prose proposal, shown unsaved on the page until a person uses it.",
       "acceptance": [
         "Notes taken offline arrive once, in order, when the connection returns.",
         "Session close creates exactly one draft per session, even when retried.",
@@ -6712,7 +6713,7 @@
         "npx playwright test tests/e2e/chronicles-live-notes.spec.ts",
         "UI review"
       ],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-218/validation.md"]
     },
     {
       "id": "RYT-219",

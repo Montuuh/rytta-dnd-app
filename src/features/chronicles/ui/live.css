@@ -68,6 +68,25 @@ body:has(.trade-dock) .live-quill {
     bottom: calc(var(--bottom-nav-h, 0px) + 76px + env(safe-area-inset-bottom));
   }
 }
+/* Combat's turn bar floats at the bottom too: the Note button sits above it, at the height
+   the bar publishes (it grows with large text). */
+body:has(.combat-turn-bar) .live-quill {
+  bottom: calc(16px + var(--combat-turn-bar-h, 5.5rem) + 12px);
+}
+@media (max-width: 47.99em) {
+  body:has(.combat-turn-bar) .live-quill {
+    bottom: calc(
+      var(--bottom-nav-h, 0px) + 10px + var(--combat-turn-bar-h, 5.5rem) + 12px +
+        env(safe-area-inset-bottom)
+    );
+  }
+}
+/* Keyboard focus never hides under the turn bar and the Note button above it. */
+:root:has(.combat-turn-bar):has(.live-quill) {
+  scroll-padding-bottom: calc(
+    var(--bottom-nav-h, 0px) + 16px + var(--combat-turn-bar-h, 5.5rem) + 12px + 4rem
+  );
+}
 /* The end of a page scrolls clear of the Note button. */
 body:has(.live-quill) #main-content::after {
   content: '';

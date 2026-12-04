@@ -59,6 +59,20 @@ import { CombatantToken } from './token'
 
 type Panel = 'detail' | 'log' | 'add'
 
+/** Other floating controls (the Note button) sit above the turn bar, which grows with text. */
+function holdTurnBarHeight(node: HTMLDivElement | null) {
+  if (!node || typeof ResizeObserver === 'undefined') return
+  const root = document.documentElement
+  const observer = new ResizeObserver(() =>
+    root.style.setProperty('--combat-turn-bar-h', `${node.offsetHeight}px`),
+  )
+  observer.observe(node)
+  return () => {
+    observer.disconnect()
+    root.style.removeProperty('--combat-turn-bar-h')
+  }
+}
+
 function DmConsoleBody({
   campaignId,
   state,
@@ -707,7 +721,12 @@ function DmConsoleBody({
       )}
 
       {status === 'active' && (
-        <div className="combat-turn-bar" role="region" aria-label={t('combat.turn.bar')}>
+        <div
+          ref={holdTurnBarHeight}
+          className="combat-turn-bar"
+          role="region"
+          aria-label={t('combat.turn.bar')}
+        >
           <ActionIcon
             variant="default"
             size={52}

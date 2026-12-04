@@ -2533,6 +2533,16 @@ export async function identityFixture(
     if (method === 'list_encounters') return respond([])
     // RYT-184: no creature has been in an encounter unless a spec says so.
     if (method === 'get_campaign_used_creatures') return respond({ references: [], templates: [] })
+    // RYT-218: every campaign screen asks for the live session; none is open unless a spec
+    // routes one (fixtures/chronicles-live.ts).
+    if (method === 'get_chronicle_live')
+      return respond({
+        now: new Date().toISOString(),
+        dm: members.find((m) => m.user_id === actor)?.role === 'dm',
+        next_episode: 1,
+        session: null,
+        notes: [],
+      })
     return respond({ message: 'Unhandled test route' }, 500)
   })
   return {

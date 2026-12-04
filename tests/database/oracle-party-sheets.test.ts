@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { etlCommand, withExposureSql } from '../../scripts/lib/pre-etl.mts'
 
 // RYT-225: the party sheets the Oracle reads, without the private parts of a build.
-const migration = '20270112120000_oracle_party_sheets.sql'
+const migration = '20270112130000_oracle_party_sheets.sql'
 const db = new PGlite()
 type Json = Record<string, unknown>
 type Sheet = {

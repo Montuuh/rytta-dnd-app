@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import worker, { sweep, sweepHoldAbove, type Env } from '../../workers/media-api/src/index.ts'
+import worker, {
+  purge,
+  sweep,
+  sweepHoldAbove,
+  type Env,
+} from '../../workers/media-api/src/index.ts'
 import { signToken } from '../../workers/media-api/src/lib.ts'
 
 // RYT-198: the media Worker end to end against fake R2 buckets and a fake Supabase.
@@ -460,9 +465,72 @@ describe('media Worker upload confirmation and sweep', () => {
     })
     await Promise.all(pending)
     expect(rpcCall(calls, 'media_unsettled')).toHaveLength(1)
+    expect(rpcCall(calls, 'media_expired')).toHaveLength(1)
     expect(log).toHaveBeenCalledWith(
-      JSON.stringify({ sweep: { checked: 0, stored: 0, forgotten: 0, held: 0 } }),
+      JSON.stringify({
+        sweep: { checked: 0, stored: 0, forgotten: 0, held: 0 },
+        purge: { expired: 0, deleted: 0, failed: 0 },
+      }),
     )
     log.mockRestore()
+  })
+})
+
+// RYT-009: the album's expired pictures and day-old unrecorded uploads leave R2.
+describe('media Worker purge', () => {
+  const album = `public/${id}/${id}/full.webp`
+  const thumb = `public/${id}/${id}/thumb.webp`
+  const preAlbum = `pre/${id}/${id}/full.webp`
+
+  it('deletes the files the database expired, per environment, as the Worker', async () => {
+    const { env, calls } = setup({
+      media_expired: [
+        { bucket: 'chronicle-pictures', name: album },
+        { bucket: 'chronicle-pictures', name: thumb },
+        { bucket: 'chronicle-pictures', name: preAlbum },
+        { bucket: 'avatars', name: album },
+        { bucket: 'chronicle-pictures', name: '../x' },
+        null,
+      ],
+    })
+    for (const name of [album, thumb])
+      env.PRIVATE.objects.set(`chronicle-pictures/${name}`, { etag: 'e', size: 3 })
+    env.PRIVATE_PRE.objects.set(`chronicle-pictures/${preAlbum}`, { etag: 'e', size: 3 })
+    expect(await purge(env as unknown as Env)).toEqual({ expired: 3, deleted: 3, failed: 0 })
+    expect(rpcCall(calls, 'media_expired')[0]).toMatchObject({
+      headers: { Authorization: 'Bearer sb_publishable_x', 'X-Media-Worker': 'w'.repeat(40) },
+      body: { max_rows: 200 },
+    })
+    expect(env.PRIVATE.objects.size).toBe(0)
+    expect(env.PRIVATE_PRE.objects.size).toBe(0)
+    for (const store of [env.MEDIA, env.MEDIA_PRE]) expect(store.delete).not.toHaveBeenCalled()
+  })
+
+  it('counts what R2 fails to delete and does nothing without its key or an answer', async () => {
+    const { env } = setup({ media_expired: [{ bucket: 'chronicle-pictures', name: album }] })
+    env.PRIVATE.delete.mockRejectedValueOnce(new Error('R2 unavailable'))
+    expect(await purge(env as unknown as Env)).toEqual({ expired: 1, deleted: 0, failed: 1 })
+    const keyless = setup({ media_expired: [{ bucket: 'chronicle-pictures', name: album }] })
+    await purge({ ...keyless.env, WORKER_KEY: '' } as unknown as Env)
+    expect(keyless.calls).toHaveLength(0)
+    const silent = setup()
+    expect(await purge(silent.env as unknown as Env)).toEqual({ expired: 0, deleted: 0, failed: 0 })
+  })
+
+  it('takes album uploads up to 4 MB', async () => {
+    const { env } = setup({ media_record: true, media_settle: { stored: 1, forgotten: [] } })
+    const request = (size: number) =>
+      new Request(`https://files.example/storage/v1/object/chronicle-pictures/${album}`, {
+        method: 'POST',
+        body: 'abc',
+        headers: {
+          Authorization: 'Bearer user',
+          'Content-Type': 'image/webp',
+          'Content-Length': String(size),
+        },
+      })
+    expect((await run(request(4194305), env)).status).toBe(413)
+    expect((await run(request(3), env)).status).toBe(200)
+    expect(env.PRIVATE.objects.has(`chronicle-pictures/${album}`)).toBe(true)
   })
 })

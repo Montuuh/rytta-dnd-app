@@ -5,7 +5,7 @@ active sheet of the party). Implemented on 3 December 2026.
 
 ## Database
 
-- Migration `supabase/migrations/20270112120000_oracle_party_sheets.sql`:
+- Migration `supabase/migrations/20270112130000_oracle_party_sheets.sql`:
   `public.get_party_sheets(target_campaign)` (and its PRE copy through `pre_admin.remap`), security
   definer with `search_path` pinned, executable by `authenticated` only. It returns the assigned
   characters of the campaign (no free or reserve characters the DM prepared) with their sheet,

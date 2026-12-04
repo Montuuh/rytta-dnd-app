@@ -30,6 +30,7 @@ import { aiForgeEs } from './ai-forge-es'
 import { aiOracleEs } from './ai-oracle-es'
 import { questsEs } from './quests-es'
 import { chroniclesEs } from './chronicles-es'
+import { threadsEs } from './threads-es'
 import { economyEs } from './economy-es'
 import { rewardEs } from './reward-es'
 import { goldEs } from './gold-es'
@@ -57,6 +58,7 @@ export const es = {
   ...aiOracleEs,
   ...questsEs,
   ...chroniclesEs,
+  ...threadsEs,
   ...economyEs,
   ...rewardEs,
   ...goldEs,

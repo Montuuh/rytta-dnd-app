@@ -42,4 +42,75 @@ export type ChronicleFunctions = {
     Args: { target_campaign: string; target_revision: number }
     Returns: Json
   }
+  // RYT-009 (20270111120000_chronicles_album): the album and portraits.
+  get_chronicle_album: { Args: { target_campaign: string }; Returns: Json }
+  add_chronicle_picture: {
+    Args: { target_campaign: string; target_picture: string; payload: Json }
+    Returns: Json
+  }
+  save_chronicle_picture: { Args: Element & { target_picture: string }; Returns: Json }
+  remove_chronicle_picture: {
+    Args: {
+      target_campaign: string
+      target_picture: string
+      expected_revision: number
+      removed: boolean
+    }
+    Returns: Json
+  }
+  save_chronicle_album: {
+    Args: {
+      target_campaign: string
+      target_album: string
+      expected_revision: number | null
+      name: string
+    }
+    Returns: Json
+  }
+  delete_chronicle_album: {
+    Args: { target_campaign: string; target_album: string; expected_revision: number }
+    Returns: Json
+  }
+  set_chronicle_portrait: {
+    Args: {
+      target_campaign: string
+      target_person: string
+      expected_revision: number
+      target_picture: string | null
+    }
+    Returns: Json
+  }
+  // RYT-214 (20270112120000_chronicles_threads): the map of threads.
+  get_chronicle_map: { Args: { target_campaign: string; locale: string }; Returns: Json }
+  save_chronicle_kind: { Args: Element & { target_kind: string }; Returns: Json }
+  delete_chronicle_kind: {
+    Args: {
+      target_campaign: string
+      target_kind: string
+      expected_revision: number
+      move_to: string | null
+    }
+    Returns: Json
+  }
+  save_chronicle_thread: { Args: Element & { target_thread: string }; Returns: Json }
+  delete_chronicle_thread: {
+    Args: { target_campaign: string; target_thread: string; expected_revision: number }
+    Returns: Json
+  }
+  save_chronicle_sticky: { Args: Element & { target_sticky: string }; Returns: Json }
+  delete_chronicle_sticky: {
+    Args: { target_campaign: string; target_sticky: string; expected_revision: number }
+    Returns: Json
+  }
+  save_chronicle_zone: { Args: Element & { target_zone: string }; Returns: Json }
+  delete_chronicle_zone: {
+    Args: { target_campaign: string; target_zone: string; expected_revision: number }
+    Returns: Json
+  }
+  save_chronicle_plot: { Args: Element & { target_plot: string }; Returns: Json }
+  delete_chronicle_plot: {
+    Args: { target_campaign: string; target_plot: string; expected_revision: number }
+    Returns: Json
+  }
+  move_chronicle_people: { Args: { target_campaign: string; payload: Json }; Returns: Json }
 }

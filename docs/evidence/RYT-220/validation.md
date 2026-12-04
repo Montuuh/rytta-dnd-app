@@ -25,7 +25,7 @@ against `supabase_migrations.schema_migrations` (md5 of the joined statements, l
 
 | Migration | md5 | Bytes | Staging | Production |
 | --- | --- | --- | --- | --- |
-| `20270112120000_oracle_party_sheets` | `55488de55af0e756e4a290e4d138ecc5` | 4850 | match | match |
+| `20270112130000_oracle_party_sheets` | `55488de55af0e756e4a290e4d138ecc5` | 4850 | match | match |
 | `20270113120000_item_proposal_pictures_and_changes` | `697c2c050508e30f8be8d06fb133d56f` | 36063 | match | match |
 | `20270114120000_players_take_pack_items` | `21488013a85d3f8d9faa89cf5d35b591` | 12617 | match | match |
 | `20270115120000_player_item_forge` | `3e2edda473010f762de0a31bb3a1d91a` | 10094 | match | match |

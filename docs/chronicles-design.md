@@ -1,7 +1,7 @@
 # Chronicles: design analysis
 
-Status: agreed with the owner. All three rounds are answered (2026-12-03, sections 2, 4 and 5). Nothing here
-is implemented. ADR 065 records the decisions. The deliveries are RYT-213 to RYT-219, plus RYT-009,
+Status: agreed with the owner. All five rounds are answered (2026-12-03 and 2026-12-04, sections 2, 4,
+5, 6 and 7). RYT-213 (the cast) and RYT-009 (the album) are built. ADR 065 records the decisions. The deliveries are RYT-213 to RYT-219, plus RYT-009,
 which becomes the album. They replace RYT-009 as first written and the relationship half of
 RYT-012.
 
@@ -145,3 +145,40 @@ in a browser. The owner accepted every recommendation:
 | R7 DM secrets               | A person, a status or a milestone can be DM only; the DM note sits in a dashed box at the end of the card; "View as player" checks what the table sees |
 | R8 Moving between places    | Tabs under the title for Book, Threads, Album and Cast, each with its own address; the module opens on Cast while the others are not built             |
 | R9 Episodes                 | Episode numbers are free: writing "ep. 10" is enough; the title and date of an episode are optional and can be added at any time                       |
+
+## 6. Round four: the album (2026-12-03)
+
+The fourth options page had a working album at phone and tablet width: uploads with progress and
+a failure, the viewer, details, tags, the Player view and removing a picture in use. The owner
+accepted every recommendation:
+
+| Question          | Decision                                                                                                                                                                        |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Á1 The album page | A roll per episode (number, title, date) with its pictures in a contact sheet that keeps each picture's shape; Maps, Portraits and the table's albums are tabs above it         |
+| Á2 Uploading      | Pictures appear at once in the latest episode's roll with their progress, a failed one retries in place; a sheet then moves the batch, files it in an album or makes it DM only |
+| Á3 The viewer     | Full screen, swipe, arrows and keys; caption and people below; Details opens a side panel on tablet and a sheet on the phone where everything is edited in place                |
+| Á4 Who is in it   | A list of cast members added by searching name or alias; the person card shows the pictures they appear in                                                                      |
+| Á5 Removing       | Anyone removes, with Undo; "Removed" keeps a picture 30 days, then the file is deleted; a picture in use warns first and leaves a visible gap with its caption                  |
+| Á6 Size and space | 2560 px WebP up to 4 MB with a 480 px thumbnail, no location data; the album has its own quota of 1000 pictures and 1 GB per campaign, inside the owner's 2 GB and the 8 GB cap |
+| Á7 Albums         | Automatic rolls, fixed Maps and Portraits, and named albums anyone at the table creates; a picture can sit in several                                                           |
+| Á8 Portraits      | In this delivery: the person card picks its portrait from the album or uploads one, clipped to the person's shape, and the cast list shows it instead of the monogram           |
+| Á9 DM pictures    | A DM-only switch per picture and per upload; the DM sees a lock and can reveal it at any time; a Player never receives its link                                                 |
+
+## 7. Round five: the Hilos page (2026-12-04)
+
+The fifth options page had a working map at tablet and laptop width. The owner chose:
+
+| Question                       | Decision                                                                                                                                                                                   |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| H1 The page                    | The map fills the page under the tabs: a floating toolbar on top, the legend and zoom bottom left, the minimap bottom right, and the details panel slides in from the right                |
+| H2 The moment in the story     | The same "After ep. N" stepper as Cast, shared between both places; threads that start later are hidden and threads that ended show as a grey dotted line without text                     |
+| H3 First placement             | Grouped by place, then moved freely and saved. The owner added a "Rearrange" button that places everyone by place or by forces, with Undo                                                  |
+| H4 People without threads      | In a row at the foot of the map, outside the drawing; tapping one places it, dragging drops it where it lands                                                                              |
+| H5 Suspicion and rumour        | The thread keeps its kind's stroke, is drawn fainter and its text reads "¿…?" or "dicen que…" in italics. The owner added a "?" icon: a small "?" mark at the middle                       |
+| H6 Tapping someone             | The panel is the same person card as in Cast, with their threads first and their shape and size on the map                                                                                 |
+| H7 Editing kinds               | In the legend itself: each kind opens its editor and "+ Thread kind" creates one                                                                                                           |
+| H8 Milestones and plot threads | A layer: a pennant on people with a milestone, and each open plot thread as a long note joined to its people by a dotted line; "Layers" switches notes, milestones, plot threads and zones |
+| H9 The list view               | Grouped by person, each thread under it with kind, other person, motive and episodes; it is also the keyboard and screen-reader way to edit the map                                        |
+| H10 The phone                  | Tablet and phone in the same delivery: RYT-214 and RYT-215 land together                                                                                                                   |
+| H11 Starting kinds             | Seven suggested kinds per campaign (Family, Love, Alliance, Enmity, Pact or debt, Plot, Opinion), which the table changes or deletes                                                       |
+| H12 Others' changes            | Live, with a short glow and the author's name; what you are holding never moves; a stale write to the same element gets the new version and a notice                                       |

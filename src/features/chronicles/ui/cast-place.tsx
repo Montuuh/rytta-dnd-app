@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import {
-  ActionIcon,
   Button,
   Group,
   Paper,
@@ -10,7 +9,7 @@ import {
   TextInput,
   Title,
 } from '@mantine/core'
-import { ChevronDown, ChevronLeft, ChevronRight, Lock, Plus, Search } from 'lucide-react'
+import { ChevronDown, ChevronRight, Lock, Plus, Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import { Drawer, Modal } from '@/shared/ui/overlays'
@@ -18,7 +17,6 @@ import { usePhone } from '@/shared/ui/use-viewport'
 import { useChronicleWrites } from '../api'
 import {
   groupCast,
-  latestEpisode,
   limits,
   matchPerson,
   newPerson,
@@ -27,6 +25,7 @@ import {
   type Person,
 } from '../domain/chronicle'
 import { useSaveFailed } from './feedback'
+import { EpisodeStepper } from './episode-stepper'
 import { Monogram } from './monogram'
 import { PersonCard } from './person-card'
 import { factText } from './words'
@@ -34,17 +33,24 @@ import { factText } from './words'
 type Grouping = 'place' | 'faction'
 
 /** RYT-213: the cast, grouped by place or faction, at any moment of the story. */
-export function CastPlace({ chronicle }: { chronicle: Chronicle }) {
+export function CastPlace({
+  chronicle,
+  episode,
+  latest,
+  onEpisode,
+}: {
+  chronicle: Chronicle
+  episode: number
+  latest: number
+  onEpisode: (episode: number) => void
+}) {
   const { t } = useTranslation()
   const phone = usePhone()
   const [params, setParams] = useSearchParams()
   const [query, setQuery] = useState('')
   const [grouping, setGrouping] = useState<Grouping>('place')
-  const [picked, setPicked] = useState<number | null>(null)
   const [showArchived, setShowArchived] = useState(false)
   const [creating, setCreating] = useState<string | null>(null)
-  const latest = latestEpisode(chronicle)
-  const episode = Math.min(picked ?? latest, latest)
   const selectedId = params.get('person')
   const selected = chronicle.people.find((person) => person.id === selectedId) ?? null
   const select = (id: string | null) => {
@@ -128,29 +134,7 @@ export function CastPlace({ chronicle }: { chronicle: Chronicle }) {
             { value: 'faction', label: t('chronicles.group.faction') },
           ]}
         />
-        <div className="chr-stepper" role="group" aria-label={t('chronicles.episode.label')}>
-          <ActionIcon
-            variant="subtle"
-            size={44}
-            aria-label={t('chronicles.episode.previous')}
-            disabled={episode <= 1}
-            onClick={() => setPicked(Math.max(1, episode - 1))}
-          >
-            <ChevronLeft size={20} aria-hidden="true" />
-          </ActionIcon>
-          <output aria-live="polite" className="chr-stepper-value">
-            {t('chronicles.episode.after', { number: episode })}
-          </output>
-          <ActionIcon
-            variant="subtle"
-            size={44}
-            aria-label={t('chronicles.episode.next')}
-            disabled={episode >= latest}
-            onClick={() => setPicked(Math.min(latest, episode + 1))}
-          >
-            <ChevronRight size={20} aria-hidden="true" />
-          </ActionIcon>
-        </div>
+        <EpisodeStepper episode={episode} latest={latest} onChange={onEpisode} />
         <Button
           className="chr-new"
           leftSection={<Plus size={18} aria-hidden="true" />}

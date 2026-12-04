@@ -354,33 +354,34 @@
       "title": "Álbum: the campaign album in Crónicas, one home for every picture of the story",
       "priority": "P2",
       "owner": "fullstack",
-      "status": "planned",
+      "status": "review",
       "dependsOn": ["RYT-213", "RYT-198"],
       "sources": [
         "Drive: memory album",
         "Owner, 3 December 2026: \"Vamos a trabajar en el nuevo módulo de rytta \\\"Crónicas\\\"… Debería haber un libro, donde se escribirá lo ocurrido en la historia durante un día, y se guardará en un capitulo. Luego quiero hacer una especie de mapa de personajes, con las vinculaciones entre ellas (algo parecido a lo que hace kumu)… Me gustaría que hubiera una especie de album… Quiero que el libro sea completamente editable, con una UX exquisita.\"",
         "Options page round one answered 3 December 2026: P1–P13 all A (Crónicas with Libro, Hilos, Álbum and Reparto; the whole table writes; the book is what the party knows, DM notes apart; Tiptap page; live notes then a draft at session close; network map with focus; milestones and plot threads as a layer; thread kinds plus motive, direction and certainty; validity by episode with a slider; rolls per session and tags; pictures through the image queue; one import, PRE first; one writer per chapter).",
         "Options page round two answered 3 December 2026: M1–M15 all A and every special block chosen (drag-to-connect and Connect with…; edit in place plus panel or sheet; semantic zoom; free shapes and sizes; thread kinds the table creates; sticky notes anywhere; portraits and thread pictures from the album; zones and automatic grouping; fit, minimap, search and focus; the whole table edits with history; everything on the phone; four picture layouts; margin notes and DM notes; draggable index and versions; mentions change the world).",
+        "Options page round four answered 3 December 2026: Á1–Á9 all A (rolls per episode with Maps, Portraits and the table's albums as tabs; instant upload with retry in place and a batch sheet; a full-screen viewer with a details panel or sheet; tags as a list of cast members; removing keeps 30 days with Undo and a gap where the picture was used; 2560 px WebP up to 4 MB with a 480 px thumbnail and an album quota of 1000 pictures and 1 GB per campaign; named albums; portraits on the cast in this delivery; a DM-only switch per picture).",
         "docs/chronicles-design.md and ADR 065 (docs/decisions/065-chronicles.md)."
       ],
-      "scope": "Rolls per session, fixed albums (Maps, Portraits) and tags for the people in a picture, on the private R2 bucket (ADR 063) with media_objects records, signed links, the per-user quota and the 8 GB cap. Pictures are resized in the browser to 2560 px WebP with a thumbnail and stripped of location data. A viewer, captions, alt text, upload retry, DM-only pictures. A picker used by the cast, the map and the book, so one picture serves every place by id. Generated pictures come through the image queue.",
+      "scope": "Album pictures in a new private R2 bucket (chronicle-pictures, ADR 063) with media records: 2560 px WebP (JPEG where the browser cannot encode WebP) up to 4 MB plus a 480 px thumbnail, re-encoded in the browser so no location data survives; 1000 pictures and 1 GB per campaign, counted in the owner's 2 GB and the 8 GB cap. Pictures (roll episode, caption, alt text, albums, tagged people, DM only, revision) written through RPCs; named albums; removal to Removed for 30 days, after which the media Worker's hourly cron deletes the files, as it does for uploads whose picture was never recorded. The Álbum place: rolls per episode, Maps, Portraits and named albums as tabs, upload with progress and retry, a batch sheet, drag and drop on tablet, a full-screen viewer with swipe and keys, a details panel or sheet, tags searched from the cast, removal with Undo and a Removed list. Portraits on the cast: a person card picks or uploads its portrait, clipped to the person's shape, the list shows it, and the card lists the pictures the person appears in. Generated pictures still come through the image queue.",
       "acceptance": [
-        "Private buckets and signed URLs enforce campaign ownership; a DM-only picture never receives a link for a Player.",
-        "File size and type are validated; location data is removed before upload; alt text and upload retry exist.",
-        "The same picture used as a portrait, on a thread and in a chapter is stored once.",
-        "Deleting a picture in use asks first and leaves a visible placeholder where it was used; retention is defined.",
-        "Denial tests for album rows and signing requests (anon, outsider, Player where the rule forbids it, cross-campaign DM).",
+        "Private bucket and signed links enforce campaign membership and the module switch; a DM-only picture never receives a link for a Player and never reaches a Player payload or cache.",
+        "File size and type are validated in the browser, the Worker and the database; location data is removed by re-encoding; alt text and upload retry exist.",
+        "The same picture used as a portrait and in the album is stored once; a removed picture leaves a visible gap where it is used, comes back with Undo or from Removed, and its files are deleted after 30 days.",
+        "The album quota (1000 pictures, 1 GB per campaign) and the owner and global caps refuse an upload before any byte is stored.",
+        "Denial tests for pictures, albums, portraits, file signing and the purge (anon, outsider, Player where the rule forbids it, cross-campaign DM).",
         "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS."
       ],
       "validation": [
         "npm run check",
         "PGlite denial tests",
-        "Worker signing tests",
+        "Worker unit tests",
         "npx playwright test tests/e2e/chronicles-album.spec.ts",
         "390/820 captures",
         "UI review"
       ],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-009/validation.md"]
     },
     {
       "id": "RYT-010",
@@ -6561,14 +6562,15 @@
       "title": "Hilos: the map of threads, easy to change on tablet and desktop",
       "priority": "P2",
       "owner": "fullstack",
-      "status": "planned",
+      "status": "review",
       "dependsOn": ["RYT-213", "RYT-009"],
       "sources": [
         "Owner, 3 December 2026: \"lo más importante de todo, a parte de que el frontend y la UX sea exquisita y perfecta al 100%, quiero que se haga super sencillo el modificar tanto el libro como el mapa de personajes… quiero que haya mucha posibilidad de modificación y creación en estos apartados.\"",
         "Options page round two answered 3 December 2026: M1–M15 all A and every special block chosen (drag-to-connect and Connect with…; edit in place plus panel or sheet; semantic zoom; free shapes and sizes; thread kinds the table creates; sticky notes anywhere; portraits and thread pictures from the album; zones and automatic grouping; fit, minimap, search and focus; the whole table edits with history; everything on the phone; four picture layouts; margin notes and DM notes; draggable index and versions; mentions change the world).",
-        "docs/chronicles-design.md and ADR 065 (docs/decisions/065-chronicles.md)."
+        "docs/chronicles-design.md and ADR 065 (docs/decisions/065-chronicles.md).",
+        "Options page round five answered 4 December 2026: H1 A, H2 A, H3 A, H4 B, H5 A, H6 A, H7 A, H8 A, H9 A, H10 B, H11 A, H12 A, with two additions: a Rearrange button by place or by forces with Undo, and a \"?\" mark on suspicions and rumours (docs/chronicles-design.md section 7)."
       ],
-      "scope": "Threads (from, to, kind, motive, direction, certainty confirmed/suspicion/rumour, episodes from and until, picture id), thread kinds per campaign (name, colour, stroke solid/dashed/dotted/double, width, arrow, icon), sticky notes (on a person, a thread or loose; colour, text, picture, folded, DM-only), zones (named colour frames that carry their people) and saved positions, each written through an RPC with a revision check and logged. A React Flow map: semantic zoom, wheel and pinch, fit, minimap, search and centre, focus on one person, grouping by place or faction, a layer for milestones and open plot threads, an episode slider, a list view. Editing: the + handle drags a new thread and focuses its motive, Connect with… with search, double tap writes in place, a side panel for everything else, a kinds manager where editing a kind restyles its threads, portraits clipped to the shape and thread pictures picked from the album or uploaded into it, undo and redo as inverse changes.",
+      "scope": "Threads (from, to, kind, motive, direction, certainty confirmed/suspicion/rumour, episodes from and until, picture id), thread kinds per campaign (name, colour, stroke solid/dashed/dotted/double, width, arrow, icon), sticky notes (on a person, a thread or loose; colour, text, picture, folded, DM-only), zones (named colour frames that carry their people) and saved positions, each written through an RPC with a revision check and logged. A React Flow map: semantic zoom, wheel and pinch, fit, minimap, search and centre, focus on one person, grouping by place or faction, a layer for milestones and open plot threads, an episode slider, a list view. Editing: the + handle drags a new thread and focuses its motive, Connect with… with search, double tap writes in place, a side panel for everything else, a kinds manager where editing a kind restyles its threads, portraits clipped to the shape and thread pictures picked from the album or uploaded into it, undo and redo as inverse changes. Round five: the map fills the page under the tabs (floating toolbar, legend and zoom bottom left, minimap bottom right, panel from the right); the Cast \"After ep. N\" stepper shared with Cast, ended threads as grey dotted lines; first placement by place with a Rearrange button (by place or by forces) and Undo; people without threads in a row at the foot of the map; suspicion and rumour fainter with \"¿…?\"/\"dicen que…\" text and a \"?\" mark; the panel is the Cast person card with threads first; kinds edited in the legend; a layer for milestones and open plot threads; a list view grouped by person; seven suggested kinds per campaign; others' changes live with a short glow and the author's name.",
       "acceptance": [
         "A new thread is created by dragging from the + handle and by Connect with… using only the keyboard.",
         "Editing a kind changes every thread of that kind at once; deleting a kind in use asks where its threads go.",
@@ -6577,7 +6579,9 @@
         "A DM-only sticky note never reaches a Player payload or cache.",
         "Undo and redo cover create, move, edit, restyle and delete; restore picks an earlier revision of an element.",
         "Denial tests for threads, kinds, notes, zones and positions (anon, outsider, Player where the rule forbids it, cross-campaign DM).",
-        "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS."
+        "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS.",
+        "Rearrange by place and by forces moves everyone at once and one Undo puts every position back.",
+        "The list view edits every thread with the keyboard alone and shows the same threads as the map at the chosen episode."
       ],
       "validation": [
         "npm run check",
@@ -6586,21 +6590,22 @@
         "820/1280 captures",
         "UI review"
       ],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-214/validation.md"]
     },
     {
       "id": "RYT-215",
       "title": "Hilos on the phone: open on one person, long press to create, a bottom sheet to edit",
       "priority": "P2",
       "owner": "frontend",
-      "status": "planned",
+      "status": "review",
       "dependsOn": ["RYT-214"],
       "sources": [
         "Owner, 3 December 2026: \"lo más importante de todo, a parte de que el frontend y la UX sea exquisita y perfecta al 100%, quiero que se haga super sencillo el modificar tanto el libro como el mapa de personajes… quiero que haya mucha posibilidad de modificación y creación en estos apartados.\"",
         "Options page round two answered 3 December 2026: M1–M15 all A and every special block chosen (drag-to-connect and Connect with…; edit in place plus panel or sheet; semantic zoom; free shapes and sizes; thread kinds the table creates; sticky notes anywhere; portraits and thread pictures from the album; zones and automatic grouping; fit, minimap, search and focus; the whole table edits with history; everything on the phone; four picture layouts; margin notes and DM notes; draggable index and versions; mentions change the world).",
-        "docs/chronicles-design.md and ADR 065 (docs/decisions/065-chronicles.md)."
+        "docs/chronicles-design.md and ADR 065 (docs/decisions/065-chronicles.md).",
+        "Options page round five answered 4 December 2026: H1 A, H2 A, H3 A, H4 B, H5 A, H6 A, H7 A, H8 A, H9 A, H10 B, H11 A, H12 A, with two additions: a Rearrange button by place or by forces with Undo, and a \"?\" mark on suspicions and rumours (docs/chronicles-design.md section 7)."
       ],
-      "scope": "The phone opens the map in focus on one person. A long press opens a radial menu (edit, thread, picture, note, focus); dragging to Thread and releasing over a person creates a thread. A bottom sheet holds the same fields as the tablet panel, including the kinds manager. Pinch, fit and the list view work with one hand.",
+      "scope": "The phone opens the map in focus on one person. A long press opens a radial menu (edit, thread, picture, note, focus); dragging to Thread and releasing over a person creates a thread. A bottom sheet holds the same fields as the tablet panel, including the kinds manager. Pinch, fit and the list view work with one hand. Delivered together with RYT-214 (round five H10 B).",
       "acceptance": [
         "Every edit available on tablet is available on a 390px phone.",
         "A thread is created with one long press and one drag; a sheet field change saves without leaving the map.",
@@ -6609,11 +6614,11 @@
       ],
       "validation": [
         "npm run check",
-        "npx playwright test tests/e2e/chronicles-map-phone.spec.ts",
+        "npx playwright test tests/e2e/chronicles-map.spec.ts",
         "390px captures on Pixel-size and Desktop Chrome",
         "UI review"
       ],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-214/validation.md"]
     },
     {
       "id": "RYT-216",

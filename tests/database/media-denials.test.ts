@@ -431,7 +431,11 @@ describe('RYT-202 reservation sweep', () => {
             and has_function_privilege('anon', p.oid, 'execute') order by 1`,
       )
     ).rows
-    expect(rows.map((row) => row.routine)).toEqual(['media_settle', 'media_unsettled'])
+    expect(rows.map((row) => row.routine)).toEqual([
+      'media_expired',
+      'media_settle',
+      'media_unsettled',
+    ])
     await asAnon()
     await expect(db.query('select * from media.objects')).rejects.toThrow()
     await expect(db.query('update media.objects set stored_at = now()')).rejects.toThrow()

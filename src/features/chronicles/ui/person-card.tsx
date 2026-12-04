@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { ActionIcon, Button, Menu, Text, Textarea, Title } from '@mantine/core'
 import {
   Archive,
@@ -26,7 +26,7 @@ import {
 import { FactComposer } from './fact-composer'
 import { useSaveFailed, useUndoNotice } from './feedback'
 import { InlineField } from './inline-field'
-import { Monogram } from './monogram'
+import { PersonPictures, PortraitControl, PortraitGap } from './person-pictures'
 import { PersonHistory } from './person-history'
 import { factText } from './words'
 
@@ -36,12 +36,15 @@ export function PersonCard({
   episode,
   dm,
   onClose,
+  lead,
 }: {
   person: Person
   episode: number
   dm: boolean
   /** On the phone the card is a sheet and closes from its own header. */
   onClose?: () => void
+  /** RYT-214 H6: on the map the card opens with the person's threads and their look. */
+  lead?: ReactNode
 }) {
   const { t } = useTranslation()
   const writes = useChronicleWrites()
@@ -133,7 +136,7 @@ export function PersonCard({
   return (
     <article className="chr-card" aria-label={person.name} ref={cardRef} tabIndex={-1}>
       <header className="chr-who">
-        <Monogram person={person} large />
+        <PortraitControl person={person} dm={dm} episode={episode} />
         <div className="chr-who-text">
           <Title order={2} id={`chr-name-${person.id}`} className="chr-name">
             <InlineField
@@ -213,6 +216,10 @@ export function PersonCard({
           )}
         </div>
       </header>
+
+      {lead}
+
+      <PortraitGap person={person} />
 
       {person.archived && (
         <div className="chr-archived">
@@ -322,6 +329,8 @@ export function PersonCard({
           </ol>
         )}
       </section>
+
+      <PersonPictures person={person} dm={dm} />
 
       <FactComposer
         key={editing?.id ?? 'new'}

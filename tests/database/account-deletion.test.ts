@@ -141,8 +141,11 @@ describe('foreign keys to auth.users', () => {
     // RYT-211 adds gold_movements.actor_id and reward_promises.created_by (set null).
     // RYT-212 adds market_events.created_by (set null).
     // RYT-213 adds created_by and updated_by (set null) on the three chronicle tables.
-    expect(bySchema('public')).toBe(36)
-    expect(bySchema('pre')).toBe(36)
+    // RYT-009 adds chronicle_albums.created_by and chronicle_pictures created_by, updated_by and
+    // removed_by (set null).
+    // RYT-214 adds created_by and updated_by on the five map tables and chronicle_positions.updated_by.
+    expect(bySchema('public')).toBe(51)
+    expect(bySchema('pre')).toBe(51)
     expect(
       keys
         .filter((k) => k.action === 'c')

@@ -143,8 +143,9 @@ describe('foreign keys to auth.users', () => {
     // RYT-213 adds created_by and updated_by (set null) on the three chronicle tables.
     // RYT-009 adds chronicle_albums.created_by and chronicle_pictures created_by, updated_by and
     // removed_by (set null).
-    expect(bySchema('public')).toBe(40)
-    expect(bySchema('pre')).toBe(40)
+    // RYT-214 adds created_by and updated_by on the five map tables and chronicle_positions.updated_by.
+    expect(bySchema('public')).toBe(51)
+    expect(bySchema('pre')).toBe(51)
     expect(
       keys
         .filter((k) => k.action === 'c')

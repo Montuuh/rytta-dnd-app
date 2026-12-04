@@ -1,0 +1,221 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { ThreadWrites } from '../threads-api'
+import {
+  kindDraft,
+  threadDraft,
+  type KindDraft,
+  type MoveItem,
+  type Point,
+  type PlotDraft,
+  type StickyDraft,
+  type ThreadDraft,
+  type ZoneDraft,
+} from '../domain/threads'
+
+type Drafts = {
+  kind: KindDraft
+  thread: ThreadDraft
+  sticky: StickyDraft
+  zone: ZoneDraft
+  plot: PlotDraft
+}
+export type ElementKind = keyof Drafts
+
+/** One step the table can take back: it knows how to undo and redo itself. */
+type Step = { label: string; undo: () => Promise<void>; redo: () => Promise<void> }
+
+/**
+ * The map's edits with undo and redo (round two M10, round five H3). Each step writes through the
+ * same RPCs with the revision it produced, so undoing something another member has since changed
+ * is refused and that element reloads.
+ */
+export function useMapActions(writes: ThreadWrites) {
+  const [done, setDone] = useState<Step[]>([])
+  const [undone, setUndone] = useState<Step[]>([])
+  const busy = useRef(false)
+  // Undo from a notice runs after later renders: it reads the stacks as they are now.
+  const stacks = useRef({ done, undone })
+  useEffect(() => {
+    stacks.current = { done, undone }
+  }, [done, undone])
+
+  const set = useCallback(
+    async <K extends ElementKind>(
+      kind: K,
+      id: string,
+      expected: number | null,
+      target: Drafts[K] | null,
+    ): Promise<number | null> => {
+      if (target === null) {
+        if (expected === null) return null
+        const remove = {
+          kind: () => writes.removeKind.mutateAsync({ id, revision: expected, moveTo: null }),
+          thread: () => writes.removeThread.mutateAsync({ id, revision: expected }),
+          sticky: () => writes.removeSticky.mutateAsync({ id, revision: expected }),
+          zone: () => writes.removeZone.mutateAsync({ id, revision: expected }),
+          plot: () => writes.removePlot.mutateAsync({ id, revision: expected }),
+        }[kind]
+        await remove()
+        return null
+      }
+      const input = { id, revision: expected }
+      const saved = await {
+        kind: () => writes.kind.mutateAsync({ ...input, draft: target as KindDraft }),
+        thread: () => writes.thread.mutateAsync({ ...input, draft: target as ThreadDraft }),
+        sticky: () => writes.sticky.mutateAsync({ ...input, draft: target as StickyDraft }),
+        zone: () => writes.zone.mutateAsync({ ...input, draft: target as ZoneDraft }),
+        plot: () => writes.plot.mutateAsync({ ...input, draft: target as PlotDraft }),
+      }[kind]()
+      return saved.revision
+    },
+    [writes],
+  )
+
+  const push = useCallback((step: Step) => {
+    setDone((list) => [...list.slice(-49), step])
+    setUndone([])
+  }, [])
+
+  /**
+   * Writes an element: `before` null creates it, `after` null deletes it. Returns the new revision.
+   */
+  const change = useCallback(
+    async <K extends ElementKind>(
+      label: string,
+      kind: K,
+      id: string,
+      revision: number | null,
+      before: Drafts[K] | null,
+      after: Drafts[K] | null,
+    ) => {
+      let rev = await set(kind, id, revision, after)
+      push({
+        label,
+        undo: async () => {
+          rev = await set(kind, id, rev, before)
+        },
+        redo: async () => {
+          rev = await set(kind, id, rev, after)
+        },
+      })
+      return rev
+    },
+    [push, set],
+  )
+
+  /** Moves people; `before` holds where each was (null: in the row). */
+  const move = useCallback(
+    async (label: string, items: (MoveItem & { before: Point | null })[]) => {
+      const map = writes.current()
+      const revisions = new Map(
+        items.map((item) => [
+          item.person_id,
+          map?.positions.find((p) => p.person_id === item.person_id)?.revision ?? null,
+        ]),
+      )
+      const send = async (to: (item: (typeof items)[number]) => Point | null) => {
+        const moved = await writes.move.mutateAsync(
+          items.map((item) => {
+            const at = to(item)
+            return {
+              person_id: item.person_id,
+              x: at?.x ?? null,
+              y: at?.y ?? null,
+              revision: revisions.get(item.person_id) ?? null,
+            }
+          }),
+        )
+        for (const entry of moved)
+          revisions.set(entry.person_id, 'removed' in entry ? null : entry.revision)
+      }
+      const after = (item: (typeof items)[number]) =>
+        item.x === null || item.y === null ? null : { x: item.x, y: item.y }
+      await send(after)
+      push({
+        label,
+        undo: () => send((item) => item.before),
+        redo: () => send(after),
+      })
+    },
+    [push, writes],
+  )
+
+  /** Deletes a kind; its threads move to `moveTo` and come back on undo. */
+  const removeKind = useCallback(
+    async (label: string, id: string, moveTo: string | null) => {
+      const map = writes.current()
+      const kind = map?.kinds.find((k) => k.id === id)
+      if (!kind) return
+      const moved = (map?.threads ?? []).filter((t) => t.kind_id === id).map((t) => t.id)
+      await writes.removeKind.mutateAsync({ id, revision: kind.revision, moveTo })
+      const draft = kindDraft(kind)
+      let rev: number | null = null
+      push({
+        label,
+        undo: async () => {
+          rev = (await writes.kind.mutateAsync({ id, revision: null, draft })).revision
+          for (const threadId of moved) {
+            const thread = writes.current()?.threads.find((t) => t.id === threadId)
+            if (thread)
+              await writes.thread.mutateAsync({
+                id: threadId,
+                revision: thread.revision,
+                draft: { ...threadDraft(thread), kind_id: id },
+              })
+          }
+        },
+        redo: async () => {
+          if (rev !== null) await writes.removeKind.mutateAsync({ id, revision: rev, moveTo })
+        },
+      })
+    },
+    [push, writes],
+  )
+
+  const run = useCallback(
+    async (from: 'undo' | 'redo') => {
+      if (busy.current) return null
+      const list = from === 'undo' ? stacks.current.done : stacks.current.undone
+      const step = list.at(-1)
+      if (!step) return null
+      busy.current = true
+      try {
+        await step[from]()
+        if (from === 'undo') {
+          setDone((l) => l.slice(0, -1))
+          setUndone((l) => [...l, step])
+        } else {
+          setUndone((l) => l.slice(0, -1))
+          setDone((l) => [...l, step])
+        }
+        stacks.current =
+          from === 'undo'
+            ? { done: list.slice(0, -1), undone: [...stacks.current.undone, step] }
+            : { done: [...stacks.current.done, step], undone: list.slice(0, -1) }
+        return step.label
+      } catch (error) {
+        // A step that can no longer apply is dropped: its element changed since.
+        if (from === 'undo') setDone((l) => l.slice(0, -1))
+        else setUndone((l) => l.slice(0, -1))
+        throw error
+      } finally {
+        busy.current = false
+      }
+    },
+    [],
+  )
+
+  return useMemo(
+    () => ({
+      change,
+      move,
+      removeKind,
+      undo: () => run('undo'),
+      redo: () => run('redo'),
+      undoLabel: done.at(-1)?.label ?? null,
+      redoLabel: undone.at(-1)?.label ?? null,
+    }),
+    [change, done, move, removeKind, run, undone],
+  )
+}
+export type MapActions = ReturnType<typeof useMapActions>

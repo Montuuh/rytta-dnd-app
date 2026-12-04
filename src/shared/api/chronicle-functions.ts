@@ -80,4 +80,37 @@ export type ChronicleFunctions = {
     }
     Returns: Json
   }
+  // RYT-214 (20270112120000_chronicles_threads): the map of threads.
+  get_chronicle_map: { Args: { target_campaign: string; locale: string }; Returns: Json }
+  save_chronicle_kind: { Args: Element & { target_kind: string }; Returns: Json }
+  delete_chronicle_kind: {
+    Args: {
+      target_campaign: string
+      target_kind: string
+      expected_revision: number
+      move_to: string | null
+    }
+    Returns: Json
+  }
+  save_chronicle_thread: { Args: Element & { target_thread: string }; Returns: Json }
+  delete_chronicle_thread: {
+    Args: { target_campaign: string; target_thread: string; expected_revision: number }
+    Returns: Json
+  }
+  save_chronicle_sticky: { Args: Element & { target_sticky: string }; Returns: Json }
+  delete_chronicle_sticky: {
+    Args: { target_campaign: string; target_sticky: string; expected_revision: number }
+    Returns: Json
+  }
+  save_chronicle_zone: { Args: Element & { target_zone: string }; Returns: Json }
+  delete_chronicle_zone: {
+    Args: { target_campaign: string; target_zone: string; expected_revision: number }
+    Returns: Json
+  }
+  save_chronicle_plot: { Args: Element & { target_plot: string }; Returns: Json }
+  delete_chronicle_plot: {
+    Args: { target_campaign: string; target_plot: string; expected_revision: number }
+    Returns: Json
+  }
+  move_chronicle_people: { Args: { target_campaign: string; payload: Json }; Returns: Json }
 }

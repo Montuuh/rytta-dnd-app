@@ -1,0 +1,101 @@
+import {
+  Crown,
+  Eye,
+  Flame,
+  Handshake,
+  Heart,
+  KeyRound,
+  Link2,
+  Scroll,
+  Shield,
+  Skull,
+  Star,
+  Swords,
+  type LucideIcon,
+} from 'lucide-react'
+import { notifications } from '@mantine/notifications'
+import type { TFunction } from 'i18next'
+import { useTranslation } from 'react-i18next'
+import type { Person } from '../domain/chronicle'
+import type { KindIcon, Stroke, Thread, ThreadKind } from '../domain/threads'
+
+export const kindIconOf: Record<KindIcon, LucideIcon> = {
+  heart: Heart,
+  swords: Swords,
+  shield: Shield,
+  crown: Crown,
+  skull: Skull,
+  eye: Eye,
+  scroll: Scroll,
+  link: Link2,
+  handshake: Handshake,
+  flame: Flame,
+  star: Star,
+  key: KeyRound,
+}
+
+/** The dash pattern of a stroke at a width; solid and double have none. */
+export const dashes = (stroke: Stroke, width: number) =>
+  stroke === 'dashed'
+    ? `${width * 4} ${width * 3}`
+    : stroke === 'dotted'
+      ? `0 ${width * 2.6}`
+      : undefined
+
+/** A thread's words on the map: the motive, said as a doubt when it is not confirmed (H5). */
+export function motiveText(t: TFunction, thread: Pick<Thread, 'motive' | 'certainty'>) {
+  const text = thread.motive.trim()
+  if (!text) return ''
+  if (thread.certainty === 'suspected') return t('threads.thread.suspected', { text })
+  if (thread.certainty === 'rumour') return t('threads.thread.rumour', { text })
+  return text
+}
+
+/** A thread named for a screen reader: its kind and its two people. */
+export function threadName(
+  t: TFunction,
+  thread: Thread,
+  kinds: Map<string, ThreadKind>,
+  people: Map<string, Person>,
+) {
+  return t('threads.thread.label', {
+    kind: kinds.get(thread.kind_id)?.name ?? '',
+    from: people.get(thread.from_person)?.name ?? '',
+    to: people.get(thread.to_person)?.name ?? '',
+  })
+}
+
+const mapCodes = ['forbidden', 'stale', 'invalid', 'gone', 'removed'] as const
+
+/** A refused map write in words; quotas, taken names and kinds in use have their own. */
+export function useMapSaveFailed() {
+  const { t } = useTranslation()
+  return (error: unknown) => {
+    const message = error instanceof Error ? error.message : ''
+    const text =
+      message === 'in-use'
+        ? t('threads.saveError.inUse')
+        : message === 'quota'
+          ? t('threads.saveError.quota')
+          : message === 'taken'
+            ? t('threads.saveError.taken')
+            : t(
+                `chronicles.saveError.${mapCodes.find((code) => code === message) ?? 'unavailable'}`,
+              )
+    notifications.show({ color: 'red', message: text })
+  }
+}
+
+export type PaletteName = 'green' | 'pink' | 'blue' | 'red' | 'gold' | 'violet' | 'sand' | 'teal'
+
+/** Names of the palette's colours, for screen readers; another colour reads as its code. */
+export const paletteNames: Record<string, PaletteName> = {
+  '#9fd0a8': 'green',
+  '#f08aa8': 'pink',
+  '#8fb6f0': 'blue',
+  '#f0705a': 'red',
+  '#e8c46a': 'gold',
+  '#c3a8ee': 'violet',
+  '#cbb699': 'sand',
+  '#7fd1cf': 'teal',
+}

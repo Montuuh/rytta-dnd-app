@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { ActionIcon, Button, Menu, Text, Textarea, Title } from '@mantine/core'
 import {
   Archive,
@@ -36,12 +36,15 @@ export function PersonCard({
   episode,
   dm,
   onClose,
+  lead,
 }: {
   person: Person
   episode: number
   dm: boolean
   /** On the phone the card is a sheet and closes from its own header. */
   onClose?: () => void
+  /** RYT-214 H6: on the map the card opens with the person's threads and their look. */
+  lead?: ReactNode
 }) {
   const { t } = useTranslation()
   const writes = useChronicleWrites()
@@ -213,6 +216,8 @@ export function PersonCard({
           )}
         </div>
       </header>
+
+      {lead}
 
       <PortraitGap person={person} />
 

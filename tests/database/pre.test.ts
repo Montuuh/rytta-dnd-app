@@ -74,7 +74,8 @@ describe('public to pre bulk refresh', () => {
     // RYT-213 adds chronicle_episodes, chronicle_people, chronicle_facts, chronicle_signals and
     // private.chronicle_notes and chronicle_revisions.
     // RYT-009 adds chronicle_albums and chronicle_pictures.
-    expect(report.rows[0]!.result.tables).toHaveLength(92)
+    // RYT-214 adds the six map tables and private.chronicle_map_state.
+    expect(report.rows[0]!.result.tables).toHaveLength(99)
     expect((await db.query("select to_regnamespace('pre') ns")).rows).toEqual([{ ns: null }])
     await db.exec('commit')
   })

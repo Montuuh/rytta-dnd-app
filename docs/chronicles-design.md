@@ -1,7 +1,7 @@
 # Chronicles: design analysis
 
-Status: agreed with the owner. All four rounds are answered (2026-12-03, sections 2, 4, 5 and 6). RYT-213
-(the cast) is built. ADR 065 records the decisions. The deliveries are RYT-213 to RYT-219, plus RYT-009,
+Status: agreed with the owner. All five rounds are answered (2026-12-03 and 2026-12-04, sections 2, 4,
+5, 6 and 7). RYT-213 (the cast) and RYT-009 (the album) are built. ADR 065 records the decisions. The deliveries are RYT-213 to RYT-219, plus RYT-009,
 which becomes the album. They replace RYT-009 as first written and the relationship half of
 RYT-012.
 
@@ -163,3 +163,22 @@ accepted every recommendation:
 | Á7 Albums         | Automatic rolls, fixed Maps and Portraits, and named albums anyone at the table creates; a picture can sit in several                                                           |
 | Á8 Portraits      | In this delivery: the person card picks its portrait from the album or uploads one, clipped to the person's shape, and the cast list shows it instead of the monogram           |
 | Á9 DM pictures    | A DM-only switch per picture and per upload; the DM sees a lock and can reveal it at any time; a Player never receives its link                                                 |
+
+## 7. Round five: the Hilos page (2026-12-04)
+
+The fifth options page had a working map at tablet and laptop width. The owner chose:
+
+| Question                       | Decision                                                                                                                                                                                   |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| H1 The page                    | The map fills the page under the tabs: a floating toolbar on top, the legend and zoom bottom left, the minimap bottom right, and the details panel slides in from the right                |
+| H2 The moment in the story     | The same "After ep. N" stepper as Cast, shared between both places; threads that start later are hidden and threads that ended show as a grey dotted line without text                     |
+| H3 First placement             | Grouped by place, then moved freely and saved. The owner added a "Rearrange" button that places everyone by place or by forces, with Undo                                                  |
+| H4 People without threads      | In a row at the foot of the map, outside the drawing; tapping one places it, dragging drops it where it lands                                                                              |
+| H5 Suspicion and rumour        | The thread keeps its kind's stroke, is drawn fainter and its text reads "¿…?" or "dicen que…" in italics. The owner added a "?" icon: a small "?" mark at the middle                       |
+| H6 Tapping someone             | The panel is the same person card as in Cast, with their threads first and their shape and size on the map                                                                                 |
+| H7 Editing kinds               | In the legend itself: each kind opens its editor and "+ Thread kind" creates one                                                                                                           |
+| H8 Milestones and plot threads | A layer: a pennant on people with a milestone, and each open plot thread as a long note joined to its people by a dotted line; "Layers" switches notes, milestones, plot threads and zones |
+| H9 The list view               | Grouped by person, each thread under it with kind, other person, motive and episodes; it is also the keyboard and screen-reader way to edit the map                                        |
+| H10 The phone                  | Tablet and phone in the same delivery: RYT-214 and RYT-215 land together                                                                                                                   |
+| H11 Starting kinds             | Seven suggested kinds per campaign (Family, Love, Alliance, Enmity, Pact or debt, Plot, Opinion), which the table changes or deletes                                                       |
+| H12 Others' changes            | Live, with a short glow and the author's name; what you are holding never moves; a stale write to the same element gets the new version and a notice                                       |

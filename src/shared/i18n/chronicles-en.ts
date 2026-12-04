@@ -10,8 +10,6 @@ export const chroniclesEn = {
   'chronicles.place.cast': 'Cast',
   'chronicles.planned.book':
     'One chapter per session, written by the whole table, with mentions of the cast.',
-  'chronicles.planned.threads':
-    'The map of people and their threads, as it stood after any episode.',
   'chronicles.planned.later': 'Not available yet.',
   'chronicles.error': 'Could not load the cast.',
   'chronicles.cast': 'Cast',

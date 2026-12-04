@@ -12,8 +12,6 @@ export const chroniclesEs: Record<keyof typeof chroniclesEn, string> = {
   'chronicles.place.cast': 'Reparto',
   'chronicles.planned.book':
     'Un capítulo por sesión, escrito por toda la mesa, con menciones a la gente del reparto.',
-  'chronicles.planned.threads':
-    'El mapa de personajes y sus hilos, tal como estaban tras cualquier episodio.',
   'chronicles.planned.later': 'Todavía no está disponible.',
   'chronicles.error': 'No se pudo cargar el reparto.',
   'chronicles.cast': 'Reparto',

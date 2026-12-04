@@ -36,8 +36,8 @@ built from options page round seven (B1–B15 all A, 4 December 2026).
 - Accepted security notes:
   - N1: the same uuid could exist in both note tables only under a cross-campaign race. The DM's
     view then shows one of them. No exposure.
-  - N2: re-creating a deleted note starts again at revision 1. This is the same pattern as the
-    rest of Crónicas; the risk is low on a shared note.
+  - N2: re-creating a deleted note started again at revision 1. Fixed for Undo by
+    `20270118120000_chronicle_note_restore` (below).
   - N4: `delete_chronicle_book_note` is not idempotent. A retry answers Unavailable, and the
     client reloads.
   - N5: between this apply and the next release, the deployed client rejects a chapter holding a
@@ -114,8 +114,34 @@ built from options page round seven (B1–B15 all A, 4 December 2026).
   - n1: the picture and separator rows are both named "junto a «este bloque»".
   - n2: "Nuevo hilo con…" needs Escape twice, because the person picker opens on arrival.
   - n3: after saving a fact in the person card, focus drops to the page body (predates RYT-217).
-  - n4, from code reading: Undo after deleting a note restores it under whoever pressed Undo,
-    since `save_chronicle_book_note` records the caller as the author of a re-created note.
+  - n4, from code reading: Undo after deleting a note restored it under whoever pressed Undo.
+    Fixed below.
+- Migration `supabase/migrations/20270118120000_chronicle_note_restore.sql` (n4 and N2):
+  - Deleting a note leaves a tombstone in `private.chronicle_note_tombstones` for a day: id,
+    campaign, chapter, kind, revision, author, creation time, who deleted it and a sha256 of the
+    text, not the text.
+  - When the person who deleted it re-creates that id in the same chapter, of the same kind and
+    with the same text, the note gets back its author, creation time and revision plus one;
+    `updated_by` is that person. Anything else is a new note by its writer: nobody can put words
+    under another person's name or bring back a note someone else deleted.
+  - A Player cannot tell a shared note the DM hid from one the DM deleted: both answer the same.
+  - A retried Undo answers with the same note. A create under an id ends its tombstone; another
+    campaign cannot replace one. Tombstones older than a day are ignored and pruned on the
+    campaign's next note write. `delete_my_account` clears their user ids in public and PRE.
+  - PGlite covers each of these, and that the table is closed to clients. `npm run test:db`:
+    778/778.
+  - Security review: CHANGES_REQUIRED first (M1: a Player could tell a hidden note from a deleted
+    one by re-creating it; L1 to L5), all fixed as above; re-review PASS.
+  - Hosted apply, 4 December 2026, production project `ekscdsmniukuxqjixapu` (PROD and PRE):
+    no earlier version or table existed. A self-rolling-back run of the whole text succeeded with
+    the same md5 (`59076602570e156358fb3144dab711ed`, 18037 bytes), then it was applied as
+    `chronicle_note_restore` (version `20261204164940`) with the same md5 stored.
+  - Both tombstone tables exist with RLS on and no client access; the PRE functions hold no
+    `public.` reference; both `delete_my_account` functions clear `created_by` and `deleted_by`.
+    Anon has no execute on the note RPCs in `public` or `pre`; authenticated keeps execute.
+  - Rolled-back denial check as anon and as an outsider: 10 of 10 refused with 42501 (reads of
+    both tombstone tables, `delete_chronicle_book_note` in public and pre, and
+    `save_chronicle_book_note`). Advisors on the new objects: only the usual RPC-only notices.
 - All Crónicas specs after the fixes: 93 passed, 27 skipped. Two desktop map cases timed out at
   cold start under load and passed when rerun alone.
 - Captures: `docs/evidence/ui-review/ryt-217/`.

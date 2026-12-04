@@ -520,10 +520,11 @@ describe('chronicles blocks and notes (RYT-217)', () => {
     const gone = await dropNote(back.id, 4)
     expect(gone.id).toBe(back.id)
     await expect(dropNote(back.id, 4)).rejects.toThrow(/Unavailable/)
+    // Undo: the same note saved again under its id continues its revisions.
     expect(
       (await note(back.id, null, { ...gone, chapter_id: id, block_id: other, colour: 'green' }))
         .revision,
-    ).toBe(1)
+    ).toBe(5)
     await expect(dropNote(back.id, 7)).rejects.toThrow(/Stale revision/)
     await asUser(dmA)
     expect((await dropNote(page, 1)).id).toBe(page)
@@ -590,6 +591,143 @@ describe('chronicles blocks and notes (RYT-217)', () => {
     expect((await chapter(id)).dm_notes.map((n) => n.id)).toEqual([secret.id])
   })
 
+  it("gives a deleted note back to its author on its deleter's Undo, and only the same text", async () => {
+    const first = para('The stair.')
+    const { id } = await written(first)
+    const anchor = (first.attrs as { id: string }).id
+    type Author = { id: string } | null
+    const author = (n: Note) => (n.created_by as Author)?.id
+    const tombs = async (noteId: string) => {
+      await asSystem()
+      return scalar<number>(
+        'select count(*)::int result from private.chronicle_note_tombstones where id = $1',
+        [noteId],
+      )
+    }
+
+    // A Player's note, edited once, deleted by the DM: the DM's Undo keeps the Player as author.
+    await asUser(playerA)
+    const shared = randomUUID()
+    await note(shared, null, { chapter_id: id, block_id: anchor })
+    const edited = await note(shared, 1, {
+      chapter_id: id,
+      block_id: anchor,
+      body: 'Mind the step',
+    })
+    await asUser(dmA)
+    const gone = await dropNote(shared, 2)
+    expect(await tombs(shared)).toBe(1)
+    await asUser(dmA)
+    const back = await note(shared, null, { ...gone, chapter_id: id })
+    expect(back).toMatchObject({ revision: 3, body: 'Mind the step' })
+    expect(author(back)).toBe(playerA)
+    expect((back.updated_by as Author)?.id).toBe(dmA)
+    expect(back.created_at).toBe(edited.created_at)
+    expect(await tombs(shared)).toBe(0)
+    // A retried Undo answers with the same note.
+    await asUser(dmA)
+    expect(await note(shared, null, { ...gone, chapter_id: id })).toMatchObject({
+      id: shared,
+      revision: 3,
+    })
+
+    // Other text under a deleted note's id is a new note by whoever writes it.
+    await dropNote(shared, 3)
+    const other = await note(shared, null, { chapter_id: id, block_id: anchor, body: 'Not hers' })
+    expect(other.revision).toBe(1)
+    expect(author(other)).toBe(dmA)
+    expect(await tombs(shared)).toBe(0)
+
+    // Only the deleter restores: another member's copy of the text is their own new note, and a
+    // shared note the DM hid answers exactly as one the DM deleted.
+    const probe = async (hide: boolean) => {
+      await asUser(playerA2)
+      const seen = randomUUID()
+      await note(seen, null, { chapter_id: id, block_id: anchor, body: 'Gulls at dawn' })
+      await asUser(dmA)
+      if (hide)
+        await note(seen, 1, {
+          chapter_id: id,
+          block_id: anchor,
+          body: 'Gulls at dawn',
+          dm_only: true,
+        })
+      else await dropNote(seen, 1)
+      await asUser(playerA)
+      const again = await note(seen, null, {
+        chapter_id: id,
+        block_id: anchor,
+        body: 'Gulls at dawn',
+      })
+      return { revision: again.revision, author: author(again) }
+    }
+    const deleted = await probe(false)
+    expect(deleted).toEqual({ revision: 1, author: playerA })
+    expect(await probe(true)).toEqual(deleted)
+
+    // A deleted DM note: a Player can neither restore it nor take its author by its id.
+    await asUser(dmA)
+    const secret = randomUUID()
+    await note(secret, null, { chapter_id: id, block_id: anchor, dm_only: true, body: 'Trap' })
+    await dropNote(secret, 1)
+    await asUser(playerA)
+    await expect(
+      note(secret, null, { chapter_id: id, block_id: anchor, dm_only: true, body: 'Trap' }),
+    ).rejects.toThrow(/Forbidden/)
+    const taken = await note(secret, null, { chapter_id: id, block_id: anchor, body: 'Trap' })
+    expect(taken.revision).toBe(1)
+    expect(author(taken)).toBe(playerA)
+
+    // Another campaign's DM, in their own chapter, neither reads nor replaces A's tombstones.
+    await asUser(playerA)
+    const third = randomUUID()
+    await note(third, null, { chapter_id: id, block_id: anchor, body: 'Left behind' })
+    await asUser(dmA)
+    const left = await dropNote(third, 1)
+    const own = para('Elsewhere.')
+    const ownId = randomUUID()
+    await asUser(dmB)
+    await create(ownId, {}, campaignB)
+    await save(ownId, 1, { body: doc(own) }, campaignB)
+    const ownAnchor = (own.attrs as { id: string }).id
+    const there = await note(
+      third,
+      null,
+      { chapter_id: ownId, block_id: ownAnchor, body: 'Left behind' },
+      campaignB,
+    )
+    expect(author(there)).toBe(dmB)
+    await dropNote(third, 1, campaignB)
+    await asUser(dmA)
+    expect(author(await note(third, null, { ...left, chapter_id: id }))).toBe(playerA)
+
+    // An old tombstone restores nothing and goes on the campaign's next note write.
+    await asUser(playerA)
+    const old = randomUUID()
+    await note(old, null, { chapter_id: id, block_id: anchor, body: 'Long ago' })
+    await asUser(dmA)
+    await dropNote(old, 1)
+    await asSystem()
+    await scalar(
+      "update private.chronicle_note_tombstones set deleted_at = now() - interval '2 days' where id = $1 returning 1 result",
+      [old],
+    )
+    await asUser(dmA)
+    const late = await note(old, null, { chapter_id: id, block_id: anchor, body: 'Long ago' })
+    expect(author(late)).toBe(dmA)
+    expect(late.revision).toBe(1)
+    await asSystem()
+    expect(
+      await scalar<number>(
+        "select count(*)::int result from private.chronicle_note_tombstones where deleted_at < now() - interval '1 day'",
+      ),
+    ).toBe(0)
+
+    // The table stays closed to clients.
+    await asUser(dmA)
+    await refused('select * from private.chronicle_note_tombstones')
+  })
+
   it('clears a deleted account from the notes and removes them with their chapter', async () => {
     await asSystem()
     const def = await scalar<string>(
@@ -597,6 +735,8 @@ describe('chronicles blocks and notes (RYT-217)', () => {
     )
     expect(def).toContain('public.chronicle_book_notes set created_by = null')
     expect(def).toContain('private.chronicle_dm_notes set updated_by = null')
+    expect(def).toContain('private.chronicle_note_tombstones set created_by = null')
+    expect(def).toContain('private.chronicle_note_tombstones set deleted_by = null')
     const first = para('Soon gone.')
     const { id } = await written(first)
     await note(randomUUID(), null, { chapter_id: id, block_id: (first.attrs as { id: string }).id })

@@ -81,6 +81,20 @@ body:has(.combat-turn-bar) .live-quill {
     );
   }
 }
+/* Phones: combat's floating errors span the width, so they sit above the Note button too. */
+@media (max-width: 48em) {
+  body:has(.live-quill) .combat-toast {
+    bottom: calc(
+      var(--bottom-nav-h, 0px) + 12px + max(52px, 2rem) + 12px + env(safe-area-inset-bottom)
+    );
+  }
+  body:has(.live-quill):has(.combat-turn-bar) .combat-toast {
+    bottom: calc(
+      var(--bottom-nav-h, 0px) + 10px + var(--combat-turn-bar-h, 5.5rem) + 12px + max(52px, 2rem) +
+        12px + env(safe-area-inset-bottom)
+    );
+  }
+}
 /* Keyboard focus never hides under the turn bar and the Note button above it. */
 :root:has(.combat-turn-bar):has(.live-quill) {
   scroll-padding-bottom: calc(

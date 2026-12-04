@@ -6732,6 +6732,154 @@
         "Production run with the same counts"
       ],
       "evidence": []
+    },
+    {
+      "id": "RYT-220",
+      "title": "Item proposals carry a picture and the art prompt",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": [],
+      "sources": [
+        "Owner, 3 December 2026: \"Los players deberían poder (y deberían) ponerle imagenes a las propuestas de items que le va a enviar al DM… igual que el prompt de arte debería salirles. Debería haber IA para hacer las propuestas de creacion de items tambien… Veo que el almacen de objetos, su buscador ya busca en items de los paquetes importados de la campaña, pero me gustaría que se descargara la imagen de esos items tambien (si tienen). Inventar sistema de propuesta de edición de items también… Los players deberian poder editar items tambien. El oraculo debería tener conocimiento de las fichas de todos los personajes activos de los players, creo que no pasa nada si se comparten datos.\"",
+        "Options page answered 3 December 2026: P1 A (picture section and art prompt in the proposal form), P2 A (picture optional), P3 B (the Forge fills the draft and adds a balance note for the DM), P4 B (always on when the campaign has AI access, campaign budget only), P5 C (Players take only what the storeroom holds, better explained, with a one-tap basic set for the DM), P6 A with the comment \"el default es off\" (a campaign switch, off by default, letting Players take common pack items), P7 A (pack pictures copied to the storeroom item), P8 A (edit proposals on the items a character carries), P9 A (the DM chooses this copy or the whole campaign), P10 A (Players edit the name, picture and notes of their own copy directly), P11 A (the Oracle reads the full sheets of the active party, never private notes or DM-only fields)."
+      ],
+      "scope": "A Player proposing an item gets the same Picture section the DM uses in the forge: upload, remove, preview on the card and Copy art prompt. The picture is optional. It is stored as a private item-images object under the proposal, the DM sees it while reviewing, and accepting the proposal gives the new storeroom item that picture. A rejected or cancelled proposal's picture is removed by the media housekeeping.",
+      "acceptance": [
+        "A Player uploads, replaces and removes a proposal picture; the art prompt is offered with or without one.",
+        "The DM sees the picture in the review; accepting gives the storeroom item that picture, merging keeps the existing item's picture unless the DM picks the proposed one.",
+        "Only the proposer and the campaign DM read a pending proposal picture.",
+        "Denial tests for proposal picture upload, read and attach (anon, outsider, other Player, cross-campaign DM).",
+        "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "Worker unit tests",
+        "390/820 captures",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-220/validation.md"]
+    },
+    {
+      "id": "RYT-221",
+      "title": "The Forge drafts item proposals and edit proposals for Players, with a balance note for the DM",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-220", "RYT-224"],
+      "sources": [
+        "Owner, 3 December 2026: \"Los players deberían poder (y deberían) ponerle imagenes a las propuestas de items que le va a enviar al DM… igual que el prompt de arte debería salirles. Debería haber IA para hacer las propuestas de creacion de items tambien… Veo que el almacen de objetos, su buscador ya busca en items de los paquetes importados de la campaña, pero me gustaría que se descargara la imagen de esos items tambien (si tienen). Inventar sistema de propuesta de edición de items también… Los players deberian poder editar items tambien. El oraculo debería tener conocimiento de las fichas de todos los personajes activos de los players, creo que no pasa nada si se comparten datos.\"",
+        "Options page answered 3 December 2026: P1 A (picture section and art prompt in the proposal form), P2 A (picture optional), P3 B (the Forge fills the draft and adds a balance note for the DM), P4 B (always on when the campaign has AI access, campaign budget only), P5 C (Players take only what the storeroom holds, better explained, with a one-tap basic set for the DM), P6 A with the comment \"el default es off\" (a campaign switch, off by default, letting Players take common pack items), P7 A (pack pictures copied to the storeroom item), P8 A (edit proposals on the items a character carries), P9 A (the DM chooses this copy or the whole campaign), P10 A (Players edit the name, picture and notes of their own copy directly), P11 A (the Oracle reads the full sheets of the active party, never private notes or DM-only fields)."
+      ],
+      "scope": "\"Draft with AI\" in the Player proposal form (new item or change): one sentence in, a draft out with names and descriptions in both languages, category, rarity, properties and a suggested price, which the Player reviews before sending. The Forge also writes a short balance note (comparable items, rarity, price) that travels with the proposal for the DM only. Available to every member whenever the campaign has AI access, charged to the campaign budget; the AI ledger accepts the new Player kind and nothing else for Players.",
+      "acceptance": [
+        "A Player of a campaign with AI access drafts a new item and a change; a campaign without it shows no AI control.",
+        "The Player reviews and edits the draft before sending; nothing is sent by the AI.",
+        "The Player can write or keep the Forge's balance note; it travels with the proposal and the DM reads it in the review.",
+        "Players can request only the proposal kinds; every other Forge kind stays DM-only (denial tests).",
+        "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS."
+      ],
+      "validation": [
+        "npm run check",
+        "AI forge unit tests",
+        "PGlite denial tests for ai_reserve",
+        "390/820 captures",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-221/validation.md"]
+    },
+    {
+      "id": "RYT-222",
+      "title": "Taking items: a clear empty state, a one-tap basic set for the DM and an opt-in switch for pack items",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": [],
+      "sources": [
+        "Owner, 3 December 2026: \"Los players deberían poder (y deberían) ponerle imagenes a las propuestas de items que le va a enviar al DM… igual que el prompt de arte debería salirles. Debería haber IA para hacer las propuestas de creacion de items tambien… Veo que el almacen de objetos, su buscador ya busca en items de los paquetes importados de la campaña, pero me gustaría que se descargara la imagen de esos items tambien (si tienen). Inventar sistema de propuesta de edición de items también… Los players deberian poder editar items tambien. El oraculo debería tener conocimiento de las fichas de todos los personajes activos de los players, creo que no pasa nada si se comparten datos.\"",
+        "Options page answered 3 December 2026: P1 A (picture section and art prompt in the proposal form), P2 A (picture optional), P3 B (the Forge fills the draft and adds a balance note for the DM), P4 B (always on when the campaign has AI access, campaign budget only), P5 C (Players take only what the storeroom holds, better explained, with a one-tap basic set for the DM), P6 A with the comment \"el default es off\" (a campaign switch, off by default, letting Players take common pack items), P7 A (pack pictures copied to the storeroom item), P8 A (edit proposals on the items a character carries), P9 A (the DM chooses this copy or the whole campaign), P10 A (Players edit the name, picture and notes of their own copy directly), P11 A (the Oracle reads the full sheets of the active party, never private notes or DM-only fields)."
+      ],
+      "scope": "Players still take only what the storeroom holds by default. When the storeroom has nothing they can take, the Player sees why and the DM sees a notice with \"Bring the basic equipment\" (the items of the SRD and Rytta basics in one step). A campaign setting, off by default, lets Players take common items of the enabled packs (not hidden entries); a taken pack item enters the storeroom. Magic or rarer items still go through a proposal.",
+      "acceptance": [
+        "With the switch off a Player can take only storeroom items from packs, and both roles see what to do when there are none.",
+        "The DM brings the basic set in one step and Players can take it at once.",
+        "With the switch on, a Player takes a common pack item and it appears in the storeroom; an uncommon or hidden entry is refused by the database.",
+        "Denial tests for the switch and the take RPC (anon, outsider, Player with the switch off, cross-campaign DM).",
+        "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS."
+      ],
+      "validation": ["npm run check", "PGlite denial tests", "390/820 captures", "UI review"],
+      "evidence": ["docs/evidence/RYT-222/validation.md"]
+    },
+    {
+      "id": "RYT-223",
+      "title": "Pack pictures show in the storeroom search and are copied to the item brought in",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": [],
+      "sources": [
+        "Owner, 3 December 2026: \"Los players deberían poder (y deberían) ponerle imagenes a las propuestas de items que le va a enviar al DM… igual que el prompt de arte debería salirles. Debería haber IA para hacer las propuestas de creacion de items tambien… Veo que el almacen de objetos, su buscador ya busca en items de los paquetes importados de la campaña, pero me gustaría que se descargara la imagen de esos items tambien (si tienen). Inventar sistema de propuesta de edición de items también… Los players deberian poder editar items tambien. El oraculo debería tener conocimiento de las fichas de todos los personajes activos de los players, creo que no pasa nada si se comparten datos.\"",
+        "Options page answered 3 December 2026: P1 A (picture section and art prompt in the proposal form), P2 A (picture optional), P3 B (the Forge fills the draft and adds a balance note for the DM), P4 B (always on when the campaign has AI access, campaign budget only), P5 C (Players take only what the storeroom holds, better explained, with a one-tap basic set for the DM), P6 A with the comment \"el default es off\" (a campaign switch, off by default, letting Players take common pack items), P7 A (pack pictures copied to the storeroom item), P8 A (edit proposals on the items a character carries), P9 A (the DM chooses this copy or the whole campaign), P10 A (Players edit the name, picture and notes of their own copy directly), P11 A (the Oracle reads the full sheets of the active party, never private notes or DM-only fields)."
+      ],
+      "scope": "The \"In your packs\" finds show the pack picture of each item. Bringing an item into the storeroom copies its pack picture into the campaign's item-images as the item's own picture, so it survives a pack update or removal and the DM can replace it. \"Copy pack pictures\" copies the pictures of items brought in earlier that have none of their own. The copy runs in the media Worker, which checks that the caller is the campaign DM and that the pack picture is one the campaign may read.",
+      "acceptance": [
+        "Finds show pack pictures; an item brought in has its own picture, the same as the pack's.",
+        "Disabling or updating the pack leaves the storeroom picture in place; the DM replaces it as any other.",
+        "\"Copy pack pictures\" fills only items without a picture and reports how many.",
+        "Denial tests for the copy (anon, outsider, Player, cross-campaign DM, a pack the campaign does not use).",
+        "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS."
+      ],
+      "validation": [
+        "npm run check",
+        "Worker unit tests",
+        "PGlite denial tests",
+        "390/820 captures",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-223/validation.md"]
+    },
+    {
+      "id": "RYT-224",
+      "title": "Edit proposals for the items a character carries, and the cosmetic fields of a Player's own copy",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-220"],
+      "sources": [
+        "Owner, 3 December 2026: \"Los players deberían poder (y deberían) ponerle imagenes a las propuestas de items que le va a enviar al DM… igual que el prompt de arte debería salirles. Debería haber IA para hacer las propuestas de creacion de items tambien… Veo que el almacen de objetos, su buscador ya busca en items de los paquetes importados de la campaña, pero me gustaría que se descargara la imagen de esos items tambien (si tienen). Inventar sistema de propuesta de edición de items también… Los players deberian poder editar items tambien. El oraculo debería tener conocimiento de las fichas de todos los personajes activos de los players, creo que no pasa nada si se comparten datos.\"",
+        "Options page answered 3 December 2026: P1 A (picture section and art prompt in the proposal form), P2 A (picture optional), P3 B (the Forge fills the draft and adds a balance note for the DM), P4 B (always on when the campaign has AI access, campaign budget only), P5 C (Players take only what the storeroom holds, better explained, with a one-tap basic set for the DM), P6 A with the comment \"el default es off\" (a campaign switch, off by default, letting Players take common pack items), P7 A (pack pictures copied to the storeroom item), P8 A (edit proposals on the items a character carries), P9 A (the DM chooses this copy or the whole campaign), P10 A (Players edit the name, picture and notes of their own copy directly), P11 A (the Oracle reads the full sheets of the active party, never private notes or DM-only fields)."
+      ],
+      "scope": "\"Propose a change\" on the card of an item a Player's character carries opens the proposal form filled with the item, picture included. The DM reviews a before and after of every changed field and chooses \"Only this character's\" (a variant definition for that stack) or \"The whole campaign\" (the item for everyone, suggested when no one else carries it), or rejects with a note. Players edit directly, without approval, the name, picture and notes of their own copy; mechanics, rarity and price go through a proposal.",
+      "acceptance": [
+        "A Player proposes a change to a carried item and sees it pending; the DM sees each changed field before and after.",
+        "Accepting for this character creates a variant and moves only that stack; accepting for the campaign changes the item for every holder; both are transactional and idempotent.",
+        "A Player renames, re-pictures and annotates their own copy, and cannot change its mechanics directly.",
+        "Denial tests for edit proposals, their resolution and copy edits (anon, outsider, other Player, cross-campaign DM).",
+        "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS."
+      ],
+      "validation": ["npm run check", "PGlite denial tests", "390/820 captures", "UI review"],
+      "evidence": ["docs/evidence/RYT-224/validation.md"]
+    },
+    {
+      "id": "RYT-225",
+      "title": "The Oracle reads the full sheets of the active party",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": [],
+      "sources": [
+        "Owner, 3 December 2026: \"Los players deberían poder (y deberían) ponerle imagenes a las propuestas de items que le va a enviar al DM… igual que el prompt de arte debería salirles. Debería haber IA para hacer las propuestas de creacion de items tambien… Veo que el almacen de objetos, su buscador ya busca en items de los paquetes importados de la campaña, pero me gustaría que se descargara la imagen de esos items tambien (si tienen). Inventar sistema de propuesta de edición de items también… Los players deberian poder editar items tambien. El oraculo debería tener conocimiento de las fichas de todos los personajes activos de los players, creo que no pasa nada si se comparten datos.\"",
+        "Options page answered 3 December 2026: P1 A (picture section and art prompt in the proposal form), P2 A (picture optional), P3 B (the Forge fills the draft and adds a balance note for the DM), P4 B (always on when the campaign has AI access, campaign budget only), P5 C (Players take only what the storeroom holds, better explained, with a one-tap basic set for the DM), P6 A with the comment \"el default es off\" (a campaign switch, off by default, letting Players take common pack items), P7 A (pack pictures copied to the storeroom item), P8 A (edit proposals on the items a character carries), P9 A (the DM chooses this copy or the whole campaign), P10 A (Players edit the name, picture and notes of their own copy directly), P11 A (the Oracle reads the full sheets of the active party, never private notes or DM-only fields)."
+      ],
+      "scope": "A new Oracle tool (party_sheets) returns, for each active assigned character of the campaign, its sheet: class, level, abilities, proficiencies, spells, features, hit points, armour class, conditions and inventory. It never returns private notes or DM-only fields. It reads through an RPC that any active member may call and that builds the payload server-side; my_character stays for the asker's own characters.",
+      "acceptance": [
+        "A Player asks about another party member's spells or gear and the Oracle answers from that sheet.",
+        "No private notes or DM-only fields reach the tool payload (tested).",
+        "Denial tests for the RPC (anon, outsider, former member, cross-campaign DM)."
+      ],
+      "validation": ["npm run check", "PGlite denial tests", "AI tools unit tests"],
+      "evidence": ["docs/evidence/RYT-225/validation.md"]
     }
   ]
 }

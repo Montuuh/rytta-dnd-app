@@ -218,9 +218,9 @@ export default function BookEditor({
   const onLostRef = useRef(onLost)
   onLostRef.current = onLost
 
-  // RYT-217: the chronicle's own blocks come right after the headings, so the list shows them
-  // without scrolling; the rest keep their RYT-216 order.
-  const order = ['paragraph', 'heading', 'subheading', 'dialogue', 'letter', 'prophecy', 'roll']
+  // RYT-217: all six of the chronicle's own blocks come right after Text, so the list shows them
+  // without scrolling (review m5); the rest keep their RYT-216 order.
+  const order = ['paragraph', 'dialogue', 'letter', 'prophecy', 'roll', 'milestone', 'threads']
   const blocks = (): MenuItem[] =>
     allBlocks().sort(
       (a, b) =>

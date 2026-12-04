@@ -144,6 +144,25 @@ for (const [language, theme] of [
       await expect(
         page.getByRole('button', { name: es ? /^Índice, capítulo/ : /^Contents, chapter/ }),
       ).toBeVisible()
+      // Every note control names its own block, pictures, separators and milestones included.
+      const beside = (what: string) =>
+        es ? `Añadir una nota junto a «${what}»` : `Add a note beside “${what}”`
+      for (const what of [
+        // The block has no caption of its own: the album picture's caption names it.
+        'The tower at dawn',
+        es ? 'Separador' : 'Separator',
+        es ? 'Hito de Andy: Goes after Celia' : "Andy's milestone: Goes after Celia",
+      ])
+        await expect(article.getByRole('button', { name: beside(what), exact: true })).toHaveCount(
+          1,
+        )
+      // The prophecy's state reads on one line.
+      const lines = await article.locator('.chr-book-card-state').evaluate((el) => {
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size
+      })
+      expect(lines).toBe(1)
     }
     await audit(page)
     await capture(page, info.outputPath(`blocks-read-${language}-${theme}.png`))
@@ -279,8 +298,19 @@ test('RYT-217 a mention changes the world from the chapter: status, milestone an
   await expect(card.getByRole('group', { name: 'Cambiar desde el libro' })).toBeVisible()
   await settled(page)
   await capture(page, info.outputPath('blocks-person.png'), { fullPage: false })
-  await card.getByRole('button', { name: 'Nuevo hilo con…' }).click()
+  const newThread = card.getByRole('button', { name: 'Nuevo hilo con…' })
   const thread = page.getByRole('dialog', { name: /Celia/ })
+  // One Escape closes it: the person list does not open by itself.
+  await newThread.click()
+  await expect(thread).toBeVisible()
+  await expect(page.getByRole('listbox')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(thread).toBeHidden()
+  // Focus is back on the mention that opened the card.
+  const celia = article.getByRole('button', { name: /^Celia/ }).first()
+  await expect(celia).toBeFocused()
+  await celia.click()
+  await page.getByRole('button', { name: 'Nuevo hilo con…' }).click()
   await expect(thread).toContainText('Desde el episodio 9')
   await thread.getByRole('combobox', { name: 'Persona' }).click()
   await page.getByRole('option', { name: 'Andy' }).click()
@@ -312,6 +342,8 @@ test('RYT-217 a mention changes the world from the chapter: status, milestone an
   await expect(page.getByText(/^Andy: .*Sube la torre, desde el episodio 9\.$/)).toBeVisible()
   const fact = chronicles.calls.find((c) => c.method === 'save_chronicle_fact')!
   expect((fact.body.payload as { from_episode: number }).from_episode).toBe(9)
+  // Focus lands on the new entry of the life line.
+  await expect(page.locator(`[data-fact="${String(fact.body.target_fact)}"]`)).toBeFocused()
   const undo = page
     .locator('.mantine-Notification-root')
     .filter({ hasText: 'Sube la torre' })
@@ -322,6 +354,44 @@ test('RYT-217 a mention changes the world from the chapter: status, milestone an
   await expect
     .poll(() => chronicles.calls.filter((c) => c.method === 'delete_chronicle_fact').length)
     .toBe(1)
+})
+
+test('RYT-217 writing: each special block is removed from its own corner, by keyboard too', async ({
+  page,
+}) => {
+  await open(page)
+  await page.goto(bookUrl)
+  const article = page.locator('article.chr-book-page')
+  await article.getByRole('button', { name: 'Escribir' }).click()
+  const card = article.locator('.chr-book-card')
+  const remove = article.getByRole('button', { name: 'Quitar el bloque: Profecía «La Torre»' })
+  await expect(remove).toBeVisible()
+  // The icon sits beside the card, never over it or its field, on the phone too.
+  const a = (await remove.boundingBox())!
+  const b = (await card.boundingBox())!
+  expect(a.x >= b.x + b.width || a.y + a.height <= b.y).toBe(true)
+  const text = page.getByRole('textbox', { name: 'Texto del capítulo' })
+  const special = text.locator('.chr-book-special')
+  const before = await special.count()
+  // Removing by keyboard leaves a caret in the text: the next key types, it replaces no block.
+  await remove.focus()
+  await page.keyboard.press('Enter')
+  await expect(card).toHaveCount(0)
+  await expect(text).toBeFocused()
+  await page.keyboard.type('x')
+  await expect(special).toHaveCount(before - 1)
+  // The same with a click while the caret is in a paragraph.
+  await text.locator('p').first().click()
+  await article
+    .getByRole('button', { name: /^Quitar el bloque: Tirada/ })
+    .first()
+    .click()
+  await expect(special).toHaveCount(before - 2)
+  await page.keyboard.type('y')
+  await expect(special).toHaveCount(before - 2)
+  await expect(text.locator('.chr-book-milestone')).toHaveCount(1)
+  await expect(text.locator('.chr-book-threadmap')).toHaveCount(1)
+  await audit(page)
 })
 
 test('RYT-217 writing: a roll and a dialogue from the blocks, and @ creates someone new', async ({

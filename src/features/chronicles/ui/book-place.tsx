@@ -327,6 +327,14 @@ function ChapterView({
     phone,
     shown: notesShown,
     names: (id) => people.get(id)?.name ?? t('book.someone'),
+    caption: (pictureId) =>
+      page.data?.pictures.find((picture) => picture.id === pictureId)?.caption ?? null,
+    milestone: (factId) => {
+      const found = world.world.facts.get(factId)
+      return found
+        ? t('book.world.milestone', { name: found.person.name, text: found.fact.body })
+        : null
+    },
   })
   const context: BookContext = useMemo(
     () => ({

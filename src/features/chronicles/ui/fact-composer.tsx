@@ -40,7 +40,8 @@ export function FactComposer({
   episode: number
   dm: boolean
   editing: Fact | null
-  onDone: () => void
+  /** After a save (with the saved fact) or a cancel. */
+  onDone: (saved?: Fact) => void
   /** RYT-217: the book opens it on a status or a milestone, and hears what was saved. */
   initialKind?: Kind
   onSaved?: (fact: Fact) => void
@@ -97,7 +98,7 @@ export function FactComposer({
       setBody('')
       setUntil(null)
       setFrom(null)
-      onDone()
+      onDone(saved)
     } catch (error) {
       failed(error)
     }
@@ -228,7 +229,7 @@ export function FactComposer({
         )}
         <Group gap="xs" ml="auto">
           {editing && (
-            <Button variant="default" onClick={onDone}>
+            <Button variant="default" onClick={() => onDone()}>
               {t('chronicles.add.cancel')}
             </Button>
           )}

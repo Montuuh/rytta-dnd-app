@@ -1169,7 +1169,7 @@ button.chr-book-mention::after {
 }
 .chr-book-card {
   float: right;
-  width: 176px;
+  width: 200px;
   margin: 4px 0 12px 20px;
   padding: 12px 12px 8px;
   display: grid;
@@ -1207,6 +1207,10 @@ button.chr-book-mention::after {
 }
 .chr-book-card.is-done blockquote {
   color: var(--ink-soft);
+}
+.chr-book-card-state,
+.chr-book-card-stamp {
+  text-wrap: balance;
 }
 .chr-book-card-state {
   padding-top: 6px;
@@ -1666,14 +1670,22 @@ button.chr-book-mention::after {
   width: min(240px, 100%);
   margin: 8px auto 6px;
 }
-.chr-book-blocktools {
-  display: flex;
-  justify-content: flex-end;
-  margin: -10px 0 12px;
+/* Removing a block is a quiet icon in the block's own top corner, not a link under it. */
+/* Room for the icon in rem, so it grows with the text (review NB2). The centred prophecy card
+   gets the same room on its left to stay centred; on the phone it is full width, so it keeps
+   the room on the right only (review NB1). */
+.chr-book-special:has(> .chr-book-blocktools) {
+  padding-right: 3rem;
 }
-/* Removing a block is a quiet aside, not an accent. */
-.chr-book-blocktools .chr-book-link,
-.chr-book-roll-head .chr-book-link:last-child {
+.chr-book:not(.is-phone) .chr-book-special:has(> .chr-book-blocktools):has(.chr-book-card) {
+  padding-left: 3rem;
+}
+.chr-book-blocktools {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+.chr-book-blockremove {
   color: var(--ink-soft);
 }
 .chr-book-say-pick {

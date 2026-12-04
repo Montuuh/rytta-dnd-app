@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import {
+  ActionIcon,
   Button,
   Group,
   Modal,
@@ -11,6 +12,8 @@ import {
   Textarea,
   TextInput,
 } from '@mantine/core'
+import { Trash2 } from 'lucide-react'
+import { Selection } from '@tiptap/pm/state'
 import { NodeViewContent, NodeViewWrapper, type ReactNodeViewProps } from '@tiptap/react'
 import { useTranslation } from 'react-i18next'
 import { useThreadWrites } from '../threads-api'
@@ -58,19 +61,51 @@ export function BlocksProvider({
 const useBlocks = () => useContext(BlocksCtx)
 const orNull = (value: string) => (value.trim() ? value : null)
 
-/** Removes a block; its name says which one ("Quitar la profecía «La Torre»"). */
-function Remove({ onRemove, what }: { onRemove: () => void; what: string }) {
+/** Removes a block from its top corner; its name says which one ("Quitar el bloque: Profecía
+ * «La Torre»"). */
+function Remove({
+  what,
+  editor,
+  getPos,
+}: {
+  what: string
+  editor: ReactNodeViewProps['editor']
+  getPos: ReactNodeViewProps['getPos']
+}) {
   const { t } = useTranslation()
+  const label = t('book.blockRemoveNamed', { what })
+  // Deletes the block and leaves a text caret where it stood, never a whole block selected, so
+  // the next key types instead of replacing another block (review NB3, NB5).
+  const remove = () => {
+    const at = getPos()
+    if (typeof at !== 'number') return
+    editor
+      .chain()
+      .command(({ tr }) => {
+        const node = tr.doc.nodeAt(at)
+        if (!node) return false
+        tr.delete(at, at + node.nodeSize)
+        const $at = tr.doc.resolve(Math.min(at, tr.doc.content.size))
+        const caret = Selection.findFrom($at, 1, true) ?? Selection.findFrom($at, -1, true)
+        if (caret) tr.setSelection(caret)
+        return true
+      })
+      .run()
+    editor.commands.focus()
+  }
   return (
     <span className="chr-book-blocktools" contentEditable={false}>
-      <button
-        type="button"
-        className="chr-book-link"
-        aria-label={t('book.blockRemoveNamed', { what })}
-        onClick={onRemove}
+      <ActionIcon
+        variant="subtle"
+        color="gray"
+        size={44}
+        className="chr-book-blockremove"
+        aria-label={label}
+        title={t('book.blockRemove')}
+        onClick={remove}
       >
-        {t('book.blockRemove')}
-      </button>
+        <Trash2 size={18} aria-hidden="true" />
+      </ActionIcon>
     </span>
   )
 }
@@ -141,7 +176,7 @@ export function LetterView({ node, updateAttributes }: ReactNodeViewProps) {
   )
 }
 
-export function ProphecyView({ node, updateAttributes, deleteNode }: ReactNodeViewProps) {
+export function ProphecyView({ editor, getPos, node, updateAttributes }: ReactNodeViewProps) {
   const { t } = useTranslation()
   const blocks = useBlocks()
   const attrs = node.attrs as { id: string; plot: string; card: string | null }
@@ -163,7 +198,8 @@ export function ProphecyView({ node, updateAttributes, deleteNode }: ReactNodeVi
         }
       />
       <Remove
-        onRemove={deleteNode}
+        editor={editor}
+        getPos={getPos}
         what={
           attrs.card?.trim()
             ? `${t('book.block.prophecy')} «${attrs.card.trim()}»`
@@ -174,7 +210,7 @@ export function ProphecyView({ node, updateAttributes, deleteNode }: ReactNodeVi
   )
 }
 
-export function RollView({ node, updateAttributes, deleteNode }: ReactNodeViewProps) {
+export function RollView({ editor, getPos, node, updateAttributes }: ReactNodeViewProps) {
   const { t } = useTranslation()
   const blocks = useBlocks()
   const [editing, setEditing] = useState(false)
@@ -200,21 +236,16 @@ export function RollView({ node, updateAttributes, deleteNode }: ReactNodeViewPr
             <button type="button" className="chr-book-link" onClick={() => setEditing(true)}>
               {t('book.roll.edit')}
             </button>
-            <button
-              type="button"
-              className="chr-book-link"
-              aria-label={t('book.blockRemoveNamed', {
-                what: [t('book.block.roll'), attrs.check?.trim()].filter(Boolean).join(' '),
-              })}
-              onClick={deleteNode}
-            >
-              {t('book.blockRemove')}
-            </button>
           </span>
         }
       >
         <NodeViewContent<'span'> as="span" className="chr-book-inline-edit" />
       </Roll>
+      <Remove
+        editor={editor}
+        getPos={getPos}
+        what={[t('book.block.roll'), attrs.check?.trim()].filter(Boolean).join(' ')}
+      />
       {editing && (
         <RollDialog
           initial={attrs}
@@ -230,7 +261,7 @@ export function RollView({ node, updateAttributes, deleteNode }: ReactNodeViewPr
   )
 }
 
-export function MilestoneView({ node, deleteNode }: ReactNodeViewProps) {
+export function MilestoneView({ editor, getPos, node }: ReactNodeViewProps) {
   const { t } = useTranslation()
   const blocks = useBlocks()
   const attrs = node.attrs as { id: string; fact: string }
@@ -239,20 +270,21 @@ export function MilestoneView({ node, deleteNode }: ReactNodeViewProps) {
     <NodeViewWrapper className="chr-book-special" data-drag-handle="">
       <Milestone attrs={attrs} world={blocks?.world} />
       <Remove
-        onRemove={deleteNode}
+        editor={editor}
+        getPos={getPos}
         what={fact ? `${t('book.block.milestone')} «${fact}»` : t('book.block.milestone')}
       />
     </NodeViewWrapper>
   )
 }
 
-export function ThreadsView({ deleteNode }: ReactNodeViewProps) {
+export function ThreadsView({ editor, getPos }: ReactNodeViewProps) {
   const { t } = useTranslation()
   const blocks = useBlocks()
   return (
     <NodeViewWrapper className="chr-book-special" data-drag-handle="">
       <ChapterThreads world={blocks?.world} people={blocks?.people ?? new Map()} />
-      <Remove onRemove={deleteNode} what={t('book.block.threads')} />
+      <Remove editor={editor} getPos={getPos} what={t('book.block.threads')} />
     </NodeViewWrapper>
   )
 }

@@ -25,6 +25,7 @@ import {
 } from '../domain/chronicle'
 import { FactComposer } from './fact-composer'
 import { useSaveFailed, useUndoNotice } from './feedback'
+import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { useMenuEscape } from '@/shared/ui/use-menu-escape'
 import { InlineField } from './inline-field'
 import { PersonPictures, PortraitControl, PortraitGap } from './person-pictures'
@@ -327,8 +328,14 @@ export function PersonCard({
         initialKind={compose?.kind}
         focusFirst={!editing && !!compose}
         onSaved={editing ? undefined : onFactSaved}
-        onDone={() => {
+        onDone={(saved) => {
           if (editing) focusLater(`[data-fact="${editing.id}"]`)
+          // A new fact: focus its entry in the life line once the cast reloads (review n3).
+          else if (saved)
+            focusWhenReady(
+              () => cardRef.current?.querySelector<HTMLElement>(`[data-fact="${saved.id}"]`),
+              { leaving: null },
+            )
           setEditing(null)
         }}
       />

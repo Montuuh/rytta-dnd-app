@@ -108,14 +108,35 @@ built from options page round seven (B1–B15 all A, 4 December 2026).
     the prophecy card and side pictures stop floating.
   - Remove-block buttons name their block; the milestone reads "Hito de Andy: …".
   - Accepted: the Undo notice's position is the app-wide notifications placement.
-- UI review, re-review: PASS on source digest `f1999e15…5551`. Open minors, not blocking:
-  - m1: in Spanish the prophecy card breaks "Abierta desde el / episodio 6".
-  - m5: the insert menu is unchanged.
-  - n1: the picture and separator rows are both named "junto a «este bloque»".
-  - n2: "Nuevo hilo con…" needs Escape twice, because the person picker opens on arrival.
-  - n3: after saving a fact in the person card, focus drops to the page body (predates RYT-217).
-  - n4, from code reading: Undo after deleting a note restored it under whoever pressed Undo.
-    Fixed below.
+- UI review, re-review: PASS on source digest `f1999e15…5551`, with minors the owner then asked
+  to fix (4 December 2026):
+  - m1: the prophecy card is 200px and balances its state line; "Abierta desde el episodio 6"
+    fits on one line (e2e).
+  - m4: removing a special block is a trash icon in the block's own corner, named after the
+    block, instead of a link under it.
+  - m5: the insert menu lists Text and then all six chronicle blocks, so none needs scrolling.
+  - n1: note controls name a picture by its caption (or "Foto"), the separator and a milestone
+    ("Hito de Andy: …") (e2e, ES and EN).
+  - n2: "Nuevo hilo con…" closes with one Escape; the person list does not open on focus, and the
+    phone does not raise its keyboard on arrival (e2e).
+  - n3: after saving a fact in the person card, focus is on its new life line entry (e2e).
+  - n4: undoing a note delete restored it under whoever pressed Undo; fixed in the database
+    (below).
+  - m6 stays: the Undo notice's position is the app-wide notifications placement.
+- Second re-review: CHANGES_REQUIRED. Fixed:
+  - NB1: on the phone the trash icon covered the full-width prophecy card in the editor. Every
+    block with the icon now keeps room for it; e2e checks the icon never overlaps the card at 390
+    and 820.
+  - NB2: that room is in rem, so it grows with the text size.
+  - NB3: removing a block by keyboard leaves focus in the chapter text (e2e).
+  - NB4: a picture block without its own caption is named by the album picture's caption.
+- Third re-review: CHANGES_REQUIRED (NB5). Returning focus after removing a block restored the
+  editor's previous selection, often a whole other block, so the next key replaced it. Removing
+  now deletes the block and leaves a text caret where it stood; e2e types after a keyboard and a
+  click removal and checks no other block is lost.
+- All Crónicas specs after these fixes: 97 passed.
+- Fourth re-review: PASS on source digest `4b7fef8f…6524`. m6 (Undo notice position, app-wide)
+  is the one minor left open.
 - Migration `supabase/migrations/20270118120000_chronicle_note_restore.sql` (n4 and N2):
   - Deleting a note leaves a tombstone in `private.chronicle_note_tombstones` for a day: id,
     campaign, chapter, kind, revision, author, creation time, who deleted it and a sha256 of the

@@ -144,6 +144,7 @@ function ThreadDialog({
   onClose: () => void
 }) {
   const { t } = useTranslation()
+  const phone = usePhone()
   const writes = useThreadWrites()
   const failed = useSaveFailed()
   const undo = useUndoNotice()
@@ -204,7 +205,10 @@ function ThreadDialog({
             value={to}
             onChange={setTo}
             searchable
-            data-autofocus
+            // Focus without opening the list: one Escape closes the dialog (review n2). The phone
+            // starts on the sheet, so its keyboard does not cover the choices.
+            openOnFocus={false}
+            data-autofocus={phone ? undefined : true}
             nothingFoundMessage={t('threads.searchNone')}
           />
           <div className="thr-field" role="radiogroup" aria-label={t('threads.connect.kind')}>

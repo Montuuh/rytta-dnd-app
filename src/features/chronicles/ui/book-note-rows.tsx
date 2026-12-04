@@ -46,6 +46,8 @@ export function useChapterNotes({
   phone,
   shown,
   names,
+  caption,
+  milestone,
 }: {
   chapterId: string
   body: BookDoc
@@ -56,6 +58,10 @@ export function useChapterNotes({
   shown: boolean
   /** The cast's names, for the excerpt that names each block's note controls. */
   names: (id: string) => string
+  /** An album picture's own caption, the one the page shows when the block has none. */
+  caption: (pictureId: string) => string | null
+  /** "Hito de Andy: …" for a milestone block's fact, when the viewer can see it. */
+  milestone: (factId: string) => string | null
 }) {
   const { t } = useTranslation()
   const writes = useBookWrites()
@@ -73,8 +79,20 @@ export function useChapterNotes({
     )
   const noteControl = (noteId: string) =>
     document.querySelector<HTMLElement>(`[data-note="${CSS.escape(noteId)}"]`)
+  const short = (text: string) => (text.length > 40 ? `${text.slice(0, 40).trimEnd()}…` : text)
   const what = (index: number) => {
     const block = body.content?.[index]
+    if (block?.type === 'picture')
+      return short(
+        block.attrs.caption?.trim() ||
+          block.attrs.pictures.map(caption).find(Boolean) ||
+          t('book.block.picture'),
+      )
+    if (block?.type === 'asterism') return t('book.block.asterism')
+    if (block?.type === 'milestone') {
+      const said = milestone(block.attrs.fact)
+      if (said) return short(said)
+    }
     const excerpt = blockExcerpt(body, index, names)
     if (excerpt) return excerpt
     const kind = block?.type === 'chapterThreads' ? 'threads' : block?.type

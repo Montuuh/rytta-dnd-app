@@ -55,4 +55,3 @@ export function LineSample({ kind, width = 28 }: { kind: ThreadKind; width?: num
     </svg>
   )
 }
-

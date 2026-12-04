@@ -82,7 +82,13 @@ async function save<T>(
   return schema.parse(data)
 }
 
-async function remove(rpc: RemoveRpc, arg: string, campaignId: string, id: string, revision: number) {
+async function remove(
+  rpc: RemoveRpc,
+  arg: string,
+  campaignId: string,
+  id: string,
+  revision: number,
+) {
   const args = {
     target_campaign: uuid(campaignId),
     [arg]: uuid(id),

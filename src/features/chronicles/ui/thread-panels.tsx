@@ -669,7 +669,10 @@ export function KindEditor({ kind, actions, onClose }: PanelProps & { kind: Thre
           aria-labelledby={`thr-width-${kind.id}`}
           value={String(kind.width)}
           onChange={(width) => void save({ width: Number(width) })}
-          data={([1, 2, 3] as const).map((w) => ({ value: String(w), label: t(`threads.kind.width.${w}`) }))}
+          data={([1, 2, 3] as const).map((w) => ({
+            value: String(w),
+            label: t(`threads.kind.width.${w}`),
+          }))}
         />
       </div>
       <div className="thr-field">

@@ -730,7 +730,11 @@ describe('chronicles threads (RYT-214)', () => {
     })
     await asUser(playerA)
     expect(JSON.stringify(await map())).not.toContain('Twins, really')
-    await refused("select public.list_chronicle_history($1, 'sticky', $2)", [campaignA, note.id], /Unavailable/)
+    await refused(
+      "select public.list_chronicle_history($1, 'sticky', $2)",
+      [campaignA, note.id],
+      /Unavailable/,
+    )
   })
 
   it('hides the map history that names a person once the DM hides them', async () => {
@@ -743,7 +747,11 @@ describe('chronicles threads (RYT-214)', () => {
     const id = randomUUID()
     await saveThread(id, null, threadPayload(andy, dee, family, { motive: 'Owes Dee' }))
     await saveThread(id, 1, threadPayload(andy, eli, family, { motive: 'Owes Eli' }))
-    const note = await saveSticky(randomUUID(), null, stickyPayload({ person_id: dee, body: 'Dee lies' }))
+    const note = await saveSticky(
+      randomUUID(),
+      null,
+      stickyPayload({ person_id: dee, body: 'Dee lies' }),
+    )
     await saveSticky(note.id, 1, stickyPayload({ body: 'Loose now' }))
     await asUser(dmA)
     await scalar('select public.save_chronicle_person($1, $2, 1, $3) result', [
@@ -783,7 +791,10 @@ describe('chronicles threads (RYT-214)', () => {
     )
     await asUser(playerA)
     expect(
-      await scalar('select public.delete_chronicle_kind($1, $2, 1, null) result', [campaignA, quiet]),
+      await scalar('select public.delete_chronicle_kind($1, $2, 1, null) result', [
+        campaignA,
+        quiet,
+      ]),
     ).toMatchObject({ deleted: true })
     await asUser(dmA)
     const view = await map()
@@ -795,7 +806,9 @@ describe('chronicles threads (RYT-214)', () => {
     await setModules(campaignB, dmB, ['chronicles'])
     await asUser(dmB)
     const kinds = (await map(campaignB, 'en')).kinds
-    expect((await history('kind', kinds[0]!.id, campaignB)).map((r) => r.action)).toEqual(['create'])
+    expect((await history('kind', kinds[0]!.id, campaignB)).map((r) => r.action)).toEqual([
+      'create',
+    ])
     const a = randomUUID()
     const b = randomUUID()
     await person(a, { name: 'Ava' }, campaignB)
@@ -812,9 +825,10 @@ describe('chronicles threads (RYT-214)', () => {
     await db.query('delete from public.campaigns where id = $1', [campaignB])
     for (const table of ['chronicle_stickies', 'chronicle_threads', 'chronicle_thread_kinds'])
       expect(
-        await scalar<number>(`select count(*)::int result from public.${table} where campaign_id = $1`, [
-          campaignB,
-        ]),
+        await scalar<number>(
+          `select count(*)::int result from public.${table} where campaign_id = $1`,
+          [campaignB],
+        ),
       ).toBe(0)
   })
 })

@@ -172,38 +172,35 @@ export function useMapActions(writes: ThreadWrites) {
     [push, writes],
   )
 
-  const run = useCallback(
-    async (from: 'undo' | 'redo') => {
-      if (busy.current) return null
-      const list = from === 'undo' ? stacks.current.done : stacks.current.undone
-      const step = list.at(-1)
-      if (!step) return null
-      busy.current = true
-      try {
-        await step[from]()
-        if (from === 'undo') {
-          setDone((l) => l.slice(0, -1))
-          setUndone((l) => [...l, step])
-        } else {
-          setUndone((l) => l.slice(0, -1))
-          setDone((l) => [...l, step])
-        }
-        stacks.current =
-          from === 'undo'
-            ? { done: list.slice(0, -1), undone: [...stacks.current.undone, step] }
-            : { done: [...stacks.current.done, step], undone: list.slice(0, -1) }
-        return step.label
-      } catch (error) {
-        // A step that can no longer apply is dropped: its element changed since.
-        if (from === 'undo') setDone((l) => l.slice(0, -1))
-        else setUndone((l) => l.slice(0, -1))
-        throw error
-      } finally {
-        busy.current = false
+  const run = useCallback(async (from: 'undo' | 'redo') => {
+    if (busy.current) return null
+    const list = from === 'undo' ? stacks.current.done : stacks.current.undone
+    const step = list.at(-1)
+    if (!step) return null
+    busy.current = true
+    try {
+      await step[from]()
+      if (from === 'undo') {
+        setDone((l) => l.slice(0, -1))
+        setUndone((l) => [...l, step])
+      } else {
+        setUndone((l) => l.slice(0, -1))
+        setDone((l) => [...l, step])
       }
-    },
-    [],
-  )
+      stacks.current =
+        from === 'undo'
+          ? { done: list.slice(0, -1), undone: [...stacks.current.undone, step] }
+          : { done: [...stacks.current.done, step], undone: list.slice(0, -1) }
+      return step.label
+    } catch (error) {
+      // A step that can no longer apply is dropped: its element changed since.
+      if (from === 'undo') setDone((l) => l.slice(0, -1))
+      else setUndone((l) => l.slice(0, -1))
+      throw error
+    } finally {
+      busy.current = false
+    }
+  }, [])
 
   return useMemo(
     () => ({

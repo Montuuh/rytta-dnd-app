@@ -1,0 +1,202 @@
+import { PGlite } from '@electric-sql/pglite'
+import { readFileSync, readdirSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { etlCommand, withExposureSql } from '../../scripts/lib/pre-etl.mts'
+
+// RYT-225: the party sheets the Oracle reads, without the private parts of a build.
+const migration = '20270112120000_oracle_party_sheets.sql'
+const db = new PGlite()
+type Json = Record<string, unknown>
+type Sheet = {
+  id: string
+  name: string
+  level: number
+  build: Json & { spells: Json[] }
+  vitals: Json | null
+  inventory: { item: string; quantity: number; equipped: string | null }[]
+}
+const schemas = ['public', 'pre'] as const
+type Schema = (typeof schemas)[number]
+
+const asUser = async (id: string) => {
+  await db.exec('reset role; set role authenticated')
+  await db.query("select set_config('request.jwt.claim.sub', $1, false)", [id])
+}
+const asAnon = async () => {
+  await db.exec('reset role; set role anon')
+  await db.query("select set_config('request.jwt.claim.sub', '', false)")
+}
+const asSystem = async () => {
+  await db.exec('reset role')
+  await db.query("select set_config('request.jwt.claim.sub', '', false)")
+}
+const scalar = async <T = string>(sql: string, args: unknown[] = []) =>
+  (await db.query<{ result: T }>(sql, args)).rows[0]!.result
+
+const emails = new Map<string, string>()
+async function user(label: string) {
+  const id = randomUUID()
+  emails.set(id, `${label}-${id.slice(0, 8)}@example.com`)
+  await asSystem()
+  await db.query('insert into auth.users(id,email,email_confirmed_at) values ($1,$2,now())', [
+    id,
+    emails.get(id),
+  ])
+  return id
+}
+const build = {
+  classKey: 'wizard',
+  classLabel: 'Wizard',
+  casterKind: 'full',
+  appearance: 'Tall, grey cloak',
+  notes: 'Secretly the heir of the duke',
+  removed: ['tracker:x'],
+  layout: { hidden: ['notes'] },
+  origin: 'full',
+  spells: [
+    {
+      id: 's1',
+      name: 'Shield',
+      level: 1,
+      concentration: false,
+      ritual: false,
+      prepared: true,
+      notes: 'Owes the coven a favour',
+    },
+  ],
+}
+
+async function table(schema: Schema) {
+  const dm = await user('dm'),
+    player = await user('player'),
+    peer = await user('peer'),
+    outsider = await user('outsider'),
+    otherDm = await user('otherdm')
+  const join = async (c: string, who: string) => {
+    await asUser(dm)
+    const invitation = await scalar(`select ${schema}.invite_campaign_member($1,$2) result`, [
+      c,
+      emails.get(who),
+    ])
+    await asUser(who)
+    await db.query(`select ${schema}.respond_campaign_invitation($1,true)`, [invitation])
+  }
+  const own = async (c: string, who: string, name: string) => {
+    await asUser(who)
+    const id = await scalar(`select ${schema}.create_own_character($1,$2,$3) result`, [
+      c,
+      name,
+      randomUUID(),
+    ])
+    await db.query(`select ${schema}.save_character_sheet($1,$2,0,3,20,14,$3,true,$4)`, [
+      c,
+      id,
+      JSON.stringify(build),
+      randomUUID(),
+    ])
+    return id
+  }
+  await asUser(dm)
+  const c = await scalar(`select ${schema}.create_campaign('Party sheets') result`)
+  const free = await scalar(`select ${schema}.create_character($1,'Free NPC') result`, [c])
+  await asUser(otherDm)
+  const other = await scalar(`select ${schema}.create_campaign('Elsewhere') result`)
+  await join(c, player)
+  await join(c, peer)
+  const arin = await own(c, player, 'Arin')
+  const bea = await own(c, peer, 'Bea')
+  // A rope for Bea, given by the DM.
+  await asSystem()
+  const rope = randomUUID()
+  await db.query(
+    `insert into ${schema}.item_definitions(id,campaign_id,name,category,origin,created_by) values ($1,$2,'Rope','gear','dm',$3)`,
+    [rope, c, dm],
+  )
+  await db.query(
+    `insert into ${schema}.inventory_items(campaign_id,character_id,definition_id,quantity,source,notes) values ($1,$2,$3,2,'dm','Stolen from the guard')`,
+    [c, bea, rope],
+  )
+  const sheets = async (campaign = c) =>
+    scalar<Sheet[]>(`select ${schema}.get_party_sheets($1) result`, [campaign])
+  return { c, other, dm, player, peer, outsider, otherDm, arin, bea, free, sheets }
+}
+
+beforeAll(async () => {
+  await db.exec(`create role anon; create role authenticated; create role service_role; create schema auth;
+    create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb default '{}');
+    create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+    grant usage on schema auth to authenticated, anon; grant execute on function auth.uid() to authenticated, anon;
+    create publication supabase_realtime;
+    create schema storage;
+    create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+    create table storage.objects(id uuid default gen_random_uuid(), bucket_id text, name text, owner uuid, metadata jsonb);
+    alter table storage.objects enable row level security;
+    grant usage on schema storage to authenticated, anon;
+    grant select, insert, delete on storage.objects to authenticated;`)
+  const files = readdirSync('supabase/migrations')
+    .filter((f) => f.endsWith('.sql'))
+    .sort()
+  for (const file of files.filter((f) => f < migration))
+    await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8'))
+  await db.exec(
+    withExposureSql(
+      etlCommand(['--apply']).query,
+      readFileSync('supabase/maintenance/expose-pre.sql', 'utf8'),
+    ),
+  )
+  for (const file of files.filter((f) => f >= migration))
+    await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8'))
+}, 120000)
+afterAll(() => db.close())
+
+describe('get_party_sheets', () => {
+  it.each(schemas)(
+    '%s: a Player reads every assigned sheet without the private fields',
+    async (schema) => {
+      const t = await table(schema)
+      await asUser(t.player)
+      const sheets = await t.sheets()
+      expect(sheets.map((s) => s.name)).toEqual(['Arin', 'Bea'])
+      const bea = sheets.find((s) => s.name === 'Bea')!
+      expect(bea.level).toBe(3)
+      expect(bea.build).toMatchObject({ classKey: 'wizard', appearance: 'Tall, grey cloak' })
+      for (const key of ['notes', 'removed', 'layout', 'origin'])
+        expect(bea.build).not.toHaveProperty(key)
+      expect(bea.build.spells).toEqual([expect.objectContaining({ name: 'Shield' })])
+      expect(bea.build.spells[0]).not.toHaveProperty('notes')
+      expect(JSON.stringify(sheets)).not.toContain('Secretly')
+      expect(JSON.stringify(sheets)).not.toContain('coven')
+      expect(JSON.stringify(sheets)).not.toContain('Stolen')
+      expect(bea.vitals).toMatchObject({ current_hp: expect.any(Number), conditions: [] })
+      expect(bea.inventory).toEqual([{ item: 'Rope', quantity: 2, equipped: null }])
+    },
+  )
+
+  it.each(schemas)('%s: the DM reads the same party, never the free characters', async (schema) => {
+    const t = await table(schema)
+    await asUser(t.dm)
+    const sheets = await t.sheets()
+    expect(sheets.map((s) => s.id).sort()).toEqual([t.arin, t.bea].sort())
+  })
+
+  it.each(schemas)(
+    '%s: anon, outsiders, other DMs and former members are refused',
+    async (schema) => {
+      const t = await table(schema)
+      await asAnon()
+      await expect(t.sheets()).rejects.toThrow(/permission denied|Forbidden/)
+      for (const who of [t.outsider, t.otherDm]) {
+        await asUser(who)
+        await expect(t.sheets()).rejects.toThrow('Forbidden')
+      }
+      // A DM of another campaign asking for it through their own campaign id reads only theirs.
+      await asUser(t.otherDm)
+      expect(await t.sheets(t.other)).toEqual([])
+      await asUser(t.dm)
+      await db.query(`select ${schema}.change_campaign_member($1,$2,null)`, [t.c, t.peer])
+      await asUser(t.peer)
+      await expect(t.sheets()).rejects.toThrow('Forbidden')
+    },
+  )
+})

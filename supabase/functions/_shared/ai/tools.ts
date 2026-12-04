@@ -10,6 +10,7 @@ export type ToolName =
   | 'campaign_items'
   | 'quests'
   | 'my_character'
+  | 'party_sheets'
   | 'campaign'
   | 'shops'
   | 'combat'
@@ -128,6 +129,20 @@ const definitions: Record<
     description:
       "The asking member's own characters in this campaign: sheet (class, level, abilities, spells, features), current hit points, conditions and inventory. Never anyone else's.",
     input_schema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  party_sheets: {
+    description:
+      "The sheets of the party's characters in play, the asker's teammates included: class, subclass, species, level, ability scores, saves, skills, spells, features, resources, hit points, armor class, conditions and inventory. Name one character to read its features in full; without a name every sheet comes with short feature texts.",
+    input_schema: {
+      type: 'object',
+      properties: {
+        name: {
+          type: 'string',
+          description: 'Words of one character name; empty reads the whole party.',
+        },
+      },
+      additionalProperties: false,
+    },
   },
 }
 
@@ -571,6 +586,87 @@ async function myCharacter(scope: ToolScope) {
   return { characters: out }
 }
 
+const num = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : null)
+const list = (value: unknown) => (Array.isArray(value) ? value.filter(isRecord) : [])
+const abilityNames = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const
+
+/** One party sheet as the model reads it: totals instead of the builder's parts. */
+export function sheetForOracle(row: Record<string, unknown>, featureChars: number) {
+  const build = isRecord(row.build) ? row.build : {}
+  const base = isRecord(build.baseAbilities) ? build.baseAbilities : {}
+  const bonuses = isRecord(build.bonuses) ? build.bonuses : {}
+  const abilities = Object.fromEntries(
+    abilityNames.map((key) => [key, (num(base[key]) ?? 10) + (num(bonuses[key]) ?? 0)]),
+  )
+  const cut = (value: unknown) => {
+    const body = text(value)
+    return body.length > featureChars ? `${body.slice(0, featureChars)}…` : body
+  }
+  const vitals = isRecord(row.vitals) ? row.vitals : null
+  return {
+    name: row.name,
+    level: row.level,
+    class: text(build.classLabel) || text(build.classKey) || null,
+    subclass: text(build.subclass) || null,
+    species: text(build.speciesLabel) || text(build.speciesKey) || null,
+    background: text(build.backgroundLabel) || null,
+    alignment: text(build.alignment) || undefined,
+    abilities,
+    saves: build.saves,
+    skills: build.skills,
+    speed: build.speed,
+    languages: text(build.languages) || undefined,
+    proficiencies: text(build.proficiencies) || undefined,
+    appearance: text(build.appearance) || undefined,
+    max_hp: row.max_hp,
+    armor_class: row.armor_class,
+    ...(vitals
+      ? {
+          hp: `${vitals.current_hp}/${row.max_hp}${num(vitals.temp_hp) ? ` (+${vitals.temp_hp})` : ''}`,
+          conditions: vitals.conditions,
+          concentration: vitals.concentration ?? undefined,
+          spell_slots_used: vitals.slots_used,
+          exhaustion: num(vitals.exhaustion) || undefined,
+          heroic_inspiration: vitals.heroic_inspiration || undefined,
+        }
+      : {}),
+    spells: list(build.spells).map((spell) => ({
+      name: spell.name,
+      level: spell.level,
+      prepared: spell.prepared || undefined,
+      concentration: spell.concentration || undefined,
+      ritual: spell.ritual || undefined,
+    })),
+    features: list(build.features).map((feature) => ({
+      name: feature.name,
+      source: feature.source,
+      text: cut(feature.description) || undefined,
+    })),
+    resources: list(build.trackers).map((tracker) => ({
+      name: tracker.name,
+      max: tracker.max,
+      reset: tracker.reset,
+    })),
+    inventory: list(row.inventory).map((stack) => ({
+      item: stack.item,
+      quantity: stack.quantity,
+      equipped: stack.equipped ?? undefined,
+    })),
+  }
+}
+
+/** RYT-225: every active party sheet, private fields left out by the function. */
+async function partySheets(scope: ToolScope, input: Record<string, unknown>) {
+  const rows = list(await scope.db.rpc('get_party_sheets', { target_campaign: scope.campaignId }))
+  const wanted = fold(text(input.name))
+  const chosen = wanted ? rows.filter((row) => fold(text(row.name)).includes(wanted)) : rows
+  if (wanted && !chosen.length)
+    return { characters: [], note: `No character in the party is called "${text(input.name)}".` }
+  // One sheet reads its features in full; the whole party gets the first sentence or so.
+  const featureChars = chosen.length === 1 ? 2_000 : 160
+  return { characters: chosen.map((row) => sheetForOracle(row, featureChars)) }
+}
+
 /** Runs one tool call; an error becomes a short message the model can read, never a crash. */
 export async function runTool(scope: ToolScope, name: string, input: unknown): Promise<string> {
   const args = isRecord(input) ? input : {}
@@ -588,6 +684,8 @@ export async function runTool(scope: ToolScope, name: string, input: unknown): P
         return clip(await quests(scope))
       case 'my_character':
         return clip(await myCharacter(scope))
+      case 'party_sheets':
+        return clip(await partySheets(scope, args))
       case 'campaign':
         return clip(await campaign(scope))
       case 'shops':

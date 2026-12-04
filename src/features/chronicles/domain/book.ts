@@ -617,7 +617,15 @@ export function draftToRestore(local: LocalDraft | null, page: ChapterPage): Loc
 
 export type BookErrorCode =
   'pen' | 'stale' | 'invalid' | 'forbidden' | 'gone' | 'quota' | 'unavailable'
-const bookCodes: BookErrorCode[] = ['pen', 'stale', 'invalid', 'forbidden', 'gone', 'quota', 'unavailable']
+const bookCodes: BookErrorCode[] = [
+  'pen',
+  'stale',
+  'invalid',
+  'forbidden',
+  'gone',
+  'quota',
+  'unavailable',
+]
 /** The code a failed book write carries (the repository throws the code as its message). */
 export const bookCode = (error: unknown): BookErrorCode => {
   const message = error instanceof Error ? error.message : ''

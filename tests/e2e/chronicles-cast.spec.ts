@@ -274,3 +274,23 @@ test('RYT-213 focus follows editing and removing a life line entry', async ({ pa
   await page.getByRole('menuitem', { name: 'Quitar' }).click()
   await expect(card.getByRole('heading', { name: 'Hilo de vida', exact: true })).toBeFocused()
 })
+
+test('RYT-213 Escape closes the history alone when the focus has fallen to the page', async ({
+  page,
+}, info) => {
+  test.skip(!phone(info.project.name), 'The history covers the card as a sheet on phones only')
+  await identityFixture(page, player)
+  await chronicleServer().install(page)
+  await page.goto(`${chronicles}/cast?person=${andyId}`)
+  const card = page.getByRole('article', { name: 'Andy' })
+  await card.getByRole('button', { name: 'Más de Andy' }).click()
+  await page.getByRole('menuitem', { name: 'Historial' }).click()
+  const history = page.getByRole('dialog', { name: 'Historial de Andy' })
+  await expect(history).toBeVisible()
+  // A restored row loses its button: until the history takes the focus back, it sits on the page.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+  await page.keyboard.press('Escape')
+  await expect(history).toBeHidden()
+  await expect(card).toBeVisible()
+  await expect(card.getByRole('button', { name: 'Más de Andy' })).toBeFocused()
+})

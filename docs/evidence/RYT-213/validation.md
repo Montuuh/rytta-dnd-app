@@ -57,6 +57,16 @@ on its second round.
   first run under machine load passed on rerun with no change.
 - Captures: the `*.png` files in this folder (the full matrix, 390 and 820, Hearth and Parchment,
   ES and EN, DM and Player, and 150 % text, went to the UI review).
+- Fix, 4 December 2026: the four "cold-start" failures above were a race, not load alone. After
+  Restore the row loses its button and the focus sits on the page until the history takes it back;
+  an Escape then closed the phone sheet too, because Mantine's window listener runs before
+  `useEscapeFirst` and the hook never marked the body. The hook now marks it while its overlay is
+  open. A new test blurs to the page before Escape: it failed before the fix and passes after.
+  `chronicles-cast.spec.ts` on the phone, 6 workers × 6 repeats: 72 passed (3 of 30 failed before);
+  cast, fixes, reward and treasury specs at 390 and 820 px: 92 passed, 10 skipped. UI review: PASS,
+  with two earlier low observations left open: the hook takes every Escape while its overlay is
+  open (a dropdown added inside one of these sheets would close the sheet), and a failed Restore
+  leaves the focus on the page.
 
 ## Accepted risks
 

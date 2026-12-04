@@ -8,8 +8,9 @@ import {
   useSyncExternalStore,
   type CSSProperties,
   type ReactNode,
+  type RefObject,
 } from 'react'
-import { Button, Menu, VisuallyHidden } from '@mantine/core'
+import { Button, Menu, Textarea, VisuallyHidden } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import DragHandle from '@tiptap/extension-drag-handle-react'
 import { NodeSelection } from '@tiptap/pm/state'
@@ -83,8 +84,6 @@ type PictureContext = {
   people: ReadonlyMap<string, Person>
   pictures: ReadonlyMap<string, Picture>
   pick: (request: Pick) => void
-  /** On the phone a beside picture spans the column, so its side does not apply. */
-  phone: boolean
 }
 const PictureCtx = createContext<PictureContext | null>(null)
 
@@ -418,10 +417,7 @@ export default function BookEditor({
         ?.focus(),
     )
   }
-  const context = useMemo(
-    () => ({ people: peopleMap, pictures, pick, phone }),
-    [peopleMap, pictures, phone],
-  )
+  const context = useMemo(() => ({ people: peopleMap, pictures, pick }), [peopleMap, pictures])
 
   return (
     <PictureCtx.Provider value={context}>
@@ -937,10 +933,29 @@ function ToolsMenu({
   )
 }
 
+/**
+ * Whether a picture beside the text floats where it stands: the phone and a column narrower than
+ * the book's container query give it the full width, where its side changes nothing.
+ */
+function useFloats(wrapper: RefObject<HTMLElement | null>, beside: boolean) {
+  const [floats, setFloats] = useState(false)
+  useEffect(() => {
+    const figure = wrapper.current?.querySelector<HTMLElement>('.chr-book-figure')
+    if (!beside || !figure) return
+    // The observer reports once on observe, then on every width change (the container query).
+    const observer = new ResizeObserver(() => setFloats(getComputedStyle(figure).float !== 'none'))
+    observer.observe(figure)
+    return () => observer.disconnect()
+  }, [wrapper, beside])
+  return beside && floats
+}
+
 /** A picture block while writing: the figure, its caption, its side and the album choice. */
 function PictureView({ node, editor, updateAttributes, deleteNode }: ReactNodeViewProps) {
   const { t } = useTranslation()
   const context = useContext(PictureCtx)
+  const wrapper = useRef<HTMLDivElement>(null)
+  const floats = useFloats(wrapper, (node.attrs as { layout: PictureLayout }).layout === 'beside')
   if (!context) return null
   const attrs = node.attrs as {
     id: string | null
@@ -951,20 +966,31 @@ function PictureView({ node, editor, updateAttributes, deleteNode }: ReactNodeVi
   }
   const fallback = attrs.pictures.map((id) => context.pictures.get(id)?.caption).find(Boolean)
   return (
-    <NodeViewWrapper className="chr-book-pic" data-drag-handle="">
+    <NodeViewWrapper className="chr-book-pic" data-drag-handle="" ref={wrapper}>
       <Figure
         block={{ type: 'picture', attrs: { ...attrs, caption: null } }}
         context={context}
         bare
       >
         <div className="chr-book-pic-tools" contentEditable={false}>
-          <input
-            className="chr-book-pic-caption"
+          <Textarea
+            unstyled
+            autosize
+            minRows={1}
+            maxRows={4}
+            classNames={{ root: 'chr-book-pic-caption-root', input: 'chr-book-pic-caption' }}
             aria-label={t('book.caption')}
             placeholder={fallback || t('book.caption')}
             maxLength={bookLimits.caption}
             value={attrs.caption ?? ''}
-            onChange={(event) => updateAttributes({ caption: event.currentTarget.value || null })}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') event.preventDefault()
+            }}
+            onChange={(event) =>
+              updateAttributes({
+                caption: event.currentTarget.value.replace(/\s*\n\s*/g, ' ') || null,
+              })
+            }
           />
           <ToolsMenu
             label={t('book.pictureTools')}
@@ -985,7 +1011,7 @@ function PictureView({ node, editor, updateAttributes, deleteNode }: ReactNodeVi
                       }),
                   }),
               },
-              ...(attrs.layout === 'beside' && !context.phone
+              ...(attrs.layout === 'beside' && floats
                 ? [
                     {
                       key: 'side',

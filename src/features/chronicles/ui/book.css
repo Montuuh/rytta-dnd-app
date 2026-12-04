@@ -749,18 +749,26 @@ button.chr-book-mention:hover {
 .chr-book-pic {
   position: relative;
 }
+/* The caption field wraps beside a floating picture instead of cutting its words. */
 .chr-book-pic-tools {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 4px;
   margin-top: 6px;
   font-family: var(--mantine-font-family);
 }
-.chr-book-pic-caption {
+.chr-book-pic-caption-root {
   flex: 1 1 0;
   min-width: 0;
+}
+.chr-book-pic-caption {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
   min-height: 44px;
-  padding: 0 10px;
+  padding: 11px 10px;
+  resize: none;
+  line-height: 1.4;
   border: 1px solid var(--field-edge);
   border-radius: 8px;
   background: transparent;

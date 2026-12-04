@@ -59,12 +59,12 @@ Mention by id, Suggestion, BubbleMenu, DragHandle); `@mantine/tiptap` was not ne
   menu per picture and cover, the `/` and `@` lists announced through a live region, the phone
   caption field no longer pushes its tools out of the column, the phone index drawer full height.
 - Captures: the `*.png` files in this folder.
-- Independent UI review, four rounds on 4 December 2026: the first and two re-reviews asked for
+- Independent UI review, five rounds on 4 December 2026: the first and two re-reviews asked for
   changes (among them the picture beside the text never floating at 820px and focus lost after
-  removing the cover or a picture), all fixed; the third re-review passed on 390px, 768px, 820px
-  and 1024px, both themes, ES/EN and 150% text. Two minor notes stay open: a narrow tablet or large
-  text still offers the left/right choice of a picture that cannot float there, and at 820px the
-  caption field beside a floating picture cuts long placeholder captions.
+  removing the cover or a picture), all fixed; the third re-review passed with two minor notes,
+  fixed in the fourth, which passed on 390px, 768px, 820px and 1024px, both themes, ES/EN and 150%
+  text: a picture beside the text offers its left/right choice only where it floats, and its
+  caption field wraps beside a floating picture instead of cutting the words.
 
 ## Not covered
 

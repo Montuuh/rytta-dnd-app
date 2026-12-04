@@ -205,6 +205,5 @@ question:
 
 Found in the UI review: a picture "beside the text" floats only where the text column is wider
 than about 20 em of book text (the tablet at normal text size). On the phone, and with large text,
-it spans the column. The phone does not offer its left/right choice; a narrow tablet or large text
-still offers it, without visible effect until the column is wide enough. On the phone, choosing a
+it spans the column. Its left/right choice is offered only while the picture floats. On the phone, choosing a
 version closes the sheet and the page shows the comparison with a bar to restore it or go back.

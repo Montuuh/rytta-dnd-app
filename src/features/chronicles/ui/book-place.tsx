@@ -213,7 +213,8 @@ export function BookPlace({
           opened={contents}
           onClose={() => setContents(false)}
           position="left"
-          size="85%"
+          // Folded beside the notes on a wide screen, the index keeps the width of a rail.
+          size={phone ? '85%' : 360}
           title={t('book.contents')}
           closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
           classNames={{ body: 'chr-book-drawer', content: 'chr-book-index-sheet' }}

@@ -29,6 +29,7 @@ nuevo"): a Description on the person card, under the current status.
   the same four categories as before.
 - `npm run check`: passed (212 files, 1951 tests, build).
 - UI review of the description field: PASS on 4 December 2026, after one round of fixes (a placeholder in the open field; the caret at the end of the text).
+- UI review of the index drawer width: PASS on 4 December 2026 (360 px beside the notes; phones unchanged).
 
 ## Import tools (content-private)
 
@@ -40,8 +41,16 @@ nuevo"): a Description on the person card, under the current status.
   body against the book schema before writing, skips ids that exist and creates the thread kinds
   before the map is first read, so the suggested kinds are not seeded.
 - `remove.mjs <campaign> <pre|public>` prints one transaction that derives the same ids in the
-  database and deletes exactly what the import created, with its history. It refuses when rows
-  added later point at imported people.
+  database and deletes exactly what the import created, with its history (map zones included;
+  positions go with their people). It refuses when rows added later point at imported people.
+- `verify.mjs` reads the campaign back through the app's RPCs and compares every field with the
+  plan: episodes, people, facts, kinds, threads, plot threads with their spots, zones, positions,
+  parts, chapter order, titles, summaries and bodies, and quests.
+- The import lays out the map itself: a zone per group of the record (six, in two rows), everyone
+  placed inside their zone, and each plot thread in the free cell nearest the middle of its
+  people, outside the zones. Cells leave room for the map's enlarged words when zoomed out, so
+  nothing overlaps from about half zoom. Quests are written last first, so the record's first
+  mission heads the list.
 
 ## PRE run (4 December 2026)
 
@@ -62,6 +71,30 @@ account on the local dev server.
   the first map read stay.
 - Re-import: the same counts created, no errors.
 
+## Owner's review in PRE, first pass (4 December 2026)
+
+The owner asked for a thorough review of story and interface before approving. Found and fixed:
+
+- Story: three chapter summaries ran past 600 characters and lost their ending; three more
+  repeated the chapter's opening paragraphs, so the page showed the same text twice. All six are
+  now written for the book. One helper thread duplicated a record thread of the same kind and is
+  gone; the two members lost at sea now keep their helpers until they leave. One person first
+  appears later than the plan said, and their status and thread now start there. Factions and
+  places are read from the record: eight factions plus the party, and the record's group as the
+  place of everyone but the party (an assumption for the owner to confirm). Plot threads longer
+  than a card were split mid-thought; each card now stands alone, and the tarot readings became
+  the two prophecies plus two cards of their own, without repeats.
+- Interface: the first map opened as one undivided cluster; it now has zones and a deliberate
+  layout (above). The book's index, folded beside the margin notes on a wide screen, opened as a
+  drawer of 85% of the window; it keeps 360 px there now (phones unchanged).
+- Not changed, reported to the owner: the importing account appears as the chapters' author;
+  one plot thread names someone who is not in the cast.
+
+Re-import in PRE after the fixes: the earlier import removed (all Crónicas tables of the campaign
+at 0 rows again, the earlier quest unchanged, same md5); 9 episodes, 51 people, 74 facts, 9 kinds,
+101 threads, 45 plot threads, 6 zones, 51 positions, 9 chapters, 2 parts and 4 quests created with
+no errors; `verify.mjs` reports 0 differences; a second run writes nothing.
+
 ## Story facts (design analysis, section 2)
 
 Checked by SQL on the PRE campaign after the re-import.
@@ -75,12 +108,12 @@ Checked by SQL on the PRE campaign after the re-import.
 | 5 Prepucio | Facts | Dead from episode 3; milestone in episode 6 about the mirror |
 | 6 Same person? | Thread Celia → Isolde | "¿La misma persona?", suspected |
 | 7 Serrano McQuinn | Person | Played by Serrano, in the party |
-| 8 Group by place or faction | People | 3 factions and 5 places filled; the cast groups by both |
+| 8 Group by place or faction | People | 9 factions and 5 places filled; the cast groups by both |
 | 9 Dates | Episodes | 6 = 2026-09-26, 7 = 2026-10-24, 9 = 2026-11-28; the rest empty |
 | 10 Parts at any chapter | Parts | The second part starts at chapter 4 |
-| 11 Companions and helpers | Threads by kind | 24 companions; Gobta's oath (pact), Evran pays (service), Conga is a partner (alliance) |
+| 11 Companions and helpers | Threads by kind | 24 companions; the three helpers tie to every member while they are in the party, without repeating a record thread |
 | 12 People with no thread | Prepucio, Bren, John, the healer, the crows | 0 threads each |
-| 13 Lilia's prophecies | Plot threads | Both imported, open |
+| 13 Lilia's prophecies | Plot threads | Both imported, open, each in its place in chapter 9 |
 | 14 No gold or objects | Importer | Writes only Crónicas and quests; no Treasury call |
 
 ## Pending

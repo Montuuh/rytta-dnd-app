@@ -81,7 +81,8 @@ The owner asked for a thorough review of story and interface before approving. F
   gone; the two members lost at sea now keep their helpers until they leave. One person first
   appears later than the plan said, and their status and thread now start there. Factions and
   places are read from the record: eight factions plus the party, and the record's group as the
-  place of everyone but the party (an assumption for the owner to confirm). Plot threads longer
+  place of everyone but the party (read from the text; the owner confirmed them on 5 December
+  2026: "Yes, they work"). Plot threads longer
   than a card were split mid-thought; each card now stands alone, and the tarot readings became
   the two prophecies plus two cards of their own, without repeats.
 - Interface: the first map opened as one undivided cluster; it now has zones and a deliberate

@@ -146,8 +146,9 @@ describe('foreign keys to auth.users', () => {
     // RYT-214 adds created_by and updated_by on the five map tables and chronicle_positions.updated_by.
     // RYT-216 adds created_by and updated_by on chronicle_book_parts, and created_by, updated_by,
     // writer and requested_by on chronicle_chapters.
-    expect(bySchema('public')).toBe(57)
-    expect(bySchema('pre')).toBe(57)
+    // RYT-217 adds created_by and updated_by on chronicle_book_notes.
+    expect(bySchema('public')).toBe(59)
+    expect(bySchema('pre')).toBe(59)
     expect(
       keys
         .filter((k) => k.action === 'c')

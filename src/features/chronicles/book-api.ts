@@ -5,6 +5,7 @@ import { chroniclesScope, useChronicleAccess } from './api'
 import {
   createChapter,
   deleteChapter,
+  deleteNote,
   deletePart,
   getBook,
   getChapter,
@@ -13,12 +14,20 @@ import {
   orderBook,
   restoreVersion,
   saveChapter,
+  saveNote,
   savePart,
   setPen,
   type PenAction,
 } from './data/book-repository'
 import { chroniclesChannelKey } from './data/repository'
-import type { Book, Chapter, ChapterDraft, ChapterPage } from './domain/book'
+import type {
+  Book,
+  BookNote,
+  BookNoteDraft,
+  Chapter,
+  ChapterDraft,
+  ChapterPage,
+} from './domain/book'
 
 /** Under the chronicle's scope: the book's own signal reloads only this subtree. */
 export const bookScope = (userId: string, campaignId: string) =>
@@ -224,5 +233,56 @@ export function useBookWrites() {
       void reloadIndex()
     },
   })
-  return { create, save, pen, part, removePart, removeChapter, order, restore }
+  // RYT-217: notes need no pen. Each answer replaces the note in its chapter page; a refused write
+  // reloads the page.
+  // A shared note the DM hides comes back with a new id: `was` drops the old one.
+  const putNote = (note: BookNote, gone = false, was = note.id) => {
+    if (!same()) return
+    cache.setQueryData<ChapterPage>(chapterKey(userId, campaign.id, note.chapter_id), (page) => {
+      if (!page) return page
+      const without = (list: BookNote[]) => list.filter((n) => n.id !== note.id && n.id !== was)
+      const notes = without(page.notes)
+      const dmNotes = without(page.dm_notes)
+      if (gone) return { ...page, notes, dm_notes: dmNotes }
+      return note.dm_only
+        ? { ...page, notes, dm_notes: [...dmNotes, note] }
+        : { ...page, notes: [...notes, note], dm_notes: dmNotes }
+    })
+  }
+  const note = useMutation({
+    ...options,
+    mutationFn: async (input: { id: string; revision: number | null; draft: BookNoteDraft }) => {
+      check()
+      return saveNote(campaign.id, input.id, input.revision, input.draft)
+    },
+    onSuccess: (saved, input) => putNote(saved, false, input.id),
+    onError: (_error, input) =>
+      void cache.invalidateQueries({
+        queryKey: chapterKey(userId, campaign.id, input.draft.chapter_id),
+      }),
+  })
+  const removeNote = useMutation({
+    ...options,
+    mutationFn: async (input: { note: BookNote }) => {
+      check()
+      return deleteNote(campaign.id, input.note.id, input.note.revision)
+    },
+    onSuccess: (gone) => putNote(gone, true),
+    onError: (_error, input) =>
+      void cache.invalidateQueries({
+        queryKey: chapterKey(userId, campaign.id, input.note.chapter_id),
+      }),
+  })
+  return {
+    create,
+    save,
+    pen,
+    part,
+    removePart,
+    removeChapter,
+    order,
+    restore,
+    note,
+    removeNote,
+  }
 }

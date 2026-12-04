@@ -12,6 +12,14 @@
   --ribbon: #b8493a;
   --book-ins: color-mix(in srgb, #5f9a4a 30%, var(--app-surface));
   --book-del: color-mix(in srgb, #b8493a 30%, var(--app-surface));
+  /* RYT-217: notes are the map's sticky paper; DM-only things have a dashed edge. */
+  --note-yellow: #dcc77c;
+  --note-pink: #e2a7b6;
+  --note-blue: #a9c3e2;
+  --note-green: #b0d0a6;
+  --note-ink: #2a210c;
+  --dm-edge: #8d7a5f;
+  --dm-wash: rgb(237 161 69 / 0.07);
 }
 .chr-book {
   display: grid;
@@ -26,6 +34,16 @@
 html[data-mantine-color-scheme='light'] .chr-book,
 html[data-mantine-color-scheme='light'] .chr-book-drawer {
   --ribbon: #9e3b2c;
+  --note-yellow: #f3dd8a;
+  --note-pink: #f2b8c6;
+  --note-blue: #b9d3f2;
+  --note-green: #bfe0b5;
+  --dm-edge: #9a8466;
+  --dm-wash: rgb(110 52 16 / 0.05);
+}
+/* No rail: an empty book, or the notes in the margin with the index folded into a button. */
+.chr-book.no-rail {
+  grid-template-columns: minmax(0, 1fr);
 }
 .chr-book.is-phone {
   grid-template-columns: minmax(0, 1fr);
@@ -239,6 +257,14 @@ html[data-mantine-color-scheme='light'] .chr-book-drawer {
 .chr-book.is-phone .chr-book-pagebar {
   margin: 0 -20px;
   border-radius: 0;
+}
+.chr-book.is-phone .chr-book-tool-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .chr-book-status {
   margin-right: auto;
@@ -1087,4 +1113,618 @@ button.chr-book-mention::after {
   border-radius: 10px;
   background: var(--app-surface);
   box-shadow: 0 6px 18px rgb(0 0 0 / 0.22);
+}
+
+/* ---------- RYT-217: special blocks, each an object of the book (B1 A) ---------- */
+.chr-book-say {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 12px;
+  margin: 6px 0 18px;
+  align-items: start;
+}
+.chr-book-say .chr-mono.is-large {
+  width: 3.25rem;
+  height: 3.25rem;
+  font-size: 1.1rem;
+}
+.chr-book-say-nobody {
+  border: 1px dashed var(--page-edge);
+  background: transparent;
+}
+.chr-book-say-who {
+  display: block;
+  font: italic 400 0.875rem var(--book-font);
+  color: var(--ink-soft);
+}
+.chr-book-say-line {
+  quotes: '«' '»';
+  font: 400 1.0625rem/1.6 var(--book-font);
+}
+:lang(en) .chr-book-say-line {
+  quotes: '“' '”';
+}
+.chr-book-letter {
+  position: relative;
+  margin: 8px 6px 24px;
+  padding: 18px 20px 20px;
+  border: 1px solid var(--page-edge);
+  background: color-mix(in srgb, var(--page) 92%, var(--ink) 4%);
+  font: italic 400 1.03rem/1.65 var(--book-font);
+}
+.chr-book-letter-from {
+  display: block;
+  margin-bottom: 8px;
+  font-style: normal;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+.chr-book-letter-text p {
+  margin: 0 0 0.6em;
+}
+.chr-book-letter-sign {
+  display: block;
+  margin-top: 8px;
+  text-align: right;
+}
+.chr-book-card {
+  float: right;
+  width: 176px;
+  margin: 4px 0 12px 20px;
+  padding: 12px 12px 8px;
+  display: grid;
+  gap: 6px;
+  text-align: center;
+  border: 1px solid var(--page-edge);
+  outline: 1px solid var(--page-edge);
+  outline-offset: -6px;
+  border-radius: 10px;
+  background: var(--page);
+}
+.chr-book.is-phone .chr-book-card,
+.chr-book-card.is-editing {
+  float: none;
+  width: auto;
+  margin: 8px 0 18px;
+}
+.chr-book-card-name {
+  padding-top: 4px;
+  font: 600 0.8rem var(--mantine-font-family);
+  color: var(--ink-soft);
+}
+.chr-book-card-glyph {
+  justify-self: center;
+  width: 46px;
+  height: 46px;
+  color: var(--ink-soft);
+}
+.chr-book-card blockquote {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: italic 400 0.95rem/1.45 var(--book-font);
+  color: var(--ink);
+}
+.chr-book-card.is-done blockquote {
+  color: var(--ink-soft);
+}
+.chr-book-card-state {
+  padding-top: 6px;
+  border-top: 1px solid var(--page-edge);
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+.chr-book-card-stamp {
+  padding-top: 6px;
+  border-top: 1px solid var(--page-edge);
+  font: 600 0.8125rem var(--mantine-font-family);
+  color: var(--ink);
+}
+.chr-book-link {
+  min-height: 44px;
+  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--app-accent);
+  font: 700 0.875rem var(--mantine-font-family);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.chr-book-link svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.chr-book-link:hover {
+  background: var(--app-hover);
+}
+.chr-book-roll {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  margin: 6px 0 18px;
+}
+.chr-book-die {
+  width: 58px;
+  height: 58px;
+  color: var(--ink-soft);
+}
+.chr-book-die text {
+  font: 600 20px var(--book-font);
+  fill: var(--ink);
+}
+.chr-book-roll-stake {
+  font: 400 1rem/1.5 var(--book-font);
+}
+.chr-book-roll-stake p {
+  margin: 0;
+}
+.chr-book-roll-what small {
+  display: block;
+  font: 400 0.85rem var(--mantine-font-family);
+  color: var(--ink-soft);
+}
+.chr-book-milestone {
+  margin: 10px 0 20px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 12px;
+  align-items: center;
+  text-align: center;
+  font: italic 400 1rem var(--book-font);
+}
+.chr-book-milestone::before,
+.chr-book-milestone::after {
+  content: '';
+  height: 1px;
+  background: var(--page-edge);
+}
+.chr-book-milestone > span {
+  max-width: 34ch;
+}
+.chr-book-milestone small {
+  display: block;
+  font: 400 0.8rem var(--mantine-font-family);
+  font-style: normal;
+  color: var(--ink-soft);
+}
+.chr-book-threadmap {
+  clear: both;
+  margin: 10px 0 20px;
+  padding: 10px 0 12px;
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  border-top: 1px solid var(--page-edge);
+  border-bottom: 1px solid var(--page-edge);
+}
+.chr-book-threadmap h4 {
+  margin: 0;
+  font: italic 400 0.95rem var(--book-font);
+  color: var(--ink-soft);
+}
+.chr-book-threadmap svg {
+  width: 100%;
+  height: auto;
+  max-height: 150px;
+}
+.chr-book-threadmap-node {
+  fill: var(--page);
+  stroke: var(--ink-soft);
+}
+.chr-book-threadmap svg text {
+  font: 600 11px var(--mantine-font-family);
+  fill: var(--ink);
+}
+.chr-book-threadmap ul {
+  margin: 0;
+  padding: 0 0 0 18px;
+  display: grid;
+  gap: 2px;
+  font-size: 0.875rem;
+}
+.chr-book-threadmap-none {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+/* A person who changed in this chapter: a small diamond after the name (B13 A). */
+.chr-book-worldmark {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 1px 0 4px;
+  vertical-align: 0.3em;
+  border: 1.5px solid var(--ink-soft);
+  transform: rotate(45deg);
+}
+.chr-book-changes {
+  clear: both;
+  margin: 28px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--page-edge);
+  font-size: 0.875rem;
+}
+.chr-book-changes h3 {
+  margin: 0 0 6px;
+  font: italic 400 0.95rem var(--book-font);
+  color: var(--ink-soft);
+}
+.chr-book-changes ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 2px;
+}
+.chr-book-mention-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin: 0 0 8px;
+}
+
+/* ---------- Notes: in the margin on tablet, a mark at the edge on the phone ---------- */
+.chr-book.has-notes:not(.is-phone) .chr-book-page {
+  max-width: 800px;
+  padding-right: 22px;
+}
+.chr-book.has-notes:not(.is-phone) .chr-book-pagebar {
+  margin-right: -22px;
+}
+.chr-book-nrow {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.chr-book:not(.is-phone) .chr-book-nrow {
+  grid-template-columns: minmax(0, 1fr) 168px;
+  column-gap: 22px;
+}
+.chr-book-cell {
+  display: flow-root;
+  min-width: 0;
+}
+.chr-book-margin {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: 4px 0 12px;
+}
+.chr-book-sticky {
+  position: relative;
+  width: 100%;
+  padding: 8px 10px 9px;
+  display: grid;
+  gap: 1px;
+  border: 0;
+  border-radius: 2px 2px 2px 10px;
+  background: var(--note-yellow);
+  box-shadow: 0 1px 0 rgb(0 0 0 / 0.18);
+  color: var(--note-ink);
+  font: 400 0.84rem/1.4 var(--mantine-font-family);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.chr-book-sticky.is-pink {
+  background: var(--note-pink);
+}
+.chr-book-sticky.is-blue {
+  background: var(--note-blue);
+}
+.chr-book-sticky.is-green {
+  background: var(--note-green);
+}
+.chr-book-sticky b {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.chr-book-sticky b svg,
+.chr-book-dmnote b svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+.chr-book-sticky.is-dm {
+  background: var(--dm-wash);
+  border: 1.5px dashed var(--dm-edge);
+  box-shadow: none;
+  color: var(--ink);
+}
+.chr-book-sticky.is-dm b {
+  color: var(--ink-soft);
+}
+.chr-book-sticky.is-orphan {
+  background: transparent;
+  border: 1.5px solid var(--note-yellow);
+  box-shadow: none;
+  color: var(--ink);
+  cursor: default;
+}
+.chr-book-sticky.is-orphan.is-dm {
+  border-style: dashed;
+  border-color: var(--dm-edge);
+}
+.chr-book-sticky small,
+.chr-book-dmnote small {
+  font-size: 0.78rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+.chr-book-sticky-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-top: 4px;
+}
+.chr-book-sticky-acts button {
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: 600 0.8rem var(--mantine-font-family);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.chr-book-sticky-acts button:hover {
+  background: var(--app-hover);
+}
+.chr-book-addnote {
+  justify-self: start;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.chr-book-addnote svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.5;
+}
+.chr-book-addnote:hover {
+  background: var(--app-hover);
+  color: var(--ink);
+}
+.chr-book-dmnote {
+  margin: 6px 0 20px;
+  padding: 12px 14px 6px;
+  display: grid;
+  gap: 2px;
+  border: 1.5px dashed var(--dm-edge);
+  border-radius: 6px;
+  background: var(--dm-wash);
+  font: 400 0.95rem/1.55 var(--mantine-font-family);
+  overflow-wrap: anywhere;
+}
+.chr-book:not(.is-phone) .chr-book-dmnote {
+  margin-right: 190px;
+}
+.chr-book-dmnote b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+.chr-book.is-phone .chr-book-nrow {
+  padding-right: 26px;
+}
+.chr-book-nmark {
+  position: absolute;
+  top: 0;
+  right: -18px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--note-ink);
+  cursor: pointer;
+}
+.chr-book-nmark i {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 22px;
+  border-radius: 2px 2px 2px 7px;
+  background: var(--note-yellow);
+  font: 700 0.7rem var(--mantine-font-family);
+  font-style: normal;
+}
+.chr-book-nmark i svg {
+  width: 13px;
+  height: 13px;
+}
+.chr-book-nmark.is-dm i {
+  background: transparent;
+  border: 1.5px dashed var(--dm-edge);
+  color: var(--ink);
+}
+.chr-book-nmark.is-add i {
+  background: transparent;
+  border: 1.5px solid var(--page-edge);
+  color: var(--ink-soft);
+}
+/* A paragraph without notes keeps its mark out of sight until a tap on the row or keyboard focus. */
+.chr-book-nmark.is-add:not(.is-on):not(:focus-visible) {
+  opacity: 0;
+  pointer-events: none;
+}
+.chr-book-nrow.is-active {
+  background: color-mix(in srgb, var(--note-yellow) 10%, transparent);
+}
+.chr-book-swatches {
+  display: grid;
+  gap: 6px;
+}
+.chr-book-swatches > span:last-child {
+  display: flex;
+  gap: 4px;
+}
+.chr-book-swatch {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+.chr-book-swatch::before {
+  content: '';
+  width: 28px;
+  height: 28px;
+  border-radius: 2px 2px 2px 9px;
+  background: var(--note-yellow);
+  box-shadow: 0 1px 0 rgb(0 0 0 / 0.18);
+}
+.chr-book-swatch.is-pink::before {
+  background: var(--note-pink);
+}
+.chr-book-swatch.is-blue::before {
+  background: var(--note-blue);
+}
+.chr-book-swatch.is-green::before {
+  background: var(--note-green);
+}
+.chr-book-swatch[aria-checked='true'] {
+  outline: 2px solid var(--app-text);
+  outline-offset: -2px;
+}
+.chr-book-swatch:focus-visible,
+.chr-book-nmark:focus-visible,
+.chr-book-addnote:focus-visible,
+.chr-book-link:focus-visible,
+.chr-book-sticky:focus-visible,
+.chr-book-sticky-acts button:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+}
+/* The phone mark sits at the page's clipped edge: its ring goes inside. */
+.chr-book-nmark:focus-visible {
+  outline-offset: -3px;
+}
+/* RYT-217 M1: blocks that are not text start below a floated card or picture. */
+.chr-book-say,
+.chr-book-letter,
+.chr-book-roll,
+.chr-book-milestone,
+.chr-book-threadmap {
+  clear: both;
+}
+/* With notes beside the rows, each block has a row of its own: nothing floats beside it. */
+.chr-book-text.has-rows .chr-book-card {
+  float: none;
+  margin: 8px auto 12px;
+}
+.chr-book-text.has-rows .chr-book-figure.is-beside,
+.chr-book-text.has-rows .chr-book-figure.is-beside.is-start {
+  float: none;
+  width: min(70%, 420px);
+  margin: 4px auto 12px;
+}
+.chr-book-sheetnotes {
+  display: grid;
+  gap: 8px;
+}
+
+/* ---------- The special blocks while writing ---------- */
+.chr-book-special {
+  display: flow-root;
+  position: relative;
+}
+/* The editable line of a dialogue stays inside its quotation marks. */
+.chr-book-say-line .chr-book-inline-edit,
+.chr-book-say-line .chr-book-inline-edit > [data-node-view-content-react] {
+  display: inline;
+}
+.tiptap .chr-book-card {
+  float: none;
+  width: min(240px, 100%);
+  margin: 8px auto 6px;
+}
+.chr-book-blocktools {
+  display: flex;
+  justify-content: flex-end;
+  margin: -10px 0 12px;
+}
+/* Removing a block is a quiet aside, not an accent. */
+.chr-book-blocktools .chr-book-link,
+.chr-book-roll-head .chr-book-link:last-child {
+  color: var(--ink-soft);
+}
+.chr-book-say-pick {
+  min-height: 44px;
+  padding: 0;
+  font: italic 400 0.875rem var(--book-font);
+  color: var(--ink-soft);
+}
+.chr-book-inline-edit {
+  white-space: pre-wrap;
+}
+.chr-book-letter-field,
+.chr-book-card-field {
+  width: 100%;
+  min-height: 44px;
+  padding: 2px 0;
+  border: 0;
+  border-bottom: 1px dashed var(--field-edge);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.chr-book-letter-field.chr-book-letter-sign {
+  text-align: right;
+}
+.chr-book-card-field {
+  text-align: center;
+  font: 600 0.8rem var(--mantine-font-family);
+  color: var(--ink-soft);
+}
+.chr-book-letter-field::placeholder,
+.chr-book-card-field::placeholder {
+  color: var(--ink-soft);
+  opacity: 0.8;
+}
+.chr-book-letter-field:focus-visible,
+.chr-book-card-field:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+}
+.chr-book-roll-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
+}
+.chr-book-roll-head small {
+  margin-right: auto;
+}
+.chr-book-mention-anchor {
+  position: fixed;
+  width: 1px;
+  pointer-events: none;
 }

@@ -6659,9 +6659,10 @@
       "title": "Libro blocks of a chronicle, margin notes, DM notes, and mentions that change the world",
       "priority": "P2",
       "owner": "fullstack",
-      "status": "planned",
+      "status": "review",
       "dependsOn": ["RYT-216", "RYT-214"],
       "sources": [
+        "Options page round seven answered 4 December 2026: B1–B15 all A (each block in its own book form; dialogue with portrait; a prophecy card that closes its plot thread when marked fulfilled; the die with the stakes; a milestone ornament; a small threads map with a list; notes in the margin on tablet and a mark with a sheet on the phone; dashed edge and lock for the DM; a Notes switch; a note whose paragraph is deleted stays with Anchor and Delete; mention menu while writing and the card while reading, Create… from @; a mark beside the mention and What changed in this chapter; the whole table changes the world and marks prophecies, with history and Undo) (docs/chronicles-design.md section 9).",
         "Owner, 3 December 2026: \"lo más importante de todo, a parte de que el frontend y la UX sea exquisita y perfecta al 100%, quiero que se haga super sencillo el modificar tanto el libro como el mapa de personajes… quiero que haya mucha posibilidad de modificación y creación en estos apartados.\"",
         "Options page round two answered 3 December 2026: M1–M15 all A and every special block chosen (drag-to-connect and Connect with…; edit in place plus panel or sheet; semantic zoom; free shapes and sizes; thread kinds the table creates; sticky notes anywhere; portraits and thread pictures from the album; zones and automatic grouping; fit, minimap, search and focus; the whole table edits with history; everything on the phone; four picture layouts; margin notes and DM notes; draggable index and versions; mentions change the world).",
         "docs/chronicles-design.md and ADR 065 (docs/decisions/065-chronicles.md).",
@@ -6683,7 +6684,7 @@
         "390/820 captures",
         "UI review"
       ],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-217/validation.md"]
     },
     {
       "id": "RYT-218",

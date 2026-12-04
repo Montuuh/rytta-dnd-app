@@ -1,10 +1,12 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Alert, Button, Loader, Stack, Text, VisuallyHidden } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
-import { History, ListOrdered, X } from 'lucide-react'
+import { Flag, GitBranchPlus, History, ListOrdered, RefreshCw, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import { Drawer } from '@/shared/ui/overlays'
+import { focusWhenReady } from '@/shared/ui/focus-when-ready'
+import { openerOf } from '@/shared/ui/opener'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { useChronicleAccess } from '../api'
 import { useBook, useBookWrites, useChapter, useVersion, useVersions } from '../book-api'
@@ -12,6 +14,7 @@ import {
   bookEntries,
   chapterWord,
   compareDocs,
+  emptyDoc,
   nextEpisode,
   penState,
   pictureMap,
@@ -21,8 +24,13 @@ import {
   type ChapterPage,
   type PenState,
 } from '../domain/book'
-import type { Chronicle } from '../domain/chronicle'
+import type { Chronicle, Person } from '../domain/chronicle'
 import { BookIndex } from './book-index'
+import { NotesToggle } from './book-notes'
+import { useChapterNotes, useNotesShown } from './book-note-rows'
+import { WorldChangesList, WorldDialogs, type WorldAction } from './book-world'
+import { useFactUndo, useFulfil } from './use-world-writes'
+import { useBookWorld } from './use-book-world'
 import { BookBody, BookCompare, type BookContext } from './book-render'
 import { useBookFailed, useUndoNotice } from './feedback'
 import { PersonCard } from './person-card'
@@ -36,7 +44,16 @@ const BookEditor = lazy(() => import('./book-editor'))
 const today = () => new Intl.DateTimeFormat('en-CA').format(new Date())
 
 /** RYT-216: the Libro. The latest chapter opens, with the index beside it (L1 A). */
-export function BookPlace({ chronicle, latest }: { chronicle: Chronicle; latest: number }) {
+export function BookPlace({
+  chronicle,
+  latest,
+  onThreads,
+}: {
+  chronicle: Chronicle
+  latest: number
+  /** RYT-217 B6: "Open in Hilos" at an episode. */
+  onThreads?: (episode: number) => void
+}) {
   const { t } = useTranslation()
   const { userId } = useChronicleAccess()
   const phone = usePhone()
@@ -47,6 +64,10 @@ export function BookPlace({ chronicle, latest }: { chronicle: Chronicle; latest:
   const [contents, setContents] = useState(false)
   const [creating, setCreating] = useState(false)
   const [fresh, setFresh] = useState<string | null>(null)
+  // B10 A: notes shown or hidden per device. With notes in the margin on tablet, the index rail
+  // folds into a button (B7 A).
+  const [notesShown, toggleNotes] = useNotesShown()
+  const folded = phone || notesShown
 
   if (book.isPending) return <Loader aria-label={t('common.loading')} />
   if (!book.data)
@@ -108,7 +129,7 @@ export function BookPlace({ chronicle, latest }: { chronicle: Chronicle; latest:
       creating={creating}
     />
   )
-  const contentsButton = phone ? (
+  const contentsButton = folded ? (
     <button
       type="button"
       className="chr-book-tool"
@@ -124,9 +145,11 @@ export function BookPlace({ chronicle, latest }: { chronicle: Chronicle; latest:
 
   return (
     <div
-      className={`chr-book${phone ? ' is-phone' : ''}${entries.length && !phone ? '' : ' no-rail'}`}
+      className={`chr-book${phone ? ' is-phone' : ''}${entries.length && !folded ? '' : ' no-rail'}${
+        notesShown ? ' has-notes' : ''
+      }`}
     >
-      {!phone && entries.length > 0 && index}
+      {!folded && entries.length > 0 && index}
       <div className="chr-book-desk">
         {current ? (
           <ChapterView
@@ -140,6 +163,9 @@ export function BookPlace({ chronicle, latest }: { chronicle: Chronicle; latest:
             skew={skew}
             phone={phone}
             bar={contentsButton}
+            notesShown={notesShown}
+            onToggleNotes={toggleNotes}
+            onThreads={onThreads}
             focusTitle={fresh === current.chapter.id}
             onWritten={() => setFresh(null)}
             onReload={() => void book.refetch()}
@@ -155,7 +181,7 @@ export function BookPlace({ chronicle, latest }: { chronicle: Chronicle; latest:
           </div>
         )}
       </div>
-      {phone && (
+      {folded && (
         <Drawer
           opened={contents}
           onClose={() => setContents(false)}
@@ -192,6 +218,9 @@ function ChapterView({
   skew,
   phone,
   bar,
+  notesShown,
+  onToggleNotes,
+  onThreads,
   focusTitle,
   onWritten,
   onReload,
@@ -205,6 +234,9 @@ function ChapterView({
   skew: number
   phone: boolean
   bar: ReactNode
+  notesShown: boolean
+  onToggleNotes: () => void
+  onThreads?: (episode: number) => void
   focusTitle: boolean
   onWritten: () => void
   onReload: () => void
@@ -247,13 +279,73 @@ function ChapterView({
   }, [writing, chapter.writer, t])
 
   const people = useMemo(() => new Map(chronicle.people.map((p) => [p.id, p])), [chronicle.people])
+  // RYT-217: the world as the chapter's episode sees it, and what the book may change in it.
+  const episode = chapter.episode ?? latest
+  const world = useBookWorld(chronicle, chapter.episode)
+  const [action, setAction] = useState<WorldAction>(null)
+  // RYT-217 M3: a status or a milestone is written in the person card's own composer.
+  const [compose, setCompose] = useState<{ kind: 'status' | 'milestone'; at: number } | null>(null)
+  const actionOpener = useRef<HTMLElement | null>(null)
+  const fulfil = useFulfil()
+  const fulfilRef = useRef(fulfil)
+  useEffect(() => {
+    fulfilRef.current = fulfil
+  })
+  const factUndo = useFactUndo()
+  const cardOf = (plotId: string) =>
+    document.querySelector<HTMLElement>(`.chr-book-card[data-plot="${CSS.escape(plotId)}"] button`)
+  const mentionOf = (personId: string) =>
+    document.querySelector<HTMLElement>(
+      `.chr-book-page [data-person="${CSS.escape(personId)}"], .chr-book-text .tiptap`,
+    )
+  const openAction = (next: NonNullable<WorldAction>) => {
+    actionOpener.current = openerOf()
+    setAction(next)
+  }
+  const closeAction = () => {
+    const back = actionOpener.current
+    const was = action
+    actionOpener.current = null
+    setAction(null)
+    focusWhenReady(() => {
+      if (back?.isConnected) return back
+      if (was?.kind === 'fulfil') return cardOf(was.plot.id)
+      if (was?.kind === 'thread') return mentionOf(was.person.id)
+      return null
+    })
+  }
+  const showCard = (id: string | null, kind?: 'status' | 'milestone') => {
+    setPerson(id)
+    setCompose(kind ? { kind, at: Date.now() } : null)
+  }
+  const notes = useChapterNotes({
+    chapterId: chapter.id,
+    body: page.data?.body ?? emptyDoc(),
+    notes: page.data?.notes ?? [],
+    dmNotes: page.data?.dm_notes ?? [],
+    dm: book.dm,
+    phone,
+    shown: notesShown,
+    names: (id) => people.get(id)?.name ?? t('book.someone'),
+  })
   const context: BookContext = useMemo(
     () => ({
       people,
       pictures: pictureMap(page.data?.pictures ?? []),
-      onMention: setPerson,
+      onMention: (id) => showCard(id),
+      world: {
+        ...world.world,
+        onFulfil: (plot) => openAction({ kind: 'fulfil', plot }),
+        onReopen: (plot) =>
+          void fulfilRef.current(plot, null).then(() => focusWhenReady(() => cardOf(plot.id))),
+        onThreads,
+      },
     }),
-    [people, page.data?.pictures],
+    [people, page.data?.pictures, world.world, onThreads],
+  )
+  const readContext: BookContext = useMemo(
+    () => ({ ...context, row: notes.row }),
+    [context, notes.row],
   )
   const word = chapterWord(number, i18n.language)
   const numeral = t('book.chapterLine', { word })
@@ -281,9 +373,22 @@ function ChapterView({
     <PersonCard
       key={card.id}
       person={card}
-      episode={latest}
+      episode={episode}
       dm={chronicle.dm}
-      onClose={phone ? () => setPerson(null) : undefined}
+      onClose={phone ? () => showCard(null) : undefined}
+      compose={compose}
+      onFactSaved={(fact) => factUndo(card, fact)}
+      lead={
+        <MentionActions
+          person={card}
+          onAction={(kind, who) => {
+            if (kind === 'thread') {
+              openAction({ kind, person: who })
+              showCard(null)
+            } else setCompose({ kind, at: Date.now() })
+          }}
+        />
+      }
     />
   ) : null
 
@@ -310,6 +415,13 @@ function ChapterView({
             me={me}
             people={chronicle.people}
             phone={phone}
+            world={context.world}
+            episode={episode}
+            dm={book.dm}
+            onMention={(id) => showCard(id)}
+            onWorld={(kind, who) =>
+              kind === 'thread' ? openAction({ kind, person: who }) : showCard(who.id, kind)
+            }
             focusTitle={focusTitle}
             numeral={numeral}
             bar={bar}
@@ -360,8 +472,14 @@ function ChapterView({
           chronicle={chronicle}
           pen={pen}
           word={word}
-          context={context}
-          bar={bar}
+          context={readContext}
+          bar={
+            <>
+              {bar}
+              <NotesToggle shown={notesShown} onToggle={onToggleNotes} />
+            </>
+          }
+          changes={<WorldChangesList changes={world.changes} people={people} kinds={world.kinds} />}
           versions={versions}
           compare={compare}
           compareBar={
@@ -436,10 +554,18 @@ function ChapterView({
         )
       })()}
 
+      {notes.dialogs}
+      <WorldDialogs
+        action={action}
+        chronicle={chronicle}
+        episode={episode}
+        kinds={world.kinds}
+        onClose={closeAction}
+      />
       {phone ? (
         <Drawer
           opened={personCard !== null}
-          onClose={() => setPerson(null)}
+          onClose={() => showCard(null)}
           position="bottom"
           size="auto"
           aria-label={card?.name ?? ''}
@@ -451,7 +577,7 @@ function ChapterView({
       ) : (
         <Drawer
           opened={personCard !== null}
-          onClose={() => setPerson(null)}
+          onClose={() => showCard(null)}
           position="right"
           size={420}
           title={card?.name}
@@ -473,6 +599,7 @@ function ReadPage({
   word,
   context,
   bar,
+  changes,
   versions,
   compare,
   compareBar,
@@ -488,6 +615,7 @@ function ReadPage({
   word: string
   context: BookContext
   bar: ReactNode
+  changes: ReactNode
   versions: boolean
   compare: number | null
   compareBar: ReactNode
@@ -522,7 +650,7 @@ function ReadPage({
           onClick={onVersions}
         >
           <History aria-hidden="true" />
-          {t('book.versions')}
+          <span className="chr-book-tool-label">{t('book.versions')}</span>
         </button>
         <Button
           id={`chr-book-write-${chapter.id}`}
@@ -574,7 +702,10 @@ function ReadPage({
           {compareBar}
         </>
       ) : (
-        <BookBody doc={page.body} context={context} />
+        <>
+          <BookBody doc={page.body} context={context} />
+          {changes}
+        </>
       )}
     </article>
   )
@@ -893,5 +1024,32 @@ function VersionsSide({
       </header>
       {children}
     </aside>
+  )
+}
+
+/** B12 A: from a mention, change the person's world at the chapter's episode. */
+function MentionActions({
+  person,
+  onAction,
+}: {
+  person: Person
+  onAction: (kind: 'status' | 'milestone' | 'thread', person: Person) => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <div className="chr-book-mention-acts" role="group" aria-label={t('book.world.actions')}>
+      <button type="button" className="chr-book-link" onClick={() => onAction('status', person)}>
+        <RefreshCw aria-hidden="true" />
+        {t('book.world.changeStatus')}
+      </button>
+      <button type="button" className="chr-book-link" onClick={() => onAction('milestone', person)}>
+        <Flag aria-hidden="true" />
+        {t('book.world.addMilestone')}
+      </button>
+      <button type="button" className="chr-book-link" onClick={() => onAction('thread', person)}>
+        <GitBranchPlus aria-hidden="true" />
+        {t('book.world.newThread')}
+      </button>
+    </div>
   )
 }

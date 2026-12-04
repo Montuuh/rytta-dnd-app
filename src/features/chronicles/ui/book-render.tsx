@@ -10,6 +10,15 @@ import type {
   DiffBlock,
 } from '../domain/book'
 import type { Person } from '../domain/chronicle'
+import {
+  ChapterThreads,
+  Dialogue,
+  Letter,
+  Milestone,
+  ProphecyCard,
+  Roll,
+  type WorldContext,
+} from './book-blocks'
 import { PictureImage } from './picture-thumb'
 
 export type BookContext = {
@@ -17,6 +26,10 @@ export type BookContext = {
   pictures: ReadonlyMap<string, Picture>
   /** Opens the person card (L11 A). */
   onMention: (personId: string) => void
+  /** RYT-217: plots, facts and threads the special blocks show. */
+  world?: WorldContext
+  /** RYT-217: wraps each top-level block, to set its notes beside it. */
+  row?: (key: string, index: number, block: ReactNode) => ReactNode
 }
 
 /** A chapter body as React elements, one component per allowed node: text is never HTML. */
@@ -24,15 +37,16 @@ export function BookBody({ doc, context }: { doc: BookDoc; context: BookContext 
   const blocks = doc.content ?? []
   const first = blocks.findIndex((block) => block.type === 'paragraph' && hasText(block.content))
   return (
-    <div className="chr-book-text">
-      {blocks.map((block, index) => (
-        <Block
-          key={blockKey(block, index)}
-          block={block}
-          context={context}
-          lead={index === first}
-        />
-      ))}
+    <div className={`chr-book-text${context.row ? ' has-rows' : ''}`}>
+      {blocks.map((block, index) => {
+        const key = blockKey(block, index)
+        const element = <Block key={key} block={block} context={context} lead={index === first} />
+        return context.row ? (
+          <Fragment key={key}>{context.row(key, index, element)}</Fragment>
+        ) : (
+          element
+        )
+      })}
     </div>
   )
 }
@@ -104,6 +118,43 @@ function Block({
       )
     case 'picture':
       return <Figure block={block} context={context} />
+    case 'dialogue':
+      return (
+        <Dialogue person={block.attrs.person ? context.people.get(block.attrs.person) : undefined}>
+          <Inline content={block.content} context={context} />
+        </Dialogue>
+      )
+    case 'letter':
+      return (
+        <Letter attrs={block.attrs}>
+          {block.content.map((p, i) => (
+            <p key={p.attrs?.id ?? i}>
+              <Inline content={p.content} context={context} />
+            </p>
+          ))}
+        </Letter>
+      )
+    case 'prophecy':
+      return <ProphecyCard attrs={block.attrs} world={context.world} />
+    case 'roll':
+      return (
+        <Roll
+          attrs={block.attrs}
+          person={block.attrs.person ? context.people.get(block.attrs.person) : undefined}
+        >
+          <Inline content={block.content} context={context} />
+        </Roll>
+      )
+    case 'milestone':
+      return (
+        <Milestone
+          attrs={block.attrs}
+          world={context.world}
+          name={(person) => <Mention id={person.id} context={context} />}
+        />
+      )
+    case 'chapterThreads':
+      return <ChapterThreads world={context.world} people={context.people} />
   }
 }
 
@@ -148,9 +199,21 @@ function Mention({ id, context }: { id: string; context: BookContext }) {
   const { t } = useTranslation()
   const person = context.people.get(id)
   if (!person) return <span className="chr-book-unknown">{t('book.mentionUnknown')}</span>
+  const changed = context.world?.changed.has(id) ?? false
   return (
-    <button type="button" className="chr-book-mention" onClick={() => context.onMention(id)}>
+    <button
+      type="button"
+      className="chr-book-mention"
+      data-person={id}
+      onClick={() => context.onMention(id)}
+    >
       {person.name}
+      {changed && (
+        <>
+          <span className="chr-book-worldmark" aria-hidden="true" />
+          <span className="visually-hidden"> ({t('book.world.markLabel')})</span>
+        </>
+      )}
     </button>
   )
 }
@@ -238,6 +301,7 @@ export function BookCompare({ blocks }: { blocks: DiffBlock[] }) {
               </div>
             )
           case 'picture':
+          case 'object':
             return (
               <p key={key} className="chr-book-figure-line">
                 {parts}

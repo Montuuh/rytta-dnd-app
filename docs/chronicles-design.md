@@ -1,7 +1,7 @@
 # Chronicles: design analysis
 
-Status: agreed with the owner. All six rounds are answered (2026-12-03 and 2026-12-04, sections 2, 4,
-5, 6, 7 and 8). RYT-213 (the cast), RYT-009 (the album) and RYT-214/215 (Hilos) are built. ADR 065 records the decisions. The deliveries are RYT-213 to RYT-219, plus RYT-009,
+Status: agreed with the owner. All seven rounds are answered (2026-12-03 and 2026-12-04, sections 2, 4,
+5, 6, 7, 8 and 9). RYT-213 (the cast), RYT-009 (the album), RYT-214/215 (Hilos) and RYT-216 (the Libro) are built. ADR 065 records the decisions. The deliveries are RYT-213 to RYT-219, plus RYT-009,
 which becomes the album. They replace RYT-009 as first written and the relationship half of
 RYT-012.
 
@@ -207,3 +207,27 @@ Found in the UI review: a picture "beside the text" floats only where the text c
 than about 20 em of book text (the tablet at normal text size). On the phone, and with large text,
 it spans the column. Its left/right choice is offered only while the picture floats. On the phone, choosing a
 version closes the sheet and the page shows the comparison with a bar to restore it or go back.
+
+## 9. Round seven: special blocks, notes and mentions (2026-12-04)
+
+The seventh options page showed a working chapter with every special block, margin notes, a DM
+note, a note whose paragraph was deleted and the actions of a mention. The owner chose A for every
+question:
+
+| Question                    | Decision                                                                                                                                                                       |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| B1 Special blocks           | Each block has its own book form (portrait, letter paper, a card, a die, an ornament). None uses red: red stays the ribbon's and the drop cap's                                |
+| B2 Dialogue                 | The cast portrait (initials without one), the name in italics and the line in quotes                                                                                           |
+| B3 Prophecy or tarot card   | A card beside the text (full width on the phone), "Open since episode 7"; "Mark fulfilled" asks the episode (the chapter's by default) and closes its plot thread from then on |
+| B4 Dice roll                | The die drawn with the result, what was rolled and what was at stake; a natural 20 or 1 said in words                                                                          |
+| B5 Milestone                | A centred ornament line, "In their life line from episode 10"; it creates the milestone on the person's card                                                                   |
+| B6 Threads of the chapter   | A small map of the threads that changed in the episode and the same changes as a list; "Open in Hilos" opens the map at that episode                                           |
+| B7 Notes on tablet          | In the margin at the height of their paragraph, like the map's sticky note; with notes shown the index folds into a button                                                     |
+| B8 Notes on the phone       | A mark at the paragraph's edge opens a sheet with its notes and "Add a note here"                                                                                              |
+| B9 What only the DM sees    | Dashed edge, a lock and "only you see it"; Players receive nothing, not even a gap                                                                                             |
+| B10 Showing notes           | "Notes" in the page bar shows or hides them; each device remembers it                                                                                                          |
+| B11 A note without its text | Moving a paragraph carries its notes; deleting it leaves the note in its place with "Its paragraph was deleted", "Anchor to the paragraph above" and "Delete"                  |
+| B12 Changing the world      | While writing, a mention opens "See the card, Change their status from here, Add a milestone, New thread with…"; while reading, the card offers the same; @ offers "Create…"   |
+| B13 The trace in the text   | A small mark beside a mention that changed something and "What changed in this chapter" at the end                                                                             |
+| B14 Who changes the world   | The whole table, with who and when in the history and Undo, as on the map                                                                                                      |
+| B15 Who marks a prophecy    | The whole table, without holding the pen, with history and Undo                                                                                                                |

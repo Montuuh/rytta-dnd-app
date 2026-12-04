@@ -37,6 +37,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import { Drawer } from '@/shared/ui/overlays'
 import { useMenuEscape } from '@/shared/ui/use-menu-escape'
+import { useChronicleWrites } from '../api'
 import { useAlbum } from '../album-api'
 import { useBookWrites } from '../book-api'
 import { kept, type Picture } from '../domain/album'
@@ -58,9 +59,24 @@ import {
   type ChapterPage,
   type PictureLayout,
 } from '../domain/book'
-import { fold, matchPerson, type Person } from '../domain/chronicle'
+import { fold, matchPerson, newPerson, type Person } from '../domain/chronicle'
+import type { WorldContext } from './book-blocks'
+import {
+  BlocksProvider,
+  DialogueView,
+  LetterView,
+  MilestoneDialog,
+  MilestoneView,
+  ProphecyDialog,
+  ProphecyView,
+  RollDialog,
+  RollView,
+  ThreadsView,
+} from './book-editor-blocks'
+import { NoteDialog, type Editing } from './book-notes'
 import {
   bookExtensions,
+  currentBlock,
   menuStore,
   toBookDoc,
   type MenuItem,
@@ -69,7 +85,7 @@ import {
 } from './book-extensions'
 import { PicturePicker } from './book-pictures'
 import { Figure } from './book-render'
-import { useBookFailed } from './feedback'
+import { useBookFailed, useSaveFailed } from './feedback'
 import { PictureImage } from './picture-thumb'
 
 /** RYT-216: writing a chapter (L2 A). Loaded on demand, so reading never pays for the editor. */
@@ -106,7 +122,25 @@ export type BookEditorProps = {
   onDone: () => void
   /** The pen or the chapter is gone: leave writing; the local copy stays. */
   onLost: (code: BookErrorCode) => void
+  /** RYT-217: the world the special blocks read, and the chapter's episode for new things. */
+  world?: WorldContext
+  episode: number
+  dm: boolean
+  /** A mention's actions while writing (B12 A): its card, or a change to the world. */
+  onMention: (id: string) => void
+  onWorld: (kind: 'status' | 'milestone' | 'thread', person: Person) => void
 }
+
+const specialViews = {
+  dialogue: DialogueView,
+  letter: LetterView,
+  prophecy: ProphecyView,
+  roll: RollView,
+  milestone: MilestoneView,
+  chapterThreads: ThreadsView,
+}
+
+type Inserting = { kind: 'roll' | 'prophecy' | 'milestone'; at: number } | null
 
 /** The stored body as editor content; an empty book page starts with one empty paragraph. */
 const asContent = (doc: BookDoc) =>
@@ -131,10 +165,20 @@ export default function BookEditor({
   notice,
   onDone,
   onLost,
+  world,
+  episode,
+  dm,
+  onMention,
+  onWorld,
 }: BookEditorProps) {
   const { t, i18n } = useTranslation()
   const writes = useBookWrites()
   const failed = useBookFailed()
+  const cast = useChronicleWrites()
+  const castFailed = useSaveFailed()
+  const [inserting, setInserting] = useState<Inserting>(null)
+  const [noting, setNoting] = useState<Editing>(null)
+  const [mentionMenu, setMentionMenu] = useState<{ id: string; rect: DOMRect } | null>(null)
   const album = useAlbum()
   const choices = useMemo(
     () => (album.data ? kept(album.data).filter((picture) => !picture.dm_only) : []),
@@ -159,6 +203,7 @@ export default function BookEditor({
   })
   const [fields, setFields] = useState<Header>(header.current)
   const base = useRef({ revision: page.revision, saved: draftOf(page) })
+  const live = useRef(false)
   // What the server had when writing began: dropping a restored copy goes back to it.
   const opened = useRef(draftOf(page))
   const [status, setStatus] = useState<Status>(restored ? 'unsaved' : 'saved')
@@ -173,7 +218,16 @@ export default function BookEditor({
   const onLostRef = useRef(onLost)
   onLostRef.current = onLost
 
-  const blocks = (): MenuItem[] => [
+  // RYT-217: the chronicle's own blocks come right after the headings, so the list shows them
+  // without scrolling; the rest keep their RYT-216 order.
+  const order = ['paragraph', 'heading', 'subheading', 'dialogue', 'letter', 'prophecy', 'roll']
+  const blocks = (): MenuItem[] =>
+    allBlocks().sort(
+      (a, b) =>
+        (order.includes(a.key) ? order.indexOf(a.key) : order.length) -
+        (order.includes(b.key) ? order.indexOf(b.key) : order.length),
+    )
+  const allBlocks = (): MenuItem[] => [
     {
       key: 'paragraph',
       label: t('book.block.paragraph'),
@@ -236,7 +290,127 @@ export default function BookEditor({
       glyph: '@',
       run: (e, r) => e.chain().focus().deleteRange(r).insertContent('@').run(),
     },
+    // RYT-217: the special blocks and the notes (B1 A).
+    {
+      key: 'dialogue',
+      label: t('book.block.dialogue'),
+      glyph: '«',
+      run: (e, r) =>
+        e
+          .chain()
+          .focus()
+          .deleteRange(r)
+          .insertContent({ type: 'dialogue', attrs: { person: null } })
+          .run(),
+    },
+    {
+      key: 'letter',
+      label: t('book.block.letter'),
+      glyph: '✉',
+      run: (e, r) =>
+        e
+          .chain()
+          .focus()
+          .deleteRange(r)
+          .insertContent({ type: 'letter', content: [{ type: 'paragraph' }] })
+          .run(),
+    },
+    {
+      key: 'prophecy',
+      label: t('book.block.prophecy'),
+      glyph: '✶',
+      run: (e, r) => {
+        e.chain().focus().deleteRange(r).run()
+        setInserting({ kind: 'prophecy', at: e.state.selection.from })
+      },
+    },
+    {
+      key: 'roll',
+      label: t('book.block.roll'),
+      glyph: '⬡',
+      run: (e, r) => {
+        e.chain().focus().deleteRange(r).run()
+        setInserting({ kind: 'roll', at: e.state.selection.from })
+      },
+    },
+    {
+      key: 'milestone',
+      label: t('book.block.milestone'),
+      glyph: '❖',
+      run: (e, r) => {
+        e.chain().focus().deleteRange(r).run()
+        setInserting({ kind: 'milestone', at: e.state.selection.from })
+      },
+    },
+    {
+      key: 'threads',
+      label: t('book.block.threads'),
+      glyph: '⋈',
+      run: (e, r) =>
+        e.chain().focus().deleteRange(r).insertContent({ type: 'chapterThreads' }).run(),
+    },
+    {
+      key: 'note',
+      label: t('book.block.note'),
+      glyph: '▤',
+      run: (e, r) => {
+        e.chain().focus().deleteRange(r).run()
+        noteHere(e, 'margin')
+      },
+    },
+    ...(dm
+      ? [
+          {
+            key: 'dmNote',
+            label: t('book.block.dmNote'),
+            glyph: '▧',
+            run: (e: Editor, r: { from: number; to: number }) => {
+              e.chain().focus().deleteRange(r).run()
+              noteHere(e, 'page')
+            },
+          },
+        ]
+      : []),
   ]
+  // A note anchors to a block the server knows: save first, then write the note (B7 A).
+  const noteHere = (e: Editor, place: 'margin' | 'page') => {
+    void save().then((ok) => {
+      const anchor = currentBlock(e)
+      if (!ok) return
+      if (!anchor) {
+        notifications.show({ color: 'red', message: t('book.notes.noBlock') })
+        return
+      }
+      setNoting({ kind: 'new', anchor, place })
+    })
+  }
+  const insertAt = (at: number, content: JSONContent) => {
+    editor
+      .chain()
+      .focus()
+      .insertContentAt(Math.min(at, editor.state.doc.content.size), content)
+      .run()
+  }
+  // "Crear «X» en el reparto" (B12 A): a new person who appears from this chapter's episode.
+  const createPerson = async (name: string) => {
+    const id = crypto.randomUUID()
+    try {
+      const saved = await cast.person.mutateAsync({
+        id,
+        revision: null,
+        draft: { ...newPerson(name.trim()), first_episode: episode },
+      })
+      // The mention renders its name now, before the cast query hands the new person back.
+      peopleRef.current = [...peopleRef.current, saved]
+      notifications.show({ message: t('book.world.created', { name: name.trim() }) })
+      return id
+    } catch (error) {
+      castFailed(error)
+      return null
+    }
+  }
+  const createRef = useRef(createPerson)
+  createRef.current = createPerson
   const blocksRef = useRef(blocks)
   blocksRef.current = blocks
 
@@ -250,15 +424,43 @@ export default function BookEditor({
         slashItems: (query) =>
           blocksRef.current().filter((item) => fold(item.label).includes(fold(query))),
         mentions,
-        people: (query) =>
-          peopleRef.current
+        people: (query) => {
+          const found = peopleRef.current
             .filter((person) => !person.archived && matchPerson(person, query))
             .slice(0, 8)
-            .map((person) => ({ id: person.id, label: person.name, hint: person.role })),
+            .map((person) => ({ id: person.id, label: person.name, hint: person.role }))
+          const name = query.trim()
+          const exact = peopleRef.current.some((person) => fold(person.name) === fold(name))
+          return name.length > 1 && !exact
+            ? [...found, { id: `create:${name}`, label: name, hint: '', create: true }]
+            : found
+        },
+        special: specialViews,
+        createPerson: (name) => createRef.current(name),
       }),
       content: asContent(start.body),
       autofocus: focusTitle ? false : 'end',
       editorProps: {
+        // A mention opens its actions on tap, or with Alt+Enter beside it (B12 A).
+        handleClickOn: (view, _pos, node, nodePos) => {
+          if (node.type.name !== 'mention') return false
+          const dom = view.nodeDOM(nodePos)
+          if (!(dom instanceof HTMLElement)) return false
+          setMentionMenu({ id: node.attrs.id as string, rect: dom.getBoundingClientRect() })
+          return true
+        },
+        handleKeyDown: (view, event) => {
+          if (event.key !== 'Enter' || !event.altKey) return false
+          const { $from } = view.state.selection
+          const near = [$from.nodeBefore, $from.nodeAfter].find((n) => n?.type.name === 'mention')
+          if (!near) return false
+          const coords = view.coordsAtPos($from.pos)
+          setMentionMenu({
+            id: near.attrs.id as string,
+            rect: new DOMRect(coords.left, coords.top, 1, coords.bottom - coords.top),
+          })
+          return true
+        },
         // On the phone the line being written stays above the keyboard bar and the bottom nav.
         scrollMargin: phone ? { top: 96, bottom: 150, left: 0, right: 0 } : 48,
         scrollThreshold: phone ? { top: 96, bottom: 150, left: 0, right: 0 } : 48,
@@ -266,7 +468,7 @@ export default function BookEditor({
           'aria-label': t('book.field.body'),
           'aria-multiline': 'true',
           role: 'textbox',
-          'aria-keyshortcuts': 'Alt+ArrowUp Alt+ArrowDown',
+          'aria-keyshortcuts': 'Alt+ArrowUp Alt+ArrowDown Alt+Enter',
           spellcheck: 'true',
           lang: i18n.language,
         },
@@ -336,6 +538,9 @@ export default function BookEditor({
   }
 
   function changed() {
+    // An update from a render React threw away (the editor's first transaction can land there)
+    // would save with that render's revision: only the mounted editor saves.
+    if (!live.current) return
     const next = draft()
     if (!next) return
     latest.current = next
@@ -350,6 +555,16 @@ export default function BookEditor({
     setFields(header.current)
     changed()
   }
+
+  useEffect(() => {
+    live.current = true
+    // A copy brought back from this device is saved like any other change.
+    if (restored) changed()
+    return () => {
+      live.current = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // Leaving mid-pause still sends what was typed; the local copy covers a refusal.
   useEffect(
@@ -418,239 +633,345 @@ export default function BookEditor({
     )
   }
   const context = useMemo(() => ({ people: peopleMap, pictures, pick }), [peopleMap, pictures])
+  const castChoices = people
+    .filter((person) => !person.archived)
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((person) => ({ value: person.id, label: person.name }))
+  const mentionPerson = mentionMenu ? peopleMap.get(mentionMenu.id) : undefined
 
   return (
     <PictureCtx.Provider value={context}>
-      <article className="chr-book-page" aria-labelledby={`chr-book-title-${page.id}`}>
-        <div className="chr-book-pagebar">
-          {bar}
-          <span className="chr-book-status">
-            {t(
-              status === 'saved'
-                ? 'book.saved'
-                : status === 'saving'
-                  ? 'book.saving'
-                  : status === 'local'
-                    ? 'book.savedHere'
-                    : 'book.unsaved',
-            )}
-          </span>
-          <Button variant="default" size="compact-md" mih={44} onClick={() => void done()}>
-            {t('book.done')}
-          </Button>
-          {/* Only a save kept on this device is read out; the routine "Saved" stays quiet. */}
-          <VisuallyHidden role="status">
-            {status === 'local' ? t('book.savedHere') : ''}
-          </VisuallyHidden>
-        </div>
-        <div className="chr-book-ribbon" aria-hidden="true" />
-        {notice?.(save)}
-        {restored && (
-          <div className="chr-book-pen" role="status">
-            <span className="chr-book-pen-who">
-              {t('book.draftBack', { time: time(restored.at) })}
+      <BlocksProvider people={peopleMap} world={world}>
+        <article className="chr-book-page" aria-labelledby={`chr-book-title-${page.id}`}>
+          <div className="chr-book-pagebar">
+            {bar}
+            <span className="chr-book-status">
+              {t(
+                status === 'saved'
+                  ? 'book.saved'
+                  : status === 'saving'
+                    ? 'book.saving'
+                    : status === 'local'
+                      ? 'book.savedHere'
+                      : 'book.unsaved',
+              )}
             </span>
-            <span className="chr-book-pen-actions">
-              <Button variant="default" size="compact-md" mih={44} onClick={discard}>
-                {t('book.discard')}
-              </Button>
-            </span>
+            <Button variant="default" size="compact-md" mih={44} onClick={() => void done()}>
+              {t('book.done')}
+            </Button>
+            {/* Only a save kept on this device is read out; the routine "Saved" stays quiet. */}
+            <VisuallyHidden role="status">
+              {status === 'local' ? t('book.savedHere') : ''}
+            </VisuallyHidden>
           </div>
-        )}
-
-        {cover ? (
-          <div className="chr-book-cover">
-            <PictureImage path={cover.full_path} alt={'alt' in cover ? cover.alt : ''} />
-            <div className="chr-book-cover-tools">
-              <ToolsMenu
-                label={t('book.coverTools')}
-                items={[
-                  {
-                    key: 'change',
-                    label: t('book.coverChange'),
-                    run: () =>
-                      pick({
-                        layout: 'cover',
-                        initial: fields.cover_id ? [fields.cover_id] : [],
-                        title: t('book.coverChange'),
-                        onPick: (_layout, ids) => setField({ cover_id: ids[0] ?? null }),
-                      }),
-                  },
-                  {
-                    key: 'remove',
-                    label: t('book.coverRemove'),
-                    run: () => {
-                      setField({ cover_id: null })
-                      requestAnimationFrame(() =>
-                        document.querySelector<HTMLElement>('.chr-book-cover-add button')?.focus(),
-                      )
-                    },
-                    danger: true,
-                  },
-                ]}
-              />
+          <div className="chr-book-ribbon" aria-hidden="true" />
+          {notice?.(save)}
+          {restored && (
+            <div className="chr-book-pen" role="status">
+              <span className="chr-book-pen-who">
+                {t('book.draftBack', { time: time(restored.at) })}
+              </span>
+              <span className="chr-book-pen-actions">
+                <Button variant="default" size="compact-md" mih={44} onClick={discard}>
+                  {t('book.discard')}
+                </Button>
+              </span>
             </div>
-          </div>
-        ) : (
-          <div className="chr-book-cover-add">
-            <button
-              type="button"
-              className="chr-book-tool"
-              onClick={() =>
-                pick({
-                  layout: 'cover',
-                  initial: [],
-                  title: t('book.coverPick'),
-                  onPick: (_layout, ids) => setField({ cover_id: ids[0] ?? null }),
-                })
-              }
-            >
-              + {t('book.cover')}
-            </button>
-          </div>
-        )}
+          )}
 
-        <header className="chr-book-head">
-          <label className="chr-book-episode">
-            <span>{numeral} ·</span>
-            <span>{t('book.field.episodeInline')}</span>
-            <input
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={999}
-              value={fields.episode ?? ''}
-              onChange={(event) => {
-                const value = event.currentTarget.valueAsNumber
-                setField({
-                  episode: Number.isInteger(value) && value > 0 && value < 1000 ? value : null,
-                })
+          {cover ? (
+            <div className="chr-book-cover">
+              <PictureImage path={cover.full_path} alt={'alt' in cover ? cover.alt : ''} />
+              <div className="chr-book-cover-tools">
+                <ToolsMenu
+                  label={t('book.coverTools')}
+                  items={[
+                    {
+                      key: 'change',
+                      label: t('book.coverChange'),
+                      run: () =>
+                        pick({
+                          layout: 'cover',
+                          initial: fields.cover_id ? [fields.cover_id] : [],
+                          title: t('book.coverChange'),
+                          onPick: (_layout, ids) => setField({ cover_id: ids[0] ?? null }),
+                        }),
+                    },
+                    {
+                      key: 'remove',
+                      label: t('book.coverRemove'),
+                      run: () => {
+                        setField({ cover_id: null })
+                        requestAnimationFrame(() =>
+                          document
+                            .querySelector<HTMLElement>('.chr-book-cover-add button')
+                            ?.focus(),
+                        )
+                      },
+                      danger: true,
+                    },
+                  ]}
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="chr-book-cover-add">
+              <button
+                type="button"
+                className="chr-book-tool"
+                onClick={() =>
+                  pick({
+                    layout: 'cover',
+                    initial: [],
+                    title: t('book.coverPick'),
+                    onPick: (_layout, ids) => setField({ cover_id: ids[0] ?? null }),
+                  })
+                }
+              >
+                + {t('book.cover')}
+              </button>
+            </div>
+          )}
+
+          <header className="chr-book-head">
+            <label className="chr-book-episode">
+              <span>{numeral} ·</span>
+              <span>{t('book.field.episodeInline')}</span>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={999}
+                value={fields.episode ?? ''}
+                onChange={(event) => {
+                  const value = event.currentTarget.valueAsNumber
+                  setField({
+                    episode: Number.isInteger(value) && value > 0 && value < 1000 ? value : null,
+                  })
+                }}
+              />
+            </label>
+            <textarea
+              ref={titleRef}
+              id={`chr-book-title-${page.id}`}
+              className="chr-book-field is-title"
+              rows={1}
+              aria-label={t('book.field.title')}
+              placeholder={t('book.field.title')}
+              maxLength={bookLimits.title}
+              value={fields.title}
+              onChange={(event) =>
+                setField({ title: event.currentTarget.value.replace(/\n/g, ' ') })
+              }
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter') return
+                event.preventDefault()
+                editor.commands.focus('start')
               }}
             />
-          </label>
-          <textarea
-            ref={titleRef}
-            id={`chr-book-title-${page.id}`}
-            className="chr-book-field is-title"
-            rows={1}
-            aria-label={t('book.field.title')}
-            placeholder={t('book.field.title')}
-            maxLength={bookLimits.title}
-            value={fields.title}
-            onChange={(event) => setField({ title: event.currentTarget.value.replace(/\n/g, ' ') })}
-            onKeyDown={(event) => {
-              if (event.key !== 'Enter') return
-              event.preventDefault()
-              editor.commands.focus('start')
+            <textarea
+              className="chr-book-field is-summary"
+              rows={1}
+              aria-label={t('book.field.summary')}
+              placeholder={t('book.summaryPlaceholder')}
+              maxLength={bookLimits.summary}
+              value={fields.summary}
+              onChange={(event) => setField({ summary: event.currentTarget.value })}
+            />
+          </header>
+          <div className="chr-book-rule" aria-hidden="true" />
+
+          <div className="chr-book-text">
+            <EditorContent editor={editor} />
+          </div>
+          {!phone && (
+            <>
+              <DragHandle editor={editor}>
+                <span className="chr-book-handle" title={t('book.dragBlock')}>
+                  <GripVertical size={16} aria-hidden="true" />
+                </span>
+              </DragHandle>
+              <Bubble editor={editor} />
+            </>
+          )}
+          <SuggestMenu
+            store={slash}
+            reserve={phone ? 64 : 0}
+            label={t('book.blocks')}
+            empty={t('book.noBlock')}
+            render={(item) => (
+              <>
+                <span className="chr-book-glyph" aria-hidden="true">
+                  {item.glyph}
+                </span>
+                <span>{item.label}</span>
+              </>
+            )}
+          />
+          <SuggestMenu
+            store={mentions}
+            reserve={phone ? 64 : 0}
+            label={t('book.block.mention')}
+            empty={t('book.mentionNone')}
+            render={(item) => (
+              <>
+                <span className="chr-book-glyph" aria-hidden="true">
+                  @
+                </span>
+                {item.create ? (
+                  <span>{t('book.world.create', { name: item.label })}</span>
+                ) : (
+                  <span className="user-copy">
+                    {item.label}
+                    {item.hint && <small>{item.hint}</small>}
+                  </span>
+                )}
+              </>
+            )}
+          />
+        </article>
+
+        {phone && !sheet && !picking && (
+          <KeyboardBar editor={editor} onInsert={() => setSheet(true)} />
+        )}
+        <Drawer
+          opened={sheet}
+          onClose={() => setSheet(false)}
+          position="bottom"
+          size="auto"
+          title={t('book.insert')}
+          closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
+          classNames={{ content: 'chr-sheet' }}
+        >
+          <div className="chr-book-blocks">
+            {blocks().map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => {
+                  setSheet(false)
+                  const at = editor.state.selection.from
+                  item.run(editor, { from: at, to: at })
+                }}
+              >
+                <span className="chr-book-glyph" aria-hidden="true">
+                  {item.glyph}
+                </span>
+                <span>{item.label}</span>
+              </button>
+            ))}
+          </div>
+        </Drawer>
+        {picking && (
+          <PicturePicker
+            opened
+            onClose={() => {
+              setPicking(null)
+              back(picking.layout)
+            }}
+            choices={choices}
+            layout={picking.layout}
+            initial={picking.initial}
+            title={picking.title}
+            onPick={(layout, ids) => {
+              setPicking(null)
+              picking.onPick(layout, ids)
+              back(picking.layout)
             }}
           />
-          <textarea
-            className="chr-book-field is-summary"
-            rows={1}
-            aria-label={t('book.field.summary')}
-            placeholder={t('book.summaryPlaceholder')}
-            maxLength={bookLimits.summary}
-            value={fields.summary}
-            onChange={(event) => setField({ summary: event.currentTarget.value })}
-          />
-        </header>
-        <div className="chr-book-rule" aria-hidden="true" />
-
-        <div className="chr-book-text">
-          <EditorContent editor={editor} />
-        </div>
-        {!phone && (
-          <>
-            <DragHandle editor={editor}>
-              <span className="chr-book-handle" title={t('book.dragBlock')}>
-                <GripVertical size={16} aria-hidden="true" />
-              </span>
-            </DragHandle>
-            <Bubble editor={editor} />
-          </>
         )}
-        <SuggestMenu
-          store={slash}
-          reserve={phone ? 64 : 0}
-          label={t('book.blocks')}
-          empty={t('book.noBlock')}
-          render={(item) => (
-            <>
-              <span className="chr-book-glyph" aria-hidden="true">
-                {item.glyph}
-              </span>
-              <span>{item.label}</span>
-            </>
-          )}
-        />
-        <SuggestMenu
-          store={mentions}
-          reserve={phone ? 64 : 0}
-          label={t('book.block.mention')}
-          empty={t('book.mentionNone')}
-          render={(item) => (
-            <>
-              <span className="chr-book-glyph" aria-hidden="true">
-                @
-              </span>
-              <span className="user-copy">
-                {item.label}
-                {item.hint && <small>{item.hint}</small>}
-              </span>
-            </>
-          )}
-        />
-      </article>
-
-      {phone && !sheet && !picking && (
-        <KeyboardBar editor={editor} onInsert={() => setSheet(true)} />
-      )}
-      <Drawer
-        opened={sheet}
-        onClose={() => setSheet(false)}
-        position="bottom"
-        size="auto"
-        title={t('book.insert')}
-        closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
-        classNames={{ content: 'chr-sheet' }}
-      >
-        <div className="chr-book-blocks">
-          {blocks().map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              onClick={() => {
-                setSheet(false)
-                const at = editor.state.selection.from
-                item.run(editor, { from: at, to: at })
-              }}
-            >
-              <span className="chr-book-glyph" aria-hidden="true">
-                {item.glyph}
-              </span>
-              <span>{item.label}</span>
-            </button>
-          ))}
-        </div>
-      </Drawer>
-      {picking && (
-        <PicturePicker
-          opened
-          onClose={() => {
-            setPicking(null)
-            back(picking.layout)
+        {inserting?.kind === 'roll' && (
+          <RollDialog
+            initial={null}
+            cast={castChoices}
+            onClose={() => setInserting(null)}
+            onSave={(roll) => {
+              insertAt(inserting.at, { type: 'roll', attrs: roll })
+              setInserting(null)
+            }}
+          />
+        )}
+        {inserting?.kind === 'prophecy' && (
+          <ProphecyDialog
+            plots={[...(world?.plots.values() ?? [])]}
+            episode={episode}
+            onClose={() => setInserting(null)}
+            onPick={(plot) => {
+              insertAt(inserting.at, { type: 'prophecy', attrs: { plot, card: null } })
+              setInserting(null)
+            }}
+          />
+        )}
+        {inserting?.kind === 'milestone' && (
+          <MilestoneDialog
+            cast={castChoices}
+            episode={episode}
+            dm={dm}
+            onClose={() => setInserting(null)}
+            onSaved={(fact) =>
+              insertAt(inserting.at, { type: 'milestone', attrs: { fact: fact.id } })
+            }
+          />
+        )}
+        {noting && (
+          <NoteDialog
+            chapterId={page.id}
+            editing={noting}
+            dm={dm}
+            phone={phone}
+            onRemove={async () => false}
+            onClose={() => {
+              setNoting(null)
+              editor.commands.focus()
+            }}
+          />
+        )}
+        <Menu
+          opened={mentionMenu !== null}
+          onChange={(open) => {
+            if (!open) setMentionMenu(null)
           }}
-          choices={choices}
-          layout={picking.layout}
-          initial={picking.initial}
-          title={picking.title}
-          onPick={(layout, ids) => {
-            setPicking(null)
-            picking.onPick(layout, ids)
-            back(picking.layout)
-          }}
-        />
-      )}
+          position="bottom-start"
+          withinPortal
+          returnFocus={false}
+          onClose={() => editor.commands.focus()}
+        >
+          <Menu.Target>
+            <span
+              aria-hidden="true"
+              className="chr-book-mention-anchor"
+              style={
+                mentionMenu
+                  ? {
+                      left: mentionMenu.rect.left,
+                      top: mentionMenu.rect.top,
+                      height: mentionMenu.rect.height,
+                    }
+                  : undefined
+              }
+            />
+          </Menu.Target>
+          <Menu.Dropdown aria-label={mentionPerson?.name}>
+            {mentionPerson && (
+              <>
+                <Menu.Label className="user-copy">{mentionPerson.name}</Menu.Label>
+                <Menu.Item mih={44} onClick={() => onMention(mentionPerson.id)}>
+                  {t('book.world.seeCard')}
+                </Menu.Item>
+                <Menu.Item mih={44} onClick={() => onWorld('status', mentionPerson)}>
+                  {t('book.world.changeStatus')}
+                </Menu.Item>
+                <Menu.Item mih={44} onClick={() => onWorld('milestone', mentionPerson)}>
+                  {t('book.world.addMilestone')}
+                </Menu.Item>
+                <Menu.Item mih={44} onClick={() => onWorld('thread', mentionPerson)}>
+                  {t('book.world.newThread')}
+                </Menu.Item>
+              </>
+            )}
+          </Menu.Dropdown>
+        </Menu>
+      </BlocksProvider>
     </PictureCtx.Provider>
   )
 }

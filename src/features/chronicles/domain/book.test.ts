@@ -63,6 +63,8 @@ const page = (over: Partial<ChapterPage> = {}): ChapterPage => ({
   now: at,
   body: doc(['abcdef1', 'Hola']),
   pictures: [],
+  notes: [],
+  dm_notes: [],
   ...over,
 })
 

@@ -3,6 +3,7 @@ import { config } from '@/shared/lib/config'
 import {
   bookDocSchema,
   bookError,
+  bookNoteSchema,
   bookSchema,
   chapterPageSchema,
   chapterSchema,
@@ -10,6 +11,7 @@ import {
   penAnswerSchema,
   versionSchema,
   versionSummarySchema,
+  type BookNoteDraft,
   type ChapterDraft,
 } from '../domain/book'
 
@@ -196,4 +198,36 @@ export async function restoreVersion(
   })
   if (error) throw fail(error.message)
   return chapterSchema.parse(data)
+}
+
+/** RYT-217: creates or edits a chapter note (idempotent on the id; null revision creates). */
+export async function saveNote(
+  campaignId: string,
+  noteId: string,
+  revision: number | null,
+  draft: BookNoteDraft,
+) {
+  const { data, error } = await (
+    await client()
+  ).rpc('save_chronicle_book_note', {
+    target_campaign: uuid(campaignId),
+    target_note: uuid(noteId),
+    expected_revision: revision,
+    payload: draft,
+  })
+  if (error) throw fail(error.message)
+  return bookNoteSchema.parse(data)
+}
+
+/** Deletes a note and returns it as it was, so it can be saved again to undo. */
+export async function deleteNote(campaignId: string, noteId: string, revision: number) {
+  const { data, error } = await (
+    await client()
+  ).rpc('delete_chronicle_book_note', {
+    target_campaign: uuid(campaignId),
+    target_note: uuid(noteId),
+    expected_revision: revision,
+  })
+  if (error) throw fail(error.message)
+  return bookNoteSchema.parse(data)
 }

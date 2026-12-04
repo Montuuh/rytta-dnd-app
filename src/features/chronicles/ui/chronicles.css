@@ -503,6 +503,14 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   align-items: center;
   justify-content: space-between;
 }
+/* The message wraps; Undo keeps its whole label. */
+.chr-notice > span {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.chr-notice > button {
+  flex: none;
+}
 
 /* RYT-009: the album. A contact sheet per roll: pictures keep their shape on a shared row height,
    the roll's episode number in amber is the only ornament. The viewer is always on black. */

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Alert, Button, Loader, Paper, Stack, Text } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
-import { Navigate, NavLink, Route, Routes } from 'react-router'
+import { Navigate, NavLink, Route, Routes, useNavigate } from 'react-router'
 import { StaleLine, useCampaign } from '@/features/campaigns'
 import { PageHead } from '@/shared/ui/page-head'
 import { RefreshControl } from '@/shared/ui/refresh-control'
@@ -35,6 +35,7 @@ function Chronicles() {
   const { t } = useTranslation()
   const campaign = useCampaign()
   const query = useChronicles()
+  const navigate = useNavigate()
   // Cast and Threads share the moment of the story (RYT-214 H2); null follows the latest episode.
   const [picked, setPicked] = useState<number | null>(null)
   // The DM previewing as a Player sees exactly what a Player would.
@@ -93,7 +94,16 @@ function Chronicles() {
           <Route path="album" element={<AlbumPlace chronicle={chronicle} />} />
           <Route
             path="book"
-            element={<BookPlace chronicle={chronicle} latest={moment(chronicle).latest} />}
+            element={
+              <BookPlace
+                chronicle={chronicle}
+                latest={moment(chronicle).latest}
+                onThreads={(episode) => {
+                  moment(chronicle).onEpisode(episode)
+                  void navigate(`/campaign/${campaign.id}/chronicles/threads`)
+                }}
+              />
+            }
           />
           <Route path="*" element={<Navigate to="../cast" replace />} />
         </Routes>

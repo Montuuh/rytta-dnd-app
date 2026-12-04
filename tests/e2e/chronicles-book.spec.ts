@@ -46,6 +46,8 @@ async function prefer(page: Page, language: string, theme: string) {
 }
 
 async function open(page: Page, options: Parameters<typeof bookServer>[0] = {}) {
+  // These cases cover the book without margin notes; chronicles-blocks covers the notes.
+  await page.addInitScript(() => localStorage.setItem('rytta.book.notes', 'off'))
   await identityFixture(page, options.dm ? {} : { player: true, modules: ['party', 'chronicles'] })
   const chronicles = chronicleServer({ album: true, dm: options.dm })
   await chronicles.install(page)

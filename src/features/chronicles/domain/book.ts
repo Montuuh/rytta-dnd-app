@@ -75,6 +75,73 @@ const asterismSchema = z
   })
   .strict()
 
+/** RYT-217 special blocks. Each keeps its own book form; plots, facts and people are ids. */
+const dialogueSchema = z
+  .object({
+    type: z.literal('dialogue'),
+    attrs: z.object({ id: blockId, person: z.uuid().nullable().optional() }).strict(),
+    content: z.array(inlineSchema).max(4000).nullable().optional(),
+  })
+  .strict()
+const letterSchema = z
+  .object({
+    type: z.literal('letter'),
+    attrs: z
+      .object({
+        id: blockId,
+        heading: z.string().max(120).nullable().optional(),
+        signature: z.string().max(60).nullable().optional(),
+      })
+      .strict(),
+    content: z.array(paragraphSchema).min(1).max(100),
+  })
+  .strict()
+const prophecySchema = z
+  .object({
+    type: z.literal('prophecy'),
+    attrs: z
+      .object({ id: blockId, plot: z.uuid(), card: z.string().max(60).nullable().optional() })
+      .strict(),
+  })
+  .strict()
+export const dice = [4, 6, 8, 10, 12, 20, 100] as const
+export type Die = (typeof dice)[number]
+const rollSchema = z
+  .object({
+    type: z.literal('roll'),
+    attrs: z
+      .object({
+        id: blockId,
+        die: z.union(dice.map((d) => z.literal(d)) as [z.ZodLiteral<4>, ...z.ZodLiteral<Die>[]]),
+        result: z.number().int().min(-999).max(999),
+        natural: z.number().int().min(1).nullable().optional(),
+        check: z.string().max(60).nullable().optional(),
+        person: z.uuid().nullable().optional(),
+      })
+      .strict()
+      .refine((a) => a.natural == null || a.natural <= a.die),
+    content: z.array(inlineSchema).max(1000).nullable().optional(),
+  })
+  .strict()
+const milestoneSchema = z
+  .object({
+    type: z.literal('milestone'),
+    attrs: z.object({ id: blockId, fact: z.uuid() }).strict(),
+  })
+  .strict()
+const chapterThreadsSchema = z
+  .object({
+    type: z.literal('chapterThreads'),
+    attrs: z.object({ id: blockId }).strict().nullable().optional(),
+  })
+  .strict()
+export type BookDialogue = z.infer<typeof dialogueSchema>
+export type BookLetter = z.infer<typeof letterSchema>
+export type BookProphecy = z.infer<typeof prophecySchema>
+export type BookRoll = z.infer<typeof rollSchema>
+export type BookMilestone = z.infer<typeof milestoneSchema>
+export const bookLetterLimits = { heading: 120, signature: 60, card: 60, check: 60 }
+
 type ListItem = {
   type: 'listItem'
   content: (z.infer<typeof paragraphSchema> | BulletList | OrderedList)[]
@@ -138,6 +205,12 @@ const blockSchema = z.union([
   orderedListSchema,
   asterismSchema,
   pictureBlockSchema,
+  dialogueSchema,
+  letterSchema,
+  prophecySchema,
+  rollSchema,
+  milestoneSchema,
+  chapterThreadsSchema,
 ])
 export type BookBlock = z.infer<typeof blockSchema>
 export type BookParagraph = z.infer<typeof paragraphSchema>
@@ -195,10 +268,38 @@ export const bookSchema = z.object({
 })
 export type Book = z.infer<typeof bookSchema>
 
+export const noteColours = ['yellow', 'pink', 'blue', 'green'] as const
+export type NoteColour = (typeof noteColours)[number]
+/** RYT-217: a note anchored to a top-level block. `place_index` is where that block stood, so a
+ * note whose block was deleted still shows near its old place. A DM note reaches the DM only. */
+export const bookNoteSchema = z.object({
+  id: z.uuid(),
+  chapter_id: z.uuid(),
+  block_id: z.string(),
+  place_index: z.number().int(),
+  place: z.enum(['margin', 'page']),
+  colour: z.enum(noteColours),
+  body: z.string(),
+  dm_only: z.boolean(),
+  revision: z.number().int(),
+  created_by: authorSchema,
+  updated_by: authorSchema,
+  created_at: z.string(),
+  updated_at: z.string(),
+})
+export type BookNote = z.infer<typeof bookNoteSchema>
+export type BookNoteDraft = Pick<
+  BookNote,
+  'chapter_id' | 'block_id' | 'place_index' | 'place' | 'colour' | 'body' | 'dm_only'
+>
+export const noteLimits = { margin: 280, page: 2000 }
+
 export const chapterPageSchema = chapterSchema.extend({
   now: z.string(),
   body: bookDocSchema,
   pictures: z.array(pictureSchema),
+  notes: z.array(bookNoteSchema).default([]),
+  dm_notes: z.array(bookNoteSchema).default([]),
 })
 export type ChapterPage = z.infer<typeof chapterPageSchema>
 export const penAnswerSchema = chapterSchema.extend({ now: z.string() })
@@ -413,7 +514,7 @@ const inlineText = (
 
 export type FlatBlock = {
   key: string
-  kind: 'paragraph' | 'heading' | 'quote' | 'item' | 'asterism' | 'picture'
+  kind: 'paragraph' | 'heading' | 'quote' | 'item' | 'asterism' | 'picture' | 'object'
   text: string
 }
 
@@ -459,6 +560,41 @@ export function flatten(doc: BookDoc, names: (id: string) => string): FlatBlock[
         return
       case 'picture':
         out.push({ key, kind: 'picture', text: block.attrs.caption ?? '' })
+        return
+      case 'dialogue': {
+        const who = block.attrs.person ? `${names(block.attrs.person)}: ` : ''
+        out.push({ key, kind: 'quote', text: `${who}${inlineText(block.content, names)}` })
+        return
+      }
+      case 'letter':
+        if (block.attrs.heading) out.push({ key, kind: 'heading', text: block.attrs.heading })
+        block.content.forEach((p, i) =>
+          out.push({
+            key: p.attrs?.id ?? `${key}.${i}`,
+            kind: 'quote',
+            text: inlineText(p.content, names),
+          }),
+        )
+        if (block.attrs.signature)
+          out.push({ key: `${key}.sign`, kind: 'quote', text: block.attrs.signature })
+        return
+      case 'roll': {
+        const who = block.attrs.person ? `${names(block.attrs.person)} · ` : ''
+        const what = block.attrs.check ? `${block.attrs.check} ` : ''
+        const stake = inlineText(block.content, names)
+        out.push({
+          key,
+          kind: 'object',
+          text: `${who}${what}d${block.attrs.die} = ${block.attrs.result}${stake ? ` — ${stake}` : ''}`,
+        })
+        return
+      }
+      case 'prophecy':
+        out.push({ key, kind: 'object', text: block.attrs.card ?? '✦' })
+        return
+      case 'milestone':
+      case 'chapterThreads':
+        out.push({ key, kind: 'object', text: '✦' })
     }
   }
   ;(doc.content ?? []).forEach((block, i) => walk(block, `b${i}`))
@@ -540,10 +676,13 @@ export function compareDocs(
   return out
 }
 
-/** Person ids a document mentions, and picture ids it shows. */
+/** Person ids a document names (mentions, speakers, who rolled), and the pictures, plots and
+ * facts it shows. */
 export function refsOf(doc: BookDoc) {
   const people = new Set<string>()
   const pictures = new Set<string>()
+  const plots = new Set<string>()
+  const facts = new Set<string>()
   const inline = (content: readonly BookInline[] | null | undefined) =>
     content?.forEach((node) => node.type === 'mention' && people.add(node.attrs.id))
   const walk = (block: BookBlock | ListItem) => {
@@ -562,10 +701,24 @@ export function refsOf(doc: BookDoc) {
         return
       case 'picture':
         block.attrs.pictures.forEach((id) => pictures.add(id))
+        return
+      case 'dialogue':
+      case 'roll':
+        if (block.attrs.person) people.add(block.attrs.person)
+        inline(block.content)
+        return
+      case 'letter':
+        block.content.forEach((p) => inline(p.content))
+        return
+      case 'prophecy':
+        plots.add(block.attrs.plot)
+        return
+      case 'milestone':
+        facts.add(block.attrs.fact)
     }
   }
   doc.content?.forEach(walk)
-  return { people, pictures }
+  return { people, pictures, plots, facts }
 }
 
 export const pictureMap = (pictures: Picture[]) => new Map(pictures.map((p) => [p.id, p]))

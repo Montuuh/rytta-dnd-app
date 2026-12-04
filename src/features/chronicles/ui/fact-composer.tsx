@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Button,
   Checkbox,
@@ -32,19 +32,27 @@ export function FactComposer({
   dm,
   editing,
   onDone,
+  initialKind = 'status',
+  onSaved,
+  focusFirst = false,
 }: {
   personId: string
   episode: number
   dm: boolean
   editing: Fact | null
   onDone: () => void
+  /** RYT-217: the book opens it on a status or a milestone, and hears what was saved. */
+  initialKind?: Kind
+  onSaved?: (fact: Fact) => void
+  /** RYT-217: opened from a mention's action, the composer takes focus on its kind. */
+  focusFirst?: boolean
 }) {
   const { t } = useTranslation()
   const writes = useChronicleWrites()
   const failed = useSaveFailed()
   // A new fact keeps its id until it is saved, so a retried Add never makes two.
   const [newId, setNewId] = useState(() => crypto.randomUUID())
-  const [kind, setKind] = useState<Kind>(editing?.kind ?? 'status')
+  const [kind, setKind] = useState<Kind>(editing?.kind ?? initialKind)
   const [from, setFrom] = useState<number | null>(editing?.from_episode ?? null)
   const [until, setUntil] = useState<number | null>(editing?.until_episode ?? null)
   const [status, setStatus] = useState<StatusValue>(editing?.status ?? 'alive')
@@ -54,6 +62,13 @@ export function FactComposer({
   const [problem, setProblem] = useState<'until' | 'body' | 'other' | null>(null)
   const start = from ?? episode
   const saving = writes.fact.isPending
+  const formRef = useRef<HTMLFormElement>(null)
+  useEffect(() => {
+    if (!focusFirst) return
+    const form = formRef.current
+    form?.querySelector<HTMLInputElement>('input[type="radio"]:checked')?.focus()
+    form?.scrollIntoView({ block: 'nearest' })
+  }, [focusFirst])
 
   const submit = async () => {
     const text = body.trim()
@@ -72,11 +87,12 @@ export function FactComposer({
       dm_only: dm && secret,
     }
     try {
-      await writes.fact.mutateAsync({
+      const saved = await writes.fact.mutateAsync({
         id: editing?.id ?? newId,
         revision: editing?.revision ?? null,
         draft,
       })
+      onSaved?.(saved)
       setNewId(crypto.randomUUID())
       setBody('')
       setUntil(null)
@@ -94,6 +110,7 @@ export function FactComposer({
   const untilError = `chr-until-error-${editing?.id ?? newId}`
   return (
     <form
+      ref={formRef}
       className="chr-composer"
       aria-label={title}
       onSubmit={(event) => {

@@ -38,6 +38,8 @@ export function PersonCard({
   dm,
   onClose,
   lead,
+  compose,
+  onFactSaved,
 }: {
   person: Person
   episode: number
@@ -46,6 +48,10 @@ export function PersonCard({
   onClose?: () => void
   /** RYT-214 H6: on the map the card opens with the person's threads and their look. */
   lead?: ReactNode
+  /** RYT-217: a mention's action opens the composer on a status or a milestone (`at` re-opens it). */
+  compose?: { kind: 'status' | 'milestone'; at: number } | null
+  /** RYT-217: the book offers Undo for what it adds to the life line. */
+  onFactSaved?: (fact: Fact) => void
 }) {
   const { t } = useTranslation()
   const writes = useChronicleWrites()
@@ -313,11 +319,14 @@ export function PersonCard({
       <PersonPictures person={person} dm={dm} />
 
       <FactComposer
-        key={editing?.id ?? 'new'}
+        key={editing?.id ?? `new:${compose?.at ?? 0}`}
         personId={person.id}
         episode={episode}
         dm={dm}
         editing={editing}
+        initialKind={compose?.kind}
+        focusFirst={!editing && !!compose}
+        onSaved={editing ? undefined : onFactSaved}
         onDone={() => {
           if (editing) focusLater(`[data-fact="${editing.id}"]`)
           setEditing(null)

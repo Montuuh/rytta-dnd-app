@@ -25,6 +25,88 @@ declare module '@tiptap/core' {
   }
 }
 
+/** RYT-217: the node views of the special blocks, drawn by the editor. */
+export type SpecialViews = Record<
+  'dialogue' | 'letter' | 'prophecy' | 'roll' | 'milestone' | 'chapterThreads',
+  ComponentType<ReactNodeViewProps>
+>
+
+const attr = (name: string, fallback: unknown = null) => ({
+  [name]: {
+    default: fallback,
+    parseHTML: (el: HTMLElement) => {
+      const raw = el.getAttribute(`data-${name}`)
+      if (raw === null) return fallback
+      return typeof fallback === 'number' ? Number(raw) : raw
+    },
+    renderHTML: (attrs: Record<string, unknown>) =>
+      attrs[name] === null || attrs[name] === undefined
+        ? {}
+        : { [`data-${name}`]: String(attrs[name]) },
+  },
+})
+
+// Inputs and buttons inside a block keep their own keys and clicks.
+const ownEvents = {
+  stopEvent: ({ event }: { event: Event }) =>
+    event.target instanceof HTMLElement &&
+    event.target.closest('input, textarea, button, select, [role="combobox"]') !== null,
+}
+
+/** The special blocks of a chronicle (B1 A): each one a node the server knows. */
+export function specialNodes(views: SpecialViews) {
+  const block = (
+    name: keyof SpecialViews,
+    spec: { content?: string; attrs: Record<string, unknown> },
+  ) =>
+    Node.create({
+      name,
+      group: 'block',
+      ...(spec.content ? { content: spec.content } : { atom: true }),
+      selectable: true,
+      draggable: true,
+      defining: true,
+      isolating: true,
+      addAttributes: () => spec.attrs,
+      parseHTML: () => [{ tag: `div[data-block="${name}"]` }],
+      renderHTML: ({ HTMLAttributes }) =>
+        spec.content
+          ? ['div', mergeAttributes(HTMLAttributes, { 'data-block': name }), 0]
+          : ['div', mergeAttributes(HTMLAttributes, { 'data-block': name })],
+      addNodeView: () => ReactNodeViewRenderer(views[name], ownEvents),
+    })
+  return [
+    block('dialogue', { content: 'inline*', attrs: { ...attr('person') } }),
+    block('letter', {
+      content: 'paragraph+',
+      attrs: { ...attr('heading'), ...attr('signature') },
+    }),
+    block('prophecy', { attrs: { ...attr('plot'), ...attr('card') } }),
+    block('roll', {
+      content: 'inline*',
+      attrs: {
+        ...attr('die', 20),
+        ...attr('result', 10),
+        ...attr('natural'),
+        ...attr('check'),
+        ...attr('person'),
+      },
+    }),
+    block('milestone', { attrs: { ...attr('fact') } }),
+    block('chapterThreads', { attrs: {} }),
+  ]
+}
+
+/** The block that holds the selection, as the book stores it: its id and place. */
+export function currentBlock(editor: Editor) {
+  const { $from } = editor.state.selection
+  const index =
+    $from.depth > 0 ? $from.index(0) : Math.min($from.index(0), editor.state.doc.childCount - 1)
+  const node = editor.state.doc.maybeChild(index)
+  const id = node?.attrs.id as string | null | undefined
+  return id ? { blockId: id, index } : null
+}
+
 export const Asterism = Node.create({
   name: 'asterism',
   group: 'block',
@@ -235,7 +317,8 @@ export function slashCommands(store: MenuStore<MenuItem>, items: (query: string)
   })
 }
 
-export type MentionItem = { id: string; label: string; hint: string }
+/** A cast member to mention, or (B12 A) a name to create in the cast. */
+export type MentionItem = { id: string; label: string; hint: string; create?: boolean }
 
 /** The editor's extensions. Mentions keep only the person id; the name is read live. */
 export function bookExtensions(options: {
@@ -246,6 +329,9 @@ export function bookExtensions(options: {
   slashItems: (query: string) => MenuItem[]
   mentions: MenuStore<MentionItem>
   people: (query: string) => MentionItem[]
+  special: SpecialViews
+  /** "Crear «X» en el reparto": creates the person and returns its id. */
+  createPerson: (name: string) => Promise<string | null>
 }) {
   return [
     StarterKit.configure({
@@ -266,11 +352,18 @@ export function bookExtensions(options: {
         'orderedList',
         'asterism',
         'picture',
+        'dialogue',
+        'letter',
+        'prophecy',
+        'roll',
+        'milestone',
+        'chapterThreads',
       ],
     }),
     Placeholder.configure({ placeholder: options.placeholder, showOnlyCurrent: true }),
     Asterism,
     pictureNode(options.picture),
+    ...specialNodes(options.special),
     BlockMoves,
     slashCommands(options.slash, options.slashItems),
     Mention.extend({
@@ -293,15 +386,27 @@ export function bookExtensions(options: {
         char: '@',
         pluginKey: new PluginKey('bookMention'),
         items: ({ query }) => options.people(query),
-        command: ({ editor, range, props }) => {
-          editor
-            .chain()
-            .focus()
-            .insertContentAt(range, [
-              { type: 'mention', attrs: { id: props.id } },
-              { type: 'text', text: ' ' },
-            ])
-            .run()
+        command: ({ editor, range, props: attrs }) => {
+          const props = attrs as unknown as MentionItem
+          const put = (id: string) =>
+            editor
+              .chain()
+              .focus()
+              .insertContent([
+                { type: 'mention', attrs: { id } },
+                { type: 'text', text: ' ' },
+              ])
+              .run()
+          if (!props.create) {
+            editor.chain().focus().deleteRange(range).run()
+            put(props.id)
+            return
+          }
+          editor.chain().focus().deleteRange(range).run()
+          void options.createPerson(props.label).then((id) => {
+            if (id) put(id)
+            else editor.chain().focus().insertContent(props.label).run()
+          })
         },
         render: bridge(options.mentions),
       },
@@ -318,6 +423,12 @@ const allowedAttrs: Record<string, string[]> = {
   asterism: ['id'],
   picture: ['id', 'layout', 'pictures', 'caption', 'side'],
   mention: ['id'],
+  dialogue: ['id', 'person'],
+  letter: ['id', 'heading', 'signature'],
+  prophecy: ['id', 'plot', 'card'],
+  roll: ['id', 'die', 'result', 'natural', 'check', 'person'],
+  milestone: ['id', 'fact'],
+  chapterThreads: ['id'],
 }
 
 /** The editor's JSON reduced to what the book stores, then checked like the server checks it. */

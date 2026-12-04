@@ -161,4 +161,18 @@ export type ChronicleFunctions = {
     }
     Returns: Json
   }
+  // RYT-217 (20270117120000_chronicles_blocks): notes on a chapter.
+  save_chronicle_book_note: {
+    Args: {
+      target_campaign: string
+      target_note: string
+      expected_revision: number | null
+      payload: Json
+    }
+    Returns: Json
+  }
+  delete_chronicle_book_note: {
+    Args: { target_campaign: string; target_note: string; expected_revision: number }
+    Returns: Json
+  }
 }

@@ -6720,13 +6720,14 @@
       "title": "Import \"Las Crónicas de Eryndor\" into Crónicas, reviewed in PRE, then production",
       "priority": "P3",
       "owner": "backend",
-      "status": "planned",
+      "status": "in_progress",
       "dependsOn": ["RYT-214", "RYT-217"],
       "sources": [
         "Owner, 3 December 2026: \"Vamos a trabajar en el nuevo módulo de rytta \\\"Crónicas\\\"… Debería haber un libro, donde se escribirá lo ocurrido en la historia durante un día, y se guardará en un capitulo. Luego quiero hacer una especie de mapa de personajes, con las vinculaciones entre ellas (algo parecido a lo que hace kumu)… Me gustaría que hubiera una especie de album… Quiero que el libro sea completamente editable, con una UX exquisita.\"",
         "Options page round one answered 3 December 2026: P1–P13 all A (Crónicas with Libro, Hilos, Álbum and Reparto; the whole table writes; the book is what the party knows, DM notes apart; Tiptap page; live notes then a draft at session close; network map with focus; milestones and plot threads as a layer; thread kinds plus motive, direction and certainty; validity by episode with a slider; rolls per session and tags; pictures through the image queue; one import, PRE first; one writer per chapter).",
         "Story facts 1–14 in docs/chronicles-design.md section 2.",
-        "docs/chronicles-design.md and ADR 065 (docs/decisions/065-chronicles.md)."
+        "docs/chronicles-design.md and ADR 065 (docs/decisions/065-chronicles.md).",
+        "Owner, 4 December 2026: a new Description field on the person card for the record's descriptions (\"Campo nuevo\")."
       ],
       "scope": "A one-time import of the owner's record: 9 episodes as chapters in two parts, 51 people, 52 relations plus the companion and helper threads, statuses (Prepucio dead with the mirror note, the suspicion that Celia and Isolde are the same person), Lilia's prophecies as open plot threads, missions linked to the quest journal, and existing dates only. People with no thread stay loose. The surname is Veyr everywhere. Leovigildo's Chronicles and the gold stay out. Reviewed by the owner in PRE before production; idempotent and reversible by import id.",
       "acceptance": [
@@ -6740,7 +6741,7 @@
         "Owner review in PRE",
         "Production run with the same counts"
       ],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-219/validation.md"]
     },
     {
       "id": "RYT-220",

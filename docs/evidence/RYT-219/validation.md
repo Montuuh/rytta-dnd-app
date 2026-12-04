@@ -88,8 +88,9 @@ The owner asked for a thorough review of story and interface before approving. F
 - Interface: the first map opened as one undivided cluster; it now has zones and a deliberate
   layout (above). The book's index, folded beside the margin notes on a wide screen, opened as a
   drawer of 85% of the window; it keeps 360 px there now (phones unchanged).
-- Not changed, reported to the owner: the importing account appears as the chapters' author;
-  one plot thread names someone who is not in the cast.
+- Not changed, reported to the owner: the importing account appears as the chapters' author.
+  One plot thread quotes a name that is not in the cast: it is the table's nickname for the DM
+  (owner, 5 December 2026), so it stays as the record wrote it.
 
 Re-import in PRE after the fixes: the earlier import removed (all Crónicas tables of the campaign
 at 0 rows again, the earlier quest unchanged, same md5); 9 episodes, 51 people, 74 facts, 9 kinds,
@@ -120,5 +121,8 @@ Checked by SQL on the PRE campaign after the re-import.
 ## Pending
 
 - The owner reviews the import in PRE ("Mesa de pruebas") and approves it.
-- Production: target campaign, who runs it as its DM (the import and the quests need the DM's
-  session) and whether quests are imported there are decided with the owner first.
+- Production: the owner is a Player in the target campaign, not its DM (5 December 2026). The
+  import writes through the DM's RPCs, so it runs in the DM's own signed-in session; admin access
+  cannot stand in, since it is refused in a campaign the admin account belongs to. How the DM
+  runs it on the production site, and whether the quests are imported there, are decided with
+  the owner first.

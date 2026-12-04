@@ -8,9 +8,6 @@ export const chroniclesEn = {
   'chronicles.place.threads': 'Threads',
   'chronicles.place.album': 'Album',
   'chronicles.place.cast': 'Cast',
-  'chronicles.planned.book':
-    'One chapter per session, written by the whole table, with mentions of the cast.',
-  'chronicles.planned.later': 'Not available yet.',
   'chronicles.error': 'Could not load the cast.',
   'chronicles.cast': 'Cast',
   'chronicles.search': 'Search the cast',

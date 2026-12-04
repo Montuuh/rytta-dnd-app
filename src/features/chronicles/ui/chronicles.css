@@ -145,12 +145,6 @@ html[data-mantine-color-scheme='light'] .chr-mono {
 .chr-layout > .chr-card {
   padding: 18px 20px 22px;
 }
-.chr-planned {
-  display: grid;
-  gap: 10px;
-  max-width: 60ch;
-}
-
 .chr-list {
   display: grid;
   gap: 14px;

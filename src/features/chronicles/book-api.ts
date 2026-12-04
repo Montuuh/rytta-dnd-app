@@ -1,0 +1,228 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useAuth } from '@/features/auth'
+import { liveChannelUp, livePollInterval } from '@/shared/lib/live-poll'
+import { chroniclesScope, useChronicleAccess } from './api'
+import {
+  createChapter,
+  deleteChapter,
+  deletePart,
+  getBook,
+  getChapter,
+  getVersion,
+  listVersions,
+  orderBook,
+  restoreVersion,
+  saveChapter,
+  savePart,
+  setPen,
+  type PenAction,
+} from './data/book-repository'
+import { chroniclesChannelKey } from './data/repository'
+import type { Book, Chapter, ChapterDraft, ChapterPage } from './domain/book'
+
+/** Under the chronicle's scope: the book's own signal reloads only this subtree. */
+export const bookScope = (userId: string, campaignId: string) =>
+  [...chroniclesScope(userId, campaignId), 'book'] as const
+const chapterKey = (userId: string, campaignId: string, chapterId: string) =>
+  [...bookScope(userId, campaignId), 'chapter', chapterId] as const
+const versionsKey = (userId: string, campaignId: string, chapterId: string) =>
+  [...bookScope(userId, campaignId), 'versions', chapterId] as const
+
+const live = (campaignId: string) => ({
+  refetchInterval: () => livePollInterval(liveChannelUp(chroniclesChannelKey(campaignId)), 30_000),
+  refetchIntervalInBackground: false,
+  refetchOnWindowFocus: true,
+  refetchOnReconnect: true,
+  retry: 1,
+})
+
+/** RYT-216: the book's index, live while Crónicas is open. */
+export function useBook() {
+  const { campaign, userId, open } = useChronicleAccess()
+  return useQuery({
+    queryKey: bookScope(userId, campaign.id),
+    queryFn: ({ signal }) => getBook(campaign.id, signal),
+    enabled: open,
+    ...live(campaign.id),
+  })
+}
+
+/** One chapter with its body. While the viewer writes, the live reload leaves the page alone. */
+export function useChapter(chapterId: string | null, writing: boolean) {
+  const { campaign, userId, open } = useChronicleAccess()
+  return useQuery({
+    queryKey: chapterKey(userId, campaign.id, chapterId ?? ''),
+    queryFn: ({ signal }) => getChapter(campaign.id, chapterId!, signal),
+    enabled: open && chapterId !== null,
+    ...live(campaign.id),
+    refetchInterval: writing ? false : live(campaign.id).refetchInterval,
+    refetchOnWindowFocus: !writing,
+  })
+}
+
+export function useVersions(chapterId: string | null) {
+  const { campaign, userId, open } = useChronicleAccess()
+  return useQuery({
+    queryKey: versionsKey(userId, campaign.id, chapterId ?? ''),
+    queryFn: ({ signal }) => listVersions(campaign.id, chapterId!, signal),
+    enabled: open && chapterId !== null,
+    retry: 1,
+  })
+}
+
+export function useVersion(chapterId: string | null, versionId: number | null) {
+  const { campaign, userId, open } = useChronicleAccess()
+  return useQuery({
+    queryKey: [...versionsKey(userId, campaign.id, chapterId ?? ''), versionId ?? 0],
+    queryFn: ({ signal }) => getVersion(campaign.id, chapterId!, versionId!, signal),
+    enabled: open && chapterId !== null && versionId !== null,
+    staleTime: Infinity,
+    retry: 1,
+  })
+}
+
+/** Every write of the book. Each answer updates its chapter in the index and page caches. */
+export function useBookWrites() {
+  const { campaign, userId } = useChronicleAccess()
+  const { controller } = useAuth()
+  const cache = useQueryClient()
+  const scope = bookScope(userId, campaign.id)
+  const same = () => !!userId && controller?.getSnapshot().user?.id === userId
+  const check = () => {
+    if (!navigator.onLine || !same()) throw new Error('unavailable')
+  }
+  const putChapter = (chapter: Chapter, now?: string) => {
+    if (!same()) return
+    cache.setQueryData<Book>(scope, (book) =>
+      book
+        ? {
+            ...book,
+            now: now ?? book.now,
+            chapters: book.chapters.some((c) => c.id === chapter.id)
+              ? book.chapters.map((c) => (c.id === chapter.id ? chapter : c))
+              : [...book.chapters, chapter],
+          }
+        : book,
+    )
+    cache.setQueryData<ChapterPage>(chapterKey(userId, campaign.id, chapter.id), (page) =>
+      page ? { ...page, ...chapter, now: now ?? page.now } : page,
+    )
+  }
+  const reloadIndex = () => cache.invalidateQueries({ queryKey: scope, exact: true })
+  const options = { retry: false, networkMode: 'always' } as const
+
+  const create = useMutation({
+    ...options,
+    mutationFn: async (input: {
+      id: string
+      episode: number | null
+      played_on: string | null
+      title: string
+    }) => {
+      check()
+      return createChapter(campaign.id, input.id, input)
+    },
+    onSuccess: (chapter) => {
+      putChapter(chapter)
+      void reloadIndex()
+    },
+    onError: () => void reloadIndex(),
+  })
+  const save = useMutation({
+    ...options,
+    mutationFn: async (input: { id: string; revision: number; draft: ChapterDraft }) => {
+      check()
+      return {
+        chapter: await saveChapter(campaign.id, input.id, input.revision, input.draft),
+        input,
+      }
+    },
+    onSuccess: ({ chapter, input }) => {
+      if (!same()) return
+      putChapter(chapter)
+      cache.setQueryData<ChapterPage>(chapterKey(userId, campaign.id, chapter.id), (page) =>
+        page ? { ...page, body: input.draft.body } : page,
+      )
+      void cache.invalidateQueries({ queryKey: versionsKey(userId, campaign.id, chapter.id) })
+    },
+  })
+  const pen = useMutation({
+    ...options,
+    mutationFn: async (input: { id: string; action: PenAction }) => {
+      check()
+      return setPen(campaign.id, input.id, input.action)
+    },
+    onSuccess: (answer) => putChapter(answer, answer.now),
+    onError: (_error, input) =>
+      void cache.invalidateQueries({ queryKey: chapterKey(userId, campaign.id, input.id) }),
+  })
+  const part = useMutation({
+    ...options,
+    mutationFn: async (input: {
+      id: string
+      revision: number | null
+      title: string
+      before?: string | null
+    }) => {
+      check()
+      return savePart(campaign.id, input.id, input.revision, {
+        title: input.title,
+        before: input.before ?? null,
+      })
+    },
+    onSettled: () => void reloadIndex(),
+  })
+  const removePart = useMutation({
+    ...options,
+    mutationFn: async (input: { id: string; revision: number }) => {
+      check()
+      await deletePart(campaign.id, input.id, input.revision)
+    },
+    onSettled: () => void reloadIndex(),
+  })
+  const removeChapter = useMutation({
+    ...options,
+    mutationFn: async (input: { id: string; revision: number }) => {
+      check()
+      await deleteChapter(campaign.id, input.id, input.revision)
+    },
+    onSettled: () => void reloadIndex(),
+  })
+  const order = useMutation({
+    ...options,
+    mutationFn: async (input: { revision: number; ids: string[] }) => {
+      check()
+      return orderBook(campaign.id, input.revision, input.ids)
+    },
+    onMutate: (input) => {
+      // The index moves at once; a refused order reloads it.
+      cache.setQueryData<Book>(scope, (book) => {
+        if (!book) return book
+        const at = new Map(input.ids.map((id, i) => [id, i + 1]))
+        return {
+          ...book,
+          parts: book.parts.map((p) => ({ ...p, position: at.get(p.id) ?? p.position })),
+          chapters: book.chapters.map((c) => ({ ...c, position: at.get(c.id) ?? c.position })),
+        }
+      })
+    },
+    onSuccess: (book) => {
+      if (same()) cache.setQueryData<Book>(scope, book)
+    },
+    onError: () => void reloadIndex(),
+  })
+  const restore = useMutation({
+    ...options,
+    mutationFn: async (input: { id: string; version: number; revision: number }) => {
+      check()
+      return restoreVersion(campaign.id, input.id, input.version, input.revision)
+    },
+    onSettled: async (_chapter, _error, input) => {
+      if (!same()) return
+      await cache.invalidateQueries({ queryKey: chapterKey(userId, campaign.id, input.id) })
+      await cache.invalidateQueries({ queryKey: versionsKey(userId, campaign.id, input.id) })
+      void reloadIndex()
+    },
+  })
+  return { create, save, pen, part, removePart, removeChapter, order, restore }
+}

@@ -245,16 +245,6 @@ test('RYT-213 a stale write says so and shows the newer version', async ({ page 
   expect(server.calls.filter((c) => c.method === 'get_chronicles').length).toBeGreaterThan(1)
 })
 
-test('RYT-213 the planned places say what will live there', async ({ page }) => {
-  await identityFixture(page, player)
-  await chronicleServer().install(page)
-  await page.goto(chronicles)
-  await page.getByRole('link', { name: 'Libro' }).click()
-  await expect(page).toHaveURL(/\/chronicles\/book$/)
-  await expect(page.getByRole('heading', { name: 'Libro' })).toBeVisible()
-  await expect(page.getByText('Todavía no está disponible.')).toBeVisible()
-})
-
 test('RYT-213 focus follows editing and removing a life line entry', async ({ page }) => {
   await identityFixture(page, player)
   await chronicleServer().install(page)

@@ -1,5 +1,6 @@
 import { notifications } from '@mantine/notifications'
 import { useTranslation } from 'react-i18next'
+import { bookCode } from '../domain/book'
 import type { ChronicleErrorCode } from '../domain/chronicle'
 import { UndoLine } from './undo-line'
 
@@ -21,6 +22,16 @@ export function useSaveFailed() {
     const code = codes.find((c) => c === message) ?? 'unavailable'
     notifications.show({ color: 'red', message: t(`chronicles.saveError.${code}`) })
   }
+}
+
+/** RYT-216: a refused book write, said in words. */
+export function useBookFailed() {
+  const { t } = useTranslation()
+  return (error: unknown) =>
+    notifications.show({
+      color: 'red',
+      message: t(`book.saveError.${bookCode(error)}`),
+    })
 }
 
 /** Says what just happened and offers Undo for a while. */

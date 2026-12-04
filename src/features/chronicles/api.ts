@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth'
 import { useCampaign } from '@/features/campaigns'
@@ -51,10 +51,19 @@ export function useChronicles() {
   const { campaign, userId, open } = useChronicleAccess()
   const cache = useQueryClient()
   const query = useQuery({ ...chroniclesQuery(userId, campaign.id), enabled: open })
+  const lastRevision = useRef<number | null>(null)
   useEffect(() => {
     if (!open) return
-    return subscribeChronicles(campaign.id, () => {
-      void cache.invalidateQueries({ queryKey: chroniclesScope(userId, campaign.id) })
+    lastRevision.current = null
+    return subscribeChronicles(campaign.id, (signal) => {
+      const scope = chroniclesScope(userId, campaign.id)
+      // A book save (RYT-216) moves only the book's half of the signal: reload the book alone.
+      if (signal && signal.revision === lastRevision.current) {
+        void cache.invalidateQueries({ queryKey: [...scope, 'book'] })
+        return
+      }
+      lastRevision.current = signal?.revision ?? null
+      void cache.invalidateQueries({ queryKey: scope })
     })
   }, [cache, campaign.id, open, userId])
   return query

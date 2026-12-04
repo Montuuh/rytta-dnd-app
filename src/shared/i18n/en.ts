@@ -30,6 +30,7 @@ import { aiOracleEn } from './ai-oracle-en'
 import { questsEn } from './quests-en'
 import { chroniclesEn } from './chronicles-en'
 import { threadsEn } from './threads-en'
+import { bookEn } from './book-en'
 import { economyEn } from './economy-en'
 import { rewardEn } from './reward-en'
 import { goldEn } from './gold-en'
@@ -57,6 +58,7 @@ export const en = {
   ...questsEn,
   ...chroniclesEn,
   ...threadsEn,
+  ...bookEn,
   ...economyEn,
   ...rewardEn,
   ...goldEn,

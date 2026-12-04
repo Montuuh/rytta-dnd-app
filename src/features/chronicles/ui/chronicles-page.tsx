@@ -1,21 +1,21 @@
 import { useState } from 'react'
-import { Alert, Button, Loader, Paper, Stack, Text, Title } from '@mantine/core'
+import { Alert, Button, Loader, Paper, Stack, Text } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
-import { Navigate, NavLink, Route, Routes, useParams } from 'react-router'
+import { Navigate, NavLink, Route, Routes } from 'react-router'
 import { StaleLine, useCampaign } from '@/features/campaigns'
 import { PageHead } from '@/shared/ui/page-head'
 import { RefreshControl } from '@/shared/ui/refresh-control'
 import { useChronicleAccess, useChronicles } from '../api'
 import { latestEpisode, playerView } from '../domain/chronicle'
 import { AlbumPlace } from './album-place'
+import { BookPlace } from './book-place'
 import { CastPlace } from './cast-place'
 import { ThreadsPlace } from './threads-place'
 import './chronicles.css'
 
 const places = ['book', 'threads', 'album', 'cast'] as const
-type Place = (typeof places)[number]
 
-/** RYT-213: Crónicas, with its four places. Cast, the album (RYT-009) and Threads (RYT-214) are built. */
+/** RYT-213: Crónicas, with its four places: the book (RYT-216), threads, the album and the cast. */
 export function ChroniclesPage() {
   const { t } = useTranslation()
   const { open } = useChronicleAccess()
@@ -91,23 +91,13 @@ function Chronicles() {
             element={<ThreadsPlace chronicle={chronicle} {...moment(chronicle)} />}
           />
           <Route path="album" element={<AlbumPlace chronicle={chronicle} />} />
-          <Route path=":place" element={<PlannedPlace />} />
+          <Route
+            path="book"
+            element={<BookPlace chronicle={chronicle} latest={moment(chronicle).latest} />}
+          />
+          <Route path="*" element={<Navigate to="../cast" replace />} />
         </Routes>
       )}
     </Stack>
-  )
-}
-
-function PlannedPlace() {
-  const { t } = useTranslation()
-  const { place } = useParams()
-  if (place !== 'book') return <Navigate to="../cast" replace />
-  const known: Exclude<Place, 'cast' | 'album' | 'threads'> = place
-  return (
-    <Paper p="xl" className="chr-panel chr-planned">
-      <Title order={2}>{t(`chronicles.place.${known}`)}</Title>
-      <Text>{t(`chronicles.planned.${known}`)}</Text>
-      <Text c="dimmed">{t('chronicles.planned.later')}</Text>
-    </Paper>
   )
 }

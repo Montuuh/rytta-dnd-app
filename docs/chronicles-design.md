@@ -1,7 +1,7 @@
 # Chronicles: design analysis
 
-Status: agreed with the owner. All five rounds are answered (2026-12-03 and 2026-12-04, sections 2, 4,
-5, 6 and 7). RYT-213 (the cast) and RYT-009 (the album) are built. ADR 065 records the decisions. The deliveries are RYT-213 to RYT-219, plus RYT-009,
+Status: agreed with the owner. All six rounds are answered (2026-12-03 and 2026-12-04, sections 2, 4,
+5, 6, 7 and 8). RYT-213 (the cast), RYT-009 (the album) and RYT-214/215 (Hilos) are built. ADR 065 records the decisions. The deliveries are RYT-213 to RYT-219, plus RYT-009,
 which becomes the album. They replace RYT-009 as first written and the relationship half of
 RYT-012.
 
@@ -182,3 +182,29 @@ The fifth options page had a working map at tablet and laptop width. The owner c
 | H10 The phone                  | Tablet and phone in the same delivery: RYT-214 and RYT-215 land together                                                                                                                   |
 | H11 Starting kinds             | Seven suggested kinds per campaign (Family, Love, Alliance, Enmity, Pact or debt, Plot, Opinion), which the table changes or deletes                                                       |
 | H12 Others' changes            | Live, with a short glow and the author's name; what you are holding never moves; a stale write to the same element gets the new version and a notice                                       |
+
+## 8. Round six: the Libro page (2026-12-04)
+
+The sixth options page showed the book at phone and tablet width. The owner chose A for every
+question:
+
+| Question               | Decision                                                                                                                                                                                                 |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| L1 The book's home     | The latest chapter opens, with the index beside it                                                                                                                                                       |
+| L2 Reading and writing | The page opens to read; "Escribir" takes the pen and "Listo" gives it back                                                                                                                               |
+| L3 Editing tools       | Tablet: a bubble on selection, `/` on an empty line and a handle per block. Phone: a toolbar above the keyboard (Insert, bold, italic, mention, quote, undo, move)                                       |
+| L4 Chapter header      | Like a chapter's first page: wide cover, "Capítulo séptimo · episodio 7", a large title, date and authors, and the summary in italics                                                                    |
+| L5 The index           | A rail on tablet and a drawer on phone; parts as italic headers over numbered chapters; a drag handle that also opens "Mover a…"; "+ Capítulo N" at the end and "Empezar parte aquí" in a chapter's menu |
+| L6 One writer          | A red ribbon hangs from the cover and a notice says who writes; others read live; "Pedir el turno" notifies the writer, and after two minutes without an answer or activity the pen passes               |
+| L7 Versions            | A side panel of versions; choosing one shows insertions and deletions on the page; restoring creates a new version, with Undo                                                                            |
+| L8 Inserting on phone  | "+" opens a sheet of blocks; a picture opens a layout picker drawn as small pages                                                                                                                        |
+| L9 Book type           | Literata, self-hosted, for the book text only: 17–18 px, about 65 characters a line                                                                                                                      |
+| L10 Drop cap           | The first letter of a chapter in the ribbon red                                                                                                                                                          |
+| L11 Mentions           | Tapping a mention while reading opens the person card (panel on tablet, sheet on phone)                                                                                                                  |
+| L12 A new chapter      | "+ Capítulo N" creates the next episode with today's date and opens the page with the cursor in the title; an empty book opens chapter 1 the same way                                                    |
+
+Found in the UI review: a picture "beside the text" floats only where the text column is wider
+than about 20 em of book text (the tablet at normal text size). On the phone, and with large text,
+it spans the column. The phone does not offer its left/right choice; a narrow tablet or large text
+still offers it, without visible effect until the column is wide enough. On the phone, choosing a
+version closes the sheet and the page shows the comparison with a bar to restore it or go back.

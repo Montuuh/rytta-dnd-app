@@ -144,8 +144,10 @@ describe('foreign keys to auth.users', () => {
     // RYT-009 adds chronicle_albums.created_by and chronicle_pictures created_by, updated_by and
     // removed_by (set null).
     // RYT-214 adds created_by and updated_by on the five map tables and chronicle_positions.updated_by.
-    expect(bySchema('public')).toBe(51)
-    expect(bySchema('pre')).toBe(51)
+    // RYT-216 adds created_by and updated_by on chronicle_book_parts, and created_by, updated_by,
+    // writer and requested_by on chronicle_chapters.
+    expect(bySchema('public')).toBe(57)
+    expect(bySchema('pre')).toBe(57)
     expect(
       keys
         .filter((k) => k.action === 'c')
@@ -164,6 +166,8 @@ describe('foreign keys to auth.users', () => {
       // RYT-196: AI refusal counts leave with the account (no cost, no text).
       'pre_private.ai_refusals',
       'pre_private.campaign_requests',
+      // RYT-216: the chapters someone wrote stop naming them.
+      'pre_private.chronicle_chapter_authors',
       'pre_private.content_editors',
       'pre_private.quest_reads',
       'pre_private.super_admins',
@@ -171,6 +175,7 @@ describe('foreign keys to auth.users', () => {
       'private.admin_favourites',
       'private.ai_refusals',
       'private.campaign_requests',
+      'private.chronicle_chapter_authors',
       'private.content_editors',
       'private.quest_reads',
       'private.super_admins',

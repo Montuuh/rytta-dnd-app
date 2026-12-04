@@ -113,4 +113,52 @@ export type ChronicleFunctions = {
     Returns: Json
   }
   move_chronicle_people: { Args: { target_campaign: string; payload: Json }; Returns: Json }
+  // RYT-216 (20270116120000_chronicles_book): the book.
+  get_chronicle_book: { Args: { target_campaign: string }; Returns: Json }
+  get_chronicle_chapter: {
+    Args: { target_campaign: string; target_chapter: string }
+    Returns: Json
+  }
+  create_chronicle_chapter: {
+    Args: { target_campaign: string; target_chapter: string; payload: Json }
+    Returns: Json
+  }
+  save_chronicle_chapter: {
+    Args: Element & { target_chapter: string; expected_revision: number }
+    Returns: Json
+  }
+  set_chronicle_pen: {
+    Args: { target_campaign: string; target_chapter: string; action: string }
+    Returns: Json
+  }
+  save_chronicle_part: { Args: Element & { target_part: string }; Returns: Json }
+  delete_chronicle_part: {
+    Args: { target_campaign: string; target_part: string; expected_revision: number }
+    Returns: Json
+  }
+  delete_chronicle_chapter: {
+    Args: { target_campaign: string; target_chapter: string; expected_revision: number }
+    Returns: Json
+  }
+  order_chronicle_book: {
+    Args: { target_campaign: string; expected_order: number; entries: Json }
+    Returns: Json
+  }
+  list_chronicle_chapter_versions: {
+    Args: { target_campaign: string; target_chapter: string }
+    Returns: Json
+  }
+  get_chronicle_chapter_version: {
+    Args: { target_campaign: string; target_chapter: string; target_version: number }
+    Returns: Json
+  }
+  restore_chronicle_chapter_version: {
+    Args: {
+      target_campaign: string
+      target_chapter: string
+      target_version: number
+      expected_revision: number
+    }
+    Returns: Json
+  }
 }

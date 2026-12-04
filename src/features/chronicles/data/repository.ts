@@ -134,8 +134,15 @@ export async function restoreRevision(campaignId: string, revisionId: number) {
 
 export const chroniclesChannelKey = (campaignId: string) => `chronicles:${campaignId}`
 
+/** What changed: `revision` moves with the cast, map and album, `book` with the book (RYT-216). */
+export type ChronicleSignal = { revision: number; book: number } | null
+const signalRow = z.object({ revision: z.number(), book_revision: z.number().optional() })
+
 /** Follows the campaign's secret-free chronicle signal; polling covers a missing channel. */
-export function subscribeChronicles(campaignId: string, onChange: () => void) {
+export function subscribeChronicles(
+  campaignId: string,
+  onChange: (signal: ChronicleSignal) => void,
+) {
   let stop: (() => void) | undefined
   let cancelled = false
   const status = trackLiveChannel(chroniclesChannelKey(campaignId))
@@ -154,12 +161,19 @@ export function subscribeChronicles(campaignId: string, onChange: () => void) {
             table: 'chronicle_signals',
             filter: `campaign_id=eq.${campaign}`,
           },
-          () => onChange(),
+          (change) => {
+            const row = signalRow.safeParse(change.new)
+            onChange(
+              row.success
+                ? { revision: row.data.revision, book: row.data.book_revision ?? 0 }
+                : null,
+            )
+          },
         )
         .subscribe((next) => {
           if (cancelled) return
           status.set(next === 'SUBSCRIBED')
-          if (next === 'SUBSCRIBED') onChange()
+          if (next === 'SUBSCRIBED') onChange(null)
         })
       stop = () => void db.removeChannel(channel)
       if (cancelled) stop()

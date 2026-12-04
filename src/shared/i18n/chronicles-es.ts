@@ -10,9 +10,6 @@ export const chroniclesEs: Record<keyof typeof chroniclesEn, string> = {
   'chronicles.place.threads': 'Hilos',
   'chronicles.place.album': 'Álbum',
   'chronicles.place.cast': 'Reparto',
-  'chronicles.planned.book':
-    'Un capítulo por sesión, escrito por toda la mesa, con menciones a la gente del reparto.',
-  'chronicles.planned.later': 'Todavía no está disponible.',
   'chronicles.error': 'No se pudo cargar el reparto.',
   'chronicles.cast': 'Reparto',
   'chronicles.search': 'Buscar en el reparto',

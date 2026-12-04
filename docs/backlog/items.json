@@ -6625,16 +6625,17 @@
       "title": "Libro: chapters on one page of paper, with pictures, versions and a draggable index",
       "priority": "P2",
       "owner": "fullstack",
-      "status": "planned",
+      "status": "review",
       "dependsOn": ["RYT-213", "RYT-009"],
       "sources": [
         "Owner, 3 December 2026: \"Vamos a trabajar en el nuevo módulo de rytta \\\"Crónicas\\\"… Debería haber un libro, donde se escribirá lo ocurrido en la historia durante un día, y se guardará en un capitulo. Luego quiero hacer una especie de mapa de personajes, con las vinculaciones entre ellas (algo parecido a lo que hace kumu)… Me gustaría que hubiera una especie de album… Quiero que el libro sea completamente editable, con una UX exquisita.\"",
         "Owner, 3 December 2026: \"lo más importante de todo, a parte de que el frontend y la UX sea exquisita y perfecta al 100%, quiero que se haga super sencillo el modificar tanto el libro como el mapa de personajes… quiero que haya mucha posibilidad de modificación y creación en estos apartados.\"",
         "Options page round one answered 3 December 2026: P1–P13 all A (Crónicas with Libro, Hilos, Álbum and Reparto; the whole table writes; the book is what the party knows, DM notes apart; Tiptap page; live notes then a draft at session close; network map with focus; milestones and plot threads as a layer; thread kinds plus motive, direction and certainty; validity by episode with a slider; rolls per session and tags; pictures through the image queue; one import, PRE first; one writer per chapter).",
         "Options page round two answered 3 December 2026: M1–M15 all A and every special block chosen (drag-to-connect and Connect with…; edit in place plus panel or sheet; semantic zoom; free shapes and sizes; thread kinds the table creates; sticky notes anywhere; portraits and thread pictures from the album; zones and automatic grouping; fit, minimap, search and focus; the whole table edits with history; everything on the phone; four picture layouts; margin notes and DM notes; draggable index and versions; mentions change the world).",
-        "docs/chronicles-design.md and ADR 065 (docs/decisions/065-chronicles.md)."
+        "docs/chronicles-design.md and ADR 065 (docs/decisions/065-chronicles.md).",
+        "Options page round six answered 4 December 2026: L1–L12 all A (latest chapter with the index beside it; read by default, Escribir takes the pen; bubble, slash and block handles on tablet, a toolbar above the keyboard on phone; a chapter header like a first page; index rail or drawer with parts and drag handles; one writer with a red ribbon, Pedir el turno and a two-minute handover; versions panel with insertions and deletions on the page; an insert sheet and a picture layout picker on phone; Literata for the book text; a drop cap; mentions open the person card; + Capítulo N creates the next episode) (docs/chronicles-design.md section 8)."
       ],
-      "scope": "Parts and chapters (title, episode, date, authors, summary, cover) stored as ProseMirror JSON validated on the server against the allowed node types, capped in size, rendered by components. A Tiptap editor through @mantine/tiptap: / to insert, a bubble on selection, @ to mention by id, text, heading, quote, list, ⁂ separator, pictures from the album in four layouts (full width, beside the text, gallery of two or three, full bleed) with caption and tagged people, blocks moved by their handle. One writer per chapter with a notice, autosave, a local draft, versions with author, compare and restore. A draggable index of parts and chapters; a new part can start at any chapter. Pasted content is reduced to the schema.",
+      "scope": "Parts and chapters (title, episode, date, authors, summary, cover) stored as ProseMirror JSON validated on the server against the allowed node types, capped in size, rendered by components. A Tiptap editor: / to insert, a bubble on selection, @ to mention by id, text, heading, quote, list, ⁂ separator, pictures from the album in four layouts (full width, beside the text, gallery of two or three, full bleed) with caption and tagged people, blocks moved by their handle. One writer per chapter with a notice, autosave, a local draft, versions with author, compare and restore. A draggable index of parts and chapters; a new part can start at any chapter. Pasted content is reduced to the schema.",
       "acceptance": [
         "Pasting HTML or a script never stores or renders raw HTML; the server refuses a document with an unknown node.",
         "Closing the tab mid-sentence and reopening restores the local draft.",
@@ -6651,7 +6652,7 @@
         "390/820 captures",
         "UI review"
       ],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-216/validation.md"]
     },
     {
       "id": "RYT-217",
@@ -6663,7 +6664,8 @@
       "sources": [
         "Owner, 3 December 2026: \"lo más importante de todo, a parte de que el frontend y la UX sea exquisita y perfecta al 100%, quiero que se haga super sencillo el modificar tanto el libro como el mapa de personajes… quiero que haya mucha posibilidad de modificación y creación en estos apartados.\"",
         "Options page round two answered 3 December 2026: M1–M15 all A and every special block chosen (drag-to-connect and Connect with…; edit in place plus panel or sheet; semantic zoom; free shapes and sizes; thread kinds the table creates; sticky notes anywhere; portraits and thread pictures from the album; zones and automatic grouping; fit, minimap, search and focus; the whole table edits with history; everything on the phone; four picture layouts; margin notes and DM notes; draggable index and versions; mentions change the world).",
-        "docs/chronicles-design.md and ADR 065 (docs/decisions/065-chronicles.md)."
+        "docs/chronicles-design.md and ADR 065 (docs/decisions/065-chronicles.md).",
+        "Options page round six answered 4 December 2026: L1–L12 all A (latest chapter with the index beside it; read by default, Escribir takes the pen; bubble, slash and block handles on tablet, a toolbar above the keyboard on phone; a chapter header like a first page; index rail or drawer with parts and drag handles; one writer with a red ribbon, Pedir el turno and a two-minute handover; versions panel with insertions and deletions on the page; an insert sheet and a picture layout picker on phone; Literata for the book text; a drop cap; mentions open the person card; + Capítulo N creates the next episode) (docs/chronicles-design.md section 8)."
       ],
       "scope": "Special blocks: dialogue with portrait, letter or document, prophecy or tarot card (open until marked fulfilled, listed as open plot threads on the map), dice roll, milestone, threads of the chapter (a small map of the threads that changed in that episode), and DM note. Sticky notes anchored to a paragraph in the margin, the same element as on the map. DM notes in a private table anchored to paragraph ids. From a mention: create a person, change a status, add a milestone or a thread from the chapter episode; the map and the card update.",
       "acceptance": [

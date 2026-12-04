@@ -25,6 +25,7 @@ import {
 } from '../domain/chronicle'
 import { FactComposer } from './fact-composer'
 import { useSaveFailed, useUndoNotice } from './feedback'
+import { useMenuEscape } from '@/shared/ui/use-menu-escape'
 import { InlineField } from './inline-field'
 import { PersonPictures, PortraitControl, PortraitGap } from './person-pictures'
 import { PersonHistory } from './person-history'
@@ -50,6 +51,7 @@ export function PersonCard({
   const writes = useChronicleWrites()
   const failed = useSaveFailed()
   const undoNotice = useUndoNotice()
+  const cardMenu = useMenuEscape()
   const [historyOpen, setHistoryOpen] = useState(false)
   const [editing, setEditing] = useState<Fact | null>(null)
   const now = statusAt(person, episode)
@@ -157,9 +159,10 @@ export function PersonCard({
           )}
         </div>
         <div className="chr-who-actions">
-          <Menu position="bottom-end" withinPortal>
+          <Menu position="bottom-end" withinPortal {...cardMenu.menu}>
             <Menu.Target>
               <ActionIcon
+                {...cardMenu.target}
                 variant="default"
                 size={44}
                 className="chr-card-menu"
@@ -294,35 +297,12 @@ export function PersonCard({
                       {fact.updated_by?.name && ` · ${fact.updated_by.name}`}
                     </span>
                   </span>
-                  {/* Both actions move focus themselves: to the composer, or to the life line. */}
-                  <Menu position="bottom-end" withinPortal returnFocus={false}>
-                    <Menu.Target>
-                      <ActionIcon
-                        variant="subtle"
-                        color="gray"
-                        size={44}
-                        data-fact={fact.id}
-                        aria-label={t('chronicles.factMenu', { text })}
-                      >
-                        <MoreHorizontal size={18} aria-hidden="true" />
-                      </ActionIcon>
-                    </Menu.Target>
-                    <Menu.Dropdown>
-                      <Menu.Item
-                        leftSection={<Pencil size={16} aria-hidden="true" />}
-                        onClick={() => setEditing(fact)}
-                      >
-                        {t('chronicles.editFact')}
-                      </Menu.Item>
-                      <Menu.Item
-                        color="red"
-                        leftSection={<Trash2 size={16} aria-hidden="true" />}
-                        onClick={() => void remove(fact)}
-                      >
-                        {t('chronicles.removeFact')}
-                      </Menu.Item>
-                    </Menu.Dropdown>
-                  </Menu>
+                  <FactMenu
+                    fact={fact}
+                    text={text}
+                    onEdit={() => setEditing(fact)}
+                    onRemove={() => void remove(fact)}
+                  />
                 </li>
               )
             })}
@@ -401,5 +381,49 @@ function DmNote({ person }: { person: Person }) {
         onBlur={() => void keep()}
       />
     </section>
+  )
+}
+
+/** A life line entry's actions. Both move focus themselves: to the composer, or to the life line. */
+function FactMenu({
+  fact,
+  text,
+  onEdit,
+  onRemove,
+}: {
+  fact: Fact
+  text: string
+  onEdit: () => void
+  onRemove: () => void
+}) {
+  const { t } = useTranslation()
+  const escape = useMenuEscape()
+  return (
+    <Menu position="bottom-end" withinPortal returnFocus={false} {...escape.menu}>
+      <Menu.Target>
+        <ActionIcon
+          {...escape.target}
+          variant="subtle"
+          color="gray"
+          size={44}
+          data-fact={fact.id}
+          aria-label={t('chronicles.factMenu', { text })}
+        >
+          <MoreHorizontal size={18} aria-hidden="true" />
+        </ActionIcon>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Item leftSection={<Pencil size={16} aria-hidden="true" />} onClick={onEdit}>
+          {t('chronicles.editFact')}
+        </Menu.Item>
+        <Menu.Item
+          color="red"
+          leftSection={<Trash2 size={16} aria-hidden="true" />}
+          onClick={onRemove}
+        >
+          {t('chronicles.removeFact')}
+        </Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
   )
 }

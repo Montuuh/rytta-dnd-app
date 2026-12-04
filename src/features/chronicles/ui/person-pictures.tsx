@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { useMenuEscape } from '@/shared/ui/use-menu-escape'
 import { Menu, Text, UnstyledButton } from '@mantine/core'
 import { Eye, ImagePlus, Images, UserX } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -34,6 +35,7 @@ export function PortraitControl({
   const album = useAlbum()
   const choices = album.data ? kept(album.data).filter((picture) => dm || !picture.dm_only) : []
   const busy = writes.portrait.isPending || writes.uploadPortrait.isPending
+  const escape = useMenuEscape()
   const choose = async (pictureId: string | null) => {
     setPicking(false)
     try {
@@ -44,9 +46,10 @@ export function PortraitControl({
   }
   return (
     <>
-      <Menu position="bottom-start" withinPortal>
+      <Menu position="bottom-start" withinPortal {...escape.menu}>
         <Menu.Target>
           <UnstyledButton
+            {...escape.target}
             className={`chr-portrait-button${busy ? ' is-busy' : ''}`}
             aria-label={t('chronicles.portrait.change', { name: person.name })}
             aria-busy={busy || undefined}

@@ -43,16 +43,18 @@ export function PersonHistory({
     // "Current" only tells something when there are older versions to go back to.
     return { revision, newest, current: newest && (count.get(key) ?? 0) > 1 }
   })
-  const restore = async (revision: Revision) => {
+  // Focus stays in the history, so Escape closes it alone: on the list once the restored row has
+  // lost its button, back on the button when the restore was refused.
+  const refocus = (target: () => HTMLElement | null) =>
+    requestAnimationFrame(() => requestAnimationFrame(() => target()?.focus()))
+  const restore = async (revision: Revision, button: HTMLElement) => {
     try {
       await writes.restore.mutateAsync({ revision: revision.id, personId: person.id })
       notifications.show({ message: t('chronicles.restoredDone') })
-      // The restored row loses its button: focus stays in the history, so Escape closes it alone.
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => document.querySelector<HTMLElement>('.chr-revisions')?.focus()),
-      )
+      refocus(() => document.querySelector<HTMLElement>('.chr-revisions'))
     } catch (error) {
       failed(error)
+      refocus(() => (button.isConnected ? button : document.querySelector('.chr-revisions')))
     }
   }
   return (
@@ -106,7 +108,7 @@ export function PersonHistory({
                     loading={
                       writes.restore.isPending && writes.restore.variables?.revision === revision.id
                     }
-                    onClick={() => void restore(revision)}
+                    onClick={(event) => void restore(revision, event.currentTarget)}
                   >
                     {removed ? t('chronicles.bringBack') : t('chronicles.restore')}
                   </Button>

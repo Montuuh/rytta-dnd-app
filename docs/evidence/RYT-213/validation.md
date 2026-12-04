@@ -67,6 +67,15 @@ on its second round.
   with two earlier low observations left open: the hook takes every Escape while its overlay is
   open (a dropdown added inside one of these sheets would close the sheet), and a failed Restore
   leaves the focus on the page.
+- Fix, 4 December 2026, second part: a refused Restore puts the focus back on its button. The
+  "focus follows editing" test failed now and then on the phone because Escape pressed before an
+  open menu had taken the focus reached the sheet and closed the card; Mantine closes a menu on
+  Escape only from inside its dropdown. `useMenuEscape` (`src/shared/ui/use-menu-escape.ts`) marks
+  an open menu's button so the sheet skips that Escape, closes the menu itself, and gives the
+  focus back to the button once the dropdown has closed. It serves the card menu, each life line
+  entry, the portrait menu and the thread picture menu. New tests: a refused restore, and Enter
+  then Escape at once on each card menu. A throwaway probe of 75 fast Enter, Escape runs per size
+  lost the focus 7 times out of 150 before the last change and 0 after.
 
 ## Accepted risks
 

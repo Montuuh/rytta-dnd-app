@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { useMenuEscape } from '@/shared/ui/use-menu-escape'
 import {
   ActionIcon,
   Button,
@@ -208,6 +209,7 @@ function PictureField({
   const campaign = useCampaign()
   const album = useAlbum()
   const [picking, setPicking] = useState(false)
+  const escape = useMenuEscape()
   const choices = album.data ? kept(album.data).filter((p) => view.chronicle.dm || !p.dm_only) : []
   const shown = picture && !picture.removed ? picture : null
   return (
@@ -231,9 +233,10 @@ function PictureField({
               : t('threads.thread.pictureNone')}
           </Text>
         )}
-        <Menu position="bottom-start" withinPortal>
+        <Menu position="bottom-start" withinPortal {...escape.menu}>
           <Menu.Target>
             <Button
+              {...escape.target}
               variant="default"
               size="sm"
               leftSection={<Images size={16} aria-hidden="true" />}

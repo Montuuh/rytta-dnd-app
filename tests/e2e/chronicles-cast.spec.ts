@@ -294,3 +294,48 @@ test('RYT-213 Escape closes the history alone when the focus has fallen to the p
   await expect(card).toBeVisible()
   await expect(card.getByRole('button', { name: 'Más de Andy' })).toBeFocused()
 })
+
+test('RYT-213 a refused restore keeps the focus on its button', async ({ page }) => {
+  await identityFixture(page, player)
+  await chronicleServer().install(page)
+  await page.route(/\/rest\/v1\/rpc\/restore_chronicle_revision$/, (route) =>
+    route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"down"}' }),
+  )
+  await page.goto(`${chronicles}/cast?person=${andyId}`)
+  const card = page.getByRole('article', { name: 'Andy' })
+  // An edit gives the history a version to go back to.
+  await card.getByRole('button', { name: /^Quién es: Prince/ }).click()
+  const role = card.getByRole('textbox', { name: 'Quién es' })
+  await role.fill('Prince of Orvannis, brave')
+  await role.press('Enter')
+  await card.getByRole('button', { name: 'Más de Andy' }).click()
+  await page.getByRole('menuitem', { name: 'Historial' }).click()
+  const history = page.getByRole('dialog', { name: 'Historial de Andy' })
+  const restore = history.getByRole('button', { name: 'Restaurar' }).first()
+  await restore.click()
+  await expect(page.locator('.mantine-Notification-root').last()).toBeVisible()
+  await expect(restore).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(history).toBeHidden()
+  await expect(card.getByRole('button', { name: 'Más de Andy' })).toBeFocused()
+})
+
+test('RYT-213 Escape before the focus reaches an open menu closes the menu alone', async ({
+  page,
+}, info) => {
+  test.skip(!phone(info.project.name), 'The card is a sheet on phones only')
+  await identityFixture(page, player)
+  await chronicleServer().install(page)
+  await page.goto(`${chronicles}/cast?person=${andyId}`)
+  const card = page.getByRole('article', { name: 'Andy' })
+  for (const name of ['Más de Andy', 'Más de: Ha muerto']) {
+    const menu = card.getByRole('button', { name })
+    // Escape right after Enter, before the menu has taken the focus.
+    await menu.focus()
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('menu')).toBeHidden()
+    await expect(card).toBeVisible()
+    await expect(menu).toBeFocused()
+  }
+})

@@ -288,6 +288,16 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   color: var(--app-muted);
   font-style: italic;
 }
+.chr-description .chr-inline.is-multiline {
+  display: block;
+  width: 100%;
+  text-align: start;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+.chr-description textarea {
+  line-height: 1.5;
+}
 .chr-name-field.chr-inline-input input {
   font-family: var(--mantine-font-family-headings);
   font-size: var(--fs-h2);

@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react'
-import { TextInput } from '@mantine/core'
+import { useRef, useState, type KeyboardEvent } from 'react'
+import { TextInput, Textarea } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 
 /**
@@ -13,6 +13,7 @@ export function InlineField({
   max,
   required,
   bare,
+  multiline,
   className,
   onSave,
 }: {
@@ -23,6 +24,8 @@ export function InlineField({
   required?: boolean
   /** The value names itself (a heading): the button reads as the value alone. */
   bare?: boolean
+  /** Several lines: Enter starts a new line, Ctrl or Cmd with Enter saves. */
+  multiline?: boolean
   className?: string
   onSave: (value: string) => Promise<unknown>
 }) {
@@ -39,36 +42,49 @@ export function InlineField({
     if (keep && next !== value && (next || !required)) void onSave(next)
     requestAnimationFrame(() => button.current?.focus({ preventScroll: true }))
   }
-  if (editing)
-    return (
+  if (editing) {
+    const props = {
+      className: `chr-inline-input ${className ?? ''}`,
+      'aria-label': label,
+      value: draft,
+      maxLength: max,
+      autoFocus: true,
+      onBlur: () => close(true),
+      // Escape restores the value here; the sheet around it stays open.
+      'data-mantine-stop-propagation': true,
+    }
+    const keys = (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      if (event.key === 'Enter' && (!multiline || event.ctrlKey || event.metaKey)) {
+        event.preventDefault()
+        close(true)
+      } else if (event.key === 'Escape') {
+        event.preventDefault()
+        event.stopPropagation()
+        close(false)
+      }
+    }
+    return multiline ? (
+      <Textarea
+        {...props}
+        autosize
+        minRows={3}
+        onChange={(event) => setDraft(event.currentTarget.value)}
+        onKeyDown={keys}
+      />
+    ) : (
       <TextInput
-        className={`chr-inline-input ${className ?? ''}`}
-        aria-label={label}
-        value={draft}
-        maxLength={max}
-        autoFocus
+        {...props}
         onFocus={(event) => event.currentTarget.select()}
         onChange={(event) => setDraft(event.currentTarget.value)}
-        onBlur={() => close(true)}
-        // Escape restores the value here; the sheet around it stays open.
-        data-mantine-stop-propagation
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') {
-            event.preventDefault()
-            close(true)
-          } else if (event.key === 'Escape') {
-            event.preventDefault()
-            event.stopPropagation()
-            close(false)
-          }
-        }}
+        onKeyDown={keys}
       />
     )
+  }
   return (
     <button
       ref={button}
       type="button"
-      className={`chr-inline${value ? '' : ' is-empty'} ${className ?? ''}`}
+      className={`chr-inline${value ? '' : ' is-empty'}${multiline ? ' is-multiline' : ''} ${className ?? ''}`}
       aria-label={bare ? undefined : t('chronicles.editField', { label, value: value || empty })}
       onClick={() => {
         closing.current = false

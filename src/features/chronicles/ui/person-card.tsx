@@ -249,6 +249,17 @@ export function PersonCard({
         </span>
       </p>
 
+      <div className="chr-description">
+        <InlineField
+          label={t('chronicles.field.description')}
+          value={person.description}
+          empty={t('chronicles.empty.description')}
+          max={limits.description}
+          multiline
+          onSave={(description) => save({ description })}
+        />
+      </div>
+
       <dl className="chr-fields">
         {field('role', t('chronicles.field.role'), t('chronicles.empty.role'))}
         <dt>{t('chronicles.field.aliases')}</dt>

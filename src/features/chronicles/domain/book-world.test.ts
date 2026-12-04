@@ -52,6 +52,7 @@ const person = (over: Partial<Person>): Person => ({
   name: 'Celia',
   aliases: [],
   role: '',
+  description: '',
   faction: '',
   place: '',
   played_by: '',

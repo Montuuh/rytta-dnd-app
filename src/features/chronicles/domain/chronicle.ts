@@ -31,6 +31,8 @@ export const personSchema = z.object({
   name: z.string(),
   aliases: z.array(z.string()),
   role: z.string(),
+  /** RYT-219: who they are, in a few sentences. */
+  description: z.string().default(''),
   faction: z.string(),
   place: z.string(),
   played_by: z.string(),
@@ -94,7 +96,15 @@ export function playerHistory(revisions: Revision[]): Revision[] {
   return revisions.filter((revision) => !revision.dm_only && revision.kind !== 'note')
 }
 
-export const limits = { name: 80, role: 120, faction: 60, place: 60, playedBy: 60, alias: 60 }
+export const limits = {
+  name: 80,
+  role: 120,
+  description: 600,
+  faction: 60,
+  place: 60,
+  playedBy: 60,
+  alias: 60,
+}
 export const maxAliases = 8
 export const factLimit = 280
 export const noteLimit = 4000
@@ -104,6 +114,7 @@ export type PersonDraft = Pick<
   | 'name'
   | 'aliases'
   | 'role'
+  | 'description'
   | 'faction'
   | 'place'
   | 'played_by'
@@ -128,6 +139,7 @@ export const personDraft = (person: Person): PersonDraft => ({
   name: person.name,
   aliases: person.aliases,
   role: person.role,
+  description: person.description,
   faction: person.faction,
   place: person.place,
   played_by: person.played_by,
@@ -141,6 +153,7 @@ export const newPerson = (name: string): PersonDraft => ({
   name,
   aliases: [],
   role: '',
+  description: '',
   faction: '',
   place: '',
   played_by: '',

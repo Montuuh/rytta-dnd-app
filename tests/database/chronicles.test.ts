@@ -627,6 +627,83 @@ describe('chronicles cast (RYT-213)', () => {
       await refused(sql, [...args])
   })
 
+  it('keeps a description of up to 600 characters, through history and restore (RYT-219)', async () => {
+    await asUser(playerA)
+    const id = randomUUID()
+    const text = 'Altísimo y fortísimo. Le cuesta pensar, pero cuando pega, pega.'
+    expect(await savePerson(id, null, person('Vakkrak', { description: text }))).toMatchObject({
+      description: text,
+      revision: 1,
+    })
+    // A client that does not send the key keeps the description.
+    expect(await savePerson(id, 1, person('Vakkrak', { role: 'Monje' }))).toMatchObject({
+      description: text,
+      role: 'Monje',
+    })
+    expect((await savePerson(id, 2, person('Vakkrak', { description: '' }))).description).toBe('')
+    const created = (await history('person', id)).find((entry) => entry.action === 'create')!
+    const restored = await scalar<Person>(
+      'select public.restore_chronicle_revision($1, $2) result',
+      [campaignA, created.id],
+    )
+    expect(restored).toMatchObject({ description: text, revision: 4 })
+    for (const description of ['x'.repeat(601), 12, null])
+      await refused(
+        'select public.save_chronicle_person($1, $2, 4, $3)',
+        [campaignA, id, JSON.stringify(person('Vakkrak', { description }))],
+        /Invalid request/,
+      )
+
+    await asUser(dmA)
+    const hiddenOne = randomUUID()
+    await savePerson(
+      hiddenOne,
+      null,
+      person('Sombra', { description: 'Trabaja para Celia', dm_only: true }),
+    )
+    await asUser(playerA)
+    expect(JSON.stringify(await get())).not.toContain('Trabaja para Celia')
+    for (const payload of [person('Sombra'), person('Sombra', { description: 'Mía' })])
+      await refused(
+        'select public.save_chronicle_person($1, $2, 1, $3)',
+        [campaignA, hiddenOne, JSON.stringify(payload)],
+        /Unavailable/,
+      )
+    await refused(
+      'select public.list_chronicle_person_history($1, $2)',
+      [campaignA, hiddenOne],
+      /Unavailable/,
+    )
+
+    // A person the DM hides later takes their description history out of a Player's sight.
+    await asUser(dmA)
+    const later = randomUUID()
+    await savePerson(later, null, person('Bren', { description: 'Sabe usar arpones' }))
+    await savePerson(later, 1, person('Bren', { dm_only: true }))
+    await asUser(playerA)
+    expect(JSON.stringify(await get())).not.toContain('Sabe usar arpones')
+    await refused(
+      'select public.list_chronicle_person_history($1, $2)',
+      [campaignA, later],
+      /Unavailable/,
+    )
+
+    for (const who of [outsider, dmB]) {
+      await asUser(who)
+      await refused('select public.save_chronicle_person($1, $2, null, $3)', [
+        campaignA,
+        randomUUID(),
+        JSON.stringify(person('X', { description: 'Y' })),
+      ])
+    }
+    await asAnon()
+    await refused('select public.save_chronicle_person($1, $2, null, $3)', [
+      campaignA,
+      randomUUID(),
+      JSON.stringify(person('X', { description: 'Y' })),
+    ])
+  })
+
   it('closes everything again for Players when the module is switched off', async () => {
     await setModules(campaignA, dmA, ['party'])
     await asUser(playerA)

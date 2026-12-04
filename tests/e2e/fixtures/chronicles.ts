@@ -24,6 +24,7 @@ type Person = {
   name: string
   aliases: string[]
   role: string
+  description: string
   faction: string
   place: string
   played_by: string
@@ -62,6 +63,7 @@ const person = (id: string, name: string, over: Partial<Person> = {}): Person =>
   name,
   aliases: [],
   role: '',
+  description: '',
   faction: '',
   place: '',
   played_by: '',
@@ -99,6 +101,8 @@ function sample() {
     person(celiaId, 'Celia', {
       aliases: ['Isolde'],
       role: 'Witch, the great enemy',
+      description:
+        'Cared for Elenor and shut her in a glass egg. Now she holds a kingdom and much power.',
       faction: 'Court of Eryndor',
       place: 'Eryndor',
       shape: 'diamond',
@@ -171,6 +175,7 @@ const personSnapshot = (p: Person) => ({
   name: p.name,
   aliases: p.aliases,
   role: p.role,
+  description: p.description,
   faction: p.faction,
   place: p.place,
   played_by: p.played_by,

@@ -116,12 +116,25 @@ for (const [language, theme] of [
     await expect(card.getByRole('button', { name: /Prince of Orvannis, brave/ })).toBeFocused()
     expect(server.people().find((p) => p.id === andyId)?.role).toBe('Prince of Orvannis, brave')
 
+    // RYT-219: the description takes several lines; Ctrl+Enter or leaving it saves.
+    const describe = es ? /^Descripción: Añadir una descripción/ : /^Description: Add a description/
+    await card.getByRole('button', { name: describe }).click()
+    const description = card.getByRole('textbox', { name: es ? 'Descripción' : 'Description' })
+    await description.fill('Heir to Orvannis.')
+    await description.press('Enter')
+    await description.pressSequentially('Went after Celia.')
+    await description.press('Control+Enter')
+    await expect(card.getByRole('button', { name: /Heir to Orvannis\./ })).toBeFocused()
+    expect(server.people().find((p) => p.id === andyId)?.description).toBe(
+      'Heir to Orvannis.\nWent after Celia.',
+    )
+
     // A milestone, written at the episode on screen.
     await card.locator('label', { hasText: es ? 'Hito' : 'Milestone' }).click()
     await card
       .getByRole('textbox', { name: es ? 'Qué pasó' : 'What happened' })
       .fill('Swears revenge')
-    await card.getByRole('button', { name: es ? 'Añadir' : 'Add' }).click()
+    await card.getByRole('button', { name: es ? 'Añadir' : 'Add', exact: true }).click()
     await expect(card.getByText('Swears revenge')).toBeVisible()
     const added = server.calls.find((c) => c.method === 'save_chronicle_fact')
     expect(added?.body.payload).toMatchObject({
@@ -139,7 +152,7 @@ for (const [language, theme] of [
     await expect(
       history.getByText(es ? 'Añadió «Swears revenge»' : 'Added “Swears revenge”'),
     ).toBeVisible()
-    await expect(history.getByText(es ? 'Editó a Andy' : 'Edited Andy')).toBeVisible()
+    await expect(history.getByText(es ? 'Editó a Andy' : 'Edited Andy')).toHaveCount(2)
     await history
       .getByRole('button', { name: es ? 'Restaurar' : 'Restore' })
       .first()
@@ -195,7 +208,7 @@ test('RYT-213 the DM sees DM-only people, facts and the note, and keeps a note',
   )
   // A DM-only status is marked as such.
   await card.getByRole('checkbox', { name: 'Solo DM' }).check()
-  await card.getByRole('button', { name: 'Añadir' }).click()
+  await card.getByRole('button', { name: 'Añadir', exact: true }).click()
   await expect
     .poll(() => server.calls.filter((c) => c.method === 'save_chronicle_fact').at(-1)?.body.payload)
     .toMatchObject({ kind: 'status', dm_only: true })

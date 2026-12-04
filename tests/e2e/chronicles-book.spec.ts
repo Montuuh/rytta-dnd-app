@@ -200,9 +200,9 @@ test('RYT-216 writing: Write takes the pen, the text saves on its own, Done give
       .toContain('"side":"start"')
     // The caption field beside the floating picture wraps its words instead of cutting them.
     const caption = article.getByRole('textbox', { name: 'Pie de foto' })
-    expect(
-      await caption.evaluate((field) => field.scrollHeight <= field.clientHeight + 1),
-    ).toBe(true)
+    expect(await caption.evaluate((field) => field.scrollHeight <= field.clientHeight + 1)).toBe(
+      true,
+    )
     // With large text the column is too narrow to share: the side is not offered there.
     await page.evaluate(() => (document.documentElement.style.fontSize = '150%'))
     await expect(article.locator('.chr-book-figure.is-beside')).toHaveCSS('float', 'none')

@@ -142,6 +142,10 @@ approves the PRE review; quests are imported as in PRE.
   Crónicas yet (the route answers "page not found"). The data waits for the next release. Players
   see Crónicas only when the DM turns the module on for them; it is off in that campaign.
 
-## Pending
+## After the release (5 December 2026)
 
-- Visual check in production after the next release.
+Release #51 (merge `db98d5bf`) put Crónicas on rytta.app. Read in that campaign through admin
+access, then ended: the cast groups by place, the book opens on chapter 9 with its summary, and
+the map of threads lists the imported threads; no console errors. The browser window was
+minimised, so there is no screenshot; the layout itself was reviewed in PRE with identical data
+(`verify`: 0 differences).

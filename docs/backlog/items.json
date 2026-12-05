@@ -6720,7 +6720,7 @@
       "title": "Import \"Las Crónicas de Eryndor\" into Crónicas, reviewed in PRE, then production",
       "priority": "P3",
       "owner": "backend",
-      "status": "in_progress",
+      "status": "review",
       "dependsOn": ["RYT-214", "RYT-217"],
       "sources": [
         "Owner, 3 December 2026: \"Vamos a trabajar en el nuevo módulo de rytta \\\"Crónicas\\\"… Debería haber un libro, donde se escribirá lo ocurrido en la historia durante un día, y se guardará en un capitulo. Luego quiero hacer una especie de mapa de personajes, con las vinculaciones entre ellas (algo parecido a lo que hace kumu)… Me gustaría que hubiera una especie de album… Quiero que el libro sea completamente editable, con una UX exquisita.\"",

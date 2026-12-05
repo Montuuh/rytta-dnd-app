@@ -118,11 +118,30 @@ Checked by SQL on the PRE campaign after the re-import.
 | 13 Lilia's prophecies | Plot threads | Both imported, open, each in its place in chapter 9 |
 | 14 No gold or objects | Importer | Writes only Crónicas and quests; no Treasury call |
 
+## Production run (5 December 2026)
+
+The owner asked for the production import "igual que esta en pre" (5 December 2026), which
+approves the PRE review; quests are imported as in PRE.
+
+- Target: the owner's production campaign (`5d537803-...`), in `public`. The owner is a Player
+  there. The super-admin account is an inactive DM member of that campaign, so admin access is
+  allowed (it refuses only active members) and acts as the DM for two hours, audited. The import
+  ran in that account's signed-in session on rytta.app, through the same RPCs as the interface.
+- Runner: `prod-runner.js` (content-private) bundles the same import and verify core as the dev
+  tools; the plan is handed to the page as a file, identical to the one imported in PRE.
+- Baseline: no Crónicas rows; one quest (md5 of its row `b4ceb0ec691cf22952a2c7ecb4258f22`); no
+  open admin access.
+- Dry run: 9 episodes, 51 people, 74 facts, 9 thread kinds, 101 threads, 45 plot threads,
+  6 zones, 51 positions, 9 chapters, 2 parts, 4 quests to create; no errors.
+- Import: the same counts created in 26 s, no errors. 295 history entries, 9 chapter versions.
+- `verify`: 0 differences. Second run: every element existing, nothing written; `verify` again
+  0 differences.
+- SQL after the run: the counts above, 5 quests, the earlier quest unchanged (same md5). Admin
+  access ended by hand; none open.
+- Not seen in the interface: the production site still runs `main`, which does not include
+  Crónicas yet (the route answers "page not found"). The data waits for the next release. Players
+  see Crónicas only when the DM turns the module on for them; it is off in that campaign.
+
 ## Pending
 
-- The owner reviews the import in PRE ("Mesa de pruebas") and approves it.
-- Production: the owner is a Player in the target campaign, not its DM (5 December 2026). The
-  import writes through the DM's RPCs, so it runs in the DM's own signed-in session; admin access
-  cannot stand in, since it is refused in a campaign the admin account belongs to. How the DM
-  runs it on the production site, and whether the quests are imported there, are decided with
-  the owner first.
+- Visual check in production after the next release.

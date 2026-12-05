@@ -698,3 +698,92 @@ that resends the same request.
   what was spent and what is left; level headings show the slots left.
 - The encounter tracks the combatant's concentration apart from the sheet. During a live
   encounter the hero and the dialog say the DM keeps a separate record.
+
+## Treasury (RYT-208, ADR 064)
+
+The DM's economy panel (`?panel=treasury`, Party group). Mantine owns the shell, the charter sheet
+(a bottom `Drawer` on phones, a `Modal` from 48em), segmented choices, switch, text areas, buttons
+and alerts; the kit supplies `Empty` and `Skeleton`. Four widgets are hand-built because neither
+kit has them, all on semantic tokens and readable in Hearth and Parchment:
+
+- **Ledger slip** (`tr-slip`): a perforated left edge, the kind line with its icon, a one-sentence
+  headline naming the subjects, the evidence with the real numbers, a light "Fix" button when the
+  engine confirms a fix (otherwise the fix written as a sentence) and "It is intended" (a note is
+  optional). Tone (`--danger`,
+  `--warn`, `--info`, muted) always travels with words and an icon, never alone.
+- **Purse on its band** (`role="meter"`, after the inventory Balanza): a log track, the band shaded,
+  a target notch and a token; outside the band the token is a diamond. The status is written under it.
+- **Pips**: filled circle held within the allotment, ring still due, diamond ahead of time; the count
+  is written beside them.
+- **Price ruler** (from 48em, `role="img"`): log scale 1 to 1,000,000 gp, the SRD band of each rarity,
+  a tick per priced magic item; flagged items have a heavy tick and also appear in a text list.
+
+Steppers are two 44px icon buttons around the value. A finding of the accepted list is revoked with
+its own button. Findings lists, loading skeleton, empty invitation, retry alert and the partial-analysis
+notice are part of the panel; the home row is hidden while the snapshot loads or fails.
+
+### Marks and fixes (RYT-209)
+
+The DM's Treasury reaches the shops and items screens through `treasury-context` (DM only; a Player
+mounts none of it). All of it is quiet warn text with an icon, never colour alone; red appears only in
+the merge confirmation.
+
+- **Listing mark** (`fx-mark`): one line under the stock meta, linked to the row toggle with
+  `aria-describedby`; the open editor shows the note with its evidence and a light "Fix".
+- **Fix sheet**: a Mantine `Drawer` (bottom on phones, right from 48em) titled with the finding in
+  the serif face. Radio cards choose among the fixes the engine confirms (a reversible fix is the
+  default, a merge never), hairline-ruled before and after rows, and one filled action: "Apply N
+  changes". Slips use a light Fix, so the filled accent stays one action per screen.
+- **Undo notice**: a Mantine notification that stays until used or closed; the result replaces it in
+  place, so no second toast moves the button. Focus returns to the row or slip, or to the next slip.
+- **Merge**: a two-step confirmation; the confirming button is `color="red"` `variant="light"` (a filled
+  red fails contrast in Hearth). It has no Undo.
+- **Hints**: the resale and modifier lines sit under their sliders; a permanent visually hidden status
+  region announces only a change between safe and over. The Forge check is a quiet warn line.
+
+## Gold with a purpose (RYT-211, ADR 064)
+
+The DM's gold tools: Give gold and Charge gold (one sheet, two directions), the gold journal, and
+promised rewards on quests and in the session close. DM only; a Player mounts none of it. A bottom
+`Drawer` on phones (`gd-sheet`, up to 92dvh) and a full-height side `Drawer` from 48em. Mantine owns
+fields, the split `SegmentedControl` (its labels wrap at large text), buttons and notifications; the
+kit supplies `Empty` and `Skeleton`. Ledger pages, not cards: ruled lines, tabular numerals, no pills.
+
+- **Give and Charge** (`gd-*`): a `<form>`, so Enter sends it while the action is enabled. The people
+  list is ruled rows with the purse after the move written in the row (`+33,34 → 3033,34 po`; a deficit
+  uses the true minus and a "Short by" line with an icon). One filled action pinned in the footer, with
+  a status line above it that stays mounted and says what is missing. The cents hint shows only when
+  cents are left over. Charge starts with nobody ticked.
+- **Focus**: the host remembers the control that opened a sheet and gives focus back when it closes,
+  after a confirm too, so the Undo notice is near. A promise form does the same with its row or link.
+- **Undo notice**: a Mantine notification that closes itself after 20 s, never while the pointer or
+  focus is on it. A refused Undo replaces the line in place and stays. The journal's own Undo says its
+  result inline (a status line), never in a toast that would cover the sheet's close button.
+- **Journal**: a river per level (a ledger of sources and sinks, empty groups omitted, the current level
+  open), then movements under day headers. An entry is the reason with its amount on one line and the
+  kind, character, time and purse on the next; the kind is not repeated when the reason says it. A run of
+  three or more plain movements of one kind for one character folds into one line ("Bera · 9 ventas").
+  Every fold shows a chevron that turns when it opens.
+- **Promise rows**: the row is the edit button and "Pay now" is its only action (a light button; the
+  filled accent stays one per screen). Void lives in the form, in the danger tone. "Promise a reward" is a
+  quiet link beside the heading. Settled promises fold under "Settled (n)" with a chevron.
+- **Loot gold line**: "Add gold" and "Remove" move focus to the amount field and back to "Add gold".
+
+## Living market (RYT-212, ADR 064)
+
+The **Mercado** section closes the Treasury's side column. Mantine owns the new-event sheet (a bottom
+`Drawer` on phones, a full-height side drawer from 48em), the end `Modal`, radios, checkbox groups,
+switch, chips and notifications; the kit supplies `Empty` and `Skeleton`.
+
+- **Event slip** (`mk-event`): neutral border, the perforated edge carries the tone (`--warn` dearer,
+  `--success` cheaper); name left and the signed percent right as a tabular figure, the scope in one
+  quiet line ("Armas y consumibles en El Yunque y Puerto"), what Players read, and one quiet "End".
+  Ended events fold under a toggle.
+- **New-event sheet**: starting point (whole-row radios, 52px), name, categories, shops (each group
+  has its select-all key beside the legend, wrapping under it at large text), the percent stepper
+  (press and hold repeats) with five quick values, the Players notice (a template never re-enables a
+  switch the DM turned off nor replaces text the DM typed), and "what changes" before to after,
+  grouped by shop, with one primary action.
+- **End dialog**: what returns and what stays ("Se quedan") with the shop and the price.
+- **Storefront notice** (`market-note`): one quiet dashed line per active event above the listings;
+  never a percentage.

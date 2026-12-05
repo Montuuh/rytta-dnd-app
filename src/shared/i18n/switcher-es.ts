@@ -23,9 +23,12 @@ export const switcherEs = {
   'switcher.kw.dice': 'dados tiradas',
   'switcher.kw.content': 'contenido paquetes reglas homebrew',
   'switcher.kw.audit': 'auditoria registro historial cambios',
+  'switcher.kw.treasury': 'tesoreria economia oro dinero precios riqueza hallazgos carta',
   'switcher.kw.invite': 'invitar jugador unir enlace',
   'switcher.kw.newCreature': 'crear criatura monstruo bestiario',
   'switcher.kw.newItem': 'crear objeto almacen',
+  'switcher.reward': 'Recompensa',
+  'switcher.kw.reward': 'recompensa oro dinero cuanto dar premio',
   'switcher.kw.loot': 'botin tesoro entregar repartir objetos',
   'switcher.kw.setLevel': 'nivel grupo fijar personajes',
 } satisfies Record<keyof typeof switcherEn, string>

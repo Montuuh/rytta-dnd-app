@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ActionIcon, Alert, Button, Menu, Radio, Stack, Text, UnstyledButton } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -50,6 +50,7 @@ export function ItemSheet({
   onTemplate,
   onShare,
   onGiven,
+  reference,
 }: {
   campaignId: string
   item: ItemDefinition
@@ -64,6 +65,8 @@ export function ItemSheet({
   onShare: () => void
   /** The item reached the character: the page leaves its status line and the sheet closes. */
   onGiven: (character: string, quantity: number) => void
+  /** RYT-209: the DM's reference price and rarity check, composed by the page (shown after the figures). */
+  reference?: ReactNode
 }) {
   const { t, i18n } = useTranslation()
   const { state } = useAuth()
@@ -279,6 +282,7 @@ export function ItemSheet({
           <dd data-empty={item.value_gp === null || undefined}>{text.price(item)}</dd>
         </div>
       </dl>
+      {reference}
       {placement !== 'pane' && actions}
     </Stack>
   )

@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   ActionIcon,
   Alert,
   Button,
+  Loader,
   Menu,
   Group,
   Popover,
@@ -28,6 +29,7 @@ import {
   FileInput,
   Gift,
   GitMerge,
+  ImageDown,
   Inbox,
   LayoutGrid,
   List,
@@ -40,6 +42,7 @@ import {
   X,
 } from 'lucide-react'
 import { useImportLauncher } from '@/shared/ui/import-launcher-context'
+import { PackImagesContext } from '@/shared/ui/pack-images-context'
 import { useAiTools } from '@/shared/ui/ai-tools-context'
 import { useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -58,6 +61,8 @@ import {
   LootDrawer,
   noFilter,
   PackFinds,
+  PlayerTakesNotice,
+  useCopyPackPictures,
   ProposalReview,
   readOrder,
   readView,
@@ -76,6 +81,7 @@ import {
   type StoreOrder,
   type StoreView,
 } from '@/features/inventory'
+import { ItemReference } from '@/features/economy'
 import { CatalogueShopPicker } from '@/features/shops'
 import { newRequestId } from '@/shared/lib/request-id'
 import { rankSearch } from '@/shared/lib/search-rank'
@@ -336,6 +342,31 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
     remember(orderKey, JSON.stringify(next))
   }
   const all = useMemo(() => (query.data ?? []).filter((item) => !item.archived), [query.data])
+  // RYT-223: pack items brought in before pictures were copied still show the pack's by key.
+  const packPictures = useContext(PackImagesContext).item
+  const copyPictures = useCopyPackPictures(campaignId)
+  const uncopied = all.flatMap((item) => {
+    const packPath = !item.image_path && item.basic_key ? packPictures.get(item.basic_key) : null
+    return packPath ? [{ definitionId: item.id, packPath }] : []
+  })
+  // The menu closes on the click: the notice says the copy is running until it ends.
+  const copyPackPictures = () => {
+    setNotice({ tone: 'ok', text: t('store.pictures.copying') })
+    copyPictures.mutate(uncopied, {
+      onSuccess: ({ copied, failed }) =>
+        setNotice(
+          failed
+            ? {
+                tone: 'warn',
+                text: copied
+                  ? `${t('store.pictures.partial', { count: copied })} ${t('store.pictures.failed', { count: failed })}`
+                  : t('store.pictures.noneCopied', { count: failed }),
+              }
+            : { tone: 'ok', text: t('store.pictures.copied', { count: copied }) },
+        ),
+      onError: () => setNotice({ tone: 'warn', text: t('store.pictures.error') }),
+    })
+  }
   const toggleTemplate = (item: ItemDefinition) => {
     const next = !item.is_template
     const key = `${item.id}:${item.revision}:${next}`
@@ -652,6 +683,21 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
         >
           {t('loot.manage')}
         </Menu.Item>
+        {uncopied.length > 0 && (
+          <Menu.Item
+            leftSection={
+              copyPictures.isPending ? (
+                <Loader size={16} />
+              ) : (
+                <ImageDown size={18} aria-hidden="true" />
+              )
+            }
+            disabled={copyPictures.isPending}
+            onClick={() => later(copyPackPictures)}
+          >
+            {t('store.pictures.copy', { count: uncopied.length })}
+          </Menu.Item>
+        )}
       </Menu.Dropdown>
     </Menu>
   )
@@ -698,6 +744,7 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
         setSheetId(null)
         setGive(item)
       }}
+      reference={<ItemReference campaignId={campaignId} definitionId={item.id} />}
       onGiven={(character, quantity) => {
         setSheetId(null)
         setNotice({
@@ -834,6 +881,18 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
         }}
       >
         <div className="store-results">
+          {query.data && (
+            <PlayerTakesNotice
+              campaignId={campaignId}
+              definitions={query.data}
+              onChoose={(trigger) => {
+                rememberTrigger(trigger)
+                setImporting(true)
+              }}
+              onDone={(message) => setNotice({ tone: 'ok', text: message })}
+              onHide={() => searchInput.current?.focus()}
+            />
+          )}
           {query.data && items.length === 0 && !(packSearch && packsShown) && (
             <Stack align="center" gap="xs" py="xl" className="store-empty">
               <ItemIcon icon="package" size={36} />
@@ -848,15 +907,6 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
               </Text>
               {all.length === 0 && (
                 <Group justify="center" gap="xs">
-                  <Button
-                    variant="light"
-                    onClick={(event) => {
-                      rememberTrigger(event.currentTarget)
-                      setImporting(true)
-                    }}
-                  >
-                    {t('items.import.open')}
-                  </Button>
                   <Button
                     variant="outline"
                     leftSection={<Plus size={18} aria-hidden="true" />}

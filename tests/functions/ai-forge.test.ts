@@ -163,6 +163,28 @@ describe('Forge input and plans (RYT-192, RYT-193, RYT-195)', () => {
     expect(parseRequest({ requestId: id, assistant: 'forge', job: 'submit' }).job).toBe('submit')
     expect(() => parseRequest({ requestId: id, assistant: 'forge', job: 'later' })).toThrow()
   })
+
+  it("drafts a Player's item proposal with a balance note, and nothing else (RYT-221)", () => {
+    const item = forge({ kind: 'item', fields: { rarity: 'uncommon' }, purpose: 'proposal' })
+    expect(parseForgeInput(item).purpose).toBe('proposal')
+    for (const bad of [
+      forge({ purpose: 'proposal' }),
+      forge({ kind: 'item', purpose: 'proposal', target: 'library' }),
+      forge({ kind: 'item', purpose: 'loot' }),
+    ])
+      expect(() => parseForgeInput(bad)).toThrow()
+    const ask = (forgePlan(parseForgeInput(item)).content[0] as { text: string }).text
+    expect(ask).toContain('balance_note')
+    expect(ask).toContain('The Player asks')
+    const plain = (
+      forgePlan(parseForgeInput(forge({ kind: 'item' }))).content[0] as { text: string }
+    ).text
+    expect(plain).not.toContain('balance_note')
+    expect(plain).toContain('The DM asks')
+    const assistants = makeAssistants(bundle as never)
+    expect(assistants.forge!.plan(item).kind).toBe('proposal')
+    expect(assistants.forge!.plan(forge({ kind: 'item' })).kind).toBe('item')
+  })
 })
 
 describe('Oracle (RYT-194)', () => {
@@ -196,6 +218,7 @@ describe('Oracle (RYT-194)', () => {
       'my_character',
       'campaign',
       'party',
+      'party_sheets',
       'quests',
       'campaign_items',
       'shops',
@@ -345,6 +368,40 @@ describe('Oracle campaign tools as the asker sees them (RYT-199)', () => {
           // A teammate who does not share live: no numbers come back.
           { id: 'mate', name: 'Bera', class_label: 'Clériga', level: 3, is_assigned: true },
         ]
+      if (name === 'get_party_sheets')
+        return [
+          {
+            id: 'own',
+            name: 'Arin',
+            level: 3,
+            max_hp: 20,
+            armor_class: 15,
+            build: {
+              classLabel: 'Pícaro',
+              speciesLabel: 'Elfo',
+              baseAbilities: { str: 8, dex: 15, con: 12, int: 10, wis: 13, cha: 14 },
+              bonuses: { str: 0, dex: 2, con: 0, int: 0, wis: 0, cha: 1 },
+              spells: [],
+              features: [{ name: 'Ataque furtivo', source: 'class', description: 'x'.repeat(400) }],
+            },
+            vitals: { current_hp: 12, temp_hp: 0, conditions: [], slots_used: [0] },
+            inventory: [{ item: 'Daga', quantity: 2, equipped: 'main_hand' }],
+          },
+          {
+            id: 'mate',
+            name: 'Bera',
+            level: 3,
+            max_hp: 24,
+            armor_class: 18,
+            build: {
+              classLabel: 'Clériga',
+              spells: [{ name: 'Bendición', level: 1, prepared: true, concentration: true }],
+              features: [],
+            },
+            vitals: null,
+            inventory: [],
+          },
+        ]
       if (name === 'list_quests')
         return {
           dm: false,
@@ -419,6 +476,27 @@ describe('Oracle campaign tools as the asker sees them (RYT-199)', () => {
       },
       { name: 'Bera', class: 'Clériga', level: 3 },
     ])
+  })
+
+  it('reads the party sheets, teammates included, with totals and short features (RYT-225)', async () => {
+    const all = JSON.parse(await runTool(scope, 'party_sheets', {}))
+    expect(all.characters.map((c: { name: string }) => c.name)).toEqual(['Arin', 'Bera'])
+    expect(all.characters[0]).toMatchObject({
+      class: 'Pícaro',
+      species: 'Elfo',
+      abilities: { str: 8, dex: 17, con: 12, int: 10, wis: 13, cha: 15 },
+      hp: '12/20',
+      inventory: [{ item: 'Daga', quantity: 2, equipped: 'main_hand' }],
+    })
+    expect(all.characters[0].features[0].text).toHaveLength(161)
+    expect(all.characters[1].spells).toEqual([
+      { name: 'Bendición', level: 1, prepared: true, concentration: true },
+    ])
+    const one = JSON.parse(await runTool(scope, 'party_sheets', { name: 'arin' }))
+    expect(one.characters).toHaveLength(1)
+    expect(one.characters[0].features[0].text).toHaveLength(400)
+    const none = JSON.parse(await runTool(scope, 'party_sheets', { name: 'Zed' }))
+    expect(none.characters).toEqual([])
   })
 
   it('passes the journal as given: summary and objectives, no DM fields for a Player', async () => {

@@ -1,0 +1,285 @@
+/* RYT-209: marks beside prices, the fix sheet and the Undo notice. Tone comes from semantic tokens
+   (--danger, --warn) and always travels with words and an icon, never alone. */
+
+/* The mark: quiet text with an icon, inside the listing row's toggle. */
+.fx-mark {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 2px;
+  color: var(--tone);
+  font-size: var(--fs-meta);
+  line-height: 1.35;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.fx-mark svg,
+.fx-note-text svg,
+.fx-hint svg {
+  flex: none;
+  margin-top: 2px;
+}
+[data-tone='danger'] {
+  --tone: var(--danger);
+}
+[data-tone='warn'] {
+  --tone: var(--warn);
+}
+[data-tone='muted'] {
+  --tone: var(--app-muted);
+}
+
+/* In the open editor: one note per finding, with its evidence and the Fix. */
+.fx-notes {
+  display: grid;
+  gap: 10px;
+}
+.fx-note {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  padding: 4px 0 4px 18px;
+}
+/* The perforated edge of a Treasury slip, so a note here reads as the same ledger. */
+.fx-note::before {
+  content: '';
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  width: 4px;
+  background: radial-gradient(circle, var(--tone) 1.7px, transparent 2px) 0 0 / 4px 8px repeat-y;
+}
+.fx-note-text {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  color: var(--tone);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.fx-note-evidence {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  overflow-wrap: anywhere;
+}
+
+/* Under a slider: where the resale or modifier starts to pay. */
+.fx-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 8px 0 0;
+  color: var(--tone);
+  font-size: var(--fs-meta);
+  line-height: 1.4;
+}
+
+/* The fix sheet. */
+.fx-drawer {
+  display: flex;
+  flex-direction: column;
+  max-height: 92dvh;
+}
+.fx-drawer-title {
+  font-family: var(--mantine-font-family-headings);
+  font-size: 1.15rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.fx-drawer-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  /* The bottom padding lives in the sticky footer, so nothing scrolls under its buttons. */
+  padding-bottom: 0;
+}
+.fx-sheet {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.fx-chosen {
+  margin: 0;
+  color: var(--app-muted);
+  overflow-wrap: anywhere;
+}
+.fx-legend {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.fx-choices {
+  display: grid;
+  gap: 8px;
+}
+.fx-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  padding: 12px;
+  border: 1px solid var(--app-border);
+  background: var(--app-surface);
+  cursor: pointer;
+}
+.fx-choice[data-checked] {
+  border-color: var(--app-accent);
+  background: var(--app-raised);
+}
+.fx-choice:focus-visible {
+  outline: 2px solid var(--app-focus, var(--app-accent));
+  outline-offset: 2px;
+}
+.fx-choice-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fx-block {
+  display: grid;
+  gap: 8px;
+}
+.fx-block-title {
+  margin: 0;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--app-border);
+  color: var(--app-muted);
+  font-family: var(--mantine-font-family-headings);
+  font-size: 1.05rem;
+  font-weight: 500;
+}
+.fx-changes,
+.fx-findings {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fx-change {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--app-border);
+}
+.fx-what {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.fx-field {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  text-align: end;
+}
+.fx-delta {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.fx-before {
+  color: var(--app-muted);
+}
+.fx-after {
+  color: var(--app-text);
+}
+.fx-found {
+  display: flex;
+  padding: 6px 0;
+  align-items: flex-start;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.fx-cleared svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--success);
+}
+.fx-raises ul,
+.fx-proposal-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+}
+.fx-raises-help {
+  margin: 8px 0 0;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.fx-actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 12px;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  background: var(--mantine-color-body);
+}
+
+/* The Undo notice. */
+.fx-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+/* The storeroom's reference lines. */
+.fx-reference {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  padding: 12px;
+  border: 1px dashed var(--app-border);
+  border-radius: 10px;
+}
+.fx-reference-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.fx-reference-main {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.fx-reference-line {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  overflow-wrap: anywhere;
+}
+.fx-reference-fix {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  padding-top: 8px;
+  border-top: 1px solid var(--app-border);
+  width: 100%;
+}
+.afg-proposal:has(.fx-proposal-check) {
+  flex-wrap: wrap;
+}
+.fx-proposal-check {
+  display: grid;
+  flex: 1 0 100%;
+  gap: 4px;
+}
+.fx-proposal-check .fx-hint {
+  margin: 0;
+}

@@ -115,6 +115,18 @@ Report: `docs/evidence/ui-review/ryt-206/review.md`.
   heights on step 3.
 - E2E after round 2 fixes: 313 passed, 25 skipped by design (same specs and projects).
 
+## Release (2 December 2026)
+
+- Released with RYT-205 in pull request 50, merge commit 33f646fb; rytta.app serves build
+  `33f646fb99e4` (version.json, built 16:36 UTC). CI on the merge: checks and the four e2e shards
+  pass. Between the review and the merge only formatting changed in three RYT-206 files.
+- The served bundles carry the storeroom views, the stepped form and the scroll-lock rule.
+- On rytta.app, signed in as the admin DM of a campaign with an empty storeroom, at 1440px: the
+  toolbar, the empty state and the "how do you want to start" window render, Escape closes it,
+  no console errors. Nothing was created. The campaign has no Forge, so "Describe with AI" was not
+  offered there.
+- Functions `ai-pre` 13 and `ai` 7 were deployed before the merge (see above).
+
 ## Not tested
 
 - A live Forge request through the deployed functions (it needs a signed-in DM and spends credit);

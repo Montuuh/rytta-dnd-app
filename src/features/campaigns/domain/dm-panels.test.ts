@@ -8,6 +8,7 @@ describe('RYT-179 command centre panels', () => {
       'items',
       'members',
       'level',
+      'treasury',
       'modules',
       'dice',
       'content',
@@ -20,12 +21,14 @@ describe('RYT-179 command centre panels', () => {
     expect(parseDmPanel('prepare')).toBe('members')
     expect(parseDmPanel('nope')).toBe('members')
     expect(parseDmPanel('level')).toBe('level')
+    expect(parseDmPanel('treasury')).toBe('treasury')
   })
 
   it('builds the home, a panel and a panel action address', () => {
     expect(dmPlaceHref('c1', 'home')).toBe('/campaign/c1')
     expect(dmPlaceHref('c1', 'members')).toBe('/campaign/c1/members')
     expect(dmPlaceHref('c1', 'members', 'invite')).toBe('/campaign/c1/members?do=invite')
+    expect(dmPlaceHref('c1', 'treasury')).toBe('/campaign/c1/members?panel=treasury')
     expect(dmPlaceHref('c1', 'items', 'loot')).toBe('/campaign/c1/members?panel=items&do=loot')
   })
 })

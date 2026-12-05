@@ -35,6 +35,7 @@ import {
 } from '@/features/campaigns'
 import { useAuth } from '@/features/auth'
 import { characterRosterQuery, partyOverviewQuery } from '@/features/characters'
+import { useTreasuryAlerts } from '@/features/economy'
 import { encountersQuery, isLive, sessionContinuityQuery } from '@/features/combat'
 import { proposalsQuery, usePendingProposalCount } from '@/features/inventory'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
@@ -70,6 +71,11 @@ function DmHome() {
   const proposals = usePendingProposalCount(campaign.id, true)
   // The same query as the count: shared by key, read here for its failure.
   const proposalList = useQuery(proposalsQuery(userId, campaign.id, null))
+  // The blocks above the tools arrive together: the board is drawn once they have answered, so
+  // nothing moves under the thumb after the first paint.
+  const settling = [encounters, members, invitations, roster].some((query) => query.isPending)
+  // RYT-208: the Treasury's money machines and contradictions, read after the rest has settled.
+  const treasury = useTreasuryAlerts(campaign.id, !settling)
   const [rehearsing, setRehearsing] = useState(false)
   const rehearsalTile = useRef<HTMLElement | null>(null)
   const live = encounters.data?.find((encounter) => isLive(encounter.status))
@@ -120,6 +126,18 @@ function DmHome() {
         description={t('dm.proposalsToReview', { count: proposals })}
       />,
     )
+  // Hidden while it loads and when it fails: a missing row is better than a wrong count.
+  if (treasury.ready && treasury.count > 0)
+    pendingRows.push(
+      <HomeRow
+        key="treasury"
+        to={href('treasury')}
+        icon={dmPanelIcons.treasury}
+        label={t('dm.homeTreasury')}
+        count={treasury.count}
+        description={t('dm.treasuryAlerts', { count: treasury.count })}
+      />,
+    )
   if (below)
     pendingRows.push(
       <HomeRow
@@ -167,9 +185,6 @@ function DmHome() {
     (query) => query.isError,
   )
   const pendingFailed = failedPending.length > 0
-  // The blocks above the tools arrive together: the board is drawn once they have answered, so
-  // nothing moves under the thumb after the first paint.
-  const settling = [encounters, members, invitations, roster].some((query) => query.isPending)
 
   const settingRows: { panel: DmPanel; value?: ReactNode; description?: string }[] = [
     {
@@ -178,6 +193,7 @@ function DmHome() {
       description: members.data && t('members.count', { count: members.data.length }),
     },
     { panel: 'level', value: campaign.party_level ?? t('partyLevel.unset') },
+    { panel: 'treasury' },
     { panel: 'modules', value: t('dm.modulesVisible', { count: visibleModules }) },
     { panel: 'dice', value: t(`diceSettings.mode.${campaign.dice_mode}`) },
     { panel: 'content' },

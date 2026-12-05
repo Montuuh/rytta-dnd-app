@@ -273,7 +273,7 @@ async function visibility(): Promise<Snapshot> {
     for (const [name, id] of Object.entries(users)) {
       await asUser(id)
       // Rows are compared without columns added by later migrations (20261130120000,
-      // 20261203120000).
+      // 20261203120000, 20270113120000, 20270114120000).
       for (const table of readTables) {
         // Only the columns the actor may read (RYT-156 closes item_definitions.value_gp).
         const columns = await scalar(
@@ -283,7 +283,7 @@ async function visibility(): Promise<Snapshot> {
         )
         result[`${schema}.${table}:${name}`] = await scalar(
           `select coalesce(string_agg(r, '|' order by r), '') result from (select
-            (to_jsonb(t) - array['party_level', 'dice_mode', 'roll_visibility', 'concentration', 'value_gp'])::text r
+            (to_jsonb(t) - array['party_level', 'dice_mode', 'roll_visibility', 'concentration', 'value_gp', 'players_take_pack_items', 'custom_name', 'image_path'])::text r
             from (select ${columns} from ${schema}.${table}) t) x`,
         )
       }

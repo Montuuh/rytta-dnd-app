@@ -211,6 +211,12 @@ export async function changeCharacter(
         new_rations: v.rations,
         new_exhaustion: v.exhaustion,
         request_id: z.uuid().parse(action.requestId),
+        gold_reason:
+          z
+            .string()
+            .trim()
+            .max(200)
+            .parse(action.goldReason ?? '') || null,
       })
       break
     }

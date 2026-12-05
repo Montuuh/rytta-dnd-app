@@ -23,7 +23,8 @@ export type ForgedDraft =
       requestedCr: string | null
     }
   | { kind: 'glossary'; draft: unknown }
-  | { kind: 'item'; draft: unknown }
+  /** RYT-221: a Player's draft carries the Forge's balance note for the DM. */
+  | { kind: 'item'; draft: unknown; balanceNote?: string }
   /** A Library draft: the `rytta-content` entry, both languages, for the pack import (P7 A). */
   | { kind: 'entry'; entry: unknown }
 
@@ -40,6 +41,10 @@ export type ForgePanelProps = {
   embedded?: boolean
   /** Whether a draft is on screen or being written, so closing the editor asks first. */
   onPending?: (pending: boolean) => void
+  /** RYT-221: a Player drafts an item to propose to the DM. */
+  purpose?: 'proposal'
+  /** RYT-224: the item a Player's change starts from (its storeroom draft); the Forge revises it. */
+  base?: unknown
 }
 
 /** What a table "Propose" fills: the place converts and checks it against its own data. */
@@ -54,6 +59,8 @@ export type ProposeProps = {
   kind: TableProposal['kind']
   /** What the place already knows: the shop's name, the scene, a CR… sent with the request. */
   context?: string
+  /** What the proposal is for, so the Treasury can check it (a shop's stock): RYT-209. */
+  subject?: { shopId: string }
   /** Choices the place offers beside the description (an encounter's difficulty). */
   fields?: Record<string, string | number>
   /** One line the place computes for a proposal (XP and difficulty, item names); null hides it. */
@@ -68,12 +75,17 @@ export type AiTools = {
   campaignId: string
   /** "Describe": a content draft that opens in the place's editor (P1 A). */
   ForgePanel?: ComponentType<ForgePanelProps>
+  /** RYT-221: the Forge in a Player's item proposal, when the campaign has it (P4 B). */
+  ProposalForge?: ComponentType<Omit<ForgePanelProps, 'kind' | 'kinds' | 'purpose'>>
   /** "Propose" inside an encounter, a shop, the loot or a new quest (P10 A, P11 A, P12 A). */
   Propose?: ComponentType<ProposeProps>
   /** The Oracle sheet, with a first question or about the reader's own character (P13 A). */
   openOracle?: (seed?: { question?: string; about?: 'character' }) => void
   /** The DM Center's adventures and jobs in preparation (P18 A, P21 A). */
   JobsPanel?: ComponentType
+  /** RYT-218 (S12 B): the campaign's AI includes the Forge, so a chapter's pen holder may ask
+   * for prose. */
+  chapterProse?: true
 }
 
 export const AiToolsContext = createContext<AiTools | null>(null)

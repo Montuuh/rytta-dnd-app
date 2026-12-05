@@ -7,6 +7,7 @@ export const buckets = [
   'shop-images',
   'tabletop-media',
   'pack-images',
+  'chronicle-pictures',
 ] as const
 export type Bucket = (typeof buckets)[number]
 export const isBucket = (value: string): value is Bucket =>
@@ -18,6 +19,8 @@ export const limits: Record<Bucket, { bytes: number; types: readonly string[] }>
   'item-images': { bytes: 1048576, types: ['image/webp', 'image/png', 'image/jpeg'] },
   'creature-images': { bytes: 1048576, types: ['image/webp', 'image/png', 'image/jpeg'] },
   'shop-images': { bytes: 1048576, types: ['image/webp', 'image/png', 'image/jpeg'] },
+  // RYT-009: album pictures, 2560 px WebP within 4 MB and their 480 px thumbnails.
+  'chronicle-pictures': { bytes: 4194304, types: ['image/webp', 'image/png', 'image/jpeg'] },
   'pack-images': { bytes: 2097152, types: ['image/webp', 'image/png', 'image/jpeg'] },
   'tabletop-media': {
     bytes: 20971520,

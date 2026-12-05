@@ -1,0 +1,1044 @@
+/* RYT-213: Crónicas and its cast. The life line is the one strong element: an amber rail with the
+   episode as its spine, cut where the chosen moment of the story ends. */
+.chr-places {
+  margin-top: -8px;
+}
+.chr-places a {
+  text-decoration: none;
+}
+
+/* Faction colours: pastel marks with dark ink, readable in Hearth and Parchment. */
+.chr-mono {
+  --chr-faction: #cbb699;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  background: var(--chr-faction);
+  color: #160f09;
+  font-weight: 700;
+  font-size: 0.875rem;
+  letter-spacing: 0.02em;
+}
+.chr-mono[data-faction='0'] {
+  --chr-faction: #c3a8ee;
+}
+.chr-mono[data-faction='1'] {
+  --chr-faction: #8fb6f0;
+}
+.chr-mono[data-faction='2'] {
+  --chr-faction: #6fd0c8;
+}
+.chr-mono[data-faction='3'] {
+  --chr-faction: #e8c46a;
+}
+.chr-mono[data-faction='4'] {
+  --chr-faction: #9fd0a8;
+}
+.chr-mono[data-faction='5'] {
+  --chr-faction: #f0a08e;
+}
+html[data-mantine-color-scheme='light'] .chr-mono {
+  box-shadow: inset 0 0 0 1px rgba(42, 28, 17, 0.28);
+}
+.chr-mono.is-large {
+  width: 64px;
+  height: 64px;
+  font-size: 1.375rem;
+}
+.chr-shape-circle {
+  border-radius: 50%;
+}
+.chr-shape-square {
+  border-radius: 8px;
+}
+.chr-shape-diamond {
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+.chr-shape-hexagon {
+  clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%);
+}
+
+.chr-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.chr-search {
+  flex: 1 1 220px;
+}
+.chr-search input {
+  min-height: 44px;
+}
+.chr-toolbar .mantine-SegmentedControl-root,
+.chr-composer .mantine-SegmentedControl-root {
+  min-height: 44px;
+}
+.chr-toolbar .mantine-SegmentedControl-label,
+.chr-composer .mantine-SegmentedControl-label {
+  min-height: 36px;
+  display: grid;
+  place-items: center;
+}
+.chr-stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+}
+.chr-stepper-value {
+  min-width: 7.5em;
+  white-space: nowrap;
+  text-align: center;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.chr-new {
+  min-height: 44px;
+}
+/* The stepper's ends are tap targets, not buttons: a disabled end simply fades. */
+.chr-stepper .mantine-ActionIcon-root:disabled,
+.chr-stepper .mantine-ActionIcon-root[data-disabled] {
+  background: transparent;
+  color: var(--app-muted);
+  opacity: 0.45;
+}
+@media (max-width: 47.99em) {
+  .chr-search,
+  .chr-new {
+    flex: 1 1 100%;
+  }
+  /* Beside the grouping while it fits; on its own row with larger text. */
+  .chr-stepper {
+    flex: 1 1 11rem;
+    justify-content: space-between;
+  }
+  .chr-stepper-value {
+    min-width: 0;
+  }
+}
+
+.chr-layout {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+}
+@media (min-width: 48em) {
+  .chr-layout {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+  .chr-layout > .chr-card {
+    position: sticky;
+    top: 80px;
+    max-height: calc(100dvh - 100px);
+    overflow: auto;
+  }
+}
+.chr-panel,
+.chr-layout > .chr-card {
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+}
+.chr-layout > .chr-card {
+  padding: 18px 20px 22px;
+}
+.chr-list {
+  display: grid;
+  gap: 14px;
+}
+.chr-group {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 1.05rem;
+  color: var(--app-muted);
+  border-bottom: 1px solid var(--app-border);
+  padding-bottom: 4px;
+  margin: 0 0 4px;
+}
+.chr-count {
+  font-family: var(--mantine-font-family);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.chr-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.chr-row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.chr-row:hover {
+  background: var(--app-hover);
+}
+.chr-row[aria-current] {
+  background: var(--app-select-tint);
+  box-shadow: var(--select-rail);
+}
+.chr-row[aria-current] .chr-row-name {
+  color: var(--app-accent);
+}
+.chr-row-text {
+  display: grid;
+  min-width: 0;
+}
+.chr-row-name {
+  font-weight: 600;
+}
+.chr-row-line {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chr-row.is-dead .chr-row-name {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  color: var(--app-muted);
+}
+.chr-archived-toggle {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--app-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.chr-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  align-content: start;
+}
+.chr-who {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+}
+.chr-who-actions {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.chr-who-text {
+  display: grid;
+  gap: 2px;
+}
+.chr-name {
+  font-size: var(--fs-h2);
+  margin: 0;
+  line-height: 1.15;
+}
+.chr-secret-mark {
+  color: var(--app-accent);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.chr-row-name .chr-secret-mark {
+  margin-inline-start: 8px;
+  vertical-align: 1px;
+}
+.chr-inline {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 2px 0;
+  border: 0;
+  border-bottom: 1px dashed transparent;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: text;
+}
+.chr-inline:hover,
+.chr-inline:focus-visible {
+  border-bottom-color: var(--app-muted);
+}
+.chr-inline.is-empty {
+  color: var(--app-muted);
+  font-style: italic;
+}
+.chr-description .chr-inline.is-multiline {
+  display: block;
+  width: 100%;
+  text-align: start;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+.chr-description textarea {
+  line-height: 1.5;
+}
+.chr-name-field.chr-inline-input input {
+  font-family: var(--mantine-font-family-headings);
+  font-size: var(--fs-h2);
+  min-height: 44px;
+}
+.chr-archived {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+.chr-now {
+  margin: 0;
+  display: grid;
+  gap: 2px;
+}
+.chr-now-when {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+/* The status carries the life line's dot: the card opens on the line's present. */
+.chr-now-status {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  font-family: var(--mantine-font-family-headings);
+  font-size: var(--fs-h3);
+  font-weight: 600;
+}
+.chr-now-status.is-none {
+  color: var(--app-muted);
+}
+.chr-now-status.is-none::before {
+  display: none;
+}
+.chr-now-status::before {
+  content: '';
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--app-accent);
+}
+.chr-fields {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 2px 16px;
+  margin: 0;
+}
+.chr-fields dt {
+  color: var(--app-muted);
+  padding-top: 11px;
+}
+.chr-fields dd {
+  margin: 0;
+}
+.chr-section-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 6px;
+  font-family: var(--mantine-font-family);
+  font-size: var(--fs-meta);
+  font-weight: 700;
+  color: var(--app-muted);
+}
+.chr-section-title > span:first-child {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.chr-meta {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  font-weight: 400;
+}
+
+/* The life line: an amber rail, the episode as its spine. */
+.chr-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 4px;
+  border-left: 2px solid var(--app-accent);
+}
+.chr-fact {
+  position: relative;
+  display: grid;
+  grid-template-columns: 4.2em minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+  padding: 8px 0 8px 12px;
+}
+.chr-fact::before {
+  content: '';
+  position: absolute;
+  left: -10px;
+  top: 16px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--app-surface);
+  border: 2px solid var(--app-accent);
+}
+.chr-fact-ep {
+  font-family: var(--mantine-font-family-headings);
+  font-weight: 600;
+  color: var(--app-accent);
+  font-variant-numeric: tabular-nums;
+  padding-top: 2px;
+}
+.chr-fact-body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.chr-cert-suspected,
+.chr-cert-rumour {
+  font-style: italic;
+}
+.chr-fact.is-later {
+  color: var(--app-muted);
+}
+.chr-fact.is-later::before {
+  border-color: var(--app-muted);
+}
+.chr-fact.is-cut {
+  margin-top: 26px;
+}
+.chr-fact.is-cut::after {
+  content: attr(data-cut);
+  position: absolute;
+  left: -6px;
+  right: 0;
+  top: -22px;
+  border-top: 1px dashed var(--app-accent);
+  padding-top: 2px;
+  color: var(--app-accent);
+  font-size: var(--fs-tag);
+  font-weight: 700;
+}
+
+.chr-composer {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  background: var(--app-raised);
+}
+.chr-composer-title {
+  margin: 0;
+  font-weight: 700;
+  font-size: var(--fs-meta);
+  color: var(--app-muted);
+}
+.chr-episodes {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.chr-episode-input {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 6.25rem;
+}
+.chr-select {
+  flex: 1 1 9rem;
+  max-width: 15rem;
+}
+.chr-secret {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.chr-note {
+  border: 1px dashed var(--app-accent);
+  border-radius: 12px;
+  padding: 10px 12px 12px;
+}
+
+.chr-sheet {
+  max-height: 92dvh;
+}
+.chr-sheet-title {
+  font-family: var(--mantine-font-family-headings);
+  font-size: 1.25rem;
+}
+.chr-revisions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.chr-revisions li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-top: 1px solid var(--app-border);
+}
+.chr-revision-text {
+  display: grid;
+  gap: 2px;
+}
+.chr-notice {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+/* The message wraps; Undo keeps its whole label. */
+.chr-notice > span {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.chr-notice > button {
+  flex: none;
+}
+
+/* RYT-009: the album. A contact sheet per roll: pictures keep their shape on a shared row height,
+   the roll's episode number in amber is the only ornament. The viewer is always on black. */
+.chr-mono.has-portrait {
+  background: var(--app-raised);
+  overflow: hidden;
+}
+.chr-mono > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.chr-portrait-button {
+  border-radius: 10px;
+  flex: none;
+}
+.chr-portrait-button:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 3px;
+}
+.chr-portrait-button.is-busy {
+  opacity: 0.6;
+}
+
+.chr-album {
+  --chr-row: 104px;
+  display: grid;
+  gap: 18px;
+  position: relative;
+  border-radius: 12px;
+}
+@media (min-width: 48em) {
+  .chr-album {
+    --chr-row: 148px;
+  }
+}
+.chr-album.is-dropping {
+  outline: 2px dashed var(--app-accent);
+  outline-offset: 6px;
+}
+.chr-album-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.chr-album-tabs {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.chr-album-tabs .mantine-Tabs-list {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.chr-album-tabs .mantine-Tabs-tab {
+  min-height: 44px;
+  flex: none;
+  white-space: nowrap;
+}
+.chr-album-tabs .mantine-Tabs-tabLabel {
+  display: inline-flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.chr-album-tabs .chr-count {
+  color: var(--app-muted);
+}
+.chr-album-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-left: auto;
+  flex: none;
+}
+@media (max-width: 47.99em) {
+  .chr-album-bar {
+    flex-wrap: wrap;
+  }
+  .chr-album-tabs {
+    flex-basis: calc(100% - 100px);
+  }
+  .chr-album-actions {
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+  .chr-album-actions:empty {
+    display: none;
+  }
+}
+.chr-add.is-floating {
+  position: sticky;
+  /* Clear of the fixed bottom bar. */
+  bottom: calc(var(--bottom-nav-h) + 12px + env(safe-area-inset-bottom));
+  justify-self: end;
+  z-index: 5;
+  min-height: 52px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+.chr-album-empty {
+  display: grid;
+  gap: 6px;
+  padding: 28px 22px;
+  justify-items: start;
+}
+
+.chr-rolls {
+  display: grid;
+  gap: 26px;
+}
+.chr-roll-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0 0 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--app-border);
+  font-size: 1.05rem;
+  font-weight: 400;
+}
+.chr-roll-ep {
+  color: var(--app-accent);
+  font-family: var(--mantine-font-family);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+.chr-roll-title {
+  font-family: var(--mantine-font-family-headings);
+  font-size: 1.125rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chr-roll-head .chr-meta {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.chr-contact {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+/* The filler keeps the last row from stretching its pictures. */
+.chr-contact::after {
+  content: '';
+  flex: 999 1 0;
+}
+.chr-contact > li {
+  height: var(--chr-row);
+  min-width: 0;
+  max-width: 100%;
+}
+.chr-tile {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--app-raised);
+  cursor: zoom-in;
+}
+.chr-tile img,
+.chr-tile .chr-pic-missing {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.chr-tile:hover img {
+  filter: brightness(1.08);
+}
+.chr-tile:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+}
+.chr-tile-lock {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(14, 10, 6, 0.78);
+  color: #f3e6cf;
+}
+.chr-pic-missing {
+  display: grid;
+  place-items: center;
+  color: var(--app-muted);
+  background: var(--app-raised);
+}
+
+.chr-upload {
+  position: relative;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--app-raised);
+}
+.chr-upload > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(0.6) brightness(0.55);
+}
+.chr-upload-ring {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.chr-ring-track,
+.chr-ring-fill {
+  fill: none;
+  stroke-width: 4;
+}
+.chr-ring-track {
+  stroke: rgba(255, 255, 255, 0.28);
+}
+.chr-ring-fill {
+  stroke: #eda145;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.2s ease-out;
+}
+.chr-upload-fail {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 6px;
+  padding: 6px;
+  background: rgba(14, 10, 6, 0.72);
+  color: #f3e6cf;
+  font-size: var(--fs-meta);
+  text-align: center;
+}
+.chr-upload.is-failed {
+  min-width: min(100%, 15.5rem);
+}
+.chr-upload-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.chr-upload-actions .mantine-Button-root {
+  padding-inline: 12px;
+}
+
+.chr-removed-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.chr-removed-list > li {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+}
+/* On a narrow phone, or with large text, the button goes under the caption. */
+@media (max-width: 30em) {
+  .chr-removed-list > li {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+  .chr-removed-list > li > .mantine-Button-root {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+.chr-removed-thumb {
+  width: 64px;
+  height: 48px;
+  border-radius: 4px;
+  object-fit: cover;
+  filter: grayscale(1);
+}
+.chr-removed-text {
+  display: grid;
+  min-width: 0;
+}
+
+/* The viewer: the picture leads, on black in both themes. */
+.chr-viewer-content {
+  padding: 0;
+  background: #0b0806;
+}
+/* The page keeps a stable scrollbar gutter, painted with the root background. */
+html:has(.chr-viewer) {
+  background: #0b0806;
+}
+.chr-viewer {
+  background: #0b0806;
+  color: #f3e6cf;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  height: 100dvh;
+}
+.chr-viewer.with-details {
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+}
+.chr-viewer-main {
+  /* The stage is dark in every theme: the app and Mantine tokens are the Hearth ones here. */
+  --app-accent: #eda145;
+  --app-focus: #f6c478;
+  --app-text: #f5ebd6;
+  --app-muted: #cbb699;
+  --mantine-color-default: #2a1f16;
+  --mantine-color-default-hover: #3a2a1e;
+  --mantine-color-default-color: #f5ebd6;
+  --mantine-color-default-border: #4d3828;
+  --mantine-primary-color-filled: #eda145;
+  color-scheme: dark;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 0;
+}
+.chr-viewer-main :focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+}
+.chr-viewer-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px;
+}
+.chr-viewer-top .mantine-ActionIcon-root {
+  color: #f3e6cf;
+  background: transparent;
+}
+.chr-viewer-top .mantine-ActionIcon-root:hover,
+.chr-viewer-top .mantine-ActionIcon-root.is-on,
+.chr-viewer-top .mantine-ActionIcon-root[aria-pressed='true'] {
+  background: #3a2a1e;
+}
+.chr-viewer-tools {
+  display: flex;
+  gap: 4px;
+}
+.chr-viewer-state {
+  display: grid;
+  place-items: center;
+  color: #cbb699;
+  padding: 24px;
+  text-align: center;
+}
+.chr-viewer-pos {
+  font-variant-numeric: tabular-nums;
+  color: #cbb699;
+}
+.chr-viewer-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  overflow: hidden;
+  /* Pinch, pan and swipe are the viewer's own. */
+  touch-action: none;
+}
+.chr-viewer-stage[data-zoomed] {
+  cursor: grab;
+}
+.chr-viewer-image {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  user-select: none;
+  transform-origin: center;
+}
+.chr-viewer-stage[data-zoomed] .chr-viewer-image {
+  max-width: none;
+  max-height: none;
+}
+.chr-viewer-stage .chr-pic-missing {
+  width: 60%;
+  height: 60%;
+  background: transparent;
+}
+.chr-viewer-step {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  z-index: 1;
+  opacity: 0.85;
+}
+/* The stage is dark in both themes. */
+.chr-viewer-step.mantine-ActionIcon-root {
+  background: #241b14;
+  border-color: #4a3b2c;
+  color: #f3e6cf;
+}
+.chr-viewer-step.is-prev {
+  left: 10px;
+}
+.chr-viewer-step.is-next {
+  right: 10px;
+}
+.chr-viewer-caption {
+  display: grid;
+  gap: 2px;
+  padding: 10px 16px calc(14px + env(safe-area-inset-bottom));
+  max-width: 70ch;
+}
+.chr-viewer-caption p {
+  margin: 0;
+  font-family: var(--mantine-font-family-headings);
+  font-size: 1.0625rem;
+}
+.chr-viewer-caption .chr-meta {
+  color: #cbb699;
+}
+.chr-viewer-details {
+  background: var(--app-surface);
+  color: var(--app-text);
+  border-left: 1px solid var(--app-border);
+  padding: 16px 18px 24px;
+  overflow: auto;
+}
+.chr-pic-remove {
+  justify-self: start;
+}
+.chr-check .mantine-Checkbox-body {
+  min-height: 44px;
+  align-items: center;
+}
+.chr-check .mantine-Checkbox-labelWrapper,
+.chr-check .mantine-Checkbox-label {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+.chr-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+/* Picking a portrait, and the pictures a person appears in. */
+.chr-pick-grid,
+.chr-strip {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+}
+.chr-pick,
+.chr-strip-link {
+  display: block;
+  aspect-ratio: 1;
+  width: 100%;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--app-raised);
+  cursor: pointer;
+}
+.chr-pick img,
+.chr-strip-link img,
+.chr-pick .chr-pic-missing,
+.chr-strip-link .chr-pic-missing {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.chr-pick[aria-pressed='true'] {
+  border-color: var(--app-accent);
+}
+.chr-pick:focus-visible,
+.chr-strip-link:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+}
+.chr-strip {
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+}
+@media (prefers-reduced-motion: reduce) {
+  .chr-ring-fill {
+    transition: none;
+  }
+}
+
+.chr-pic-people {
+  display: grid;
+  gap: 6px;
+}
+.chr-field-label {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+}
+.chr-tagged {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.chr-tagged > li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+}

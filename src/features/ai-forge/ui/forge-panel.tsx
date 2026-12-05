@@ -1,5 +1,5 @@
 import { Alert, Button, Group, Loader, Select, Stack, Text, Textarea } from '@mantine/core'
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   bodyText,
@@ -13,7 +13,15 @@ import { challengeRatings, StatBlockView, type Baseline, type StatBlock } from '
 import type { EntryBody } from '@/features/glossary'
 import { ItemIcon, rarities } from '@/features/inventory'
 import type { ForgeContentKind, ForgedDraft, ForgePanelProps } from '@/shared/ui/ai-tools-context'
-import { checkCr, crCorrection, roles, schools, type CrCheck } from '../domain/forge'
+import {
+  checkCr,
+  crCorrection,
+  itemEntry,
+  roles,
+  schools,
+  type BaseItem,
+  type CrCheck,
+} from '../domain/forge'
 import type { ForgeRequest } from '../data/repository'
 import { aiErrorKey } from './error-text'
 import { useForgeRequest } from './use-forge'
@@ -140,6 +148,8 @@ export function ForgePanel({
   baselines,
   embedded = false,
   onPending,
+  purpose,
+  base,
 }: ForgePanelProps & {
   campaignId: string | null
   target?: 'campaign' | 'library'
@@ -152,6 +162,8 @@ export function ForgePanel({
   const [text, setText] = useState('')
   const [fields, setFields] = useState<Fields>(() => defaultFields(firstKind, partyCr))
   const [entry, setEntry] = useState<ImportEntry | null>(null)
+  // RYT-221: the Forge's word to the DM on why a Player's item is fair.
+  const [balanceNote, setBalanceNote] = useState('')
   const [check, setCheck] = useState<CrCheck | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const [change, setChange] = useState('')
@@ -193,6 +205,7 @@ export function ForgePanel({
     language,
     request: text.trim(),
     fields,
+    ...(purpose ? { purpose } : {}),
     ...extra,
   })
 
@@ -205,6 +218,8 @@ export function ForgePanel({
       return
     }
     const next = checked.entry
+    const note = (entries[0] as { balance_note?: unknown } | null)?.balance_note
+    setBalanceNote(typeof note === 'string' ? note.trim().slice(0, 1000) : '')
     if (next.kind === 'creature' && fields.cr && lines.length) {
       const block = next.data[language] as StatBlock
       const result = checkCr(block, fields.cr, lines)
@@ -220,9 +235,13 @@ export function ForgePanel({
     setEntry(next)
   }
 
+  // RYT-224: a change revises the item as it is; the box says what to change.
+  const baseEntry = base && kind === 'item' ? itemEntry(base as BaseItem, language) : null
   const create = async (extra: Partial<ForgeRequest> = {}) => {
     setProblem(null)
-    const input = request(extra)
+    const input = baseEntry
+      ? request({ request: '', fields: {}, previous: baseEntry, change: text.trim(), ...extra })
+      : request(extra)
     const done = await forge.run(input)
     if (done) await finish(done.result, request(), false)
   }
@@ -247,13 +266,33 @@ export function ForgePanel({
         requestedCr: check?.off ? check.requested : null,
       }
     } else if (entry.kind === 'item')
-      draft = { kind: 'item', draft: toDefinition(entry, language, source) }
+      draft = {
+        kind: 'item',
+        draft: toDefinition(entry, language, source),
+        ...(purpose && balanceNote ? { balanceNote } : {}),
+      }
     else draft = { kind: 'glossary', draft: toHomebrew(entry, language, source) }
     onDraft(draft)
   }
 
   const working = forge.state.phase === 'working'
   const primary = embedded ? 'light' : 'filled'
+  // A Player's Forge sits inside the proposal form: a form of its own would submit that one.
+  const nested = purpose === 'proposal'
+  // Typed as a form: the div gets no submit handler.
+  const Shell = (nested ? 'div' : 'form') as 'form'
+  const revise = () => {
+    if (!change.trim()) return
+    const previous = entry
+    void (async () => {
+      setProblem(null)
+      const done = await forge.run(request({ previous, change: change.trim() }))
+      if (done) {
+        setChange('')
+        await finish(done.result, request(), false)
+      }
+    })()
+  }
   const failure =
     problem !== null
       ? t(`aiForge.problem.${problem}` as 'aiForge.problem.empty', {
@@ -292,21 +331,16 @@ export function ForgePanel({
             </Button>
           </Group>
         ) : (
-          <form
+          <Shell
             className="afg-change"
-            onSubmit={(event) => {
-              event.preventDefault()
-              if (!change.trim()) return
-              const previous = entry
-              void (async () => {
-                setProblem(null)
-                const done = await forge.run(request({ previous, change: change.trim() }))
-                if (done) {
-                  setChange('')
-                  await finish(done.result, request(), false)
-                }
-              })()
-            }}
+            {...(nested
+              ? {}
+              : {
+                  onSubmit: (event: FormEvent) => {
+                    event.preventDefault()
+                    revise()
+                  },
+                })}
           >
             <Textarea
               ref={changeBox}
@@ -319,10 +353,15 @@ export function ForgePanel({
               maxRows={4}
               maxLength={800}
             />
-            <Button type="submit" variant="default" disabled={!change.trim()}>
+            <Button
+              type={nested ? 'button' : 'submit'}
+              variant="default"
+              disabled={!change.trim()}
+              onClick={nested ? revise : undefined}
+            >
               {t('aiForge.changeRun')}
             </Button>
-          </form>
+          </Shell>
         )}
         {failure && (
           <Alert color="red" role="alert">
@@ -350,16 +389,20 @@ export function ForgePanel({
     )
 
   return (
-    <form
+    <Shell
       ref={panel as unknown as RefObject<HTMLFormElement>}
       className="afg-panel"
-      onSubmit={(event) => {
-        event.preventDefault()
-        // Only "Create draft" submits: a click on "Stop" must never start a request.
-        const submitter = (event.nativeEvent as SubmitEvent).submitter
-        if (submitter && submitter.dataset.create === undefined) return
-        if (text.trim() && !working) void create()
-      }}
+      {...(nested
+        ? {}
+        : {
+            onSubmit: (event: FormEvent<HTMLFormElement>) => {
+              event.preventDefault()
+              // Only "Create draft" submits: a click on "Stop" must never start a request.
+              const submitter = (event.nativeEvent as SubmitEvent).submitter
+              if (submitter && submitter.dataset.create === undefined) return
+              if (text.trim() && !working) void create()
+            },
+          })}
     >
       <Stack gap="md">
         {kinds && kinds.length > 1 && (
@@ -380,14 +423,16 @@ export function ForgePanel({
         <Textarea
           ref={box}
           data-autofocus
-          label={t(`aiForge.describe.${kind}`)}
-          placeholder={t(`aiForge.placeholder.${kind}`)}
+          label={baseEntry ? t('aiForge.describe.change') : t(`aiForge.describe.${kind}`)}
+          placeholder={
+            baseEntry ? t('aiForge.placeholder.change') : t(`aiForge.placeholder.${kind}`)
+          }
           value={text}
           onChange={(event) => setText(event.currentTarget.value)}
           autosize
           minRows={3}
           maxRows={10}
-          maxLength={2000}
+          maxLength={baseEntry ? 800 : 2000}
           readOnly={working}
         />
         {kind === 'creature' && (
@@ -425,6 +470,7 @@ export function ForgePanel({
           </Group>
         )}
         {kind === 'item' &&
+          !baseEntry &&
           select(
             'rarity',
             t('aiForge.rarity'),
@@ -459,13 +505,19 @@ export function ForgePanel({
             ) : (
               <span />
             )}
-            <Button type="submit" data-create="" variant={primary} disabled={!text.trim()}>
+            <Button
+              type={nested ? 'button' : 'submit'}
+              data-create=""
+              variant={primary}
+              disabled={!text.trim()}
+              onClick={nested ? () => !working && void create() : undefined}
+            >
               {t('aiForge.create')}
             </Button>
           </Group>
         )}
         {spend}
       </Stack>
-    </form>
+    </Shell>
   )
 }

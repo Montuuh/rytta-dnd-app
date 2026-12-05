@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-02",
+  "updatedAt": "2026-12-03",
   "items": [
     {
       "id": "RYT-000",
@@ -351,20 +351,37 @@
     },
     {
       "id": "RYT-009",
-      "title": "Campaign memories album",
+      "title": "Álbum: the campaign album in Crónicas, one home for every picture of the story",
       "priority": "P2",
-      "owner": "frontend",
-      "status": "planned",
-      "dependsOn": ["RYT-002"],
-      "sources": ["Drive: memory album"],
-      "scope": "Private campaign media, captions and published visibility.",
-      "acceptance": [
-        "Private buckets and signed URLs enforce campaign ownership.",
-        "Validate file size/type; provide alt text and upload retry.",
-        "DM-only media never receives a public URL; define retention/deletion."
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-213", "RYT-198"],
+      "sources": [
+        "Drive: memory album",
+        "Owner, 3 December 2026: \"Vamos a trabajar en el nuevo módulo de rytta \\\"Crónicas\\\"… Debería haber un libro, donde se escribirá lo ocurrido en la historia durante un día, y se guardará en un capitulo. Luego quiero hacer una especie de mapa de personajes, con las vinculaciones entre ellas (algo parecido a lo que hace kumu)… Me gustaría que hubiera una especie de album… Quiero que el libro sea completamente editable, con una UX exquisita.\"",
+        "Options page round one answered 3 December 2026: P1–P13 all A (Crónicas with Libro, Hilos, Álbum and Reparto; the whole table writes; the book is what the party knows, DM notes apart; Tiptap page; live notes then a draft at session close; network map with focus; milestones and plot threads as a layer; thread kinds plus motive, direction and certainty; validity by episode with a slider; rolls per session and tags; pictures through the image queue; one import, PRE first; one writer per chapter).",
+        "Options page round two answered 3 December 2026: M1–M15 all A and every special block chosen (drag-to-connect and Connect with…; edit in place plus panel or sheet; semantic zoom; free shapes and sizes; thread kinds the table creates; sticky notes anywhere; portraits and thread pictures from the album; zones and automatic grouping; fit, minimap, search and focus; the whole table edits with history; everything on the phone; four picture layouts; margin notes and DM notes; draggable index and versions; mentions change the world).",
+        "Options page round four answered 3 December 2026: Á1–Á9 all A (rolls per episode with Maps, Portraits and the table's albums as tabs; instant upload with retry in place and a batch sheet; a full-screen viewer with a details panel or sheet; tags as a list of cast members; removing keeps 30 days with Undo and a gap where the picture was used; 2560 px WebP up to 4 MB with a 480 px thumbnail and an album quota of 1000 pictures and 1 GB per campaign; named albums; portraits on the cast in this delivery; a DM-only switch per picture).",
+        "docs/chronicles-design.md and ADR 065 (docs/decisions/065-chronicles.md)."
       ],
-      "validation": ["Storage access integration", "Invalid upload tests", "Mobile album review"],
-      "evidence": []
+      "scope": "Album pictures in a new private R2 bucket (chronicle-pictures, ADR 063) with media records: 2560 px WebP (JPEG where the browser cannot encode WebP) up to 4 MB plus a 480 px thumbnail, re-encoded in the browser so no location data survives; 1000 pictures and 1 GB per campaign, counted in the owner's 2 GB and the 8 GB cap. Pictures (roll episode, caption, alt text, albums, tagged people, DM only, revision) written through RPCs; named albums; removal to Removed for 30 days, after which the media Worker's hourly cron deletes the files, as it does for uploads whose picture was never recorded. The Álbum place: rolls per episode, Maps, Portraits and named albums as tabs, upload with progress and retry, a batch sheet, drag and drop on tablet, a full-screen viewer with swipe and keys, a details panel or sheet, tags searched from the cast, removal with Undo and a Removed list. Portraits on the cast: a person card picks or uploads its portrait, clipped to the person's shape, the list shows it, and the card lists the pictures the person appears in. Generated pictures still come through the image queue.",
+      "acceptance": [
+        "Private bucket and signed links enforce campaign membership and the module switch; a DM-only picture never receives a link for a Player and never reaches a Player payload or cache.",
+        "File size and type are validated in the browser, the Worker and the database; location data is removed by re-encoding; alt text and upload retry exist.",
+        "The same picture used as a portrait and in the album is stored once; a removed picture leaves a visible gap where it is used, comes back with Undo or from Removed, and its files are deleted after 30 days.",
+        "The album quota (1000 pictures, 1 GB per campaign) and the owner and global caps refuse an upload before any byte is stored.",
+        "Denial tests for pictures, albums, portraits, file signing and the purge (anon, outsider, Player where the rule forbids it, cross-campaign DM).",
+        "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "Worker unit tests",
+        "npx playwright test tests/e2e/chronicles-album.spec.ts",
+        "390/820 captures",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-009/validation.md"]
     },
     {
       "id": "RYT-010",
@@ -408,17 +425,19 @@
     },
     {
       "id": "RYT-012",
-      "title": "DM crafting and relationships",
+      "title": "DM crafting",
       "priority": "P2",
       "owner": "producer",
       "status": "planned",
       "dependsOn": ["RYT-004"],
-      "sources": ["Drive: DM crafting and relationships"],
-      "scope": "Discover crafting costs/results and character relationship visibility.",
+      "sources": [
+        "Drive: DM crafting and relationships",
+        "Owner, 3 December 2026: relationships move to Crónicas (Hilos, RYT-214, ADR 065); this ticket keeps crafting only."
+      ],
+      "scope": "Discover crafting costs and results. Character relationships are covered by Crónicas (RYT-213–RYT-215).",
       "acceptance": [
         "Define recipe, ingredient, outcome and failure rules with the group.",
-        "Specify DM-only versus shared relationships.",
-        "Split crafting transactions and relationship editor into deliverable tickets."
+        "Split crafting transactions into deliverable tickets."
       ],
       "validation": ["Product rule examples", "ADR and dependency review"],
       "evidence": []
@@ -6272,7 +6291,7 @@
       "title": "Bestiary list across the full width with large portraits, and a Sort button beside Filters",
       "priority": "P2",
       "owner": "frontend",
-      "status": "review",
+      "status": "done",
       "dependsOn": ["RYT-204"],
       "sources": [
         "Owner, 2 December 2026: \"Quiero que se aproveche mucho mas el ancho de pantalla, no se porque se corta, se pierde información. Y la imagen queda muy pequeña\"; the cards grid is the guide; \"sacaría un botón y lo pondría al lado de filtros, que sea Ordenar\".",
@@ -6302,7 +6321,7 @@
       "title": "Item storeroom across the full width with list, table and cards views, an item pane, and a stepped item form",
       "priority": "P2",
       "owner": "frontend",
-      "status": "review",
+      "status": "done",
       "dependsOn": ["RYT-027", "RYT-192"],
       "sources": [
         "Owner, 2 December 2026: the storeroom is too narrow and wastes the screen, there is only a cards grid, Sort belongs outside Filters, New item outside the ··· menu, the page shifts a few pixels left when an item sheet opens, and the create/edit form should go in steps (names in both languages, description and image first); the item Forge does not fill the English name.",
@@ -6326,6 +6345,551 @@
         "UI review"
       ],
       "evidence": ["docs/evidence/RYT-206/validation.md"]
+    },
+    {
+      "id": "RYT-207",
+      "title": "Pack for The Book of Many Things",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-187"],
+      "sources": [
+        "Owner, 2 December 2026: \"He metido en los libros, otro de mis libros comprados, the book of many things, quiero que hagas lo mismo que hiciste con tasha y xanathar. Aqui esta el libro docsdnd_booksEN-The-Book-of-Many-Things.pdf . Revisa toda la data y contenido extraíble, importalo en rytta, revisa y testea que todo esta bien integrado y funciona bien, y luego crea en la cola de imagenes lo que sea necesario.\"",
+        "A 2014-rules supplement the owner bought (2023). Same method as RYT-187: line files, text modules and import files under the ignored content-private/ folder, never in the repository."
+      ],
+      "scope": "One pack owned by the super admin, book-of-many-things (edition 2014), in PRE and production, with every entry worth having at the table, in English and Spanish: the book's magic items, the stat blocks of every creature (chapter 21 and the ones spread through the other chapters, plus the reaper spirit and the deck defender), the three chapter 7 spells, the Cartomancer feat, the Rewarded and Ruined backgrounds, the supernatural gifts (charms), the Deck of Many Things DM tools as rules and the chapter 4 trap rooms as hazards. Then a review of both languages, coverage and the app readers, version 1 published, and image requests for the items, creatures and cover. Non-goals: adventure locations and NPC lore, random tables (Heroes of Destiny, encounters), automating the new mechanics, anything in the public base pack or the repository.",
+      "acceptance": [
+        "The pack exists in PRE and production, owned by the super admin, private until the owner decides its visibility.",
+        "Every import file passes the library parser; the stored entries of each kind have the MD5 of the local files in both environments.",
+        "Every entry that carries text has data.en and data.es and reads without loss in the glossary and sheet, storeroom, bestiary and character creation readers.",
+        "Version 1 is published in PRE and production after the review; in PRE a campaign with the pack enabled shows its spells, items, creatures, backgrounds and rules.",
+        "No import file, line file or text is tracked: they stay under content-private/ and npm run check:private passes.",
+        "The image queue holds a request for every item and creature of the pack and its cover.",
+        "A creature of a pack other than the base pack cites that pack and its page on its stat block, never the SRD (found while checking this pack; Tasha and Xanathar creatures had the same wrong line)."
+      ],
+      "validation": [
+        "node content-private/bomt/check-module.mjs on every text module, node content-private/_lib/check-app.mjs and lint-text.mjs on the pack",
+        "import reports and MD5 of stored entries per kind in PRE and production",
+        "the pack enabled in Mesa de pruebas in PRE and read in the app",
+        "npm run check:fast",
+        "src/features/combat/ui/creature-source.test.ts and the RYT-184 test of tests/e2e/bestiary-official.spec.ts"
+      ],
+      "evidence": ["docs/evidence/RYT-207/validation.md"]
+    },
+    {
+      "id": "RYT-208",
+      "title": "Treasury: an economy engine that finds money machines, contradictory prices and wealth drift",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "done",
+      "dependsOn": [],
+      "sources": [
+        "Owner, 2 December 2026: \"Quiero crear una feature en rytta que sea un helper en la economía. Que sea una herramienta del dnd para analizar y detectar incongruencias en la economía del juego, items, tienda, cuanto oro dar, etc.\" Design only first, iterated until robust.",
+        "Design options answered 2 December 2026: P1 A (Treasury panel, home row and marks in context), P2 A (ledger slips with evidence, fix and Intended), P3 A (each purse on its band), P4 A (range with dice), P5 A (SRD curve with presets and custom anchors), P6 A (warn only), P7 A (journal, give, charge, promises), P8 A (promises DM-only), P9 B (no lifestyle upkeep), P10 A (living market later), P11 A (Tesorería), P12 A (Forge proposals analysed).",
+        "docs/economy-design.md and ADR 064 (docs/decisions/064-economy-treasury.md)."
+      ],
+      "scope": "Phase 1, read-only. Tables economy_charters and economy_acknowledgements (RLS on, no client grants) with DM-only security definer RPCs get_economy_snapshot (bounded, says when partial), save_economy_charter (revision-checked), acknowledge_finding and revoke_acknowledgement, with request ids and the campaign lock on writes; admin access reads as a DM. src/features/economy: price reference (pack or SRD price times the price index; SRD 5.2.1 value by rarity, halved for consumables, plus the base item cost), rarity bands on a log scale, power implies rarity, the wealth curve with its bands and the magic allotment per tier, charter presets, one copy of the purchase and resale formulas shared with features/shops, rules M1-M3, C1-C5, D1-D6 and H1 with severity from class and exposure, fingerprints for Intended. The Tesorería/Treasury panel (?panel=treasury, Party group): charter line and sheet, findings as ledger slips grouped by class with evidence, the fix named (applied in RYT-209) and Intended, accepted findings listed and revocable, each purse on its band, the level budget and the magic allotment, the price ruler from tablet width. A command centre home row for money machines and contradictions. The demo campaign gets one seeded finding per class, labelled demo. PRE then production migration. Non-goals: applying fixes, rewards, the gold journal.",
+      "acceptance": [
+        "A fixture campaign per rule raises the finding with its evidence numbers, and a fixture without the condition raises none; severity follows exposure (automatic, visible, open, unlimited stock versus approval, hidden or closed).",
+        "The pricing parity test runs the same purchase and resale cases through the TypeScript formulas and the SQL functions and they agree to the cent.",
+        "The wealth table for levels 1-20 is derived in a test from the SRD anchors; the charter wealth factor, tolerance and custom anchors change the bands and the findings at once.",
+        "Intended silences a finding until its fingerprint changes materially, then it returns marked as changed since accepted; revoking brings it back.",
+        "Anon, outsider, Player and a DM of another campaign are denied on every new RPC and table; Players receive no snapshot, charter, finding or reference price.",
+        "The command centre home shows one row with the count of money machines and contradictions and opens the Treasury.",
+        "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial and parity tests",
+        "npx playwright test tests/e2e/treasury.spec.ts",
+        "390/820 captures",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-208/validation.md"]
+    },
+    {
+      "id": "RYT-209",
+      "title": "Treasury marks beside prices, and fixes the DM applies with one tap and can undo",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "done",
+      "dependsOn": ["RYT-208"],
+      "sources": [
+        "Owner, 2 December 2026: \"Quiero crear una feature en rytta que sea un helper en la economía. Que sea una herramienta del dnd para analizar y detectar incongruencias en la economía del juego, items, tienda, cuanto oro dar, etc.\" Design only first, iterated until robust.",
+        "Design options answered 2 December 2026: P1 A (Treasury panel, home row and marks in context), P2 A (ledger slips with evidence, fix and Intended), P3 A (each purse on its band), P4 A (range with dice), P5 A (SRD curve with presets and custom anchors), P6 A (warn only), P7 A (journal, give, charge, promises), P8 A (promises DM-only), P9 B (no lifestyle upkeep), P10 A (living market later), P11 A (Tesorería), P12 A (Forge proposals analysed).",
+        "docs/economy-design.md and ADR 064 (docs/decisions/064-economy-treasury.md)."
+      ],
+      "scope": "A mark beside the price of each shop listing a finding touches, with the reference in words; the resale slider shows where a money machine opens; the storeroom item pane shows the reference price, its source and the rarity check; Forge stock and loot proposals are analysed before the DM accepts them. Fixes from a finding or a mark: listing price, shop resale or mode, item value or rarity, character modifier, merge of look-alike items, through save_listing, save_shop, save_item_definition, set_shop_modifier and merge_item_definitions, plus one batch RPC for fixes that touch several rows; each fix shows before and after and the finding that disappears, carries a request id and revision, and offers Undo. As built (3 December 2026): every fix, single-row ones included, goes through the one batch RPC apply_economy_fix, which checks each row revision and returns its own undo; merging look-alike items has no undo and asks for a second confirmation.",
+      "acceptance": [
+        "A listing touched by a finding shows the mark with the reference in words; a listing that is not touched shows nothing.",
+        "Applying a fix changes only the rows it previewed and clears its finding, and Undo restores the previous values; a stale screen is refused by the revision check.",
+        "Aligning one item across several shops is one atomic batch; a failure leaves every price unchanged.",
+        "A Forge proposal that breaks the charter (for example three rare items at level 4) is flagged before acceptance.",
+        "Denial tests for the batch RPC (anon, outsider, Player, cross-campaign DM).",
+        "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "npx playwright test tests/e2e/treasury.spec.ts tests/e2e/shops.spec.ts tests/e2e/ai-forge.spec.ts",
+        "390/820 captures",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-209/validation.md"]
+    },
+    {
+      "id": "RYT-210",
+      "title": "Reward sheet: how much gold to give, as a range with dice, and the magic still due",
+      "priority": "P2",
+      "owner": "frontend",
+      "status": "done",
+      "dependsOn": ["RYT-208"],
+      "sources": [
+        "Owner, 2 December 2026: \"Quiero crear una feature en rytta que sea un helper en la economía. Que sea una herramienta del dnd para analizar y detectar incongruencias en la economía del juego, items, tienda, cuanto oro dar, etc.\" Design only first, iterated until robust.",
+        "Design options answered 2 December 2026: P1 A (Treasury panel, home row and marks in context), P2 A (ledger slips with evidence, fix and Intended), P3 A (each purse on its band), P4 A (range with dice), P5 A (SRD curve with presets and custom anchors), P6 A (warn only), P7 A (journal, give, charge, promises), P8 A (promises DM-only), P9 B (no lifestyle upkeep), P10 A (living market later), P11 A (Tesorería), P12 A (Forge proposals analysed).",
+        "docs/economy-design.md and ADR 064 (docs/decisions/064-economy-treasury.md)."
+      ],
+      "scope": "A reward sheet opened from the loot drawer, the end of combat and the quick switcher (Reward, ?do=reward): for what (fight difficulty, minor or major quest, arc ending) and for whom (active characters); the suggestion from the gap to the next level target, divided by the reward moments left and weighted by the moment, shown as a range x0.75 to x1.25 with the middle marked and a dice expression with the same mean that rolls with Rytta dice; above the curve it says so and offers non-coin ideas; the lowest magic rarity with allotment left, or a consumable of that rarity; where each character would land on the band. It ends in the existing loot actions.",
+      "acceptance": [
+        "Reward arithmetic is unit-tested at levels 1, 5, 11 and 20, with a custom curve, with the party above the curve and with no reward moments left.",
+        "The dice expression has the suggested mean within 5% and rolls through Rytta dice.",
+        "The sheet opens from the loot drawer, the end of combat and the quick switcher on a 390px phone without horizontal scroll.",
+        "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS."
+      ],
+      "validation": [
+        "npm run check",
+        "npx playwright test tests/e2e/treasury.spec.ts tests/e2e/quick-switcher.spec.ts",
+        "390/820 captures",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-210/validation.md"]
+    },
+    {
+      "id": "RYT-211",
+      "title": "Gold with a purpose: a gold journal, Give gold, Charge gold and promised rewards on quests",
+      "priority": "P3",
+      "owner": "fullstack",
+      "status": "done",
+      "dependsOn": ["RYT-208", "RYT-210"],
+      "sources": [
+        "Owner, 2 December 2026: \"Quiero crear una feature en rytta que sea un helper en la economía. Que sea una herramienta del dnd para analizar y detectar incongruencias en la economía del juego, items, tienda, cuanto oro dar, etc.\" Design only first, iterated until robust.",
+        "Design options answered 2 December 2026: P1 A (Treasury panel, home row and marks in context), P2 A (ledger slips with evidence, fix and Intended), P3 A (each purse on its band), P4 A (range with dice), P5 A (SRD curve with presets and custom anchors), P6 A (warn only), P7 A (journal, give, charge, promises), P8 A (promises DM-only), P9 B (no lifestyle upkeep), P10 A (living market later), P11 A (Tesorería), P12 A (Forge proposals analysed).",
+        "docs/economy-design.md and ADR 064 (docs/decisions/064-economy-treasury.md)."
+      ],
+      "scope": "Phase 2. Table gold_movements (campaign, character, delta, balance after, kind, reason, reference to an order, trade, quest, encounter or loot batch, actor, time) written by private.move_gold and set_character_resources; existing history reconstructed once and marked reconstructed. award_gold (DM; split evenly or per character, reason, optional quest or encounter, idempotent, undoable), charge_gold (DM; services and fines with a reason; no lifestyle upkeep), a gold line in distribute_loot. reward_promises on quests, DM-only, replacing the pending_reward free text in the session close; rules C6 (completed quest with an unpaid promise) and H2 (manual adjustment without a reason). The gold river in the Treasury: sources and sinks per level as a ledger column. Whether Players see their own gold movements is left to a later ticket.",
+      "acceptance": [
+        "Every gold change writes one journal row inside the same transaction; a balance after never disagrees with the character gold.",
+        "Reconstruction is idempotent and marks its rows; reruns add nothing.",
+        "Give gold and Charge gold are idempotent per request id, refuse a negative purse and can be undone by the DM.",
+        "A completed quest with an unpaid promise raises C6 until it is paid or voided; Players never read promises.",
+        "Denial tests for every new table and RPC (anon, outsider, Player, cross-campaign DM).",
+        "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial and transaction tests",
+        "npx playwright test tests/e2e/treasury.spec.ts tests/e2e/quests.spec.ts",
+        "390/820 captures",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-211/validation.md"]
+    },
+    {
+      "id": "RYT-212",
+      "title": "Living market: events the DM declares that move prices by category or region",
+      "priority": "P3",
+      "owner": "fullstack",
+      "status": "done",
+      "dependsOn": ["RYT-208", "RYT-209"],
+      "sources": [
+        "Owner, 2 December 2026: \"Quiero crear una feature en rytta que sea un helper en la economía. Que sea una herramienta del dnd para analizar y detectar incongruencias en la economía del juego, items, tienda, cuanto oro dar, etc.\" Design only first, iterated until robust.",
+        "Design options answered 2 December 2026: P1 A (Treasury panel, home row and marks in context), P2 A (ledger slips with evidence, fix and Intended), P3 A (each purse on its band), P4 A (range with dice), P5 A (SRD curve with presets and custom anchors), P6 A (warn only), P7 A (journal, give, charge, promises), P8 A (promises DM-only), P9 B (no lifestyle upkeep), P10 A (living market later), P11 A (Tesorería), P12 A (Forge proposals analysed).",
+        "docs/economy-design.md and ADR 064 (docs/decisions/064-economy-treasury.md).",
+        "Owner answers to the market options page, 3 December 2026: P1 A (apply the change to listing prices and undo it when the event ends; a price edited by hand during the event stays), P2 A (categories and chosen shops), P3 A (ends when the DM ends it), P4 A (an optional line for Players in the affected shop, never the percent), P5 A (a Market section in the Treasury), P6 A (templates Siege, Fair, Shortage, Bonanza), P7 A (-75 % to +300 %), P8 A (several events on one price multiply)."
+      ],
+      "scope": "The DM declares a market event in the Treasury Market section, from a template or blank: a name, the item categories and shops it covers, a change from -75 % to +300 % and an optional line for Players. Starting it rewrites the covered listing prices in one reviewable step (start_market_event, with a preview of every price before and after); several active events on one price multiply. Ending it (end_market_event) restores the listings still at the event price and keeps any price edited by hand. The engine reads a listing still at its event price at its base price, so an event does not raise findings. Players see only the optional line in the shop (get_shop_market_notes). Non-goals: a supply-and-demand simulation, automatic price changes, events that end on their own.",
+      "acceptance": [
+        "The owner answered the options page before implementation.",
+        "Starting an event changes only the listings in its categories and shops, and the preview matches the prices written; two events on one price multiply.",
+        "Ending an event restores the listings still at the event price and keeps a price edited by hand; ending one of two events leaves the other applied.",
+        "Findings do not flag a price an event explains.",
+        "Players read the optional line of a shop they can see and never the percent, categories or events.",
+        "Denial tests for every new table and RPC (anon, outsider, Player, cross-campaign DM).",
+        "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS."
+      ],
+      "validation": [
+        "npm run check",
+        "tests/database/market-events.test.ts",
+        "npx playwright test tests/e2e/market.spec.ts tests/e2e/shops.spec.ts",
+        "390/820 captures",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-212/validation.md"]
+    },
+    {
+      "id": "RYT-213",
+      "title": "Crónicas foundation: the cast, its timeline and the four places of the module",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-002"],
+      "sources": [
+        "Owner, 3 December 2026: \"Vamos a trabajar en el nuevo módulo de rytta \\\"Crónicas\\\"… Debería haber un libro, donde se escribirá lo ocurrido en la historia durante un día, y se guardará en un capitulo. Luego quiero hacer una especie de mapa de personajes, con las vinculaciones entre ellas (algo parecido a lo que hace kumu)… Me gustaría que hubiera una especie de album… Quiero que el libro sea completamente editable, con una UX exquisita.\"",
+        "Options page round one answered 3 December 2026: P1–P13 all A (Crónicas with Libro, Hilos, Álbum and Reparto; the whole table writes; the book is what the party knows, DM notes apart; Tiptap page; live notes then a draft at session close; network map with focus; milestones and plot threads as a layer; thread kinds plus motive, direction and certainty; validity by episode with a slider; rolls per session and tags; pictures through the image queue; one import, PRE first; one writer per chapter).",
+        "docs/chronicles-design.md and ADR 065 (docs/decisions/065-chronicles.md)."
+      ],
+      "scope": "Schema, RLS and RPCs for chronicle episodes, people (name, aliases, role, faction, place, played by, portrait id, shape, size), statuses and milestones valid from one episode until another, and a revision log per element with author and time; DM-only fields and notes in private tables. The Crónicas route with Libro, Hilos, Álbum and Reparto (empty places say what will live there), lazy-loaded. Reparto: a searchable list grouped by place or faction, and a card per person with their life line by episode, editable by the whole table, with restore from the revision log. Archive instead of delete when a person is referenced.",
+      "acceptance": [
+        "Any campaign member creates and edits a person, a status and a milestone; each change records author and time and can be restored.",
+        "A status valid from episode 4 until 7 shows on the card at episodes 4–6 only.",
+        "DM-only fields and notes never reach a Player payload or cache.",
+        "Deleting a referenced person archives it; it disappears from lists but references still resolve.",
+        "Crónicas and its libraries load only when the route opens (bundle check).",
+        "Denial tests for every new table and RPC (anon, outsider, Player where the rule forbids it, cross-campaign DM).",
+        "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "npx playwright test tests/e2e/chronicles-cast.spec.ts",
+        "390/820 captures",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-213/validation.md"]
+    },
+    {
+      "id": "RYT-214",
+      "title": "Hilos: the map of threads, easy to change on tablet and desktop",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-213", "RYT-009"],
+      "sources": [
+        "Owner, 3 December 2026: \"lo más importante de todo, a parte de que el frontend y la UX sea exquisita y perfecta al 100%, quiero que se haga super sencillo el modificar tanto el libro como el mapa de personajes… quiero que haya mucha posibilidad de modificación y creación en estos apartados.\"",
+        "Options page round two answered 3 December 2026: M1–M15 all A and every special block chosen (drag-to-connect and Connect with…; edit in place plus panel or sheet; semantic zoom; free shapes and sizes; thread kinds the table creates; sticky notes anywhere; portraits and thread pictures from the album; zones and automatic grouping; fit, minimap, search and focus; the whole table edits with history; everything on the phone; four picture layouts; margin notes and DM notes; draggable index and versions; mentions change the world).",
+        "docs/chronicles-design.md and ADR 065 (docs/decisions/065-chronicles.md).",
+        "Options page round five answered 4 December 2026: H1 A, H2 A, H3 A, H4 B, H5 A, H6 A, H7 A, H8 A, H9 A, H10 B, H11 A, H12 A, with two additions: a Rearrange button by place or by forces with Undo, and a \"?\" mark on suspicions and rumours (docs/chronicles-design.md section 7)."
+      ],
+      "scope": "Threads (from, to, kind, motive, direction, certainty confirmed/suspicion/rumour, episodes from and until, picture id), thread kinds per campaign (name, colour, stroke solid/dashed/dotted/double, width, arrow, icon), sticky notes (on a person, a thread or loose; colour, text, picture, folded, DM-only), zones (named colour frames that carry their people) and saved positions, each written through an RPC with a revision check and logged. A React Flow map: semantic zoom, wheel and pinch, fit, minimap, search and centre, focus on one person, grouping by place or faction, a layer for milestones and open plot threads, an episode slider, a list view. Editing: the + handle drags a new thread and focuses its motive, Connect with… with search, double tap writes in place, a side panel for everything else, a kinds manager where editing a kind restyles its threads, portraits clipped to the shape and thread pictures picked from the album or uploaded into it, undo and redo as inverse changes. Round five: the map fills the page under the tabs (floating toolbar, legend and zoom bottom left, minimap bottom right, panel from the right); the Cast \"After ep. N\" stepper shared with Cast, ended threads as grey dotted lines; first placement by place with a Rearrange button (by place or by forces) and Undo; people without threads in a row at the foot of the map; suspicion and rumour fainter with \"¿…?\"/\"dicen que…\" text and a \"?\" mark; the panel is the Cast person card with threads first; kinds edited in the legend; a layer for milestones and open plot threads; a list view grouped by person; seven suggested kinds per campaign; others' changes live with a short glow and the author's name.",
+      "acceptance": [
+        "A new thread is created by dragging from the + handle and by Connect with… using only the keyboard.",
+        "Editing a kind changes every thread of that kind at once; deleting a kind in use asks where its threads go.",
+        "Two members moving different people at the same time both keep their changes; a stale write to the same element is refused and that element reloads.",
+        "Labels stay readable at every zoom and on every kind colour; fit shows every person; the slider at episode N hides threads that start later.",
+        "A DM-only sticky note never reaches a Player payload or cache.",
+        "Undo and redo cover create, move, edit, restyle and delete; restore picks an earlier revision of an element.",
+        "Denial tests for threads, kinds, notes, zones and positions (anon, outsider, Player where the rule forbids it, cross-campaign DM).",
+        "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS.",
+        "Rearrange by place and by forces moves everyone at once and one Undo puts every position back.",
+        "The list view edits every thread with the keyboard alone and shows the same threads as the map at the chosen episode."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "npx playwright test tests/e2e/chronicles-map.spec.ts",
+        "820/1280 captures",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-214/validation.md"]
+    },
+    {
+      "id": "RYT-215",
+      "title": "Hilos on the phone: open on one person, long press to create, a bottom sheet to edit",
+      "priority": "P2",
+      "owner": "frontend",
+      "status": "review",
+      "dependsOn": ["RYT-214"],
+      "sources": [
+        "Owner, 3 December 2026: \"lo más importante de todo, a parte de que el frontend y la UX sea exquisita y perfecta al 100%, quiero que se haga super sencillo el modificar tanto el libro como el mapa de personajes… quiero que haya mucha posibilidad de modificación y creación en estos apartados.\"",
+        "Options page round two answered 3 December 2026: M1–M15 all A and every special block chosen (drag-to-connect and Connect with…; edit in place plus panel or sheet; semantic zoom; free shapes and sizes; thread kinds the table creates; sticky notes anywhere; portraits and thread pictures from the album; zones and automatic grouping; fit, minimap, search and focus; the whole table edits with history; everything on the phone; four picture layouts; margin notes and DM notes; draggable index and versions; mentions change the world).",
+        "docs/chronicles-design.md and ADR 065 (docs/decisions/065-chronicles.md).",
+        "Options page round five answered 4 December 2026: H1 A, H2 A, H3 A, H4 B, H5 A, H6 A, H7 A, H8 A, H9 A, H10 B, H11 A, H12 A, with two additions: a Rearrange button by place or by forces with Undo, and a \"?\" mark on suspicions and rumours (docs/chronicles-design.md section 7)."
+      ],
+      "scope": "The phone opens the map in focus on one person. A long press opens a radial menu (edit, thread, picture, note, focus); dragging to Thread and releasing over a person creates a thread. A bottom sheet holds the same fields as the tablet panel, including the kinds manager. Pinch, fit and the list view work with one hand. Delivered together with RYT-214 (round five H10 B).",
+      "acceptance": [
+        "Every edit available on tablet is available on a 390px phone.",
+        "A thread is created with one long press and one drag; a sheet field change saves without leaving the map.",
+        "Gestures never fight page scroll; Escape and back close the sheet.",
+        "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS."
+      ],
+      "validation": [
+        "npm run check",
+        "npx playwright test tests/e2e/chronicles-map.spec.ts",
+        "390px captures on Pixel-size and Desktop Chrome",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-214/validation.md"]
+    },
+    {
+      "id": "RYT-216",
+      "title": "Libro: chapters on one page of paper, with pictures, versions and a draggable index",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-213", "RYT-009"],
+      "sources": [
+        "Owner, 3 December 2026: \"Vamos a trabajar en el nuevo módulo de rytta \\\"Crónicas\\\"… Debería haber un libro, donde se escribirá lo ocurrido en la historia durante un día, y se guardará en un capitulo. Luego quiero hacer una especie de mapa de personajes, con las vinculaciones entre ellas (algo parecido a lo que hace kumu)… Me gustaría que hubiera una especie de album… Quiero que el libro sea completamente editable, con una UX exquisita.\"",
+        "Owner, 3 December 2026: \"lo más importante de todo, a parte de que el frontend y la UX sea exquisita y perfecta al 100%, quiero que se haga super sencillo el modificar tanto el libro como el mapa de personajes… quiero que haya mucha posibilidad de modificación y creación en estos apartados.\"",
+        "Options page round one answered 3 December 2026: P1–P13 all A (Crónicas with Libro, Hilos, Álbum and Reparto; the whole table writes; the book is what the party knows, DM notes apart; Tiptap page; live notes then a draft at session close; network map with focus; milestones and plot threads as a layer; thread kinds plus motive, direction and certainty; validity by episode with a slider; rolls per session and tags; pictures through the image queue; one import, PRE first; one writer per chapter).",
+        "Options page round two answered 3 December 2026: M1–M15 all A and every special block chosen (drag-to-connect and Connect with…; edit in place plus panel or sheet; semantic zoom; free shapes and sizes; thread kinds the table creates; sticky notes anywhere; portraits and thread pictures from the album; zones and automatic grouping; fit, minimap, search and focus; the whole table edits with history; everything on the phone; four picture layouts; margin notes and DM notes; draggable index and versions; mentions change the world).",
+        "docs/chronicles-design.md and ADR 065 (docs/decisions/065-chronicles.md).",
+        "Options page round six answered 4 December 2026: L1–L12 all A (latest chapter with the index beside it; read by default, Escribir takes the pen; bubble, slash and block handles on tablet, a toolbar above the keyboard on phone; a chapter header like a first page; index rail or drawer with parts and drag handles; one writer with a red ribbon, Pedir el turno and a two-minute handover; versions panel with insertions and deletions on the page; an insert sheet and a picture layout picker on phone; Literata for the book text; a drop cap; mentions open the person card; + Capítulo N creates the next episode) (docs/chronicles-design.md section 8)."
+      ],
+      "scope": "Parts and chapters (title, episode, date, authors, summary, cover) stored as ProseMirror JSON validated on the server against the allowed node types, capped in size, rendered by components. A Tiptap editor: / to insert, a bubble on selection, @ to mention by id, text, heading, quote, list, ⁂ separator, pictures from the album in four layouts (full width, beside the text, gallery of two or three, full bleed) with caption and tagged people, blocks moved by their handle. One writer per chapter with a notice, autosave, a local draft, versions with author, compare and restore. A draggable index of parts and chapters; a new part can start at any chapter. Pasted content is reduced to the schema.",
+      "acceptance": [
+        "Pasting HTML or a script never stores or renders raw HTML; the server refuses a document with an unknown node.",
+        "Closing the tab mid-sentence and reopening restores the local draft.",
+        "A second writer sees who is writing and can read but not overwrite; a stale save is refused.",
+        "A version from yesterday can be compared and restored, and the restore is itself a version.",
+        "Renaming a person updates every mention.",
+        "Denial tests for chapters, parts and versions (anon, outsider, Player where the rule forbids it, cross-campaign DM).",
+        "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests and schema validation tests",
+        "npx playwright test tests/e2e/chronicles-book.spec.ts",
+        "390/820 captures",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-216/validation.md"]
+    },
+    {
+      "id": "RYT-217",
+      "title": "Libro blocks of a chronicle, margin notes, DM notes, and mentions that change the world",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-216", "RYT-214"],
+      "sources": [
+        "Options page round seven answered 4 December 2026: B1–B15 all A (each block in its own book form; dialogue with portrait; a prophecy card that closes its plot thread when marked fulfilled; the die with the stakes; a milestone ornament; a small threads map with a list; notes in the margin on tablet and a mark with a sheet on the phone; dashed edge and lock for the DM; a Notes switch; a note whose paragraph is deleted stays with Anchor and Delete; mention menu while writing and the card while reading, Create… from @; a mark beside the mention and What changed in this chapter; the whole table changes the world and marks prophecies, with history and Undo) (docs/chronicles-design.md section 9).",
+        "Owner, 3 December 2026: \"lo más importante de todo, a parte de que el frontend y la UX sea exquisita y perfecta al 100%, quiero que se haga super sencillo el modificar tanto el libro como el mapa de personajes… quiero que haya mucha posibilidad de modificación y creación en estos apartados.\"",
+        "Options page round two answered 3 December 2026: M1–M15 all A and every special block chosen (drag-to-connect and Connect with…; edit in place plus panel or sheet; semantic zoom; free shapes and sizes; thread kinds the table creates; sticky notes anywhere; portraits and thread pictures from the album; zones and automatic grouping; fit, minimap, search and focus; the whole table edits with history; everything on the phone; four picture layouts; margin notes and DM notes; draggable index and versions; mentions change the world).",
+        "docs/chronicles-design.md and ADR 065 (docs/decisions/065-chronicles.md).",
+        "Options page round six answered 4 December 2026: L1–L12 all A (latest chapter with the index beside it; read by default, Escribir takes the pen; bubble, slash and block handles on tablet, a toolbar above the keyboard on phone; a chapter header like a first page; index rail or drawer with parts and drag handles; one writer with a red ribbon, Pedir el turno and a two-minute handover; versions panel with insertions and deletions on the page; an insert sheet and a picture layout picker on phone; Literata for the book text; a drop cap; mentions open the person card; + Capítulo N creates the next episode) (docs/chronicles-design.md section 8)."
+      ],
+      "scope": "Special blocks: dialogue with portrait, letter or document, prophecy or tarot card (open until marked fulfilled, listed as open plot threads on the map), dice roll, milestone, threads of the chapter (a small map of the threads that changed in that episode), and DM note. Sticky notes anchored to a paragraph in the margin, the same element as on the map. DM notes in a private table anchored to paragraph ids. From a mention: create a person, change a status, add a milestone or a thread from the chapter episode; the map and the card update.",
+      "acceptance": [
+        "A DM note and a DM-only margin note never reach a Player payload or cache, and the chapter document holds only their anchor ids on the DM side.",
+        "Marking a prophecy fulfilled closes its plot thread on the map from that episode.",
+        "A status changed from a mention in chapter 10 is valid from episode 10 and shows on the map slider.",
+        "Moving or deleting the anchored paragraph keeps or orphans its notes visibly, never silently.",
+        "Denial tests for DM notes and margin notes (anon, outsider, Player where the rule forbids it, cross-campaign DM).",
+        "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "npx playwright test tests/e2e/chronicles-blocks.spec.ts",
+        "390/820 captures",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-217/validation.md"]
+    },
+    {
+      "id": "RYT-218",
+      "title": "Live notes during the session become the chapter draft at session close",
+      "priority": "P3",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-216"],
+      "sources": [
+        "Owner, 3 December 2026: \"Vamos a trabajar en el nuevo módulo de rytta \\\"Crónicas\\\"… Debería haber un libro, donde se escribirá lo ocurrido en la historia durante un día, y se guardará en un capitulo. Luego quiero hacer una especie de mapa de personajes, con las vinculaciones entre ellas (algo parecido a lo que hace kumu)… Me gustaría que hubiera una especie de album… Quiero que el libro sea completamente editable, con una UX exquisita.\"",
+        "Options page round one answered 3 December 2026: P1–P13 all A (Crónicas with Libro, Hilos, Álbum and Reparto; the whole table writes; the book is what the party knows, DM notes apart; Tiptap page; live notes then a draft at session close; network map with focus; milestones and plot threads as a layer; thread kinds plus motive, direction and certainty; validity by episode with a slider; rolls per session and tags; pictures through the image queue; one import, PRE first; one writer per chapter).",
+        "docs/chronicles-design.md and ADR 065 (docs/decisions/065-chronicles.md).",
+        "ADR 049 (session close and recap) and ADR 062 (assistants).",
+        "Options page round eight answered 4 December 2026: \"Crónicas, notas en vivo: S1: A, S2: A, S3: A, S4: A, S5: A, S6: A, S7: A, S8: A, S9: A, S10: A, S11: A, S12: B, S13: A\" (whoever holds the pen asks for the prose). Recorded in ADR 065, section Live notes and the session draft."
+      ],
+      "scope": "Quick live notes during play (text with mentions, milestone, picture) from a Note button on every campaign screen, kept in an offline queue and shown in the Libro as the session sheet. The first note opens the session; the whole table writes, the DM may keep a note DM only. Closing the session gains a Chapter step that creates exactly one draft from the notes. Whoever holds the chapter pen may ask the Forge for a prose proposal, shown unsaved on the page until a person uses it.",
+      "acceptance": [
+        "Notes taken offline arrive once, in order, when the connection returns.",
+        "Session close creates exactly one draft per session, even when retried.",
+        "The prose proposal is never saved without a person accepting it, and its spend shows in the ledger.",
+        "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite tests for draft idempotency",
+        "npx playwright test tests/e2e/chronicles-live-notes.spec.ts",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-218/validation.md"]
+    },
+    {
+      "id": "RYT-219",
+      "title": "Import \"Las Crónicas de Eryndor\" into Crónicas, reviewed in PRE, then production",
+      "priority": "P3",
+      "owner": "backend",
+      "status": "review",
+      "dependsOn": ["RYT-214", "RYT-217"],
+      "sources": [
+        "Owner, 3 December 2026: \"Vamos a trabajar en el nuevo módulo de rytta \\\"Crónicas\\\"… Debería haber un libro, donde se escribirá lo ocurrido en la historia durante un día, y se guardará en un capitulo. Luego quiero hacer una especie de mapa de personajes, con las vinculaciones entre ellas (algo parecido a lo que hace kumu)… Me gustaría que hubiera una especie de album… Quiero que el libro sea completamente editable, con una UX exquisita.\"",
+        "Options page round one answered 3 December 2026: P1–P13 all A (Crónicas with Libro, Hilos, Álbum and Reparto; the whole table writes; the book is what the party knows, DM notes apart; Tiptap page; live notes then a draft at session close; network map with focus; milestones and plot threads as a layer; thread kinds plus motive, direction and certainty; validity by episode with a slider; rolls per session and tags; pictures through the image queue; one import, PRE first; one writer per chapter).",
+        "Story facts 1–14 in docs/chronicles-design.md section 2.",
+        "docs/chronicles-design.md and ADR 065 (docs/decisions/065-chronicles.md).",
+        "Owner, 4 December 2026: a new Description field on the person card for the record's descriptions (\"Campo nuevo\")."
+      ],
+      "scope": "A one-time import of the owner's record: 9 episodes as chapters in two parts, 51 people, 52 relations plus the companion and helper threads, statuses (Prepucio dead with the mirror note, the suspicion that Celia and Isolde are the same person), Lilia's prophecies as open plot threads, missions linked to the quest journal, and existing dates only. People with no thread stay loose. The surname is Veyr everywhere. Leovigildo's Chronicles and the gold stay out. Reviewed by the owner in PRE before production; idempotent and reversible by import id.",
+      "acceptance": [
+        "The owner reviews the imported campaign in PRE and approves it before the production run.",
+        "Running the import twice changes nothing; removing it by import id leaves the campaign as before.",
+        "Every story fact in section 2 of the design analysis is checked in the evidence."
+      ],
+      "validation": [
+        "npm run check",
+        "Import dry run in PRE with counts",
+        "Owner review in PRE",
+        "Production run with the same counts"
+      ],
+      "evidence": ["docs/evidence/RYT-219/validation.md"]
+    },
+    {
+      "id": "RYT-220",
+      "title": "Item proposals carry a picture and the art prompt",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": [],
+      "sources": [
+        "Owner, 3 December 2026: \"Los players deberían poder (y deberían) ponerle imagenes a las propuestas de items que le va a enviar al DM… igual que el prompt de arte debería salirles. Debería haber IA para hacer las propuestas de creacion de items tambien… Veo que el almacen de objetos, su buscador ya busca en items de los paquetes importados de la campaña, pero me gustaría que se descargara la imagen de esos items tambien (si tienen). Inventar sistema de propuesta de edición de items también… Los players deberian poder editar items tambien. El oraculo debería tener conocimiento de las fichas de todos los personajes activos de los players, creo que no pasa nada si se comparten datos.\"",
+        "Options page answered 3 December 2026: P1 A (picture section and art prompt in the proposal form), P2 A (picture optional), P3 B (the Forge fills the draft and adds a balance note for the DM), P4 B (always on when the campaign has AI access, campaign budget only), P5 C (Players take only what the storeroom holds, better explained, with a one-tap basic set for the DM), P6 A with the comment \"el default es off\" (a campaign switch, off by default, letting Players take common pack items), P7 A (pack pictures copied to the storeroom item), P8 A (edit proposals on the items a character carries), P9 A (the DM chooses this copy or the whole campaign), P10 A (Players edit the name, picture and notes of their own copy directly), P11 A (the Oracle reads the full sheets of the active party, never private notes or DM-only fields)."
+      ],
+      "scope": "A Player proposing an item gets the same Picture section the DM uses in the forge: upload, remove, preview on the card and Copy art prompt. The picture is optional. It is stored as a private item-images object under the proposal, the DM sees it while reviewing, and accepting the proposal gives the new storeroom item that picture. A rejected or cancelled proposal's picture is removed by the media housekeeping.",
+      "acceptance": [
+        "A Player uploads, replaces and removes a proposal picture; the art prompt is offered with or without one.",
+        "The DM sees the picture in the review; accepting gives the storeroom item that picture, merging keeps the existing item's picture unless the DM picks the proposed one.",
+        "Only the proposer and the campaign DM read a pending proposal picture.",
+        "Denial tests for proposal picture upload, read and attach (anon, outsider, other Player, cross-campaign DM).",
+        "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "Worker unit tests",
+        "390/820 captures",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-220/validation.md"]
+    },
+    {
+      "id": "RYT-221",
+      "title": "The Forge drafts item proposals and edit proposals for Players, with a balance note for the DM",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-220", "RYT-224"],
+      "sources": [
+        "Owner, 3 December 2026: \"Los players deberían poder (y deberían) ponerle imagenes a las propuestas de items que le va a enviar al DM… igual que el prompt de arte debería salirles. Debería haber IA para hacer las propuestas de creacion de items tambien… Veo que el almacen de objetos, su buscador ya busca en items de los paquetes importados de la campaña, pero me gustaría que se descargara la imagen de esos items tambien (si tienen). Inventar sistema de propuesta de edición de items también… Los players deberian poder editar items tambien. El oraculo debería tener conocimiento de las fichas de todos los personajes activos de los players, creo que no pasa nada si se comparten datos.\"",
+        "Options page answered 3 December 2026: P1 A (picture section and art prompt in the proposal form), P2 A (picture optional), P3 B (the Forge fills the draft and adds a balance note for the DM), P4 B (always on when the campaign has AI access, campaign budget only), P5 C (Players take only what the storeroom holds, better explained, with a one-tap basic set for the DM), P6 A with the comment \"el default es off\" (a campaign switch, off by default, letting Players take common pack items), P7 A (pack pictures copied to the storeroom item), P8 A (edit proposals on the items a character carries), P9 A (the DM chooses this copy or the whole campaign), P10 A (Players edit the name, picture and notes of their own copy directly), P11 A (the Oracle reads the full sheets of the active party, never private notes or DM-only fields)."
+      ],
+      "scope": "\"Draft with AI\" in the Player proposal form (new item or change): one sentence in, a draft out with names and descriptions in both languages, category, rarity, properties and a suggested price, which the Player reviews before sending. The Forge also writes a short balance note (comparable items, rarity, price) that travels with the proposal for the DM only. Available to every member whenever the campaign has AI access, charged to the campaign budget; the AI ledger accepts the new Player kind and nothing else for Players.",
+      "acceptance": [
+        "A Player of a campaign with AI access drafts a new item and a change; a campaign without it shows no AI control.",
+        "The Player reviews and edits the draft before sending; nothing is sent by the AI.",
+        "The Player can write or keep the Forge's balance note; it travels with the proposal and the DM reads it in the review.",
+        "Players can request only the proposal kinds; every other Forge kind stays DM-only (denial tests).",
+        "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS."
+      ],
+      "validation": [
+        "npm run check",
+        "AI forge unit tests",
+        "PGlite denial tests for ai_reserve",
+        "390/820 captures",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-221/validation.md"]
+    },
+    {
+      "id": "RYT-222",
+      "title": "Taking items: a clear empty state, a one-tap basic set for the DM and an opt-in switch for pack items",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": [],
+      "sources": [
+        "Owner, 3 December 2026: \"Los players deberían poder (y deberían) ponerle imagenes a las propuestas de items que le va a enviar al DM… igual que el prompt de arte debería salirles. Debería haber IA para hacer las propuestas de creacion de items tambien… Veo que el almacen de objetos, su buscador ya busca en items de los paquetes importados de la campaña, pero me gustaría que se descargara la imagen de esos items tambien (si tienen). Inventar sistema de propuesta de edición de items también… Los players deberian poder editar items tambien. El oraculo debería tener conocimiento de las fichas de todos los personajes activos de los players, creo que no pasa nada si se comparten datos.\"",
+        "Options page answered 3 December 2026: P1 A (picture section and art prompt in the proposal form), P2 A (picture optional), P3 B (the Forge fills the draft and adds a balance note for the DM), P4 B (always on when the campaign has AI access, campaign budget only), P5 C (Players take only what the storeroom holds, better explained, with a one-tap basic set for the DM), P6 A with the comment \"el default es off\" (a campaign switch, off by default, letting Players take common pack items), P7 A (pack pictures copied to the storeroom item), P8 A (edit proposals on the items a character carries), P9 A (the DM chooses this copy or the whole campaign), P10 A (Players edit the name, picture and notes of their own copy directly), P11 A (the Oracle reads the full sheets of the active party, never private notes or DM-only fields)."
+      ],
+      "scope": "Players still take only what the storeroom holds by default. When the storeroom has nothing they can take, the Player sees why and the DM sees a notice with \"Bring the basic equipment\" (the items of the SRD and Rytta basics in one step). A campaign setting, off by default, lets Players take common items of the enabled packs (not hidden entries); a taken pack item enters the storeroom. Magic or rarer items still go through a proposal.",
+      "acceptance": [
+        "With the switch off a Player can take only storeroom items from packs, and both roles see what to do when there are none.",
+        "The DM brings the basic set in one step and Players can take it at once.",
+        "With the switch on, a Player takes a common pack item and it appears in the storeroom; an uncommon or hidden entry is refused by the database.",
+        "Denial tests for the switch and the take RPC (anon, outsider, Player with the switch off, cross-campaign DM).",
+        "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS."
+      ],
+      "validation": ["npm run check", "PGlite denial tests", "390/820 captures", "UI review"],
+      "evidence": ["docs/evidence/RYT-222/validation.md"]
+    },
+    {
+      "id": "RYT-223",
+      "title": "Pack pictures show in the storeroom search and are copied to the item brought in",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": [],
+      "sources": [
+        "Owner, 3 December 2026: \"Los players deberían poder (y deberían) ponerle imagenes a las propuestas de items que le va a enviar al DM… igual que el prompt de arte debería salirles. Debería haber IA para hacer las propuestas de creacion de items tambien… Veo que el almacen de objetos, su buscador ya busca en items de los paquetes importados de la campaña, pero me gustaría que se descargara la imagen de esos items tambien (si tienen). Inventar sistema de propuesta de edición de items también… Los players deberian poder editar items tambien. El oraculo debería tener conocimiento de las fichas de todos los personajes activos de los players, creo que no pasa nada si se comparten datos.\"",
+        "Options page answered 3 December 2026: P1 A (picture section and art prompt in the proposal form), P2 A (picture optional), P3 B (the Forge fills the draft and adds a balance note for the DM), P4 B (always on when the campaign has AI access, campaign budget only), P5 C (Players take only what the storeroom holds, better explained, with a one-tap basic set for the DM), P6 A with the comment \"el default es off\" (a campaign switch, off by default, letting Players take common pack items), P7 A (pack pictures copied to the storeroom item), P8 A (edit proposals on the items a character carries), P9 A (the DM chooses this copy or the whole campaign), P10 A (Players edit the name, picture and notes of their own copy directly), P11 A (the Oracle reads the full sheets of the active party, never private notes or DM-only fields)."
+      ],
+      "scope": "The \"In your packs\" finds show the pack picture of each item. Bringing an item into the storeroom copies its pack picture into the campaign's item-images as the item's own picture, so it survives a pack update or removal and the DM can replace it. \"Copy pack pictures\" copies the pictures of items brought in earlier that have none of their own. The copy runs in the media Worker, which checks that the caller is the campaign DM and that the pack picture is one the campaign may read.",
+      "acceptance": [
+        "Finds show pack pictures; an item brought in has its own picture, the same as the pack's.",
+        "Disabling or updating the pack leaves the storeroom picture in place; the DM replaces it as any other.",
+        "\"Copy pack pictures\" fills only items without a picture and reports how many.",
+        "Denial tests for the copy (anon, outsider, Player, cross-campaign DM, a pack the campaign does not use).",
+        "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS."
+      ],
+      "validation": [
+        "npm run check",
+        "Worker unit tests",
+        "PGlite denial tests",
+        "390/820 captures",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-223/validation.md"]
+    },
+    {
+      "id": "RYT-224",
+      "title": "Edit proposals for the items a character carries, and the cosmetic fields of a Player's own copy",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-220"],
+      "sources": [
+        "Owner, 3 December 2026: \"Los players deberían poder (y deberían) ponerle imagenes a las propuestas de items que le va a enviar al DM… igual que el prompt de arte debería salirles. Debería haber IA para hacer las propuestas de creacion de items tambien… Veo que el almacen de objetos, su buscador ya busca en items de los paquetes importados de la campaña, pero me gustaría que se descargara la imagen de esos items tambien (si tienen). Inventar sistema de propuesta de edición de items también… Los players deberian poder editar items tambien. El oraculo debería tener conocimiento de las fichas de todos los personajes activos de los players, creo que no pasa nada si se comparten datos.\"",
+        "Options page answered 3 December 2026: P1 A (picture section and art prompt in the proposal form), P2 A (picture optional), P3 B (the Forge fills the draft and adds a balance note for the DM), P4 B (always on when the campaign has AI access, campaign budget only), P5 C (Players take only what the storeroom holds, better explained, with a one-tap basic set for the DM), P6 A with the comment \"el default es off\" (a campaign switch, off by default, letting Players take common pack items), P7 A (pack pictures copied to the storeroom item), P8 A (edit proposals on the items a character carries), P9 A (the DM chooses this copy or the whole campaign), P10 A (Players edit the name, picture and notes of their own copy directly), P11 A (the Oracle reads the full sheets of the active party, never private notes or DM-only fields)."
+      ],
+      "scope": "\"Propose a change\" on the card of an item a Player's character carries opens the proposal form filled with the item, picture included. The DM reviews a before and after of every changed field and chooses \"Only this character's\" (a variant definition for that stack) or \"The whole campaign\" (the item for everyone, suggested when no one else carries it), or rejects with a note. Players edit directly, without approval, the name, picture and notes of their own copy; mechanics, rarity and price go through a proposal.",
+      "acceptance": [
+        "A Player proposes a change to a carried item and sees it pending; the DM sees each changed field before and after.",
+        "Accepting for this character creates a variant and moves only that stack; accepting for the campaign changes the item for every holder; both are transactional and idempotent.",
+        "A Player renames, re-pictures and annotates their own copy, and cannot change its mechanics directly.",
+        "Denial tests for edit proposals, their resolution and copy edits (anon, outsider, other Player, cross-campaign DM).",
+        "390px and 820px captures in Hearth and Parchment, English and Spanish, keyboard flow, 44px targets, axe clean; independent UI review PASS."
+      ],
+      "validation": ["npm run check", "PGlite denial tests", "390/820 captures", "UI review"],
+      "evidence": ["docs/evidence/RYT-224/validation.md"]
+    },
+    {
+      "id": "RYT-225",
+      "title": "The Oracle reads the full sheets of the active party",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": [],
+      "sources": [
+        "Owner, 3 December 2026: \"Los players deberían poder (y deberían) ponerle imagenes a las propuestas de items que le va a enviar al DM… igual que el prompt de arte debería salirles. Debería haber IA para hacer las propuestas de creacion de items tambien… Veo que el almacen de objetos, su buscador ya busca en items de los paquetes importados de la campaña, pero me gustaría que se descargara la imagen de esos items tambien (si tienen). Inventar sistema de propuesta de edición de items también… Los players deberian poder editar items tambien. El oraculo debería tener conocimiento de las fichas de todos los personajes activos de los players, creo que no pasa nada si se comparten datos.\"",
+        "Options page answered 3 December 2026: P1 A (picture section and art prompt in the proposal form), P2 A (picture optional), P3 B (the Forge fills the draft and adds a balance note for the DM), P4 B (always on when the campaign has AI access, campaign budget only), P5 C (Players take only what the storeroom holds, better explained, with a one-tap basic set for the DM), P6 A with the comment \"el default es off\" (a campaign switch, off by default, letting Players take common pack items), P7 A (pack pictures copied to the storeroom item), P8 A (edit proposals on the items a character carries), P9 A (the DM chooses this copy or the whole campaign), P10 A (Players edit the name, picture and notes of their own copy directly), P11 A (the Oracle reads the full sheets of the active party, never private notes or DM-only fields)."
+      ],
+      "scope": "A new Oracle tool (party_sheets) returns, for each active assigned character of the campaign, its sheet: class, level, abilities, proficiencies, spells, features, hit points, armour class, conditions and inventory. It never returns private notes or DM-only fields. It reads through an RPC that any active member may call and that builds the payload server-side; my_character stays for the asker's own characters.",
+      "acceptance": [
+        "A Player asks about another party member's spells or gear and the Oracle answers from that sheet.",
+        "No private notes or DM-only fields reach the tool payload (tested).",
+        "Denial tests for the RPC (anon, outsider, former member, cross-campaign DM)."
+      ],
+      "validation": ["npm run check", "PGlite denial tests", "AI tools unit tests"],
+      "evidence": ["docs/evidence/RYT-225/validation.md"]
     }
   ]
 }

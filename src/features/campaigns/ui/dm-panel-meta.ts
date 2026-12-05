@@ -1,4 +1,5 @@
 import {
+  Coins,
   Dices,
   History,
   Library,
@@ -17,6 +18,7 @@ export const dmPanelLabels = {
   items: 'dm.panelItems',
   members: 'dm.panelMembers',
   level: 'dm.panelLevel',
+  treasury: 'dm.panelTreasury',
   modules: 'dm.panelModules',
   dice: 'dm.panelDice',
   content: 'dm.panelContent',
@@ -28,6 +30,7 @@ export const dmPanelIcons: Record<DmPanel, LucideIcon> = {
   items: Package,
   members: Users,
   level: TrendingUp,
+  treasury: Coins,
   modules: Shield,
   dice: Dices,
   content: Library,

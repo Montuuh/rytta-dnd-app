@@ -356,4 +356,9 @@ test('RYT-184 a creature of another pack is used by its `<pack ref>--<key>` refe
   const s = size(info.project.name)
   if (s && process.env.RYT_EVIDENCE)
     await page.screenshot({ path: `docs/evidence/RYT-184/bestiary/pack-mark-last-${s}.png` })
+  // RYT-207: its stat block cites its own pack and page, never the SRD.
+  await page.locator('[data-row-key="srd:abcdef12--snow-troll"] .bst-row-main').click()
+  const block = detail(page, info)
+  await expect(block.getByText(/^Bestias del Norte, p\. \d+$/)).toBeVisible()
+  await expect(block.getByText(/SRD 5\.2\.1, p\./)).toHaveCount(0)
 })

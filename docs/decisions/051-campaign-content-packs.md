@@ -257,3 +257,7 @@ books' full text and that this exposes the owner to a copyright claim. Both pack
 PRE and production at version 1, licence still "Private use". The Player's Handbook 2024 pack
 (RYT-175) was already public by an earlier owner change. The texts and line files stay out of
 the repository either way.
+
+The Book of Many Things pack (RYT-207) followed on 2026-12-02 ("Hazlo público como Tasha y
+Xanathar"), after the same warning: public in PRE and production at version 1, licence "Private
+use".

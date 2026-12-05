@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   Alert,
@@ -26,8 +26,10 @@ import {
   sharedRecapQuery,
   useSaveSessionContinuity,
 } from '@/features/combat'
+import { SessionChapterStep, useLiveTools, type ChapterStepDraft } from '@/features/chronicles'
 import { LootDrawer, catalogueQuery } from '@/features/inventory'
 import { PageHead } from '@/shared/ui/page-head'
+import { usePromiseTools } from '@/shared/ui/promise-context'
 import './session-page.css'
 
 function useContinuity() {
@@ -68,11 +70,14 @@ function PlayerRecap() {
 
 function DmJournal() {
   const campaign = useCampaign()
+  const promises = usePromiseTools()
   const { t } = useTranslation()
   const saved = useContinuity()
   const [params, setParams] = useSearchParams()
   const journalHeading = useRef<HTMLHeadingElement>(null)
   const [closed, setClosed] = useState(false)
+  // RYT-218: the chapter draft the close made, to open from the journal.
+  const [drafted, setDrafted] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
   const encounterId = params.get('encounter')
   const editing = params.has('close') || Boolean(encounterId)
@@ -90,8 +95,9 @@ function DmJournal() {
           const result = await saved.refetch()
           if (result.isSuccess) setReloadKey((value) => value + 1)
         }}
-        onExit={(completed) => {
+        onExit={(completed, chapter) => {
           setClosed(completed)
+          setDrafted(chapter ?? null)
           setParams({}, { replace: true })
           requestAnimationFrame(() => journalHeading.current?.focus())
         }}
@@ -101,6 +107,15 @@ function DmJournal() {
     <Stack>
       <PageHead title={t('session.journal')} headingRef={journalHeading} />
       {closed && <Text role="status">{t('session.closed')}</Text>}
+      {closed && drafted && (
+        <Button
+          component={Link}
+          w="fit-content"
+          to={`/campaign/${campaign.id}/chronicles/book?c=${drafted}`}
+        >
+          {t('session.openDraft')}
+        </Button>
+      )}
       <QueryFeedback
         pending={saved.isPending}
         error={saved.isError}
@@ -126,10 +141,14 @@ function DmJournal() {
                     </Button>
                   </div>
                 )}
-                <JournalField
-                  label={t('session.pending')}
-                  value={saved.data.pendingReward || t('session.noRewards')}
-                />
+                {promises ? (
+                  <promises.SessionPromises campaignId={campaign.id} readOnly />
+                ) : (
+                  <JournalField
+                    label={t('session.pending')}
+                    value={saved.data.pendingReward || t('session.noRewards')}
+                  />
+                )}
                 <JournalField label={t('session.scene')} value={saved.data.nextScene} />
                 <JournalField label={t('session.note')} value={saved.data.privateNote} />
                 <JournalField label={t('session.recap')} value={saved.data.sharedRecap} />
@@ -138,7 +157,12 @@ function DmJournal() {
           ) : (
             <Text>{t('session.empty')}</Text>
           )}
-          <Button w="fit-content" onClick={enter}>
+          {/* After a close with a draft, the draft is the next step and this one steps back. */}
+          <Button
+            w="fit-content"
+            variant={closed && drafted ? 'default' : 'filled'}
+            onClick={enter}
+          >
             {t('session.close')}
           </Button>
         </>
@@ -201,8 +225,17 @@ function PlannedReward({
   const campaign = useCampaign()
   const { state } = useAuth()
   const { t } = useTranslation()
+  const promises = usePromiseTools()
   const plan = useQuery(encounterPlanQuery(state.user!.id, campaign.id, id))
   const reward = plan.data?.reward.trim()
+  // RYT-211: with promises the planned reward becomes one ("Promise this"), not text to append.
+  if (reward && promises)
+    return (
+      <Stack gap="xs">
+        <JournalField label={t('session.planned')} value={reward} />
+        <promises.PromiseThis campaignId={campaign.id} text={reward} encounterId={id} />
+      </Stack>
+    )
   if (!reward || pending.includes(reward)) return null
   const combined = [pending.trim(), reward].filter(Boolean).join('\n')
   return (
@@ -229,12 +262,20 @@ function CloseSession({
   saved: SessionContinuity
   requestedEncounter: string | null
   onReload: () => Promise<void>
-  onExit: (completed: boolean) => void
+  onExit: (completed: boolean, chapter?: string) => void
 }) {
   const { t } = useTranslation()
+  // RYT-218 (S8 A): with an open chronicle session the close gains a fourth step, Chapter.
+  const liveTools = useLiveTools()
+  const liveSession = liveTools?.dm ? (liveTools.live.data?.session ?? null) : null
+  const steps = liveSession ? 4 : 3
+  const [chapter, setChapter] = useState<ChapterStepDraft | null>(null)
+  const [chapterId] = useState(() => crypto.randomUUID())
+  const closing = liveTools?.close
   const campaign = useCampaign()
   const { state } = useAuth()
   const save = useSaveSessionContinuity(campaign.id)
+  const promises = usePromiseTools()
   const [base] = useState(saved)
   const [step, setStep] = useState(0)
   const [encounterId, setEncounter] = useState(requestedEncounter ?? base.lastEncounter?.id ?? '')
@@ -259,30 +300,64 @@ function CloseSession({
       nextScene === base.nextScene &&
       sharedRecap === base.sharedRecap &&
       sharing === Boolean(base.sharedRecap),
+    true,
   ][step]
+  const last = step === steps - 1
   const stale = save.error?.message === 'stale'
   const go = (next: number) => {
+    if (next === 3 && liveSession && !chapter)
+      setChapter({ episode: liveSession.episode, title: '', skip: [] })
     setStep(next)
     requestAnimationFrame(() => heading.current?.focus())
   }
-  const finish = () =>
-    save.mutate(
-      {
-        encounterId: encounterId || null,
-        pendingReward: pendingReward.trim(),
-        privateNote: privateNote.trim(),
-        nextScene: nextScene.trim(),
-        sharedRecap: sharing ? sharedRecap.trim() : '',
-        revision: base.revision,
+  const continuity = {
+    encounterId: encounterId || null,
+    pendingReward: pendingReward.trim(),
+    privateNote: privateNote.trim(),
+    nextScene: nextScene.trim(),
+    sharedRecap: sharing ? sharedRecap.trim() : '',
+    revision: base.revision,
+  }
+  // The journal saves first; a retried chapter close answers the same draft (S8 A).
+  const [journalSaved, setJournalSaved] = useState(false)
+  const finish = () => {
+    if (journalSaved) return draft()
+    save.mutate(continuity, {
+      onSuccess: () => {
+        setJournalSaved(true)
+        if (step === 3 && liveSession && chapter) draft()
+        else onExit(true)
       },
-      { onSuccess: () => onExit(true) },
+    })
+  }
+  const draft = () => {
+    if (!closing || !liveSession || !chapter) return onExit(true)
+    closing.mutate(
+      {
+        sessionId: liveSession.id,
+        chapterId,
+        draft: {
+          episode: chapter.episode,
+          title: chapter.title.trim(),
+          played_on: new Intl.DateTimeFormat('en-CA').format(new Date()),
+          skip: chapter.skip,
+        },
+      },
+      { onSuccess: (closed) => onExit(true, closed.chapter?.id ?? chapterId) },
     )
-  const titles = ['session.combat', 'session.rewards', 'session.prepare'] as const
+  }
+  const busy = save.isPending || Boolean(closing?.isPending)
+  const titles = [
+    'session.combat',
+    'session.rewards',
+    'session.prepare',
+    'session.chapter',
+  ] as const
   return (
-    <Stack maw={760}>
+    <Stack maw={760} className="session-closing">
       <PageHead eyebrow={t('session.close')} title={t(titles[step]!)} headingRef={heading} />
       <Text size="sm" c="dimmed">
-        {t('session.progress', { current: step + 1 })}
+        {t(steps === 4 ? 'session.progressFour' : 'session.progress', { current: step + 1 })}
       </Text>
       <Paper p="md">
         <Stack>
@@ -311,14 +386,21 @@ function CloseSession({
               {encounterId && (
                 <PlannedReward id={encounterId} pending={pendingReward} onAdd={setReward} />
               )}
-              <Textarea
-                label={t('session.pending')}
-                maxLength={2000}
-                value={pendingReward}
-                onChange={(e) => setReward(e.currentTarget.value)}
-                autosize
-                minRows={2}
-              />
+              {promises ? (
+                <promises.SessionPromises
+                  campaignId={campaign.id}
+                  encounterId={encounterId || null}
+                />
+              ) : (
+                <Textarea
+                  label={t('session.pending')}
+                  maxLength={2000}
+                  value={pendingReward}
+                  onChange={(e) => setReward(e.currentTarget.value)}
+                  autosize
+                  minRows={2}
+                />
+              )}
               <Button variant="light" w="fit-content" onClick={() => setGiving(true)}>
                 {t('session.distribute')}
               </Button>
@@ -378,8 +460,18 @@ function CloseSession({
               )}
             </>
           )}
+          {step === 3 && chapter && (
+            <Suspense fallback={null}>
+              <SessionChapterStep draft={chapter} onDraft={setChapter} />
+            </Suspense>
+          )}
         </Stack>
       </Paper>
+      {closing?.isError && (
+        <Alert color="red" role="alert">
+          {t('session.chapterError')}
+        </Alert>
+      )}
       {save.isError && (
         <Alert color="red" role="alert">
           {t('session.error')}{' '}
@@ -393,7 +485,7 @@ function CloseSession({
       <Group className="session-actions">
         <Button
           variant="subtle"
-          disabled={save.isPending}
+          disabled={busy}
           onClick={() => (step === 0 ? onExit(false) : go(step - 1))}
         >
           {t('session.back')}
@@ -401,24 +493,38 @@ function CloseSession({
         {unchanged && (
           <Button
             variant="default"
-            disabled={save.isPending}
+            disabled={busy}
             onClick={() => {
-              if (step === 2) finish()
+              // The Chapter step's skip closes the journal and leaves the notes' session open.
+              if (step === 3) {
+                if (journalSaved) onExit(true)
+                else save.mutate(continuity, { onSuccess: () => onExit(true) })
+              } else if (last) finish()
               else {
                 if (step === 0) setEncounter(base.lastEncounter?.id ?? '')
                 go(step + 1)
               }
             }}
           >
-            {t(step === 2 ? 'session.skipClose' : 'session.skip')}
+            {t(
+              step === 3
+                ? 'session.closeWithoutChapter'
+                : last
+                  ? 'session.skipClose'
+                  : 'session.skip',
+            )}
           </Button>
         )}
-        <Button loading={save.isPending} onClick={() => (step === 2 ? finish() : go(step + 1))}>
+        <Button loading={busy} onClick={() => (last ? finish() : go(step + 1))}>
           {t(
-            step === 2
+            last
               ? save.isError && !stale
                 ? 'session.retry'
-                : 'session.finish'
+                : closing?.isError
+                  ? 'session.retryDraft'
+                  : step === 3
+                    ? 'session.finishDraft'
+                    : 'session.finish'
               : 'session.next',
           )}
         </Button>

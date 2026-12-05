@@ -8,12 +8,16 @@ import { takeReturnTo, useAuth } from '@/features/auth'
 import { LibraryPage } from '@/features/content-library'
 import { AdminPage } from '@/features/admin'
 import { QuestsPage } from '@/features/quests'
+import { ChroniclesPage, ChronicleLiveLayer } from '@/features/chronicles'
 import { config } from '@/shared/lib/config'
 import { routerBasename } from '@/shared/lib/app-path'
 import { SignInPage } from '@/pages/sign-in-page'
 import { PartyRecapLink } from '@/pages/session-links'
 import { CampaignLanding } from '@/pages/campaign-landing'
 import { LegalPage } from '@/pages/legal-page'
+// RYT-209: the DM's price marks and fixes, offered to the shops, storeroom and Forge. The layer is
+// light (its marks and sheets load on first use) and the economy entrypoint is already in the shell.
+import { CampaignTreasuryLayer } from '@/features/economy'
 
 // RYT-034: campaign pages render inside the trade layer (invitation popup, window, dock).
 const TradeLayer = lazy(() =>
@@ -160,41 +164,49 @@ export function AppRouter() {
                   >
                     <Route element={<TradeLayer />}>
                       <Route element={<CampaignAiLayer />}>
-                        <Route element={<CampaignGlossaryLayer />}>
-                          <Route index element={<CampaignLanding />} />
-                          <Route
-                            path="party"
-                            element={
-                              <>
-                                <CharacterParty />
-                                <PartyRecapLink />
-                              </>
-                            }
-                          />
-                          <Route path="party/roster" element={<CharacterRosterPage />} />
-                          <Route path="party/:characterId" element={<CharacterSheetPage />} />
-                          <Route
-                            path="party/:characterId/create"
-                            element={<CharacterCreationPage />}
-                          />
-                          <Route path="members" element={<DmCenterPage />} />
-                          <Route path="session" element={<SessionPage />} />
-                          {/* RYT-027: the storeroom moved into the DM Command Center. */}
-                          <Route path="items" element={<ItemsRedirect />} />
-                          <Route path="inventory" element={<InventoryPage />} />
-                          <Route path="shops" element={<ShopsPage />} />
-                          <Route path="quests" element={<QuestsPage />} />
-                          <Route path="combat" element={<CombatPage />} />
-                          <Route
-                            path="combat/:encounterId"
-                            element={<CombatEncounterPage projection={TableProjectionButton} />}
-                          />
-                          <Route path="combat/:encounterId/table" element={<CombatTablePage />} />
-                          <Route path="glossary" element={<GlossaryPage />} />
-                          <Route path="glossary/:entryId" element={<GlossaryPage />} />
-                          <Route path="tabletop" element={<TabletopPage />} />
-                          <Route path="tabletop/:sceneId" element={<TabletopScenePage />} />
-                          <Route path="*" element={<ModulePage />} />
+                        <Route element={<CampaignTreasuryLayer />}>
+                          <Route element={<CampaignGlossaryLayer />}>
+                            <Route element={<ChronicleLiveLayer />}>
+                              <Route index element={<CampaignLanding />} />
+                              <Route
+                                path="party"
+                                element={
+                                  <>
+                                    <CharacterParty />
+                                    <PartyRecapLink />
+                                  </>
+                                }
+                              />
+                              <Route path="party/roster" element={<CharacterRosterPage />} />
+                              <Route path="party/:characterId" element={<CharacterSheetPage />} />
+                              <Route
+                                path="party/:characterId/create"
+                                element={<CharacterCreationPage />}
+                              />
+                              <Route path="members" element={<DmCenterPage />} />
+                              <Route path="session" element={<SessionPage />} />
+                              {/* RYT-027: the storeroom moved into the DM Command Center. */}
+                              <Route path="items" element={<ItemsRedirect />} />
+                              <Route path="inventory" element={<InventoryPage />} />
+                              <Route path="shops" element={<ShopsPage />} />
+                              <Route path="quests" element={<QuestsPage />} />
+                              <Route path="chronicles/*" element={<ChroniclesPage />} />
+                              <Route path="combat" element={<CombatPage />} />
+                              <Route
+                                path="combat/:encounterId"
+                                element={<CombatEncounterPage projection={TableProjectionButton} />}
+                              />
+                              <Route
+                                path="combat/:encounterId/table"
+                                element={<CombatTablePage />}
+                              />
+                              <Route path="glossary" element={<GlossaryPage />} />
+                              <Route path="glossary/:entryId" element={<GlossaryPage />} />
+                              <Route path="tabletop" element={<TabletopPage />} />
+                              <Route path="tabletop/:sceneId" element={<TabletopScenePage />} />
+                              <Route path="*" element={<ModulePage />} />
+                            </Route>
+                          </Route>
                         </Route>
                       </Route>
                     </Route>

@@ -1,5 +1,103 @@
 /* RYT-104/105 catalogue: second language, proposals, import and merges. */
 
+/* RYT-224: a change proposal, the item as it is beside the item as proposed. */
+.change-diff {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+.change-diff-list {
+  display: grid;
+  margin: 0;
+}
+.change-diff-line {
+  display: grid;
+  gap: 2px;
+  padding: 8px 0;
+  border-top: 1px solid var(--app-border);
+}
+.change-diff-line dt {
+  font-size: var(--fs-meta);
+  color: var(--app-muted);
+}
+.change-diff-line dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+}
+.change-diff-before {
+  color: var(--app-muted);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+.change-diff-before:has(.item-icon, img) {
+  text-decoration: none;
+}
+.change-diff-after {
+  font-weight: 600;
+}
+.change-diff-arrow {
+  flex: none;
+  color: var(--app-muted);
+}
+
+/* RYT-221: the proposer's word on why the item is fair. */
+.balance-note {
+  margin-top: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--app-border);
+  border-radius: 6px;
+  background: var(--app-raised);
+}
+
+/* RYT-222: what Players can take on their own, said in the storeroom while it is nothing. */
+.takes-notice {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+  background: var(--app-raised);
+}
+.takes-notice-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.takes-notice-head .mantine-CloseButton-root {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -10px -10px -10px 0;
+}
+/* RYT-222: a labelled switch: a 44px row, the off track ringed in the theme's muted ink. */
+.take-switch .mantine-Switch-body {
+  align-items: center;
+  min-height: 44px;
+}
+.take-switch .mantine-Switch-input:not(:checked) + .mantine-Switch-track {
+  box-shadow: inset 0 0 0 1.5px var(--app-muted);
+}
+.take-switch .mantine-Switch-input:not(:checked) + .mantine-Switch-track .mantine-Switch-thumb {
+  background-color: var(--app-muted);
+  border-color: var(--app-muted);
+}
+.import-players {
+  padding-top: 14px;
+  border-top: 1px solid var(--app-border);
+}
+
+/* RYT-224: the Player's notes on their own copy, under the item's description. */
+.item-card-notes {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 14px;
+}
+
 /* "Start from an existing item" results. */
 .start-option {
   gap: 10px;
@@ -499,6 +597,8 @@
   height: calc(100dvh - 5.5rem);
 }
 .forge-form > .forge-layout {
+  /* Holds the hidden step names, so they never spill past the dialog and scroll the page. */
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
@@ -595,4 +695,33 @@
   .forge-rarity-row {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+}
+/* RYT-224, RYT-220: the DM's choices on a proposal, each a 44px card with its own hint. */
+.apply-choices {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+}
+.apply-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  cursor: pointer;
+}
+.apply-choice:focus-visible {
+  outline: 2px solid var(--app-focus, var(--app-accent));
+  outline-offset: 2px;
+}
+.apply-choice-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.apply-choice-label {
+  font-weight: 600;
+}
+.apply-choice-hint {
+  color: var(--app-muted);
+  font-size: var(--mantine-font-size-sm);
 }

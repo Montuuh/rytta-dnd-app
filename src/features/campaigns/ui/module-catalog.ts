@@ -1,6 +1,7 @@
 import {
   Backpack,
   BookMarked,
+  BookOpen,
   Map as TableMap,
   ScrollText,
   Store,
@@ -48,6 +49,15 @@ export const campaignModules = [
     summary: 'summary.quests',
     icon: ScrollText,
     ticket: 'RYT-006',
+    implemented: true,
+  },
+  {
+    key: 'chronicles',
+    path: '/chronicles',
+    label: 'module.chronicles',
+    summary: 'summary.chronicles',
+    icon: BookOpen,
+    ticket: 'RYT-213',
     implemented: true,
   },
   {

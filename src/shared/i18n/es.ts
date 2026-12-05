@@ -29,6 +29,15 @@ import { aiImportEs } from './ai-import-es'
 import { aiForgeEs } from './ai-forge-es'
 import { aiOracleEs } from './ai-oracle-es'
 import { questsEs } from './quests-es'
+import { chroniclesEs } from './chronicles-es'
+import { threadsEs } from './threads-es'
+import { bookEs } from './book-es'
+import { liveEs } from './live-es'
+import { economyEs } from './economy-es'
+import { rewardEs } from './reward-es'
+import { goldEs } from './gold-es'
+import { marketEs } from './market-es'
+import { fixEs } from './fix-es'
 import { campaignContentEs } from './campaign-content-es'
 import { contentChoiceEs } from './content-choice-es'
 import { diceEs } from './dice-es'
@@ -50,6 +59,15 @@ export const es = {
   ...aiForgeEs,
   ...aiOracleEs,
   ...questsEs,
+  ...chroniclesEs,
+  ...threadsEs,
+  ...bookEs,
+  ...liveEs,
+  ...economyEs,
+  ...rewardEs,
+  ...goldEs,
+  ...marketEs,
+  ...fixEs,
   ...campaignContentEs,
   ...contentChoiceEs,
   ...diceEs,

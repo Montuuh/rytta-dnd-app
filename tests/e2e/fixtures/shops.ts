@@ -758,5 +758,5 @@ export async function shopsFixture(
         return route.fallback()
     }
   })
-  return { dmId, gold: () => gold }
+  return { dmId, gold: () => gold, listings }
 }

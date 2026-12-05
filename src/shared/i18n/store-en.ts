@@ -135,6 +135,7 @@ export const storeEn = {
   'forge.step.rules': 'Type and rules',
   'forge.step.value': 'Value and delivery',
   'forge.step.amount': 'Quantity and price',
+  'forge.step.weight': 'Weight and price',
   'forge.next': 'Next',
   'forge.previous': 'Back',
   'forge.start.title': 'How do you want to start?',

@@ -167,3 +167,18 @@ and [RYT-005 verification](evidence/RYT-005/validation.md).
 76. [ADR 063: every picture file lives on Cloudflare](decisions/063-media-on-cloudflare.md):
     proposed; four R2 buckets (public at `media.rytta.app`, private behind a signing Worker), Supabase
     keeps the rules and a record per file, the SRD paintings become pack pictures (RYT-198).
+77. [Economy helper design analysis](economy-design.md): agreed with the owner; a DM Treasury
+    that finds money machines, contradictory prices and wealth drift with evidence and a fix, and
+    suggests rewards from an SRD-anchored wealth curve; gold with a purpose as a second phase
+    (RYT-208–212).
+78. [ADR 064: a Treasury that finds incoherent economies and suggests rewards](decisions/064-economy-treasury.md):
+    one engine over a DM-only snapshot shown in the Treasury panel and in context, evidence and a
+    fix instead of a score, a homebrew charter, warnings only, rewards as a range with dice, a gold
+    journal in phase 2 (RYT-208–212).
+79. [Chronicles design analysis](chronicles-design.md): agreed with the owner in two rounds; the
+    Crónicas module (book, map of threads, album and cast) written by the whole table, every
+    element easy to change in place, the existing campaign record imported once (RYT-009,
+    RYT-213–219).
+80. [ADR 065: Crónicas, the campaign's shared book, map of threads and album](decisions/065-chronicles.md):
+    one cast for four places, private notes as rows, validity by episode, the map as small revised
+    elements, Tiptap chapters validated as JSON, one home for every picture (RYT-009, RYT-213–219).

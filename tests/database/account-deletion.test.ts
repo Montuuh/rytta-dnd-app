@@ -138,8 +138,19 @@ describe('foreign keys to auth.users', () => {
     // RYT-162 adds campaign_content.updated_by (set null).
     // RYT-185: campaign_rolls.roller_id references the account (cascade), not the membership.
     // RYT-190 adds ai_requests.user_id (set null): spend stays counted after an account goes.
-    expect(bySchema('public')).toBe(27)
-    expect(bySchema('pre')).toBe(27)
+    // RYT-211 adds gold_movements.actor_id and reward_promises.created_by (set null).
+    // RYT-212 adds market_events.created_by (set null).
+    // RYT-213 adds created_by and updated_by (set null) on the three chronicle tables.
+    // RYT-009 adds chronicle_albums.created_by and chronicle_pictures created_by, updated_by and
+    // removed_by (set null).
+    // RYT-214 adds created_by and updated_by on the five map tables and chronicle_positions.updated_by.
+    // RYT-216 adds created_by and updated_by on chronicle_book_parts, and created_by, updated_by,
+    // writer and requested_by on chronicle_chapters.
+    // RYT-217 adds created_by and updated_by on chronicle_book_notes.
+    // RYT-218 adds opened_by and closed_by on chronicle_sessions and created_by on
+    // chronicle_session_notes.
+    expect(bySchema('public')).toBe(62)
+    expect(bySchema('pre')).toBe(62)
     expect(
       keys
         .filter((k) => k.action === 'c')
@@ -158,6 +169,8 @@ describe('foreign keys to auth.users', () => {
       // RYT-196: AI refusal counts leave with the account (no cost, no text).
       'pre_private.ai_refusals',
       'pre_private.campaign_requests',
+      // RYT-216: the chapters someone wrote stop naming them.
+      'pre_private.chronicle_chapter_authors',
       'pre_private.content_editors',
       'pre_private.quest_reads',
       'pre_private.super_admins',
@@ -165,6 +178,7 @@ describe('foreign keys to auth.users', () => {
       'private.admin_favourites',
       'private.ai_refusals',
       'private.campaign_requests',
+      'private.chronicle_chapter_authors',
       'private.content_editors',
       'private.quest_reads',
       'private.super_admins',

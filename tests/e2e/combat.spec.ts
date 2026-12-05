@@ -298,6 +298,10 @@ test('RYT-007 action errors stay in view next to the action and floating ones le
   const bar = await page.getByRole('region', { name: 'Controles de turno' }).boundingBox()
   const box = await toast.boundingBox()
   expect(box!.y + box!.height <= bar!.y || box!.y >= bar!.y + bar!.height).toBe(true)
+  // RYT-218: on phones the toast spans the width, so it also clears the Note button.
+  const note = await page.locator('.live-quill').boundingBox()
+  if (note && box!.x < note.x + note.width && note.x < box!.x + box!.width)
+    expect(box!.y + box!.height).toBeLessThanOrEqual(note.y)
   await audit(page)
   await evidence(page, info.project.name, 'error-toast')
   await expect(toast).toBeHidden({ timeout: 12_000 })

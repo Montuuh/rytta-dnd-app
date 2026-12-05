@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { Alert, Button, Loader, Text, Title } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import { shortPackName } from '@/shared/api/pack-origins'
@@ -15,7 +15,8 @@ import {
   ItemTitle,
 } from '@/shared/ui/kit/item'
 import { Skeleton } from '@/shared/ui/kit/skeleton'
-import { useBasicImport, useCampaignItemCatalogue } from '../api'
+import { useBasicImport, useCampaignItemCatalogue, useCopyPackPictures } from '../api'
+import { PackImagesContext } from '@/shared/ui/pack-images-context'
 import type { BasicItem } from '../domain/basic-items'
 import { toImportItem } from '../domain/catalogue'
 import type { ItemCategory, ItemDefinition } from '../domain/item'
@@ -58,6 +59,9 @@ export function PackFinds({
   const language = i18n.language.startsWith('en') ? 'en' : 'es'
   const catalogue = useCampaignItemCatalogue(campaignId)
   const importer = useBasicImport(campaignId)
+  // RYT-223: a pack item brought in keeps its pack picture as its own.
+  const pictures = useContext(PackImagesContext).item
+  const copyPictures = useCopyPackPictures(campaignId)
   const [failed, setFailed] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const list = useRef<HTMLDivElement>(null)
@@ -114,8 +118,11 @@ export function PackFinds({
       }
       // Set before the request: the storeroom may refresh before the request resolves here.
       pendingFocus.current = { key: item.key, index }
-      await importer.mutateAsync({ items: payload, requestId })
+      const result = await importer.mutateAsync({ items: payload, requestId })
       onAdded(t('store.packs.added', { name: nameOf(item) }))
+      const packPath = pictures.get(item.key)
+      const created = result.created.find((entry) => entry.key === item.key)
+      if (packPath && created) copyPictures.mutate([{ definitionId: created.id, packPath }])
     } catch {
       pendingFocus.current = null
       setFailed(item.key)
@@ -199,7 +206,12 @@ export function PackFinds({
                     className={`store-glyph rarity-${item.rarity ?? 'common'}`}
                     aria-hidden="true"
                   >
-                    <ItemIcon icon={item.icon} size={22} />
+                    <ItemIcon
+                      icon={item.icon}
+                      size={40}
+                      basicKey={item.key}
+                      category={item.category}
+                    />
                   </span>
                 </ItemMedia>
                 <ItemContent className="tw:min-w-0 tw:gap-0.5">

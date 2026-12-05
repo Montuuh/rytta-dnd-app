@@ -91,15 +91,26 @@ export function ProposalShelf({
           return (
             <li key={proposal.id} className="proposal-row" data-status={proposal.status}>
               <span className={`store-glyph rarity-${proposal.draft.rarity}`} aria-hidden="true">
-                <ItemIcon icon={proposal.draft.icon} size={22} />
+                <ItemIcon icon={proposal.draft.icon} size={22} imagePath={proposal.image_path} />
               </span>
               <span className="proposal-body">
                 <span className="proposal-name user-copy">
-                  {name} <span className="proposal-qty">×{proposal.quantity}</span>
+                  {name}{' '}
+                  <span className="proposal-qty">
+                    {proposal.kind === 'change'
+                      ? t('items.review.changeBadge')
+                      : `×${proposal.quantity}`}
+                  </span>
                 </span>
                 <span className="proposal-status">
                   <Glyph size={14} aria-hidden="true" />
-                  {t(`items.proposals.status.${proposal.status}`)}
+                  {proposal.kind === 'change' && proposal.status === 'accepted'
+                    ? t(
+                        proposal.applied_to === 'campaign'
+                          ? 'items.proposals.changedAll'
+                          : 'items.proposals.changedCopy',
+                      )
+                    : t(`items.proposals.status.${proposal.status}`)}
                 </span>
                 {proposal.dm_note && (
                   <Text size="sm" className="proposal-note user-copy">

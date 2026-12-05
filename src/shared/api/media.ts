@@ -96,6 +96,51 @@ function mediaBucket(db: SessionSource, bucket: string): FileBucket {
   }
 }
 
+/**
+ * RYT-009: an upload that reports its progress (0 to 1), for pictures sent one by one with a
+ * progress ring. Same request as `upload`; XMLHttpRequest is the browser API that reports it.
+ */
+export async function uploadWithProgress(
+  db: SessionSource,
+  bucket: string,
+  path: string,
+  body: Blob,
+  onProgress: (share: number) => void,
+  signal?: AbortSignal,
+): Promise<Result<unknown>> {
+  const token = (await db.auth?.getSession())?.data.session?.access_token
+  if (!token) return { data: null, error: { message: 'Unauthorized', statusCode: '401' } }
+  return new Promise((resolve) => {
+    const request = new XMLHttpRequest()
+    request.open('POST', `${mediaBase()}/storage/v1/object/${bucket}/${encodePath(path)}`)
+    request.setRequestHeader('Authorization', `Bearer ${token}`)
+    request.setRequestHeader('Content-Type', body.type)
+    request.upload.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0) onProgress(event.loaded / event.total)
+    }
+    request.onload = () => {
+      let json: unknown = null
+      try {
+        json = JSON.parse(request.responseText) as unknown
+      } catch {
+        json = null
+      }
+      if (request.status >= 200 && request.status < 300) resolve({ data: json, error: null })
+      else {
+        const message =
+          json && typeof json === 'object' && 'message' in json && typeof json.message === 'string'
+            ? json.message
+            : `HTTP ${request.status}`
+        resolve({ data: null, error: { message, statusCode: String(request.status) } })
+      }
+    }
+    request.onerror = request.onabort = () =>
+      resolve({ data: null, error: { message: 'unavailable' } })
+    signal?.addEventListener('abort', () => request.abort(), { once: true })
+    request.send(body)
+  })
+}
+
 /** The file store: the media Worker, asked with the person's session. */
 export function storageOf(db: SessionSource): FileStorage {
   return { from: (bucket) => mediaBucket(db, bucket) }

@@ -1,7 +1,15 @@
 import { useMemo } from 'react'
-import { Gift, LayoutDashboard, Plus, TrendingUp, UserPlus, type LucideIcon } from 'lucide-react'
+import {
+  Coins,
+  Gift,
+  LayoutDashboard,
+  Plus,
+  TrendingUp,
+  UserPlus,
+  type LucideIcon,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import {
   dmPanelIcons,
   dmPanelLabels,
@@ -10,7 +18,7 @@ import {
   type DmPanel,
   type DmPlace,
 } from '@/features/campaigns'
-import { QuickSwitcher, type SwitcherGroup } from '@/shared/ui/quick-switcher'
+import { QuickSwitcher, type SwitcherEntry, type SwitcherGroup } from '@/shared/ui/quick-switcher'
 import { afterOverlayEntriesSettle } from '@/shared/ui/use-back-to-close'
 
 /** The actions a DM repeats: the panel that runs each one and the `?do=` it consumes once. */
@@ -46,10 +54,11 @@ export function DmQuickSwitcher({
 }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const { pathname, search } = useLocation()
   const { groups, targets } = useMemo(() => {
     const targets = new Map<string, string>()
     const drawn = (Icon: LucideIcon) => <Icon size={20} aria-hidden="true" />
-    const actionEntries = actions.map(({ id, label, icon, place, run }) => {
+    const actionEntries: SwitcherEntry[] = actions.map(({ id, label, icon, place, run }) => {
       targets.set(`action-${id}`, dmPlaceHref(campaignId, place, run))
       return {
         id: `action-${id}`,
@@ -57,6 +66,16 @@ export function DmQuickSwitcher({
         keywords: t(`switcher.kw.${id}`),
         icon: drawn(icon),
       }
+    })
+    // RYT-210: the reward sheet opens over wherever the DM is, through the page's `?do=reward`.
+    const asked = new URLSearchParams(search)
+    asked.set('do', 'reward')
+    targets.set('action-reward', `${pathname}?${asked.toString()}`)
+    actionEntries.splice(2, 0, {
+      id: 'action-reward',
+      label: t('switcher.reward'),
+      keywords: t('switcher.kw.reward'),
+      icon: drawn(Coins),
     })
     const panelEntries = places.map((place) => {
       targets.set(`panel-${place}`, dmPlaceHref(campaignId, place))
@@ -72,7 +91,7 @@ export function DmQuickSwitcher({
       { id: 'actions', label: t('switcher.actions'), entries: actionEntries },
     ]
     return { groups, targets }
-  }, [t, campaignId])
+  }, [t, campaignId, pathname, search])
   return (
     <QuickSwitcher
       opened={opened}

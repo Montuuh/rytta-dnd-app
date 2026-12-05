@@ -4,7 +4,7 @@
  */
 export const dmPanelGroups = [
   { key: 'table', panels: ['bestiary', 'items'] },
-  { key: 'party', panels: ['members', 'level'] },
+  { key: 'party', panels: ['members', 'level', 'treasury'] },
   { key: 'settings', panels: ['modules', 'dice', 'content', 'audit'] },
 ] as const
 

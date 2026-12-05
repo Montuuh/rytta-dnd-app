@@ -23,6 +23,7 @@ import {
   importResult,
 } from './importer.ts'
 import { forgePlan, parseForgeInput, tableResult } from './forge.ts'
+import { parseProseInput, prosePlan, proseSource, type ProseContext } from './chronicle.ts'
 import { runTool, type Db, type ToolScope } from './tools.ts'
 import bundle from './import-schema.json' with { type: 'json' }
 
@@ -133,6 +134,53 @@ async function adventureContext(scope: ToolScope): Promise<string> {
   return ['Party', 'Creatures', 'Items', 'Quests']
     .map((label, at) => `${label}: ${parts[at]}`)
     .join('\n\n')
+}
+
+/** RYT-218: what a chapter's prose reads, through the caller's own session. Only the chapter's
+ * pen holder may ask, and only for the version they see. */
+async function chapterProse(scope: ToolScope, input: unknown, user: string) {
+  const prose = parseProseInput(input)
+  type Page = {
+    revision: number
+    writer: { id: string } | null
+    body: unknown
+    pictures?: { id: string; caption?: string; dm_only?: boolean }[]
+  }
+  type Cast = {
+    people?: {
+      id: string
+      name: string
+      dm_only?: boolean
+      facts?: { id: string; kind: string; body: string; dm_only?: boolean }[]
+    }[]
+  }
+  let page: Page
+  let cast: Cast
+  try {
+    page = (await scope.db.rpc('get_chronicle_chapter', {
+      target_campaign: scope.campaignId,
+      target_chapter: prose.chapterId,
+    })) as Page
+    cast = (await scope.db.rpc('get_chronicles', { target_campaign: scope.campaignId })) as Cast
+  } catch {
+    throw new AiError('forbidden', 403)
+  }
+  if (page?.writer?.id !== user) throw new AiError('pen_taken', 409)
+  if (page.revision !== prose.revision) throw new AiError('stale', 409)
+  // The chapter is read by the whole table, so the prompt only ever holds what Players may see,
+  // even when the DM holds the pen: no DM-only person, fact or picture names a thing on the page.
+  const context: ProseContext = { people: {}, facts: {}, captions: {} }
+  for (const person of cast?.people ?? []) {
+    if (person.dm_only) continue
+    context.people[person.id] = person.name
+    for (const fact of person.facts ?? [])
+      if (fact.kind === 'milestone' && !fact.dm_only)
+        context.facts[fact.id] = { person: person.name, body: fact.body }
+  }
+  for (const picture of page.pictures ?? [])
+    if (!picture.dm_only) context.captions[picture.id] = picture.caption ?? ''
+  const plan = prosePlan(prose, proseSource(page.body, context))
+  return { content: plan.content, maxOutputTokens: plan.maxOutputTokens }
 }
 
 const blockText = (content: unknown[]) =>
@@ -369,6 +417,11 @@ export function serveAi(schema: Schema) {
           maxOutputTokens: Math.max(plan.maxOutputTokens, BATCH_IMPORT_OUTPUT),
         }
 
+      if (plan.kind === 'chapter-prose') {
+        if (!scope || batch) throw new AiError('invalid_request', 400)
+        plan = { ...plan, ...(await chapterProse(scope, request.input, who.user.id)) }
+      }
+
       // The input is counted by the provider before anything is reserved, so a photo or a PDF
       // reserves what it really costs; a fetched page adds its cap per turn.
       const { data: model, error: modelError } = await ledger.rpc('ai_model', {
@@ -406,7 +459,13 @@ export function serveAi(schema: Schema) {
         p_input_tokens: inputBound,
         p_max_output_tokens: plan.maxOutputTokens,
         p_batch: batch,
-        p_kind: batch ? (plan.kind ?? null) : null,
+        // A Player's Forge draft (RYT-221) and a chapter's prose (RYT-218) name themselves: the
+        // ledger lets a Player reserve only those.
+        p_kind: batch
+          ? (plan.kind ?? null)
+          : plan.kind === 'proposal' || plan.kind === 'chapter-prose'
+            ? plan.kind
+            : null,
       })
       if (reserveError) {
         const refusal = ledgerError(reserveError)
@@ -580,7 +639,7 @@ export function serveAi(schema: Schema) {
             else if (final.stop_reason === 'max_tokens') throw new AiError('too_long', 422)
             else {
               try {
-                result = assistant.result(text)
+                result = assistant.result(text, plan)
               } catch {
                 throw new AiError('bad_output', 502)
               }

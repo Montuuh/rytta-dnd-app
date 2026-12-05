@@ -4,6 +4,7 @@ import { focusWhenReady } from './focus-when-ready'
 /** Just enough DOM for the focus loop: elements that can hold focus and be disconnected. */
 class FakeElement {
   isConnected = true
+  tabIndex = 0
   children: FakeElement[] = []
   role: string | null
   constructor(role: string | null = null) {
@@ -24,11 +25,23 @@ class FakeElement {
 }
 
 const body = new FakeElement()
-const doc = { activeElement: body as FakeElement, body }
+const doc = {
+  activeElement: body as FakeElement,
+  body,
+  /** Overlays a selector finds; empty until a test mounts one. */
+  overlays: [] as FakeElement[],
+  querySelectorAll: () => doc.overlays.filter((overlay) => overlay.isConnected),
+  listeners: new Set<() => void>(),
+  addEventListener: (_type: string, run: () => void) => doc.listeners.add(run),
+  removeEventListener: (_type: string, run: () => void) => doc.listeners.delete(run),
+  press: () => doc.listeners.forEach((run) => run()),
+}
 
 beforeEach(() => {
   vi.useFakeTimers()
   doc.activeElement = body
+  doc.overlays = []
+  doc.listeners.clear()
   vi.stubGlobal('document', doc)
   vi.stubGlobal('performance', { now: () => Date.now() })
   vi.stubGlobal('requestAnimationFrame', (run: () => void) => setTimeout(run, 16))
@@ -97,5 +110,51 @@ describe('focusWhenReady', () => {
     doc.activeElement = body
     vi.advanceTimersByTime(500)
     expect(doc.activeElement).toBe(body)
+  })
+  it('reads a leaving selector every frame, for an overlay that mounts after the close', () => {
+    const target = new FakeElement()
+    focusWhenReady(() => target as unknown as HTMLElement, { from: null, leaving: '.sheet' })
+    vi.advanceTimersByTime(50)
+    expect(doc.activeElement).toBe(target)
+    // The sheet mounts late and its trap pulls focus in, then it unmounts onto the page.
+    const sheet = new FakeElement('dialog')
+    const close = new FakeElement()
+    sheet.children.push(close)
+    doc.overlays = [sheet]
+    doc.activeElement = close
+    vi.advanceTimersByTime(50)
+    expect(doc.activeElement).toBe(target)
+    vi.advanceTimersByTime(400)
+    sheet.isConnected = false
+    close.isConnected = false
+    doc.activeElement = body
+    vi.advanceTimersByTime(100)
+    expect(doc.activeElement).toBe(target)
+  })
+  it('takes focus back from a region around the target that Tab never reaches', () => {
+    const target = new FakeElement()
+    const region = new FakeElement()
+    region.tabIndex = -1
+    region.children.push(target)
+    focusWhenReady(() => target as unknown as HTMLElement, { from: null, leaving: null })
+    // WebKit focused the clicked panel, and the closing overlay gave focus back to it.
+    doc.activeElement = region
+    vi.advanceTimersByTime(50)
+    expect(doc.activeElement).toBe(target)
+  })
+  it('ends the return when the user presses anywhere, even where the press focuses nothing', () => {
+    const target = new FakeElement()
+    const region = new FakeElement()
+    region.tabIndex = -1
+    region.children.push(target)
+    focusWhenReady(() => target as unknown as HTMLElement, { from: null, leaving: null })
+    vi.advanceTimersByTime(50)
+    expect(doc.activeElement).toBe(target)
+    // Still inside the settle window, a tap on the next control leaves focus on the panel.
+    doc.press()
+    doc.activeElement = region
+    vi.advanceTimersByTime(500)
+    expect(doc.activeElement).toBe(region)
+    expect(doc.listeners.size).toBe(0)
   })
 })

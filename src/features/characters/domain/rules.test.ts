@@ -297,6 +297,8 @@ function equipItem(partial: Partial<ItemDefinition>, slot: EquipmentSlot): Equip
     equipped_slot: slot,
     source: 'dm',
     notes: '',
+    custom_name: null,
+    image_path: null,
     revision: 0,
   }
   return { stack, definition }

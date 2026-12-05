@@ -199,7 +199,12 @@ describe('RYT-032 archive item definition', () => {
   it('refuses while a purchase request is open and edits keep the archived flag', async () => {
     const s = await setup()
     await db.exec('reset role')
-    await db.query('update public.character_resources set gold=100 where character_id=$1', [s.ch])
+    // RYT-211: gold changes only with its journal row (the deferred guard refuses a raw update).
+    await db.query(
+      `select private.move_gold(campaign_id, character_id, 100 - gold, 'manual', null)
+         from public.character_resources where character_id = $1 and gold <> 100`,
+      [s.ch],
+    )
     await asUser(player)
     const order = await one<{ order_id: string }>(
       'select public.checkout($1,$2,$3,$4,$5,$6) result',

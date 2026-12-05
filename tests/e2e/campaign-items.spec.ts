@@ -1521,6 +1521,9 @@ async function newItemDiscard(page: Page) {
   await storeAction(page, 'new')
   const name = page.getByRole('textbox', { name: 'Nombre', exact: true })
   await name.fill('Anillo a medias')
+  // RYT-224: focus leaves the first field, so going back to it is not the form's own autofocus.
+  await page.keyboard.press('Tab')
+  await page.evaluate(() => document.activeElement?.setAttribute('data-left-here', ''))
   await page.keyboard.press('Escape')
   const ask = page.getByRole('dialog', { name: '¿Descartar este objeto?' })
   await expect(ask).toBeVisible()
@@ -1537,6 +1540,7 @@ async function newItemDiscard(page: Page) {
   await page.keyboard.press('Escape')
   await expect(ask).toHaveCount(0)
   await expect(name).toHaveValue('Anillo a medias')
+  await expect(page.locator('[data-left-here]')).toBeFocused()
   // The close button asks too; Discard leaves without saving and focus returns to the menu.
   await page.getByRole('button', { name: 'Cerrar', exact: true }).first().click()
   await ask.getByRole('button', { name: 'Descartar', exact: true }).click()
@@ -1692,7 +1696,10 @@ test('RYT-181 an empty storeroom offers New item beside Import', async ({ page }
   await identityFixture(page, { noCharacters: true })
   await page.goto(url)
   const empty = page.locator('.store-empty')
-  await expect(empty.getByRole('button', { name: 'Importar objetos' })).toBeVisible()
+  // RYT-222: the import is offered by the notice above, with the basic gear one tap away.
+  await expect(
+    page.locator('.takes-notice').getByRole('button', { name: 'Elegir qué traer' }),
+  ).toBeVisible()
   await expect(empty.getByRole('button', { name: 'Nuevo objeto', exact: true })).toBeVisible()
 })
 

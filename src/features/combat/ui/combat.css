@@ -755,7 +755,10 @@ button.combat-row-main:focus-visible {
     bottom: calc(var(--bottom-nav-h) + 12px + env(safe-area-inset-bottom));
   }
   :root:has(.combat-turn-bar) .combat-toast {
-    bottom: calc(var(--bottom-nav-h) + 8.5rem + env(safe-area-inset-bottom));
+    bottom: calc(
+      var(--bottom-nav-h) + 10px + var(--combat-turn-bar-h, 7.5rem) + 12px +
+        env(safe-area-inset-bottom)
+    );
   }
 }
 .combat-inline-error {
@@ -2449,4 +2452,10 @@ button.combat-row-main:focus-visible {
 /* A destructive menu item in the theme's own danger colour (AA in both themes). */
 .combat-menu .combat-menu-danger {
   color: var(--danger);
+}
+
+/* RYT-210: from the recap to the reward sheet (DM only). */
+.combat-reward {
+  display: flex;
+  max-width: 52rem;
 }

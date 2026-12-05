@@ -1,0 +1,587 @@
+/* RYT-218: live notes. The Note button is the one loud thing outside the book; inside it the
+   session sheet is a slip of the same paper, lined like a log. DM-only notes keep the book's
+   dashed DM edge; the AI's proposal is marked by its own blue edge. */
+:root {
+  --live-dm-edge: #8d7a5f;
+  --live-pending: #d9a441;
+  --live-ai: #8fa6e8;
+  --live-ai-wash: rgb(143 166 232 / 0.08);
+}
+html[data-mantine-color-scheme='light'] {
+  --live-dm-edge: #9a8466;
+  --live-pending: #8a5a00;
+  --live-ai: #3c55a5;
+  --live-ai-wash: rgb(60 85 165 / 0.06);
+}
+
+/* The Note button, bottom right, above the phone's bottom bar and a trade's dock. */
+.live-quill {
+  position: fixed;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 140;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  max-width: calc(100vw - 32px);
+  padding: 0 18px 0 14px;
+  border: 0;
+  border-radius: 26px 26px 26px 8px;
+  background: var(--app-accent);
+  color: var(--app-on-accent);
+  font: 700 1rem var(--mantine-font-family);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
+  cursor: pointer;
+}
+.live-quill svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.live-quill.is-away {
+  visibility: hidden;
+}
+.live-quill:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 3px;
+}
+.live-count {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  opacity: 0.9;
+  white-space: nowrap;
+}
+.live-count::before {
+  content: '· ';
+}
+@media (max-width: 47.99em) {
+  .live-quill {
+    bottom: calc(var(--bottom-nav-h, 0px) + 12px + env(safe-area-inset-bottom));
+  }
+}
+body:has(.trade-dock) .live-quill {
+  bottom: calc(80px + env(safe-area-inset-bottom));
+}
+@media (max-width: 47.99em) {
+  body:has(.trade-dock) .live-quill {
+    bottom: calc(var(--bottom-nav-h, 0px) + 76px + env(safe-area-inset-bottom));
+  }
+}
+/* Combat's turn bar floats at the bottom too: the Note button sits above it, at the height
+   the bar publishes (it grows with large text). */
+body:has(.combat-turn-bar) .live-quill {
+  bottom: calc(16px + var(--combat-turn-bar-h, 5.5rem) + 12px);
+}
+@media (max-width: 47.99em) {
+  body:has(.combat-turn-bar) .live-quill {
+    bottom: calc(
+      var(--bottom-nav-h, 0px) + 10px + var(--combat-turn-bar-h, 5.5rem) + 12px +
+        env(safe-area-inset-bottom)
+    );
+  }
+}
+/* Phones: combat's floating errors span the width, so they sit above the Note button too. */
+@media (max-width: 48em) {
+  body:has(.live-quill) .combat-toast {
+    bottom: calc(
+      var(--bottom-nav-h, 0px) + 12px + max(52px, 2rem) + 12px + env(safe-area-inset-bottom)
+    );
+  }
+  body:has(.live-quill):has(.combat-turn-bar) .combat-toast {
+    bottom: calc(
+      var(--bottom-nav-h, 0px) + 10px + var(--combat-turn-bar-h, 5.5rem) + 12px + max(52px, 2rem) +
+        12px + env(safe-area-inset-bottom)
+    );
+  }
+}
+/* Keyboard focus never hides under the turn bar and the Note button above it. */
+:root:has(.combat-turn-bar):has(.live-quill) {
+  scroll-padding-bottom: calc(
+    var(--bottom-nav-h, 0px) + 16px + var(--combat-turn-bar-h, 5.5rem) + 12px + 4rem
+  );
+}
+/* The end of a page scrolls clear of the Note button. */
+body:has(.live-quill) #main-content::after {
+  content: '';
+  display: block;
+  height: 72px;
+}
+/* Closing the session is a focused task: the Note button steps aside. */
+body:has(.session-closing) .live-quill {
+  display: none;
+}
+@media print {
+  .live-quill {
+    display: none;
+  }
+}
+
+/* The sheet */
+.mantine-Drawer-content.live-sheet {
+  max-width: 640px;
+  margin-inline: auto;
+  border-radius: 14px 14px 0 0;
+}
+.live-sheet-title {
+  font-weight: 700;
+}
+.live-sheet .live-log {
+  margin-bottom: 12px;
+}
+.live-warning {
+  margin: 0 0 8px;
+  color: var(--app-text);
+  font-size: 0.875rem;
+}
+
+/* Writing a note: one line, then its switches and the send button on one row. */
+.live-composer {
+  display: grid;
+  gap: 8px;
+}
+.chr-book-page .live-composer {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--page-edge);
+}
+/* An empty session: the head's rule is enough. */
+.live-slip-head + .live-composer {
+  border-top: 0;
+  padding-top: 0;
+}
+/* A long session keeps its line in reach: the composer rides the foot of the slip. */
+.live-slip .live-composer {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding-bottom: 10px;
+  background: var(--page);
+}
+.chr-book.is-phone .live-slip .live-composer {
+  bottom: calc(var(--bottom-nav-h, 0px) + env(safe-area-inset-bottom));
+}
+.live-composer .mantine-TextInput-input {
+  min-height: 44px;
+  font-size: 1rem;
+}
+.live-label {
+  font-weight: 600;
+}
+.live-suggest {
+  padding: 4px;
+}
+.live-suggest-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.live-suggest-option small {
+  margin-left: auto;
+  color: inherit;
+  opacity: 0.8;
+  font-size: 0.8125rem;
+}
+/* The picked suggestion keeps its text readable: a raised row with an accent edge. */
+.live-suggest-option[data-combobox-selected] {
+  background: var(--app-raised);
+  color: var(--app-text);
+  box-shadow: inset 3px 0 0 var(--app-accent);
+}
+.live-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.live-switch {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.live-switch .mantine-Switch-input:not(:checked) + .mantine-Switch-track {
+  border-color: var(--app-muted);
+}
+.live-switch-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.live-tool {
+  min-height: 44px;
+  padding-inline: 4px;
+  color: var(--app-text);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 400;
+}
+.live-send {
+  min-height: 44px;
+  margin-left: auto;
+}
+.live-picture {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.live-picture img {
+  width: 120px;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+/* The log: time in the margin, who above what. */
+.live-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.live-log li {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  gap: 0 10px;
+  align-items: start;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--page-edge, var(--app-border));
+  font: 400 1rem/1.5 var(--book-font, inherit);
+}
+.live-log time {
+  padding-top: 3px;
+  color: var(--ink-soft, var(--app-muted));
+  font: 600 0.8125rem var(--mantine-font-family);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+/* A 12-hour clock needs room for "09:12 PM" in the margin. */
+html[lang^='en'] .live-log li {
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+}
+html[lang^='en'] .live-pick {
+  grid-template-columns: 64px minmax(0, 1fr);
+}
+.live-entry {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.live-by {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-soft, var(--app-muted));
+  font: 600 0.8125rem var(--mantine-font-family);
+}
+.live-by svg {
+  width: 13px;
+  height: 13px;
+}
+.live-log li.is-dm {
+  box-shadow: inset 3px 0 0 var(--live-dm-edge);
+  background: var(--dm-wash, transparent);
+}
+.live-log li.is-dm time {
+  padding-left: 6px;
+}
+.live-log li.is-waiting .live-by {
+  color: var(--live-pending);
+  font-style: italic;
+}
+.live-log li.is-failed .live-by {
+  color: var(--mantine-color-red-text);
+  font-style: normal;
+}
+.live-failed-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+  font-family: var(--mantine-font-family);
+}
+.live-failed-acts button {
+  min-height: 44px;
+}
+.live-mention {
+  font-weight: 600;
+  border-bottom: 1px dotted currentColor;
+}
+.live-milestone {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.live-milestone > span:first-of-type {
+  font-weight: 600;
+}
+.live-milestone svg {
+  flex: none;
+  align-self: center;
+  width: 14px;
+  height: 14px;
+  color: var(--ribbon, var(--app-accent));
+}
+.live-photo {
+  display: block;
+  width: 100%;
+  max-width: 240px;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  border-radius: 3px;
+  margin-top: 4px;
+}
+.live-gone {
+  display: block;
+  color: var(--ink-soft, var(--app-muted));
+  font-style: italic;
+}
+
+/* "Sesión de hoy" in the Libro */
+.live-slip {
+  padding-bottom: 24px;
+}
+.live-slip-head {
+  display: grid;
+  gap: 2px;
+  padding: 22px 0 12px;
+  border-bottom: 1px solid var(--page-edge);
+}
+.live-slip-head h2 {
+  margin: 0;
+  font: 600 1.6rem/1.2 var(--book-font);
+}
+.live-slip-sub {
+  margin: 0;
+  color: var(--ink-soft);
+  font: italic 400 1rem var(--book-font);
+}
+.live-queue {
+  margin: 0;
+  color: var(--live-pending);
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+.live-close {
+  justify-self: start;
+  margin-left: -12px;
+  min-height: 44px;
+}
+.live-close svg {
+  color: var(--ribbon);
+}
+.live-today-entry {
+  width: 100%;
+  margin-bottom: 6px;
+}
+.live-today-entry svg.chr-book-num {
+  width: 16px;
+  height: 16px;
+  justify-self: end;
+  color: var(--ribbon);
+}
+
+/* The Chapter step of the session close */
+.live-step-fields {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 12px;
+}
+@media (max-width: 30em) {
+  .live-step-fields {
+    grid-template-columns: 1fr;
+  }
+}
+.live-picklist {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+}
+.live-picklist li {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--app-border);
+}
+.live-picklist li:last-child {
+  border-bottom: 0;
+}
+.live-pick {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 8px;
+}
+.live-pick time {
+  color: var(--app-muted);
+  font-variant-numeric: tabular-nums;
+}
+.live-pick-text {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.live-pick-text svg,
+.live-pick small svg {
+  width: 13px;
+  height: 13px;
+  margin-right: 4px;
+  vertical-align: -1px;
+}
+.live-pick small {
+  display: block;
+  color: var(--app-muted);
+}
+
+/* The notes a chapter was drafted from, folded under it */
+.live-sources {
+  margin-top: 28px;
+  border-top: 1px solid var(--page-edge);
+  padding-top: 4px;
+}
+.live-sources summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--ink-soft);
+  font: 600 0.9375rem var(--mantine-font-family);
+  cursor: pointer;
+}
+.live-sources summary:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+}
+.live-sources .live-log li {
+  font-size: 0.9375rem;
+}
+
+/* Turning the draft into prose */
+.live-prose-tool svg {
+  color: var(--live-ai);
+}
+.chr-book-page.is-proposing
+  > :not(.chr-book-pagebar, .chr-book-ribbon, .chr-book-head, .live-proposal) {
+  display: none;
+}
+/* The proposal reads under the chapter's own head. */
+.chr-book-page.is-proposing {
+  display: flex;
+  flex-direction: column;
+}
+.chr-book-page.is-proposing > .chr-book-head {
+  order: 1;
+}
+.chr-book-page.is-proposing > .live-proposal {
+  order: 2;
+}
+/* The phone's writing bar would cover the proposal's buttons. */
+body:has(.chr-book-page.is-proposing) .chr-book-kb {
+  display: none;
+}
+.live-prose-ask {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 18px;
+  padding: 12px 14px;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  background: var(--app-surface);
+  font: 400 0.9375rem/1.5 var(--mantine-font-family);
+}
+.live-prose-ask p {
+  margin: 0;
+}
+/* Clear of the ribbon, like the pen notice. */
+.chr-book.is-phone .live-prose-ask {
+  margin-right: 34px;
+}
+.live-prose-acts,
+.live-proposal-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.live-prose-acts button,
+.live-proposal-acts button {
+  min-height: 44px;
+}
+.live-proposal-use {
+  background: var(--live-ai);
+  color: var(--page, var(--app-surface));
+}
+.live-proposal {
+  margin: 14px -44px 18px;
+  padding: 12px 44px 0 41px;
+  border-left: 3px solid var(--live-ai);
+  background: var(--live-ai-wash);
+}
+.chr-book.has-notes:not(.is-phone) .live-proposal {
+  margin-right: -22px;
+  padding-right: 22px;
+}
+.chr-book.is-phone .live-proposal {
+  margin-inline: -20px;
+  padding-inline: 17px 20px;
+}
+.live-proposal:focus-visible,
+.live-prose-ask:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+}
+.live-proposal-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin: 0 0 8px;
+  color: var(--live-ai);
+  font: 600 0.875rem var(--mantine-font-family);
+}
+.live-proposal-head svg {
+  align-self: center;
+  width: 16px;
+  height: 16px;
+}
+.live-proposal-head small {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+.live-proposal-acts {
+  position: sticky;
+  bottom: 0;
+  margin: 0 -44px 0 -41px;
+  padding: 8px 44px 8px 41px;
+  border-top: 1px solid var(--page-edge);
+  background: var(--page);
+}
+.chr-book.has-notes:not(.is-phone) .live-proposal-acts {
+  margin-right: -22px;
+  padding-right: 22px;
+}
+.chr-book.is-phone .live-proposal-acts {
+  bottom: calc(var(--bottom-nav-h, 0px) + env(safe-area-inset-bottom));
+  margin-inline: -17px -20px;
+  padding-inline: 17px 20px;
+}
+.live-writing {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--live-ai);
+  font-weight: 600;
+}
+.live-writing i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .live-writing i {
+    animation: live-blink 1s infinite;
+  }
+  @keyframes live-blink {
+    50% {
+      opacity: 0.2;
+    }
+  }
+}

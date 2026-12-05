@@ -15,6 +15,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Plus, Search, Trash2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
+import { formatGp } from '@/shared/lib/money'
 import { newRequestId } from '@/shared/lib/request-id'
 import { rankSearch } from '@/shared/lib/search-rank'
 import { localizedName } from '@/shared/lib/translations'
@@ -23,8 +24,11 @@ import { usePhone } from '@/shared/ui/use-viewport'
 import { lootBatchesQuery, rosterQuery, useDeleteLootBatch, useDistributeLoot } from '../api'
 import type { LootAllocation } from '../data/repository'
 import type { ItemDefinition } from '../domain/item'
+import { lootGoldReady, type LootGoldDraft } from '../domain/loot-gold'
 import { ItemIcon } from './item-icon'
 import { useAiTools } from '@/shared/ui/ai-tools-context'
+import { RewardEntry } from '@/shared/ui/reward-entry'
+import { LootGold } from './loot-gold'
 import { NoCharacters } from './no-characters'
 import { Stepper } from './stepper'
 import './loot-drawer.css'
@@ -252,6 +256,8 @@ export function LootDrawer({
   const [picking, setPicking] = useState(!initial)
   const [seeded, setSeeded] = useState(false)
   const [saveBatch, setSaveBatch] = useState(false)
+  // RYT-211: the gold that goes with the items (or alone).
+  const [gold, setGold] = useState<LootGoldDraft | null>(null)
   const [batchName, setBatchName] = useState('')
   const addButton = useRef<HTMLButtonElement>(null)
   const failure = useRef<HTMLDivElement>(null)
@@ -290,23 +296,30 @@ export function LootDrawer({
   const missing = lines.some(
     (line) => !names.has(line.itemId) || line.recipients.some((id) => !names.has(id)),
   )
+  const goldReady = lootGoldReady(gold)
+  // A saved batch is its item lines: with no line there is nothing to save.
+  const saving = saveBatch && lines.length > 0
   const valid =
-    allocations.length > 0 &&
+    (allocations.length > 0 || goldReady) &&
     allocations.length <= 100 &&
     lines.every((line) => line.recipients.length) &&
     !duplicates &&
     !missing &&
-    (!saveBatch || Boolean(batchName.trim()))
+    (gold === null || goldReady) &&
+    (!saving || Boolean(batchName.trim()))
   const units = allocations.reduce((sum, a) => sum + a.quantity, 0)
   // Why the action waits, said above it: the first item with nobody to receive it, or the batch name.
   const unserved = lines.find((line) => line.recipients.length === 0)
-  const reason = !lines.length
-    ? null
-    : unserved
-      ? t('loot.needsRecipient', { name: names.get(unserved.itemId) ?? t('loot.missingItem') })
-      : saveBatch && !batchName.trim()
-        ? t('loot.needsName')
-        : null
+  const reason =
+    !lines.length && gold === null
+      ? null
+      : unserved
+        ? t('loot.needsRecipient', { name: names.get(unserved.itemId) ?? t('loot.missingItem') })
+        : saving && !batchName.trim()
+          ? t('loot.needsName')
+          : gold !== null && !goldReady
+            ? t((gold?.amount ?? 0) > 0 ? 'gold.loot.needsRecipient' : 'gold.loot.needsAmount')
+            : null
   // "Arin: 1 Poción · Bea: 1 Poción, 1 Anillo": what each character gets, in roster order.
   const summary = characters
     .map((ch) => ({
@@ -317,6 +330,16 @@ export function LootDrawer({
     }))
     .filter((entry) => entry.what.length > 0)
     .map((entry) => `${entry.name}: ${entry.what.join(', ')}`)
+  const goldText = goldReady
+    ? t('gold.loot.summary', {
+        count: characters.filter((ch) => gold?.recipients.includes(ch.id)).length,
+        amount: t('economy.gp', { value: formatGp(gold?.amount ?? 0, i18n.language) }),
+        names: new Intl.ListFormat(i18n.language, { style: 'long', type: 'conjunction' }).format(
+          characters.filter((ch) => gold?.recipients.includes(ch.id)).map((ch) => ch.name),
+        ),
+      })
+    : null
+  const everything = goldText ? [...summary, goldText] : summary
   const edited = () => {
     if (grant.isError) grant.reset()
   }
@@ -326,14 +349,26 @@ export function LootDrawer({
   }
   const deliver = async () => {
     if (!valid || sending.current) return
-    const draft = { allocations, name: saveBatch ? batchName.trim() : null }
+    const draft = {
+      allocations,
+      name: saving ? batchName.trim() : null,
+      gold: goldReady
+        ? {
+            lines: (gold?.recipients ?? []).map((character_id) => ({
+              character_id,
+              amount: gold!.amount!,
+            })),
+            ...(gold?.reason.trim() ? { reason: gold.reason.trim() } : {}),
+          }
+        : null,
+    }
     // A retry after a failure repeats the same request, so nothing is delivered twice.
     const key = JSON.stringify(draft)
     if (request.current.key !== key) request.current = { key, id: newRequestId() }
     sending.current = true
     try {
       await grant.mutateAsync({ ...draft, requestId: request.current.id })
-      onDelivered?.(t('loot.deliveredLine', { summary: summary.join(' · ') }))
+      onDelivered?.(t('loot.deliveredLine', { summary: everything.join(' · ') }))
       onClose()
     } catch {
       /* The view stays open with the reason; Retry sends the same request. */
@@ -373,6 +408,11 @@ export function LootDrawer({
       closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
       classNames={{ content: 'loot-drawer', body: 'loot-drawer-body' }}
     >
+      {roster.data?.length !== 0 && !loadingBatch && (
+        <div className="loot-reward">
+          <RewardEntry source="loot" />
+        </div>
+      )}
       {roster.data?.length === 0 ? (
         <NoCharacters campaignId={campaignId} />
       ) : loadingBatch ? (
@@ -561,7 +601,16 @@ export function LootDrawer({
               {t('loot.load')}
             </UnstyledButton>
           )}
-          {summary.length > 0 && <p className="loot-summary">{summary.join(' · ')}</p>}
+          <LootGold
+            value={gold}
+            characters={characters}
+            disabled={grant.isPending}
+            onChange={(next) => {
+              edited()
+              setGold(next)
+            }}
+          />
+          {everything.length > 0 && <p className="loot-summary">{everything.join(' · ')}</p>}
           {!!lines.length && (
             <Checkbox
               label={t('loot.save')}
@@ -569,7 +618,7 @@ export function LootDrawer({
               onChange={(event) => setSaveBatch(event.currentTarget.checked)}
             />
           )}
-          {saveBatch && (
+          {saving && (
             <TextInput
               label={t('loot.name')}
               maxLength={80}
@@ -598,7 +647,13 @@ export function LootDrawer({
             >
               {grant.isError && !definiteError
                 ? t('common.retry')
-                : t('loot.deliver', { count: units })}
+                : units === 0 && goldReady
+                  ? t('gold.loot.deliverGold', {
+                      amount: t('economy.gp', {
+                        value: formatGp(gold?.amount ?? 0, i18n.language),
+                      }),
+                    })
+                  : t('loot.deliver', { count: units })}
             </Button>
           </div>
         </div>

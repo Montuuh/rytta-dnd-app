@@ -35,7 +35,7 @@ async function client() {
 const definitionColumns =
   'id, campaign_id, name, category, icon, rarity, weight_tenths, weight_lb, description, translations, slot_kind, properties, origin, basic_key, is_template, archived, created_by, revision, image_path'
 const stackColumns =
-  'id, campaign_id, character_id, definition_id, quantity, equipped_slot, source, notes, revision'
+  'id, campaign_id, character_id, definition_id, quantity, equipped_slot, source, notes, custom_name, image_path, revision'
 const eventColumns =
   'id, character_id, item_id, actor_id, kind, quantity_delta, after_value, undo_of, undone_by, created_at'
 
@@ -169,6 +169,8 @@ const errorCode = (message: string) =>
     ['Too many proposals', 'tooMany'],
     ['Proposal closed', 'closed'],
     ['Proposal unavailable', 'closed'],
+    ['Change pending', 'changePending'],
+    ['Image unavailable', 'imageGone'],
     ['Item unavailable', 'gone'],
     ['Character unavailable', 'gone'],
     ['Batch name in use', 'batchName'],
@@ -394,12 +396,13 @@ export async function itemImageUrl(path: string) {
   if (!path.startsWith(`${activeSchema()}/`)) throw new Error('unavailable')
   return signItemImage(path)
 }
-export async function uploadItemImage(campaignId: string, definitionId: string, image: Blob) {
+/** The folder is the item definition, the proposal (RYT-220) or the stack (RYT-224) it belongs to. */
+export async function uploadItemImage(campaignId: string, folderId: string, image: Blob) {
   if (!(uploadTypes as readonly string[]).includes(image.type) || image.size > uploadBytes)
     throw new Error('invalid')
   const db = await client()
   const { activeSchema } = await import('@/shared/api/supabase')
-  const path = `${activeSchema()}/${z.uuid().parse(campaignId)}/${z.uuid().parse(definitionId)}/${newRequestId()}.${uploadExtension(image.type)}`
+  const path = `${activeSchema()}/${z.uuid().parse(campaignId)}/${z.uuid().parse(folderId)}/${newRequestId()}.${uploadExtension(image.type)}`
   const result = await storageOf(db)
     .from('item-images')
     .upload(path, image, { contentType: image.type })
@@ -437,6 +440,38 @@ export async function attachItemImage(
   if (result.error) throw failure(result.error)
   // RYT-113: the replaced or cleared picture is deleted once no definition points at it.
   if (previous && previous !== path) await discardItemUpload(campaignId, previous).catch(() => {})
+}
+/**
+ * RYT-223: a pack picture becomes the storeroom item's own, unless the item already has one
+ * (`replace` puts it in place of that one: a merged proposal's picture). Returns whether it was
+ * copied.
+ */
+export async function adoptItemImage(
+  campaignId: string,
+  definitionId: string,
+  image: Blob,
+  replace = false,
+) {
+  const db = await client()
+  const row = await db
+    .from('item_definitions')
+    .select('revision, image_path')
+    .eq('campaign_id', z.uuid().parse(campaignId))
+    .eq('id', z.uuid().parse(definitionId))
+    .maybeSingle()
+  if (row.error || !row.data) throw new Error('unavailable')
+  const current = z
+    .object({ revision: z.number().int().min(0), image_path: z.string().nullable() })
+    .parse(row.data)
+  if (current.image_path && !replace) return false
+  const path = await uploadItemImage(campaignId, definitionId, image)
+  try {
+    await attachItemImage(campaignId, definitionId, current.revision, path, newRequestId())
+  } catch (error) {
+    await discardItemUpload(campaignId, path).catch(() => {})
+    throw error
+  }
+  return true
 }
 /** Only clean an unreferenced object, including after an ambiguous network outcome. */
 export async function discardItemUpload(campaignId: string, path: string) {
@@ -689,6 +724,169 @@ export async function resolveItemProposal(
   return proposalResultSchema.parse(result.data)
 }
 
+export async function setProposalImage(
+  campaignId: string,
+  proposal: { id: string; revision: number },
+  path: string | null,
+  requestId: string,
+) {
+  const db = await client()
+  const result = await db.rpc('set_proposal_image', {
+    target_campaign: z.uuid().parse(campaignId),
+    target_proposal: z.uuid().parse(proposal.id),
+    expected_revision: z.number().int().min(0).parse(proposal.revision),
+    new_path: path,
+    request_id: z.uuid().parse(requestId),
+  })
+  if (result.error) throw failure(result.error)
+  return z
+    .object({ id: z.uuid(), revision: z.number().int(), image_path: z.string().nullable() })
+    .parse(result.data)
+}
+
+/** RYT-224: the Player proposes the whole item as it should be, for a stack they carry. */
+export async function proposeItemChange(
+  campaignId: string,
+  itemId: string,
+  draft: Record<string, unknown>,
+  requestId: string,
+) {
+  const db = await client()
+  const result = await db.rpc('propose_item_change', {
+    target_campaign: z.uuid().parse(campaignId),
+    target_item: z.uuid().parse(itemId),
+    draft: draft as Json,
+    request_id: z.uuid().parse(requestId),
+  })
+  if (result.error) throw failure(result.error)
+  return proposalResultSchema.parse(result.data)
+}
+
+export type ChangeResolution =
+  | { resolution: 'accept'; applyTo: 'copy' | 'campaign'; draft: Record<string, unknown> }
+  | { resolution: 'reject' }
+export async function resolveItemChange(
+  campaignId: string,
+  proposal: { id: string; revision: number },
+  decision: ChangeResolution & { note: string },
+  requestId: string,
+) {
+  const db = await client()
+  const result = await db.rpc('resolve_item_change', {
+    target_campaign: z.uuid().parse(campaignId),
+    target_proposal: z.uuid().parse(proposal.id),
+    resolution: decision.resolution,
+    apply_to: decision.resolution === 'accept' ? decision.applyTo : null,
+    draft: decision.resolution === 'accept' ? (decision.draft as Json) : null,
+    note: z.string().max(500).parse(decision.note.trim()),
+    expected_revision: z.number().int().min(0).parse(proposal.revision),
+    request_id: z.uuid().parse(requestId),
+  })
+  if (result.error) throw failure(result.error)
+  return proposalResultSchema
+    .extend({ applied_to: z.enum(['copy', 'campaign']).nullable().optional() })
+    .parse(result.data)
+}
+
+/** RYT-224: the Player's own name, notes and picture for one copy. */
+export async function setItemCopy(
+  campaignId: string,
+  stack: { id: string; revision: number },
+  copy: { customName: string; notes: string; imagePath: string | null },
+  requestId: string,
+) {
+  const db = await client()
+  const name = copy.customName.trim()
+  const result = await db.rpc('set_item_copy', {
+    target_campaign: z.uuid().parse(campaignId),
+    target_item: z.uuid().parse(stack.id),
+    expected_revision: z.number().int().min(0).parse(stack.revision),
+    custom_name: name ? z.string().max(100).parse(name) : null,
+    notes: z.string().max(500).parse(copy.notes.trim()),
+    image_path: copy.imagePath,
+    request_id: z.uuid().parse(requestId),
+  })
+  if (result.error) throw failure(result.error)
+  return z
+    .object({
+      id: z.uuid(),
+      revision: z.number().int(),
+      custom_name: z.string().nullable(),
+      notes: z.string(),
+      image_path: z.string().nullable(),
+    })
+    .parse(result.data)
+}
+
+// RYT-222: Players take common pack items when the DM allows it.
+export const takeableItemSchema = z.object({
+  pack_id: z.uuid(),
+  key: z.string(),
+  reference: z.string(),
+  name_en: z.string(),
+  name_es: z.string(),
+  category: z.string().nullable().catch(null),
+  icon: z.string().nullable().catch(null),
+  weight_lb: z.coerce.number().nullable().catch(null),
+})
+export type TakeableItem = z.infer<typeof takeableItemSchema>
+
+export async function listTakeablePackItems(
+  campaignId: string,
+  query: string,
+  signal?: AbortSignal,
+) {
+  const db = await client()
+  let call = db.rpc('list_takeable_pack_items', {
+    target_campaign: z.uuid().parse(campaignId),
+    search_query: z.string().max(100).parse(query.trim()),
+    max_results: 60,
+  })
+  if (signal) call = call.abortSignal(signal)
+  const result = await call
+  if (result.error) throw failure(result.error)
+  return z
+    .object({ enabled: z.boolean(), items: takeableItemSchema.array().max(60) })
+    .parse(result.data)
+}
+
+export async function takePackItem(
+  campaignId: string,
+  characterId: string,
+  item: { pack_id: string; key: string },
+  amount: number,
+  requestId: string,
+) {
+  const db = await client()
+  const result = await db.rpc('take_pack_item', {
+    target_campaign: z.uuid().parse(campaignId),
+    target_character: z.uuid().parse(characterId),
+    target_pack: z.uuid().parse(item.pack_id),
+    entry_key: z.string().min(1).max(200).parse(item.key),
+    amount: z.number().int().min(1).max(1000).parse(amount),
+    request_id: z.uuid().parse(requestId),
+  })
+  if (result.error) throw failure(result.error)
+  return z
+    .object({
+      definition_id: z.uuid(),
+      created: z.boolean(),
+      item_id: z.uuid().nullable().optional(),
+      quantity: z.number().int(),
+    })
+    .parse(result.data)
+}
+
+export async function setPlayersTakePackItems(campaignId: string, enabled: boolean) {
+  const db = await client()
+  const result = await db.rpc('set_players_take_pack_items', {
+    target_campaign: z.uuid().parse(campaignId),
+    enabled,
+  })
+  if (result.error) throw failure(result.error)
+  return z.boolean().parse(result.data)
+}
+
 export async function mergeItemDefinitions(
   campaignId: string,
   source: { id: string; revision: number },
@@ -716,27 +914,40 @@ const lootAllocationSchema = z.object({
 const reviewedAllocations = lootAllocationSchema
   .extend({ revision: z.number().int().nonnegative() })
   .array()
-  .min(1)
   .max(100)
+// RYT-211: a gold line ({lines, reason?}) goes with the items, or alone.
+const lootGold = z.object({
+  lines: z
+    .object({ character_id: z.uuid(), amount: z.number().positive().max(100_000_000) })
+    .array()
+    .min(1)
+    .max(100),
+  reason: z.string().trim().max(200).optional(),
+})
+export type LootGold = z.infer<typeof lootGold>
 export type LootAllocation = z.infer<typeof lootAllocationSchema>
 export type LootRequest = {
   allocations: z.infer<typeof reviewedAllocations>
+  gold?: LootGold | null
   name: string | null
   requestId: string
 }
 
 export async function distributeLoot(campaignId: string, input: LootRequest) {
   const db = await client()
+  const gold = input.gold ? lootGold.parse(input.gold) : null
+  if (input.allocations.length === 0 && !gold) throw new Error('invalid')
   const result = await db.rpc('distribute_loot', {
     target_campaign: z.uuid().parse(campaignId),
     allocations: reviewedAllocations.parse(input.allocations),
     batch_name: z.string().trim().min(1).max(80).nullable().parse(input.name),
     request_id: z.uuid().parse(input.requestId),
+    ...(gold ? { gold } : {}),
   })
   if (result.error) throw failure(result.error)
   return z
     .object({
-      allocations: lootAllocationSchema.array().min(1).max(100),
+      allocations: lootAllocationSchema.array().max(100),
       batch_id: z.uuid().nullable(),
     })
     .parse(result.data)

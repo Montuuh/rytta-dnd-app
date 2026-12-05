@@ -38,6 +38,34 @@ export const freeIds = [
   '40000000-0000-4000-8000-000000000a03',
   '40000000-0000-4000-8000-000000000a04',
 ]
+/** RYT-208: a campaign with no characters, shops or findings (test data, never live). */
+export const emptyEconomySnapshot = {
+  version: 1,
+  generated_at: '2026-12-03T10:00:00Z',
+  since: null,
+  partial: [],
+  campaign: { party_level: null, level_since: null, suggested_level: null },
+  charter: {
+    wealth_factor: 1,
+    magic_factor: 1,
+    price_index: 1,
+    tolerance: 'normal',
+    rewards_per_level: 8,
+    custom_curve: null,
+    revision: 0,
+  },
+  characters: [],
+  holdings: [],
+  definitions: [],
+  pack_bases: [],
+  shops: [],
+  listings: [],
+  flows: [],
+  level_history: [],
+  quests: { rumour: 0, active: 0, completed: 0, failed: 0 },
+  acknowledgements: [],
+}
+
 export const storageKey = 'sb-rytta-test-auth-token'
 /** RYT-157: the one password the auth fixture accepts. */
 export const passwordFixture = 'correct horse battery'
@@ -482,6 +510,8 @@ export async function identityFixture(
     free?: string[]
     /** RYT-104/105: basic catalogue items, a template and a pending Player proposal. */
     catalogue?: boolean
+    /** RYT-222: the DM's switch and the common pack items list_takeable_pack_items answers. */
+    takeable?: { enabled: boolean; items: Record<string, unknown>[] }
     /** RYT-115: account export and deletion. blocked lists campaigns the DM must resolve first. */
     account?: {
       blocked?: boolean
@@ -802,6 +832,7 @@ export async function identityFixture(
     },
     (id) => characters.find((c) => c.id === id)?.name ?? null,
   )
+  if (options.takeable) Object.assign(inventory.takeable, options.takeable)
   // RYT-172: with pack pictures, the longsword came from the pack.
   if (options.packImages)
     for (const definition of inventory.definitions)
@@ -2484,12 +2515,34 @@ export async function identityFixture(
     if (method === 'get_content_library') return respond({ editor: false, packs: [] })
     // RYT-153: the account menu asks whether the account is a super admin.
     if (method === 'admin_status') return respond({ super_admin: false, access: [] })
+    // RYT-208: the command centre home reads the Treasury; an empty campaign raises nothing.
+    if (method === 'get_economy_snapshot') return respond(emptyEconomySnapshot)
+    // RYT-211: an empty campaign promised nothing and moved no gold; fixtures/gold.ts answers with state.
+    if (method === 'list_reward_promises') return respond([])
+    if (method === 'list_gold_movements') return respond({ movements: [], next_before: null })
+    // RYT-212: no market event unless a spec routes one (fixtures/market.ts); a campaign with no
+    // events has no Player lines, and starting or ending one is not for this account.
+    if (method === 'get_shop_market_notes') return respond([])
+    if (method === 'start_market_event' || method === 'end_market_event')
+      return respond({ message: 'Forbidden' }, 403)
+    // RYT-209: an empty campaign has nothing to fix; the economy fixture answers fixes with state.
+    if (method === 'apply_economy_fix') return respond({ message: 'Forbidden' }, 403)
     // RYT-006: the navigation asks a Player's journal for news.
     if (method === 'list_quests') return respond({ dm: false, quests: [] })
     // RYT-179: the DM home reads the encounters; no fight unless a spec routes one (combat.ts).
     if (method === 'list_encounters') return respond([])
     // RYT-184: no creature has been in an encounter unless a spec says so.
     if (method === 'get_campaign_used_creatures') return respond({ references: [], templates: [] })
+    // RYT-218: every campaign screen asks for the live session; none is open unless a spec
+    // routes one (fixtures/chronicles-live.ts).
+    if (method === 'get_chronicle_live')
+      return respond({
+        now: new Date().toISOString(),
+        dm: members.find((m) => m.user_id === actor)?.role === 'dm',
+        next_episode: 1,
+        session: null,
+        notes: [],
+      })
     return respond({ message: 'Unhandled test route' }, 500)
   })
   return {
@@ -2736,6 +2789,8 @@ type Stack = {
   source: string
   notes: string
   revision: number
+  custom_name?: string | null
+  image_path?: string | null
 }
 type Event = {
   id: string
@@ -2898,8 +2953,17 @@ function inventoryState(
     created_at: string
     updated_at: string
     resolved_at: string | null
+    kind?: 'new' | 'change'
+    image_path?: string | null
+    balance_note?: string
+    applied_to?: 'copy' | 'campaign' | null
+    target_item_id?: string | null
+    target_definition_id?: string | null
+    base_revision?: number | null
   }
   const proposals: Proposal[] = []
+  // RYT-222: the DM's switch and the pack items a Player may take (set by the fixture options).
+  const takeable = { enabled: false, items: [] as Record<string, unknown>[] }
   if (catalogue && characterIds[0])
     proposals.push({
       id: id('b0000000'),
@@ -2940,6 +3004,47 @@ function inventoryState(
     created_at: p.created_at,
     updated_at: p.updated_at,
     resolved_at: p.resolved_at,
+    kind: p.kind ?? 'new',
+    image_path: p.image_path ?? null,
+    balance_note: p.balance_note ?? '',
+    applied_to: p.applied_to ?? null,
+    target_item_id: p.target_item_id ?? null,
+    target_definition_id: p.target_definition_id ?? null,
+    base_revision: p.base_revision ?? null,
+    current: (() => {
+      const d = p.kind === 'change' && definitions.find((x) => x.id === p.target_definition_id)
+      return d
+        ? {
+            name: d.name,
+            description: d.description,
+            category: d.category,
+            icon: d.icon,
+            rarity: d.rarity,
+            slot_kind: d.slot_kind,
+            properties: d.properties,
+            weight_lb: d.weight_lb,
+            translations: d.translations,
+            image_path: d.image_path,
+            value_gp: dm ? d.value_gp : null,
+            basic_key: d.basic_key,
+            revision: d.revision,
+            archived: d.archived,
+          }
+        : null
+    })(),
+    other_holders:
+      dm && p.kind === 'change'
+        ? new Set(
+            stacks
+              .filter(
+                (s) =>
+                  s.definition_id === p.target_definition_id &&
+                  s.quantity > 0 &&
+                  s.character_id !== p.character_id,
+              )
+              .map((s) => s.character_id),
+          ).size
+        : null,
   })
   const stacks: Stack[] = []
   const events: Event[] = []
@@ -3025,6 +3130,8 @@ function inventoryState(
     stacks,
     definitions,
     events,
+    proposals,
+    takeable,
     importBasic,
     handle(
       method: string,
@@ -3179,6 +3286,159 @@ function inventoryState(
         }
         proposals.unshift(row)
         return { id: row.id, status: row.status, revision: row.revision }
+      }
+      if (method === 'set_proposal_image') {
+        const row = proposals.find((p) => p.id === body.target_proposal)
+        if (!row || row.proposed_by !== actor) return new Error('Forbidden')
+        if (row.revision !== body.expected_revision) return new Error('Stale revision')
+        row.image_path = (body.new_path as string | null) ?? null
+        row.revision += 1
+        return { id: row.id, revision: row.revision, image_path: row.image_path }
+      }
+      if (method === 'propose_item_change') {
+        const held = stacks.find((s) => s.id === body.target_item && s.quantity > 0)
+        if (dm || !held || held.character_id !== characterIds[0]) return new Error('Forbidden')
+        if (
+          proposals.some(
+            (p) => p.kind === 'change' && p.target_item_id === held.id && p.status === 'pending',
+          )
+        )
+          return new Error('Change pending')
+        const target = definitions.find((d) => d.id === held.definition_id)!
+        const draft = { ...(body.draft as Record<string, unknown>) }
+        const note = typeof draft.balance_note === 'string' ? draft.balance_note : ''
+        delete draft.balance_note
+        const now = new Date().toISOString()
+        const row: Proposal = {
+          id: id('b0000000'),
+          character_id: held.character_id,
+          proposed_by: actor,
+          draft,
+          quantity: held.quantity,
+          status: 'pending',
+          dm_note: '',
+          resolved_definition_id: null,
+          revision: 0,
+          created_at: now,
+          updated_at: now,
+          resolved_at: null,
+          kind: 'change',
+          balance_note: note,
+          target_item_id: held.id,
+          target_definition_id: target.id,
+          base_revision: target.revision,
+        }
+        proposals.unshift(row)
+        return { id: row.id, status: row.status, revision: row.revision }
+      }
+      if (method === 'resolve_item_change') {
+        const row = proposals.find((p) => p.id === body.target_proposal && p.kind === 'change')
+        if (!dm) return new Error('Forbidden')
+        if (!row) return new Error('Proposal unavailable')
+        if (row.status !== 'pending') return new Error('Proposal closed')
+        if (row.revision !== body.expected_revision) return new Error('Stale revision')
+        const target = definitions.find((d) => d.id === row.target_definition_id)!
+        let resolved: string | null = null
+        if (body.resolution === 'accept') {
+          const draft = body.draft as Record<string, unknown>
+          if (body.apply_to === 'campaign') {
+            Object.assign(target, draft, {
+              weight_tenths: Math.round(Number(draft.weight_lb ?? 0) * 10),
+              revision: target.revision + 1,
+            })
+            resolved = target.id
+          } else {
+            const variant = definition({
+              ...target,
+              ...draft,
+              id: id('80000000'),
+              weight_tenths: Math.round(Number(draft.weight_lb ?? 0) * 10),
+              basic_key: null,
+              revision: 0,
+            })
+            definitions.push(variant)
+            const held = stacks.find((s) => s.id === row.target_item_id)
+            if (held) {
+              held.definition_id = variant.id
+              held.revision += 1
+            }
+            resolved = variant.id
+          }
+          row.status = 'accepted'
+          row.applied_to = body.apply_to === 'campaign' ? 'campaign' : 'copy'
+        } else row.status = 'rejected'
+        row.dm_note = String(body.note ?? '')
+        row.resolved_definition_id = resolved
+        row.revision += 1
+        row.resolved_at = new Date().toISOString()
+        return {
+          id: row.id,
+          status: row.status,
+          revision: row.revision,
+          definition_id: resolved,
+          applied_to: row.applied_to ?? null,
+        }
+      }
+      if (method === 'set_item_copy') {
+        const row = stacks.find((s) => s.id === body.target_item)
+        if (dm || !row || row.character_id !== characterIds[0]) return new Error('Forbidden')
+        if (row.revision !== body.expected_revision) return new Error('Stale revision')
+        row.custom_name = (body.custom_name as string | null) ?? null
+        row.notes = String(body.notes ?? '')
+        row.image_path = (body.image_path as string | null) ?? null
+        row.revision += 1
+        return {
+          id: row.id,
+          revision: row.revision,
+          custom_name: row.custom_name,
+          notes: row.notes,
+          image_path: row.image_path,
+        }
+      }
+      if (method === 'list_takeable_pack_items') {
+        const query = String(body.search_query ?? '').toLowerCase()
+        const allowed = dm || takeable.enabled
+        return {
+          enabled: takeable.enabled,
+          items: allowed
+            ? takeable.items.filter((item) =>
+                `${item.name_es} ${item.name_en}`.toLowerCase().includes(query),
+              )
+            : [],
+        }
+      }
+      if (method === 'set_players_take_pack_items') {
+        if (!dm) return new Error('Forbidden')
+        takeable.enabled = Boolean(body.enabled)
+        return takeable.enabled
+      }
+      if (method === 'take_pack_item') {
+        if (!dm && !takeable.enabled) return new Error('Forbidden')
+        const entry = takeable.items.find(
+          (item) => item.pack_id === body.target_pack && item.key === body.entry_key,
+        )
+        if (!entry) return new Error('Item unavailable')
+        let target = definitions.find((d) => d.basic_key === `pack:${entry.key}`)
+        const created = !target
+        if (!target) {
+          target = definition({
+            name: String(entry.name_es),
+            category: String(entry.category ?? 'gear'),
+            icon: String(entry.icon ?? 'package'),
+            weight_lb: Number(entry.weight_lb ?? 0),
+            weight_tenths: Math.round(Number(entry.weight_lb ?? 0) * 10),
+            basic_key: `pack:${entry.key}`,
+            origin: 'pack',
+          })
+          definitions.push(target)
+        }
+        const row = stack(String(body.target_character), target.id, Number(body.amount))
+        return {
+          definition_id: target.id,
+          created,
+          item_id: row.id,
+          quantity: row.quantity,
+        }
       }
       if (method === 'cancel_item_proposal') {
         const row = proposals.find((p) => p.id === body.target_proposal)

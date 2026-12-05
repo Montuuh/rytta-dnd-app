@@ -303,3 +303,22 @@ export async function discardShopUpload(path: string) {
   const result = await storageOf(db).from(bucket).remove([path])
   if (result.error) throw result.error
 }
+
+const marketNotesSchema = z.array(z.object({ line: z.string().min(1).max(160) })).max(20)
+
+/**
+ * RYT-212: the Player lines of the active market events of one shop, oldest first. Never a
+ * percentage or a category: the server sends only the line the DM wrote for Players.
+ */
+export async function getShopMarketNotes(campaignId: string, shopId: string, signal: AbortSignal) {
+  const { data, error } = await (
+    await client()
+  )
+    .rpc('get_shop_market_notes', {
+      target_campaign: id.parse(campaignId),
+      target_shop: id.parse(shopId),
+    })
+    .abortSignal(signal)
+  if (error) throw shopError(error.message, error.details)
+  return marketNotesSchema.parse(data).map((note) => note.line)
+}

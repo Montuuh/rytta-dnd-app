@@ -1,0 +1,278 @@
+import { useRef, useState } from 'react'
+import { Alert, Button } from '@mantine/core'
+import { Coins, TriangleAlert } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
+import { dmPlaceHref } from '@/features/campaigns'
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/shared/ui/kit/empty'
+import { Skeleton } from '@/shared/ui/kit/skeleton'
+import { focusWhenReady } from '@/shared/ui/focus-when-ready'
+import { useTreasuryAnalysis } from '../api'
+import type { Finding } from '../domain/findings'
+import { AcceptDialog } from './accept-dialog'
+import { AcceptedList } from './accepted-list'
+import { CharterLine } from './charter-line'
+import { CharterSheet } from './charter-sheet'
+import { FindingGroup, FindingsList } from './findings-list'
+import { LevelBudget } from './level-budget'
+import { MarketSection } from './market/market-section'
+import { MagicAllotment } from './magic-allotment'
+import { PriceRuler } from './price-ruler'
+import { PurseBands } from './purse-bands'
+import { TreasuryGold } from './treasury-gold'
+import { tierLevels } from '../domain/curves'
+import './treasury.css'
+
+/**
+ * RYT-208: the Treasury, the DM's economy overview (`?panel=treasury`). The charter as one line,
+ * the findings as ledger slips grouped by class, what was accepted, then the purses on their
+ * band, the level budget, the magic allotment and (from 48em) the price ruler. A slip's fix opens
+ * its sheet (RYT-209); the side column also holds the gold desk (RYT-210/211) and the market (RYT-212).
+ */
+export function TreasuryPanel({ campaignId }: { campaignId: string }) {
+  const { t, i18n } = useTranslation()
+  const { query, analysis } = useTreasuryAnalysis(campaignId)
+  const [accepting, setAccepting] = useState<Finding | null>(null)
+  const [charterOpen, setCharterOpen] = useState(false)
+  const [announce, setAnnounce] = useState('')
+  const acceptTrigger = useRef<HTMLElement | null>(null)
+  const charterTrigger = useRef<HTMLButtonElement | null>(null)
+  const levelHref = dmPlaceHref(campaignId, 'level')
+
+  const head = (
+    <header className="tr-head">
+      <h2 id="dm-treasury-title" tabIndex={-1} className="dm-subheading dm-panel-title">
+        {t('economy.title')}
+      </h2>
+    </header>
+  )
+
+  if (query.isPending)
+    return (
+      <section aria-labelledby="dm-treasury-title" className="tr-panel" aria-busy="true">
+        {head}
+        <div role="status" className="tr-loading">
+          <span className="visually-hidden">{t('economy.loading')}</span>
+          <Skeleton className="tw:h-11 tw:w-full" />
+          <Skeleton className="tw:h-40 tw:w-full" />
+          <Skeleton className="tw:h-40 tw:w-full" />
+        </div>
+      </section>
+    )
+
+  if (!analysis || !query.data)
+    return (
+      <section aria-labelledby="dm-treasury-title" className="tr-panel">
+        {head}
+        <Alert color="red" role="alert" icon={<TriangleAlert size={18} aria-hidden="true" />}>
+          <p>{t(query.error?.message === 'forbidden' ? 'economy.forbidden' : 'economy.error')}</p>
+          {query.error?.message !== 'forbidden' && (
+            <Button variant="default" mt="sm" onClick={() => void query.refetch()}>
+              {t('common.retry')}
+            </Button>
+          )}
+        </Alert>
+      </section>
+    )
+
+  const level =
+    analysis.level === null
+      ? null
+      : t(analysis.levelSource === 'sheets' ? 'economy.levelSheets' : 'economy.level', {
+          level: analysis.level,
+        })
+  const snapshot = query.data
+  const partialParts = analysis.partial.map((part) =>
+    t(`economy.partialPart.${part}` as 'economy.partialPart.history'),
+  )
+  const partial = new Intl.ListFormat(i18n.language, { style: 'long', type: 'conjunction' }).format(
+    partialParts,
+  )
+  // A purse's own findings (D1, and D2 on wealth) are told on its row while the purses show.
+  const pursesShown = analysis.level !== null && analysis.purses.length > 0
+  const onPurse = (finding: Finding) =>
+    pursesShown && (finding.rule === 'D1' || finding.text === 'D2.wealth')
+  const purseFindings = analysis.byClass.drift.filter(onPurse)
+  const byClass = { ...analysis.byClass, drift: analysis.byClass.drift.filter((f) => !onPurse(f)) }
+  const acceptedCount = analysis.accepted.length + analysis.orphans.length
+  // The slip or row is gone: keep the keyboard on something on screen (on phones the panel title
+  // is visually hidden), the next slip's action first, then the fold, then the title.
+  const stayInPanel = () =>
+    document.querySelector<HTMLElement>('.tr-panel .tr-slip-actions button') ??
+    document.querySelector<HTMLElement>('.tr-panel .tr-more-toggle') ??
+    document.getElementById('dm-treasury-title')
+  const accept = (finding: Finding, trigger: HTMLElement) => {
+    acceptTrigger.current = trigger
+    setAccepting(finding)
+  }
+
+  return (
+    <section aria-labelledby="dm-treasury-title" className="tr-panel">
+      {head}
+      <p className="tr-level">
+        {level ?? (
+          <>
+            {t('economy.levelNone')}{' '}
+            <Link to={levelHref} className="tr-link">
+              {t('economy.levelSet')}
+            </Link>
+          </>
+        )}
+      </p>
+      {analysis.partial.length > 0 && (
+        <Alert color="yellow" role="status" icon={<TriangleAlert size={18} aria-hidden="true" />}>
+          {t('economy.partial', { what: partial, count: partialParts.length })}
+        </Alert>
+      )}
+      <CharterLine
+        ref={charterTrigger}
+        summary={analysis.charter}
+        onChange={() => setCharterOpen(true)}
+      />
+      <div className="tr-live visually-hidden" role="status">
+        {announce}
+      </div>
+
+      {analysis.empty ? (
+        <Empty className="tr-empty tw:border tw:border-border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Coins aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>{t('economy.emptyTitle')}</EmptyTitle>
+            <EmptyDescription>{t('economy.emptyBody')}</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button component={Link} to={`/campaign/${campaignId}/shops`}>
+              {t('economy.emptyShops')}
+            </Button>
+            <Button component={Link} to={dmPlaceHref(campaignId, 'members')} variant="default">
+              {t('economy.emptyParty')}
+            </Button>
+          </EmptyContent>
+        </Empty>
+      ) : (
+        <div className="tr-board">
+          <div className="tr-col">
+            <FindingsList
+              byClass={byClass}
+              onAccept={accept}
+              counts={{
+                drift: byClass.drift.length,
+                housekeeping: byClass.housekeeping.length,
+                accepted: acceptedCount,
+              }}
+              quiet={
+                purseFindings.length === 0 &&
+                byClass.drift.length === 0 &&
+                byClass.housekeeping.length === 0 &&
+                acceptedCount === 0
+              }
+              more={
+                <>
+                  {byClass.drift.length > 0 && (
+                    <FindingGroup kind="drift" findings={byClass.drift} onAccept={accept} />
+                  )}
+                  {byClass.housekeeping.length > 0 && (
+                    <FindingGroup
+                      kind="housekeeping"
+                      findings={byClass.housekeeping}
+                      onAccept={accept}
+                    />
+                  )}
+                  <AcceptedList
+                    campaignId={campaignId}
+                    accepted={analysis.accepted}
+                    orphans={analysis.orphans}
+                    onRevoked={() => {
+                      setAnnounce(t('economy.accepted.revoked'))
+                      focusWhenReady(stayInPanel)
+                    }}
+                  />
+                </>
+              }
+            />
+          </div>
+          <div className="tr-col tr-col-side">
+            <TreasuryGold />
+            {pursesShown && analysis.level !== null && (
+              <section aria-labelledby="tr-purses-title" className="tr-group">
+                <h3 id="tr-purses-title" className="tr-h">
+                  {t('economy.purses.title')}
+                </h3>
+                <PurseBands
+                  purses={analysis.purses}
+                  level={analysis.level}
+                  findings={purseFindings}
+                  onAccept={accept}
+                />
+              </section>
+            )}
+            {analysis.budget && (
+              <section aria-labelledby="tr-budget-title" className="tr-group">
+                <h3 id="tr-budget-title" className="tr-h">
+                  {t('economy.budget.title', { level: analysis.budget.nextLevel })}
+                </h3>
+                <LevelBudget budget={analysis.budget} />
+              </section>
+            )}
+            {analysis.allotment && analysis.tier && analysis.tierRange && (
+              <section aria-labelledby="tr-magic-title" className="tr-group">
+                <h3 id="tr-magic-title" className="tr-h">
+                  {analysis.tierRange[0] === analysis.tierRange[1]
+                    ? t('economy.magic.titleOne', { level: analysis.tierRange[0] })
+                    : t('economy.magic.title', {
+                        from: tierLevels[analysis.tier][0],
+                        to: tierLevels[analysis.tier][1],
+                      })}
+                </h3>
+                <MagicAllotment rows={analysis.allotment} />
+              </section>
+            )}
+            <MarketSection campaignId={campaignId} />
+          </div>
+          {analysis.ruler.marks.length > 0 && (
+            <div className="tr-ruler-wrap">
+              <PriceRuler ruler={analysis.ruler} />
+            </div>
+          )}
+        </div>
+      )}
+
+      <AcceptDialog
+        campaignId={campaignId}
+        finding={accepting}
+        onClose={() => {
+          setAccepting(null)
+          focusWhenReady(() => acceptTrigger.current, { leaving: '.tr-accept-dialog' })
+        }}
+        onDone={() => {
+          setAccepting(null)
+          focusWhenReady(stayInPanel)
+        }}
+      />
+      <CharterSheet
+        campaignId={campaignId}
+        charter={snapshot.charter}
+        opened={charterOpen}
+        onClose={() => {
+          setCharterOpen(false)
+          // Closed before its trap took focus, the sheet can still pull focus in late.
+          focusWhenReady(() => charterTrigger.current, { leaving: '.tr-charter-sheet' })
+        }}
+        onSaved={() => {
+          setCharterOpen(false)
+          setAnnounce(t('economy.sheet.saved'))
+          focusWhenReady(() => charterTrigger.current, { leaving: '.tr-charter-sheet' })
+        }}
+      />
+    </section>
+  )
+}

@@ -48,7 +48,7 @@ import { AmountDialog, InitiativeDialog } from './amount-dialog'
 import { CombatLog } from './combat-log'
 import { CombatSummary } from './combat-summary'
 import { CombatantDetail, ConditionPicker } from './combatant-detail'
-import { EncounterBalance } from './encounter-balance'
+import { CombatReward, EncounterBalance } from './encounter-balance'
 import { InitiativeRail } from './initiative-rail'
 import { onlyTopDialog, useRunner } from './helpers'
 import { useDiceMode } from '@/features/dice'
@@ -58,6 +58,20 @@ import { RemoveCombatantDialog, RowActions } from './roster'
 import { CombatantToken } from './token'
 
 type Panel = 'detail' | 'log' | 'add'
+
+/** Other floating controls (the Note button) sit above the turn bar, which grows with text. */
+function holdTurnBarHeight(node: HTMLDivElement | null) {
+  if (!node || typeof ResizeObserver === 'undefined') return
+  const root = document.documentElement
+  const observer = new ResizeObserver(() =>
+    root.style.setProperty('--combat-turn-bar-h', `${node.offsetHeight}px`),
+  )
+  observer.observe(node)
+  return () => {
+    observer.disconnect()
+    root.style.removeProperty('--combat-turn-bar-h')
+  }
+}
 
 function DmConsoleBody({
   campaignId,
@@ -673,6 +687,15 @@ function DmConsoleBody({
         />
       )}
       {status === 'ended' && <CombatSummary encounter={encounter} combatants={state.combatants} />}
+      {status === 'ended' && (
+        <div className="combat-reward">
+          <CombatReward
+            campaignId={campaignId}
+            encounterId={encounter.id}
+            combatants={combatants}
+          />
+        </div>
+      )}
 
       {wide ? (
         <div className="combat-columns">
@@ -698,7 +721,12 @@ function DmConsoleBody({
       )}
 
       {status === 'active' && (
-        <div className="combat-turn-bar" role="region" aria-label={t('combat.turn.bar')}>
+        <div
+          ref={holdTurnBarHeight}
+          className="combat-turn-bar"
+          role="region"
+          aria-label={t('combat.turn.bar')}
+        >
           <ActionIcon
             variant="default"
             size={52}

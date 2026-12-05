@@ -1,0 +1,51 @@
+import { Button } from '@mantine/core'
+import { BookOpen, Coins, HandCoins, Scale } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { usePromiseTools } from '@/shared/ui/promise-context'
+import { useRewardTools } from '@/shared/ui/reward-context'
+
+/**
+ * RYT-210/211: the Treasury's gold desk. Give and charge gold, ask how much to give, and open the
+ * gold journal. The tools come from the app's hosts; without them (not the DM) nothing renders.
+ */
+export function TreasuryGold() {
+  const { t } = useTranslation()
+  const gold = usePromiseTools()
+  const reward = useRewardTools()
+  if (!gold) return null
+  return (
+    <section aria-labelledby="tr-gold-title" className="tr-group">
+      <h3 id="tr-gold-title" className="tr-h">
+        {t('economy.gold.title')}
+      </h3>
+      <div className="tr-gold-actions">
+        <Button
+          variant="default"
+          leftSection={<HandCoins size={18} aria-hidden="true" />}
+          onClick={() => gold.give()}
+        >
+          {t('gold.give.title')}
+        </Button>
+        <Button
+          variant="default"
+          leftSection={<Coins size={18} aria-hidden="true" />}
+          onClick={() => gold.charge()}
+        >
+          {t('gold.charge.title')}
+        </Button>
+      </div>
+      <div className="tr-gold-links">
+        {reward && (
+          <button type="button" className="tr-link" onClick={() => reward.open('switcher')}>
+            <Scale size={16} aria-hidden="true" />
+            {t('reward.open')}
+          </button>
+        )}
+        <button type="button" className="tr-link" onClick={() => gold.journal()}>
+          <BookOpen size={16} aria-hidden="true" />
+          {t('gold.journal.title')}
+        </button>
+      </div>
+    </section>
+  )
+}

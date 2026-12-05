@@ -31,6 +31,7 @@ import type { Run } from './helpers'
 import { bandGlyphs, formatXp, listOf, type SuggestPrefs } from './builder-parts'
 import { SuggestDialog } from './encounter-suggest'
 import { Token } from './token'
+import { RewardEntry } from '@/shared/ui/reward-entry'
 import { EncounterPreparation } from './encounter-preparation'
 import { encounterPlanQuery } from '../session-api'
 import './builder.css'
@@ -160,6 +161,31 @@ type BalanceProps = {
   run: Run
   pending: boolean
 }
+/**
+ * RYT-210: from an ended fight to the reward sheet, opening on the difficulty the fight measured
+ * (easy, moderate or hard; above the hard budget counts as hard). Nothing is guessed when the
+ * creatures cannot be rated: the sheet then opens on a moderate fight.
+ */
+export function CombatReward({
+  campaignId,
+  encounterId,
+  combatants,
+}: {
+  campaignId: string
+  encounterId: string
+  combatants: Combatant[]
+}) {
+  const catalog = useCreatureCatalog(campaignId)
+  const { balance } = useBalance(campaignId, encounterId, combatants, catalog)
+  const band = balance.band
+  return (
+    <RewardEntry
+      source="combat"
+      moment={band === 'aboveHigh' ? 'high' : band === 'none' ? null : band}
+    />
+  )
+}
+
 export function EncounterBalance(props: BalanceProps) {
   const { campaignId, encounterId, combatants, draftRevision } = props
   const catalog = useCreatureCatalog(campaignId)

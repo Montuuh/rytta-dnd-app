@@ -369,6 +369,8 @@ function CharacterEditor({
   const { t } = useTranslation()
   const action = useCharacterAction(campaignId)
   const [requestId] = useState(() => newRequestId())
+  // RYT-211: why the gold changed, optional; the server keeps it in the gold journal.
+  const [goldReason, setGoldReason] = useState('')
   const form = useForm({
     initialValues: {
       name: '',
@@ -411,7 +413,16 @@ function CharacterEditor({
             action.mutate({ kind: 'create', name: values.name }, options)
           else
             action.mutate(
-              { kind: 'resources', characterId: editor.character.id, values, requestId },
+              {
+                kind: 'resources',
+                characterId: editor.character.id,
+                values,
+                requestId,
+                ...(goldReason.trim() &&
+                Number(values.gold) !== editor.character.character_resources.gold
+                  ? { goldReason: goldReason.trim() }
+                  : {}),
+              },
               options,
             )
         })}
@@ -497,6 +508,14 @@ function CharacterEditor({
                 </div>
               )
             })}
+          {editor.kind === 'resources' && (
+            <TextInput
+              label={t('gold.reason.goldLabel')}
+              maxLength={200}
+              value={goldReason}
+              onChange={(event) => setGoldReason(event.currentTarget.value)}
+            />
+          )}
           {action.isError && (
             <Alert role="alert" color="red">
               {t(

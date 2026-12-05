@@ -312,6 +312,9 @@ export const shopsEn = {
   'admin.notice.itemsAddedHidden_other':
     '{{count}} items added. With no DM value, {{hidden}} are hidden: price them and show them.',
   'admin.shop.autoSaveHint': 'Changes in this card save as soon as you make them.',
+  'admin.listing.moved':
+    'This listing changed while you were editing it. Your edits are still here; check the price before saving.',
+  'admin.listing.useCurrent': 'Use the current values',
   'admin.listing.unsaved': 'Unsaved',
   'admin.listing.pickHelp':
     'They come in at their DM value with unlimited stock; items without a value come in hidden. Tune each row afterwards.',

@@ -1,0 +1,5 @@
+/* RYT-211: the gold line of the loot drawer, under the item lines. */
+.loot-gold {
+  display: grid;
+  gap: 12px;
+}

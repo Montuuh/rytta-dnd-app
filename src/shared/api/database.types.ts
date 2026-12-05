@@ -9,6 +9,10 @@ import type { TabletopFunctions } from './tabletop-functions'
 import type { ProfileFunctions } from './profile-functions'
 import type { AdminFunctions } from './admin-functions'
 import type { QuestFunctions } from './quest-functions'
+import type { ChronicleFunctions } from './chronicle-functions'
+import type { EconomyFunctions } from './economy-functions'
+import type { GoldFunctions } from './gold-functions'
+import type { MarketFunctions } from './market-functions'
 import type { CampaignContentFunctions } from './campaign-content-functions'
 import type { GlossaryEntriesTable, GlossaryFunctions } from './glossary-functions'
 import type { ContentFunctions } from './content-functions'
@@ -125,6 +129,8 @@ type PublicDatabase = Omit<GeneratedDatabase, 'public'> & {
           equipped_slot: string | null
           source: string
           notes: string
+          custom_name: string | null
+          image_path: string | null
           revision: number
           created_at: string
         }
@@ -182,6 +188,10 @@ type PublicDatabase = Omit<GeneratedDatabase, 'public'> & {
       ProfileFunctions &
       AdminFunctions &
       QuestFunctions &
+      ChronicleFunctions &
+      EconomyFunctions &
+      GoldFunctions &
+      MarketFunctions &
       CampaignContentFunctions &
       GlossaryFunctions &
       ContentFunctions &

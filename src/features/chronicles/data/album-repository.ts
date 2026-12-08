@@ -200,3 +200,22 @@ export async function pictureUrl(path: string) {
   if (!path.startsWith(`${activeSchema()}/`)) throw new Error('unavailable')
   return signer(path)
 }
+
+/** D3 A: the DM hides a named album from Players, or shows it again. */
+export async function setAlbumSecret(
+  campaignId: string,
+  albumId: string,
+  revision: number,
+  secret: boolean,
+) {
+  const { data, error } = await (
+    await client()
+  ).rpc('set_chronicle_album_secret', {
+    target_campaign: uuid(campaignId),
+    target_album: uuid(albumId),
+    expected_revision: revision,
+    secret,
+  })
+  if (error) throw fail(error.message)
+  return namedAlbumSchema.parse(data)
+}

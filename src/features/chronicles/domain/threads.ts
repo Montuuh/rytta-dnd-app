@@ -35,6 +35,7 @@ export const palette = [
   '#c3a8ee',
   '#cbb699',
   '#7fd1cf',
+  '#d9a3d8',
 ] as const
 
 const pictureRefSchema = z
@@ -57,6 +58,8 @@ export const kindSchema = z.object({
   arrow: z.enum(arrows),
   icon: z.enum(kindIcons).nullable(),
   position: z.number().int(),
+  /** D3 A: a DM-only kind hides its threads from Players. */
+  dm_only: z.boolean().default(false),
   revision: z.number().int(),
   updated_at: z.string(),
   updated_by: authorSchema,
@@ -105,6 +108,8 @@ export const zoneSchema = z.object({
   y: z.number(),
   width: z.number(),
   height: z.number(),
+  /** D3 A: a DM-only zone is not drawn for Players. */
+  dm_only: z.boolean().default(false),
   revision: z.number().int(),
   updated_at: z.string(),
   updated_by: authorSchema,
@@ -154,6 +159,18 @@ export const movedSchema = z.array(
 )
 
 export const threadLimits = { kindName: 40, motive: 140, sticky: 280, zoneName: 60, plot: 200 }
+/** The answer of an arrangement or its undo: its id and every element it touched that the caller sees. */
+export const arrangedSchema = z.object({
+  /** Null when nothing moved: there is nothing to undo. */
+  arrangement: z.uuid().nullable(),
+  /** A person an undo took back off the map arrives as `removed`, as in a move. */
+  people: movedSchema.default([]),
+  zones: z.array(zoneSchema).default([]),
+  plots: z.array(plotSchema).default([]),
+  stickies: z.array(stickySchema).default([]),
+})
+export type Arranged = z.infer<typeof arrangedSchema>
+
 export const maxPlotPeople = 12
 
 export type KindDraft = Pick<
@@ -180,6 +197,21 @@ export type PlotDraft = Pick<
   Plot,
   'body' | 'people' | 'from_episode' | 'closed_episode' | 'x' | 'y' | 'dm_only'
 >
+/** What an arrangement writes: explicit elements; a zone's `carry` moves what stands inside it. */
+export type ArrangePayload = {
+  people?: { person_id: string; x: number; y: number; revision: number | null }[]
+  zones?: {
+    id: string
+    x: number
+    y: number
+    width: number
+    height: number
+    revision: number
+    carry: 'shift' | 'scale' | 'none'
+  }[]
+  plots?: { id: string; x: number; y: number; revision: number }[]
+  stickies?: { id: string; x: number; y: number; revision: number }[]
+}
 export type MoveItem = { person_id: string; x: number | null; y: number | null }
 
 export const kindDraft = (kind: ThreadKind): KindDraft => ({
@@ -261,13 +293,21 @@ export function threadsOf(map: ThreadMap, personId: string, episode: number) {
 /** What a Player receives, for the DM previewing as a Player. */
 export function playerMap(map: ThreadMap, chronicle: Chronicle): ThreadMap {
   const hidden = new Set(chronicle.people.filter((p) => p.dm_only).map((p) => p.id))
+  // D3 A: a DM-only kind takes its threads with it; a DM-only zone is not drawn.
+  const secretKinds = new Set(map.kinds.filter((k) => k.dm_only).map((k) => k.id))
   const threads = map.threads.filter(
-    (t) => !t.dm_only && !hidden.has(t.from_person) && !hidden.has(t.to_person),
+    (t) =>
+      !t.dm_only &&
+      !secretKinds.has(t.kind_id) &&
+      !hidden.has(t.from_person) &&
+      !hidden.has(t.to_person),
   )
   const shown = new Set(threads.map((t) => t.id))
   return {
     ...map,
     dm: false,
+    kinds: map.kinds.filter((k) => !k.dm_only),
+    zones: map.zones.filter((z) => !z.dm_only),
     threads,
     stickies: map.stickies.filter(
       (s) =>
@@ -287,50 +327,6 @@ export type Point = { x: number; y: number }
 /** Spacing of the map, in map units: a person's slot and the gap between groups. */
 export const grid = { column: 190, row: 150, groupGap: 120 }
 
-/**
- * Everyone grouped by place (or faction): each group a near-square block whose odd columns sit
- * half a row lower, so a thread between two people does not run through a third; blocks side by
- * side in rows of three, groups sorted by name with people without a place last.
- */
-export function groupedLayout(
-  people: Person[],
-  by: 'place' | 'faction',
-  origin: Point = { x: 0, y: 0 },
-) {
-  const groups = new Map<string, Person[]>()
-  for (const person of people) {
-    const key = person[by].trim()
-    groups.set(key, [...(groups.get(key) ?? []), person])
-  }
-  const ordered = [...groups.entries()].sort(([a], [b]) =>
-    a === '' ? 1 : b === '' ? -1 : a.localeCompare(b),
-  )
-  const result = new Map<string, Point>()
-  let x = origin.x
-  let y = origin.y
-  let rowHeight = 0
-  ordered.forEach(([, list], index) => {
-    if (index > 0 && index % 3 === 0) {
-      x = origin.x
-      y += rowHeight + grid.groupGap
-      rowHeight = 0
-    }
-    const sorted = list.slice().sort((a, b) => a.name.localeCompare(b.name))
-    const columns = Math.min(3, Math.ceil(Math.sqrt(sorted.length)))
-    sorted.forEach((person, i) => {
-      const column = i % columns
-      result.set(person.id, {
-        x: x + column * grid.column,
-        y: y + Math.floor(i / columns) * grid.row + (column % 2) * (grid.row / 2),
-      })
-    })
-    const stagger = columns > 1 ? grid.row / 2 : 0
-    rowHeight = Math.max(rowHeight, Math.ceil(sorted.length / columns) * grid.row + stagger)
-    x += columns * grid.column + grid.groupGap
-  })
-  return result
-}
-
 /** Rounds to the tenth the database keeps, so a saved position reads back unchanged. */
 export const tenth = (value: number) => Math.round(value * 10) / 10
 
@@ -340,6 +336,75 @@ export const inZone = (zone: Pick<Zone, 'x' | 'y' | 'width' | 'height'>, point: 
   point.x <= zone.x + zone.width &&
   point.y >= zone.y &&
   point.y <= zone.y + zone.height
+
+/**
+ * The zone a point falls in: the smallest that holds it, so a zone drawn inside another wins;
+ * equal areas go to the lower id, so the choice is the same wherever it is made.
+ */
+export function zoneAt<Z extends Pick<Zone, 'x' | 'y' | 'width' | 'height'> & { id?: string }>(
+  zones: Z[],
+  point: Point,
+) {
+  let best: Z | null = null
+  for (const zone of zones)
+    if (inZone(zone, point)) {
+      const area = zone.width * zone.height
+      const held = best ? best.width * best.height : Infinity
+      if (area < held || (area === held && (zone.id ?? '') < (best?.id ?? ''))) best = zone
+    }
+  return best
+}
+
+/**
+ * H1 D, far away: the threads between two zones drawn as one line per pair, with how many there
+ * are. Threads inside a zone, or with an end outside every zone, are left out.
+ */
+export function zoneBundles(
+  threads: Pick<Thread, 'from_person' | 'to_person'>[],
+  zoneOf: (personId: string) => string | null,
+) {
+  const pairs = new Map<string, { from: string; to: string; count: number }>()
+  for (const thread of threads) {
+    const a = zoneOf(thread.from_person)
+    const b = zoneOf(thread.to_person)
+    if (!a || !b || a === b) continue
+    const [from, to] = a < b ? [a, b] : [b, a]
+    const key = `${from}|${to}`
+    const pair = pairs.get(key) ?? { from, to, count: 0 }
+    pair.count++
+    pairs.set(key, pair)
+  }
+  return [...pairs.values()]
+}
+
+/** The zone a plot belongs to: where most of its people stand, else where its card was left. */
+export function plotZone(
+  plot: Pick<Plot, 'people' | 'x' | 'y'>,
+  zoneOf: (personId: string) => string | null,
+  zones: Pick<Zone, 'id' | 'x' | 'y' | 'width' | 'height'>[],
+) {
+  const counts = new Map<string, number>()
+  for (const id of plot.people) {
+    const zone = zoneOf(id)
+    if (zone) counts.set(zone, (counts.get(zone) ?? 0) + 1)
+  }
+  let best: string | null = null
+  for (const [zone, count] of counts) if (!best || count > counts.get(best)!) best = zone
+  return best ?? zoneAt(zones, plot)?.id ?? null
+}
+
+/** The plots open at an episode first, newest first; closed ones after them (H2 A). */
+export function plotsAt(plots: Plot[], episode: number) {
+  const closed = (plot: Plot) => plot.closed_episode !== null && plot.closed_episode <= episode
+  return plots
+    .filter((plot) => plot.from_episode <= episode)
+    .sort(
+      (a, b) =>
+        Number(closed(a)) - Number(closed(b)) ||
+        b.from_episode - a.from_episode ||
+        a.body.localeCompare(b.body),
+    )
+}
 
 /** A search over the map's people: by name or alias, accents ignored. */
 export const personMatches = (person: Person, query: string) => {
@@ -374,6 +439,34 @@ export function freeSpotNear(center: Point, taken: Point[], gap = grid.column) {
       if (free(spot)) return spot
     }
   return { x: tenth(center.x + gap), y: tenth(center.y) }
+}
+
+/**
+ * A free spot inside a zone: the first slot, reading left to right and top to bottom, that no
+ * placed person uses; a zone that is full gets the nearest free spot to its middle.
+ */
+export function freeSpotIn(
+  zone: Pick<Zone, 'x' | 'y' | 'width' | 'height'>,
+  taken: Point[],
+  gap = grid.column,
+) {
+  const free = (p: Point) =>
+    taken.every((t) => Math.abs(t.x - p.x) > gap * 0.6 || Math.abs(t.y - p.y) > gap * 0.5)
+  // Below the zone's name, with room for a mark and its label; a node is 132px wide.
+  const top = 48
+  const side = 16
+  const nodeWidth = 132
+  const nodeHeight = 100
+  for (let y = zone.y + top; y + nodeHeight <= zone.y + zone.height; y += grid.row * 0.85)
+    for (let x = zone.x + side; x + nodeWidth <= zone.x + zone.width; x += gap) {
+      const spot = { x: tenth(x), y: tenth(y) }
+      if (free(spot)) return spot
+    }
+  return freeSpotNear(
+    { x: zone.x + zone.width / 2 - nodeWidth / 2, y: zone.y + zone.height / 2 },
+    taken,
+    gap,
+  )
 }
 
 /**

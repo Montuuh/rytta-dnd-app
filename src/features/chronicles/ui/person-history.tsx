@@ -8,7 +8,8 @@ import { usePhone } from '@/shared/ui/use-viewport'
 import { useChronicleWrites, usePersonHistory } from '../api'
 import { playerHistory, type Person, type Revision } from '../domain/chronicle'
 import { useSaveFailed } from './feedback'
-import { revisionText, when } from './words'
+import { RedactButton } from './redact-button'
+import { authorName, isRedacted, revisionText, when } from './words'
 
 /** Every change of a person, its life line and its note, newest first; any can be restored. */
 export function PersonHistory({
@@ -86,8 +87,10 @@ export function PersonHistory({
         <ol className="chr-revisions" tabIndex={-1} aria-label={t('chronicles.history')}>
           {rows.map(({ revision, newest, current }) => {
             const removed = revision.action === 'delete'
+            const erased = isRedacted(revision.snapshot)
             // The newest change of an element is what it is now; a removed fact can come back.
             const canRestore =
+              !erased &&
               (!newest || (removed && revision.kind === 'fact')) &&
               !(revision.kind === 'note' && removed)
             return (
@@ -96,7 +99,7 @@ export function PersonHistory({
                   <span className="user-copy">{revisionText(t, revision, person.name)}</span>
                   <span className="chr-meta">
                     {t('chronicles.by', {
-                      name: revision.author?.name ?? t('chronicles.someone'),
+                      name: authorName(t, revision.author),
                       time: when(revision.at, i18n.language),
                     })}
                   </span>
@@ -115,6 +118,19 @@ export function PersonHistory({
                 ) : current ? (
                   <span className="chr-meta">{t('chronicles.current')}</span>
                 ) : null}
+                {campaign.role === 'dm' && !erased && (
+                  <RedactButton
+                    pending={
+                      writes.redact.isPending && writes.redact.variables?.revision === revision.id
+                    }
+                    onRedact={() =>
+                      writes.redact
+                        .mutateAsync({ revision: revision.id, personId: person.id })
+                        .then(() => notifications.show({ message: t('chronicles.redactDone') }))
+                        .catch(failed)
+                    }
+                  />
+                )}
               </li>
             )
           })}

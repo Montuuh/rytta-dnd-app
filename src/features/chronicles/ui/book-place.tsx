@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Alert, Button, Loader, Stack, Text, VisuallyHidden } from '@mantine/core'
+import { Alert, Button, Group, Loader, Spoiler, Stack, Text, VisuallyHidden } from '@mantine/core'
+import { useReducedMotion } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
 import { Flag, GitBranchPlus, History, ListOrdered, RefreshCw, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -8,7 +9,7 @@ import { Drawer } from '@/shared/ui/overlays'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { openerOf } from '@/shared/ui/opener'
 import { usePhone } from '@/shared/ui/use-viewport'
-import { useChronicleAccess } from '../api'
+import { useChronicleAccess, useChronicleWrites } from '../api'
 import {
   useBook,
   useBookWrites,
@@ -33,7 +34,8 @@ import {
   type ChapterPage,
   type PenState,
 } from '../domain/book'
-import type { Chronicle, Person } from '../domain/chronicle'
+import { episodeLimits, type Chronicle, type Person } from '../domain/chronicle'
+import { useOpenEpisodes } from './episodes-context'
 import { BookIndex } from './book-index'
 import { useLiveTools, useProseAvailable } from './live-context'
 import { ChapterProse, ProseButton } from './live-prose'
@@ -48,9 +50,12 @@ import { BookBody, BookCompare, type BookContext } from './book-render'
 import { useBookFailed, useUndoNotice } from './feedback'
 import { PersonCard } from './person-card'
 import { PictureImage } from './picture-thumb'
+import { RedactButton } from './redact-button'
+import { authorName } from './words'
 import '@fontsource-variable/literata/wght.css'
 import '@fontsource-variable/literata/wght-italic.css'
 import './book.css'
+import { useMissingLink } from './missing-link'
 
 const BookEditor = lazy(() => import('./book-editor'))
 
@@ -77,13 +82,21 @@ export function BookPlace({
   const [contents, setContents] = useState(false)
   const [creating, setCreating] = useState(false)
   const [fresh, setFresh] = useState<string | null>(null)
-  // B10 A: notes shown or hidden per device. With notes in the margin on tablet, the index rail
-  // folds into a button (B7 A).
+  // L1 A: on the tablet the index stays at the left; the notes wait behind "Notas (n)".
   const [notesShown, toggleNotes] = useNotesShown()
-  const folded = phone || notesShown
+  const folded = phone
   // RYT-218: the open session's sheet sits before the chapters; it opens first while play goes on.
   const liveTools = useLiveTools()
   const sessionOpen = liveTools?.live.data?.session != null
+  const askedChapter = params.get('c')
+  useMissingLink(
+    'c',
+    book.data !== undefined &&
+      askedChapter !== null &&
+      askedChapter !== 'session' &&
+      !book.data.chapters.some((chapter) => chapter.id === askedChapter),
+    t('chronicles.link.chapter'),
+  )
 
   if (book.isPending) return <Loader aria-label={t('common.loading')} />
   if (!book.data)
@@ -305,7 +318,7 @@ function ChapterView({
   useEffect(() => {
     if (wasWriting.current && !writing && !leaving.current)
       notifications.show({
-        message: t('book.penLost', { name: chapter.writer?.name ?? t('book.someone') }),
+        message: t('book.penLost', { name: authorName(t, chapter.writer) }),
       })
     if (!writing) leaving.current = false
     wasWriting.current = writing
@@ -510,7 +523,7 @@ function ChapterView({
                 {pen.askedBy ? (
                   <div className="chr-book-pen" role="status">
                     <span className="chr-book-pen-who user-copy">
-                      {t('book.askedYou', { name: pen.askedBy.name ?? t('book.someone') })}
+                      {t('book.askedYou', { name: authorName(t, pen.askedBy) })}
                     </span>
                     <span className="chr-book-pen-actions">
                       <Button
@@ -558,7 +571,11 @@ function ChapterView({
           bar={
             <>
               {bar}
-              <NotesToggle shown={notesShown} onToggle={onToggleNotes} />
+              <NotesToggle
+                shown={notesShown}
+                count={(page.data?.notes.length ?? 0) + (page.data?.dm_notes.length ?? 0)}
+                onToggle={onToggleNotes}
+              />
               {canProse && pen.holder !== 'other' && (
                 <ProseButton
                   onClick={() => {
@@ -580,7 +597,7 @@ function ChapterView({
               <CompareBar
                 page={shown}
                 version={compare}
-                busy={pen.holder === 'other' ? (chapter.writer?.name ?? t('book.someone')) : null}
+                busy={pen.holder === 'other' ? authorName(t, chapter.writer) : null}
                 onBack={() => {
                   setCompare(null)
                   focusNext.current = `chr-book-versions-${chapter.id}`
@@ -610,7 +627,7 @@ function ChapterView({
         const panel = shown && (
           <VersionsPanel
             page={shown}
-            busy={pen.holder === 'other' ? (chapter.writer?.name ?? t('book.someone')) : null}
+            busy={pen.holder === 'other' ? authorName(t, chapter.writer) : null}
             selected={compare}
             onSelect={(id) => {
               setCompare(id)
@@ -683,6 +700,107 @@ function ChapterView({
   )
 }
 
+/** The chapter's summary. On the phone it reads upright and stops at three lines, so the chapter
+ * starts on the first screen (round ten, L3 A); a tap shows the rest. */
+function ChapterSummary({ text }: { text: string }) {
+  const { t } = useTranslation()
+  const phone = usePhone()
+  const still = useReducedMotion()
+  if (!phone) return <p className="chr-book-summary user-copy">{text}</p>
+  return (
+    <Spoiler
+      className="chr-book-summary-fold"
+      maxHeight={76}
+      transitionDuration={still ? 0 : undefined}
+      showLabel={t('book.summary.more')}
+      hideLabel={t('book.summary.less')}
+    >
+      <p className="chr-book-summary is-folded user-copy">{text}</p>
+    </Spoiler>
+  )
+}
+
+/**
+ * E1 A: the chapter's date opens the episodes sheet on its episode, where it is set or changed.
+ * A chapter whose episode has no row yet gets one first, so its date can be set there too.
+ */
+function ChapterDate({
+  chapter,
+  number,
+  book,
+  chronicle,
+  date,
+}: {
+  chapter: Chapter
+  number: number
+  book: Book
+  chronicle: Chronicle
+  date: string | null
+}) {
+  const { t } = useTranslation()
+  const openEpisodes = useOpenEpisodes()
+  const writes = useChronicleWrites()
+  const failed = useBookFailed()
+  const making = useRef(false)
+  const [, setParams] = useSearchParams()
+  if (!openEpisodes) return date
+  const open = async (opener: HTMLButtonElement) => {
+    // A second tap while the episode is being made waits for the first.
+    if (making.current) return
+    if (!chronicle.episodes.some((e) => e.number === number)) {
+      making.current = true
+      try {
+        await writes.episode.mutateAsync({
+          id: crypto.randomUUID(),
+          revision: null,
+          draft: {
+            number,
+            title: chapter.title.length <= episodeLimits.title ? chapter.title : '',
+            played_on: null,
+          },
+        })
+      } catch (error) {
+        failed(error)
+        return
+      } finally {
+        making.current = false
+      }
+    }
+    openEpisodes({
+      episode: number,
+      // Picking another number turns to that episode's chapter, when it has one, and its date
+      // takes the focus the closing sheet hands back.
+      onPick: (picked) => {
+        const target = book.chapters.find((c) => c.episode === picked)
+        if (!target) return
+        setParams((prev) => {
+          const next = new URLSearchParams(prev)
+          next.set('c', target.id)
+          return next
+        })
+        // The sheet hands focus back to this date, which leaves with its chapter: from it, focus
+        // goes on to the new chapter's date.
+        focusWhenReady(`[data-chapter-date="${target.id}"]`, {
+          from: opener,
+          leaving: '[role="dialog"]',
+        })
+      },
+    })
+  }
+  return (
+    <button
+      type="button"
+      className={`chr-book-date${date ? '' : ' is-empty'}`}
+      data-chapter-date={chapter.id}
+      aria-label={date ? t('book.date.change', { date }) : t('book.date.add', { episode: number })}
+      aria-busy={writes.episode.isPending || undefined}
+      onClick={(event) => void open(event.currentTarget)}
+    >
+      {date ?? t('book.date.none')}
+    </button>
+  )
+}
+
 function ReadPage({
   page,
   chapter,
@@ -730,8 +848,19 @@ function ReadPage({
   const by = names.length
     ? t('book.by', { names: new Intl.ListFormat(i18n.language).format(names) })
     : null
-  const meta = [date, by].filter(Boolean).join(' · ')
-  const writer = chapter.writer?.name ?? t('book.someone')
+  const when =
+    chapter.episode !== null ? (
+      <ChapterDate
+        chapter={chapter}
+        number={chapter.episode}
+        book={book}
+        chronicle={chronicle}
+        date={date}
+      />
+    ) : (
+      date
+    )
+  const writer = authorName(t, chapter.writer)
   const cover = page.cover
   return (
     <article className="chr-book-page" aria-labelledby={`chr-book-title-${page.id}`}>
@@ -788,8 +917,14 @@ function ReadPage({
         >
           {page.title.trim() || t('book.untitled')}
         </h2>
-        {meta && <span className="chr-book-meta user-copy">{meta}</span>}
-        {page.summary.trim() && <p className="chr-book-summary user-copy">{page.summary}</p>}
+        {(when || by) && (
+          <span className="chr-book-meta user-copy">
+            {when}
+            {when && by && ' · '}
+            {by}
+          </span>
+        )}
+        {page.summary.trim() && <ChapterSummary text={page.summary} />}
       </header>
       <div className="chr-book-rule" aria-hidden="true" />
       {compare !== null ? (
@@ -835,7 +970,7 @@ function PenNotice({
       ? t('book.askedWait', { time: wait })
       : t('book.askedReady')
     : chapter.request
-      ? t('book.otherAsked', { name: chapter.request.by?.name ?? t('book.someone') })
+      ? t('book.otherAsked', { name: authorName(t, chapter.request.by) })
       : null
   const who = t(pen.idle ? 'book.writingIdle' : 'book.writing', { name: writer })
   // The live region says what changed; the clock ticks outside it so it is not read every second.
@@ -844,7 +979,7 @@ function PenNotice({
     pen.asked
       ? t(pen.takeIn > 0 ? 'book.askedPending' : 'book.askedReady')
       : chapter.request
-        ? t('book.otherAsked', { name: chapter.request.by?.name ?? t('book.someone') })
+        ? t('book.otherAsked', { name: authorName(t, chapter.request.by) })
         : null,
   ]
     .filter(Boolean)
@@ -1007,6 +1142,9 @@ function VersionsPanel({
   const { t } = useTranslation()
   const list = useVersions(page.id)
   const restore = useRestore(page)
+  const writes = useBookWrites()
+  const failed = useBookFailed()
+  const dm = useChronicleAccess().campaign.role === 'dm'
   const when = useWhen()
   const listRef = useRef<HTMLOListElement>(null)
   const [focusNow, setFocusNow] = useState(false)
@@ -1041,14 +1179,17 @@ function VersionsPanel({
               aria-pressed={
                 version.id === selected || (selected === null && version.id === newest.id)
               }
+              disabled={version.redacted}
               onClick={() => onSelect(version.id === newest.id ? null : version.id)}
             >
               <span>
                 {version.id === newest.id ? t('book.versionNow') : when(version.updated_at)}
               </span>
               <small className="user-copy">
-                {version.author?.name ?? t('book.someone')}
-                {version.action === 'restore' && ` · ${source(version.restored_from)}`}
+                {version.redacted
+                  ? t('chronicles.redacted')
+                  : authorName(t, version.author) +
+                    (version.action === 'restore' ? ` · ${source(version.restored_from)}` : '')}
               </small>
             </button>
           </li>
@@ -1059,17 +1200,31 @@ function VersionsPanel({
           {t('book.versionBusy', { name: busy })}
         </Text>
       ) : (
-        chosen && (
-          <Button
-            loading={restore.pending}
-            onClick={async () => {
-              if (!(await restore.run(chosen.id))) return
-              onRestored()
-              setFocusNow(true)
-            }}
-          >
-            {t('book.versionRestore')}
-          </Button>
+        chosen &&
+        !chosen.redacted && (
+          <Group gap="xs">
+            <Button
+              loading={restore.pending}
+              onClick={async () => {
+                if (!(await restore.run(chosen.id))) return
+                onRestored()
+                setFocusNow(true)
+              }}
+            >
+              {t('book.versionRestore')}
+            </Button>
+            {dm && (
+              <RedactButton
+                pending={writes.redact.isPending}
+                onRedact={() =>
+                  writes.redact
+                    .mutateAsync({ id: page.id, version: chosen.id })
+                    .then(() => onSelect(null))
+                    .catch(failed)
+                }
+              />
+            )}
+          </Group>
         )
       )}
     </Stack>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { bookDocSchema, bookNoteSchema, flatten, refsOf, type BookDoc, type BookNote } from './book'
-import { blockAbove, changedPeople, placeNotes, worldChanges } from './book-world'
+import { blockAbove, changedPeople, groupChanges, placeNotes, worldChanges } from './book-world'
 import type { Fact, Person } from './chronicle'
 import type { Plot, Thread } from './threads'
 
@@ -175,12 +175,26 @@ describe('worldChanges', () => {
     expect(worldChanges(null, [andy], [t], [opened])).toEqual([])
   })
 
-  it('marks every person a change touches', () => {
+  it('marks only people whose own story changed', () => {
     const andy = person({ first_episode: 4 })
     const t = thread({ from_episode: 4 })
     const p = plot({ from_episode: 4, people: [id()] })
     const ids = changedPeople(worldChanges(4, [andy], [t], [p]))
-    expect(ids).toEqual(new Set([andy.id, t.from_person, t.to_person, ...p.people]))
+    expect(ids).toEqual(new Set([andy.id]))
+  })
+
+  it('gathers each person once and the threads and plots apart', () => {
+    const andy = person({ first_episode: 4 })
+    const t = thread({ from_episode: 4 })
+    const gone = thread({ until_episode: 4 })
+    const p = plot({ from_episode: 4 })
+    const groups = groupChanges(worldChanges(4, [andy], [t, gone], [p]))
+    expect(groups.people).toHaveLength(1)
+    expect(groups.people[0]!.first).toBe(true)
+    expect(groups.started).toEqual([t])
+    expect(groups.ended).toEqual([gone])
+    expect(groups.opened).toEqual([p])
+    expect(groups.closed).toEqual([])
   })
 })
 

@@ -25,7 +25,10 @@ import { factText } from './words'
 
 type Kind = Fact['kind']
 
-/** Adds a status or a milestone to a life line, or edits one, without leaving the card. */
+/**
+ * Adds a status or a milestone to a life line, or edits one where it stands (F1 A): the kind can
+ * change while editing, and what happened reads before how sure it is.
+ */
 export function FactComposer({
   personId,
   episode,
@@ -33,20 +36,29 @@ export function FactComposer({
   editing,
   onDone,
   initialKind = 'status',
+  initialBody = '',
+  initialSecret = false,
   onSaved,
   focusFirst = false,
+  cancellable = false,
 }: {
   personId: string
   episode: number
   dm: boolean
   editing: Fact | null
-  /** After a save (with the saved fact) or a cancel. */
-  onDone: (saved?: Fact) => void
+  /** After a save (with the saved fact) or a cancel (with what was typed). */
+  onDone: (saved?: Fact, typed?: string) => void
   /** RYT-217: the book opens it on a status or a milestone, and hears what was saved. */
   initialKind?: Kind
   onSaved?: (fact: Fact) => void
+  /** M1 A: what was typed on the quick line before «More» opened the whole composer. */
+  initialBody?: string
+  /** R2 A: a new fact starts with the DM's last choice. */
+  initialSecret?: boolean
   /** RYT-217: opened from a mention's action, the composer takes focus on its kind. */
   focusFirst?: boolean
+  /** A new fact's composer opened on request offers Cancel too. */
+  cancellable?: boolean
 }) {
   const { t } = useTranslation()
   const writes = useChronicleWrites()
@@ -57,9 +69,9 @@ export function FactComposer({
   const [from, setFrom] = useState<number | null>(editing?.from_episode ?? null)
   const [until, setUntil] = useState<number | null>(editing?.until_episode ?? null)
   const [status, setStatus] = useState<StatusValue>(editing?.status ?? 'alive')
-  const [body, setBody] = useState(editing?.body ?? '')
+  const [body, setBody] = useState(editing?.body ?? initialBody)
   const [certainty, setCertainty] = useState<Certainty>(editing?.certainty ?? 'confirmed')
-  const [secret, setSecret] = useState(editing?.dm_only ?? false)
+  const [secret, setSecret] = useState(editing?.dm_only ?? initialSecret)
   const [problem, setProblem] = useState<'until' | 'body' | 'other' | null>(null)
   const start = from ?? episode
   const saving = writes.fact.isPending
@@ -67,7 +79,9 @@ export function FactComposer({
   useEffect(() => {
     if (!focusFirst) return
     const form = formRef.current
-    form?.querySelector<HTMLInputElement>('input[type="radio"]:checked')?.focus()
+    const typed = form?.querySelector<HTMLInputElement>('input[data-body]')
+    if (typed?.value) typed.focus()
+    else form?.querySelector<HTMLInputElement>('input[type="radio"]:checked')?.focus()
     form?.scrollIntoView({ block: 'nearest' })
   }, [focusFirst])
 
@@ -109,6 +123,28 @@ export function FactComposer({
     ? t('chronicles.add.editing', { text: factText(t, editing) })
     : t('chronicles.add.title')
   const untilError = `chr-until-error-${editing?.id ?? newId}`
+  const bodyInput = (
+    <TextInput
+      data-body
+      autoFocus={editing?.kind === 'milestone'}
+      label={kind === 'milestone' ? t('chronicles.add.milestone') : t('chronicles.add.other')}
+      placeholder={
+        kind === 'milestone'
+          ? t('chronicles.add.milestonePlaceholder')
+          : t('chronicles.add.otherPlaceholder')
+      }
+      value={body}
+      maxLength={factLimit}
+      error={
+        problem === 'body'
+          ? t('chronicles.add.bodyError')
+          : problem === 'other'
+            ? t('chronicles.add.otherError')
+            : undefined
+      }
+      onChange={(event) => setBody(event.currentTarget.value)}
+    />
+  )
   return (
     <form
       ref={formRef}
@@ -118,6 +154,15 @@ export function FactComposer({
         event.preventDefault()
         void submit()
       }}
+      // M3: Escape cancels the composer alone; an open list closes first, the sheet stays.
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return
+        if ((event.target as HTMLElement).getAttribute('aria-expanded') === 'true') return
+        if (!editing && !cancellable) return
+        event.preventDefault()
+        event.stopPropagation()
+        onDone(undefined, body.trim())
+      }}
     >
       <Text component="h3" className="chr-composer-title user-copy">
         {title}
@@ -126,7 +171,6 @@ export function FactComposer({
         <SegmentedControl
           aria-label={t('chronicles.add.kind')}
           value={kind}
-          disabled={editing !== null}
           onChange={(value) => {
             setKind(value as Kind)
             setProblem(null)
@@ -146,7 +190,7 @@ export function FactComposer({
             allowDecimal={false}
             allowNegative={false}
             hideControls
-            autoFocus={editing !== null}
+            autoFocus={editing?.kind === 'status'}
             onChange={(value) => setFrom(typeof value === 'number' ? value : null)}
           />
           {kind === 'status' && (
@@ -169,9 +213,10 @@ export function FactComposer({
       </Group>
       {problem === 'until' && (
         <Text id={untilError} c="red" size="sm" role="alert">
-          {t('chronicles.add.untilError')}
+          {t('chronicles.add.untilError', { from: start })}
         </Text>
       )}
+      {kind === 'milestone' && bodyInput}
       <Group gap="xs" align="flex-end" wrap="wrap">
         {kind === 'status' && (
           <Select
@@ -198,26 +243,7 @@ export function FactComposer({
           }))}
         />
       </Group>
-      {bodyField && (
-        <TextInput
-          label={kind === 'milestone' ? t('chronicles.add.milestone') : t('chronicles.add.other')}
-          placeholder={
-            kind === 'milestone'
-              ? t('chronicles.add.milestonePlaceholder')
-              : t('chronicles.add.otherPlaceholder')
-          }
-          value={body}
-          maxLength={factLimit}
-          error={
-            problem === 'body'
-              ? t('chronicles.add.bodyError')
-              : problem === 'other'
-                ? t('chronicles.add.otherError')
-                : undefined
-          }
-          onChange={(event) => setBody(event.currentTarget.value)}
-        />
-      )}
+      {kind === 'status' && bodyField && bodyInput}
       <Group gap="xs" align="center" wrap="wrap">
         {dm && (
           <Checkbox
@@ -228,8 +254,8 @@ export function FactComposer({
           />
         )}
         <Group gap="xs" ml="auto">
-          {editing && (
-            <Button variant="default" onClick={() => onDone()}>
+          {(editing || cancellable) && (
+            <Button variant="default" onClick={() => onDone(undefined, body.trim())}>
               {t('chronicles.add.cancel')}
             </Button>
           )}

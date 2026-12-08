@@ -29,6 +29,7 @@ export type PlotNode = Node<{ plot: Plot }, 'plot'>
 export type MapNode = PersonNode | StickyNode | ZoneNode | PlotNode
 export type ThreadEdge = Edge<{ thread: Thread; lane: number; lanes: number }, 'thread'>
 export type LinkEdge = Edge<Record<string, never>, 'link'>
+export type BundleEdge = Edge<{ count: number; around?: string }, 'bundle'>
 export type Box = { x: number; y: number; width: number; height: number }
 
 /**
@@ -72,12 +73,14 @@ export function PersonNodeView({ data, selected }: NodeProps<PersonNode>) {
   const fresh = view.fresh.get(person.id)
   const size = monogramSize(person.size)
   const press = useLongPress((at, pointerId) => view.radial(person.id, at, pointerId))
-  const dimmed = view.matches !== null && !view.matches.has(person.id)
+  // H1 D: a selection, a focus or a search fades everyone it is not about.
+  const dimmed = view.highlight !== null && !view.highlight.people.has(person.id)
   return (
     <div
       className="thr-person"
       data-dead={now?.status === 'dead' || undefined}
       data-dimmed={dimmed || undefined}
+      data-ringed={view.ringed.has(person.id) || undefined}
       data-fresh={fresh ? true : undefined}
       data-picking={view.picking !== null && view.picking !== person.id ? true : undefined}
       data-selected={selected || undefined}
@@ -165,20 +168,58 @@ export function StickyNodeView({ data }: NodeProps<StickyNode>) {
   )
 }
 
+/**
+ * A zone: a dashed field with its name. Far away (H1 D) it becomes the place's card, with how many
+ * people and plots it holds, and a tap zooms into it. The party's zone carries their band.
+ */
 export function ZoneNodeView({ data, selected }: NodeProps<ZoneNode>) {
+  const { t } = useTranslation()
   const view = useMapView()
   const { zone } = data
+  const counts = view.zoneCounts.get(zone.id) ?? { people: 0, plots: 0 }
   return (
     <>
       <NodeResizer
-        isVisible={selected && !view.phone}
+        isVisible={selected && !view.phone && !view.far}
         minWidth={80}
         minHeight={80}
         color={zone.colour}
         onResizeEnd={(_, box) => view.resizeZone(zone, box)}
       />
-      <div className="thr-zone" style={{ '--thr-zone': zone.colour } as CSSProperties}>
-        <span className="thr-zone-label user-copy">{zone.name}</span>
+      <div
+        className="thr-zone"
+        data-party={view.partyZone === zone.id || undefined}
+        style={{ '--thr-zone': zone.colour } as CSSProperties}
+      >
+        {view.far ? (
+          <span className="thr-zone-card">
+            <span className="thr-zone-card-name user-copy">{zone.name}</span>
+            <span className="thr-zone-card-counts">
+              {[
+                t('threads.zone.people', { count: counts.people }),
+                counts.plots > 0 ? t('threads.zone.plots', { count: counts.plots }) : null,
+              ]
+                .filter(Boolean)
+                .join(', ')}
+            </span>
+          </span>
+        ) : (
+          <span className="thr-zone-label user-copy">{zone.name}</span>
+        )}
+        <Handle
+          type="target"
+          id="t"
+          position={Position.Top}
+          className="thr-anchor"
+          isConnectable={false}
+        />
+        <Handle
+          type="source"
+          id="a"
+          position={Position.Top}
+          className="thr-anchor"
+          isConnectable={false}
+        />
       </div>
     </>
   )
@@ -189,17 +230,20 @@ export function PlotNodeView({ data }: NodeProps<PlotNode>) {
   const view = useMapView()
   const { plot } = data
   const closed = plot.closed_episode !== null && plot.closed_episode <= view.episode
+  // H2 A: a plot is drawn only while it is open, beside the people it rings.
   return (
     <div
-      className="thr-plot"
+      className="thr-plot-node"
       data-closed={closed || undefined}
       data-fresh={view.fresh.has(plot.id) || undefined}
     >
-      <span className="thr-plot-when">
-        {plot.dm_only && <Lock size={12} aria-label={t('chronicles.dmOnly')} />}
-        {t('chronicles.ep', { number: plot.from_episode })}
-      </span>
-      <span className="user-copy">{plot.body}</span>
+      <div className="thr-plot">
+        <span className="thr-plot-when">
+          {plot.dm_only && <Lock size={12} aria-label={t('chronicles.dmOnly')} />}
+          {t('chronicles.ep', { number: plot.from_episode })}
+        </span>
+        <span className="user-copy">{plot.body}</span>
+      </div>
       <Handle
         type="target"
         id="t"
@@ -260,6 +304,8 @@ function geometry(
 
 /** A thread: the kind's line, its arrows and its words; ended threads stay as a grey trace (H2). */
 export function ThreadEdgeView({ id, source, target, data, selected }: EdgeProps<ThreadEdge>) {
+  // H1 D: at rest a thread is a quiet line; the threads a selection is about take their kind's
+  // colour and words, and the rest fade.
   const { t } = useTranslation()
   const view = useMapView()
   const { zoom } = useViewport()
@@ -273,20 +319,22 @@ export function ThreadEdgeView({ id, source, target, data, selected }: EdgeProps
   const ended = thread.until_episode !== null && view.episode >= thread.until_episode
   const unsure = thread.certainty !== 'confirmed'
   const fresh = view.fresh.get(thread.id)
-  const width = kind.width * 1.5 + 0.5
+  const active = selected || Boolean(view.highlight?.threads.has(thread.id)) || Boolean(fresh)
+  const mood = active ? '' : view.highlight ? ' is-faded' : ' is-calm'
+  const width = active ? kind.width * 1.5 + 0.5 : 1.4
   if (ended)
     return (
       <BaseEdge
         id={id}
         path={path}
-        className="thr-line is-ended"
+        className={`thr-line is-ended${mood}`}
         style={{ strokeWidth: 1.5, strokeDasharray: '1 6' }}
-        interactionWidth={16}
+        interactionWidth={24}
       />
     )
   const marker = `thr-arrow-${id}`
   const words = motiveText(t, thread)
-  const compact = zoom < 0.45
+  const compact = zoom < 0.3
   return (
     <>
       <defs>
@@ -302,7 +350,7 @@ export function ThreadEdgeView({ id, source, target, data, selected }: EdgeProps
           <path d="M0 0 L10 5 L0 10 z" fill={kind.colour} />
         </marker>
       </defs>
-      {kind.stroke === 'double' && (
+      {active && kind.stroke === 'double' && (
         <path
           d={path}
           className="thr-line-under"
@@ -312,45 +360,104 @@ export function ThreadEdgeView({ id, source, target, data, selected }: EdgeProps
       <BaseEdge
         id={id}
         path={path}
-        className={`thr-line${unsure ? ' is-unsure' : ''}${fresh ? ' is-fresh' : ''}${selected ? ' is-selected' : ''}`}
-        style={{
-          stroke: kind.stroke === 'double' ? 'var(--thr-paper)' : kind.colour,
-          strokeWidth: width,
-          strokeDasharray: kind.stroke === 'double' ? undefined : dashes(kind.stroke, width),
-        }}
-        markerEnd={kind.arrow !== 'none' ? `url(#${marker})` : undefined}
-        markerStart={kind.arrow === 'both' ? `url(#${marker})` : undefined}
-        interactionWidth={22}
+        className={`thr-line${unsure ? ' is-unsure' : ''}${fresh ? ' is-fresh' : ''}${selected ? ' is-selected' : ''}${mood}`}
+        style={
+          {
+            '--thr-kind': kind.colour,
+            stroke: active && kind.stroke === 'double' ? 'var(--thr-paper)' : undefined,
+            strokeWidth: width,
+            strokeDasharray: kind.stroke === 'double' ? undefined : dashes(kind.stroke, width),
+          } as CSSProperties
+        }
+        markerEnd={active && kind.arrow !== 'none' ? `url(#${marker})` : undefined}
+        markerStart={active && kind.arrow === 'both' ? `url(#${marker})` : undefined}
+        interactionWidth={36}
       />
-      <EdgeLabelRenderer>
-        <button
-          type="button"
-          className="thr-label nodrag nopan"
-          data-unsure={unsure || undefined}
-          data-compact={compact || undefined}
-          data-fresh={fresh ? true : undefined}
-          aria-label={t('threads.list.open', {
-            label: [kind.name, words].filter(Boolean).join(': '),
-          })}
-          style={
-            {
-              transform: `translate(-50%, -50%) translate(${mid.x}px, ${mid.y}px)${compact ? '' : ' scale(var(--thr-lift, 1))'}`,
-              '--thr-kind': kind.colour,
-            } as CSSProperties
-          }
-          onClick={() => view.open({ kind: 'thread', id: thread.id })}
-        >
-          {unsure && (
-            <span className="thr-doubt" aria-hidden="true">
-              ?
-            </span>
-          )}
-          <KindMark kind={kind} size={14} />
-          {!compact && words && <span className="thr-label-text user-copy">{words}</span>}
-          {!compact && fresh && <span className="thr-label-by">{fresh}</span>}
-        </button>
-      </EdgeLabelRenderer>
+      {active && (
+        <EdgeLabelRenderer>
+          <button
+            type="button"
+            tabIndex={-1}
+            className="thr-label nodrag nopan"
+            data-unsure={unsure || undefined}
+            data-compact={compact || undefined}
+            data-fresh={fresh ? true : undefined}
+            aria-label={t('threads.list.open', {
+              label: [kind.name, words].filter(Boolean).join(': '),
+            })}
+            style={
+              {
+                transform: `translate(-50%, -50%) translate(${mid.x}px, ${mid.y}px)${compact ? '' : ' scale(var(--thr-lift, 1))'}`,
+                '--thr-kind': kind.colour,
+              } as CSSProperties
+            }
+            onClick={() => view.open({ kind: 'thread', id: thread.id })}
+          >
+            {unsure && (
+              <span className="thr-doubt" aria-hidden="true">
+                ?
+              </span>
+            )}
+            <KindMark kind={kind} size={14} />
+            {!compact && words && <span className="thr-label-text user-copy">{words}</span>}
+            {!compact && fresh && <span className="thr-label-by">{fresh}</span>}
+          </button>
+        </EdgeLabelRenderer>
+      )}
     </>
+  )
+}
+
+/**
+ * H1 D, far away: the threads between two zones as one line, thicker the more there are. A line
+ * between two zones around the centre zone (`around`) bows away from it, lighter, so the lines
+ * that cross the middle are the ones that end there.
+ */
+export function BundleEdgeView({ id, source, target, data }: EdgeProps<BundleEdge>) {
+  const from = anchorOf(useInternalNode(source))
+  const to = anchorOf(useInternalNode(target))
+  const centre = anchorOf(useInternalNode(data?.around ?? source))
+  if (!from || !to || !data) return null
+  const style = { '--thr-bundle': Math.min(8, 1 + data.count / 2) } as CSSProperties
+  if (!data.around || !centre)
+    return (
+      <BaseEdge
+        id={id}
+        path={geometry({ ...from, r: 0 }, { ...to, r: 0 }, 0).path}
+        className="thr-bundle"
+        style={style}
+        interactionWidth={0}
+      />
+    )
+  // The curve's middle sits at least as far from the centre as its ends, on the side away from it.
+  const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }
+  let dx = mid.x - centre.x
+  let dy = mid.y - centre.y
+  let away = Math.hypot(dx, dy)
+  if (away < 1) {
+    // Facing zones: bow to one side of the chord.
+    dx = from.y - to.y
+    dy = to.x - from.x
+    away = 0
+  }
+  const unit = Math.hypot(dx, dy) || 1
+  const ring =
+    (Math.hypot(from.x - centre.x, from.y - centre.y) +
+      Math.hypot(to.x - centre.x, to.y - centre.y)) /
+    2
+  const reach = Math.max(away, ring * 0.9)
+  const control = {
+    x: 2 * (centre.x + (dx / unit) * reach) - mid.x,
+    y: 2 * (centre.y + (dy / unit) * reach) - mid.y,
+  }
+  return (
+    <BaseEdge
+      id={id}
+      path={`M ${from.x} ${from.y} Q ${control.x} ${control.y} ${to.x} ${to.y}`}
+      className="thr-bundle is-around"
+      style={style}
+      interactionWidth={0}
+    />
   )
 }
 

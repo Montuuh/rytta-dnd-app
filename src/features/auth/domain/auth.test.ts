@@ -34,8 +34,16 @@ function fixture(initialize: () => Promise<Identity | null> = async () => a, rec
     void cache.cancelQueries()
     cache.clear()
   })
-  const controller = new AuthController(adapter, clear)
-  return { controller, adapter, clear, cache, event: (user: Identity | null) => event(user) }
+  const forget = vi.fn()
+  const controller = new AuthController(adapter, clear, forget)
+  return {
+    controller,
+    adapter,
+    clear,
+    forget,
+    cache,
+    event: (user: Identity | null) => event(user),
+  }
 }
 describe('identity lifecycle', () => {
   it('initializes once under repeated mounts and clears private data on account change', async () => {
@@ -64,6 +72,7 @@ describe('identity lifecycle', () => {
       })
       .catch(() => {})
     await f.controller.signOut()
+    expect(f.forget).toHaveBeenCalledTimes(1)
     expect(signal?.aborted).toBe(true)
     expect(f.controller.getSnapshot().user).toBeNull()
     finish('old data')
@@ -75,6 +84,8 @@ describe('identity lifecycle', () => {
     await f.controller.start()
     f.event(null)
     expect(f.controller.getSnapshot().issue).toBe('expired')
+    // An expired session keeps what was typed offline on this device.
+    expect(f.forget).not.toHaveBeenCalled()
     f.event(a)
     f.adapter.signOut = async () => {
       throw new Error('network')

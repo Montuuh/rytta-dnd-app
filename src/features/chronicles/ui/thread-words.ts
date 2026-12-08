@@ -17,7 +17,7 @@ import { notifications } from '@mantine/notifications'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import type { Person } from '../domain/chronicle'
-import type { KindIcon, Stroke, Thread, ThreadKind } from '../domain/threads'
+import type { Arrow, KindIcon, Stroke, Thread, ThreadKind } from '../domain/threads'
 
 export const kindIconOf: Record<KindIcon, LucideIcon> = {
   heart: Heart,
@@ -51,17 +51,22 @@ export function motiveText(t: TFunction, thread: Pick<Thread, 'motive' | 'certai
   return text
 }
 
-/** A thread named for a screen reader: its kind and its two people. */
+/** How a kind's direction reads between two names. */
+export const arrowGlyphs: Record<Arrow, string> = { end: '→', both: '↔', none: '—' }
+
+/** A thread named in its own direction, "Celia → Enmity → Elenor" (m5). */
 export function threadName(
   t: TFunction,
-  thread: Thread,
+  thread: Pick<Thread, 'kind_id' | 'from_person' | 'to_person'>,
   kinds: Map<string, ThreadKind>,
   people: Map<string, Person>,
 ) {
+  const kind = kinds.get(thread.kind_id)
   return t('threads.thread.label', {
-    kind: kinds.get(thread.kind_id)?.name ?? '',
+    kind: kind?.name ?? '',
     from: people.get(thread.from_person)?.name ?? '',
     to: people.get(thread.to_person)?.name ?? '',
+    arrow: arrowGlyphs[kind?.arrow ?? 'none'],
   })
 }
 
@@ -86,7 +91,8 @@ export function useMapSaveFailed() {
   }
 }
 
-export type PaletteName = 'green' | 'pink' | 'blue' | 'red' | 'gold' | 'violet' | 'sand' | 'teal'
+export type PaletteName =
+  'green' | 'pink' | 'blue' | 'red' | 'gold' | 'violet' | 'sand' | 'teal' | 'orchid'
 
 /** Names of the palette's colours, for screen readers; another colour reads as its code. */
 export const paletteNames: Record<string, PaletteName> = {
@@ -98,4 +104,5 @@ export const paletteNames: Record<string, PaletteName> = {
   '#c3a8ee': 'violet',
   '#cbb699': 'sand',
   '#7fd1cf': 'teal',
+  '#d9a3d8': 'orchid',
 }

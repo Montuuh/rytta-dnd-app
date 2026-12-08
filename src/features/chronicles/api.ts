@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth'
 import { useCampaign } from '@/features/campaigns'
@@ -6,16 +6,46 @@ import { liveChannelUp, livePollInterval } from '@/shared/lib/live-poll'
 import {
   archivePerson,
   chroniclesChannelKey,
+  deleteEpisode,
   deleteFact,
   getChronicles,
   listPersonHistory,
+  redactRevision,
+  renameGroup,
   restoreRevision,
+  saveEpisode,
   saveFact,
   saveNote,
   savePerson,
   subscribeChronicles,
 } from './data/repository'
-import type { Chronicle, Fact, FactDraft, Person, PersonDraft } from './domain/chronicle'
+import type {
+  Chronicle,
+  Episode,
+  EpisodeDraft,
+  Fact,
+  FactDraft,
+  GroupField,
+  Person,
+  PersonDraft,
+} from './domain/chronicle'
+import { groupNames, personDraft } from './domain/chronicle'
+
+/** One write at a time per element: the next reads the revision the previous one left. */
+const chains = new Map<string, Promise<unknown>>()
+export function serialise<T>(key: string, run: () => Promise<T>): Promise<T> {
+  const next = (chains.get(key) ?? Promise.resolve()).catch(() => undefined).then(run)
+  chains.set(key, next)
+  void next
+    .finally(() => {
+      if (chains.get(key) === next) chains.delete(key)
+    })
+    .catch(() => undefined)
+  return next
+}
+
+/** How often the DM's screens reload: their private changes reach no realtime signal. */
+export const dmPollMs = 30_000
 
 export const chroniclesScope = (userId: string, campaignId: string) =>
   ['private', userId, 'campaign', campaignId, 'chronicles'] as const
@@ -28,8 +58,11 @@ export const chroniclesQuery = (userId: string, campaignId: string) =>
   queryOptions({
     queryKey: chroniclesScope(userId, campaignId),
     queryFn: ({ signal }) => getChronicles(campaignId, signal),
-    refetchInterval: () =>
-      livePollInterval(liveChannelUp(chroniclesChannelKey(campaignId)), 30_000),
+    // DM-only changes move no signal, so the DM's other device polls (data audit).
+    refetchInterval: (query) =>
+      query.state.data?.dm
+        ? dmPollMs
+        : livePollInterval(liveChannelUp(chroniclesChannelKey(campaignId)), 30_000),
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
@@ -67,6 +100,21 @@ export function useChronicles() {
     })
   }, [cache, campaign.id, open, userId])
   return query
+}
+
+/** P1 A: the places or factions in use in the cache, for the card's suggestions (no extra fetch). */
+export function useGroupNames(field: GroupField) {
+  const { campaign, userId, open } = useChronicleAccess()
+  const { data } = useQuery({ ...chroniclesQuery(userId, campaign.id), enabled: open })
+  return useMemo(() => groupNames(data?.people ?? [], field), [data, field])
+}
+
+/** The cast as the cache holds it, and whether the viewer is its DM (no extra fetch). */
+export function useCachedCast() {
+  const { campaign, userId, open } = useChronicleAccess()
+  const { data } = useQuery({ ...chroniclesQuery(userId, campaign.id), enabled: open })
+  // The DM previewing as a Player acts as one.
+  return { people: data?.people ?? [], dm: (data?.dm ?? false) && campaign.role === 'dm' }
 }
 
 export function usePersonHistory(personId: string | null) {
@@ -125,6 +173,17 @@ export function useChronicleWrites() {
     },
     onSuccess: put,
   })
+  /** A change to some fields of a person, applied to what the cache holds when its turn comes. */
+  const patchPerson = (id: string, patch: Partial<PersonDraft>) =>
+    serialise(`person:${id}`, () => {
+      const current = cache.getQueryData<Chronicle>(scope)?.people.find((p) => p.id === id)
+      if (!current) return Promise.reject(new Error('unavailable'))
+      return person.mutateAsync({
+        id,
+        revision: current.revision,
+        draft: { ...personDraft(current), ...patch },
+      })
+    })
   const archive = useMutation({
     ...options,
     mutationFn: async (input: { id: string; revision: number; archived: boolean }) => {
@@ -186,5 +245,88 @@ export function useChronicleWrites() {
       await cache.invalidateQueries({ queryKey: scope, exact: true })
     },
   })
-  return { person, archive, note, fact, removeFact, restore }
+  // D2 A: the DM erases one change from a person's history.
+  const redact = useMutation({
+    ...options,
+    mutationFn: async (input: { revision: number; personId: string }) => {
+      check()
+      await redactRevision(campaign.id, input.revision)
+      return input.personId
+    },
+    onSuccess: (personId) => {
+      if (same()) settle(personId)
+    },
+  })
+  // E1 A: an episode's title also names its only chapter, so the book reloads with the cast.
+  const reload = async () => {
+    if (same()) await cache.invalidateQueries({ queryKey: scope })
+  }
+  const episode = useMutation({
+    ...options,
+    mutationFn: async (input: { id: string; revision: number | null; draft: EpisodeDraft }) => {
+      check()
+      return saveEpisode(campaign.id, input.id, input.revision, input.draft)
+    },
+    onSuccess: async (saved: Episode) => {
+      if (!same()) return
+      cache.setQueryData<Chronicle>(scope, (list) =>
+        list
+          ? {
+              ...list,
+              episodes: [...list.episodes.filter((e) => e.id !== saved.id), saved].sort(
+                (a, b) => a.number - b.number,
+              ),
+            }
+          : list,
+      )
+      await reload()
+    },
+  })
+  const removeEpisode = useMutation({
+    ...options,
+    mutationFn: async (input: Episode) => {
+      check()
+      await deleteEpisode(campaign.id, input.id, input.revision)
+      return input
+    },
+    onSuccess: (removed) => {
+      if (!same()) return
+      cache.setQueryData<Chronicle>(scope, (list) =>
+        list ? { ...list, episodes: list.episodes.filter((e) => e.id !== removed.id) } : list,
+      )
+    },
+  })
+  // G1 A: one rename for every person of a place or a faction; the answer lists who moved.
+  const group = useMutation({
+    ...options,
+    mutationFn: async (input: {
+      field: GroupField
+      from: string
+      to: string
+      only?: string[] | null
+    }) => {
+      check()
+      return renameGroup(campaign.id, input.field, input.from, input.to, input.only ?? null)
+    },
+    onSuccess: (moved) => {
+      if (!same()) return
+      cache.setQueryData<Chronicle>(scope, (list) =>
+        moved.reduce<Chronicle | undefined>((next, person) => withPerson(next, person), list),
+      )
+      for (const person of moved) settle(person.id)
+    },
+  })
+  return {
+    person,
+    patchPerson,
+    archive,
+    note,
+    fact,
+    removeFact,
+    restore,
+    redact,
+    episode,
+    removeEpisode,
+    group,
+  }
 }

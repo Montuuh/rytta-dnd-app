@@ -41,7 +41,7 @@ html[data-mantine-color-scheme='light'] .chr-book-drawer {
   --dm-edge: #9a8466;
   --dm-wash: rgb(110 52 16 / 0.05);
 }
-/* No rail: an empty book, or the notes in the margin with the index folded into a button. */
+/* No rail: an empty book. */
 .chr-book.no-rail {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -209,6 +209,59 @@ html[data-mantine-color-scheme='light'] .chr-book-drawer {
   outline: 3px solid var(--app-focus);
   outline-offset: 2px;
 }
+/* L2 A: the chapters deleted in the last 30 days, for the DM to bring back. */
+.chr-book-removed {
+  margin-top: 8px;
+}
+.chr-book-removed-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--app-muted);
+  font: 600 0.875rem var(--mantine-font-family);
+  text-align: left;
+  cursor: pointer;
+}
+.chr-book-removed-toggle:hover {
+  color: var(--app-text);
+  background: var(--app-hover);
+}
+.chr-book-removed-toggle:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+}
+.chr-book-removed ul {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.chr-book-removed li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--app-muted) 8%, transparent);
+}
+.chr-book-removed li .mantine-Button-root {
+  flex: none;
+}
+.chr-book-removed-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+}
 .chr-book-moves {
   list-style: none;
   margin: 0;
@@ -246,6 +299,7 @@ html[data-mantine-color-scheme='light'] .chr-book-drawer {
   top: calc(var(--app-shell-header-offset, 0px));
   z-index: 5;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
   margin: 0 -44px;
@@ -411,6 +465,21 @@ html[data-mantine-color-scheme='light'] .chr-book-drawer {
 .chr-book-meta {
   font-size: 0.875rem;
   color: var(--ink-soft);
+}
+/* On the phone the summary reads upright and stops at three lines (round ten, L3 A). */
+.chr-book-summary-fold {
+  justify-self: stretch;
+  text-align: start;
+}
+.chr-book-summary.is-folded {
+  max-width: none;
+  font-style: normal;
+  font-size: 0.95rem;
+}
+.chr-book-summary-fold .mantine-Spoiler-control {
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--app-accent);
 }
 .chr-book-summary {
   margin: 6px 0 0;
@@ -1189,8 +1258,8 @@ button.chr-book-mention::after {
 }
 .chr-book-card-name {
   padding-top: 4px;
-  font: 600 0.8rem var(--mantine-font-family);
-  color: var(--ink-soft);
+  font: 600 0.875rem var(--mantine-font-family);
+  color: var(--ink);
 }
 .chr-book-card-glyph {
   justify-self: center;
@@ -1204,6 +1273,9 @@ button.chr-book-mention::after {
   border: 0;
   font: italic 400 0.95rem/1.45 var(--book-font);
   color: var(--ink);
+}
+.chr-book-card-toggle {
+  justify-self: center;
 }
 .chr-book-card.is-done blockquote {
   color: var(--ink-soft);
@@ -1366,7 +1438,36 @@ button.chr-book-mention::after {
   margin: 0;
   padding-left: 18px;
   display: grid;
-  gap: 2px;
+  gap: 4px;
+}
+/* Gathered changes (round ten, L1 A): quiet folds on the page, a hairline between them. */
+.chr-book-changes-item {
+  border-bottom: 1px solid var(--page-edge);
+  background: transparent;
+}
+.chr-book-changes-control {
+  min-height: 44px;
+  padding-inline: 0;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 600;
+}
+.chr-book-changes-control .mantine-Accordion-label {
+  padding-block: 8px;
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.chr-book-changes-lead {
+  font-weight: 600;
+}
+.chr-book-changes-count {
+  font-weight: 400;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.chr-book-changes-panel .mantine-Accordion-content {
+  padding: 0 0 12px;
 }
 .chr-book-mention-acts {
   display: flex;
@@ -1380,7 +1481,8 @@ button.chr-book-mention::after {
   max-width: 800px;
   padding-right: 22px;
 }
-.chr-book.has-notes:not(.is-phone) .chr-book-pagebar {
+.chr-book.has-notes:not(.is-phone) .chr-book-pagebar,
+.chr-book.has-notes:not(.is-phone) .chr-book-cover {
   margin-right: -22px;
 }
 .chr-book-nrow {
@@ -1739,4 +1841,23 @@ button.chr-book-mention::after {
   position: fixed;
   width: 1px;
   pointer-events: none;
+}
+
+/* E1 A: a chapter's date opens the episodes sheet, where it is changed. */
+.chr-book-date {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px dashed transparent;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.chr-book-date:hover,
+.chr-book-date:focus-visible {
+  border-bottom-color: var(--ink-soft);
+}
+.chr-book-date.is-empty {
+  font-style: italic;
 }

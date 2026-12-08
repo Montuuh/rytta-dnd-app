@@ -30,6 +30,8 @@ export const namedAlbumSchema = z.object({
   id: z.uuid(),
   name: z.string(),
   revision: z.number().int(),
+  /** D3 A: a DM-only album hides its name and the pictures only it holds from Players. */
+  dm_only: z.boolean().default(false),
 })
 export type NamedAlbum = z.infer<typeof namedAlbumSchema>
 
@@ -143,11 +145,22 @@ export function fitWithin(width: number, height: number, max: number) {
 /** What a Player receives: the DM previewing as a Player sees the same (DM-only pictures and tags gone). */
 export function playerAlbum(album: Album, chronicle: Chronicle): Album {
   const visible = new Set(chronicle.people.map((person) => person.id))
+  // D3 A: a DM-only album is gone, and so is a picture that only DM-only albums hold.
+  const secret = new Set(album.albums.filter((a) => a.dm_only).map((a) => a.id))
   return {
     ...album,
     dm: false,
+    albums: album.albums.filter((a) => !a.dm_only),
     pictures: album.pictures
-      .filter((picture) => !picture.dm_only)
-      .map((picture) => ({ ...picture, people: picture.people.filter((id) => visible.has(id)) })),
+      .filter(
+        (picture) =>
+          !picture.dm_only &&
+          !(picture.albums.length > 0 && picture.albums.every((id) => secret.has(id))),
+      )
+      .map((picture) => ({
+        ...picture,
+        albums: picture.albums.filter((id) => !secret.has(id)),
+        people: picture.people.filter((id) => visible.has(id)),
+      })),
   }
 }

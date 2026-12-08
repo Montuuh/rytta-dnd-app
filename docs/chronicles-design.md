@@ -231,3 +231,30 @@ question:
 | B13 The trace in the text   | A small mark beside a mention that changed something and "What changed in this chapter" at the end                                                                             |
 | B14 Who changes the world   | The whole table, with who and when in the history and Undo, as on the map                                                                                                      |
 | B15 Who marks a prophecy    | The whole table, without holding the pen, with history and Undo                                                                                                                |
+
+## 10. The threads map in orbit (2026-12-08)
+
+With the imported record (51 people, 6 zones, 101 threads) the old Rearrange left everyone far
+apart and outside their zones, because it never moved the zone rectangles. The options page
+showed four layouts drawn from that record. The owner chose:
+
+| Question           | Decision                                                                                                                                |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| O1 The shape       | The party zone in the centre, the other zones on one ring around it, close but never overlapping; zones that share threads side by side |
+| O2 Inside a zone   | The most connected people on the edge facing the centre                                                                                 |
+| O3 The action      | One "Rearrange" with no menu: people, zones and plot cards together, one Undo                                                           |
+| O4 Who rearranges  | Everyone who can edit the map; hidden things are placed with their zone without being revealed                                          |
+| O5 Dragging a zone | It carries its people, plot cards and notes, one Undo                                                                                   |
+| O6 The broken maps | Repaired with Rearrange, PRE first and then production, keeping the old positions in the arrangement record                             |
+
+After Rearrange or its Undo the view fits the whole map. On the phone the far view is the
+ring of zones (owner's choice E1 C and E2 A, 8 December 2026): at 390 px the zone cards cannot
+sit to scale without covering each other, so far away (after Fit, Rearrange, Undo, or a pinch out)
+the phone shows the zones as cards on a ring fitted to the screen, not to scale. The party's zone
+sits in the middle; each other zone goes above or below it on the side it lies towards on the
+map, the most upright one in the outer middle and the others in left and right pairs, so no card
+covers the centre. One line joins two zones that share threads. The cards slide in from where
+their zones stand; a tap on one goes to that zone on the map, and a pinch on the empty room zooms
+the map beneath. When many zones do not fit, the ring stacks and scrolls. The map's notices sit at the foot of the screen. Far away, a line between two zones around the
+party bows away from the party zone and is lighter: the lines that cross the middle are the ones
+that end there.

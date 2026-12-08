@@ -16,6 +16,7 @@ export {
 export { useAccountNotice } from './account-notice'
 export { AccountDeletedNotice, AccountSection } from './ui/account-section'
 export { EmailSignIn } from './ui/email-sign-in'
+export { useSignOut } from './ui/sign-out'
 export { RecoveryDialog } from './ui/password-forms'
 export { UsernameDialog, UsernameSettings } from './ui/username-prompt'
 export { takeReturnTo } from './domain/return-to'

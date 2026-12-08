@@ -1,17 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import type { Person } from './chronicle'
-import { forceLayout } from './force-layout'
 import {
   changedByOthers,
+  freeSpotIn,
   freeSpotNear,
   grid,
-  groupedLayout,
   inZone,
   milestoneAt,
   personMatches,
   playerMap,
+  plotsAt,
+  plotZone,
   threadMoment,
   threadsOf,
+  zoneAt,
+  zoneBundles,
+  type Plot,
   type Thread,
   type ThreadMap,
 } from './threads'
@@ -132,29 +136,6 @@ describe('playerMap', () => {
   })
 })
 
-describe('groupedLayout', () => {
-  it('groups people by place, sorted by name, staggered, with people without a place last', () => {
-    const vera = person({ name: 'Vera', place: '' })
-    const andy = person({ name: 'Andy', place: 'Eryndor' })
-    const celia = person({ name: 'Celia', place: 'Eryndor' })
-    const rob = person({ name: 'R0B3R', place: 'Aldmere' })
-    const spots = groupedLayout([vera, celia, rob, andy], 'place')
-    // Aldmere first, then Eryndor (Andy before Celia), then the people without a place.
-    expect(spots.get(rob.id)).toEqual({ x: 0, y: 0 })
-    const eryndor = grid.column + grid.groupGap
-    expect(spots.get(andy.id)).toEqual({ x: eryndor, y: 0 })
-    expect(spots.get(celia.id)).toEqual({ x: eryndor + grid.column, y: grid.row / 2 })
-    expect(spots.get(vera.id)!.x).toBeGreaterThan(eryndor + grid.column)
-  })
-  it('starts from the origin it is given', () => {
-    const celia = person({})
-    expect(groupedLayout([celia], 'faction', { x: 40, y: -20 }).get(celia.id)).toEqual({
-      x: 40,
-      y: -20,
-    })
-  })
-})
-
 describe('freeSpotNear', () => {
   it('finds a spot beside a partner that nobody uses', () => {
     const taken = [
@@ -169,20 +150,13 @@ describe('freeSpotNear', () => {
   })
 })
 
-describe('forceLayout', () => {
-  it('is deterministic and keeps everyone apart', () => {
-    const ids = [id(), id(), id(), id()]
-    const links = [
-      { from: ids[0]!, to: ids[1]! },
-      { from: ids[1]!, to: ids[2]! },
-    ]
-    const start = new Map(ids.map((x, i) => [x, { x: i * 10, y: 0 }]))
-    const first = forceLayout(ids, links, start)
-    expect(forceLayout(ids, links, start)).toEqual(first)
-    const spots = ids.map((x) => first.get(x)!)
-    for (let i = 0; i < spots.length; i++)
-      for (let j = i + 1; j < spots.length; j++)
-        expect(Math.hypot(spots[i]!.x - spots[j]!.x, spots[i]!.y - spots[j]!.y)).toBeGreaterThan(60)
+describe('freeSpotIn', () => {
+  it('stays inside the zone and avoids who is already there', () => {
+    const zone = { x: 0, y: 0, width: 600, height: 400 }
+    const first = freeSpotIn(zone, [])
+    const second = freeSpotIn(zone, [first])
+    for (const spot of [first, second]) expect(inZone(zone, spot)).toBe(true)
+    expect(second).not.toEqual(first)
   })
 })
 
@@ -252,5 +226,69 @@ describe('changedByOthers', () => {
   it('reports nothing when nothing changed', () => {
     const map = emptyMap({ threads: [thread({ updated_by: raul })] })
     expect(changedByOthers(map, map, me.id).size).toBe(0)
+  })
+})
+
+describe('zones from far away', () => {
+  const big = { id: 'big', x: 0, y: 0, width: 1000, height: 1000 }
+  const small = { id: 'small', x: 100, y: 100, width: 200, height: 200 }
+  const other = { id: 'other', x: 2000, y: 0, width: 400, height: 400 }
+
+  it('places a point in the smallest zone that holds it', () => {
+    expect(zoneAt([big, small], { x: 150, y: 150 })?.id).toBe('small')
+    expect(zoneAt([big, small], { x: 600, y: 600 })?.id).toBe('big')
+    expect(zoneAt([big, small], { x: 5000, y: 5000 })).toBeNull()
+  })
+
+  it('bundles the threads between two zones, either way round, and leaves the rest out', () => {
+    const where: Record<string, string | null> = { a: 'big', b: 'big', c: 'other', d: null }
+    const zoneOf = (personId: string) => where[personId] ?? null
+    const bundles = zoneBundles(
+      [
+        { from_person: 'a', to_person: 'c' },
+        { from_person: 'c', to_person: 'b' },
+        { from_person: 'a', to_person: 'b' },
+        { from_person: 'a', to_person: 'd' },
+      ],
+      zoneOf,
+    )
+    expect(bundles).toEqual([{ from: 'big', to: 'other', count: 2 }])
+  })
+
+  it('puts a plot where most of its people stand, else where its card is', () => {
+    const where: Record<string, string> = { a: 'big', b: 'other', c: 'other' }
+    const zoneOf = (personId: string) => where[personId] ?? null
+    const zones = [big, small, other]
+    expect(plotZone({ people: ['a', 'b', 'c'], x: 0, y: 0 }, zoneOf, zones)).toBe('other')
+    expect(plotZone({ people: [], x: 150, y: 150 }, zoneOf, zones)).toBe('small')
+    expect(plotZone({ people: [], x: -50, y: -50 }, zoneOf, zones)).toBeNull()
+  })
+})
+
+describe('plots at an episode', () => {
+  const plot = (body: string, from: number, closed: number | null): Plot => ({
+    id: id(),
+    body,
+    people: [],
+    from_episode: from,
+    closed_episode: closed,
+    x: 0,
+    y: 0,
+    dm_only: false,
+    revision: 1,
+    updated_at: '2026-12-03T10:00:00Z',
+    updated_by: null,
+  })
+
+  it('lists open plots newest first, then closed ones, and hides later ones', () => {
+    const list = plotsAt(
+      [plot('old', 1, null), plot('closed', 4, 5), plot('new', 6, null), plot('later', 9, null)],
+      7,
+    )
+    expect(list.map((p) => p.body)).toEqual(['new', 'old', 'closed'])
+  })
+
+  it('reads a plot closed after the episode as still open', () => {
+    expect(plotsAt([plot('a', 1, 8), plot('b', 2, null)], 7).map((p) => p.body)).toEqual(['b', 'a'])
   })
 })

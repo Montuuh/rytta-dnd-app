@@ -321,3 +321,32 @@ test('RYT-009 portraits: the cast shows them, the card changes them and lists th
   await expect(page).toHaveURL(/\/chronicles\/album\?picture=/)
   await expect(page.locator('.chr-viewer')).toBeVisible()
 })
+
+test('A fresh album is one invitation; the DM keeps the DM only switch for the first picture', async ({
+  page,
+}, info) => {
+  await identityFixture(page)
+  const server = chronicleServer({ dm: true })
+  await server.install(page)
+  await page.goto(album)
+  // No tabs at zero until the first picture (round ten, A1 A).
+  await expect(page.getByText('Las fotos de la partida, por episodio')).toBeVisible()
+  await expect(page.getByRole('tablist')).toHaveCount(0)
+  const secret = page.getByRole('switch', { name: 'Subir solo para el DM' })
+  // The switch is a 44px row to tap, like every other target (review F1).
+  const row = (await page.locator('.chr-secret-switch .mantine-Switch-body').boundingBox())!
+  expect(row.height).toBeGreaterThanOrEqual(44)
+  await secret.check()
+  await audit(page)
+  await capture(page, info.outputPath('chronicles-album-fresh.png'))
+  await page
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'first.png', mimeType: 'image/png', buffer: png })
+  const sheet = page.getByRole('dialog', { name: '1 foto subida' })
+  await expect(sheet).toBeVisible()
+  expect(
+    server.calls.find((c) => c.method === 'add_chronicle_picture')?.body.payload,
+  ).toMatchObject({ dm_only: true })
+  await sheet.getByRole('button', { name: 'Listo' }).click()
+  await expect(page.getByRole('tab', { name: /^Rollos/ })).toBeVisible()
+})

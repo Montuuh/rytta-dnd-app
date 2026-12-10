@@ -59,3 +59,18 @@ Console. On 2026-11-24 the owner bought `rytta.app`.
   account chooser shows "Rytta" and its legal pages instead of the Supabase project host, even
   though the OAuth redirect still goes through that host. No Supabase custom domain is needed.
 - An expired domain takes down the app and its email at once; renewal stays automatic.
+
+## Update 2026-12-10: everything in the owner's personal account
+
+The owner pays for one Cloudflare account, the personal one, so the domain and everything on it
+moved there from the account of the project mailbox: the `rytta.app` registration (a Registrar
+move between accounts, which locks transfers for 30 days) and its DNS zone, the Pages project
+`rytta-app` (deleted and created again under the same name, because a repository connects to Pages
+in one account only), Email Routing, the media Worker with its four R2 buckets (ADR 063; every
+object compared by key, size and checksum before the old buckets were deleted) and the Turnstile
+widget. Widgets do not move between accounts, so the widget is a new one with the same hostnames:
+a new site key in `VITE_TURNSTILE_SITE_KEY` and a new secret key in Supabase Auth. The media Worker
+got a new signing key and a new worker key. The site was down for about two minutes during the
+switch. `www.rytta.app` now reaches the apex through a redirect rule on the zone (301, path and
+query kept) instead of a Bulk Redirect; `rytta.pages.dev` keeps its Bulk Redirect. The account of
+the project mailbox holds nothing now.

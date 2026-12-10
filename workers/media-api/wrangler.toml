@@ -4,6 +4,8 @@
 name = "rytta-media-api"
 main = "src/index.ts"
 compatibility_date = "2026-11-30"
+# The owner's personal Cloudflare account (moved here on 10 December 2026).
+account_id = "d76958fbb4b04daeb995a1de83fbf614"
 workers_dev = false
 routes = [{ pattern = "files.rytta.app", custom_domain = true }]
 

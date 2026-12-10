@@ -16,6 +16,7 @@ import {
 import {
   ChevronDown,
   ChevronRight,
+  Eye,
   ImagePlus,
   Lock,
   MoreHorizontal,
@@ -29,7 +30,9 @@ import { useSearchParams } from 'react-router'
 import { useCampaign } from '@/features/campaigns'
 import { Modal } from '@/shared/ui/overlays'
 import { usePhone } from '@/shared/ui/use-viewport'
-import { useAlbum, useAlbumWrites, usePictureUploads, type Upload } from '../album-api'
+import { useAlbum, useAlbumWrites, usePictureUploads } from '../album-api'
+import { UploadTile } from './upload-tile'
+import { useMissingLink } from './missing-link'
 import {
   albumLimits,
   daysLeft,
@@ -114,7 +117,7 @@ function AlbumBody({ chronicle, album }: { chronicle: Chronicle; album: Album })
       ? tab
       : 'rolls'
   const shown = pictures.filter((p) => onTab(p, activeTab, portraits))
-  const tabs: { value: AlbumTab; label: string; count: number }[] = [
+  const tabs: { value: AlbumTab; label: string; count: number; secret?: boolean }[] = [
     { value: 'rolls', label: t('chronicles.album.tab.rolls'), count: pictures.length },
     {
       value: 'maps',
@@ -129,6 +132,7 @@ function AlbumBody({ chronicle, album }: { chronicle: Chronicle; album: Album })
     ...named.map((a) => ({
       value: a.id,
       label: a.name,
+      secret: a.dm_only,
       count: pictures.filter((p) => p.albums.includes(a.id)).length,
     })),
   ]
@@ -144,6 +148,7 @@ function AlbumBody({ chronicle, album }: { chronicle: Chronicle; album: Album })
   }
   const viewerList = shown.some((p) => p.id === openId) ? shown : pictures
   const viewerIndex = viewerList.findIndex((p) => p.id === openId)
+  useMissingLink('picture', openId !== null && viewerIndex < 0, t('chronicles.link.picture'))
 
   const start = (files: File[]) => {
     const images = files.filter((file) => file.type.startsWith('image/'))
@@ -246,6 +251,18 @@ function AlbumBody({ chronicle, album }: { chronicle: Chronicle; album: Album })
     )
 
   const empty = pictures.length === 0 && uploads.uploads.length === 0
+  // A fresh album is one invitation (round ten, A1 A): no tabs at zero until the first picture.
+  // The DM keeps the "DM only" switch, so a first secret picture is never shared by mistake.
+  const fresh = empty && named.length === 0 && removed.length === 0
+  const secretSwitch = dm && (
+    <Switch
+      className="chr-secret-switch content-switch"
+      checked={secret}
+      onChange={(event) => setSecret(event.currentTarget.checked)}
+      label={t('chronicles.album.uploadSecret')}
+      size="md"
+    />
+  )
   const addButton = (
     <Button
       ref={addRef}
@@ -286,85 +303,123 @@ function AlbumBody({ chronicle, album }: { chronicle: Chronicle; album: Album })
           event.currentTarget.value = ''
         }}
       />
-      <div className="chr-album-bar">
-        <Tabs
-          value={activeTab}
-          onChange={(value) => value && setTab(value)}
-          className="chr-album-tabs"
-          activateTabWithKeyboard={false}
-        >
-          <Tabs.List aria-label={t('chronicles.album.albums')}>
-            {tabs.map((item) => (
-              <Tabs.Tab key={item.value} value={item.value}>
-                <span className="user-copy">{item.label}</span>
-                <span className="chr-count">{item.count}</span>
-              </Tabs.Tab>
-            ))}
-          </Tabs.List>
-        </Tabs>
-        <ActionIcon
-          variant="subtle"
-          size={44}
-          aria-label={t('chronicles.album.newAlbum')}
-          onClick={() => setNaming({ id: crypto.randomUUID(), revision: null, name: '' })}
-        >
-          <Plus size={20} aria-hidden="true" />
-        </ActionIcon>
-        {current && (
-          <Menu position="bottom-end" withinPortal>
-            <Menu.Target>
-              <ActionIcon
-                variant="subtle"
-                size={44}
-                aria-label={t('chronicles.album.albumMenu', { name: current.name })}
-              >
-                <MoreHorizontal size={20} aria-hidden="true" />
-              </ActionIcon>
-            </Menu.Target>
-            <Menu.Dropdown>
-              <Menu.Item
-                leftSection={<Pencil size={16} aria-hidden="true" />}
-                onClick={() => setNaming({ ...current })}
-              >
-                {t('chronicles.album.rename')}
-              </Menu.Item>
-              <Menu.Item
-                color="red"
-                leftSection={<Trash2 size={16} aria-hidden="true" />}
-                onClick={() => setDropping(current)}
-              >
-                {t('chronicles.album.deleteAlbum')}
-              </Menu.Item>
-            </Menu.Dropdown>
-          </Menu>
-        )}
-        <div className="chr-album-actions">
-          {dm && (
-            <Switch
-              className="chr-secret-switch"
-              checked={secret}
-              onChange={(event) => setSecret(event.currentTarget.checked)}
-              label={t('chronicles.album.uploadSecret')}
-              size="md"
-            />
-          )}
-          {!phone && addButton}
-        </div>
-      </div>
-
-      {empty ? (
-        <div className="chr-panel chr-album-empty">
-          <Text>
-            {activeTab === 'rolls' ? t('chronicles.album.empty') : t('chronicles.album.emptyTab')}
-          </Text>
+      {fresh ? (
+        <div className="chr-panel chr-album-empty is-fresh">
+          <Text fw={600}>{t('chronicles.album.emptyTitle')}</Text>
           {!phone && <Text c="dimmed">{t('chronicles.album.drop')}</Text>}
-        </div>
-      ) : shown.length === 0 && activeTab !== 'rolls' && uploads.uploads.length === 0 ? (
-        <div className="chr-panel chr-album-empty">
-          <Text>{t('chronicles.album.emptyTab')}</Text>
+          <Button
+            ref={addRef}
+            className="chr-add"
+            leftSection={<ImagePlus size={18} aria-hidden="true" />}
+            onClick={() => input.current?.click()}
+          >
+            {t('chronicles.album.add')}
+          </Button>
+          {secretSwitch}
         </div>
       ) : (
-        body
+        <>
+          <div className="chr-album-bar">
+            <Tabs
+              value={activeTab}
+              onChange={(value) => value && setTab(value)}
+              className="chr-album-tabs"
+              activateTabWithKeyboard={false}
+            >
+              <Tabs.List aria-label={t('chronicles.album.albums')}>
+                {tabs.map((item) => (
+                  <Tabs.Tab key={item.value} value={item.value}>
+                    {item.secret && <Lock size={12} aria-label={t('chronicles.dmOnly')} />}
+                    <span className="user-copy">{item.label}</span>
+                    <span className="chr-count">{item.count}</span>
+                  </Tabs.Tab>
+                ))}
+              </Tabs.List>
+            </Tabs>
+            <ActionIcon
+              variant="subtle"
+              size={44}
+              aria-label={t('chronicles.album.newAlbum')}
+              onClick={() => setNaming({ id: crypto.randomUUID(), revision: null, name: '' })}
+            >
+              <Plus size={20} aria-hidden="true" />
+            </ActionIcon>
+            {current && (
+              <Menu position="bottom-end" withinPortal>
+                <Menu.Target>
+                  <ActionIcon
+                    variant="subtle"
+                    size={44}
+                    aria-label={t('chronicles.album.albumMenu', { name: current.name })}
+                  >
+                    <MoreHorizontal size={20} aria-hidden="true" />
+                  </ActionIcon>
+                </Menu.Target>
+                <Menu.Dropdown>
+                  <Menu.Item
+                    leftSection={<Pencil size={16} aria-hidden="true" />}
+                    onClick={() => setNaming({ ...current })}
+                  >
+                    {t('chronicles.album.rename')}
+                  </Menu.Item>
+                  {dm && (
+                    // D3 A: a DM-only album keeps its name and its own pictures from Players.
+                    <Menu.Item
+                      leftSection={
+                        current.dm_only ? (
+                          <Eye size={16} aria-hidden="true" />
+                        ) : (
+                          <Lock size={16} aria-hidden="true" />
+                        )
+                      }
+                      onClick={() =>
+                        void writes.albumSecret
+                          .mutateAsync({
+                            id: current.id,
+                            revision: current.revision,
+                            secret: !current.dm_only,
+                          })
+                          .catch(failed)
+                      }
+                    >
+                      {current.dm_only
+                        ? t('chronicles.album.showPlayers')
+                        : t('chronicles.album.hidePlayers')}
+                    </Menu.Item>
+                  )}
+                  <Menu.Item
+                    color="red"
+                    leftSection={<Trash2 size={16} aria-hidden="true" />}
+                    onClick={() => setDropping(current)}
+                  >
+                    {t('chronicles.album.deleteAlbum')}
+                  </Menu.Item>
+                </Menu.Dropdown>
+              </Menu>
+            )}
+            <div className="chr-album-actions">
+              {secretSwitch}
+              {!phone && addButton}
+            </div>
+          </div>
+
+          {empty ? (
+            <div className="chr-panel chr-album-empty">
+              <Text>
+                {activeTab === 'rolls'
+                  ? t('chronicles.album.empty')
+                  : t('chronicles.album.emptyTab')}
+              </Text>
+              {!phone && <Text c="dimmed">{t('chronicles.album.drop')}</Text>}
+            </div>
+          ) : shown.length === 0 && activeTab !== 'rolls' && uploads.uploads.length === 0 ? (
+            <div className="chr-panel chr-album-empty">
+              <Text>{t('chronicles.album.emptyTab')}</Text>
+            </div>
+          ) : (
+            body
+          )}
+        </>
       )}
 
       {removed.length > 0 && (
@@ -417,7 +472,7 @@ function AlbumBody({ chronicle, album }: { chronicle: Chronicle; album: Album })
         </section>
       )}
 
-      {phone && addButton}
+      {phone && !fresh && addButton}
 
       {viewerIndex >= 0 && (
         <PictureViewer
@@ -497,77 +552,6 @@ function AlbumBody({ chronicle, album }: { chronicle: Chronicle; album: Album })
         }}
       />
     </div>
-  )
-}
-
-function UploadTile({
-  upload,
-  onRetry,
-  onDiscard,
-}: {
-  upload: Upload
-  onRetry: (id: string) => void
-  onDiscard: (id: string) => void
-}) {
-  const { t } = useTranslation()
-  const percent = Math.round(upload.share * 100)
-  if (upload.state === 'failed')
-    return (
-      <li className="chr-upload is-failed" style={{ flex: '1 1 calc(var(--chr-row) * 1.3)' }}>
-        <img src={upload.preview} alt="" />
-        <span className="chr-upload-fail">
-          <span>
-            {upload.error === 'invalid'
-              ? t('chronicles.album.uploadInvalid')
-              : upload.error === 'quota'
-                ? t('chronicles.album.uploadQuota')
-                : t('chronicles.album.uploadFailed')}
-          </span>
-          <span className="chr-upload-actions">
-            {upload.error !== 'invalid' && upload.error !== 'quota' && (
-              <Button variant="default" onClick={() => onRetry(upload.id)}>
-                {t('common.retry')}
-              </Button>
-            )}
-            <Button
-              variant="subtle"
-              color="gray"
-              aria-label={t('chronicles.album.discard', { name: upload.name })}
-              onClick={() => onDiscard(upload.id)}
-            >
-              {t('chronicles.album.discardShort')}
-            </Button>
-          </span>
-        </span>
-      </li>
-    )
-  const ring = 2 * Math.PI * 16
-  return (
-    <li
-      className="chr-upload"
-      style={{ flex: '1 1 calc(var(--chr-row) * 1.3)' }}
-      role="progressbar"
-      aria-label={t('chronicles.album.uploading', { name: upload.name })}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={percent}
-    >
-      <img src={upload.preview} alt="" />
-      <span className="chr-upload-ring">
-        <svg width="44" height="44" viewBox="0 0 40 40" aria-hidden="true">
-          <circle cx="20" cy="20" r="16" className="chr-ring-track" />
-          <circle
-            cx="20"
-            cy="20"
-            r="16"
-            className="chr-ring-fill"
-            strokeDasharray={ring}
-            strokeDashoffset={ring * (1 - upload.share)}
-            transform="rotate(-90 20 20)"
-          />
-        </svg>
-      </span>
-    </li>
   )
 }
 

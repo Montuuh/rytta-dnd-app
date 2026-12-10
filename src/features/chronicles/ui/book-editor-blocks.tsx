@@ -3,7 +3,6 @@ import {
   ActionIcon,
   Button,
   Group,
-  Modal,
   NumberInput,
   SegmentedControl,
   Select,
@@ -16,6 +15,7 @@ import { Trash2 } from 'lucide-react'
 import { Selection } from '@tiptap/pm/state'
 import { NodeViewContent, NodeViewWrapper, type ReactNodeViewProps } from '@tiptap/react'
 import { useTranslation } from 'react-i18next'
+import { Modal } from '@/shared/ui/overlays'
 import { useThreadWrites } from '../threads-api'
 import { bookLetterLimits, dice, type BookRoll, type Die } from '../domain/book'
 import type { Fact, Person } from '../domain/chronicle'

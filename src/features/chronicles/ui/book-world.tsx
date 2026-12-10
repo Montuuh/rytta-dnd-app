@@ -1,12 +1,13 @@
 import { useState, type ReactNode } from 'react'
-import { Button, Group, Modal, NumberInput, Select, Stack, Text } from '@mantine/core'
+import { Accordion, Button, Group, NumberInput, Select, Stack, Text } from '@mantine/core'
+import { useReducedMotion } from '@mantine/hooks'
 import { useTranslation } from 'react-i18next'
-import { Drawer } from '@/shared/ui/overlays'
+import { Drawer, Modal } from '@/shared/ui/overlays'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { useThreadWrites } from '../threads-api'
-import type { WorldChange } from '../domain/book-world'
+import { groupChanges, type WorldChange } from '../domain/book-world'
 import type { Chronicle, Person } from '../domain/chronicle'
-import type { Plot, ThreadKind } from '../domain/threads'
+import type { Plot, Thread, ThreadKind } from '../domain/threads'
 import { useSaveFailed, useUndoNotice } from './feedback'
 import { KindMark } from './thread-look'
 import { useFulfil } from './use-world-writes'
@@ -245,7 +246,11 @@ function ThreadDialog({
   )
 }
 
-/** "What changed in this chapter", at the end of the chapter (B13 A). */
+/**
+ * "What changed in this chapter", at the end of the chapter (B13 A), gathered for reading (round
+ * ten, L1 A): each person once with all of theirs, the threads together by kind, and the plot
+ * threads with their count. People start open; the rest opens on a tap.
+ */
 export function WorldChangesList({
   changes,
   people,
@@ -256,41 +261,98 @@ export function WorldChangesList({
   kinds: readonly ThreadKind[]
 }) {
   const { t } = useTranslation()
+  const still = useReducedMotion()
   if (changes.length === 0) return null
+  const groups = groupChanges(changes)
   const name = (id: string) => people.get(id)?.name ?? t('book.someone')
-  const line = (change: WorldChange) => {
-    switch (change.kind) {
-      case 'appears':
-        return t('book.world.appears', { name: change.person.name })
-      case 'status':
-        return t('book.world.status', {
-          name: change.person.name,
-          text: factText(t, change.fact),
-        })
-      case 'milestone':
-        return t('book.world.milestone', { name: change.person.name, text: change.fact.body })
-      case 'thread':
-        return t(change.ended ? 'book.world.threadEnded' : 'book.world.threadStarted', {
-          from: name(change.thread.from_person),
-          to: name(change.thread.to_person),
-          kind: kinds.find((k) => k.id === change.thread.kind_id)?.name ?? '',
-        })
-      case 'plot':
-        return t(change.closed ? 'book.world.plotClosed' : 'book.world.plotOpened', {
-          text: change.plot.body,
-        })
+  // Threads of one kind on one line: "Compañeros: Lilia y Bío, Mauro y Lilia".
+  const byKind = (threads: readonly Thread[]) => {
+    const lines = new Map<string, string[]>()
+    for (const thread of threads) {
+      const kind = kinds.find((k) => k.id === thread.kind_id)?.name ?? ''
+      const pair = t('book.world.pair', {
+        from: name(thread.from_person),
+        to: name(thread.to_person),
+      })
+      lines.set(kind, [...(lines.get(kind) ?? []), pair])
     }
+    return [...lines.entries()].map(([kind, pairs]) => ({ lead: kind, text: pairs.join(' · ') }))
   }
+  const sections = [
+    {
+      key: 'people',
+      title: t('book.world.people'),
+      count: groups.people.length,
+      lines: groups.people.map(({ person, first, facts }) => ({
+        lead: person.name,
+        text: [
+          first ? t('book.world.first') : null,
+          // A first appearance already says they are there; "alive" adds nothing to it.
+          ...facts
+            .filter((fact) => !(first && fact.kind === 'status' && fact.status === 'alive'))
+            .map((fact) => (fact.kind === 'status' ? factText(t, fact) : fact.body)),
+        ]
+          .filter(Boolean)
+          .join(' · '),
+      })),
+    },
+    {
+      key: 'started',
+      title: t('book.world.threadsStarted', { count: groups.started.length }),
+      lines: byKind(groups.started),
+    },
+    {
+      key: 'ended',
+      title: t('book.world.threadsEnded', { count: groups.ended.length }),
+      lines: byKind(groups.ended),
+    },
+    {
+      key: 'opened',
+      title: t('book.world.plotsOpened', { count: groups.opened.length }),
+      lines: groups.opened.map((plot) => ({ lead: '', text: plot.body })),
+    },
+    {
+      key: 'closed',
+      title: t('book.world.plotsClosed', { count: groups.closed.length }),
+      lines: groups.closed.map((plot) => ({ lead: '', text: plot.body })),
+    },
+  ].filter((section) => section.lines.length > 0)
   return (
     <section className="chr-book-changes" aria-labelledby="chr-book-changes-title">
       <h3 id="chr-book-changes-title">{t('book.world.title')}</h3>
-      <ul>
-        {changes.map((change, i) => (
-          <li key={i} className="user-copy">
-            {line(change)}
-          </li>
+      <Accordion
+        multiple
+        order={4}
+        transitionDuration={still ? 0 : undefined}
+        chevronPosition="right"
+        defaultValue={groups.people.length > 0 ? ['people'] : []}
+        classNames={{
+          item: 'chr-book-changes-item',
+          control: 'chr-book-changes-control',
+          panel: 'chr-book-changes-panel',
+        }}
+      >
+        {sections.map((section) => (
+          <Accordion.Item key={section.key} value={section.key}>
+            <Accordion.Control>
+              {section.title}
+              {section.count !== undefined && (
+                <span className="chr-book-changes-count">{section.count}</span>
+              )}
+            </Accordion.Control>
+            <Accordion.Panel>
+              <ul>
+                {section.lines.map(({ lead, text }, i) => (
+                  <li key={i} className="user-copy">
+                    {lead && <span className="chr-book-changes-lead">{lead}: </span>}
+                    {text}
+                  </li>
+                ))}
+              </ul>
+            </Accordion.Panel>
+          </Accordion.Item>
         ))}
-      </ul>
+      </Accordion>
     </section>
   )
 }

@@ -71,3 +71,8 @@ project lived in the personal account. Pages serves an apex domain only from a z
 account and connects a repository to one account only, so the build moved to a new Pages project
 `rytta-app` in the project account, with the same build settings and variables, and the old
 project kept only as the redirect source for `rytta.pages.dev`. See ADR 055.
+
+## Update 2026-12-10: back in the personal account
+
+The domain, the Pages project `rytta-app` and everything else moved from the project account to
+the owner's personal Cloudflare account, which is the one the owner pays for. See ADR 055.

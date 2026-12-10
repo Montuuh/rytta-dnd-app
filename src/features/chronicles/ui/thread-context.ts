@@ -4,8 +4,8 @@ import type { Point, ThreadKind, ThreadMap, Zone } from '../domain/threads'
 
 export type PanelKind = 'person' | 'thread' | 'kind' | 'sticky' | 'zone' | 'plot'
 export type PanelTarget = { kind: PanelKind; id: string }
-export type Layers = { notes: boolean; milestones: boolean; plots: boolean; zones: boolean }
-export const allLayers: Layers = { notes: true, milestones: true, plots: true, zones: true }
+export type Layers = { notes: boolean; milestones: boolean; zones: boolean }
+export const allLayers: Layers = { notes: true, milestones: true, zones: true }
 
 /** What every node and edge of the map reads: the data at the chosen episode and the map's verbs. */
 export type MapView = {
@@ -22,6 +22,21 @@ export type MapView = {
   matches: Set<string> | null
   /** The person a new thread starts from while the table picks its other end. */
   picking: string | null
+  /**
+   * H1 D: who and what a selection is about (the open person, thread or plot, the focus, the
+   * search). Everything else fades; null when nothing is asked, and the map rests.
+   */
+  highlight: { people: Set<string>; threads: Set<string> } | null
+  /** The people of the open plot (H2 A), ringed on the map. */
+  ringed: Set<string>
+  /** H1 D: far away, the zones are cards and the people wait for a zoom in. */
+  far: boolean
+  /** The zone the party stands in, outlined as their band. */
+  partyZone: string | null
+  /** How many people and plots each zone holds at this episode. */
+  zoneCounts: Map<string, { people: number; plots: number }>
+  /** Zooms into a zone from far away. */
+  enterZone: (zone: Zone) => void
   open: (target: PanelTarget) => void
   pick: (personId: string) => void
   radial: (personId: string, at: Point, pointerId?: number) => void

@@ -53,7 +53,7 @@ async function open(page: Page, options: Parameters<typeof bookServer>[0] = {}) 
   await chronicles.install(page)
   const book = bookServer({ ...options, pictures: () => chronicles.pictures() })
   await book.install(page)
-  return book
+  return Object.assign(book, { album: chronicles })
 }
 
 const bookUrl = `./campaign/${campaignId}/chronicles/book`
@@ -359,9 +359,54 @@ test('RYT-216 the index moves chapters and starts a part, with the same moves in
   await page.getByRole('textbox', { name: 'Título de la parte' }).fill('El mar')
   await page.getByRole('button', { name: 'Guardar' }).click()
   await expect.poll(() => server.parts().map((p) => p.title)).toContain('El mar')
-  // The DM may delete a chapter, after a confirmation.
   await index.getByRole('button', { name: 'Opciones de «El Leviatán»' }).click()
   await page.getByRole('menuitem', { name: 'Borrar el capítulo' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Borrar' }).click()
+  // L2 A: it goes at once, with Undo, and waits in «Quitados» for 30 days.
   await expect.poll(() => server.chapters().length).toBe(2)
+  await expect(page.getByText('Capítulo «El Leviatán» quitado.')).toBeVisible()
+  await index.getByRole('button', { name: 'Quitado (1)' }).click()
+  await index.getByRole('button', { name: 'Recuperar' }).click()
+  await expect.poll(() => server.chapters().length).toBe(3)
+})
+
+const png = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFElEQVR4nGM8UaHBgA0wYRUdtBIAHicBeAYWg8oAAAAASUVORK5CYII=',
+  'base64',
+)
+
+test('L3 a picture uploaded from the chapter goes to the episode roll and into the text', async ({
+  page,
+}) => {
+  const server = await open(page)
+  await page.goto(bookUrl)
+  const article = page.locator('article.chr-book-page')
+  await article.getByRole('button', { name: 'Escribir' }).click()
+  const body = page.getByRole('textbox', { name: 'Texto del capítulo' })
+  await body.locator('p').last().click()
+  await page.keyboard.press('Control+End')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('/foto')
+  await page.keyboard.press('Enter')
+  const picker = page.getByRole('dialog', { name: 'Foto' })
+  await picker.getByRole('button', { name: 'A todo lo ancho' }).click()
+  const chooser = page.waitForEvent('filechooser')
+  await picker.getByRole('button', { name: 'Subir foto' }).click()
+  await (await chooser).setFiles({ name: 'harbour.png', mimeType: 'image/png', buffer: png })
+  // Once it lands in the album, it goes straight into the chapter.
+  await expect(picker).toBeHidden({ timeout: 10_000 })
+  const added = server.album.calls.find((c) => c.method === 'add_chronicle_picture')!
+  const chapter = server.chapters().find((c) => c.id === thirdChapterId)!
+  expect((added.body.payload as { episode: number | null }).episode).toBe(chapter.episode)
+  await expect
+    .poll(() => JSON.stringify(server.chapters().find((c) => c.id === thirdChapterId)!.body), {
+      timeout: 8_000,
+    })
+    .toContain(added.body.target_picture as string)
+})
+
+test('a link to a chapter that is not there says so', async ({ page }) => {
+  await open(page)
+  await page.goto(`${bookUrl}?c=00000000-0000-4000-8000-00000000dead`)
+  await expect(page.getByText('Ese capítulo ya no está en el libro.')).toBeVisible()
+  await expect(page).not.toHaveURL(/c=00000000-0000-4000-8000-00000000dead/)
 })

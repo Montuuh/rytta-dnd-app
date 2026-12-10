@@ -209,7 +209,9 @@ export function PictureDetails({
       )}
       <Text size="sm" c="dimmed" className="user-copy">
         {t('chronicles.album.meta', {
-          name: picture.created_by?.name ?? t('chronicles.album.someone'),
+          name: picture.created_by
+            ? (picture.created_by.name ?? t('chronicles.theDm'))
+            : t('chronicles.album.someone'),
           when: when(picture.created_at, i18n.language),
           size: (picture.bytes / 1_048_576).toLocaleString(i18n.language, {
             maximumFractionDigits: 1,

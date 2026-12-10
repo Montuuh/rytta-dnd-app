@@ -13,11 +13,15 @@ import {
   Switch,
   Text,
   Textarea,
+  TextInput,
   Title,
 } from '@mantine/core'
 import {
   ArrowLeftRight,
   Crosshair,
+  Maximize2,
+  Minimize2,
+  Scan,
   History,
   Images,
   ImageOff,
@@ -32,10 +36,9 @@ import { Link } from 'react-router'
 import { useCampaign } from '@/features/campaigns'
 import { Modal } from '@/shared/ui/overlays'
 import { useAlbum } from '../album-api'
-import { useChronicleWrites } from '../api'
 import type { MapElementKind } from '../data/threads-repository'
 import { kept } from '../domain/album'
-import { certainties, personDraft, personShapes, type Person } from '../domain/chronicle'
+import { certainties, statusAt, type Person } from '../domain/chronicle'
 import {
   arrows,
   kindDraft,
@@ -51,6 +54,8 @@ import {
   threadMoment,
   threadsOf,
   otherEnd,
+  inZone,
+  tenth,
   zoneDraft,
   type PictureRef,
   type Plot,
@@ -60,14 +65,16 @@ import {
   type Zone,
 } from '../domain/threads'
 import { useElementHistory, useThreadWrites } from '../threads-api'
-import { useSaveFailed, useUndoNotice } from './feedback'
+import { useUndoNotice } from './feedback'
 import { InlineField } from './inline-field'
 import type { MapActions } from './map-actions'
 import { PictureImage } from './picture-thumb'
-import { useMapView, type PanelTarget } from './thread-context'
+import { monogramSize, useMapView, type PanelTarget } from './thread-context'
 import { KindMark, LineSample } from './thread-look'
-import { kindIconOf, motiveText, paletteNames, useMapSaveFailed } from './thread-words'
-import { when } from './words'
+import { kindIconOf, paletteNames, threadName, useMapSaveFailed } from './thread-words'
+import { ThreadRow } from './thread-list'
+import { RedactButton } from './redact-button'
+import { authorName, isRedacted, when } from './words'
 
 type PanelProps = { actions: MapActions; onClose: () => void }
 
@@ -141,6 +148,7 @@ function ElementHistory({
   const history = useElementHistory(kind, opened ? id : null)
   const writes = useThreadWrites()
   const failed = useMapSaveFailed()
+  const dm = useMapView().chronicle.dm
   return (
     <Modal
       opened={opened}
@@ -159,20 +167,33 @@ function ElementHistory({
             const action = t(`threads.history.action.${entry.action}`)
             const at = when(entry.at, i18n.language)
             const snap = entry.snapshot
-            const words = [snap.name, snap.motive, snap.body].find(
-              (value): value is string => typeof value === 'string' && value.trim() !== '',
-            )
+            const erased = isRedacted(snap)
+            const words = erased
+              ? t('chronicles.redacted')
+              : [snap.name, snap.motive, snap.body].find(
+                  (value): value is string => typeof value === 'string' && value.trim() !== '',
+                )
             return (
               <li key={entry.id}>
                 <span className="thr-history-text">
                   <span>
-                    {entry.author?.name
-                      ? t('threads.history.entry', { action, name: entry.author.name, when: at })
+                    {entry.author
+                      ? t('threads.history.entry', {
+                          action,
+                          name: authorName(t, entry.author),
+                          when: at,
+                        })
                       : t('threads.history.entryAnonymous', { action, when: at })}
                   </span>
                   {words && <span className="chr-meta user-copy">{words}</span>}
                 </span>
-                {index > 0 && entry.action !== 'delete' && (
+                {dm && !erased && (
+                  <RedactButton
+                    pending={writes.redact.isPending && writes.redact.variables === entry.id}
+                    onRedact={() => writes.redact.mutateAsync(entry.id).catch(failed)}
+                  />
+                )}
+                {index > 0 && entry.action !== 'delete' && !erased && (
                   <Button
                     variant="default"
                     size="sm"
@@ -354,19 +375,17 @@ export function PersonLead({
 }) {
   const { t } = useTranslation()
   const view = useMapView()
-  const writes = useChronicleWrites()
-  const failed = useSaveFailed()
   const threads = threadsOf(view.map, person.id, view.episode).filter(
     (thread) => threadMoment(thread, view.episode) !== 'later',
   )
-  const save = (patch: Partial<Pick<Person, 'shape' | 'size'>>) =>
-    void writes.person
-      .mutateAsync({
-        id: person.id,
-        revision: person.revision,
-        draft: { ...personDraft(person), ...patch },
-      })
-      .catch(failed)
+  // M2: the plots and notes about them are part of what the map knows of a person.
+  const plots = view.map.plots.filter(
+    (plot) =>
+      plot.people.includes(person.id) &&
+      plot.from_episode <= view.episode &&
+      (plot.closed_episode === null || plot.closed_episode > view.episode),
+  )
+  const notes = view.map.stickies.filter((sticky) => sticky.person_id === person.id)
   return (
     <section className="thr-lead" aria-labelledby={`thr-lead-${person.id}`}>
       <h3 id={`thr-lead-${person.id}`} className="chr-section-title">
@@ -377,33 +396,10 @@ export function PersonLead({
       ) : (
         <ul className="thr-lead-list">
           {threads.map((thread) => {
-            const kind = view.kinds.get(thread.kind_id)
-            const other = view.people.get(otherEnd(thread, person.id))
-            if (!kind || !other) return null
-            const ended = threadMoment(thread, view.episode) === 'ended'
-            const words = motiveText(t, thread)
+            if (!view.people.has(otherEnd(thread, person.id))) return null
             return (
               <li key={thread.id}>
-                <button
-                  type="button"
-                  className="thr-lead-row"
-                  data-ended={ended || undefined}
-                  onClick={() => view.open({ kind: 'thread', id: thread.id })}
-                >
-                  <KindMark kind={kind} />
-                  <span className="thr-lead-text">
-                    <span className="user-copy">
-                      {t('threads.thread.with', { kind: kind.name, name: other.name })}
-                    </span>
-                    {(words || ended) && (
-                      <span className="chr-meta user-copy">
-                        {ended
-                          ? t('threads.thread.ended', { number: thread.until_episode })
-                          : words}
-                      </span>
-                    )}
-                  </span>
-                </button>
+                <ThreadRow thread={thread} self={person.id} />
               </li>
             )
           })}
@@ -425,36 +421,56 @@ export function PersonLead({
           {t('threads.radial.focus')}
         </Button>
       </Group>
-      <div className="thr-look">
-        <h3 className="chr-section-title">
-          <span>{t('threads.person.look')}</span>
-        </h3>
-        <SegmentedControl
-          aria-label={t('threads.person.shape')}
-          value={person.shape}
-          onChange={(shape) => save({ shape: shape as Person['shape'] })}
-          data={personShapes.map((shape) => ({ value: shape, label: t(`threads.shape.${shape}`) }))}
-        />
-        <SegmentedControl
-          aria-label={t('threads.person.size')}
-          value={String(person.size)}
-          onChange={(size) => save({ size: Number(size) })}
-          data={([1, 2, 3] as const).map((size) => ({
-            value: String(size),
-            label: t(`threads.size.${size}`),
-          }))}
-        />
-        {placed && (
-          <Button
-            variant="subtle"
-            color="gray"
-            leftSection={<MapPinOff size={16} aria-hidden="true" />}
-            onClick={onTakeOff}
-          >
-            {t('threads.person.offMap')}
-          </Button>
-        )}
-      </div>
+      {plots.length > 0 && (
+        <>
+          <h3 className="chr-section-title">
+            <span>{t('threads.layer.plots')}</span>
+          </h3>
+          <ul className="thr-lead-list">
+            {plots.map((plot) => (
+              <li key={plot.id}>
+                <button
+                  type="button"
+                  className="thr-lead-row"
+                  onClick={() => view.open({ kind: 'plot', id: plot.id })}
+                >
+                  <span className="thr-lead-text user-copy">{plot.body}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {notes.length > 0 && (
+        <>
+          <h3 className="chr-section-title">
+            <span>{t('threads.layer.notes')}</span>
+          </h3>
+          <ul className="thr-lead-list">
+            {notes.map((sticky) => (
+              <li key={sticky.id}>
+                <button
+                  type="button"
+                  className="thr-lead-row"
+                  onClick={() => view.open({ kind: 'sticky', id: sticky.id })}
+                >
+                  <span className="thr-lead-text thr-lead-note user-copy">{sticky.body}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {placed && (
+        <Button
+          variant="subtle"
+          color="gray"
+          leftSection={<MapPinOff size={16} aria-hidden="true" />}
+          onClick={onTakeOff}
+        >
+          {t('threads.person.offMap')}
+        </Button>
+      )}
     </section>
   )
 }
@@ -466,8 +482,6 @@ export function ThreadEditor({ thread, actions, onClose }: PanelProps & { thread
   const failed = useMapSaveFailed()
   const undoNotice = useUndoNotice()
   const kind = view.kinds.get(thread.kind_id)
-  const from = view.people.get(thread.from_person)
-  const to = view.people.get(thread.to_person)
   const before = threadDraft(thread)
   const save = (patch: Partial<typeof before>) =>
     actions
@@ -496,15 +510,7 @@ export function ThreadEditor({ thread, actions, onClose }: PanelProps & { thread
   }
   return (
     <PanelFrame
-      title={
-        <span className="user-copy">
-          {t('threads.thread.label', {
-            kind: kind?.name ?? '',
-            from: from?.name ?? '',
-            to: to?.name ?? '',
-          })}
-        </span>
-      }
+      title={<span className="user-copy">{threadName(t, thread, view.kinds, view.people)}</span>}
       history={{ kind: 'thread', id: thread.id }}
       onClose={onClose}
     >
@@ -548,7 +554,7 @@ export function ThreadEditor({ thread, actions, onClose }: PanelProps & { thread
           onSave={(motive) => save({ motive })}
         />
       </div>
-      <div className="thr-field">
+      <div className="thr-field thr-wrap-choice">
         <Text component="span" className="thr-field-label" id={`thr-cert-${thread.id}`}>
           {t('threads.thread.certainty')}
         </Text>
@@ -556,6 +562,7 @@ export function ThreadEditor({ thread, actions, onClose }: PanelProps & { thread
           aria-labelledby={`thr-cert-${thread.id}`}
           value={thread.certainty}
           onChange={(certainty) => void save({ certainty: certainty as Thread['certainty'] })}
+          fullWidth
           data={certainties.map((c) => ({ value: c, label: t(`chronicles.certainty.${c}`) }))}
         />
       </div>
@@ -593,6 +600,34 @@ export function ThreadEditor({ thread, actions, onClose }: PanelProps & { thread
         </Button>
       </Group>
     </PanelFrame>
+  )
+}
+
+/** D3 A: the DM's lock on a kind (it takes its threads) or a zone, as people and threads have. */
+function SecretSwitch({ element, item }: { element: 'kind' | 'zone'; item: ThreadKind | Zone }) {
+  const { t } = useTranslation()
+  const view = useMapView()
+  const writes = useThreadWrites()
+  const failed = useMapSaveFailed()
+  if (!view.chronicle.dm) return null
+  return (
+    <Switch
+      className="chr-secret-switch"
+      label={element === 'kind' ? t('threads.kind.dmOnly') : t('threads.zone.dmOnly')}
+      description={element === 'kind' ? t('threads.kind.dmOnlyHint') : undefined}
+      checked={item.dm_only}
+      disabled={writes.secret.isPending}
+      onChange={(event) =>
+        void writes.secret
+          .mutateAsync({
+            element,
+            id: item.id,
+            revision: item.revision,
+            secret: event.currentTarget.checked,
+          })
+          .catch(failed)
+      }
+    />
   )
 }
 
@@ -724,6 +759,7 @@ export function KindEditor({ kind, actions, onClose }: PanelProps & { kind: Thre
       <Text c="dimmed" size="sm">
         {t('threads.kind.uses', { count: uses })}
       </Text>
+      <SecretSwitch element="kind" item={kind} />
       <Group justify="flex-end">
         <Button
           variant="subtle"
@@ -835,14 +871,7 @@ export function StickyEditor({ sticky, actions, onClose }: PanelProps & { sticky
     : sticky.thread_id
       ? (() => {
           const thread = view.map.threads.find((x) => x.id === sticky.thread_id)
-          const kind = thread && view.kinds.get(thread.kind_id)
-          return thread && kind
-            ? t('threads.thread.label', {
-                kind: kind.name,
-                from: view.people.get(thread.from_person)?.name ?? '',
-                to: view.people.get(thread.to_person)?.name ?? '',
-              })
-            : undefined
+          return thread ? threadName(t, thread, view.kinds, view.people) : undefined
         })()
       : undefined
   const remove = async () => {
@@ -978,6 +1007,9 @@ export function ZoneEditor({ zone, actions, onClose }: PanelProps & { zone: Zone
         value={zone.colour}
         onChange={(colour) => void save({ colour })}
       />
+      <ZoneSize zone={zone} onSave={(box) => void save(box)} />
+      <ZonePeople zone={zone} />
+      <SecretSwitch element="zone" item={zone} />
       <Group justify="flex-end">
         <Button
           variant="subtle"
@@ -988,6 +1020,215 @@ export function ZoneEditor({ zone, actions, onClose }: PanelProps & { zone: Zone
           {t('threads.zone.delete')}
         </Button>
       </Group>
+    </PanelFrame>
+  )
+}
+
+/** The people of the map standing in a zone at the episode, by their mark's centre. */
+function useZonePeople(zone: Zone) {
+  const view = useMapView()
+  const placed = new Map(view.map.positions.map((p) => [p.person_id, p]))
+  return view.chronicle.people
+    .filter(
+      (person) =>
+        !person.archived && (person.first_episode === null || person.first_episode <= view.episode),
+    )
+    .flatMap((person) => {
+      const at = placed.get(person.id)
+      if (!at) return []
+      const mark = monogramSize(person.size)
+      return inZone(zone, { x: at.x + 66, y: at.y + mark / 2 }) ? [{ person, at, mark }] : []
+    })
+    .sort((a, b) => a.person.name.localeCompare(b.person.name))
+}
+
+/**
+ * M9: a zone's size from its panel, on the phone as on the tablet: grown or shrunk around its
+ * centre, or fitted to the people standing in it.
+ */
+function ZoneSize({
+  zone,
+  onSave,
+}: {
+  zone: Zone
+  onSave: (box: { x: number; y: number; width: number; height: number }) => void
+}) {
+  const { t } = useTranslation()
+  const inside = useZonePeople(zone)
+  const scale = (by: number) => {
+    const width = Math.max(80, zone.width * by)
+    const height = Math.max(80, zone.height * by)
+    onSave({
+      x: tenth(zone.x - (width - zone.width) / 2),
+      y: tenth(zone.y - (height - zone.height) / 2),
+      width: tenth(width),
+      height: tenth(height),
+    })
+  }
+  const fit = () => {
+    if (inside.length === 0) return
+    const left = Math.min(...inside.map(({ at }) => at.x)) - 40
+    const top = Math.min(...inside.map(({ at }) => at.y)) - 60
+    const right = Math.max(...inside.map(({ at }) => at.x + 132)) + 40
+    const bottom = Math.max(...inside.map(({ at, mark }) => at.y + mark + 56)) + 40
+    onSave({
+      x: tenth(left),
+      y: tenth(top),
+      width: tenth(Math.max(80, right - left)),
+      height: tenth(Math.max(80, bottom - top)),
+    })
+  }
+  return (
+    <div className="thr-field" role="group" aria-labelledby={`thr-size-${zone.id}`}>
+      <Text component="span" className="thr-field-label" id={`thr-size-${zone.id}`}>
+        {t('threads.zone.size')}
+      </Text>
+      <Group gap="xs">
+        <Button
+          variant="default"
+          leftSection={<Scan size={16} aria-hidden="true" />}
+          disabled={inside.length === 0}
+          onClick={fit}
+        >
+          {t('threads.zone.fit')}
+        </Button>
+        <ActionIcon
+          variant="default"
+          size={44}
+          aria-label={t('threads.zone.smaller')}
+          disabled={zone.width <= 80 && zone.height <= 80}
+          onClick={() => scale(1 / 1.2)}
+        >
+          <Minimize2 size={18} aria-hidden="true" />
+        </ActionIcon>
+        <ActionIcon
+          variant="default"
+          size={44}
+          aria-label={t('threads.zone.bigger')}
+          onClick={() => scale(1.2)}
+        >
+          <Maximize2 size={18} aria-hidden="true" />
+        </ActionIcon>
+      </Group>
+    </div>
+  )
+}
+
+/** M9: who stands in a zone; each opens their card. */
+function ZonePeople({ zone }: { zone: Zone }) {
+  const { t } = useTranslation()
+  const view = useMapView()
+  const inside = useZonePeople(zone)
+  return (
+    <section className="thr-field" aria-labelledby={`thr-zone-people-${zone.id}`}>
+      <Text component="span" className="thr-field-label" id={`thr-zone-people-${zone.id}`}>
+        {t('threads.zone.people', { count: inside.length })}
+      </Text>
+      {inside.length > 0 && (
+        <ul className="thr-lead-list">
+          {inside.map(({ person }) => {
+            const now = statusAt(person, view.episode)
+            return (
+              <li key={person.id}>
+                <button
+                  type="button"
+                  className="thr-lead-row"
+                  onClick={() => view.open({ kind: 'person', id: person.id })}
+                >
+                  <span className="thr-lead-text">
+                    <span className="thr-lead-name user-copy">{person.name}</span>
+                    {now?.status && now.status !== 'alive' && (
+                      <span className="chr-meta">{t(`chronicles.status.${now.status}`)}</span>
+                    )}
+                  </span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+/**
+ * M12: a new note, zone or plot starts as an empty field open for writing; it is created with
+ * the first words, so nothing is saved with filler text.
+ */
+export function NewElementEditor({
+  what,
+  onCreate,
+  onClose,
+}: {
+  what: 'sticky' | 'zone' | 'plot'
+  onCreate: (text: string) => Promise<unknown>
+  onClose: () => void
+}) {
+  const { t } = useTranslation()
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const max =
+    what === 'sticky'
+      ? threadLimits.sticky
+      : what === 'zone'
+        ? threadLimits.zoneName
+        : threadLimits.plot
+  const label =
+    what === 'sticky'
+      ? t('threads.note.body')
+      : what === 'zone'
+        ? t('threads.zone.name')
+        : t('threads.plot.body')
+  const create = () => {
+    const words = text.trim()
+    if (!words || busy) return
+    setBusy(true)
+    void onCreate(words).finally(() => setBusy(false))
+  }
+  return (
+    <PanelFrame title={t(`threads.new.${what}`)} onClose={onClose}>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault()
+          create()
+        }}
+      >
+        <Stack gap="md">
+          {what === 'zone' ? (
+            <TextInput
+              label={label}
+              value={text}
+              maxLength={max}
+              autoFocus
+              onChange={(event) => setText(event.currentTarget.value)}
+            />
+          ) : (
+            <Textarea
+              label={label}
+              value={text}
+              maxLength={max}
+              autosize
+              minRows={3}
+              autoFocus
+              onChange={(event) => setText(event.currentTarget.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+                  event.preventDefault()
+                  create()
+                }
+              }}
+            />
+          )}
+          <Group justify="flex-end">
+            <Button variant="default" onClick={onClose}>
+              {t('common.cancel')}
+            </Button>
+            <Button type="submit" loading={busy} disabled={!text.trim()}>
+              {t('threads.new.create')}
+            </Button>
+          </Group>
+        </Stack>
+      </form>
     </PanelFrame>
   )
 }
@@ -1045,6 +1286,7 @@ export function PlotEditor({ plot, actions, onClose }: PanelProps & { plot: Plot
         value={plot.people}
         searchable
         maxValues={view.chronicle.dm ? 30 : maxPlotPeople}
+        description={plot.people.length === 0 ? t('threads.plot.nobodyHint') : undefined}
         onChange={(ids) => void save({ people: ids })}
       />
       <Group grow align="flex-start">
@@ -1089,50 +1331,79 @@ export function ConnectDialog({
   onClose,
   onCreate,
 }: {
-  from: Person | null
+  /** The person the thread starts from, or 'any' to choose both ends here (H1 A). */
+  from: Person | 'any' | null
   onClose: () => void
   onCreate: (from: string, to: string, kindId: string) => Promise<unknown>
 }) {
   const { t } = useTranslation()
   const view = useMapView()
+  const any = from === 'any'
+  const [start, setStart] = useState<string | null>(null)
   const [to, setTo] = useState<string | null>(null)
   const [kind, setKind] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [shown, setShown] = useState<string | null>(null)
-  if ((from?.id ?? null) !== shown) {
-    setShown(from?.id ?? null)
+  const key = from === null ? null : any ? 'any' : from.id
+  if (key !== shown) {
+    setShown(key)
+    setStart(null)
     setTo(null)
     setKind(view.map.kinds[0]?.id ?? null)
   }
-  const people = view.chronicle.people
-    .filter((person) => !person.archived && person.id !== from?.id)
+  const fromId = any ? start : (from?.id ?? null)
+  // m8: only people the story has met by this episode, or the new thread would stay unseen.
+  const everyone = view.chronicle.people
+    .filter(
+      (person) =>
+        !person.archived && (person.first_episode === null || person.first_episode <= view.episode),
+    )
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((person) => ({ value: person.id, label: person.name }))
+  const people = everyone.filter((person) => person.value !== fromId)
   return (
     <Modal
       opened={from !== null}
       onClose={onClose}
-      title={from ? t('threads.connect.title', { name: from.name }) : ''}
+      title={
+        from === null
+          ? ''
+          : any
+            ? t('threads.connect.titleAny')
+            : t('threads.connect.title', { name: from.name })
+      }
       closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
       centered
     >
       <form
         onSubmit={(event) => {
           event.preventDefault()
-          if (!from || !to || !kind) return
+          if (!fromId || !to || !kind) return
           setBusy(true)
-          void onCreate(from.id, to, kind).finally(() => setBusy(false))
+          void onCreate(fromId, to, kind).finally(() => setBusy(false))
         }}
       >
         <Stack gap="md">
+          {any && (
+            <Select
+              label={t('threads.connect.from')}
+              placeholder={t('threads.connect.personPlaceholder')}
+              data={everyone.filter((person) => person.value !== to)}
+              value={start}
+              onChange={setStart}
+              searchable
+              data-autofocus
+              nothingFoundMessage={t('threads.searchNone')}
+            />
+          )}
           <Select
-            label={t('threads.connect.person')}
+            label={any ? t('threads.connect.to') : t('threads.connect.person')}
             placeholder={t('threads.connect.personPlaceholder')}
             data={people}
             value={to}
             onChange={setTo}
             searchable
-            data-autofocus
+            data-autofocus={!any || undefined}
             nothingFoundMessage={t('threads.searchNone')}
           />
           <div className="thr-field" role="radiogroup" aria-label={t('threads.connect.kind')}>
@@ -1159,7 +1430,7 @@ export function ConnectDialog({
             <Button
               type="submit"
               loading={busy}
-              disabled={!to || !kind}
+              disabled={!fromId || !to || !kind}
               leftSection={<Plus size={16} aria-hidden="true" />}
             >
               {t('threads.connect.create')}

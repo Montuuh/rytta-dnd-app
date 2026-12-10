@@ -12,6 +12,10 @@ export const identityEn = {
   'auth.issue.sign-out':
     'Sign-out could not be completed. Private views are closed; retry sign-out before leaving this device.',
   'auth.signOut': 'Sign out',
+  'auth.signOutUnsent.title': 'Some things are unsent',
+  'auth.signOutUnsent.body':
+    'This device holds notes or drafts that have not arrived yet. Signing out loses them.',
+  'auth.signOutUnsent.confirm': 'Sign out and lose them',
   'auth.account': 'Signed in as {{email}}',
   'auth.email.open': 'Continue with email',
   'auth.email.signInTitle': 'Sign in with email',

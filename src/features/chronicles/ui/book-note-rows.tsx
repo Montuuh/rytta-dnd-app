@@ -19,9 +19,9 @@ const shownKey = 'rytta.book.notes'
 export function useNotesShown() {
   const [shown, setShown] = useState(() => {
     try {
-      return localStorage.getItem(shownKey) !== 'off'
+      return localStorage.getItem(shownKey) === 'on'
     } catch {
-      return true
+      return false
     }
   })
   const toggle = () =>

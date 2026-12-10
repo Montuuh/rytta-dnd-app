@@ -91,3 +91,177 @@ on its second round.
 - The interface against hosted Supabase, hosted realtime, a real Player account in hosted PRE,
   grouping by faction in the browser, laptop and landscape widths, real devices and a screen
   reader.
+
+## Round ten: Reparto, Libro and Álbum with a real campaign (7 December 2026)
+
+A visual review of the imported campaign (Astyr, PRE "Mesa de pruebas", read as its DM through
+admin access) found the chapter 9 changes list at 109 flat lines, a change mark on nearly every
+name, a summary filling the phone's first screen, prophecy cards repeating the paragraph before,
+four "MA" monograms and a cast toolbar of four rows on the phone. The owner chose every
+recommended option (C1 A, C2 A, L1 A, L2 A, L3 A, L4 A, A1 A):
+
+- Monograms are distinct within what a viewer can see: when two people would share letters, the
+  second becomes the last letter of the name, then any later free letter (`monograms`); initials
+  skip joining words ("El capitán del barco" CB).
+- The phone cast toolbar is two rows: search with a 44px add button, then grouping and episode.
+- "What changed in this chapter" gathers each person once (first time, status, milestone; a first
+  appearance drops "alive"), threads by kind for those that start and end, and plot threads
+  opened and fulfilled, as folds; People starts open.
+- A mention carries the changed mark only for a person's own change, not for threads or plots.
+- On the phone the chapter summary reads upright and folds at three lines.
+- A named prophecy card reads folded: its name and state, the text on a tap.
+- A fresh album is one invitation with Add pictures; the DM keeps the "DM only" switch there so a
+  first secret picture is never shared by mistake (a deliberate deviation from the option text).
+- Chapter thread lines read "Kind: A and B" and "Kind ends: A and B".
+
+Checks: `npm run check` passes (unit tests for `initials`, `monograms`, `changedPeople`,
+`groupChanges`). e2e chronicles-cast, -album, -blocks, -book: 71 passed, 15 skipped before the
+review fixes, and chronicles-album, -blocks, -cast 56 passed, 12 skipped after them;
+chronicles-map and -live-notes 50 passed, 15 skipped. New e2e: distinct monograms and the phone
+add button beside search; a fresh album with the 44px switch and a DM-only first upload; folded
+prophecy text and the gathered changes.
+
+Captures from PRE data in the UI review folder for RYT-213 (`r10-*`): cast 390 Hearth ES and 820
+Parchment EN, chapter head, prophecy card, changes and the open threads group at 390, the
+changes and chapter head at 820, and the fresh album at both sizes. Independent UI review:
+changes required (the DM-only switch was 24px tall and faint in Parchment; thread pairs ran
+together; two stale captures; folds animated under reduced motion; a weak card name), all fixed,
+then a focused re-review passed.
+
+Not tested: the Book in EN Hearth and ES Parchment, WebKit/Safari, real devices and a screen
+reader; the reviewer read PRE only from the captures. Data left for the owner: "Misterios" is a
+place in the import, and the PRE byline shows the technical accounts (production signs as the
+DM). On tablet the chapter 9 summary still reads in full, as chosen.
+
+## Round eleven: everything changed where it is read (7 December 2026)
+
+The owner asked for every piece of the module, from the episode list to a small milestone, to be
+created and changed in place, and chose every recommended option (E1, E2, M1, F1, P1, G1, N1, H1):
+
+- E1: the episode stepper and the Book chapter date open one Episodes sheet: number (go there),
+  title, date, and for the DM a remove when nothing names the episode, with Undo. A new episode
+  comes last, dated today, with its title focused. On the phone it is a bottom sheet that opens on
+  the current episode. A date not set reads muted.
+- E2: a chapter and its episode share one title. `chronicle_chapter_names_episode` and
+  `chronicle_episode_names_chapter` keep them in step; a chapter title longer than an episode
+  title (120) stays apart; a pen held on the chapter refuses the rename ("Pen taken").
+- M1: the life line ends in a one-line milestone at the stepper episode (Enter saves); «Más»
+  opens the full composer.
+- F1: a fact is edited in place by tapping its line, kind included.
+- P1: place and faction suggest the names in use with their counts, aliases are tags, «Aparece en
+  el ep.» is editable and «En el mapa» lives in the card.
+- G1: the DM renames a place or faction, or merges it into another, for everyone at once
+  (`rename_chronicle_group`); Undo moves back exactly the people it moved. Players see no menu.
+- N1: New person starts with the open person's place or faction and the stepper episode, and
+  creating opens the new card.
+- H1: the Hilos Add menu offers Persona (placed near the view centre, card open) and Hilo (a
+  "New thread" dialog with From and To).
+
+Database: migration `20270122120000_chronicle_groups_and_titles.sql` (group rename RPC, shared
+titles, `delete_chronicle_episode` refusing an episode in use by a chapter, kept picture, fact,
+first appearance, thread, plot or session). Security review: one medium and three low findings
+fixed in the migration; one low accepted (an episode rename carried to the chapter is logged on
+the episode without a new chapter version).
+
+- PGlite: 93 chronicle database tests pass, with denial tests for anon, outsider, Player and
+  cross-campaign DM on the new RPCs, the long-title case and every in-use refusal.
+- PRE: applied; renaming "El mar" to "El mar abierto" moved 10 people and Undo returned all 10
+  (checked by SQL).
+- PROD: applied as version 20261207191859 after a rolled-back dry run; the stored text matches the
+  file (md5 of the LF text); grants checked (authenticated only).
+
+Checks: `npm run check` passes (unit tests for `episodeNamed`, `groupNames` and the new error
+codes). New e2e `chronicles-edit`: episodes rename, add, focus, remove and undo, pick; group
+rename and undo; no group menu for a Player; New person preset (tablet); Persona and Hilo from the
+map. chronicles-cast updated for the quick milestone and in-place facts. The full chronicles
+suite ran 129 passed, 31 skipped and 1 failed: the phone map toolbar wrapped to two rows, because
+the stepper's new episodes button was 12px wider. On the phone the stepper now takes the space the
+tools leave and drops that padding; chronicles-map and -edit then ran 42 passed, 13 skipped.
+
+Captures from PRE data in the UI review folder for RYT-213 (`r11-*`): card 820 Hearth ES and 390
+Parchment EN, episodes 390 Hearth ES and 820 Parchment EN, merge 390 Hearth ES, map Add 390
+Parchment EN, New person 820 Hearth ES and the Book date 820 Hearth ES. A design critique of the
+captures muted the unset dates and added counts to the merge suggestions.
+
+Independent UI review: changes required. Blocking: an alias typed and left without Enter was
+lost; Enter on a highlighted place suggestion saved the letters typed; Escape in an episode title
+closed the sheet, and on the phone Escape in the quick line closed the card. To fix: at 150% text
+the shapes ran off the card and the quick field shrank to 60px. Minor: focus fell to the page after
+removing an episode, Enter in a title, a rename or merge and its Undo, and closing New thread; the
+merge list covered its buttons; from the Book the sheet marked the stepper's episode and a pick
+did nothing; «Más» had no context; one capture was stale. All fixed: the alias being typed is
+kept on leaving; Enter on a highlighted suggestion keeps the suggestion; the title and quick fields
+keep Escape while they hold a change; the shapes go two by two and «Más» goes under the field when
+the card is narrow for the text; focus goes to the neighbouring title, the field, the renamed
+group's menu or Add; a name typed in full drops the merge list; the Book opens the sheet on its
+chapter's episode and a pick turns to that chapter; «Más» is named "Más detalles del hito". New
+e2e: alias on leaving, the highlighted place with Enter, Escape in the quick line and the sheet.
+`npm run check` passes; chronicles-cast and -edit pass; the full suite's remaining failures were
+load bursts (the desktop map specs pass alone, 9 passed). A focused re-review passed with three minor notes, then fixed: a chapter whose episode has no row
+gets one (titled as the chapter, undated) when its date is tapped, so the sheet can set it; a pick
+from the Book turns to that chapter with focus on its date; at 150% text the size labels have
+tighter sides and fit. New e2e for all three; `npm run check` passes; chronicles-edit, -book,
+-blocks and -cast pass. The re-review passed but found the Book's focus return unreliable, a
+double tap making the episode twice, and the DM offered a remove the server would refuse. Now the
+return starts from the date that opened the sheet, a second tap while the episode is made waits,
+and the remove shows only when nothing names the episode: the cast, a chapter, a picture still in
+the album, a thread or a plot thread (`episodeInUse`, read as the server reads them; sessions stay
+with the server). Unit test for `episodeInUse`; e2e for the double tap and the hidden remove. New capture: the card at 150% text on
+the phone (`r11-card-390-150-hearth-es.jpg`).
+
+Not tested: WebKit/Safari, real devices and a screen reader. On the phone New person cannot take
+the open person's place, because the open card covers the list.
+
+## Round twelve: the module audit (8 December 2026)
+
+An audit of every Crónicas screen and its data found 6 blocking, 30+ important and 60+ minor
+issues, and no DM data reaching Players. Clear faults were fixed directly. The owner chose the
+recommended option of every design decision on the options page.
+
+- **Hilos (RYT-214/215).** H1 D: a calm map near, zones as cards far away. H2 A: open plots move to
+  a «Tramas» list that rings their people. H3 A: the legend filters and edits each kind. H4 A: the
+  phone sheet opens at 40%. H5 A: the list is grouped by zone and folds each person to their
+  threads.
+- **Reparto.** R1–R3 A.
+- **Libro (RYT-216).**
+  - L1 A: on the tablet the index stays at the left, and notes wait behind «Notas (n)», remembered
+    per device.
+  - L2 A: a deleted chapter goes at once with Undo and waits 30 days in «Quitados» for
+    «Recuperar».
+  - L3 A: the picture picker has «Subir foto»; the picture goes to the episode's roll and, for a
+    one-picture layout, straight into the chapter.
+- **Data.**
+  - D1 A: renaming an episode whose chapter is being written waits for the pen, and names the
+    writer.
+  - D2 A: the DM erases a history entry or a chapter version; it then reads «Borrado por el DM».
+  - D3 A: thread kinds, zones and albums can be DM-only.
+- **Fixed without a decision.**
+  - Back closes every Book dialog.
+  - The touch writing toolbar also shows on touch tablets.
+  - Links to a missing person, chapter or picture say so and clean the address.
+  - An admin acting as DM reads «el DM».
+  - A local draft keeps a title the server changed.
+  - Signing out takes this device's unsent live notes, chapter drafts and their pictures away, and
+    asks first if any remain. An expired session keeps them.
+  - DM devices poll for DM-only changes.
+
+Database: `20270123120000_chronicle_audit_fixes.sql` (redact revision or version, list and restore
+removed chapters, DM-only kinds, zones and albums, the pen rule on renames, lock order, and
+retention of removed chapters). PGlite denial tests are in `tests/database/chronicles-audit.test.ts`
+(13 cases: DM only, Players refused, cross-campaign DM refused, account deletion, idle pen). The
+migration was applied to PRE and production.
+
+Checks: `npm run check` passes. e2e for chronicles-* plus identity, account-help, characters,
+offline-shell, session-journal and username: 458 passed, 0 failed. New e2e: restore from
+«Quitados», a photo uploaded from the chapter landing in it, a link to a missing chapter. New unit
+tests: sign-out device cleanup, and a draft keeping a server title. Captures `r12-*` at 390 and
+820, Hearth ES and Parchment EN; the DM-only switch and the erase action are captured from PRE.
+
+UI review: PASS. It had six minor findings, all fixed: focus after deleting, undoing or restoring
+a chapter; the cover running past the page beside the notes; the Undo notice and the page bar at
+150% text; the 44px DM-only switch row; and focus and button order in the sign-out question. A
+focused re-review also passed. One minor note remains open: on the phone with the index drawer
+closed, focus after Restore or Undo falls to the page.
+
+Not tested: real devices, WebKit/Safari, screen readers, and a sign-out with real unsent live
+notes on a phone.

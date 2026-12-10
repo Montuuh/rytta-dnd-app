@@ -13,6 +13,10 @@ export const identityEs = {
   'auth.issue.sign-out':
     'No se pudo completar el cierre de sesión. Las vistas privadas están cerradas; reintenta cerrar sesión antes de dejar este dispositivo.',
   'auth.signOut': 'Cerrar sesión',
+  'auth.signOutUnsent.title': 'Hay cosas sin enviar',
+  'auth.signOutUnsent.body':
+    'Este dispositivo guarda notas o borradores que aún no han llegado. Si cierras sesión, se pierden.',
+  'auth.signOutUnsent.confirm': 'Cerrar sesión y perderlos',
   'auth.account': 'Sesión de {{email}}',
   'auth.email.open': 'Continuar con email',
   'auth.email.signInTitle': 'Entrar con email',

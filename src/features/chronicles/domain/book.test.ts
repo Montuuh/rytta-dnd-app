@@ -184,6 +184,13 @@ describe('local drafts', () => {
     expect(draftToRestore(typed, shown)).toEqual(typed)
     expect(draftToRestore({ ...typed, revision: 4 }, shown)).toBeNull()
   })
+  it('keeps a title the server changed after the draft was taken', () => {
+    const renamed = page({ revision: 5, title: 'El nuevo nombre' })
+    const old = { ...draftOf(renamed), title: 'Viejo', revision: 4, at: 1 }
+    expect(draftToRestore(old, renamed)).toBeNull()
+    const typed = { ...old, summary: 'Escrito sin conexión' }
+    expect(draftToRestore(typed, renamed)).toEqual({ ...typed, title: 'El nuevo nombre' })
+  })
 })
 
 describe('errors', () => {

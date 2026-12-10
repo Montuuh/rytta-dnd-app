@@ -35,6 +35,7 @@ import {
   Undo2,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { useTouch } from '@/shared/ui/use-viewport'
 import { Drawer } from '@/shared/ui/overlays'
 import { useMenuEscape } from '@/shared/ui/use-menu-escape'
 import { useChronicleWrites } from '../api'
@@ -215,6 +216,9 @@ export default function BookEditor({
   const latest = useRef<ChapterDraft | null>(null)
   const [picking, setPicking] = useState<Pick | null>(null)
   const [sheet, setSheet] = useState(false)
+  // On a touch tablet the block tools come with the keyboard, as on the phone: no hover there.
+  const touch = useTouch()
+  const toolbar = phone || touch
   const slash = useMemo(() => menuStore<MenuItem>(), [])
   const mentions = useMemo(() => menuStore<MentionItem>(), [])
   const titleRef = useRef<HTMLTextAreaElement>(null)
@@ -465,8 +469,8 @@ export default function BookEditor({
           return true
         },
         // On the phone the line being written stays above the keyboard bar and the bottom nav.
-        scrollMargin: phone ? { top: 96, bottom: 150, left: 0, right: 0 } : 48,
-        scrollThreshold: phone ? { top: 96, bottom: 150, left: 0, right: 0 } : 48,
+        scrollMargin: toolbar ? { top: 96, bottom: 150, left: 0, right: 0 } : 48,
+        scrollThreshold: toolbar ? { top: 96, bottom: 150, left: 0, right: 0 } : 48,
         attributes: {
           'aria-label': t('book.field.body'),
           'aria-multiline': 'true',
@@ -797,7 +801,7 @@ export default function BookEditor({
           <div className="chr-book-text">
             <EditorContent editor={editor} />
           </div>
-          {!phone && (
+          {!toolbar && (
             <>
               <DragHandle editor={editor}>
                 <span className="chr-book-handle" title={t('book.dragBlock')}>
@@ -809,7 +813,7 @@ export default function BookEditor({
           )}
           <SuggestMenu
             store={slash}
-            reserve={phone ? 64 : 0}
+            reserve={toolbar ? 64 : 0}
             label={t('book.blocks')}
             empty={t('book.noBlock')}
             render={(item) => (
@@ -823,7 +827,7 @@ export default function BookEditor({
           />
           <SuggestMenu
             store={mentions}
-            reserve={phone ? 64 : 0}
+            reserve={toolbar ? 64 : 0}
             label={t('book.block.mention')}
             empty={t('book.mentionNone')}
             render={(item) => (
@@ -844,8 +848,8 @@ export default function BookEditor({
           />
         </article>
 
-        {phone && !sheet && !picking && (
-          <KeyboardBar editor={editor} onInsert={() => setSheet(true)} />
+        {toolbar && !sheet && !picking && (
+          <KeyboardBar editor={editor} phone={phone} onInsert={() => setSheet(true)} />
         )}
         <Drawer
           opened={sheet}
@@ -886,6 +890,7 @@ export default function BookEditor({
             layout={picking.layout}
             initial={picking.initial}
             title={picking.title}
+            episode={episode}
             onPick={(layout, ids) => {
               setPicking(null)
               picking.onPick(layout, ids)
@@ -1046,7 +1051,16 @@ function Bubble({ editor }: { editor: Editor }) {
 }
 
 /** Phone: the writing tools ride above the keyboard (L3, phone). */
-function KeyboardBar({ editor, onInsert }: { editor: Editor; onInsert: () => void }) {
+function KeyboardBar({
+  editor,
+  phone,
+  onInsert,
+}: {
+  editor: Editor
+  /** On the phone the bar sits above the bottom navigation; the tablet has none. */
+  phone: boolean
+  onInsert: () => void
+}) {
   const { t } = useTranslation()
   const [lift, setLift] = useState(0)
   useEffect(() => {
@@ -1078,7 +1092,7 @@ function KeyboardBar({ editor, onInsert }: { editor: Editor; onInsert: () => voi
       className="chr-book-kb"
       role="toolbar"
       aria-label={t('book.editorTools')}
-      style={{ bottom: lift > 0 ? lift : 'var(--bottom-nav-h, 0px)' }}
+      style={{ bottom: lift > 0 ? lift : phone ? 'var(--bottom-nav-h, 0px)' : 0 }}
     >
       <button
         type="button"

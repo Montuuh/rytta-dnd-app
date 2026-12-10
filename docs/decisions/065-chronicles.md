@@ -43,7 +43,8 @@ map editor that was checked in a browser.
    long press opens a radial menu and a bottom sheet holds the same fields. "Connect with…" with
    search works everywhere and by keyboard. Zoom is semantic (dot, portrait and name, then role and
    status), with fit to screen, a minimap, search and centre, focus on one person and a list view.
-   The map is built on React Flow (`@xyflow/react`) with d3-force for first placement.
+   The map is built on React Flow (`@xyflow/react`). First placement and Rearrange use an orbit
+   layout (see "Map arrangements" below).
 7. **The book is one page of paper.** Chapters are ProseMirror JSON documents edited with Tiptap
    through `@mantine/tiptap`, validated on the server against the allowed node types and rendered
    by components; there is no raw HTML. `/` inserts blocks, a bubble formats the selection, `@`
@@ -94,6 +95,25 @@ Answered on the options page for round eight on 4 December 2026: S1–S11 A, S12
   language, inventing nothing and keeping mentions, milestones, pictures and the blocks DM notes
   hang from (S13 A). The function reads the chapter with the caller's session, so a Player's
   request never carries DM notes.
+
+## Map arrangements (RYT-214)
+
+Answered on the options page on 8 December 2026: O1 A, O2 A, O3 A, O4 B, O5 A, O6 A.
+
+- **Layout.** Rearrange puts the zone holding most played characters in the centre and the other
+  zones on one ring around it, close but never overlapping. Zones that share many threads sit next
+  to each other, and the zone most tied to the centre goes on top. Inside an orbiting zone the most
+  connected people sit on the edge facing the centre. Plot cards go between their people. The
+  layout is a pure function (`orbit-layout.ts`) checked against the imported record.
+- **One action, one step.** `arrange_chronicle_map` moves people, zones, plot cards and notes in one
+  transaction, checking every revision. A zone in the payload carries what stands inside it, hidden
+  elements included, so a zone dragged takes its people, plot cards and notes along. Each call is
+  recorded in `private.chronicle_arrangements` (newest 30 per campaign); `undo_chronicle_arrangement`
+  reverts it as one step and is recorded too, so undoing the undo redoes it.
+- **Who.** Everyone who can edit the map. A Player's arrangement carries hidden elements with the
+  zones they belong to and never returns them, and an undo skips hidden elements changed since
+  rather than refusing, so nothing reveals what the DM keeps hidden.
+- d3-force is no longer used.
 
 ## Consequences
 

@@ -419,8 +419,20 @@ describe('chronicles cast (RYT-213)', () => {
     await asUser(playerA)
     await refused('select public.delete_chronicle_episode($1, $2, 1)', [campaignA, episode])
     await asUser(dmA)
-    await db.query('select public.delete_chronicle_episode($1, $2, 1)', [campaignA, episode])
-    expect((await get()).episodes).toHaveLength(0)
+    // Facts of episode 9 still name it (RYT-213 editing round: nothing is left pointing nowhere).
+    await refused(
+      'select public.delete_chronicle_episode($1, $2, 1)',
+      [campaignA, episode],
+      /Episode in use/,
+    )
+    const spare = randomUUID()
+    await db.query('select public.save_chronicle_episode($1, $2, null, $3)', [
+      campaignA,
+      spare,
+      JSON.stringify({ number: 30, title: 'Sin usar', played_on: null }),
+    ])
+    await db.query('select public.delete_chronicle_episode($1, $2, 1)', [campaignA, spare])
+    expect((await get()).episodes.map((e) => e.number)).toEqual([9])
   })
 
   it('refuses outsiders and the DM of another campaign everywhere', async () => {

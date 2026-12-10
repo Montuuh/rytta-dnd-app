@@ -114,7 +114,10 @@ for (const [language, theme] of [
     await role.fill('Prince of Orvannis, brave')
     await role.press('Enter')
     await expect(card.getByRole('button', { name: /Prince of Orvannis, brave/ })).toBeFocused()
-    expect(server.people().find((p) => p.id === andyId)?.role).toBe('Prince of Orvannis, brave')
+    // The card shows the new words before the write answers.
+    await expect
+      .poll(() => server.people().find((p) => p.id === andyId)?.role)
+      .toBe('Prince of Orvannis, brave')
 
     // RYT-219: the description takes several lines; Ctrl+Enter or leaving it saves.
     const describe = es ? /^Descripción: Añadir una descripción/ : /^Description: Add a description/
@@ -140,13 +143,14 @@ for (const [language, theme] of [
     )
     await description.press('Escape')
 
-    // A milestone, written at the episode on screen.
-    await card.locator('label', { hasText: es ? 'Hito' : 'Milestone' }).click()
-    await card
-      .getByRole('textbox', { name: es ? 'Qué pasó' : 'What happened' })
-      .fill('Swears revenge')
-    await card.getByRole('button', { name: es ? 'Añadir' : 'Add', exact: true }).click()
+    // A milestone in one line at the end of the life line, at the episode on screen (M1 A).
+    const quick = card.getByRole('textbox', {
+      name: es ? 'Nuevo hito en el ep. 7' : 'New milestone in ep. 7',
+    })
+    await quick.fill('Swears revenge')
+    await quick.press('Enter')
     await expect(card.getByText('Swears revenge')).toBeVisible()
+    await expect(quick).toHaveValue('')
     const added = server.calls.find((c) => c.method === 'save_chronicle_fact')
     expect(added?.body.payload).toMatchObject({
       kind: 'milestone',
@@ -217,7 +221,9 @@ test('RYT-213 the DM sees DM-only people, facts and the note, and keeps a note',
   expect(server.calls.find((c) => c.method === 'save_chronicle_note')?.body.body).toBe(
     'The nobles fear him.',
   )
-  // A DM-only status is marked as such.
+  // A DM-only status is marked as such, from the full composer behind «Más».
+  await card.getByRole('button', { name: 'Más detalles del hito' }).click()
+  await card.locator('label', { hasText: 'Estado' }).first().click()
   await card.getByRole('checkbox', { name: 'Solo DM' }).check()
   await card.getByRole('button', { name: 'Añadir', exact: true }).click()
   await expect
@@ -263,8 +269,8 @@ test('RYT-213 a stale write says so and shows the newer version', async ({ page 
   await page.goto(`${chronicles}/cast?person=${celiaId}`)
   const card = page.getByRole('article', { name: 'Celia' })
   await card.getByRole('button', { name: /^Lugar: Eryndor/ }).click()
-  await card.getByRole('textbox', { name: 'Lugar' }).fill('Orvannis')
-  await card.getByRole('textbox', { name: 'Lugar' }).press('Enter')
+  await card.getByRole('combobox', { name: 'Lugar' }).fill('Orvannis')
+  await card.getByRole('combobox', { name: 'Lugar' }).press('Enter')
   await expect(page.getByText('Alguien lo cambió a la vez.', { exact: false })).toBeVisible()
   expect(server.calls.filter((c) => c.method === 'get_chronicles').length).toBeGreaterThan(1)
 })
@@ -283,7 +289,8 @@ test('RYT-213 focus follows editing and removing a life line entry', async ({ pa
   await page.getByRole('menuitem', { name: 'Editar' }).click()
   await expect(card.getByRole('textbox', { name: 'Desde el ep.' })).toBeFocused()
   await card.getByRole('button', { name: 'Cancelar' }).click()
-  await expect(menu).toBeFocused()
+  // Cancel gives the focus back to the line it opened from (F1 A).
+  await expect(card.getByRole('button', { name: /^Editar: Ha muerto/ })).toBeFocused()
   await menu.click()
   await page.getByRole('menuitem', { name: 'Quitar' }).click()
   await expect(card.getByRole('heading', { name: 'Hilo de vida', exact: true })).toBeFocused()
@@ -352,4 +359,40 @@ test('RYT-213 Escape before the focus reaches an open menu closes the menu alone
     await expect(card).toBeVisible()
     await expect(menu).toBeFocused()
   }
+})
+
+test('People who would share letters get distinct monograms; the phone keeps add beside search', async ({
+  page,
+}, info) => {
+  await identityFixture(page, player)
+  const server = chronicleServer()
+  await server.install(page)
+  await page.goto(`${chronicles}/cast`)
+  const cast = page.getByRole('navigation', { name: 'Reparto' })
+  const search = page.getByRole('searchbox', { name: 'Buscar en el reparto' })
+  // Round ten, C2 A: on the phone the add button is an icon in the search row, two rows in all.
+  const add = page.getByRole('button', { name: 'Nueva persona' })
+  if (phone(info.project.name)) {
+    const a = (await add.boundingBox())!
+    const s = (await search.boundingBox())!
+    expect(Math.abs(a.y + a.height / 2 - (s.y + s.height / 2))).toBeLessThan(4)
+    const bar = (await page.locator('.chr-toolbar').boundingBox())!
+    expect(bar.height).toBeLessThan(110)
+  }
+  await add.click()
+  const dialog = page.getByRole('dialog', { name: 'Nueva persona' })
+  await dialog.getByRole('textbox', { name: 'Nombre' }).fill('Celina')
+  await dialog.getByRole('button', { name: 'Crear' }).click()
+  await expect(dialog).toBeHidden()
+  // Round ten, C1 A: Celia and Celina would both be CE.
+  const letters = async (name: string) =>
+    cast
+      .getByRole('button', { name: new RegExp(`^${name}`) })
+      .locator('.chr-mono')
+      .innerText()
+  const celia = await letters('Celia')
+  const celina = await letters('Celina')
+  expect(celia).not.toBe(celina)
+  expect(server.people().some((p) => p.name === 'Celina')).toBe(true)
+  await audit(page)
 })

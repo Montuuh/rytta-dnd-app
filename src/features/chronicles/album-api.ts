@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth'
 import { liveChannelUp, livePollInterval } from '@/shared/lib/live-poll'
-import { chroniclesScope, useChronicleAccess } from './api'
+import { chroniclesScope, dmPollMs, useChronicleAccess } from './api'
 import {
   addPicture,
   deleteAlbum,
@@ -13,6 +13,7 @@ import {
   removePicture,
   saveAlbum,
   savePicture,
+  setAlbumSecret,
   setPortrait,
   uploadPictureFiles,
 } from './data/album-repository'
@@ -35,8 +36,11 @@ export function useAlbum() {
       queryKey: albumScope(userId, campaign.id),
       queryFn: ({ signal }) => getAlbum(campaign.id, signal),
       enabled: open,
+      // DM-only changes move no signal, so the DM's other device polls as the cast does.
       refetchInterval: () =>
-        livePollInterval(liveChannelUp(chroniclesChannelKey(campaign.id)), 30_000),
+        campaign.role === 'dm'
+          ? dmPollMs
+          : livePollInterval(liveChannelUp(chroniclesChannelKey(campaign.id)), 30_000),
       refetchIntervalInBackground: false,
       refetchOnWindowFocus: true,
       retry: 1,
@@ -181,7 +185,18 @@ export function useAlbumWrites() {
       )
     },
   })
-  return { save, remove, album, dropAlbum, portrait, uploadPortrait }
+  // D3 A: the DM hides a named album from Players; its own pictures go with it.
+  const albumSecret = useMutation({
+    ...options,
+    mutationFn: async (input: { id: string; revision: number; secret: boolean }) => {
+      check()
+      return setAlbumSecret(campaign.id, input.id, input.revision, input.secret)
+    },
+    onSuccess: async () => {
+      if (same()) await cache.invalidateQueries({ queryKey: scope })
+    },
+  })
+  return { save, remove, album, dropAlbum, albumSecret, portrait, uploadPortrait }
 }
 
 export type Upload = {

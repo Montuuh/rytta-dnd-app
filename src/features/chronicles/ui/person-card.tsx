@@ -1,23 +1,38 @@
-import { useRef, useState, type ReactNode } from 'react'
-import { ActionIcon, Button, Menu, Text, Textarea, Title } from '@mantine/core'
+import { Fragment, useRef, useState, type ReactNode } from 'react'
+import {
+  ActionIcon,
+  Button,
+  Group,
+  Menu,
+  SegmentedControl,
+  Stack,
+  Text,
+  TextInput,
+  Textarea,
+  Title,
+  VisuallyHidden,
+} from '@mantine/core'
 import {
   Archive,
   ArchiveRestore,
   Eye,
   History,
   Lock,
+  LockOpen,
   MoreHorizontal,
   Pencil,
+  Shapes,
   Trash2,
   X,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useChronicleWrites } from '../api'
+import { useChronicleWrites, useGroupNames } from '../api'
 import {
+  factLimit,
   limits,
+  maxAliases,
   noteLimit,
-  parseAliases,
-  personDraft,
+  personShapes,
   statusAt,
   type Fact,
   type Person,
@@ -26,10 +41,12 @@ import {
 import { FactComposer } from './fact-composer'
 import { useSaveFailed, useUndoNotice } from './feedback'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
+import { Modal } from '@/shared/ui/overlays'
 import { useMenuEscape } from '@/shared/ui/use-menu-escape'
-import { InlineField } from './inline-field'
+import { InlineField, InlineTags } from './inline-field'
 import { PersonPictures, PortraitControl, PortraitGap } from './person-pictures'
 import { PersonHistory } from './person-history'
+import { useSecretDefault } from './secret-default'
 import { factText } from './words'
 
 /** One person of the cast: who they are, what holds after the chosen episode, and their life line. */
@@ -60,7 +77,24 @@ export function PersonCard({
   const undoNotice = useUndoNotice()
   const cardMenu = useMenuEscape()
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [lookOpen, setLookOpen] = useState(false)
+  const [revealing, setRevealing] = useState(false)
   const [editing, setEditing] = useState<Fact | null>(null)
+  // m1: what the quick line holds, handed to the whole composer and back on Cancel.
+  const [quick, setQuick] = useState('')
+  const [secret, setSecret] = useSecretDefault(dm)
+  // M1 A: the whole composer opens on request («More», or a mention's action in the book).
+  const [composing, setComposing] = useState<{ kind: Fact['kind']; body: string } | null>(
+    compose ? { kind: compose.kind, body: '' } : null,
+  )
+  const [composeSeen, setComposeSeen] = useState(compose?.at ?? null)
+  if (compose && compose.at !== composeSeen) {
+    setComposeSeen(compose.at)
+    setComposing({ kind: compose.kind, body: '' })
+    setEditing(null)
+  }
+  const places = useGroupNames('place')
+  const factions = useGroupNames('faction')
   const now = statusAt(person, episode)
   const cardRef = useRef<HTMLElement>(null)
   // Focus moves to what replaces a control that is gone: a menu, a closed composer, a removed fact.
@@ -69,16 +103,17 @@ export function PersonCard({
       requestAnimationFrame(() => cardRef.current?.querySelector<HTMLElement>(selector)?.focus()),
     )
 
-  const save = async (patch: Partial<PersonDraft>) => {
-    try {
-      await writes.person.mutateAsync({
-        id: person.id,
-        revision: person.revision,
-        draft: { ...personDraft(person), ...patch },
-      })
-    } catch (error) {
+  // Saves queue per person and read the latest revision (two quick edits never collide). A
+  // failure rejects, so the field that asked keeps what was typed (M1).
+  const save = (patch: Partial<PersonDraft>) =>
+    writes.patchPerson(person.id, patch).catch((error: unknown) => {
       failed(error)
-    }
+      throw error
+    })
+  const quietly = (patch: Partial<PersonDraft>) => void save(patch).catch(() => undefined)
+  const composeStatus = () => {
+    setEditing(null)
+    setComposing({ kind: 'status', body: '' })
   }
   const archive = async (archived: boolean, revision = person.revision) => {
     const saved = await writes.archive.mutateAsync({ id: person.id, revision, archived })
@@ -98,7 +133,7 @@ export function PersonCard({
   const remove = async (fact: Fact) => {
     try {
       await writes.removeFact.mutateAsync(fact)
-      focusLater('.chr-section-title')
+      focusLater('.chr-life .chr-section-title')
       undoNotice(t('chronicles.removedDone'), async () => {
         await writes.fact
           .mutateAsync({
@@ -122,25 +157,77 @@ export function PersonCard({
     }
   }
 
-  const field = (key: 'role' | 'place' | 'faction' | 'played_by', label: string, empty: string) => (
-    <>
+  // M6: each row is one target across the card; the label taps the value's button.
+  const row = (label: string, control: ReactNode) => (
+    <div className="chr-field">
       <dt>{label}</dt>
-      <dd>
-        <InlineField
-          label={label}
-          value={person[key]}
-          empty={empty}
-          max={key === 'played_by' ? limits.playedBy : limits[key]}
-          onSave={(value) => save({ [key]: value })}
-        />
-      </dd>
-    </>
+      <dd>{control}</dd>
+    </div>
   )
+  const field = (key: 'role' | 'place' | 'faction' | 'played_by', label: string, empty: string) =>
+    row(
+      label,
+      <InlineField
+        label={label}
+        value={person[key]}
+        empty={empty}
+        max={key === 'played_by' ? limits.playedBy : limits[key]}
+        suggestions={key === 'place' ? places : key === 'faction' ? factions : undefined}
+        onSave={(value) => save({ [key]: value })}
+      />,
+    )
   const facts = person.facts
     .slice()
     .sort((a, b) => a.from_episode - b.from_episode || (a.kind === 'status' ? -1 : 1))
   const later = facts.filter((fact) => fact.from_episode > episode).length
   const cut = facts.findIndex((fact) => fact.from_episode > episode)
+  const adding = composing ? (
+    <li className="chr-fact is-editing">
+      <FactComposer
+        key={`new:${composeSeen ?? 0}`}
+        personId={person.id}
+        episode={episode}
+        dm={dm}
+        editing={null}
+        initialKind={composing.kind}
+        initialBody={composing.body}
+        initialSecret={secret}
+        focusFirst
+        cancellable
+        onSaved={onFactSaved}
+        onDone={(saved, typed) => {
+          setComposing(null)
+          // A new fact: focus its entry once the cast reloads (review n3).
+          if (saved)
+            focusWhenReady(
+              () => cardRef.current?.querySelector<HTMLElement>(`[data-fact="${saved.id}"]`),
+              { leaving: null },
+            )
+          else {
+            // m1: Cancel hands what was typed back to the quick line.
+            if (composing.kind === 'milestone' && typed) setQuick(typed)
+            focusLater('.chr-quick input')
+          }
+        }}
+      />
+    </li>
+  ) : (
+    <QuickFact
+      personId={person.id}
+      episode={episode}
+      dm={dm}
+      body={quick}
+      onBody={setQuick}
+      secret={secret}
+      onSecret={setSecret}
+      onSaved={onFactSaved}
+      onMore={() => {
+        setEditing(null)
+        setComposing({ kind: 'milestone', body: quick })
+        setQuick('')
+      }}
+    />
+  )
 
   return (
     <article className="chr-card" aria-label={person.name} ref={cardRef} tabIndex={-1}>
@@ -194,11 +281,18 @@ export function PersonCard({
                       <Lock size={16} aria-hidden="true" />
                     )
                   }
-                  onClick={() => void save({ dm_only: !person.dm_only })}
+                  // R3 A: hiding is one tap; showing asks, as the table cannot unsee it.
+                  onClick={() => (person.dm_only ? setRevealing(true) : quietly({ dm_only: true }))}
                 >
                   {person.dm_only ? t('chronicles.showToTable') : t('chronicles.hideFromTable')}
                 </Menu.Item>
               )}
+              <Menu.Item
+                leftSection={<Shapes size={16} aria-hidden="true" />}
+                onClick={() => setLookOpen(true)}
+              >
+                {t('threads.person.look')}
+              </Menu.Item>
               <Menu.Item
                 leftSection={
                   person.archived ? (
@@ -240,14 +334,110 @@ export function PersonCard({
         </div>
       )}
 
-      <p className="chr-now">
+      {/* m2: the status shown is where a new one is set, at the episode being read. */}
+      <button
+        type="button"
+        className="chr-now"
+        aria-label={t('chronicles.setStatus', {
+          status: now ? factText(t, now) : t('chronicles.noStatus'),
+          number: episode,
+        })}
+        onClick={composeStatus}
+      >
         <span className="chr-now-when">
           {t('chronicles.episode.afterLong', { number: episode })}
         </span>
         <span className={`chr-now-status user-copy` + (now ? '' : ' is-none')}>
           {now ? factText(t, now) : t('chronicles.noStatus')}
         </span>
-      </p>
+      </button>
+
+      <section className="chr-life" aria-labelledby={`chr-life-${person.id}`}>
+        <h3 id={`chr-life-${person.id}`} className="chr-section-title" tabIndex={-1}>
+          <span>{t('chronicles.lifeLine')}</span>
+          {later > 0 && (
+            <span className="chr-meta">
+              {t('chronicles.later', { count: later, number: episode })}
+            </span>
+          )}
+        </h3>
+        <ol className="chr-timeline">
+          {facts.map((fact, index) => {
+            const text = factText(t, fact)
+            const ahead = fact.from_episode > episode
+            // m3: what is added now belongs before the facts that come later.
+            const before = index === cut ? adding : null
+            if (editing?.id === fact.id)
+              return (
+                <Fragment key={fact.id}>
+                  {before}
+                  <li className="chr-fact is-editing">
+                    <FactComposer
+                      personId={person.id}
+                      episode={episode}
+                      dm={dm}
+                      editing={fact}
+                      onDone={() => {
+                        setEditing(null)
+                        focusLater(`[data-fact="${fact.id}"]`)
+                      }}
+                    />
+                  </li>
+                </Fragment>
+              )
+            return (
+              <Fragment key={fact.id}>
+                {before}
+                <li
+                  className={`chr-fact${ahead ? ' is-later' : ''}${index === cut ? ' is-cut' : ''}`}
+                  data-cut={
+                    index === cut ? t('chronicles.episode.after', { number: episode }) : undefined
+                  }
+                >
+                  <span className="chr-fact-ep">
+                    {t('chronicles.ep', { number: fact.from_episode })}
+                  </span>
+                  {/* F1 A: the line itself opens its editor where it stands. */}
+                  <button
+                    type="button"
+                    className="chr-fact-body chr-fact-open"
+                    data-fact={fact.id}
+                    aria-label={t('chronicles.editFactNamed', { text })}
+                    onClick={() => {
+                      setComposing(null)
+                      setEditing(fact)
+                    }}
+                  >
+                    <span className={`user-copy chr-cert-${fact.certainty}`}>
+                      {fact.dm_only && (
+                        <Lock size={13} aria-hidden="true" className="chr-fact-lock" />
+                      )}
+                      {text}
+                    </span>
+                    <span className="chr-meta">
+                      {fact.kind === 'status'
+                        ? fact.until_episode
+                          ? t('chronicles.until', { number: fact.until_episode })
+                          : t('chronicles.kind.status')
+                        : t('chronicles.kind.milestone')}
+                      {fact.dm_only && <VisuallyHidden>{t('chronicles.dmOnly')}</VisuallyHidden>}
+                    </span>
+                  </button>
+                  <FactMenu
+                    text={text}
+                    onEdit={() => {
+                      setComposing(null)
+                      setEditing(fact)
+                    }}
+                    onRemove={() => void remove(fact)}
+                  />
+                </li>
+              </Fragment>
+            )
+          })}
+          {cut === -1 && adding}
+        </ol>
+      </section>
 
       <div className="chr-description">
         <InlineField
@@ -262,94 +452,97 @@ export function PersonCard({
 
       <dl className="chr-fields">
         {field('role', t('chronicles.field.role'), t('chronicles.empty.role'))}
-        <dt>{t('chronicles.field.aliases')}</dt>
-        <dd>
-          <InlineField
+        {row(
+          t('chronicles.field.aliases'),
+          <InlineTags
             label={t('chronicles.field.aliases')}
-            value={person.aliases.join(', ')}
+            value={person.aliases}
             empty={t('chronicles.empty.aliases')}
-            max={8 * (limits.alias + 2)}
-            onSave={(text) => save({ aliases: parseAliases(text) })}
-          />
-        </dd>
+            max={maxAliases}
+            maxLength={limits.alias}
+            onSave={(aliases) => save({ aliases })}
+          />,
+        )}
         {field('place', t('chronicles.field.place'), t('chronicles.empty.place'))}
         {field('faction', t('chronicles.field.faction'), t('chronicles.empty.faction'))}
         {field('played_by', t('chronicles.field.playedBy'), t('chronicles.empty.playedBy'))}
+        {row(
+          t('chronicles.field.firstEpisode'),
+          <InlineField
+            label={t('chronicles.field.firstEpisode')}
+            value={person.first_episode === null ? '' : String(person.first_episode)}
+            empty={t('chronicles.empty.firstEpisode')}
+            max={3}
+            numeric
+            onSave={(text) => {
+              const number = text ? Number(text) : null
+              if (number !== null && (number < 1 || number > 999)) return Promise.resolve()
+              return save({ first_episode: number })
+            }}
+          />,
+        )}
       </dl>
 
-      <section className="chr-life" aria-labelledby={`chr-life-${person.id}`}>
-        <h3 id={`chr-life-${person.id}`} className="chr-section-title" tabIndex={-1}>
-          <span>{t('chronicles.lifeLine')}</span>
-          {later > 0 && (
-            <span className="chr-meta">
-              {t('chronicles.later', { count: later, number: episode })}
-            </span>
-          )}
-        </h3>
-        {facts.length === 0 ? (
-          <Text c="dimmed">{t('chronicles.lifeEmpty')}</Text>
-        ) : (
-          <ol className="chr-timeline">
-            {facts.map((fact, index) => {
-              const text = factText(t, fact)
-              return (
-                <li
-                  key={fact.id}
-                  className={`chr-fact${fact.from_episode > episode ? ' is-later' : ''}${index === cut ? ' is-cut' : ''}`}
-                  data-cut={
-                    index === cut ? t('chronicles.episode.after', { number: episode }) : undefined
-                  }
-                >
-                  <span className="chr-fact-ep">
-                    {t('chronicles.ep', { number: fact.from_episode })}
-                  </span>
-                  <span className="chr-fact-body">
-                    <span className={`user-copy chr-cert-${fact.certainty}`}>{text}</span>
-                    <span className="chr-meta">
-                      {fact.kind === 'status'
-                        ? fact.until_episode
-                          ? t('chronicles.until', { number: fact.until_episode })
-                          : t('chronicles.kind.status')
-                        : t('chronicles.kind.milestone')}
-                      {fact.dm_only && ` · ${t('chronicles.dmOnly')}`}
-                      {fact.updated_by?.name && ` · ${fact.updated_by.name}`}
-                    </span>
-                  </span>
-                  <FactMenu
-                    fact={fact}
-                    text={text}
-                    onEdit={() => setEditing(fact)}
-                    onRemove={() => void remove(fact)}
-                  />
-                </li>
-              )
-            })}
-          </ol>
-        )}
-      </section>
+      <Modal
+        opened={lookOpen}
+        onClose={() => {
+          setLookOpen(false)
+          focusLater('.chr-card-menu')
+        }}
+        title={t('threads.person.lookTitle', { name: person.name })}
+        centered
+        closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
+      >
+        <div className="chr-look">
+          <SegmentedControl
+            className="chr-look-shape"
+            aria-label={t('threads.person.shape')}
+            value={person.shape}
+            onChange={(shape) => quietly({ shape: shape as Person['shape'] })}
+            data={personShapes.map((shape) => ({
+              value: shape,
+              label: t(`threads.shape.${shape}`),
+            }))}
+          />
+          <SegmentedControl
+            aria-label={t('threads.person.size')}
+            value={String(person.size)}
+            onChange={(size) => quietly({ size: Number(size) })}
+            data={([1, 2, 3] as const).map((size) => ({
+              value: String(size),
+              label: t(`threads.size.${size}`),
+            }))}
+          />
+        </div>
+      </Modal>
+
+      <Modal
+        opened={revealing}
+        onClose={() => setRevealing(false)}
+        title={t('chronicles.reveal.title', { name: person.name })}
+        centered
+        closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
+      >
+        <Stack gap="md">
+          <Text>{t('chronicles.reveal.body')}</Text>
+          <Group justify="flex-end">
+            <Button variant="default" onClick={() => setRevealing(false)}>
+              {t('chronicles.add.cancel')}
+            </Button>
+            <Button
+              data-autofocus
+              onClick={() => {
+                setRevealing(false)
+                quietly({ dm_only: false })
+              }}
+            >
+              {t('chronicles.reveal.do')}
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
 
       <PersonPictures person={person} dm={dm} />
-
-      <FactComposer
-        key={editing?.id ?? `new:${compose?.at ?? 0}`}
-        personId={person.id}
-        episode={episode}
-        dm={dm}
-        editing={editing}
-        initialKind={compose?.kind}
-        focusFirst={!editing && !!compose}
-        onSaved={editing ? undefined : onFactSaved}
-        onDone={(saved) => {
-          if (editing) focusLater(`[data-fact="${editing.id}"]`)
-          // A new fact: focus its entry in the life line once the cast reloads (review n3).
-          else if (saved)
-            focusWhenReady(
-              () => cardRef.current?.querySelector<HTMLElement>(`[data-fact="${saved.id}"]`),
-              { leaving: null },
-            )
-          setEditing(null)
-        }}
-      />
 
       {dm && <DmNote key={person.id} person={person} />}
 
@@ -365,17 +558,150 @@ export function PersonCard({
   )
 }
 
-/** The DM's private note on a person; saved when the field is left. */
+/**
+ * M1 A: one line in the life line: type what happened and Enter keeps it as a milestone of the
+ * episode being read. «More» opens the whole composer with the text typed. R2 A: the DM sees and
+ * sets, in one tap, whether it reaches the table.
+ */
+function QuickFact({
+  personId,
+  episode,
+  dm,
+  body,
+  onBody,
+  secret,
+  onSecret,
+  onSaved,
+  onMore,
+}: {
+  personId: string
+  episode: number
+  dm: boolean
+  body: string
+  onBody: (body: string) => void
+  secret: boolean
+  onSecret: (secret: boolean) => void
+  onSaved?: (fact: Fact) => void
+  onMore: () => void
+}) {
+  const { t } = useTranslation()
+  const writes = useChronicleWrites()
+  const failed = useSaveFailed()
+  // The id stays until the save lands, so a retried Enter never adds the milestone twice.
+  const [id, setId] = useState(() => crypto.randomUUID())
+  const keep = async () => {
+    const text = body.trim()
+    if (!text || writes.fact.isPending) return
+    try {
+      const saved = await writes.fact.mutateAsync({
+        id,
+        revision: null,
+        draft: {
+          person_id: personId,
+          kind: 'milestone',
+          status: null,
+          body: text,
+          certainty: 'confirmed',
+          from_episode: episode,
+          until_episode: null,
+          dm_only: dm && secret,
+        },
+      })
+      setId(crypto.randomUUID())
+      onBody('')
+      onSaved?.(saved)
+    } catch (error) {
+      failed(error)
+    }
+  }
+  return (
+    <li className="chr-fact is-new">
+      <span className="chr-fact-ep" aria-hidden="true">
+        {t('chronicles.ep', { number: episode })}
+      </span>
+      <TextInput
+        className="chr-quick"
+        aria-label={
+          dm && secret
+            ? t('chronicles.quick.labelSecret', { number: episode })
+            : t('chronicles.quick.label', { number: episode })
+        }
+        placeholder={t('chronicles.quick.placeholder')}
+        value={body}
+        maxLength={factLimit}
+        enterKeyHint="done"
+        aria-busy={writes.fact.isPending || undefined}
+        // Escape clears what was typed here; the card around it stays open.
+        data-mantine-stop-propagation={body ? true : undefined}
+        onChange={(event) => onBody(event.currentTarget.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault()
+            void keep()
+          } else if (event.key === 'Escape' && body) {
+            event.preventDefault()
+            event.stopPropagation()
+            onBody('')
+          }
+        }}
+      />
+      {dm && (
+        <ActionIcon
+          variant={secret ? 'light' : 'subtle'}
+          color={secret ? undefined : 'gray'}
+          size={44}
+          className="chr-quick-secret"
+          aria-pressed={secret}
+          aria-label={t('chronicles.quick.secret')}
+          title={secret ? t('chronicles.dmOnly') : t('chronicles.quick.public')}
+          onClick={() => onSecret(!secret)}
+        >
+          {secret ? (
+            <Lock size={18} aria-hidden="true" />
+          ) : (
+            <LockOpen size={18} aria-hidden="true" />
+          )}
+        </ActionIcon>
+      )}
+      <Button
+        variant="subtle"
+        className="chr-quick-more"
+        aria-label={t('chronicles.quick.moreLabel')}
+        onClick={onMore}
+      >
+        {t('chronicles.quick.more')}
+      </Button>
+    </li>
+  )
+}
+
+/**
+ * The DM's private note on a person; saved when the field is left, and only if it was edited
+ * (B1). While untouched it follows the stored note; a newer note from another device is never
+ * overwritten without the DM choosing.
+ */
 function DmNote({ person }: { person: Person }) {
   const { t } = useTranslation()
   const writes = useChronicleWrites()
   const failed = useSaveFailed()
-  const [body, setBody] = useState(person.note ?? '')
+  const stored = person.note ?? ''
+  const [body, setBody] = useState(stored)
+  // The stored note the draft started from: a different one means someone else saved meanwhile.
+  const [base, setBase] = useState(stored)
+  const [dirty, setDirty] = useState(false)
   const [saved, setSaved] = useState(false)
-  const keep = async () => {
-    if (body.trim() === (person.note ?? '')) return
+  if (!dirty && stored !== base) {
+    setBase(stored)
+    setBody(stored)
+  }
+  const clash = dirty && stored !== base
+  const keep = async (force = false) => {
+    if (!dirty) return
+    if (clash && !force) return
     try {
       await writes.note.mutateAsync({ id: person.id, body: body.trim() })
+      setBase(body.trim())
+      setDirty(false)
       setSaved(true)
     } catch (error) {
       failed(error)
@@ -403,22 +729,45 @@ function DmNote({ person }: { person: Person }) {
         value={body}
         onChange={(event) => {
           setBody(event.currentTarget.value)
+          setDirty(true)
           setSaved(false)
         }}
         onBlur={() => void keep()}
       />
+      {clash && (
+        <div className="chr-note-clash" role="alert">
+          <Text size="sm">{t('chronicles.noteClash')}</Text>
+          <Text size="sm" className="user-copy chr-note-theirs">
+            {stored || t('chronicles.noteEmpty')}
+          </Text>
+          <Group gap="xs">
+            <Button size="sm" variant="default" onClick={() => void keep(true)}>
+              {t('chronicles.noteKeepMine')}
+            </Button>
+            <Button
+              size="sm"
+              variant="default"
+              onClick={() => {
+                setBody(stored)
+                setBase(stored)
+                setDirty(false)
+              }}
+            >
+              {t('chronicles.noteUseTheirs')}
+            </Button>
+          </Group>
+        </div>
+      )}
     </section>
   )
 }
 
 /** A life line entry's actions. Both move focus themselves: to the composer, or to the life line. */
 function FactMenu({
-  fact,
   text,
   onEdit,
   onRemove,
 }: {
-  fact: Fact
   text: string
   onEdit: () => void
   onRemove: () => void
@@ -433,7 +782,6 @@ function FactMenu({
           variant="subtle"
           color="gray"
           size={44}
-          data-fact={fact.id}
           aria-label={t('chronicles.factMenu', { text })}
         >
           <MoreHorizontal size={18} aria-hidden="true" />

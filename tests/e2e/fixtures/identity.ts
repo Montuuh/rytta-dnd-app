@@ -457,6 +457,8 @@ export async function identityFixture(
     callbackError?: boolean
     twoDms?: boolean
     sheet?: 'draft' | 'complete'
+    /** The name of the DM's first campaign (default 'The Sunken Coast'). */
+    campaignName?: string
     /** RYT-130: level of the complete sample sheets (default 5). */
     sheetLevel?: number
     /** RYT-130: the subclass of the complete sample sheets; '' leaves it to choose. */
@@ -541,7 +543,7 @@ export async function identityFixture(
     : [
         {
           id: campaignId,
-          name: 'The Sunken Coast',
+          name: options.campaignName ?? 'The Sunken Coast',
           description: 'A coastline that keeps its secrets.',
           created_at: '2026-10-27T00:00:00Z',
           role: options.player ? 'player' : 'dm',

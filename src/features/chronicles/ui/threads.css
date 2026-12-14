@@ -684,7 +684,8 @@ html[data-mantine-color-scheme='light'] .thr-board {
 .thr-zone-card-counts {
   color: var(--app-muted);
   font-size: 0.8rem;
-  font-variant-numeric: tabular-nums;
+  /* Proportional figures, as fit-view.ts measures them: tabular ones are wider, so a count the
+     framing reckoned on one line took two and the card grew under the map's controls (R38-M2). */
 }
 .thr-zone-card-count {
   white-space: nowrap;
@@ -1232,8 +1233,10 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
 .thr-row-list {
   display: flex;
   gap: 4px;
-  margin: 0;
-  padding: 0;
+  /* It scrolls sideways, so it clips: room inside it for a person's focus ring (3px at 3px),
+     taken back from the row around it (R38-B1). */
+  margin: -6px;
+  padding: 6px;
   overflow-x: auto;
   list-style: none;
   scrollbar-width: thin;

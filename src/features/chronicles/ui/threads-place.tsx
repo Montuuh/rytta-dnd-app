@@ -130,7 +130,7 @@ import { PeekSheet, peekShare } from './peek-sheet'
 import { edgeTypes, nodeTypes } from './thread-types'
 import { useMapSaveFailed } from './thread-words'
 import { useNoticeClearance } from './use-notice-clearance'
-import { apart, bestFit } from './fit-view'
+import { apart, bestFit, facesReady } from './fit-view'
 import './threads.css'
 
 /** A person node's width on the map, in map units; the mark sits centred at its top. */
@@ -1109,9 +1109,9 @@ function ThreadsBoard({
       const duration = phone ? 0 : glide(250)
       if (phone && opening && !focus && partyZone && layers.zones)
         return void showZone(partyZone, duration)
-      // Once the map has measured what it shows. Fitted at once, not queued for the map's next
-      // measuring: a fit run inside it resizes the text it is measuring.
-      await measured()
+      // Once the map has measured what it shows, in the faces it draws with. Fitted at once, not
+      // queued for the map's next measuring: a fit run inside it resizes the text it is measuring.
+      await Promise.all([measured(), facesReady()])
       const room = paneOf(board.current)
       if (!room) return
       // The people and the zones frame the view, not a far-off note; never so far out that the

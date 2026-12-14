@@ -789,7 +789,9 @@ Crónicas e2e 181 passed; WebKit 46 passed; `npm run check` exit 0 (2041 tests).
   - With the plots column open at 1000 × 800 (people placed), the notice covers Eryndor's count
     line; at 1024 × 768 it covers Eryndor's count line and, after Fit, El mar's "2 tramas" too
     (both motion modes, R34-N4); on the portrait tablet with the column open it covers El mar's lines
-    (placed) or Eryndor's (people off the map, where the tool strip also cuts Eryndor's card). Right of a 300 px column the six cards, which keep their size far away, fill
+    (placed) or Eryndor's (people off the map, where the tool strip also cuts Eryndor's card);
+    with the people placed it now covers Eryndor's counts, and his name too where the campaign's
+    name takes two lines in the header (R38-M1: 26 px less map than a one-line name). Right of a 300 px column the six cards, which keep their size far away, fill
     the map's height down to the tools, and no framing clears both.
   - Tablet 820 × 1180, people off the map, column open, after Rearrange and Fit: Eryndor's counts
     lie under the tool strip. Placing the map further left hides whole zones, the party's
@@ -797,3 +799,25 @@ Crónicas e2e 181 passed; WebKit 46 passed; `npm run check` exit 0 (2041 tests).
   - 1000 × 800 and 1024 × 768, people off the map, column open, after Rearrange: three lines of
     La Mano Hundida's name lie under the two-row toolbar. Wider cards there (10rem) put other
     cards under the column or the tools in the cases that are now clear.
+
+### The later re-reviews' items (Inter, ADR 066)
+
+- Inter is self-hosted for the interface text (ADR 066): Windows, Apple devices and CI draw the
+  same face, so the room checked here is the room the table gets.
+- R37-M1, closed: a name in the row of people off the map takes a second line instead of losing
+  its end; e2e checks no name there overflows at 100 % and 150 % (red without the change).
+- R37-M3 and R38-M1, closed: the campaign's name in the header is no longer cut beside the actions
+  (820 px, 150 %): it takes a second line there, and the actions stay on its row, so the page
+  keeps its height. Phones keep it on one line. E2e checks both on the tablet and the laptop
+  (red with either earlier header).
+- R38-B1, closed: the off-map row scrolls sideways, so it clipped a person's focus ring to its
+  corners; the list now leaves the ring its 6 px. E2e checks the ring lies inside the list (red
+  without the change, all three sizes).
+- R38-M2, closed: after Rearrange at 820 × 1180, 150 %, reduced motion, El mar's card sometimes
+  grew a line and reached under "Tipos de hilo". The framing measures the cards' counts in
+  proportional figures, but the cards drew tabular ones, 4.6 px wider: where the framing chose a
+  zoom just wide enough, the count wrapped. The counts now draw proportional figures, the
+  estimate keeps a pixel spare, and the framing waits for the faces it measures with. The
+  Rearrange matrix also checks no zone card lies under the zoom buttons or the dock's tools, and
+  runs the 820 case under a short campaign name (one-line header, a taller map): 8 of 24 runs
+  failed without the change, 24 of 24 pass with it.

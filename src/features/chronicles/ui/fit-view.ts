@@ -63,13 +63,32 @@ const before = (a: number[], b: number[]) => {
   return at >= 0 && a[at]! < b[at]!
 }
 
+/**
+ * Resolves once the faces the estimates below measure with are loaded, or after a second. Measured
+ * before, they read in a fallback face of other widths, and the fit picks another zoom than the
+ * cards it then draws ask for (R38-M2).
+ */
+export function facesReady() {
+  if (!('fonts' in document)) return Promise.resolve()
+  const body = getComputedStyle(document.body).fontFamily
+  const faces = [`700 16px 'Literata Variable'`, `400 16px ${body}`, `700 16px ${body}`]
+  return Promise.race([
+    Promise.all(faces.map((face) => document.fonts.load(face))).then(
+      () => undefined,
+      () => undefined,
+    ),
+    new Promise<void>((done) => setTimeout(done, 1000)),
+  ])
+}
+
 /** Lines a text takes at `room` px, broken greedily between its `pieces`. */
 function wrap(ink: CanvasRenderingContext2D, pieces: string[], room: number) {
   const lines: number[] = []
   for (const piece of pieces) {
     const width = ink.measureText(piece).width
     const last = lines.length - 1
-    if (last >= 0 && lines[last]! + width <= room) lines[last] = lines[last]! + width
+    // A pixel spare: the page lays text out on its own pixel grid.
+    if (last >= 0 && lines[last]! + width <= room - 1) lines[last] = lines[last]! + width
     else lines.push(width)
   }
   return { lines: Math.max(1, lines.length), widest: Math.max(0, ...lines) }

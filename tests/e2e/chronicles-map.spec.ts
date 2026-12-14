@@ -81,9 +81,14 @@ async function open(
     grid?: boolean
     /** The owner's story (fixtures/chronicles-map.ts `ownerStory`). */
     story?: boolean
+    /** The campaign's name in the header, which sets the map's height on a tablet. */
+    campaign?: string
   } = {},
 ) {
-  await identityFixture(page, options.dm ? dm : player)
+  await identityFixture(page, {
+    ...(options.dm ? dm : player),
+    ...(options.campaign ? { campaignName: options.campaign } : {}),
+  })
   await chronicleServer({ dm: options.dm, album: true }).install(page)
   const map = mapServer(options)
   // A larger story: the same map with its people and zones spread `spread` times further apart.
@@ -1254,7 +1259,7 @@ test('RYT-214 after Rearrange on a laptop the notice and the tools leave the map
 // With reduced motion too (R32-B1, R33): the framing is instant, the notice still moves into the
 // room the minimap leaves before the zones are framed around it, and the cards step apart where
 // they are drawn.
-for (const [width, height, column, device, size, still, tight = false] of [
+for (const [width, height, column, device, size, still, tight = false, campaign = ''] of [
   [1180, 820, false, 'desktop', '150%', false],
   [1180, 820, true, 'desktop', '150%', false],
   [1280, 800, false, 'desktop', '150%', false],
@@ -1268,14 +1273,16 @@ for (const [width, height, column, device, size, still, tight = false] of [
   // R34-N3: R33-B2's worst case. The notice covers Eryndor's count line here (a limit of room,
   // validation.md), so only the cards are checked.
   [1000, 800, true, 'desktop', '150%', true, true],
+  // R38-M2: a short name keeps the header on one line, and the map taller.
+  [820, 1180, false, 'tablet', '150%', true, false, 'Astyr'],
 ] as const)
-  test(`RYT-214 at ${size} text the Rearrange notice leaves the zones in sight at ${width}${column ? ' beside the column' : ''}${still ? ' with reduced motion' : ''}`, async ({
+  test(`RYT-214 at ${size} text the Rearrange notice leaves the zones in sight at ${width}${column ? ' beside the column' : ''}${still ? ' with reduced motion' : ''}${campaign ? ' under a short campaign name' : ''}`, async ({
     page,
   }, info) => {
     test.skip(!info.project.name.endsWith(device), `A ${device} window.`)
     await page.setViewportSize({ width, height })
     if (still) await page.emulateMedia({ reducedMotion: 'reduce' })
-    const map = await open(page, { dm: true, query: '?focus=all', story: true })
+    const map = await open(page, { dm: true, query: '?focus=all', story: true, campaign })
     await page.evaluate((to) => (document.documentElement.style.fontSize = to), size)
     if (column) {
       await page.getByRole('button', { name: /^Tramas abiertas/ }).click()
@@ -1684,6 +1691,28 @@ test('RYT-214 a tap places someone from the row; the DM saves the first spots on
     ).toEqual([])
   }
   await page.evaluate(() => (document.documentElement.style.fontSize = ''))
+  // R38-B1: the row scrolls sideways, so it clips: a person's focus ring still shows whole.
+  const vera = page.getByRole('button', { name: 'Poner a Vera Sinhierro en el mapa' })
+  await vera.focus()
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Tab')
+  await expect(vera).toBeFocused()
+  expect(
+    await vera.evaluate((button) => {
+      const ring = getComputedStyle(button)
+      const reach = parseFloat(ring.outlineWidth) + parseFloat(ring.outlineOffset)
+      const at = button.getBoundingClientRect()
+      const list = button.closest('.thr-row-list, .thr-off-list') ?? button.parentElement!
+      const room = list.getBoundingClientRect()
+      return (
+        ring.outlineStyle !== 'none' &&
+        at.left - reach >= room.left - 0.5 &&
+        at.right + reach <= room.right + 0.5 &&
+        at.top - reach >= room.top - 0.5 &&
+        at.bottom + reach <= room.bottom + 0.5
+      )
+    }),
+  ).toBe(true)
   await page.getByRole('button', { name: 'Poner a Vera Sinhierro en el mapa' }).click()
   await expect.poll(() => writes(map, 'move_chronicle_people').length).toBe(2)
   await expect(node(page, 'Vera Sinhierro')).toBeVisible()

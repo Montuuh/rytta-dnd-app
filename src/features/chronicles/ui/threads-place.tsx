@@ -3255,15 +3255,17 @@ function Legend({
 }
 
 /** A person the keyboard reaches in the row, which scrolls sideways, is brought whole into its
- * view with its focus ring (3 px at 3 px); only the row scrolls, never the page (R40-M1). */
+ * view with its focus ring (3 px at 3 px); only the row scrolls, never the page (R40-M1). A press
+ * focuses it too, but the row stays still under it, or the press would miss (R41-M1). */
 function keepInRow(button: HTMLElement) {
   const list = button.closest('.thr-row-list')
-  if (!list) return
+  if (!list || !button.matches(':focus-visible')) return
   const at = button.getBoundingClientRect()
   const room = list.getBoundingClientRect()
   const ring = 6
-  if (at.left - ring < room.left) list.scrollLeft -= room.left - (at.left - ring)
-  else if (at.right + ring > room.right) list.scrollLeft += at.right + ring - room.right
+  // Whole pixels, rounded away: WebKit keeps scrollLeft whole and would stop short (R41-O1).
+  if (at.left - ring < room.left) list.scrollLeft -= Math.ceil(room.left - (at.left - ring))
+  else if (at.right + ring > room.right) list.scrollLeft += Math.ceil(at.right + ring - room.right)
 }
 
 /** H4 B: people not on the map wait at its foot; a tap places them, a drag drops them. In the

@@ -1765,6 +1765,22 @@ test('RYT-214 the keyboard keeps each person of a long off-map row in sight', as
       ).toBe(true)
     }
   }
+  // R41-M1: a press on a person cut by the row's edge places them; the row stays still under it.
+  await page.locator('.thr-row-list').evaluate((list) => (list.scrollLeft = 0))
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+  const cut = await people.evaluateAll((buttons) => {
+    const room = buttons[0]!.closest('.thr-row-list')!.getBoundingClientRect()
+    return buttons.findIndex((button) => {
+      const at = button.getBoundingClientRect()
+      return at.left < room.right - 4 && at.right > room.right
+    })
+  })
+  if (cut < 0) return
+  const name = await people.nth(cut).locator('.user-copy').textContent()
+  const room = (await page.locator('.thr-row-list').boundingBox())!
+  await page.mouse.click(room.x + room.width - 2, room.y + room.height / 2)
+  await expect(people).toHaveCount(5)
+  await expect(people.filter({ hasText: name! })).toHaveCount(0)
 })
 
 test('RYT-214 the legend filters and edits a kind; the DM sees DM-only people', async ({

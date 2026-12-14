@@ -829,3 +829,8 @@ Crónicas e2e 181 passed; WebKit 46 passed; `npm run check` exit 0 (2041 tests).
   ring (only the row, never the page). E2e Tabs through six people off the map at 100 % and
   150 % on the phone's sheet, the tablet and the laptop (red without the change on the phone and
   the tablet, where the row overflows).
+- R41-M1, closed: Chromium focuses a button on a press, so a press on a person cut by the row's
+  edge scrolled the row under the pointer and missed. The row now scrolls only for the keyboard
+  (`:focus-visible`); the e2e presses 2 px inside the edge and expects that person placed (red
+  without the change on the phone and the tablet). R41-O1: the scroll is rounded up to whole
+  pixels, which WebKit keeps.

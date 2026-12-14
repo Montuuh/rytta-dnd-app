@@ -519,6 +519,7 @@ export function PersonCard({
             }))}
           />
           <SegmentedControl
+            className="chr-look-size"
             aria-label={t('threads.person.size')}
             value={String(person.size)}
             onChange={(size) => quietly({ size: Number(size) })}

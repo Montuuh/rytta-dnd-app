@@ -121,8 +121,14 @@ html[data-mantine-color-scheme='light'] .chr-mono {
     flex: 1 1 11rem;
     justify-content: space-between;
   }
+  /* A wider face (Android's, Linux's) breaks the moment into two lines instead of pushing the
+     stepper onto a row of its own; never more than two. */
   .chr-stepper-value {
-    min-width: 0;
+    flex: 1 1 auto;
+    min-width: 4.75em;
+    white-space: normal;
+    text-wrap: balance;
+    line-height: 1.15;
   }
 }
 
@@ -1275,9 +1281,19 @@ html:has(.chr-viewer) {
   .chr-look-shape .mantine-SegmentedControl-control::before {
     display: none;
   }
-  /* The three sizes stay in one row with tighter sides. */
+  /* The three sizes keep one row with tighter sides while they fit, and wrap when a wider face
+     or a larger text does not leave them room. */
   .chr-look .mantine-SegmentedControl-label {
     padding-inline: 4px;
+  }
+  .chr-look-size {
+    flex-wrap: wrap;
+  }
+  .chr-look-size .mantine-SegmentedControl-control {
+    flex: 1 1 auto;
+  }
+  .chr-look-size .mantine-SegmentedControl-control::before {
+    display: none;
   }
 }
 .chr-look .mantine-SegmentedControl-label {

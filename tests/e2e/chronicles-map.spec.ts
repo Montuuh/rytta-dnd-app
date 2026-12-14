@@ -237,7 +237,9 @@ test('RYT-214 a thread opens in the panel and saves its certainty', async ({ pag
       payload: { certainty: 'suspected', from_person: celiaId, to_person: elenorId },
     })
   await expect(label(page, '¿Wants her crown?')).toBeVisible()
-  await audit(page)
+  // The thread is open: the people outside it are faded on purpose (H1 D). Whether one of them
+  // is in sight beside the phone's sheet depends on the face's width (CI's DejaVu).
+  await audit(page, '#main-content', true)
   await capture(page, info.outputPath('chronicles-map-thread.png'))
   await page.keyboard.press('Escape')
   await expect(panel).toBeHidden()
@@ -464,17 +466,32 @@ for (const dm of [false, true])
     await expect(cards).toHaveCount(dm ? 6 : 5)
     await expect(ring.locator('.thr-zone-card-name', { hasText: 'Cripta' })).toHaveCount(dm ? 1 : 0)
     await settle(page)
-    // Every card in the map's frame, none over another.
+    // Every card in the map's frame, none over another. With a wider face (Linux's DejaVu) the
+    // controls take more of the frame and the ring scrolls above them, as it does with larger
+    // text: then the cards stand in its scrolling room, and the party's is in sight.
     const frame = (await page.locator('.thr-frame').boundingBox())!
+    const scrolls = (await page.locator('.thr-ring').getAttribute('data-scrolls')) !== null
+    const view = scrolls ? (await page.locator('.thr-ring').boundingBox())! : frame
+    if (scrolls) {
+      const party = (await ring.locator('.thr-ring-card[data-party]').boundingBox())!
+      expect(party.y).toBeGreaterThanOrEqual(view.y)
+      expect(party.y + party.height).toBeLessThanOrEqual(view.y + view.height + 0.5)
+    }
     const boxes = await Promise.all(
       (await cards.all()).map(async (card) => (await card.boundingBox())!),
     )
     expect(boxes.length).toBeGreaterThan(1)
+    const room = scrolls
+      ? await page.locator('.thr-ring').evaluate((el) => el.scrollHeight)
+      : frame.height
+    const top = scrolls
+      ? view.y - (await page.locator('.thr-ring').evaluate((el) => el.scrollTop))
+      : frame.y
     for (const [i, a] of boxes.entries()) {
       expect(a.x).toBeGreaterThanOrEqual(frame.x)
       expect(a.x + a.width).toBeLessThanOrEqual(frame.x + frame.width + 0.5)
-      expect(a.y).toBeGreaterThanOrEqual(frame.y)
-      expect(a.y + a.height).toBeLessThanOrEqual(frame.y + frame.height + 0.5)
+      expect(a.y).toBeGreaterThanOrEqual(top)
+      expect(a.y + a.height).toBeLessThanOrEqual(top + room + 0.5)
       expect(a.height).toBeGreaterThanOrEqual(44)
       for (const b of boxes.slice(i + 1))
         expect(
@@ -509,7 +526,9 @@ for (const dm of [false, true])
     await expect.poll(scale).toBeGreaterThan(before)
     await expect(ring).toBeVisible()
     await page.evaluate(() => (document.documentElement.style.fontSize = ''))
-    await expect(page.locator('.thr-ring')).not.toHaveAttribute('data-scrolls', /.*/)
+    // Back to the text it opened with, the ring stands as it did then.
+    if (scrolls) await expect(page.locator('.thr-ring')).toHaveAttribute('data-scrolls', 'true')
+    else await expect(page.locator('.thr-ring')).not.toHaveAttribute('data-scrolls', /.*/)
     // With reduced motion the cards do not slide.
     await page.emulateMedia({ reducedMotion: 'reduce' })
     const longest = await cards.first().evaluate((el) =>

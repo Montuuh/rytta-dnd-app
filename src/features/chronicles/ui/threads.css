@@ -158,6 +158,9 @@ html[data-mantine-color-scheme='light'] .thr-board {
 .thr-toolbar.is-phone .chr-stepper-open {
   padding-inline: 0;
 }
+.thr-toolbar.is-phone .chr-stepper-value {
+  min-width: 4.75em;
+}
 .thr-phone-search .thr-search {
   flex: none;
 }

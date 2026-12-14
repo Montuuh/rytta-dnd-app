@@ -22,6 +22,7 @@ export const chroniclesEn = {
   'chronicles.episode.after': 'After ep. {{number}}',
   'chronicles.episode.afterLong': 'After episode {{number}}',
   'chronicles.newPerson': 'New person',
+  'chronicles.newPersonIn': 'New person in {{group}}',
   'chronicles.newPersonName': 'Name',
   'chronicles.create': 'Create',
   'chronicles.createNamed': 'Create “{{name}}”',

@@ -141,7 +141,19 @@ for (const [language, theme] of [
         ? article.getByRole('button', { name: es ? 'Versiones' : 'Versions' })
         : panel.getByRole('button', { name: es ? /^Ahora/ : /^Now/ }),
     ).toBeFocused()
-    if (!onPhone) {
+    if (onPhone) {
+      // Undo from the notice, by the keyboard: once the notice goes, the keyboard is on Versions.
+      await page.getByRole('button', { name: es ? 'Deshacer' : 'Undo' }).focus()
+      await page.keyboard.press('Enter')
+      await expect
+        .poll(
+          () => server.calls.filter((c) => c.method === 'restore_chronicle_chapter_version').length,
+        )
+        .toBe(2)
+      await expect(
+        article.getByRole('button', { name: es ? 'Versiones' : 'Versions' }),
+      ).toBeFocused()
+    } else {
       // Escape closes the panel from anywhere on the page.
       await page.keyboard.press('Escape')
       await expect(panel).toBeHidden()

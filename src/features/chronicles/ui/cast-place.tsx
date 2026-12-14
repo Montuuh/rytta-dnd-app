@@ -55,6 +55,8 @@ export function CastPlace({
   const [grouping, setGrouping] = useState<Grouping>('place')
   const [showArchived, setShowArchived] = useState(false)
   const [creating, setCreating] = useState<string | null>(null)
+  // The phone's card closes to make room for New person: the place it starts in is kept here.
+  const [presetFrom, setPresetFrom] = useState<Person | null>(null)
   const selectedId = params.get('person')
   const writes = useChronicleWrites()
   const failed = useSaveFailed()
@@ -138,8 +140,21 @@ export function CastPlace({
       episode={episode}
       dm={chronicle.dm}
       onClose={phone ? () => select(null) : undefined}
+      newHere={
+        phone
+          ? {
+              group: grouping === 'faction' ? selected.faction : selected.place,
+              onClick: () => {
+                setPresetFrom(selected)
+                select(null)
+                setCreating('')
+              },
+            }
+          : undefined
+      }
     />
   ) : null
+  const presetPerson = presetFrom ?? selected
 
   return (
     <Stack gap="md">
@@ -295,15 +310,24 @@ export function CastPlace({
         initial={creating}
         episode={episode}
         preset={
-          selected ? { place: selected.place, faction: selected.faction, field: grouping } : null
+          presetPerson
+            ? { place: presetPerson.place, faction: presetPerson.faction, field: grouping }
+            : null
         }
-        onClose={() => setCreating(null)}
+        onClose={() => {
+          setCreating(null)
+          // Cancelled from the phone card's menu: the card it came from opens again.
+          if (presetFrom) select(presetFrom.id)
+          setPresetFrom(null)
+        }}
         onOpen={(id) => {
           setCreating(null)
+          setPresetFrom(null)
           select(id, true)
         }}
         onCreated={(id) => {
           setCreating(null)
+          setPresetFrom(null)
           setQuery('')
           select(id)
           // The new card takes the focus once the dialog has closed (the phone sheet traps its own).

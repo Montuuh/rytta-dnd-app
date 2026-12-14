@@ -590,6 +590,19 @@ html[data-mantine-color-scheme='light'] .chr-mono {
 .chr-notice > button {
   flex: none;
 }
+/* R31-B1: Undo fills the notice's body, which clips: its focus ring shows whole around it. The
+   words wrap, so nothing needs the body's ellipsis. */
+.mantine-Notification-root:has(.chr-notice) .mantine-Notification-body,
+.mantine-Notification-root:has(.chr-notice) .mantine-Notification-description {
+  overflow: visible;
+}
+/* Its close button keeps a finger's 44px at any text size, as Undo does (undo-line.tsx). */
+.mantine-Notification-root:has(.chr-notice) .mantine-Notification-closeButton {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+}
 
 /* RYT-009: the album. A contact sheet per roll: pictures keep their shape on a shared row height,
    the roll's episode number in amber is the only ornament. The viewer is always on black. */

@@ -1,5 +1,10 @@
 import type { Page } from '@playwright/test'
 import { andyId, celiaId, elenorId, gobtaId } from './chronicles.ts'
+import {
+  fixturePeople,
+  fixtureThreads,
+  fixtureZones,
+} from '../../../src/features/chronicles/domain/orbit-layout.fixture.ts'
 
 // RYT-214 SDK contract fixture: an in-memory map of threads mirroring what the map RPCs return to a
 // DM (everything) and to a Player (nothing that names a DM-only person). Authorization, hidden
@@ -431,7 +436,7 @@ export function mapServer(options: { dm?: boolean; stale?: boolean; empty?: bool
               kinds: data.kinds,
               threads: data.threads.filter(visibleThread),
               stickies: data.stickies.filter((s) => dm || !s.dm_only),
-              zones: data.zones,
+              zones: data.zones.filter((z) => dm || !z.dm_only),
               plots: data.plots
                 .filter((p) => dm || !p.dm_only)
                 .map((p) => ({
@@ -655,4 +660,100 @@ export function mapServer(options: { dm?: boolean; stale?: boolean; empty?: bool
       )
     },
   }
+}
+
+/** A story the size of the owner's: six zones in two rows of three, 51 people (the party of eight
+ * with their players) and their threads, and ten open plots. */
+export function ownerStory(kinds: string[]) {
+  const uuid = (prefix: string, n: number) =>
+    `${prefix}000000-0000-4000-8000-${String(n).padStart(12, '0')}`
+  const pid = (id: string) => `70000000-0000-4000-8000-${id.padStart(12, '0')}`
+  const at = '2026-11-28T21:00:00Z'
+  const stamp = {
+    updated_at: at,
+    updated_by: { id: '00000000-0000-4000-8000-0000000000a0', name: 'montufo' },
+    revision: 1,
+  }
+  const colours = ['#8fb6f0', '#c3a8ee', '#e8c46a', '#f0705a', '#9fd0a8', '#cbb699']
+  const [width, height, gap] = [760, 600, 120]
+  const zones = fixtureZones.map((name, i) => ({
+    id: uuid('78', i + 1),
+    name,
+    colour: colours[i],
+    x: (i % 3) * (width + gap),
+    y: Math.floor(i / 3) * (height + gap),
+    width,
+    height,
+    ...stamp,
+  }))
+  const counters: Record<string, number> = {}
+  const positions = fixturePeople.map(([id, , zone], n) => {
+    const box = zones[fixtureZones.indexOf(zone)]!
+    const k = (counters[zone] = (counters[zone] ?? -1) + 1)
+    const jitter = (m: number) => ((n * 7919 + m * 104729) % 41) - 20
+    return {
+      id: pid(id),
+      person_id: pid(id),
+      x: box.x + 30 + (k % 4) * 175 + jitter(1),
+      y: box.y + 60 + Math.floor(k / 4) * 130 + jitter(2),
+      ...stamp,
+    }
+  })
+  const threads = fixtureThreads.map(([a, b], i) => ({
+    id: uuid('76', i + 1),
+    from_person: pid(a),
+    to_person: pid(b),
+    kind_id: kinds[i % kinds.length]!,
+    motive: '',
+    certainty: 'confirmed',
+    from_episode: 1,
+    until_episode: null,
+    picture: null,
+    dm_only: false,
+    created_at: at,
+    ...stamp,
+  }))
+  const plots = Array.from({ length: 10 }, (_, i) => ({
+    id: uuid('79', i + 1),
+    body: `Plot ${i + 1}`,
+    people: [0, 1, ...(i % 3 === 0 ? [2] : [])].map((v) =>
+      pid(fixturePeople[(i * 5 + v * 3) % fixturePeople.length]![0]),
+    ),
+    from_episode: 1,
+    closed_episode: null,
+    x: (i % 5) * 300,
+    y: -250 - (i % 2) * 120,
+    dm_only: false,
+    ...stamp,
+  }))
+  const party: Record<string, string> = {
+    'Vera Sinhierro': 'Dani',
+    Lilia: 'Ana',
+    Bío: 'Raúl',
+    Leovigildo: 'Leo',
+    R0B3R: 'Raúl',
+    'Serrano McQuinn': 'Pina',
+    Vakkrak: 'Montu',
+    Mauro: 'Enric',
+  }
+  const people = fixturePeople.map(([id, name, zone]) => ({
+    id: pid(id),
+    name,
+    aliases: [],
+    role: '',
+    description: '',
+    faction: zone,
+    place: zone,
+    played_by: zone === 'El grupo' ? (party[name] ?? 'X') : '',
+    shape: 'circle',
+    size: 2,
+    first_episode: null,
+    dm_only: false,
+    archived: false,
+    ...stamp,
+    note: null,
+    portrait: null,
+    facts: [],
+  }))
+  return { zones, positions, threads, plots, people }
 }

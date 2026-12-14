@@ -57,7 +57,7 @@ export function createAppTheme(classTheme: ClassThemeId = 'default', closeLabel 
     cursorType: 'pointer',
     components: {
       Alert: { defaultProps: { closeButtonLabel: closeLabel } },
-      Notification: { defaultProps: { closeButtonProps: { 'aria-label': closeLabel } } },
+      Notification: { defaultProps: { closeButtonProps: { 'aria-label': closeLabel, size: 44 } } },
       Button: { defaultProps: { size: 'md' }, styles: { root: { minHeight: 44 } } },
       NativeSelect: { styles: { input: { minHeight: 44 } } },
       SegmentedControl: {

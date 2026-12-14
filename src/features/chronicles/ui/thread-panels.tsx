@@ -566,7 +566,7 @@ export function ThreadEditor({ thread, actions, onClose }: PanelProps & { thread
           data={certainties.map((c) => ({ value: c, label: t(`chronicles.certainty.${c}`) }))}
         />
       </div>
-      <Group grow align="flex-start">
+      <div className="thr-episodes">
         <EpisodeField
           label={t('threads.thread.from')}
           value={thread.from_episode}
@@ -580,7 +580,7 @@ export function ThreadEditor({ thread, actions, onClose }: PanelProps & { thread
           empty={t('threads.thread.untilNone')}
           onSave={(value) => save({ until_episode: value })}
         />
-      </Group>
+      </div>
       <PictureField picture={thread.picture} onChange={(picture_id) => save({ picture_id })} />
       {view.chronicle.dm && (
         <Switch
@@ -1157,10 +1157,13 @@ function ZonePeople({ zone }: { zone: Zone }) {
  */
 export function NewElementEditor({
   what,
+  waiting = false,
   onCreate,
   onClose,
 }: {
   what: 'sticky' | 'zone' | 'plot'
+  /** The plots were asked for and wait for this to be created or cancelled (a narrow map). */
+  waiting?: boolean
   onCreate: (text: string) => Promise<unknown>
   onClose: () => void
 }) {
@@ -1220,6 +1223,9 @@ export function NewElementEditor({
             />
           )}
           <Group justify="flex-end">
+            <Text size="sm" role="status" className="thr-new-waiting">
+              {waiting ? t('threads.new.waiting') : null}
+            </Text>
             <Button variant="default" onClick={onClose}>
               {t('common.cancel')}
             </Button>
@@ -1289,7 +1295,7 @@ export function PlotEditor({ plot, actions, onClose }: PanelProps & { plot: Plot
         description={plot.people.length === 0 ? t('threads.plot.nobodyHint') : undefined}
         onChange={(ids) => void save({ people: ids })}
       />
-      <Group grow align="flex-start">
+      <div className="thr-episodes">
         <EpisodeField
           label={t('threads.plot.from')}
           value={plot.from_episode}
@@ -1303,7 +1309,7 @@ export function PlotEditor({ plot, actions, onClose }: PanelProps & { plot: Plot
           empty={t('threads.plot.open')}
           onSave={(value) => save({ closed_episode: value })}
         />
-      </Group>
+      </div>
       {view.chronicle.dm && (
         <Switch
           label={t('threads.plot.dmOnly')}

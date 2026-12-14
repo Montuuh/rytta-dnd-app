@@ -25,6 +25,7 @@ import {
   Tooltip,
   useComputedColorScheme,
 } from '@mantine/core'
+import { useMediaQuery } from '@mantine/hooks'
 import {
   ReactFlow,
   ReactFlowProvider,
@@ -34,6 +35,7 @@ import {
   ConnectionMode,
   useNodesState,
   useReactFlow,
+  getViewportForBounds,
   type Connection,
   type Edge,
   type NodeMouseHandler,
@@ -54,6 +56,7 @@ import {
   Redo2,
   Search,
   LayoutGrid,
+  ListFilter,
   Spline,
   SquareDashed,
   StickyNote,
@@ -63,9 +66,11 @@ import {
   Image as ImageIcon,
   X,
 } from 'lucide-react'
+import { notifications } from '@mantine/notifications'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import { useCampaign } from '@/features/campaigns'
+import { focusLost } from '@/shared/ui/focus-lost'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { Drawer } from '@/shared/ui/overlays'
 import { usePhone, useWide } from '@/shared/ui/use-viewport'
@@ -82,6 +87,7 @@ import {
   changedByOthers,
   freeSpotIn,
   freeSpotNear,
+  inZone,
   palette,
   personMatches,
   playerMap,
@@ -98,7 +104,7 @@ import {
 } from '../domain/threads'
 import '@fontsource-variable/literata/wght.css'
 import { useThreadMap, useThreadWrites } from '../threads-api'
-import { useUndoNotice } from './feedback'
+import { noticeShown, noticesRoot, useUndoNotice } from './feedback'
 import { ZoneRing } from './zone-ring'
 import { EpisodeStepper } from './episode-stepper'
 import { useMapActions, type MapActions } from './map-actions'
@@ -120,9 +126,11 @@ import { LineSample } from './thread-look'
 import type { Box, BundleEdge, MapNode, ThreadEdge, LinkEdge } from './thread-nodes'
 import { ConnectDialog, NewElementEditor, PanelFor, PersonLead } from './thread-panels'
 import { PlotList } from './thread-plots'
-import { PeekSheet } from './peek-sheet'
+import { PeekSheet, peekShare } from './peek-sheet'
 import { edgeTypes, nodeTypes } from './thread-types'
 import { useMapSaveFailed } from './thread-words'
+import { useNoticeClearance } from './use-notice-clearance'
+import { apart, bestFit } from './fit-view'
 import './threads.css'
 
 /** A person node's width on the map, in map units; the mark sits centred at its top. */
@@ -140,11 +148,71 @@ const hovers = () => window.matchMedia('(hover: hover)').matches
 const glide = (ms: number) =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ms
 const panelKinds: PanelKind[] = ['person', 'thread', 'kind', 'sticky', 'zone', 'plot']
-// Fitting leaves room for what floats over the map: the toolbar on wide screens, the banner on others.
-const fitPadding = (wide: boolean) =>
-  wide
-    ? ({ top: '96px', right: '48px', bottom: '48px', left: '80px' } as const)
-    : ({ top: '72px', right: '32px', bottom: '72px', left: '32px' } as const)
+/** The floating toolbar's height on wide screens, as last measured (larger with larger text). */
+const toolbarHeight = (board: HTMLElement | null) =>
+  board?.querySelector<HTMLElement>(':scope > .thr-toolbar')?.offsetHeight ?? 72
+/** Narrower than this, the plots column and a side panel leave no map between them. */
+const sideBySide = 1100
+/** The map's own pane: the frame less the off-map row at its foot. */
+const paneOf = (board: HTMLElement | null) =>
+  (
+    board?.querySelector('.thr-canvas') ?? board?.querySelector('.thr-frame')
+  )?.getBoundingClientRect()
+/** What a fit keeps clear: an open column and panel (`sides`), the zoom buttons on the map's left
+ * (`besideZoom`), and edges of about `margin` px. */
+type FitClear = { sides: boolean; besideZoom: boolean; margin: number }
+const fitUsual: FitClear = { sides: true, besideZoom: true, margin: 48 }
+// Fitting leaves room for what floats over the map: the toolbar on wide screens, the banner on
+// others, and, with `sides`, an open plots column or side panel while they leave at least half the
+// map (on a tablet a panel would squeeze the whole story into a strip beside it). In px.
+const fitRoom = (
+  wide: boolean,
+  board: HTMLElement | null,
+  { sides, besideZoom, margin }: FitClear = fitUsual,
+) => {
+  const shown = (selector: string) =>
+    [...(board?.querySelectorAll(selector) ?? [])]
+      .map((node) => node.getBoundingClientRect())
+      .find((box) => box.width > 0)
+  const room = paneOf(board)
+  const column = shown('.thr-plots-col')
+  const panel = shown('.thr-frame > .thr-panel')
+  // The zoom buttons stand beside the column, at the map's left edge without it.
+  const zoom = shown('.thr-zoom')
+  const aside = sides && room && column ? column.right - room.left + 24 : 0
+  // Beside an ignored column the zoom buttons float over it, so only a kept column pushes them.
+  const pastZoom =
+    besideZoom && room && zoom && (sides || !column) ? zoom.right - room.left + 24 : 0
+  let left = Math.max(aside, pastZoom)
+  let right = sides && room && panel ? room.right - panel.left + 24 : 0
+  // The panel gives way first, then the column.
+  if (room && room.width - left - right < room.width / 2) right = 0
+  if (room && room.width - left < room.width / 2) left = 0
+  const edge = Math.max(16, margin - 16)
+  return wide
+    ? {
+        top: toolbarHeight(board) + margin / 2,
+        right: Math.max(margin, right),
+        bottom: margin,
+        left: Math.max(margin, left),
+      }
+    : {
+        top: margin + 24,
+        right: Math.max(edge, right),
+        bottom: margin + 24,
+        left: Math.max(edge, left),
+      }
+}
+const px = (room: ReturnType<typeof fitRoom>) =>
+  ({
+    top: `${room.top}px`,
+    right: `${room.right}px`,
+    bottom: `${room.bottom}px`,
+    left: `${room.left}px`,
+  }) as const
+// The phone's dock and banner leave the map's edges as they are.
+const fitPadding = (wide: boolean, board: HTMLElement | null, phone: boolean) =>
+  px(fitRoom(wide, board, phone ? { ...fitUsual, besideZoom: false } : undefined))
 
 /** RYT-214 / RYT-215: Threads, the map of who is tied to whom after the chosen episode. */
 export function ThreadsPlace({
@@ -201,6 +269,31 @@ export function ThreadsPlace({
   )
 }
 
+type Rect = { x: number; y: number; width: number; height: number }
+
+/** Where the phone's editing sheet starts, as a share of the screen's height. */
+const sheetTop = 1 - peekShare
+
+/** How far the map zooms out and in. */
+const zoomLimits = { min: 0.15, max: 2.2 }
+
+/** The zoom a plot card's words read at, and the least one framing the card alone. */
+const readableZoom = 0.7
+const cardZoom = 0.9
+
+/** A plot card and a note on the map, in map units (threads.css, .thr-plot and .thr-sticky). */
+const plotCard = { width: 236, height: 120 }
+const stickyCard = { width: 168, height: 120 }
+
+/** How many frames the keyboard waits for the map to lay itself out again: about half a second. */
+const focusFrames = 30
+
+/** A node's centre on the map. */
+const nodeCentre = (node: MapNode): Point => ({
+  x: node.position.x + (node.measured?.width ?? node.width ?? 0) / 2,
+  y: node.position.y + (node.measured?.height ?? node.height ?? 0) / 2,
+})
+
 type Radial = { at: Point; flow: Point; personId: string | null }
 type Draft = { what: 'sticky' | 'zone' | 'plot'; at: Point; personId: string | null }
 type Edges = ThreadEdge | LinkEdge | BundleEdge
@@ -249,10 +342,13 @@ function ThreadsBoard({
   const [plotsOpen, setPlotsOpen] = useState(false)
   const [offMapOpen, setOffMapOpen] = useState(false)
   const [draft, setDraft] = useState<Draft | null>(null)
+  // What was being added when the plots button was pressed over it on a narrow map.
+  const [plotsWait, setPlotsWait] = useState<Draft | null>(null)
   // M11: the one node of the map in the tab order; arrows move it to the next one.
   const [roving, setRoving] = useState<string | null>(null)
   const [findAt, setFindAt] = useState(-1)
   const frame = useRef<HTMLDivElement>(null)
+  const hold = useRef<HTMLSpanElement>(null)
   const board = useRef<HTMLDivElement>(null)
   const side = useRef<HTMLElement>(null)
   const cancelPick = useRef<HTMLButtonElement>(null)
@@ -745,34 +841,264 @@ function ThreadsBoard({
     setNodes(sync)
   }, [setNodes, sync])
 
-  // H1: the map fills the screen below the page header, whatever the header holds.
+  // H1: the map fills the screen below the page header, whatever the header holds; what floats
+  // over the map on wide screens starts below the toolbar, however tall it has grown.
   useLayoutEffect(() => {
     const node = board.current
     if (!node) return
     const measure = () => {
       const top = node.getBoundingClientRect().top + window.scrollY
       node.style.setProperty('--thr-top', `${Math.round(top)}px`)
+      node.style.setProperty('--thr-bar', `${toolbarHeight(node)}px`)
     }
     measure()
     window.addEventListener('resize', measure)
-    return () => window.removeEventListener('resize', measure)
+    // Text made larger or smaller moves the map down or up without resizing the window.
+    let later = 0
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(later)
+      later = requestAnimationFrame(measure)
+    })
+    observer.observe(document.body)
+    const toolbar = node.querySelector(':scope > .thr-toolbar')
+    if (toolbar) observer.observe(toolbar)
+    return () => {
+      window.removeEventListener('resize', measure)
+      cancelAnimationFrame(later)
+      observer.disconnect()
+    }
   }, [viewMode])
 
-  // A zone shown up close: fitted, or its top left (where its name is) at a readable size.
+  // A zone shown up close: fitted, or, when it is too big for the screen at a readable size, the
+  // middle of the people and notes it holds (the zone's middle when it holds none).
   const showZone = useCallback(
     async (zone: ThreadMap['zones'][number], duration: number) => {
       const legible = 0.45
       const { x, y, width, height } = zone
-      await flow.fitBounds({ x, y, width, height }, { padding: fitPadding(wide), duration })
+      await flow.fitBounds(
+        { x, y, width, height },
+        { padding: fitPadding(wide, board.current, phone), duration },
+      )
       if (flow.getZoom() >= legible) return
-      const room = frame.current?.getBoundingClientRect()
+      const held = flow
+        .getNodes()
+        .filter((n) => n.type !== 'zone' && !n.hidden && inZone(zone, nodeCentre(n)))
+      const middle =
+        held.length > 0
+          ? (() => {
+              const b = flow.getNodesBounds(held)
+              return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
+            })()
+          : { x: x + width / 2, y: y + height / 2 }
+      // Never so far in that the zone's name, at its top left, leaves the screen.
+      const room = paneOf(board.current)
       const across = room?.width ?? 360
       const down = room?.height ?? 480
-      const cx = width * legible > across ? x + (across / 2 - 16) / legible : x + width / 2
-      const cy = height * legible > down ? y + (down / 2 - 40) / legible : y + height / 2
-      await flow.setCenter(cx, cy, { zoom: legible, duration })
+      await flow.setCenter(
+        Math.min(middle.x, x + (across / 2 - 16) / legible),
+        Math.min(middle.y, y + (down / 2 - 40) / legible),
+        { zoom: legible, duration },
+      )
     },
-    [flow, wide],
+    [flow, wide, phone],
+  )
+
+  // The keyboard never falls to the page's body when what held it goes away (a ring card, a
+  // toolbar button turned off, a notice): it lands on the map's tab stop, or the ring's first card.
+  // While the map re-lays itself out (a few frames) no node may take the focus yet: it is tried
+  // again each frame until one does. `from` is moved on as well, unless the user has already put
+  // the keyboard somewhere else.
+  const refocus = useCallback(
+    (prefer?: string | string[], { from }: { from?: Element | null } = {}) => {
+      const wanted = prefer === undefined ? [] : Array.isArray(prefer) ? prefer : [prefer]
+      let tries = 0
+      const attempt = () => {
+        const moving = tries === 0 && !!from && document.activeElement === from
+        const room = frame.current
+        const held = document.activeElement === hold.current
+        if (!room || !(moving || held || focusLost(noticesRoot))) return
+        const candidates = [
+          ...wanted.map((id) =>
+            room.querySelector<HTMLElement>(
+              `.react-flow__node[data-id="${CSS.escape(id)}"], .thr-ring-card[data-zone="${CSS.escape(id)}"]`,
+            ),
+          ),
+          room.querySelector<HTMLElement>('.thr-ring-card'),
+          room.querySelector<HTMLElement>('.react-flow__node[tabindex="0"]'),
+        ]
+        for (const target of candidates) {
+          if (!target) continue
+          target.focus({ preventScroll: true })
+          if (document.activeElement === target) return
+        }
+        if (tries++ < focusFrames) requestAnimationFrame(attempt)
+      }
+      requestAnimationFrame(() => requestAnimationFrame(attempt))
+    },
+    [],
+  )
+
+  const panelUp = !phone && (draft !== null || target !== null)
+  // R27-S2: far away the zone cards keep their size on screen, so zones laid close together may
+  // bring two over each other: they step apart (fit-view.ts `apart`, as Fit foresees) whenever the
+  // view or the map moves. The shift is set on each card, in map units at the zoom of the moment.
+  useEffect(() => {
+    const root = frame.current?.querySelector<HTMLElement>('.react-flow__viewport')
+    if (!far || !root) return
+    let queued = 0
+    const spread = () => {
+      queued = 0
+      const zoom = flow.getViewport().zoom
+      const cards = [...root.querySelectorAll<HTMLElement>('.thr-zone-card')].filter(
+        (card) => card.offsetWidth > 0,
+      )
+      cards.forEach((card) => sizes.observe(card))
+      const now = (card: HTMLElement, axis: 'x' | 'y') =>
+        (parseFloat(card.style.getPropertyValue(`--thr-card-d${axis}`)) || 0) * zoom
+      const boxes = cards.map((card) => {
+        const box = card.getBoundingClientRect()
+        const x = now(card, 'x')
+        const y = now(card, 'y')
+        return {
+          left: box.left - x,
+          top: box.top - y,
+          right: box.right - x,
+          bottom: box.bottom - y,
+        }
+      })
+      const shifts = apart(boxes)
+      shifts.forEach((shift, i) => {
+        cards[i]!.style.setProperty('--thr-card-dx', `${shift.x / zoom}px`)
+        cards[i]!.style.setProperty('--thr-card-dy', `${shift.y / zoom}px`)
+      })
+      // R28-S1: a card stepped off its zone may lie over another zone, whose fill would paint over
+      // it and take its taps: that zone's node goes below the card's.
+      const nodes = cards.map((card) => card.closest<HTMLElement>('.react-flow__node'))
+      const fills = nodes.map((node) => node?.querySelector('.thr-zone')?.getBoundingClientRect())
+      const over = boxes.map((box, i) => {
+        const at = {
+          left: box.left + shifts[i]!.x,
+          top: box.top + shifts[i]!.y,
+          right: box.right + shifts[i]!.x,
+          bottom: box.bottom + shifts[i]!.y,
+        }
+        return fills.flatMap((fill, j) =>
+          j !== i &&
+          fill &&
+          at.left < fill.right &&
+          fill.left < at.right &&
+          at.top < fill.bottom &&
+          fill.top < at.bottom
+            ? [j]
+            : [],
+        )
+      })
+      const level = cards.map(() => 0)
+      for (let round = 0; round < cards.length; round++)
+        over.forEach((below, i) =>
+          below.forEach((j) => (level[i] = Math.max(level[i]!, level[j]! + 1))),
+        )
+      nodes.forEach((node, i) => {
+        const z = String(1 + Math.min(level[i]!, cards.length))
+        if (node && node.style.zIndex !== z) node.style.zIndex = z
+      })
+    }
+    const queue = () => {
+      if (!queued) queued = requestAnimationFrame(spread)
+    }
+    // Its own shifts are written on the cards; anything else that moves (the view, a zone) asks
+    // again.
+    const watch = new MutationObserver((changes) => {
+      if (
+        changes.some(
+          (change) =>
+            change.type === 'childList' ||
+            !(change.target as Element).classList.contains('thr-zone-card'),
+        )
+      )
+        queue()
+    })
+    // R33-B2: a card drawn anew (a zone's data changed) starts without its shift: it asks too.
+    watch.observe(root, {
+      attributes: true,
+      attributeFilter: ['style'],
+      childList: true,
+      subtree: true,
+    })
+    // R33-B2: the cards' scale follows --thr-zoom on the frame, written apart from the view's own
+    // move (at once, a frame after it, with reduced motion): it asks again too.
+    const scale = new MutationObserver(queue)
+    if (frame.current)
+      scale.observe(frame.current, { attributes: true, attributeFilter: ['style'] })
+    const sizes = new ResizeObserver(queue)
+    root.querySelectorAll('.thr-zone-card').forEach((card) => sizes.observe(card))
+    queue()
+    return () => {
+      cancelAnimationFrame(queued)
+      watch.disconnect()
+      scale.disconnect()
+      sizes.disconnect()
+    }
+  }, [far, flow, built])
+  useNoticeClearance(frame, `${viewMode} ${plotsOpen && !phone} ${panelUp}`)
+
+  // A pinch handed on by the ring: the map zooms about the fingers, within its own limits.
+  const zoomAbout = useCallback(
+    (factor: number, at: Point) => {
+      const box = frame.current?.getBoundingClientRect()
+      if (!box) return
+      const { x, y, zoom } = flow.getViewport()
+      const next = Math.min(zoomLimits.max, Math.max(zoomLimits.min, zoom * factor))
+      const px = at.x - box.left
+      const py = at.y - box.top
+      void flow.setViewport({
+        x: px - ((px - x) * next) / zoom,
+        y: py - ((py - y) * next) / zoom,
+        zoom: next,
+      })
+    },
+    [flow],
+  )
+
+  // A zone entered from far away (its card, the ring): the keyboard goes to its first person or
+  // note, top left first, or to the zone itself when it holds none.
+  const goToZone = useCallback(
+    async (zone: ThreadMap['zones'][number]) => {
+      // What has the keyboard now (the ring's card, the zone): moved on unless the user moves it.
+      // A ring card goes away with the ring: the keyboard waits on the map meanwhile.
+      if (document.activeElement?.closest('.thr-ring')) hold.current?.focus({ preventScroll: true })
+      const from = document.activeElement
+      // People and notes far away are hidden, not gone: they are shown once the zone is near.
+      const first = flow
+        .getNodes()
+        .filter((n) => (n.type === 'person' || n.type === 'sticky') && inZone(zone, nodeCentre(n)))
+        .sort((a, b) => a.position.y - b.position.y || a.position.x - b.position.x)[0]
+      if (first) setRoving(first.id)
+      await showZone(zone, glide(300))
+      // The ring has gone by now; the node, else the zone, else the map's tab stop.
+      refocus(first ? [first.id, zone.id] : [zone.id], { from })
+    },
+    [flow, refocus, showZone],
+  )
+
+  // Resolves once every node drawn on the map has been measured (or after a moment, whatever).
+  // Nodes off screen are not drawn, so they are never measured: they are not waited for.
+  const measured = useCallback(
+    () =>
+      new Promise<void>((done) => {
+        const start = performance.now()
+        const look = () => {
+          const drawn = frame.current?.querySelectorAll<HTMLElement>('.react-flow__node') ?? []
+          const ready = [...drawn].every((node) => {
+            const id = node.dataset.id
+            return !id || !!flow.getInternalNode(id)?.measured.width
+          })
+          if (ready || performance.now() - start > 600) done()
+          else requestAnimationFrame(look)
+        }
+        look()
+      }),
+    [flow],
   )
 
   // R2 A: the map opens and fits whole, its plot threads folded into seals when far. The phone
@@ -783,22 +1109,65 @@ function ThreadsBoard({
       const duration = phone ? 0 : glide(250)
       if (phone && opening && !focus && partyZone && layers.zones)
         return void showZone(partyZone, duration)
+      // Once the map has measured what it shows. Fitted at once, not queued for the map's next
+      // measuring: a fit run inside it resizes the text it is measuring.
+      await measured()
+      const room = paneOf(board.current)
+      if (!room) return
       // The people and the zones frame the view, not a far-off note; never so far out that the
       // map stops reading.
-      const framed = flow
-        .getNodes()
-        .filter((n) => n.type === 'person' || n.type === 'zone')
-        .map((n) => ({ id: n.id }))
+      const all = flow.getNodes()
+      const framed = all.filter((n) => n.type === 'person' || n.type === 'zone')
       // H1 D: far away the zones read as cards, so a whole map with zones stays whole.
       const cards = layers.zones && map.zones.length > 0 && !focus
-      await flow.fitView({
-        padding: fitPadding(wide),
-        duration,
-        minZoom: cards ? cardsMinZoom : fitMinZoom,
-        maxZoom: 1.2,
-        includeHiddenNodes: true,
-        nodes: framed.length > 0 ? framed : undefined,
-      })
+      const bounds = flow.getNodesBounds(framed.length > 0 ? framed : all)
+      const least = cards ? cardsMinZoom : fitMinZoom
+      const nearest = (pads: ReturnType<typeof fitRoom>) =>
+        Math.min(
+          1.2,
+          (room.width - pads.left - pads.right) / Math.max(1, bounds.width),
+          (room.height - pads.top - pads.bottom) / Math.max(1, bounds.height),
+        )
+      if (phone) {
+        const beside = fitRoom(wide, board.current, { ...fitUsual, besideZoom: false })
+        const pads =
+          nearest(beside) >= least
+            ? beside
+            : fitRoom(wide, board.current, { ...fitUsual, sides: false, besideZoom: false })
+        await flow.setViewport(
+          getViewportForBounds(bounds, room.width, room.height, least, 1.2, px(pads)),
+          { duration },
+        )
+      } else
+        await flow.setViewport(
+          bestFit({
+            board: board.current,
+            room,
+            wide,
+            bounds,
+            least,
+            cards,
+            nodes: framed,
+            floor: zoomLimits.min,
+            // Far stays far up to farOut, as the map's own steadying does.
+            farAt: (zoom) => zoom < (far ? farOut : farIn),
+            counts: (zone) => {
+              const count = zoneCounts.get(zone) ?? { people: 0, plots: 0 }
+              return [
+                t('threads.zone.people', { count: count.people }),
+                ...(count.plots > 0 ? [t('threads.zone.plots', { count: count.plots })] : []),
+              ]
+            },
+            // Beside an open column or panel first, then over them (they close); wide edges first.
+            regions: [true, false].flatMap((sides, i) =>
+              [48, 24, 12].map((margin, j) => ({
+                pads: fitRoom(wide, board.current, { sides, besideZoom: false, margin }),
+                rank: i * 3 + j,
+              })),
+            ),
+          }),
+          { duration },
+        )
       const zoom = flow.getZoom()
       if (!phone || zoom >= legible || (cards && zoom < farIn)) return
       // A phone too far to read people but not far enough for the zone cards: the ring, then.
@@ -815,12 +1184,27 @@ function ThreadsBoard({
           zoom: legible,
         })
       if (!opening) return
-      const bounds = flow.getNodesBounds(flow.getNodes())
-      void flow.setCenter(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, {
+      const whole = flow.getNodesBounds(flow.getNodes())
+      void flow.setCenter(whole.x + whole.width / 2, whole.y + whole.height / 2, {
         zoom: legible,
       })
     },
-    [flow, focus, focused, layers.zones, map.zones.length, partyZone, phone, showZone, spots, wide],
+    [
+      far,
+      flow,
+      focus,
+      focused,
+      layers.zones,
+      map.zones.length,
+      measured,
+      partyZone,
+      phone,
+      showZone,
+      spots,
+      t,
+      wide,
+      zoneCounts,
+    ],
   )
 
   // The view fits who is shown when the map opens, when the focus changes and once the first
@@ -880,36 +1264,47 @@ function ThreadsBoard({
 
   // What a panel edits is brought into the part of the map the panel (or the phone's sheet) and
   // the plot column leave uncovered (M1, M8), unless it is already in view there.
+  // An open plot thread's card is read, not only seen: when it and its people only fit too small
+  // to read, the card alone is shown at a size its words read at.
   const reveal = useCallback(
-    (rect: { x: number; y: number; width: number; height: number }) => {
-      const box = frame.current?.getBoundingClientRect()
+    (rect: Rect, card?: Rect) => {
+      const box = paneOf(board.current)
       if (!box) return
       const panelWidth = Math.min(420, box.width * 0.48) + 24
       const columnWidth = plotsOpen && !phone ? Math.min(300, box.width * 0.4) + 24 : 0
-      const sheetTop = phone ? window.innerHeight * 0.58 - box.top : box.height
+      const sheetFrom = phone ? window.innerHeight * sheetTop - box.top : box.height
       const area = {
         left: columnWidth + 16,
         top: wide ? 96 : 16,
         right: box.width - (phone ? 0 : panelWidth) - 16,
-        bottom: Math.min(box.height, sheetTop) - 16,
+        bottom: Math.min(box.height, sheetFrom) - 16,
       }
       const across = area.right - area.left
       const down = area.bottom - area.top
       if (across < 80 || down < 80) return
       const view = flow.getViewport()
+      const readable = card ? readableZoom : farOut
       const seen =
-        view.zoom >= farOut &&
+        view.zoom >= readable &&
         view.x + rect.x * view.zoom >= area.left &&
         view.x + (rect.x + rect.width) * view.zoom <= area.right &&
         view.y + rect.y * view.zoom >= area.top &&
         view.y + (rect.y + rect.height) * view.zoom <= area.bottom
       if (seen) return
-      const fits = Math.min(across / (rect.width + 120), down / (rect.height + 120))
-      const zoom = Math.max(farOut + 0.08, Math.min(fits, Math.max(view.zoom, 0.7), 1.1))
+      const zoomFor = (r: Rect, least: number) => {
+        const fits = Math.min(across / (r.width + 120), down / (r.height + 120))
+        return Math.max(farOut + 0.08, Math.min(fits, Math.max(view.zoom, least), 1.1))
+      }
+      let framed = rect
+      let zoom = zoomFor(rect, readableZoom)
+      if (card && zoom < readable) {
+        framed = card
+        zoom = zoomFor(card, cardZoom)
+      }
       void flow.setViewport(
         {
-          x: area.left + across / 2 - (rect.x + rect.width / 2) * zoom,
-          y: area.top + down / 2 - (rect.y + rect.height / 2) * zoom,
+          x: area.left + across / 2 - (framed.x + framed.width / 2) * zoom,
+          y: area.top + down / 2 - (framed.y + framed.height / 2) * zoom,
           zoom,
         },
         { duration: glide(250) },
@@ -942,7 +1337,8 @@ function ThreadsBoard({
       const bottom = Math.max(...known.map((x) => x.y + x.height))
       return { x: left, y: top, width: right - left, height: bottom - top }
     }
-    let rect: { x: number; y: number; width: number; height: number } | null = null
+    let rect: Rect | null = null
+    let card: Rect | undefined
     if (target.kind === 'person') rect = spot(target.id)
     else if (target.kind === 'thread') {
       const thread = map.threads.find((x) => x.id === target.id)
@@ -950,26 +1346,24 @@ function ThreadsBoard({
     } else if (target.kind === 'zone') rect = map.zones.find((x) => x.id === target.id) ?? null
     else if (target.kind === 'plot') {
       const plot = map.plots.find((x) => x.id === target.id)
-      if (plot)
-        rect = around([
-          ...plot.people.map(spot),
-          plot.people.some((id) => spots.has(id))
-            ? null
-            : { x: plot.x, y: plot.y, width: 236, height: 120 },
-        ])
+      // m4: its card as well as its people, so the phone's sheet never covers the card.
+      if (plot) {
+        card = { x: plot.x, y: plot.y, ...plotCard }
+        rect = around([...plot.people.map(spot), card])
+      }
     } else if (target.kind === 'sticky') {
       const sticky = map.stickies.find((x) => x.id === target.id)
-      if (sticky) rect = { x: sticky.x, y: sticky.y, width: 168, height: 120 }
+      if (sticky) rect = { x: sticky.x, y: sticky.y, ...stickyCard }
     }
     // Tried again once the map knows where everyone stands.
     if (!rect) return
     shown.current = key
     opening.current = false
-    requestAnimationFrame(() => requestAnimationFrame(() => reveal(rect)))
+    requestAnimationFrame(() => requestAnimationFrame(() => reveal(rect, card)))
   }, [map, people, reveal, spots, target])
 
   const viewCentre = () => {
-    const box = frame.current?.getBoundingClientRect()
+    const box = paneOf(board.current)
     return box
       ? flow.screenToFlowPosition({ x: box.left + box.width / 2, y: box.top + box.height / 2 })
       : { x: 0, y: 0 }
@@ -1063,14 +1457,38 @@ function ThreadsBoard({
   // zone with its plots; the server carries what a zone holds and what the viewer cannot see.
   // After a whole arrangement, or its undo, the view frames the new places once the map shows
   // them (or after a moment), not the old ones: the whole map, on the phone as its ring of zones.
-  const settle = (shown: () => boolean) => {
-    const start = performance.now()
-    const look = () => {
-      if (shown() || performance.now() - start > 600) void fit()
-      else requestAnimationFrame(look)
+  const settle = (shown: () => boolean, framed?: () => void) => {
+    let start = 0
+    const look = (now: number) => {
+      start ||= now
+      if (shown() || now - start > 600) {
+        const was = noticeCard()
+        void fit()
+          .then(() => follow(was))
+          .finally(framed)
+      } else requestAnimationFrame(look)
     }
     requestAnimationFrame(look)
   }
+  const noticeCard = () =>
+    document.querySelector(`${noticesRoot} .mantine-Notification-root`)?.getBoundingClientRect()
+  // R29-S1: the view framed far out hides the minimap, and the notice moves into the room it
+  // leaves (use-notice-clearance.ts): framed once more, the zones stand clear of where it went.
+  // It moves within a few frames of the far view starting, which the framing's glide has begun.
+  const follow = (was: DOMRect | undefined) =>
+    new Promise<void>((done) => {
+      if (!was) return done()
+      let start = 0
+      const look = (time: number) => {
+        start ||= time
+        const now = noticeCard()
+        if (!now || time - start > 300) return done()
+        if (Math.abs(now.left - was.left) + Math.abs(now.top - was.top) > 2)
+          return void fit().finally(done)
+        requestAnimationFrame(look)
+      }
+      requestAnimationFrame(look)
+    })
   const bounds = () => {
     const b = flow.getNodesBounds(flow.getNodes())
     return `${b.x}:${b.y}:${b.width}:${b.height}`
@@ -1130,41 +1548,100 @@ function ThreadsBoard({
     const firstZone = payload.zones?.[0]
     const firstPerson = payload.people?.[0]
     const sign = firstZone ?? (firstPerson && { ...firstPerson, id: firstPerson.person_id })
+    // R29-S1: the whole map comes into the window (at large text the page scrolls), so the new
+    // places and the notice at the window's foot are seen together, the notice beside the tools.
+    const whole = frame.current?.getBoundingClientRect()
+    if (whole && whole.height <= window.innerHeight)
+      // At once: Fit, a moment later, measures the notice against the map where both will stay.
+      frame.current?.scrollIntoView({ block: 'nearest' })
     try {
       const done = await actions.arrange(t('threads.rearrange'), payload)
       const undo = done.undo
       // Already in order: nothing moved, so there is nothing to undo.
       if (!undo) return
-      settle(() => {
-        const node = sign && flow.getNode(sign.id)
-        return !!node && node.position.x === sign.x && node.position.y === sign.y
-      })
-      undoNotice(
-        t(centre && centre.id === partyZone?.id ? 'threads.rearranged' : 'threads.rearrangedPlain'),
+      // R31-S1: the notice shows once the map is framed and it is in its place, so it does not
+      // jump from under the toolbar to the map's foot as the far view begins.
+      const html = document.documentElement
+      html.dataset.thrNoticeWait = ''
+      const shows = () => delete html.dataset.thrNoticeWait
+      const cap = window.setTimeout(shows, 2500)
+      rearranged.current = undoNotice(
+        t('threads.rearranged'),
         async () => {
           const before = bounds()
-          await undo().then(() => settle(() => bounds() !== before), failed)
+          await undo().then(
+            () =>
+              settle(
+                () => bounds() !== before,
+                // The framing may draw the card the keyboard was put on anew: it is found again.
+                () => refocus(roving ?? undefined),
+              ),
+            failed,
+          )
         },
         true,
+        () => refocus(roving ?? undefined),
+      )
+      // R28-S2: after the notice, so Fit sees it and keeps the new places clear of it.
+      settle(
+        () => {
+          const node = sign && flow.getNode(sign.id)
+          return (
+            !!node &&
+            node.position.x === sign.x &&
+            node.position.y === sign.y &&
+            // In its place, done sliding in.
+            !!document
+              .querySelector(`${noticesRoot} .mantine-Notification-root`)
+              ?.parentElement?.getAnimations({ subtree: true })
+              .every((one) => one.playState !== 'running')
+          )
+        },
+        () => {
+          window.clearTimeout(cap)
+          shows()
+          // Undone already, its own framing done first: the card the keyboard went to may be
+          // drawn anew by this one.
+          refocus(roving ?? undefined)
+        },
       )
     } catch (error) {
       failed(error)
     }
   }
-  const undoRedo = async (which: 'undo' | 'redo') => {
+  // The Rearrange notice, while it shows: Escape on the map closes it before anything else, so
+  // the keyboard can see a card it covered (the phone's ring at large text sizes).
+  const rearranged = useRef<string | null>(null)
+  const dismissRearranged = () => {
+    const id = rearranged.current
+    rearranged.current = null
+    if (id === null || !noticeShown(id)) return false
+    notifications.hide(id)
+    return true
+  }
+  // `say` reports the result where the button was pressed (More tools) instead of a notice; it
+  // answers false when it no longer can (More tools closed meanwhile), and the notice says it.
+  const undoRedo = async (which: 'undo' | 'redo', say?: (text: string) => boolean) => {
     const whole =
       (which === 'undo' ? actions.undoLabel : actions.redoLabel) === t('threads.rearrange')
     const before = bounds()
     try {
       const label = await actions[which]()
-      if (label && whole) settle(() => bounds() !== before)
-      if (label)
-        notificationsShow(
-          which === 'undo' ? t('threads.undone', { label }) : t('threads.redone', { label }),
-        )
+      if (label && whole) {
+        settle(() => bounds() !== before)
+        // Undone or redone from elsewhere, the Rearrange notice has nothing left to offer.
+        dismissRearranged()
+      }
+      if (label) {
+        const text =
+          which === 'undo' ? t('threads.undone', { label }) : t('threads.redone', { label })
+        if (!say?.(text)) notificationsShow(text)
+      }
     } catch (error) {
       failed(error)
     }
+    // The button pressed may have turned off, or the card that had the keyboard moved away.
+    if (!say) refocus(roving ?? undefined)
   }
 
   // O5 A: a zone dragged takes along what stands in it: people, plot cards and notes. They move
@@ -1375,7 +1852,7 @@ function ThreadsBoard({
     setRadial(null)
     setRoving(node.id)
     // Far away a zone is a place to go into, not to edit.
-    if (farView && node.type === 'zone') return void showZone(node.data.zone, glide(300))
+    if (farView && node.type === 'zone') return void goToZone(node.data.zone)
     if (picking) {
       if (node.type === 'person' && node.id !== picking) void createThread(picking, node.id)
       setPicking(null)
@@ -1404,14 +1881,45 @@ function ThreadsBoard({
   // Escape anywhere on the board closes the side panel, unless it is closing a list, menu or
   // dialog of its own.
   const closeOnEscape = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape' || !target || phone || event.defaultPrevented) return
+    if (event.key !== 'Escape' || event.defaultPrevented) return
+    // A menu, popover or sheet takes its own Escape first.
     const from = event.target as HTMLElement
-    if (from.closest('[aria-expanded="true"], [role="dialog"], [role="menu"]')) return
+    if (
+      from.closest(
+        '[aria-haspopup][aria-expanded="true"], [role="combobox"][aria-expanded="true"], [role="dialog"], [role="menu"]',
+      )
+    )
+      return
+    // A field's Escape (clearing the search) does not also close the notice.
+    if (!from.closest('input, textarea') && dismissRearranged()) {
+      event.preventDefault()
+      return
+    }
+    // R27-N1: the kinds and the plots column close from their own buttons or from inside them,
+    // the keyboard back on their button.
+    if (legendOpen && from.closest('.thr-legend')) {
+      event.preventDefault()
+      setLegendOpen(false)
+      board.current?.querySelector<HTMLElement>('.thr-legend-toggle')?.focus()
+      return
+    }
+    if (
+      plotsOpen &&
+      !phone &&
+      from.closest('.thr-plots-col, .thr-dock-button[aria-expanded="true"]')
+    ) {
+      event.preventDefault()
+      setPlotsOpen(false)
+      board.current?.querySelector<HTMLElement>('.thr-dock-button[aria-expanded]')?.focus()
+      return
+    }
+    if (!target || phone) return
     open(null)
   }
 
   // The side panel takes the focus when it opens and gives it back to what opened it on close.
   const opener = useRef<HTMLElement | null>(null)
+  const fromPlots = useRef(false)
   const openKey = draft ? `draft:${draft.what}` : target ? `${target.kind}:${target.id}` : null
   useEffect(() => {
     if (phone) return
@@ -1421,8 +1929,10 @@ function ThreadsBoard({
         active instanceof HTMLElement &&
         active !== document.body &&
         !side.current?.contains(active)
-      )
+      ) {
         opener.current = active
+        fromPlots.current = !!active.closest('.thr-plots-col')
+      }
       requestAnimationFrame(() => {
         if (side.current && !side.current.contains(document.activeElement))
           side.current.focus({ preventScroll: true })
@@ -1433,10 +1943,54 @@ function ThreadsBoard({
       requestAnimationFrame(() => {
         if (side.current?.contains(document.activeElement)) return
         if (back.isConnected) back.focus({ preventScroll: true })
-        else frame.current?.querySelector<HTMLElement>('.react-flow__node')?.focus()
+        // A plot picked from the column, which closed on the way: back to the column's button.
+        else if (fromPlots.current)
+          frame.current?.querySelector<HTMLElement>('.thr-dock-button[aria-expanded]')?.focus()
+        else refocus()
       })
     }
-  }, [openKey, phone])
+  }, [openKey, phone, refocus])
+
+  // Where the plots column and a side panel leave no map between them, what opened last stays:
+  // a panel closes the column; the column, opened over a panel, closes the panel (its fields were
+  // saved as they were left) and the keyboard stays on the plots button. Something being added is
+  // not saved yet: over it the column waits, and the keyboard goes back to what is being written.
+  // A window made that narrow closes the column.
+  const togglePlots = () => {
+    if (!plotsOpen && draft && (frame.current?.clientWidth ?? 0) < sideBySide) {
+      setPlotsWait(draft)
+      side.current?.querySelector<HTMLElement>('textarea, input')?.focus()
+      return
+    }
+    setPlotsWait(null)
+    setPlotsOpen((o) => !o)
+  }
+  // A window made wide enough lets the column open beside the draft: the request to wait goes.
+  useEffect(() => {
+    if (!plotsWait) return
+    const widened = () => {
+      if ((frame.current?.clientWidth ?? 0) >= sideBySide) setPlotsWait(null)
+    }
+    window.addEventListener('resize', widened)
+    return () => window.removeEventListener('resize', widened)
+  }, [plotsWait])
+  const columnWas = useRef(plotsOpen)
+  useEffect(() => {
+    const opened = plotsOpen && !columnWas.current
+    columnWas.current = plotsOpen
+    if (!plotsOpen || !panelUp || (frame.current?.clientWidth ?? 0) >= sideBySide) return
+    if (!opened) return setPlotsOpen(false)
+    opener.current = null
+    open(null)
+  }, [open, panelUp, plotsOpen])
+  useEffect(() => {
+    if (!plotsOpen || !panelUp) return
+    const narrowed = () => {
+      if ((frame.current?.clientWidth ?? 0) < sideBySide) setPlotsOpen(false)
+    }
+    window.addEventListener('resize', narrowed)
+    return () => window.removeEventListener('resize', narrowed)
+  }, [panelUp, plotsOpen])
 
   // RYT-215: after a long press the finger may slide to Thread and on to a person to connect them.
   const drag = useRef<{ pointerId: number; personId: string; armed: boolean } | null>(null)
@@ -1543,15 +2097,11 @@ function ThreadsBoard({
     const here = id ? flow.getNode(id) : undefined
     if (!here || here.selected) return
     event.preventDefault()
-    const centre = (node: MapNode) => ({
-      x: node.position.x + (node.measured?.width ?? node.width ?? 0) / 2,
-      y: node.position.y + (node.measured?.height ?? node.height ?? 0) / 2,
-    })
-    const from = centre(here)
+    const from = nodeCentre(here)
     let best: { id: string; score: number } | null = null
     for (const node of flow.getNodes()) {
       if (node.id === here.id || !walkable(node)) continue
-      const to = centre(node)
+      const to = nodeCentre(node)
       const along = (to.x - from.x) * step[0]! + (to.y - from.y) * step[1]!
       const across = Math.abs((to.x - from.x) * step[1]!) + Math.abs((to.y - from.y) * step[0]!)
       if (along <= 0) continue
@@ -1586,7 +2136,7 @@ function ThreadsBoard({
     far: farView,
     partyZone: partyZone?.id ?? null,
     zoneCounts,
-    enterZone: (zone) => void showZone(zone, glide(300)),
+    enterZone: (zone) => void goToZone(zone),
     picking,
     open,
     pick: (id) => {
@@ -1633,6 +2183,7 @@ function ThreadsBoard({
     <NewElementEditor
       key={`${draft.what}-${draft.at.x}-${draft.at.y}`}
       what={draft.what}
+      waiting={plotsWait === draft}
       onCreate={(text) => createAt(draft.what, draft.at, draft.personId, text)}
       onClose={() => setDraft(null)}
     />
@@ -1645,8 +2196,13 @@ function ThreadsBoard({
     />
   ) : null
   const pickPlot = (plot: { id: string }) => {
+    // Noted now: the row may be gone with the column before the panel opens.
+    if (!phone && document.activeElement instanceof HTMLElement) {
+      opener.current = document.activeElement
+      fromPlots.current = true
+    }
     // The list steps aside where it and the panel would leave no map between them.
-    if (phone || (frame.current?.clientWidth ?? 0) < 1100) setPlotsOpen(false)
+    if (phone || (frame.current?.clientWidth ?? 0) < sideBySide) setPlotsOpen(false)
     open({ kind: 'plot', id: plot.id })
   }
   // m2: Picture on the radial menu opens the person with their portrait choices.
@@ -1658,7 +2214,7 @@ function ThreadsBoard({
         '.thr-panel .chr-portrait-button, .thr-sheet .chr-portrait-button',
       )
       if (button) button.click()
-      else if (tries++ < 30) requestAnimationFrame(look)
+      else if (tries++ < focusFrames) requestAnimationFrame(look)
     }
     requestAnimationFrame(look)
   }
@@ -1748,7 +2304,30 @@ function ThreadsBoard({
               })
             }}
           >
+            {/* Holds the keyboard for the few frames between a ring card and the zone it opens. */}
+            <span ref={hold} tabIndex={-1} className="thr-focus-hold" />
             <div className="thr-canvas">
+              {/* The phone's ring of zones stands at the top of the screen, so it comes first. */}
+              {ringView && (
+                <ZoneRing
+                  zones={map.zones}
+                  party={partyZone?.id ?? null}
+                  counts={zoneCounts}
+                  bundles={ringBundles}
+                  origin={(zone) => {
+                    const box = frame.current?.getBoundingClientRect()
+                    if (!box) return null
+                    const at = flow.flowToScreenPosition({
+                      x: zone.x + zone.width / 2,
+                      y: zone.y + zone.height / 2,
+                    })
+                    return { x: at.x - box.left, y: at.y - box.top }
+                  }}
+                  onPick={(zone) => void goToZone(zone)}
+                  onKeyDown={onKeyDown}
+                  onZoom={zoomAbout}
+                />
+              )}
               {/* M11: the zoom, the legend and the plots come before the map in the tab order. */}
               <Legend
                 open={legendOpen}
@@ -1759,7 +2338,8 @@ function ThreadsBoard({
                 onHidden={setHiddenKinds}
                 plots={openPlots.length}
                 plotsOpen={plotsOpen}
-                onPlots={() => setPlotsOpen((o) => !o)}
+                column={plotsOpen && !phone}
+                onPlots={togglePlots}
                 offMap={phone && !focus ? unplaced.length : 0}
                 onOffMap={() => setOffMapOpen(true)}
               />
@@ -1814,8 +2394,8 @@ function ThreadsBoard({
                 connectionMode={ConnectionMode.Loose}
                 connectionRadius={36}
                 forceColorMode={scheme}
-                minZoom={0.15}
-                maxZoom={2.2}
+                minZoom={zoomLimits.min}
+                maxZoom={zoomLimits.max}
                 zoomOnDoubleClick={false}
                 deleteKeyCode={null}
                 nodesFocusable
@@ -1852,25 +2432,6 @@ function ThreadsBoard({
                   />
                 )}
               </ReactFlow>
-              {ringView && (
-                <ZoneRing
-                  zones={map.zones}
-                  party={partyZone?.id ?? null}
-                  counts={zoneCounts}
-                  bundles={ringBundles}
-                  origin={(zone) => {
-                    const box = frame.current?.getBoundingClientRect()
-                    if (!box) return null
-                    const at = flow.flowToScreenPosition({
-                      x: zone.x + zone.width / 2,
-                      y: zone.y + zone.height / 2,
-                    })
-                    return { x: at.x - box.left, y: at.y - box.top }
-                  }}
-                  onPick={(zone) => void showZone(zone, glide(300))}
-                  onKeyDown={onKeyDown}
-                />
-              )}
               {focused && !picking && (
                 <div className="thr-banner" role="status">
                   <span className="user-copy">{t('threads.focusing', { name: focused.name })}</span>
@@ -2029,11 +2590,16 @@ function ThreadsBoard({
   )
 }
 
-/** A short map notice, at the foot of the screen like the map's undo notice. */
+/** A short map notice, at the foot of the screen like the map's undo notice. Each one takes the
+ * place of the one before, so steps undone or redone in a row never stack over the controls. */
+let shortNotice: string | null = null
+function hideShortNotice() {
+  if (shortNotice) notifications.hide(shortNotice)
+  shortNotice = null
+}
 function notificationsShow(message: string) {
-  void import('@mantine/notifications').then(({ notifications }) =>
-    notifications.show({ message, autoClose: 3000, position: 'bottom-center' }),
-  )
+  hideShortNotice()
+  shortNotice = notifications.show({ message, autoClose: 3000, position: 'bottom-center' })
 }
 
 /** H1: the floating toolbar: the moment, search, map or list, layers, undo, rearrange, add. */
@@ -2073,7 +2639,7 @@ function Toolbar({
   layers: Layers
   onLayers: (layers: Layers) => void
   actions: MapActions
-  onUndoRedo: (which: 'undo' | 'redo') => Promise<void>
+  onUndoRedo: (which: 'undo' | 'redo', say?: (text: string) => boolean) => Promise<void>
   onRearrange: () => Promise<void>
   /** A write is in flight: Rearrange waits, so no revision goes stale. */
   arranging: boolean
@@ -2082,6 +2648,10 @@ function Toolbar({
   const { t } = useTranslation()
   const [searching, setSearching] = useState(false)
   const [canHover] = useState(hovers)
+  // R28-S4: on a small laptop Rearrange shows its icon, as layers and undo do, so the search keeps
+  // room for a name beside its count in the toolbar's one row. Below that (R29-S4, a tablet) the
+  // toolbar has a second row with room for its name, and a touch shows no tooltip.
+  const compact = useMediaQuery('(min-width: 62em) and (max-width: 69.99em)') ?? false
   const undo = actions.undoLabel
     ? t('threads.undoNamed', { label: actions.undoLabel })
     : t('threads.undo')
@@ -2267,16 +2837,32 @@ function Toolbar({
             <Redo2 size={20} aria-hidden="true" />
           </ActionIcon>
         </Tooltip>
-        <Button
-          variant="default"
-          leftSection={<LayoutGrid size={16} aria-hidden="true" />}
-          // Not disabled: a focused button keeps its focus while the map is written.
-          data-disabled={arranging || undefined}
-          aria-disabled={arranging || undefined}
-          onClick={() => void onRearrange()}
-        >
-          {t('threads.rearrange')}
-        </Button>
+        {compact ? (
+          <Tooltip label={t('threads.rearrange')} disabled={!canHover}>
+            <ActionIcon
+              variant="default"
+              size={44}
+              aria-label={t('threads.rearrange')}
+              // Not disabled: a focused button keeps its focus while the map is written.
+              data-disabled={arranging || undefined}
+              aria-disabled={arranging || undefined}
+              onClick={() => void onRearrange()}
+            >
+              <LayoutGrid size={20} aria-hidden="true" />
+            </ActionIcon>
+          </Tooltip>
+        ) : (
+          <Button
+            variant="default"
+            leftSection={<LayoutGrid size={16} aria-hidden="true" />}
+            // Not disabled: a focused button keeps its focus while the map is written.
+            data-disabled={arranging || undefined}
+            aria-disabled={arranging || undefined}
+            onClick={() => void onRearrange()}
+          >
+            {t('threads.rearrange')}
+          </Button>
+        )}
         {addMenu}
       </div>
     </div>
@@ -2299,21 +2885,47 @@ function MoreTools({
   undo: string
   redo: string
   actions: MapActions
-  onUndoRedo: (which: 'undo' | 'redo') => Promise<void>
+  onUndoRedo: (which: 'undo' | 'redo', say?: (text: string) => boolean) => Promise<void>
   onRearrange: () => Promise<void>
   arranging: boolean
 }) {
   const { t } = useTranslation()
   const [opened, setOpened] = useState(false)
+  // n1: what Undo or Redo just did is said here, under its buttons, where no notice covers them.
+  const [said, setSaid] = useState('')
+  const row = useRef<HTMLDivElement>(null)
+  // Read when a step comes back from the server, which may be after More tools has closed.
+  const open = useRef(false)
+  const toggle = (next: boolean) => {
+    open.current = next
+    setOpened(next)
+    setSaid('')
+    // Its own line says what Undo or Redo did; a notice from before would cover its last row.
+    if (next) hideShortNotice()
+  }
   const rearrange = () => {
     if (arranging) return
-    setOpened(false)
+    toggle(false)
     void onRearrange()
+  }
+  const step = async (which: 'undo' | 'redo') => {
+    await onUndoRedo(which, (text) => {
+      if (!open.current) return false
+      // Emptied for a moment first, so a screen reader says a step with the same name again.
+      setSaid('')
+      setTimeout(() => open.current && setSaid(text), 100)
+      return true
+    })
+    // The button pressed turns off after the last step: the keyboard goes to the other one.
+    requestAnimationFrame(() => {
+      if (!open.current || !focusLost()) return
+      row.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus()
+    })
   }
   return (
     <Popover
       opened={opened}
-      onChange={setOpened}
+      onChange={toggle}
       position="bottom-end"
       width="min(300px, calc(100vw - 24px))"
       withinPortal
@@ -2326,7 +2938,7 @@ function MoreTools({
           size={44}
           aria-label={t('threads.more')}
           aria-expanded={opened}
-          onClick={() => setOpened((o) => !o)}
+          onClick={() => toggle(!opened)}
         >
           <Ellipsis size={20} aria-hidden="true" />
         </ActionIcon>
@@ -2340,27 +2952,32 @@ function MoreTools({
             </Text>
             {layerChecks}
           </section>
-          <div className="thr-more-row">
-            <Button
-              variant="default"
-              px="sm"
-              leftSection={<Undo2 size={16} aria-hidden="true" />}
-              aria-label={undo}
-              disabled={!actions.undoLabel}
-              onClick={() => void onUndoRedo('undo')}
-            >
-              {t('threads.undo')}
-            </Button>
-            <Button
-              variant="default"
-              px="sm"
-              leftSection={<Redo2 size={16} aria-hidden="true" />}
-              aria-label={redo}
-              disabled={!actions.redoLabel}
-              onClick={() => void onUndoRedo('redo')}
-            >
-              {t('threads.redo')}
-            </Button>
+          <div className="thr-more-part">
+            <div className="thr-more-row" ref={row}>
+              <Button
+                variant="default"
+                px="sm"
+                leftSection={<Undo2 size={16} aria-hidden="true" />}
+                aria-label={undo}
+                disabled={!actions.undoLabel}
+                onClick={() => void step('undo')}
+              >
+                {t('threads.undo')}
+              </Button>
+              <Button
+                variant="default"
+                px="sm"
+                leftSection={<Redo2 size={16} aria-hidden="true" />}
+                aria-label={redo}
+                disabled={!actions.redoLabel}
+                onClick={() => void step('redo')}
+              >
+                {t('threads.redo')}
+              </Button>
+            </div>
+            <Text role="status" size="sm" className="thr-more-said user-copy">
+              {said}
+            </Text>
           </div>
           <Button
             variant="subtle"
@@ -2395,6 +3012,7 @@ function Legend({
   onHidden,
   plots,
   plotsOpen,
+  column,
   onPlots,
   offMap,
   onOffMap,
@@ -2407,6 +3025,9 @@ function Legend({
   onHidden: (hidden: Set<string>) => void
   plots: number
   plotsOpen: boolean
+  /** R26-S1: the plots stand open as a column, so the kinds (closed) and the plots buttons fold
+   * to their icons in a strip beside the zoom buttons, leaving the map the room beside it. */
+  column: boolean
   onPlots: () => void
   offMap: number
   onOffMap: () => void
@@ -2483,21 +3104,47 @@ function Legend({
           data-open={open || undefined}
           aria-labelledby="thr-legend-title"
         >
-          <button
-            type="button"
-            id="thr-legend-title"
-            className="thr-legend-toggle"
-            aria-expanded={open}
-            aria-controls="thr-legend-list"
-            onClick={onToggle}
+          <Tooltip
+            label={
+              hidden.size > 0
+                ? t('threads.legendHidden', { count: hidden.size })
+                : t('threads.legend')
+            }
+            position="right"
+            disabled={!column || open || !canHover}
           >
-            <Spline size={16} aria-hidden="true" />
-            {hidden.size > 0
-              ? t('threads.legendHidden', { count: hidden.size })
-              : t('threads.legend')}
-          </button>
+            <button
+              type="button"
+              id="thr-legend-title"
+              className="thr-legend-toggle"
+              data-folded={column || undefined}
+              data-filtered={hidden.size > 0 || undefined}
+              aria-expanded={open}
+              aria-controls="thr-legend-list"
+              onClick={onToggle}
+            >
+              {column && hidden.size > 0 ? (
+                <ListFilter size={18} aria-hidden="true" />
+              ) : (
+                <Spline size={column ? 18 : 16} aria-hidden="true" />
+              )}
+              <span className={column ? 'visually-hidden' : undefined}>
+                {hidden.size > 0
+                  ? t('threads.legendHidden', { count: hidden.size })
+                  : t('threads.legend')}
+              </span>
+            </button>
+          </Tooltip>
           {open && (
             <div id="thr-legend-list">
+              {/* Folded beside the column the list opens beside its button, which stays put. */}
+              {column && (
+                <p className="thr-legend-caption" aria-hidden="true">
+                  {hidden.size > 0
+                    ? t('threads.legendHidden', { count: hidden.size })
+                    : t('threads.legend')}
+                </p>
+              )}
               <ul className="thr-legend-list">
                 {view.map.kinds.map((kind) => {
                   const off = hidden.has(kind.id)
@@ -2576,15 +3223,24 @@ function Legend({
           )}
         </section>
         <div className="thr-dock-row">
-          <button
-            type="button"
-            className="thr-dock-button"
-            aria-expanded={plotsOpen}
-            onClick={onPlots}
+          <Tooltip
+            label={t('threads.plots.toggle', { count: plots })}
+            position="right"
+            disabled={!column || !canHover}
           >
-            <NotebookPen size={16} aria-hidden="true" />
-            {t('threads.plots.toggle', { count: plots })}
-          </button>
+            <button
+              type="button"
+              className="thr-dock-button"
+              data-folded={column || undefined}
+              aria-expanded={plotsOpen}
+              onClick={onPlots}
+            >
+              <NotebookPen size={column ? 18 : 16} aria-hidden="true" />
+              <span className={column ? 'visually-hidden' : undefined}>
+                {t('threads.plots.toggle', { count: plots })}
+              </span>
+            </button>
+          </Tooltip>
           {offMap > 0 && (
             <button type="button" className="thr-dock-button" onClick={onOffMap}>
               <Users size={16} aria-hidden="true" />

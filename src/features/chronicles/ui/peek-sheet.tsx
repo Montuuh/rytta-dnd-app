@@ -3,10 +3,13 @@ import { useTranslation } from 'react-i18next'
 import { Drawer } from '@/shared/ui/overlays'
 
 /**
- * H4 A: the phone's editing sheet. It opens to 40% of the screen, so the map above still shows
+ * H4 A: the phone's editing sheet. It opens to 42% of the screen, so the map above still shows
  * what it edits, and a drag on its grip (or a tap) stretches it up or brings it back down; a drag
  * down from the low height closes it. It does not block the map: a tap on someone else edits them.
  */
+/** The share of the screen's height the sheet opens to. */
+export const peekShare = 0.42
+
 export function PeekSheet({
   opened,
   onClose,
@@ -43,7 +46,7 @@ export function PeekSheet({
       opened={opened}
       onClose={onClose}
       position="bottom"
-      size={full ? '92dvh' : '42dvh'}
+      size={full ? '92dvh' : `${peekShare * 100}dvh`}
       withOverlay={false}
       lockScroll={false}
       trapFocus={false}

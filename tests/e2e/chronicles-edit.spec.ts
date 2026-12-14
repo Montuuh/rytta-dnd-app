@@ -113,14 +113,17 @@ test('A Player sees no group menu', async ({ page }) => {
 test('N1 a new person starts with the open person’s place and the episode on screen', async ({
   page,
 }, info) => {
-  // On the phone the open card covers the list; the tablet shows both side by side.
-  test.skip(info.project.name.endsWith('mobile'), 'tablet layout')
   await identityFixture(page, dm)
   const server = chronicleServer({ dm: true })
   await server.install(page)
   await page.goto(`${chronicles}/cast?person=${andyId}`)
   await expect(page.getByRole('article', { name: 'Andy' })).toBeVisible()
-  await page.getByRole('button', { name: 'Nueva persona' }).first().click()
+  if (info.project.name.endsWith('mobile')) {
+    // On the phone the open card covers the list: its menu offers a new person in its place.
+    await page.getByRole('button', { name: 'Más de Andy' }).click()
+    await page.getByRole('menuitem', { name: 'Nueva persona en Orvannis' }).click()
+    await expect(page.getByRole('article', { name: 'Andy' })).toBeHidden()
+  } else await page.getByRole('button', { name: 'Nueva persona' }).first().click()
   const dialog = page.getByRole('dialog', { name: 'Nueva persona' })
   await expect(dialog.getByRole('textbox', { name: 'Nombre' })).toBeFocused()
   await expect(dialog.getByRole('combobox', { name: 'Lugar' })).toHaveValue('Orvannis')
@@ -136,6 +139,32 @@ test('N1 a new person starts with the open person’s place and the episode on s
   expect(
     server.calls.filter((c) => c.method === 'save_chronicle_person').at(-1)?.body.payload,
   ).toMatchObject({ name: 'Maren', place: 'Orvannis', faction: '', first_episode: Number(episode) })
+})
+
+test('N1 on the phone, cancelling a new person from the card opens the card again', async ({
+  page,
+}, info) => {
+  test.skip(!info.project.name.endsWith('mobile'), 'the phone card menu')
+  await identityFixture(page, dm)
+  await chronicleServer({ dm: true }).install(page)
+  await page.goto(`${chronicles}/cast?person=${andyId}`)
+  await page.getByRole('button', { name: 'Más de Andy' }).click()
+  await page.getByRole('menuitem', { name: 'Nueva persona en Orvannis' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Nueva persona' })
+  await expect(dialog).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  const card = page.getByRole('article', { name: 'Andy' })
+  await expect(card).toBeVisible()
+  // The keyboard is back on the card, not on the page under it.
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const now = document.activeElement
+        return !!now && now !== document.body && !!now.closest('[role="dialog"], article')
+      }),
+    )
+    .toBe(true)
 })
 
 test('H1 the map adds a person and a thread between any two people', async ({ page }) => {

@@ -20,7 +20,9 @@ import { Monogram } from './monogram'
 import { monogramSize, useMapView } from './thread-context'
 import { KindMark } from './thread-look'
 import { dashes, motiveText } from './thread-words'
+import { keepShortWords } from './fit-view'
 import { factText } from './words'
+import { ZoneCounts } from './zone-counts'
 
 export type PersonNode = Node<{ person: Person }, 'person'>
 export type StickyNode = Node<{ sticky: Sticky }, 'sticky'>
@@ -173,7 +175,6 @@ export function StickyNodeView({ data }: NodeProps<StickyNode>) {
  * people and plots it holds, and a tap zooms into it. The party's zone carries their band.
  */
 export function ZoneNodeView({ data, selected }: NodeProps<ZoneNode>) {
-  const { t } = useTranslation()
   const view = useMapView()
   const { zone } = data
   const counts = view.zoneCounts.get(zone.id) ?? { people: 0, plots: 0 }
@@ -193,15 +194,8 @@ export function ZoneNodeView({ data, selected }: NodeProps<ZoneNode>) {
       >
         {view.far ? (
           <span className="thr-zone-card">
-            <span className="thr-zone-card-name user-copy">{zone.name}</span>
-            <span className="thr-zone-card-counts">
-              {[
-                t('threads.zone.people', { count: counts.people }),
-                counts.plots > 0 ? t('threads.zone.plots', { count: counts.plots }) : null,
-              ]
-                .filter(Boolean)
-                .join(', ')}
-            </span>
+            <span className="thr-zone-card-name user-copy">{keepShortWords(zone.name)}</span>
+            <ZoneCounts people={counts.people} plots={counts.plots} />
           </span>
         ) : (
           <span className="thr-zone-label user-copy">{zone.name}</span>

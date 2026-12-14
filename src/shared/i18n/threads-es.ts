@@ -26,8 +26,7 @@ export const threadsEs: Record<keyof typeof threadsEn, string> = {
   'threads.undone': 'Deshecho: {{label}}',
   'threads.redone': 'Rehecho: {{label}}',
   'threads.rearrange': 'Reordenar',
-  'threads.rearranged': 'Todos quedan colocados alrededor del grupo.',
-  'threads.rearrangedPlain': 'El mapa queda ordenado.',
+  'threads.rearranged': 'Mapa reordenado.',
   'threads.add': 'Añadir',
   'threads.add.note': 'Nota',
   'threads.add.zone': 'Zona',
@@ -251,6 +250,7 @@ export const threadsEs: Record<keyof typeof threadsEn, string> = {
   'threads.list.none': 'Nada coincide con la búsqueda.',
   'threads.ring': 'Zonas del mapa',
   'threads.ring.shares': 'Comparte hilos con {{zones}}',
+  'threads.ring.party': 'Zona del grupo',
   'threads.zone.people_one': '{{count}} persona',
   'threads.zone.people_other': '{{count}} personas',
   'threads.zone.plots_one': '{{count}} trama',
@@ -263,4 +263,5 @@ export const threadsEs: Record<keyof typeof threadsEn, string> = {
   'threads.new.zone': 'Zona nueva',
   'threads.new.plot': 'Trama nueva',
   'threads.new.create': 'Crear',
+  'threads.new.waiting': 'Crea o cancela esto para abrir las tramas.',
 }

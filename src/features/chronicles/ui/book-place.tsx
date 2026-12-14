@@ -1072,13 +1072,20 @@ function useRestore(page: ChapterPage) {
       if (!newest || !chosen) return false
       try {
         const saved = await restore(chosen.id, page.revision)
-        undoNotice(t('book.versionRestoredNotice', { time: when(chosen.updated_at) }), async () => {
-          try {
-            await restore(newest.id, saved.revision)
-          } catch (error) {
-            failed(error)
-          }
-        })
+        undoNotice(
+          t('book.versionRestoredNotice', { time: when(chosen.updated_at) }),
+          async () => {
+            try {
+              await restore(newest.id, saved.revision)
+            } catch (error) {
+              failed(error)
+            }
+          },
+          false,
+          // The phone's comparison closes on restore: the keyboard goes back to Versions.
+          () =>
+            document.getElementById(`chr-book-versions-${page.id}`)?.focus({ preventScroll: true }),
+        )
         return true
       } catch (error) {
         failed(error)

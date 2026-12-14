@@ -255,6 +255,11 @@ sits in the middle; each other zone goes above or below it on the side it lies t
 map, the most upright one in the outer middle and the others in left and right pairs, so no card
 covers the centre. One line joins two zones that share threads. The cards slide in from where
 their zones stand; a tap on one goes to that zone on the map, and a pinch on the empty room zooms
-the map beneath. When many zones do not fit, the ring stacks and scrolls. The map's notices sit at the foot of the screen. Far away, a line between two zones around the
+the map beneath. When many zones do not fit, the ring stacks and scrolls, opens with the party's
+card in the middle and shows whole names; a pinch on it still zooms the map. The map's notices sit
+at the foot of the screen, above its floating controls and clear of an open plots column or side
+panel; what the keyboard reaches on the map is never under one, which moves above it instead, so
+Tab still reaches the notice's Undo. Undo and Redo in the phone's More tools say
+what they did under their buttons. Far away, a line between two zones around the
 party bows away from the party zone and is lighter: the lines that cross the middle are the ones
 that end there.

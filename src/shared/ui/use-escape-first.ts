@@ -1,6 +1,17 @@
 import { useEffect } from 'react'
 
 const STOP = 'data-mantine-stop-propagation'
+/**
+ * What closes on Escape by itself while it is open: a picker's field (Mantine's combobox target
+ * handles the key) and anything inside a dropdown (a popover or menu closes from its dropdown).
+ * A popover's or menu's own button does not: Escape there closes the overlay.
+ */
+const NESTED = [
+  '[role="combobox"][aria-expanded="true"]',
+  '[aria-haspopup="listbox"][aria-expanded="true"]',
+  '.mantine-Popover-dropdown',
+  '[role="menu"]',
+].join(', ')
 
 /**
  * RYT-210: an overlay opened over another one closes alone on Escape. Mantine closes every open
@@ -23,6 +34,9 @@ export function useEscapeFirst(opened: boolean, close: () => void) {
     const onFocusIn = (event: FocusEvent) => mark(event.target)
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.isComposing) return
+      // A list, menu or picker open inside the overlay closes first, by its own key handling.
+      const from = event.target instanceof Element ? event.target : null
+      if (from?.closest(NESTED)) return
       event.stopPropagation()
       close()
     }

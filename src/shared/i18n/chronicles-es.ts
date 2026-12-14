@@ -24,6 +24,7 @@ export const chroniclesEs: Record<keyof typeof chroniclesEn, string> = {
   'chronicles.episode.after': 'Tras el ep. {{number}}',
   'chronicles.episode.afterLong': 'Tras el episodio {{number}}',
   'chronicles.newPerson': 'Nueva persona',
+  'chronicles.newPersonIn': 'Nueva persona en {{group}}',
   'chronicles.newPersonName': 'Nombre',
   'chronicles.create': 'Crear',
   'chronicles.createNamed': 'Crear «{{name}}»',

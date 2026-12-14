@@ -11,7 +11,9 @@
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   gap: 10px;
-  height: max(440px, calc(100dvh - var(--thr-top, 230px) - 16px));
+  /* At least 440px at the default text size, and larger with larger text, so the toolbar and the
+     map's controls never overlap on a short screen; the page scrolls then. */
+  height: max(27.5rem, calc(100dvh - var(--thr-top, 230px) - 16px));
 }
 html[data-mantine-color-scheme='light'] .thr-board {
   --thr-mask: rgb(250 244 232 / 0.6);
@@ -33,11 +35,17 @@ html[data-mantine-color-scheme='light'] .thr-board {
   background: var(--app-raised);
 }
 .thr-search {
-  flex: 1 1 180px;
+  /* R27-S2: narrow enough that a laptop's toolbar keeps one row, leaving the map its height;
+     R28-S4: never so narrow that a name has no room beside its count. */
+  flex: 1 1 8rem;
   min-width: 0;
 }
 .thr-search input {
   min-height: 44px;
+}
+/* Room for two-digit episodes, and for the search's words beside it on a laptop's one row. */
+.thr-toolbar .chr-stepper-value {
+  min-width: 6.75em;
 }
 .thr-toolbar .mantine-SegmentedControl-root {
   min-height: 44px;
@@ -64,6 +72,9 @@ html[data-mantine-color-scheme='light'] .thr-board {
   .thr-board[data-view='map'] {
     grid-template-rows: minmax(0, 1fr);
   }
+  .thr-board[data-view='map'] .thr-search {
+    min-width: min(100%, 12rem);
+  }
   .thr-board[data-view='map'] > .thr-toolbar {
     position: absolute;
     z-index: 6;
@@ -72,15 +83,21 @@ html[data-mantine-color-scheme='light'] .thr-board {
     right: 12px;
     box-shadow: var(--thr-shadow);
   }
-  .thr-board[data-view='map'] .thr-panel {
-    top: 82px;
+  /* What floats over the map starts below the toolbar, measured as --thr-bar (it grows with the
+     text size). */
+  .thr-board[data-view='map'] .thr-panel,
+  .thr-board[data-view='map'] .thr-banner,
+  .thr-board[data-view='map'] .thr-plots-col {
+    top: calc(var(--thr-bar, 58px) + 24px);
   }
-  .thr-board[data-view='map'] .thr-banner {
-    top: 82px;
-  }
-  /* The legend stops below the floating toolbar. */
   .thr-board[data-view='map'] .thr-legend {
-    max-height: min(380px, calc(100cqh - 104px));
+    max-height: min(380px, calc(100cqh - var(--thr-bar, 58px) - 46px));
+  }
+  .thr-board[data-view='map'] .thr-dock-stack {
+    max-height: calc(100cqh - var(--thr-bar, 58px) - 48px);
+  }
+  .thr-board[data-view='map'] .thr-legend:has(> .thr-legend-toggle[data-folded]) #thr-legend-list {
+    max-height: min(380px, calc(100cqh - var(--thr-bar, 58px) - 2.75rem - 66px));
   }
 }
 @media (max-width: 47.99em) {
@@ -147,6 +164,10 @@ html[data-mantine-color-scheme='light'] .thr-board {
 .thr-more-part {
   display: grid;
   gap: 8px;
+}
+/* An empty status line takes no room until it has something to say. */
+.thr-more-part:has(> .thr-more-said:empty) {
+  gap: 0;
 }
 /* Layer checks are the phone's only way to change layers: whole rows of 44px. */
 .thr-more .mantine-Stack-root[role='group'] {
@@ -604,6 +625,8 @@ html[data-mantine-color-scheme='light'] .thr-board {
   position: relative;
   width: 100%;
   height: 100%;
+  /* Its card reads its height (cqh) to keep inside it, or to hang from its top when taller. */
+  container-type: size;
   border: 2px dashed var(--thr-zone);
   border-radius: 18px;
   background: color-mix(in srgb, var(--thr-zone) 9%, transparent);
@@ -625,7 +648,11 @@ html[data-mantine-color-scheme='light'] .thr-board {
   position: absolute;
   top: 50%;
   left: 50%;
-  translate: -50% -50%;
+  /* In the middle of its zone; one taller than its zone on screen hangs from the zone's top
+     instead, so it never reaches over the zone above. 50% is half the card before its scale. */
+  /* Stepped apart from a card over it by --thr-card-dx/dy (threads-place.tsx). */
+  translate: calc(-50% + var(--thr-card-dx, 0px))
+    calc(max(-50%, calc(-50cqh + (1 / var(--thr-zoom, 1) - 1) * 50%)) + var(--thr-card-dy, 0px));
   display: grid;
   gap: 2px;
   justify-items: center;
@@ -655,6 +682,9 @@ html[data-mantine-color-scheme='light'] .thr-board {
   color: var(--app-muted);
   font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
+}
+.thr-zone-card-count {
+  white-space: nowrap;
 }
 .thr-zone-label {
   position: absolute;
@@ -735,6 +765,16 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   display: grid;
   gap: 6px;
 }
+/* R28-N2: the dock's own box, wider and taller than its tools, lets taps through to the map. */
+.thr-legend-dock,
+.thr-zoom,
+.thr-dock-stack {
+  pointer-events: none;
+}
+.thr-zoom > *,
+.thr-dock-stack > * {
+  pointer-events: auto;
+}
 @media (max-width: 47.99em) {
   /* Phones pinch to zoom; fitting stays a button. */
   .thr-zoom-step {
@@ -745,7 +785,8 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   box-shadow: var(--thr-shadow);
 }
 .thr-legend {
-  width: 230px;
+  /* As rem, so a long kind name keeps its line at larger text sizes. */
+  width: 14.375rem;
   max-width: 100%;
   max-height: min(380px, calc(100cqh - 24px));
   overflow: auto;
@@ -822,11 +863,23 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   font-weight: 650;
   font-size: 0.875rem;
 }
+/* The open kinds give way in height to what stands below them (the off-map and plots buttons),
+   so the stack never rises past the map's top or, on wide screens, the toolbar. */
 .thr-dock-stack {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 8px;
-  justify-items: start;
   min-width: 0;
+  max-height: calc(100cqh - 24px);
+}
+.thr-dock-stack > * {
+  flex: none;
+  max-width: 100%;
+}
+.thr-dock-stack > .thr-legend {
+  flex: 0 1 auto;
+  min-height: 0;
 }
 .thr-dock-row {
   display: flex;
@@ -855,6 +908,127 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
 .thr-dock-button[aria-expanded='true'] {
   border-color: var(--app-accent);
 }
+/* R26-S1, R27-S1: beside the open column every tool is one strip of icons under the zoom
+   buttons, drawn as they are (Mantine's default ActionIcon at 44 px), so the map keeps the room
+   beside it whole. */
+.thr-legend-dock:has(.thr-legend-toggle[data-folded]),
+.thr-legend-dock:has(.thr-legend-toggle[data-folded]) .thr-dock-stack {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+/* R28-S3: on a tablet the column lies over the map, which keeps only the room right of it: the
+   strip lies along the map's foot there, so the zones stand clear above it. */
+@media (max-width: 61.99em) {
+  .thr-legend-dock:has(.thr-legend-toggle[data-folded]),
+  .thr-legend-dock:has(.thr-legend-toggle[data-folded]) .thr-dock-stack {
+    flex-direction: row;
+    align-items: flex-end;
+  }
+  .thr-legend-dock:has(.thr-legend-toggle[data-folded]) .thr-zoom {
+    grid-auto-flow: column;
+  }
+}
+.thr-legend:has(> .thr-legend-toggle[data-folded]) {
+  position: relative;
+  width: auto;
+  overflow: visible;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.thr-legend-toggle[data-folded],
+.thr-dock-button[data-folded] {
+  justify-content: center;
+  width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-default);
+  box-shadow: var(--thr-shadow);
+  color: var(--mantine-color-default-color);
+}
+.thr-legend-toggle[data-folded]:hover,
+.thr-dock-button[data-folded]:hover {
+  background: var(--mantine-color-default-hover);
+}
+.thr-legend-toggle[data-folded][aria-expanded='true'],
+.thr-dock-button[data-folded][aria-expanded='true'] {
+  border-color: var(--app-accent);
+}
+/* R27-N3: some kinds hidden, the folded button shows a filter, in the accent. */
+.thr-legend-toggle[data-folded][data-filtered] svg {
+  color: var(--app-accent);
+}
+/* R27-S2: a long name takes fewer, wider lines at larger text, so the cards stay short enough for
+   the map's height: 10rem on a wide screen, 9rem on a smaller one unless the plots column takes
+   its width (fit-view.ts reads the same widths). */
+@media (max-width: 69.99em) {
+  .thr-frame:not([data-plots]) .thr-zone-card {
+    max-width: max(160px, 9rem, calc(90% * var(--thr-zoom, 1)));
+  }
+}
+@media (min-width: 70em) {
+  .thr-zone-card {
+    max-width: max(10rem, calc(90% * var(--thr-zoom, 1)));
+  }
+}
+/* R27-S3: folded, the kinds open beside their button, which stays where it was. */
+.thr-legend:has(> .thr-legend-toggle[data-folded]) #thr-legend-list {
+  position: absolute;
+  z-index: 1;
+  left: calc(100% + 8px);
+  bottom: 0;
+  width: 14.375rem;
+  /* Up from the kinds' button, which stands one button (the plots) above the map's foot. */
+  max-height: min(380px, calc(100cqh - 2.75rem - 42px));
+  overflow: auto;
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  background: var(--app-surface);
+  box-shadow: var(--thr-shadow);
+}
+/* Folded only beside the column; the kinds stop short of an open side panel, each row's menu in
+   reach (R24-N3), measured on the map pane. */
+.thr-frame[data-plots] .thr-legend:has(> .thr-legend-toggle[data-folded]) #thr-legend-list {
+  max-width: calc(100cqw - min(300px, 40cqw) - 2.75rem - 44px);
+}
+.thr-frame[data-plots]:has(> .thr-panel)
+  .thr-legend:has(> .thr-legend-toggle[data-folded])
+  #thr-legend-list {
+  max-width: calc(100cqw - min(300px, 40cqw) - min(420px, 48cqw) - 2.75rem - 56px);
+}
+/* R29-B2: where the strip is a row (a tablet), the kinds open upwards from its start, above the
+   strip, so they cover neither the plots button nor run past the map. */
+@media (max-width: 61.99em) {
+  .thr-legend:has(> .thr-legend-toggle[data-folded]) {
+    position: static;
+  }
+  .thr-frame[data-plots] .thr-legend:has(> .thr-legend-toggle[data-folded]) #thr-legend-list {
+    left: 0;
+    bottom: calc(100% + 8px);
+    max-width: calc(100cqw - min(300px, 40cqw) - 36px);
+    max-height: min(380px, calc(100cqh - 2.75rem - 44px));
+  }
+}
+.thr-legend-caption {
+  margin: 0;
+  padding: 10px 12px;
+  font-weight: 700;
+  font-size: 0.875rem;
+}
+/* R27-B1: inside the kinds' scrolling box a ring drawn outside would be clipped: it goes inside. */
+.thr-legend:not(:has(> .thr-legend-toggle[data-folded])) :focus-visible,
+#thr-legend-list :focus-visible {
+  outline-offset: -3px;
+}
+/* R28-N1: folded, the kinds and plots buttons ring as the zoom buttons above them do. */
+.thr-legend-toggle[data-folded]:focus-visible,
+.thr-dock-button[data-folded]:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
 /* H2 A, tablet: the open plots as a column at the map's left; the tools step aside for it. */
 .thr-plots-col {
   --thr-col: min(300px, 40%);
@@ -874,6 +1048,28 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
 .thr-frame[data-plots] .thr-legend-dock {
   left: calc(min(300px, 40%) + 24px);
   max-width: calc(100% - min(300px, 40%) - 36px);
+}
+/* Nor does the legend run under an open side panel, where its rows' menus would hide. */
+.thr-frame:has(> .thr-panel) .thr-legend-dock {
+  max-width: calc(100% - min(420px, 48%) - 36px);
+}
+.thr-frame[data-plots]:has(> .thr-panel) .thr-legend-dock {
+  max-width: calc(100% - min(300px, 40%) - min(420px, 48%) - 48px);
+}
+/* The two episode fields side by side; one under the other where their words would not fit. */
+.thr-episodes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-md);
+}
+.thr-episodes > * {
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+/* Empty, it takes no room; with words, a line of its own above the buttons. */
+.thr-new-waiting:not(:empty) {
+  flex-basis: 100%;
 }
 .thr-plots-head {
   position: sticky;
@@ -960,6 +1156,10 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
     height: 100px;
   }
 }
+/* Far away the zones are cards and the people are hidden: the minimap would be an empty frame. */
+.thr-frame[data-far] .thr-minimap {
+  visibility: hidden;
+}
 .thr-minimap.react-flow__minimap {
   border: 1px solid var(--app-border);
   border-radius: 10px;
@@ -985,9 +1185,12 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   font-size: 0.875rem;
   font-weight: 600;
 }
-/* The banner keeps clear of the open panel. */
-.thr-frame:has(.thr-panel) .thr-banner {
+/* The banner keeps clear of the open panel and the plots column. */
+.thr-frame:has(> .thr-panel) .thr-banner {
   right: calc(min(420px, 48%) + 24px);
+}
+.thr-frame[data-plots] .thr-banner {
+  left: calc(min(300px, 40%) + 24px);
 }
 .thr-banner .mantine-Button-root {
   flex: none;
@@ -1037,7 +1240,8 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  width: 84px;
+  /* As rem, so a name keeps its words at larger text sizes. */
+  width: 5.25rem;
   min-height: 44px;
   padding: 6px 4px;
   border: 0;
@@ -1128,7 +1332,7 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   outline: 3px solid var(--app-focus);
   outline-offset: -3px;
 }
-/* H4 A: the phone's sheet, at 40% and stretched by its grip. */
+/* H4 A: the phone's sheet, at 42% and stretched by its grip. */
 .thr-sheet {
   border-radius: 16px 16px 0 0;
   box-shadow: 0 -6px 24px rgb(0 0 0 / 0.3);
@@ -1520,10 +1724,17 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   }
   .thr-line,
   .thr-sheet,
-  .thr-list-fold > svg,
-  .thr-ring-card,
-  .thr-ring-lines {
+  .thr-list-fold > svg {
     transition: none;
+  }
+  /* R33-B2: the page's reduced-motion rule (styles.css) leaves every change a 0.01ms transition,
+     so what the map draws lags its styles by a frame: the cards were measured where they had been
+     and stepped apart wrongly. On the map nothing moves in time at all. */
+  .thr-frame .react-flow__viewport,
+  .thr-frame .react-flow__viewport *,
+  .thr-frame .thr-minimap,
+  .mantine-Notifications-root[data-position='bottom-center'] * {
+    transition-duration: 0s !important;
   }
   .thr-person[data-fresh] .thr-person-mark {
     outline: 3px solid var(--app-accent);
@@ -1531,9 +1742,71 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   }
 }
 
-/* The map's undo notice sits at the foot of the screen, above the phone's bottom bar. */
-:root:has(.has-bottom-nav) .mantine-Notifications-root[data-position='bottom-center'] {
-  bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom) + 12px);
+/* The map's undo notice sits at the foot of the screen, above the phone's bottom bar (shown below
+   48em only, styles.css): wider, nothing lifts it off the foot over the zones. */
+@media (max-width: 47.99em) {
+  :root:has(.has-bottom-nav) .mantine-Notifications-root[data-position='bottom-center'] {
+    bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom) + 12px);
+  }
+}
+/* Holds the keyboard for a moment while the ring gives way to a zone; never seen. */
+.thr-focus-hold {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  outline: none;
+}
+/* m3: on the map, above its floating controls, which stay in reach while Undo is offered. Same
+   weight as the bottom navigation's lift just above, and later in the file: this one wins. */
+:root[data-thr-notice='above'] .mantine-Notifications-root[data-position='bottom-center'] {
+  bottom: var(--thr-notice-lift);
+}
+/* Where there is room beside the controls (a tablet, or a laptop too short for it above them),
+   the notice sits there instead; above them with the plots column open, it is centred over the
+   map beside the column. */
+/* With no room clear of what the keyboard is on and of the controls, the notice steps out of
+   sight until the keyboard moves on. */
+:root[data-thr-notice-aside] .mantine-Notifications-root[data-position='bottom-center'] {
+  visibility: hidden;
+}
+:root[data-thr-notice-shift] .mantine-Notifications-root[data-position='bottom-center'] {
+  left: var(--thr-notice-left);
+  width: var(--thr-notice-width);
+  max-width: var(--thr-notice-width);
+  transform: none;
+}
+/* R31-S1: the Rearrange notice stays unseen (still announced) until the map is framed and it is in
+   its place, then fades in. */
+.mantine-Notifications-root[data-position='bottom-center'] {
+  transition: opacity 150ms ease;
+}
+:root[data-thr-notice-wait] .mantine-Notifications-root[data-position='bottom-center'] {
+  opacity: 0;
+  pointer-events: none;
+  /* Gone at once, no ghost of it left where it was (R32-N1); it only fades in. */
+  transition: none;
+}
+/* Its words are announced, but its buttons take no keyboard until it is seen (R34-N1). */
+:root[data-thr-notice-wait] .mantine-Notifications-root[data-position='bottom-center'] button {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mantine-Notifications-root[data-position='bottom-center'] {
+    transition: none;
+  }
+}
+/* R29-S1: at large text the map's notice stays one short line, its Undo as tall as its close
+   button (undo-line.tsx), so it takes less of the map from the zones. */
+.mantine-Notifications-root[data-position='bottom-center'] .mantine-Notification-root {
+  padding-block: 10px;
+}
+:root[data-thr-notice-slim] .chr-notice .mantine-Button-root {
+  padding-inline: 12px;
+}
+:root[data-thr-notice-slim] .chr-notice .mantine-Button-section {
+  display: none;
 }
 
 /* E1 C: far away on the phone, the zones as cards on a ring that fits the screen. The map stays
@@ -1554,6 +1827,8 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
 }
 .thr-ring[data-scrolls] {
   overflow-y: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
   pointer-events: auto;
 }
 .thr-ring-room {
@@ -1593,13 +1868,21 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   cursor: pointer;
   pointer-events: auto;
   touch-action: manipulation;
-  transition: translate 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition:
+    translate 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    top 200ms ease-out;
 }
 .thr-ring-card .thr-zone-card-name {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   overflow: hidden;
+}
+/* A ring that scrolls has room for whole names: they are not cut. */
+.thr-ring[data-scrolls] .thr-ring-card .thr-zone-card-name {
+  display: block;
+  overflow: visible;
+  overflow-wrap: anywhere;
 }
 .thr-ring-card[data-party] {
   border-color: var(--app-accent);
@@ -1613,4 +1896,11 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
 .thr-ring-card:focus-visible {
   outline: 3px solid var(--app-focus);
   outline-offset: 3px;
+}
+/* After the ring's own rules, so they win: no slide or fade with reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .thr-ring-card,
+  .thr-ring-lines {
+    transition: none;
+  }
 }

@@ -87,7 +87,8 @@ export function useMapSaveFailed() {
             : t(
                 `chronicles.saveError.${mapCodes.find((code) => code === message) ?? 'unavailable'}`,
               )
-    notifications.show({ color: 'red', message: text })
+    // At the foot of the screen, like the map's other notices.
+    notifications.show({ color: 'red', message: text, position: 'bottom-center' })
   }
 }
 

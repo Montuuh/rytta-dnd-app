@@ -23,6 +23,7 @@ import {
   Pencil,
   Shapes,
   Trash2,
+  UserPlus,
   X,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -58,6 +59,7 @@ export function PersonCard({
   lead,
   compose,
   onFactSaved,
+  newHere,
 }: {
   person: Person
   episode: number
@@ -70,6 +72,8 @@ export function PersonCard({
   compose?: { kind: 'status' | 'milestone'; at: number } | null
   /** RYT-217: the book offers Undo for what it adds to the life line. */
   onFactSaved?: (fact: Fact) => void
+  /** N1 on the phone, where the card covers the list: a new person in this one's place. */
+  newHere?: { group: string; onClick: () => void }
 }) {
   const { t } = useTranslation()
   const writes = useChronicleWrites()
@@ -272,6 +276,16 @@ export function PersonCard({
               >
                 {t('chronicles.history')}
               </Menu.Item>
+              {newHere && (
+                <Menu.Item
+                  leftSection={<UserPlus size={16} aria-hidden="true" />}
+                  onClick={newHere.onClick}
+                >
+                  {newHere.group
+                    ? t('chronicles.newPersonIn', { group: newHere.group })
+                    : t('chronicles.newPerson')}
+                </Menu.Item>
+              )}
               {dm && (
                 <Menu.Item
                   leftSection={

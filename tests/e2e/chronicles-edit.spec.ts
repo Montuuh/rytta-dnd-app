@@ -292,6 +292,12 @@ test('P1 at 150% text the look of a person fits the card', async ({ page }) => {
   await page.getByRole('button', { name: 'Más de Andy' }).click()
   await page.getByRole('menuitem', { name: 'Aspecto en el mapa' }).click()
   await expect(page.locator('.chr-look')).toBeVisible()
+  // Measured once the modal has finished growing in: mid-animation its labels are scaled down.
+  await page
+    .locator('body')
+    .evaluate((node) =>
+      Promise.all(node.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => null))),
+    )
   const overflow = await page
     .locator('.chr-look .mantine-SegmentedControl-root')
     .evaluateAll((roots) => roots.map((root) => root.scrollWidth - root.clientWidth))

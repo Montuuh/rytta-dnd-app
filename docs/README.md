@@ -182,3 +182,6 @@ and [RYT-005 verification](evidence/RYT-005/validation.md).
 80. [ADR 065: Crónicas, the campaign's shared book, map of threads and album](decisions/065-chronicles.md):
     one cast for four places, private notes as rows, validity by episode, the map as small revised
     elements, Tiptap chapters validated as JSON, one home for every picture (RYT-009, RYT-213–219).
+81. [ADR 066: Inter, self-hosted, for the interface text](decisions/066-inter-self-hosted.md):
+    one face on every device and in continuous integration, so tight layouts hold everywhere
+    (RYT-214).

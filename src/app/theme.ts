@@ -51,7 +51,7 @@ export function createAppTheme(classTheme: ClassThemeId = 'default', closeLabel 
         }
       return colors
     },
-    fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif',
+    fontFamily: "'Inter Variable', Inter, ui-sans-serif, system-ui, sans-serif",
     headings: { fontFamily: 'Georgia, Cambria, serif', fontWeight: '500' },
     defaultRadius: 'md',
     cursorType: 'pointer',

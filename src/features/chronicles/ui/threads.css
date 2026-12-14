@@ -1811,6 +1811,20 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
 :root[data-thr-notice-slim] .chr-notice .mantine-Button-section {
   display: none;
 }
+/* Slim, its sides are tighter too: beside the tablet's tools at 150 % text it keeps one line. */
+:root[data-thr-notice-slim]
+  .mantine-Notifications-root[data-position='bottom-center']
+  .mantine-Notification-root {
+  padding-inline: calc(0.625rem + 8px) 6px;
+}
+:root[data-thr-notice-slim]
+  .mantine-Notifications-root[data-position='bottom-center']
+  .mantine-Notification-body {
+  margin-inline-end: 6px;
+}
+:root[data-thr-notice-slim] .chr-notice {
+  gap: 8px;
+}
 
 /* E1 C: far away on the phone, the zones as cards on a ring that fits the screen. The map stays
    underneath, so a pinch on the empty room still zooms it. */

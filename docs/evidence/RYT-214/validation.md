@@ -824,3 +824,8 @@ Crónicas e2e 181 passed; WebKit 46 passed; `npm run check` exit 0 (2041 tests).
   Rearrange matrix also checks no zone card lies under the zoom buttons or the dock's tools, and
   runs the 820 case under a short campaign name (one-line header, a taller map): 8 of 24 runs
   failed without the change, 24 of 24 pass with it.
+- R40-M1, closed: a row of people longer than its room scrolls, and the keyboard could land on a
+  person only partly in view. The row now scrolls each person it reaches whole into view with its
+  ring (only the row, never the page). E2e Tabs through six people off the map at 100 % and
+  150 % on the phone's sheet, the tablet and the laptop (red without the change on the phone and
+  the tablet, where the row overflows).

@@ -3254,6 +3254,18 @@ function Legend({
   )
 }
 
+/** A person the keyboard reaches in the row, which scrolls sideways, is brought whole into its
+ * view with its focus ring (3 px at 3 px); only the row scrolls, never the page (R40-M1). */
+function keepInRow(button: HTMLElement) {
+  const list = button.closest('.thr-row-list')
+  if (!list) return
+  const at = button.getBoundingClientRect()
+  const room = list.getBoundingClientRect()
+  const ring = 6
+  if (at.left - ring < room.left) list.scrollLeft -= room.left - (at.left - ring)
+  else if (at.right + ring > room.right) list.scrollLeft += at.right + ring - room.right
+}
+
 /** H4 B: people not on the map wait at its foot; a tap places them, a drag drops them. In the
  * phone's sheet, whose title names them, the row gives its width to the people (R39-M1). */
 function FootRow({
@@ -3283,6 +3295,7 @@ function FootRow({
                 event.dataTransfer.effectAllowed = 'move'
               }}
               onClick={() => onPlace(person)}
+              onFocus={(event) => keepInRow(event.currentTarget)}
             >
               <Monogram person={person} />
               <span className="user-copy">{person.name}</span>
@@ -3291,12 +3304,7 @@ function FootRow({
         ))}
     </ul>
   )
-  if (inSheet)
-    return (
-      <div className="thr-row" data-sheet="">
-        {list}
-      </div>
-    )
+  if (inSheet) return <div className="thr-row">{list}</div>
   return (
     <section className="thr-row" aria-labelledby="thr-row-title">
       <h2 id="thr-row-title" className="thr-row-title">

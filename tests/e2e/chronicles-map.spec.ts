@@ -83,6 +83,8 @@ async function open(
     story?: boolean
     /** The campaign's name in the header, which sets the map's height on a tablet. */
     campaign?: string
+    /** How many of the story's people wait off the map (the last ones placed). */
+    offMap?: number
   } = {},
 ) {
   await identityFixture(page, {
@@ -139,6 +141,18 @@ async function open(
         body: JSON.stringify({ dm: true, revision: 1, episodes: [], people: story.people }),
       }),
     )
+  }
+  // People with threads are placed by the DM's first read: these have none.
+  if (options.offMap) {
+    const off = new Set(map.data.positions.slice(-options.offMap).map((at) => at.person_id))
+    map.data.positions = map.data.positions.filter((at) => !off.has(at.person_id))
+    map.data.threads = map.data.threads.filter(
+      (line) => !off.has(line.from_person) && !off.has(line.to_person),
+    )
+    map.data.plots = map.data.plots.map((plot) => ({
+      ...plot,
+      people: (plot.people as string[]).filter((id) => !off.has(id)),
+    }))
   }
   await map.install(page)
   await page.goto(`${threads}${options.query ?? ''}`)
@@ -1723,6 +1737,34 @@ test('RYT-214 a tap places someone from the row; the DM saves the first spots on
   await expect.poll(() => writes(map, 'move_chronicle_people').length).toBe(2)
   await expect(node(page, 'Vera Sinhierro')).toBeVisible()
   expect(writes(map, 'arrange_chronicle_map')).toHaveLength(0)
+})
+
+// R40-M1: a row of people longer than its room scrolls; the keyboard brings each one whole into
+// view, its focus ring too, at 100 % and 150 % text.
+test('RYT-214 the keyboard keeps each person of a long off-map row in sight', async ({
+  page,
+}, info) => {
+  await open(page, { dm: true, query: '?focus=all', story: true, offMap: 6 })
+  if (phone(info.project.name)) await page.getByRole('button', { name: /fuera del mapa/ }).click()
+  const people = page.locator('.thr-row-person')
+  await expect(people).toHaveCount(6)
+  for (const size of ['100%', '150%']) {
+    await page.evaluate((to) => (document.documentElement.style.fontSize = to), size)
+    await page.locator('.thr-row-list').evaluate((list) => (list.scrollLeft = 0))
+    await people.first().focus()
+    for (let i = 0; i < 6; i++) {
+      if (i > 0) await page.keyboard.press('Tab')
+      await expect(people.nth(i)).toBeFocused()
+      expect(
+        await people.nth(i).evaluate((button) => {
+          const at = button.getBoundingClientRect()
+          const room = button.closest('.thr-row-list')!.getBoundingClientRect()
+          return at.left - 6 >= room.left - 0.5 && at.right + 6 <= room.right + 0.5
+        }),
+        `${size} ${i}`,
+      ).toBe(true)
+    }
+  }
 })
 
 test('RYT-214 the legend filters and edits a kind; the DM sees DM-only people', async ({

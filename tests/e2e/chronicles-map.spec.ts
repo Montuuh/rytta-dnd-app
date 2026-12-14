@@ -1697,22 +1697,28 @@ test('RYT-214 a tap places someone from the row; the DM saves the first spots on
   await page.keyboard.press('Shift+Tab')
   await page.keyboard.press('Tab')
   await expect(vera).toBeFocused()
-  expect(
-    await vera.evaluate((button) => {
-      const ring = getComputedStyle(button)
-      const reach = parseFloat(ring.outlineWidth) + parseFloat(ring.outlineOffset)
-      const at = button.getBoundingClientRect()
-      const list = button.closest('.thr-row-list, .thr-off-list') ?? button.parentElement!
-      const room = list.getBoundingClientRect()
-      return (
-        ring.outlineStyle !== 'none' &&
-        at.left - reach >= room.left - 0.5 &&
-        at.right + reach <= room.right + 0.5 &&
-        at.top - reach >= room.top - 0.5 &&
-        at.bottom + reach <= room.bottom + 0.5
-      )
-    }),
-  ).toBe(true)
+  // R39-M1: at 150 % too, where the phone's sheet gives the row its width.
+  for (const size of ['100%', '150%']) {
+    await page.evaluate((to) => (document.documentElement.style.fontSize = to), size)
+    expect(
+      await vera.evaluate((button) => {
+        const ring = getComputedStyle(button)
+        const reach = parseFloat(ring.outlineWidth) + parseFloat(ring.outlineOffset)
+        const at = button.getBoundingClientRect()
+        const list = button.closest('.thr-row-list, .thr-off-list') ?? button.parentElement!
+        const room = list.getBoundingClientRect()
+        return (
+          ring.outlineStyle !== 'none' &&
+          at.left - reach >= room.left - 0.5 &&
+          at.right + reach <= room.right + 0.5 &&
+          at.top - reach >= room.top - 0.5 &&
+          at.bottom + reach <= room.bottom + 0.5
+        )
+      }),
+      size,
+    ).toBe(true)
+  }
+  await page.evaluate(() => (document.documentElement.style.fontSize = ''))
   await page.getByRole('button', { name: 'Poner a Vera Sinhierro en el mapa' }).click()
   await expect.poll(() => writes(map, 'move_chronicle_people').length).toBe(2)
   await expect(node(page, 'Vera Sinhierro')).toBeVisible()

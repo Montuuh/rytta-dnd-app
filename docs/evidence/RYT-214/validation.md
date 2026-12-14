@@ -811,8 +811,11 @@ Crónicas e2e 181 passed; WebKit 46 passed; `npm run check` exit 0 (2041 tests).
   keeps its height. Phones keep it on one line. E2e checks both on the tablet and the laptop
   (red with either earlier header).
 - R38-B1, closed: the off-map row scrolls sideways, so it clipped a person's focus ring to its
-  corners; the list now leaves the ring its 6 px. E2e checks the ring lies inside the list (red
-  without the change, all three sizes).
+  corners; the list now leaves the ring its 6 px. E2e checks the ring lies inside the list at
+  100 % and 150 % text on the phone, the tablet and the laptop (red without the change).
+- R39-M1, closed: in the phone's sheet at 150 % the row's own title left the list narrower than a
+  person, whose ring was cut on its right; there the sheet's title names the row, so the row
+  gives its whole width to the people (the 150 % check is red without the change).
 - R38-M2, closed: after Rearrange at 820 × 1180, 150 %, reduced motion, El mar's card sometimes
   grew a line and reached under "Tipos de hilo". The framing measures the cards' counts in
   proportional figures, but the cards drew tabular ones, 4.6 px wider: where the framing chose a

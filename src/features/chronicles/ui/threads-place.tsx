@@ -2552,6 +2552,7 @@ function ThreadsBoard({
           >
             <FootRow
               people={unplaced}
+              inSheet
               onPlace={(person) => {
                 void place(person, freeSpotNear(viewCentre(), takenSpots()))
                 if (unplaced.length <= 1) setOffMapOpen(false)
@@ -3253,37 +3254,55 @@ function Legend({
   )
 }
 
-/** H4 B: people not on the map wait at its foot; a tap places them, a drag drops them. */
-function FootRow({ people, onPlace }: { people: Person[]; onPlace: (person: Person) => void }) {
+/** H4 B: people not on the map wait at its foot; a tap places them, a drag drops them. In the
+ * phone's sheet, whose title names them, the row gives its width to the people (R39-M1). */
+function FootRow({
+  people,
+  onPlace,
+  inSheet = false,
+}: {
+  people: Person[]
+  onPlace: (person: Person) => void
+  inSheet?: boolean
+}) {
   const { t } = useTranslation()
+  const list = (
+    <ul className="thr-row-list">
+      {people
+        .slice()
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map((person) => (
+          <li key={person.id}>
+            <button
+              type="button"
+              className="thr-row-person"
+              draggable
+              aria-label={t('threads.row.place', { name: person.name })}
+              onDragStart={(event) => {
+                event.dataTransfer.setData('application/x-rytta-person', person.id)
+                event.dataTransfer.effectAllowed = 'move'
+              }}
+              onClick={() => onPlace(person)}
+            >
+              <Monogram person={person} />
+              <span className="user-copy">{person.name}</span>
+            </button>
+          </li>
+        ))}
+    </ul>
+  )
+  if (inSheet)
+    return (
+      <div className="thr-row" data-sheet="">
+        {list}
+      </div>
+    )
   return (
     <section className="thr-row" aria-labelledby="thr-row-title">
       <h2 id="thr-row-title" className="thr-row-title">
         {t('threads.row')}
       </h2>
-      <ul className="thr-row-list">
-        {people
-          .slice()
-          .sort((a, b) => a.name.localeCompare(b.name))
-          .map((person) => (
-            <li key={person.id}>
-              <button
-                type="button"
-                className="thr-row-person"
-                draggable
-                aria-label={t('threads.row.place', { name: person.name })}
-                onDragStart={(event) => {
-                  event.dataTransfer.setData('application/x-rytta-person', person.id)
-                  event.dataTransfer.effectAllowed = 'move'
-                }}
-                onClick={() => onPlace(person)}
-              >
-                <Monogram person={person} />
-                <span className="user-copy">{person.name}</span>
-              </button>
-            </li>
-          ))}
-      </ul>
+      {list}
     </section>
   )
 }

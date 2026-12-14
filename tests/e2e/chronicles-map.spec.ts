@@ -1780,7 +1780,8 @@ test('RYT-214 the keyboard keeps each person of a long off-map row in sight', as
   const room = (await page.locator('.thr-row-list').boundingBox())!
   await page.mouse.click(room.x + room.width - 2, room.y + room.height / 2)
   await expect(people).toHaveCount(5)
-  await expect(people.filter({ hasText: name! })).toHaveCount(0)
+  // By the whole name: another may hold it as a part ("John", "El capitán John").
+  expect(await people.locator('.user-copy').allTextContents()).not.toContain(name)
 })
 
 test('RYT-214 the legend filters and edits a kind; the DM sees DM-only people', async ({

@@ -246,7 +246,9 @@ h2[tabindex='-1']:focus {
   align-items: center;
   gap: 11px;
   min-width: 0;
-  flex: 1 1 9rem;
+  /* As wide as the campaign's name: where the actions leave it less room, they move to a row of
+     their own rather than cutting the name (R37-M3). Phones keep one row (below). */
+  flex: 1 1 auto;
 }
 a.brand-bar {
   color: inherit;

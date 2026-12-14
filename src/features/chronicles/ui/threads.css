@@ -1259,11 +1259,16 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
 .thr-row-person:hover {
   background: var(--app-hover);
 }
+/* A name takes a second line rather than losing its end (R37-M1); past two it is cut. */
 .thr-row-person > .user-copy {
+  display: -webkit-box;
   max-width: 100%;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 /* The radial menu of a long press (RYT-215) */

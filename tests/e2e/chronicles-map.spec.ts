@@ -1351,7 +1351,16 @@ for (const [width, height, column, device, size, still, tight = false] of [
             b.top >= pane.top - 1 &&
             b.bottom <= pane.bottom + 1,
         )
-        return { tall: Math.round(over.height) <= 66, lines, tray, apart, inside }
+        // Nor under the map's own controls (R37-M2).
+        const controls = [...document.querySelectorAll('.thr-zoom, .thr-dock-stack > *')]
+          .map((control) => control.getBoundingClientRect())
+          .filter((control) => control.width > 0)
+        const clear = cards.every((a) =>
+          controls.every(
+            (b) => a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top,
+          ),
+        )
+        return { tall: Math.round(over.height) <= 66, lines, tray, apart, inside, clear }
       }),
     ).toEqual({
       tall: true,
@@ -1359,6 +1368,7 @@ for (const [width, height, column, device, size, still, tight = false] of [
       tray: false,
       apart: true,
       inside: true,
+      clear: true,
     })
   })
 
@@ -1656,6 +1666,24 @@ test('RYT-214 a tap places someone from the row; the DM saves the first spots on
   await expect(node(page, 'Celia')).toBeVisible()
   if (phone(test.info().project.name))
     await page.getByRole('button', { name: /fuera del mapa/ }).click()
+  // R37-M1: a name in the row takes a second line rather than losing its end.
+  for (const size of ['100%', '150%']) {
+    await page.evaluate((to) => (document.documentElement.style.fontSize = to), size)
+    expect(
+      await page
+        .locator('.thr-row-person > .user-copy, .thr-off-person > .user-copy')
+        .evaluateAll((names) =>
+          names
+            .filter(
+              (name) =>
+                name.scrollHeight > name.clientHeight + 1 ||
+                name.scrollWidth > name.clientWidth + 1,
+            )
+            .map((name) => name.textContent),
+        ),
+    ).toEqual([])
+  }
+  await page.evaluate(() => (document.documentElement.style.fontSize = ''))
   await page.getByRole('button', { name: 'Poner a Vera Sinhierro en el mapa' }).click()
   await expect.poll(() => writes(map, 'move_chronicle_people').length).toBe(2)
   await expect(node(page, 'Vera Sinhierro')).toBeVisible()

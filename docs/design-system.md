@@ -1,8 +1,9 @@
 # Design system
 
-A quiet field journal: warm paper, forest green, serif headings and readable system-font
-body text. Clear hierarchy suits dim tables and short mobile visits. This shell is the
-foundation, not final design approval for every gameplay screen.
+A quiet field journal: warm paper, forest green, serif headings and readable Inter body text,
+self-hosted ([ADR 066](decisions/066-inter-self-hosted.md)). Clear hierarchy suits dim tables
+and short mobile visits. This shell is the foundation, not final design approval for every
+gameplay screen.
 
 ## Appearance and language
 

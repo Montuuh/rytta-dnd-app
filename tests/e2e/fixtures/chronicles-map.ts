@@ -1,5 +1,10 @@
 import type { Page } from '@playwright/test'
 import { andyId, celiaId, elenorId, gobtaId } from './chronicles.ts'
+import {
+  fixturePeople,
+  fixtureThreads,
+  fixtureZones,
+} from '../../../src/features/chronicles/domain/orbit-layout.fixture.ts'
 
 // RYT-214 SDK contract fixture: an in-memory map of threads mirroring what the map RPCs return to a
 // DM (everything) and to a Player (nothing that names a DM-only person). Authorization, hidden
@@ -181,6 +186,8 @@ const historyKind: Record<Collection, string> = {
 }
 
 /** The map of threads; `empty` has no positions, so the first read places people (H3). */
+const personSizes: Record<string, number> = {}
+
 export function mapServer(options: { dm?: boolean; stale?: boolean; empty?: boolean } = {}) {
   const dm = options.dm ?? false
   const me = dm ? dmAuthor : pina
@@ -238,12 +245,174 @@ export function mapServer(options: { dm?: boolean; stale?: boolean; empty?: bool
     }
   }
 
+  // arrange_chronicle_map / undo_chronicle_arrangement: enough of the server's rules for the map's
+  // tests (revisions, carry by the smallest zone holding an anchor, equal areas to the lower id, a
+  // plot card in no zone following the zone of most of its people, notes following their person).
+  // The rules themselves are verified in tests/database/chronicles-arrange.test.ts.
+  type Kind = 'person' | 'zone' | 'plot' | 'sticky'
+  type Change = {
+    kind: Kind
+    id: string
+    before: Json
+    after: Json
+    revision: number
+    /** The element did not exist before (a first placement): undoing removes it. */
+    created?: boolean
+  }
+  const arrangements = new Map<string, Change[]>()
+  const listOf = (kind: Kind) =>
+    kind === 'person'
+      ? data.positions
+      : data[kind === 'zone' ? 'zones' : kind === 'plot' ? 'plots' : 'stickies']
+  const idOf = (kind: Kind, element: Json) =>
+    String(kind === 'person' ? element.person_id : element.id)
+  const rectOf = (element: Json) => ({
+    x: Number(element.x),
+    y: Number(element.y),
+    width: Number(element.width),
+    height: Number(element.height),
+  })
+  // A person's mark is 44, 58 or 76 px by size (monogramSize); the sample people are all size 2.
+  const markOf = (id: string) => {
+    const size = personSizes[id] ?? 2
+    return size <= 1 ? 44 : size >= 3 ? 76 : 58
+  }
+  const anchorOf = (kind: Kind, element: Json) => {
+    const x = Number(element.x)
+    const y = Number(element.y)
+    return kind === 'person'
+      ? { x: x + 66, y: y + markOf(String(element.person_id)) / 2 }
+      : kind === 'plot'
+        ? { x: x + 118, y: y + 40 }
+        : { x: x + 80, y: y + 40 }
+  }
+  const holds = (zone: Json, point: { x: number; y: number }) => {
+    const r = rectOf(zone)
+    return point.x >= r.x && point.x <= r.x + r.width && point.y >= r.y && point.y <= r.y + r.height
+  }
+  const area = (zone: Json) => rectOf(zone).width * rectOf(zone).height
+  /** Smaller zones first; equal areas by the lower id, as the server and zoneAt break ties. */
+  const byAreaThenId = (a: Json, b: Json) =>
+    area(a) - area(b) || (String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0)
+  const smallest = (zones: Json[], point: { x: number; y: number }) =>
+    zones.filter((z) => holds(z, point)).sort(byAreaThenId)[0]
+  /** The zones a carry reads: a Player's visible elements go by the zones the Player sees. */
+  const zonesSeen = (zones: Json[], visibleOnly: boolean) =>
+    visibleOnly ? zones.filter((z) => !z.dm_only) : zones
+  /**
+   * The zone where most of a plot's people stand (each in the smallest zone holding their anchor,
+   * before the call); ties to the smaller zone, then the lower id. Decided by the card, whoever
+   * arranges: a card Players see counts only the people and zones Players see (gobtaId is the
+   * DM-only person), so it lands in the same place for the DM and a Player.
+   */
+  const peopleZone = (zones: Json[], plot: Json) => {
+    const cardVisible = !plot.dm_only
+    const counts = new Map<string, { zone: Json; count: number }>()
+    for (const id of new Set(plot.people as string[])) {
+      if (cardVisible && id === gobtaId) continue
+      const at = data.positions.find((p) => p.person_id === id)
+      if (!at) continue
+      const zone = smallest(zonesSeen(zones, cardVisible), anchorOf('person', at))
+      if (!zone) continue
+      const entry = counts.get(String(zone.id)) ?? { zone, count: 0 }
+      entry.count++
+      counts.set(String(zone.id), entry)
+    }
+    return [...counts.values()].sort((a, b) => b.count - a.count || byAreaThenId(a.zone, b.zone))[0]
+      ?.zone
+  }
+  const visible = (kind: Kind, element: Json) =>
+    dm ||
+    (kind === 'person'
+      ? !hidden(element.person_id)
+      : kind === 'sticky' || kind === 'plot'
+        ? !element.dm_only
+        : true)
+  const answer = (id: string | null, changes: Change[]) => {
+    const touched = (kind: Kind) =>
+      changes
+        .filter((c) => c.kind === kind)
+        .map((c) => listOf(kind).find((e) => idOf(kind, e) === c.id)!)
+        .filter((e) => e && visible(kind, e))
+    return {
+      arrangement: id,
+      people: [
+        ...touched('person').map(({ id: _id, ...p }) => p),
+        ...changes
+          .filter((c) => c.kind === 'person' && !listOf('person').some((e) => e.person_id === c.id))
+          .filter((c) => visible('person', { person_id: c.id }))
+          .map((c) => ({ person_id: c.id, removed: true })),
+      ],
+      zones: touched('zone'),
+      plots: touched('plot'),
+      stickies: touched('sticky'),
+    }
+  }
+  /**
+   * Applies the wanted positions (and sizes) element by element. Null when a revision is stale;
+   * an empty list when nothing would move.
+   */
+  const arrange = (
+    wanted: { kind: Kind; id: string; revision: number | null; to: Json; remove?: boolean }[],
+  ): Change[] | null => {
+    for (const w of wanted) {
+      const current = listOf(w.kind).find((e) => idOf(w.kind, e) === w.id)
+      if ((current?.revision ?? null) !== (w.revision ?? null)) return null
+    }
+    const changes: Change[] = []
+    for (const w of wanted) {
+      const list = listOf(w.kind)
+      const at = list.findIndex((e) => idOf(w.kind, e) === w.id)
+      const current = at < 0 ? undefined : list[at]
+      if (w.remove) {
+        if (at >= 0) list.splice(at, 1)
+        changes.push({
+          kind: w.kind,
+          id: w.id,
+          before: current ? { x: current.x, y: current.y } : {},
+          after: {},
+          revision: -1,
+        })
+        continue
+      }
+      const same = (['x', 'y', 'width', 'height'] as const).every(
+        (key) => w.to[key] === undefined || w.to[key] === current?.[key],
+      )
+      if (current && same) continue
+      const next = {
+        ...(current ?? { id: w.id, person_id: w.id }),
+        ...w.to,
+        revision: (current?.revision ?? 0) + 1,
+        updated_at: now(),
+        updated_by: me,
+      } as Element
+      if (at < 0) list.push(next)
+      else list[at] = next
+      changes.push({
+        kind: w.kind,
+        id: w.id,
+        before: current
+          ? { x: current.x, y: current.y, width: current.width, height: current.height }
+          : {},
+        after: w.to,
+        revision: next.revision,
+        created: !current,
+      })
+    }
+    return changes
+  }
+  const remember = (changes: Change[]) => {
+    const id = crypto.randomUUID()
+    arrangements.set(id, changes)
+    return id
+  }
+
   return {
     calls,
     data,
     async install(page: Page) {
       await page.route(
-        /\/rest\/v1\/rpc\/(get_chronicle_map|save_chronicle_(kind|thread|sticky|zone|plot)|delete_chronicle_(kind|thread|sticky|zone|plot)|move_chronicle_people|list_chronicle_history|restore_chronicle_revision)$/,
+        /\/rest\/v1\/rpc\/(get_chronicle_map|save_chronicle_(kind|thread|sticky|zone|plot)|delete_chronicle_(kind|thread|sticky|zone|plot)|move_chronicle_people|arrange_chronicle_map|undo_chronicle_arrangement|list_chronicle_history|restore_chronicle_revision)$/,
         async (route) => {
           const method = new URL(route.request().url()).pathname.split('/').at(-1)!
           const body = (route.request().postDataJSON() ?? {}) as Json
@@ -267,7 +436,7 @@ export function mapServer(options: { dm?: boolean; stale?: boolean; empty?: bool
               kinds: data.kinds,
               threads: data.threads.filter(visibleThread),
               stickies: data.stickies.filter((s) => dm || !s.dm_only),
-              zones: data.zones,
+              zones: data.zones.filter((z) => dm || !z.dm_only),
               plots: data.plots
                 .filter((p) => dm || !p.dm_only)
                 .map((p) => ({
@@ -305,6 +474,111 @@ export function mapServer(options: { dm?: boolean; stale?: boolean; empty?: bool
               moved.push(json)
             }
             return respond(moved)
+          }
+          if (method === 'arrange_chronicle_map') {
+            const payload = (body.payload ?? {}) as Record<string, Json[]>
+            const old = data.zones.map((z) => ({ ...z }))
+            const named = new Set<string>()
+            const wanted: Parameters<typeof arrange>[0] = []
+            const add = (kind: Kind, items: Json[] = [], key = 'id') => {
+              for (const item of items) {
+                const { revision, carry: _carry, [key]: id, ...to } = item
+                named.add(`${kind}:${String(id)}`)
+                wanted.push({
+                  kind,
+                  id: String(id),
+                  revision: (revision ?? null) as number | null,
+                  to,
+                })
+              }
+            }
+            add('person', payload.people, 'person_id')
+            add('zone', payload.zones)
+            add('plot', payload.plots)
+            add('sticky', payload.stickies)
+            const target = (kind: Kind, id: string) =>
+              wanted.find((w) => w.kind === kind && w.id === id)
+            // Carry: what stands in a moved zone follows it, hidden people included; a plot card
+            // in no zone follows the zone of most of its people.
+            const homeOf = (kind: Kind, element: Json) => {
+              const visibleOnly = !dm && visible(kind, element)
+              const anchor = anchorOf(kind, element)
+              return (
+                smallest(zonesSeen(old, visibleOnly), anchor) ??
+                (kind === 'plot' ? peopleZone(old, element) : undefined)
+              )
+            }
+            for (const item of payload.zones ?? []) {
+              if (item.carry !== 'shift' && item.carry !== 'scale') continue
+              const from = old.find((z) => z.id === item.id)
+              if (!from) continue
+              const a = rectOf(from)
+              const b = rectOf(item)
+              for (const kind of ['person', 'plot', 'sticky'] as const)
+                for (const element of listOf(kind)) {
+                  const id = idOf(kind, element)
+                  if (named.has(`${kind}:${id}`)) continue
+                  if (kind === 'sticky' && element.person_id) continue
+                  const p = anchorOf(kind, element)
+                  if (homeOf(kind, element)?.id !== item.id) continue
+                  const dx =
+                    item.carry === 'shift'
+                      ? b.x - a.x
+                      : b.x + ((p.x - a.x) / a.width) * b.width - p.x
+                  const dy =
+                    item.carry === 'shift'
+                      ? b.y - a.y
+                      : b.y + ((p.y - a.y) / a.height) * b.height - p.y
+                  wanted.push({
+                    kind,
+                    id,
+                    revision: element.revision as number,
+                    to: { x: Number(element.x) + dx, y: Number(element.y) + dy },
+                  })
+                  named.add(`${kind}:${id}`)
+                }
+            }
+            // A note on a person follows that person's final move.
+            for (const sticky of data.stickies) {
+              if (!sticky.person_id || named.has(`sticky:${sticky.id}`)) continue
+              const moved = target('person', String(sticky.person_id))
+              const was = data.positions.find((p) => p.person_id === sticky.person_id)
+              if (!moved || !was) continue
+              wanted.push({
+                kind: 'sticky',
+                id: String(sticky.id),
+                revision: sticky.revision,
+                to: {
+                  x: Number(sticky.x) + Number(moved.to.x) - Number(was.x),
+                  y: Number(sticky.y) + Number(moved.to.y) - Number(was.y),
+                },
+              })
+            }
+            const changes = arrange(wanted)
+            if (!changes) return respond({ message: 'Stale revision' }, 400)
+            return respond(answer(changes.length ? remember(changes) : null, changes))
+          }
+          if (method === 'undo_chronicle_arrangement') {
+            const original = arrangements.get(String(body.target_arrangement))
+            if (!original) return respond({ message: 'Unavailable' }, 404)
+            // A Player's undo skips hidden elements changed since; a DM's is refused as a whole.
+            const wanted = original
+              .filter((c) => {
+                if (dm || visible(c.kind, { person_id: c.id, dm_only: false })) return true
+                const now = listOf(c.kind).find((e) => idOf(c.kind, e) === c.id)
+                return now?.revision === c.revision
+              })
+              .map((c) => ({
+                kind: c.kind,
+                id: c.id,
+                // A removed element comes back as a first placement.
+                revision: c.revision === -1 ? null : c.revision,
+                to: c.before,
+                remove: c.created,
+              }))
+            const changes = arrange(wanted)
+            if (!changes) return respond({ message: 'Stale revision' }, 400)
+            return respond(answer(changes.length ? remember(changes) : null, changes))
           }
           if (method === 'list_chronicle_history')
             return respond(
@@ -386,4 +660,100 @@ export function mapServer(options: { dm?: boolean; stale?: boolean; empty?: bool
       )
     },
   }
+}
+
+/** A story the size of the owner's: six zones in two rows of three, 51 people (the party of eight
+ * with their players) and their threads, and ten open plots. */
+export function ownerStory(kinds: string[]) {
+  const uuid = (prefix: string, n: number) =>
+    `${prefix}000000-0000-4000-8000-${String(n).padStart(12, '0')}`
+  const pid = (id: string) => `70000000-0000-4000-8000-${id.padStart(12, '0')}`
+  const at = '2026-11-28T21:00:00Z'
+  const stamp = {
+    updated_at: at,
+    updated_by: { id: '00000000-0000-4000-8000-0000000000a0', name: 'montufo' },
+    revision: 1,
+  }
+  const colours = ['#8fb6f0', '#c3a8ee', '#e8c46a', '#f0705a', '#9fd0a8', '#cbb699']
+  const [width, height, gap] = [760, 600, 120]
+  const zones = fixtureZones.map((name, i) => ({
+    id: uuid('78', i + 1),
+    name,
+    colour: colours[i],
+    x: (i % 3) * (width + gap),
+    y: Math.floor(i / 3) * (height + gap),
+    width,
+    height,
+    ...stamp,
+  }))
+  const counters: Record<string, number> = {}
+  const positions = fixturePeople.map(([id, , zone], n) => {
+    const box = zones[fixtureZones.indexOf(zone)]!
+    const k = (counters[zone] = (counters[zone] ?? -1) + 1)
+    const jitter = (m: number) => ((n * 7919 + m * 104729) % 41) - 20
+    return {
+      id: pid(id),
+      person_id: pid(id),
+      x: box.x + 30 + (k % 4) * 175 + jitter(1),
+      y: box.y + 60 + Math.floor(k / 4) * 130 + jitter(2),
+      ...stamp,
+    }
+  })
+  const threads = fixtureThreads.map(([a, b], i) => ({
+    id: uuid('76', i + 1),
+    from_person: pid(a),
+    to_person: pid(b),
+    kind_id: kinds[i % kinds.length]!,
+    motive: '',
+    certainty: 'confirmed',
+    from_episode: 1,
+    until_episode: null,
+    picture: null,
+    dm_only: false,
+    created_at: at,
+    ...stamp,
+  }))
+  const plots = Array.from({ length: 10 }, (_, i) => ({
+    id: uuid('79', i + 1),
+    body: `Plot ${i + 1}`,
+    people: [0, 1, ...(i % 3 === 0 ? [2] : [])].map((v) =>
+      pid(fixturePeople[(i * 5 + v * 3) % fixturePeople.length]![0]),
+    ),
+    from_episode: 1,
+    closed_episode: null,
+    x: (i % 5) * 300,
+    y: -250 - (i % 2) * 120,
+    dm_only: false,
+    ...stamp,
+  }))
+  const party: Record<string, string> = {
+    'Vera Sinhierro': 'Dani',
+    Lilia: 'Ana',
+    Bío: 'Raúl',
+    Leovigildo: 'Leo',
+    R0B3R: 'Raúl',
+    'Serrano McQuinn': 'Pina',
+    Vakkrak: 'Montu',
+    Mauro: 'Enric',
+  }
+  const people = fixturePeople.map(([id, name, zone]) => ({
+    id: pid(id),
+    name,
+    aliases: [],
+    role: '',
+    description: '',
+    faction: zone,
+    place: zone,
+    played_by: zone === 'El grupo' ? (party[name] ?? 'X') : '',
+    shape: 'circle',
+    size: 2,
+    first_episode: null,
+    dm_only: false,
+    archived: false,
+    ...stamp,
+    note: null,
+    portrait: null,
+    facts: [],
+  }))
+  return { zones, positions, threads, plots, people }
 }

@@ -142,6 +142,55 @@ approves the PRE review; quests are imported as in PRE.
   Crónicas yet (the route answers "page not found"). The data waits for the next release. Players
   see Crónicas only when the DM turns the module on for them; it is off in that campaign.
 
-## Pending
+## After the release (5 December 2026)
 
-- Visual check in production after the next release.
+Release #51 (merge `db98d5bf`) put Crónicas on rytta.app. Read in that campaign through admin
+access, then ended: the cast groups by place, the book opens on chapter 9 with its summary, and
+the map of threads lists the imported threads; no console errors. The browser window was
+minimised, so there is no screenshot; the layout itself was reviewed in PRE with identical data
+(`verify`: 0 differences).
+
+## Visual review of Crónicas in PRE, data fixes (7 December 2026)
+
+The owner asked for a visual review of the imported campaign in Crónicas, using PRE ("Mesa de
+pruebas", same data as production by `verify`). Read as its DM through admin access on the local
+dev server at tablet and 390 px. The owner chose to fix the data first ("Datos en PRE").
+
+Fixed in `build.mjs` (content-private), so PRE and a later production run share one plan:
+
+- R0B3R gains the alias "R0B", the name the prose and the plot threads use.
+- The two roles the record left as a dash ("Las sirenas", "El tatuador de lunas") are empty; the
+  cast list showed "Con vida · —".
+- The party has "El grupo" as its place, so the cast groups it under its name, as the map does,
+  instead of "Sin lugar" at the foot of the list.
+- Elenor and Thomas keep a short status ("En un huevo de cristal"); the sentence that ran past
+  the list goes to their description.
+- The three arrival milestones read "Se une al grupo": the block already shows the person's name
+  ("Lilia ◦ Llega Lilia" before).
+- Chapters name people: the first time a chapter writes someone exactly as the cast does, the
+  name becomes a mention that opens their card (114 in nine chapters; none before). Other forms
+  ("R0B", "el capitán John") and emphasised text stay plain, because a mention shows the cast
+  name; "El capitán, John" is the captain and the first "El Leviatán" is its calf, so neither is
+  linked.
+
+Applied with a new `update.mjs` (content-private): it compares the campaign with the revised plan
+and writes only what differs, through the interface's RPCs with the current revision (history
+and a chapter version per change; it takes and releases the chapter pen). Anything the table
+changed since the import (compared with the plan imported on 5 December) is reported and left
+alone.
+
+- Dry run: 12 people, 5 facts and 9 chapters to update; every chapter body passes the book
+  schema; nothing skipped.
+- Run: the same counts updated in 8 s, no errors. History 295 to 312 entries, chapter versions
+  9 to 18; threads, plot threads and quests unchanged (same md5); no pen left held.
+- Second run: nothing to update. `verify`: 0 differences.
+- Read back in the interface: the cast lists "El grupo" first; Elenor and Thomas show the short
+  status; the two dashes are gone. Chapter 9 shows 19 mentions, none unresolved, and the
+  milestones read "Lilia ◦ Se une al grupo". The browser pane was in the background, so this
+  check is by page text, without screenshots.
+
+Not changed, for the owner: the prose calls him "R0B" while the cast says "R0B3R", so his
+mentions cannot link (renaming the person would link 8 chapters). In chapter 9 nearly every
+mention carries the "changed in this chapter" mark, because the record's open plot threads all
+start at episode 9. The chapters still name the importing account as author. Production keeps
+the 5 December data until the same update runs there in the DM's session.

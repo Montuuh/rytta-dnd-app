@@ -323,7 +323,13 @@ export function chronicleServer(
   const sampleAlbum = albumSample()
   let pictures: Picture[] = options.album ? sampleAlbum.pictures : []
   let albums = options.album ? sampleAlbum.albums : []
-  const episodes = options.album ? sampleAlbum.episodes : []
+  let episodes: {
+    id: string
+    number: number
+    title: string
+    played_on: string | null
+    revision: number
+  }[] = options.album ? sampleAlbum.episodes : []
   const portraits = new Map<string, string>(options.album ? [[andyId, andyPictureId]] : [])
   const uploads: string[] = []
   let failUploads = options.uploadFails ?? 0
@@ -555,7 +561,7 @@ export function chronicleServer(
         },
       )
       await page.route(
-        /\/rest\/v1\/rpc\/(get_chronicles|save_chronicle_person|archive_chronicle_person|save_chronicle_note|save_chronicle_fact|delete_chronicle_fact|list_chronicle_person_history|restore_chronicle_revision)$/,
+        /\/rest\/v1\/rpc\/(get_chronicles|save_chronicle_episode|delete_chronicle_episode|rename_chronicle_group|save_chronicle_person|archive_chronicle_person|save_chronicle_note|save_chronicle_fact|delete_chronicle_fact|list_chronicle_person_history|restore_chronicle_revision)$/,
         async (route) => {
           const method = new URL(route.request().url()).pathname.split('/').at(-1)!
           let body: Json = {}
@@ -576,6 +582,37 @@ export function chronicleServer(
             })
           if (options.stale && method !== 'list_chronicle_person_history')
             return respond({ message: 'Stale revision' }, 400)
+          if (method === 'save_chronicle_episode') {
+            const id = String(body.target_episode)
+            const current = episodes.find((e) => e.id === id)
+            const saved = {
+              ...(body.payload as { number: number; title: string; played_on: string | null }),
+              id,
+              revision: (current?.revision ?? 0) + 1,
+            }
+            episodes = current
+              ? episodes.map((e) => (e.id === id ? saved : e))
+              : [...episodes, saved]
+            return respond(saved)
+          }
+          if (method === 'delete_chronicle_episode') {
+            const current = episodes.find((e) => e.id === body.target_episode)!
+            if (facts.some((f) => f.from_episode === current.number))
+              return respond({ message: 'Episode in use' }, 400)
+            episodes = episodes.filter((e) => e.id !== current.id)
+            return respond({ id: current.id, deleted: true })
+          }
+          if (method === 'rename_chronicle_group') {
+            const field = body.field as 'place' | 'faction'
+            const only = body.only_people as string[] | null
+            const moved = people.filter(
+              (p) => p[field] === body.from_name && (!only || only.includes(p.id)),
+            )
+            for (const p of moved) savePerson(p.id, { [field]: String(body.to_name) })
+            return respond({
+              people: moved.map((p) => personJson(people.find((x) => x.id === p.id)!)),
+            })
+          }
           if (method === 'save_chronicle_person')
             return respond(personJson(savePerson(String(body.target_person), body.payload as Json)))
           if (method === 'archive_chronicle_person') {

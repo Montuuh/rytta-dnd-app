@@ -12,9 +12,21 @@ export function factText(t: TFunction, fact: Pick<Fact, 'kind' | 'status' | 'bod
     : t(`chronicles.withCertainty.${fact.certainty}`, { text })
 }
 
+/**
+ * Who made a change. A change made through admin access reaches others without a name: it reads
+ * as the DM's (security M1). Nobody left means the account is gone.
+ */
+export function authorName(t: TFunction, author: { name: string | null } | null) {
+  return author ? (author.name ?? t('chronicles.theDm')) : t('chronicles.someone')
+}
+
+/** D2 A: an entry the DM erased; its content is gone. */
+export const isRedacted = (snapshot: Record<string, unknown>) => snapshot.redacted === true
+
 /** One line of a person's history: what changed, by its logged snapshot. */
 export function revisionText(t: TFunction, revision: Revision, name: string) {
   const snap = revision.snapshot
+  if (isRedacted(snap)) return t('chronicles.redacted')
   if (revision.kind === 'fact') {
     const text = factText(t, {
       kind: snap.kind === 'milestone' ? 'milestone' : 'status',

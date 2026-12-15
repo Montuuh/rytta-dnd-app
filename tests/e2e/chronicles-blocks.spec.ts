@@ -83,8 +83,17 @@ for (const [language, theme] of [
     await expect(article.locator('.chr-book-say')).toContainText('Firmad, y la torre será vuestra.')
     await expect(article.locator('.chr-book-letter')).toContainText('Carta sellada con cera negra')
     const card = article.locator('.chr-book-card')
-    await expect(card).toContainText('Who sank the Gull?')
     await expect(card).toContainText(es ? 'Abierta desde el episodio 6' : 'Open since episode 6')
+    // A named card reads folded: its name and state, the text on a tap (round ten, L4 A).
+    const prophecy = card.locator('blockquote')
+    await expect(prophecy).toBeHidden()
+    const read = card.getByRole('button', { name: es ? 'Leer la profecía' : 'Read the prophecy' })
+    await expect(read).toHaveAttribute('aria-expanded', 'false')
+    await read.click()
+    await expect(prophecy).toHaveText('Who sank the Gull?')
+    await expect(
+      card.getByRole('button', { name: es ? 'Ocultar la profecía' : 'Hide the prophecy' }),
+    ).toHaveAttribute('aria-expanded', 'true')
     await expect(article.locator('.chr-book-roll')).toContainText(es ? '20 natural' : 'natural 20')
     await expect(article.locator('.chr-book-milestone')).toContainText(
       es ? 'En su línea de vida desde el episodio 9' : 'On their life line since episode 9',
@@ -102,11 +111,20 @@ for (const [language, theme] of [
     const changes = article.getByRole('region', {
       name: es ? 'Lo que cambió en este capítulo' : 'What changed in this chapter',
     })
+    // Each person once, with all of theirs; threads and plots gathered apart (round ten, L1 A).
     await expect(changes).toContainText(
-      es ? 'Hito de Andy: Goes after Celia' : "Andy's milestone: Goes after Celia",
+      es ? 'Andy: Ha muerto · Goes after Celia' : 'Andy: Dead · Goes after Celia',
     )
+    const people = changes.getByRole('button', { name: es ? /^Personas/ : /^People/ })
+    await expect(people).toHaveAttribute('aria-expanded', 'true')
+    const started = changes.getByRole('button', { name: es ? /^Empieza/ : /thread(s)? start/ })
+    await expect(started).toHaveAttribute('aria-expanded', 'false')
+    await started.click()
+    await expect(started).toHaveAttribute('aria-expanded', 'true')
 
     // Notes: shared, DM-only with a lock, and one whose paragraph was deleted (B7, B9, B11).
+    // L1 A: they wait behind "Notas (n)".
+    await article.getByRole('button', { name: es ? /^Notas \(\d+\)$/ : /^Notes \(\d+\)$/ }).click()
     await expect(
       article.locator(
         phone(info.project.name) ? '.chr-book-nmark.is-dm' : '.chr-book-sticky.is-dm',
@@ -137,13 +155,8 @@ for (const [language, theme] of [
       await expect(sheet).toBeHidden()
     } else {
       await expect(orphan).toContainText(es ? 'Su párrafo se borró' : 'Its paragraph was deleted')
-      // With notes in the margin, the index folds into a button.
-      await expect(page.getByRole('navigation', { name: es ? 'Índice' : 'Contents' })).toHaveCount(
-        0,
-      )
-      await expect(
-        page.getByRole('button', { name: es ? /^Índice, capítulo/ : /^Contents, chapter/ }),
-      ).toBeVisible()
+      // L1 A: with the notes in the margin, the index stays at the left.
+      await expect(page.getByRole('navigation', { name: es ? 'Índice' : 'Contents' })).toBeVisible()
       // Every note control names its own block, pictures, separators and milestones included.
       const beside = (what: string) =>
         es ? `Añadir una nota junto a «${what}»` : `Add a note beside “${what}”`
@@ -227,6 +240,10 @@ test('RYT-217 notes: write one beside a paragraph, hide them per device, re-anch
   await page.goto(bookUrl)
   const article = page.locator('article.chr-book-page')
   const onPhone = phone(info.project.name)
+  // L1 A: notes start hidden behind "Notas (n)".
+  const toggle = article.getByRole('button', { name: /^Notas \(\d+\)$/ })
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  await toggle.click()
 
   // Add a note to the first paragraph.
   if (onPhone) {
@@ -269,14 +286,13 @@ test('RYT-217 notes: write one beside a paragraph, hide them per device, re-anch
   }
 
   // Notes: shown or hidden, remembered on this device (B10 A).
-  const toggle = article.getByRole('button', { name: 'Notas', exact: true })
   await expect(toggle).toHaveAttribute('aria-pressed', 'true')
   await toggle.click()
   await expect(article.locator('.chr-book-sticky, .chr-book-nmark, .chr-book-dmnote')).toHaveCount(
     0,
   )
   await page.reload()
-  await expect(article.getByRole('button', { name: 'Notas', exact: true })).toHaveAttribute(
+  await expect(article.getByRole('button', { name: /^Notas \(\d+\)$/ })).toHaveAttribute(
     'aria-pressed',
     'false',
   )

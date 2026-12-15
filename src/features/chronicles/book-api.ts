@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth'
 import { liveChannelUp, livePollInterval } from '@/shared/lib/live-poll'
-import { chroniclesScope, useChronicleAccess } from './api'
+import { chroniclesScope, dmPollMs, useChronicleAccess } from './api'
 import {
   createChapter,
   deleteChapter,
@@ -10,8 +10,11 @@ import {
   getBook,
   getChapter,
   getVersion,
+  listRemovedChapters,
   listVersions,
   orderBook,
+  redactVersion,
+  restoreChapter,
   restoreVersion,
   saveChapter,
   saveNote,
@@ -37,8 +40,10 @@ const chapterKey = (userId: string, campaignId: string, chapterId: string) =>
 const versionsKey = (userId: string, campaignId: string, chapterId: string) =>
   [...bookScope(userId, campaignId), 'versions', chapterId] as const
 
-const live = (campaignId: string) => ({
-  refetchInterval: () => livePollInterval(liveChannelUp(chroniclesChannelKey(campaignId)), 30_000),
+// DM-only changes move no signal, so the DM's other device polls as the cast does.
+const live = (campaignId: string, dm = false) => ({
+  refetchInterval: () =>
+    dm ? dmPollMs : livePollInterval(liveChannelUp(chroniclesChannelKey(campaignId)), 30_000),
   refetchIntervalInBackground: false,
   refetchOnWindowFocus: true,
   refetchOnReconnect: true,
@@ -52,7 +57,18 @@ export function useBook() {
     queryKey: bookScope(userId, campaign.id),
     queryFn: ({ signal }) => getBook(campaign.id, signal),
     enabled: open,
-    ...live(campaign.id),
+    ...live(campaign.id, campaign.role === 'dm'),
+  })
+}
+
+/** L2 A: the chapters the DM deleted in the last 30 days (DM only). */
+export function useRemovedChapters(enabled: boolean) {
+  const { campaign, userId, open } = useChronicleAccess()
+  return useQuery({
+    queryKey: [...bookScope(userId, campaign.id), 'removed'],
+    queryFn: ({ signal }) => listRemovedChapters(campaign.id, signal),
+    enabled: open && enabled && campaign.role === 'dm',
+    retry: 1,
   })
 }
 
@@ -63,8 +79,8 @@ export function useChapter(chapterId: string | null, writing: boolean) {
     queryKey: chapterKey(userId, campaign.id, chapterId ?? ''),
     queryFn: ({ signal }) => getChapter(campaign.id, chapterId!, signal),
     enabled: open && chapterId !== null,
-    ...live(campaign.id),
-    refetchInterval: writing ? false : live(campaign.id).refetchInterval,
+    ...live(campaign.id, campaign.role === 'dm'),
+    refetchInterval: writing ? false : live(campaign.id, campaign.role === 'dm').refetchInterval,
     refetchOnWindowFocus: !writing,
   })
 }
@@ -202,7 +218,32 @@ export function useBookWrites() {
       check()
       await deleteChapter(campaign.id, input.id, input.revision)
     },
-    onSettled: () => void reloadIndex(),
+    onSettled: () => void cache.invalidateQueries({ queryKey: [...scope, 'removed'] }),
+    onSuccess: () => void reloadIndex(),
+    onError: () => void reloadIndex(),
+  })
+  // L2 A: a deleted chapter comes back from the removed list, or from the notice's Undo.
+  const restoreRemoved = useMutation({
+    ...options,
+    mutationFn: async (input: { id: string }) => {
+      check()
+      await restoreChapter(campaign.id, input.id)
+    },
+    onSettled: async () => {
+      if (!same()) return
+      await cache.invalidateQueries({ queryKey: [...scope, 'removed'] })
+      void reloadIndex()
+    },
+  })
+  // D2 A: the DM erases one version of a chapter.
+  const redact = useMutation({
+    ...options,
+    mutationFn: async (input: { id: string; version: number }) => {
+      check()
+      await redactVersion(campaign.id, input.id, input.version)
+    },
+    onSettled: (_answer, _error, input) =>
+      void cache.invalidateQueries({ queryKey: versionsKey(userId, campaign.id, input.id) }),
   })
   const order = useMutation({
     ...options,
@@ -287,6 +328,8 @@ export function useBookWrites() {
     part,
     removePart,
     removeChapter,
+    restoreRemoved,
+    redact,
     order,
     restore,
     note,

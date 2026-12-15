@@ -63,9 +63,12 @@ export class AuthController {
   private loggingOut = false
   private adapter: AuthAdapter
   private clearPrivate: () => void
-  constructor(adapter: AuthAdapter, clearPrivate: () => void) {
+  private forgetDevice: () => void
+  /** forgetDevice runs only when the user signs out, not when a session expires. */
+  constructor(adapter: AuthAdapter, clearPrivate: () => void, forgetDevice: () => void = () => {}) {
     this.adapter = adapter
     this.clearPrivate = clearPrivate
+    this.forgetDevice = forgetDevice
   }
   getSnapshot = () => this.snapshot
   subscribe = (listener: () => void) => {
@@ -140,6 +143,7 @@ export class AuthController {
   }
   signOut = async () => {
     this.loggingOut = true
+    this.forgetDevice()
     this.publish(null)
     try {
       await this.adapter.signOut()

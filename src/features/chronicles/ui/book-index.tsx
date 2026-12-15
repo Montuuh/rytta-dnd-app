@@ -1,10 +1,11 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import { Button, Group, Menu, Stack, Text, TextInput } from '@mantine/core'
-import { Feather, GripVertical, MoreHorizontal } from 'lucide-react'
+import { Button, Group, Menu, Stack, TextInput } from '@mantine/core'
+import { Feather, GripVertical, MoreHorizontal, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { Modal } from '@/shared/ui/overlays'
 import { useMenuEscape } from '@/shared/ui/use-menu-escape'
-import { useBookWrites } from '../book-api'
+import { useBookWrites, useRemovedChapters } from '../book-api'
 import {
   bookEntries,
   bookLimits,
@@ -14,6 +15,7 @@ import {
   type IndexEntry,
 } from '../domain/book'
 import { useBookFailed, useUndoNotice } from './feedback'
+import { authorName } from './words'
 
 const titleOf = (entry: IndexEntry, untitled: string) =>
   entry.kind === 'part' ? entry.part.title : entry.chapter.title.trim() || untitled
@@ -35,7 +37,7 @@ export function BookIndex({
   /** RYT-218: the open session's sheet, before the chapters. */
   today?: { current: boolean; onOpen: () => void } | null
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const writes = useBookWrites()
   const failed = useBookFailed()
   const undoNotice = useUndoNotice()
@@ -47,7 +49,8 @@ export function BookIndex({
   const [naming, setNaming] = useState<{ before: string | null; part: IndexEntry | null } | null>(
     null,
   )
-  const [deleting, setDeleting] = useState<IndexEntry | null>(null)
+  const [showRemoved, setShowRemoved] = useState(false)
+  const removed = useRemovedChapters(book.dm)
   const untitled = t('book.untitled')
 
   const order = async (ids: string[]) => {
@@ -123,6 +126,27 @@ export function BookIndex({
     }
   }
 
+  // L2 A: a deleted chapter leaves at once; Undo, or the removed list for 30 days, brings it back.
+  const removeChapter = async (entry: Extract<IndexEntry, { kind: 'chapter' }>) => {
+    const { chapter } = entry
+    try {
+      await writes.removeChapter.mutateAsync({ id: chapter.id, revision: chapter.revision })
+      // The keyboard follows the chapter: to «Quitados», and back to its entry on Undo.
+      focusWhenReady('.chr-book-removed-toggle')
+      undoNotice(t('book.chapterRemoved', { title: titleOf(entry, untitled) }), async () => {
+        try {
+          await writes.restoreRemoved.mutateAsync({ id: chapter.id })
+          focusWhenReady(`[data-entry="${chapter.id}"]`)
+        } catch (error) {
+          failed(error)
+        }
+      })
+    } catch (error) {
+      failed(error)
+    }
+  }
+  const gone = removed.data ?? []
+
   return (
     <nav className="chr-book-rail" aria-label={t('book.contents')}>
       {today && (
@@ -178,11 +202,12 @@ export function BookIndex({
                     onMoveTo={() => setMoving(entry)}
                     onStartPart={() => setNaming({ before: id, part: null })}
                     onRemove={() => undefined}
-                    onDelete={() => setDeleting(entry)}
+                    onDelete={() => void removeChapter(entry)}
                   />
                   <button
                     type="button"
                     className="chr-book-entry"
+                    data-entry={id}
                     aria-current={current === id ? 'page' : undefined}
                     onClick={() => onOpen(id)}
                   >
@@ -197,7 +222,7 @@ export function BookIndex({
                         className="chr-book-dot"
                         role="img"
                         aria-label={t('book.writing', {
-                          name: entry.chapter.writer.name ?? t('book.someone'),
+                          name: authorName(t, entry.chapter.writer),
                         })}
                       />
                     )}
@@ -217,6 +242,58 @@ export function BookIndex({
       >
         + {t('book.newChapter', { number: chapters + 1 })}
       </button>
+      {gone.length > 0 && (
+        <div className="chr-book-removed">
+          <button
+            type="button"
+            className="chr-book-removed-toggle"
+            aria-expanded={showRemoved}
+            aria-controls="chr-book-removed"
+            onClick={() => setShowRemoved((open) => !open)}
+          >
+            <Trash2 size={16} aria-hidden="true" />
+            {t('book.removedChapters', { count: gone.length })}
+          </button>
+          {showRemoved && (
+            <ul id="chr-book-removed">
+              {gone.map((chapter) => (
+                <li key={chapter.id}>
+                  <span className="chr-book-removed-text">
+                    <span className="user-copy">{chapter.title.trim() || untitled}</span>
+                    <span className="chr-meta">
+                      {t('book.removedBy', {
+                        name: authorName(t, chapter.deleted_by),
+                        date: new Intl.DateTimeFormat(i18n.language, {
+                          dateStyle: 'medium',
+                        }).format(Date.parse(chapter.deleted_at)),
+                      })}
+                    </span>
+                  </span>
+                  <Button
+                    variant="default"
+                    size="sm"
+                    loading={
+                      writes.restoreRemoved.isPending &&
+                      writes.restoreRemoved.variables?.id === chapter.id
+                    }
+                    onClick={() =>
+                      void writes.restoreRemoved
+                        .mutateAsync({ id: chapter.id })
+                        .then(() => {
+                          onOpen(chapter.id)
+                          focusWhenReady(`[data-entry="${chapter.id}"]`)
+                        })
+                        .catch(failed)
+                    }
+                  >
+                    {t('book.restoreChapter')}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       <MoveTo
         entry={moving}
@@ -255,42 +332,6 @@ export function BookIndex({
           }
         }}
       />
-      <Modal
-        opened={deleting !== null}
-        onClose={() => setDeleting(null)}
-        title={t('book.deleteChapter')}
-        closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
-        centered
-      >
-        <Stack gap="md">
-          <Text className="user-copy">
-            {t('book.deleteConfirm', { title: deleting ? titleOf(deleting, untitled) : '' })}
-          </Text>
-          <Group justify="flex-end">
-            <Button variant="default" onClick={() => setDeleting(null)}>
-              {t('common.cancel')}
-            </Button>
-            <Button
-              color="red"
-              loading={writes.removeChapter.isPending}
-              onClick={async () => {
-                if (deleting?.kind !== 'chapter') return
-                try {
-                  await writes.removeChapter.mutateAsync({
-                    id: deleting.chapter.id,
-                    revision: deleting.chapter.revision,
-                  })
-                  setDeleting(null)
-                } catch (error) {
-                  failed(error)
-                }
-              }}
-            >
-              {t('book.delete')}
-            </Button>
-          </Group>
-        </Stack>
-      </Modal>
     </nav>
   )
 }

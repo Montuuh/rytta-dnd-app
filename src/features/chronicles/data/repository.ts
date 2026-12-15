@@ -4,10 +4,13 @@ import { trackLiveChannel } from '@/shared/lib/live-poll'
 import {
   chronicleError,
   chronicleSchema,
+  episodeSchema,
   factSchema,
   personSchema,
   revisionSchema,
+  type EpisodeDraft,
   type FactDraft,
+  type GroupField,
   type PersonDraft,
 } from '../domain/chronicle'
 
@@ -108,6 +111,58 @@ export async function deleteFact(campaignId: string, factId: string, revision: n
   if (error) throw fail(error.message)
 }
 
+/** E1 A: creates or edits an episode (number, title, date). */
+export async function saveEpisode(
+  campaignId: string,
+  episodeId: string,
+  revision: number | null,
+  draft: EpisodeDraft,
+) {
+  const { data, error } = await (
+    await client()
+  ).rpc('save_chronicle_episode', {
+    target_campaign: uuid(campaignId),
+    target_episode: uuid(episodeId),
+    expected_revision: revision,
+    payload: draft,
+  })
+  if (error) throw fail(error.message)
+  return episodeSchema.parse(data)
+}
+
+/** E1 A: removes an episode nothing names any more (DM only). */
+export async function deleteEpisode(campaignId: string, episodeId: string, revision: number) {
+  const { error } = await (
+    await client()
+  ).rpc('delete_chronicle_episode', {
+    target_campaign: uuid(campaignId),
+    target_episode: uuid(episodeId),
+    expected_revision: revision,
+  })
+  if (error) throw fail(error.message)
+}
+
+/** G1 A: renames or merges a place or a faction for everyone who has it (DM only). */
+export async function renameGroup(
+  campaignId: string,
+  field: GroupField,
+  from: string,
+  to: string,
+  only: string[] | null,
+) {
+  const { data, error } = await (
+    await client()
+  ).rpc('rename_chronicle_group', {
+    target_campaign: uuid(campaignId),
+    field,
+    from_name: from,
+    to_name: to,
+    only_people: only ? only.map(uuid) : null,
+  })
+  if (error) throw fail(error.message)
+  return z.object({ people: z.array(personSchema) }).parse(data).people
+}
+
 /** Every logged change of a person, its life line and its note, newest first. */
 export async function listPersonHistory(campaignId: string, personId: string, signal: AbortSignal) {
   const { data, error } = await (
@@ -186,4 +241,15 @@ export function subscribeChronicles(
     status.release()
     stop?.()
   }
+}
+
+/** D2 A: the DM erases one logged change; it stays in the history as erased (DM only). */
+export async function redactRevision(campaignId: string, revisionId: number) {
+  const { error } = await (
+    await client()
+  ).rpc('redact_chronicle_revision', {
+    target_campaign: uuid(campaignId),
+    target_revision: z.number().int().positive().parse(revisionId),
+  })
+  if (error) throw fail(error.message)
 }

@@ -25,7 +25,7 @@ import { ArtPlate } from '@/shared/ui/art'
 import { artUrl, pickByKey } from '@/shared/ui/art-url'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { useBackToClose } from '@/shared/ui/use-back-to-close'
-import { useAuth } from '@/features/auth'
+import { useAuth, useSignOut } from '@/features/auth'
 import { SupervisedCampaigns, useAdminStatus } from '@/features/admin'
 import { config } from '@/shared/lib/config'
 import { campaignsQuery, invitationsQuery, membersQuery, useCampaignAction } from '../api'
@@ -194,7 +194,8 @@ function RespondError({ error, retry }: { error: Error | null; retry: () => void
 
 export function CampaignHub() {
   const { t, i18n } = useTranslation()
-  const { state, controller } = useAuth()
+  const { state } = useAuth()
+  const signOut = useSignOut()
   const user = state.user!
   const campaignsQueryResult = useQuery(campaignsQuery(user.id))
   // RYT-153: a campaign entered from Administration is supervised, not one of mine.
@@ -458,7 +459,8 @@ export function CampaignHub() {
           <Stack gap="xs" align="flex-start">
             <Title order={2}>{t('hub.empty')}</Title>
             <Text c="dimmed">{t('hub.emptyHint')}</Text>
-            <SignedInAccount email={user.email} switchAccount={() => controller?.signOut()} />
+            <SignedInAccount email={user.email} switchAccount={signOut.request} />
+            {signOut.dialog}
             <Button
               mt="xs"
               variant="default"

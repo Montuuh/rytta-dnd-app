@@ -136,6 +136,7 @@ test('RYT-218 a Player writes from the Note button: no DM-only note reaches them
   await expect(sheet.getByRole('switch', { name: /Solo DM/ })).toHaveCount(0)
   const line = sheet.getByRole('textbox', { name: 'Nota' })
   await line.fill('@Cel')
+  await expect(page.getByRole('option', { name: /Celia/ })).toBeVisible()
   await page.keyboard.press('Enter')
   await expect(line).toHaveValue('@Celia ')
   await line.pressSequentially('nos guiña un ojo')

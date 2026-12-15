@@ -246,7 +246,10 @@ h2[tabindex='-1']:focus {
   align-items: center;
   gap: 11px;
   min-width: 0;
-  flex: 1 1 9rem;
+  /* Beside the actions while it has a few words' room: a longer campaign name takes a second
+     line there (below) rather than losing its end (R37-M3) or pushing the actions onto a row of
+     their own, which would take the page's height (R38-M1). */
+  flex: 1 1 8rem;
 }
 a.brand-bar {
   color: inherit;
@@ -4166,10 +4169,20 @@ html[data-mantine-color-scheme='light'] .order-counter {
   align-items: center;
 }
 .header-campaign-name {
-  white-space: nowrap;
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   max-width: 100%;
+}
+/* Phones keep the name on one line beside the emblem. */
+@media (max-width: 36em) {
+  .header-campaign-name {
+    display: block;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
 }
 @media (max-width: 47.99em) {
   .page-head {

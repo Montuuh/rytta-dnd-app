@@ -55,7 +55,7 @@ import { closeOnEscapeWhileOpening } from '@/shared/ui/escape-while-opening'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { useBackToClose } from '@/shared/ui/use-back-to-close'
 import { artUrl } from '@/shared/ui/art-url'
-import { RecoveryDialog, UsernameDialog, useAuth, useUsername } from '@/features/auth'
+import { RecoveryDialog, UsernameDialog, useAuth, useSignOut, useUsername } from '@/features/auth'
 import { RestBanner, RestProvider } from '@/features/rest'
 import { useContentEditor } from '@/features/content-library'
 import { AdminBanner, useAdminStatus } from '@/features/admin'
@@ -340,7 +340,8 @@ function BrandLink({
 
 export function Layout() {
   const { t } = useTranslation()
-  const { state, controller } = useAuth()
+  const { state } = useAuth()
+  const signOut = useSignOut()
   const username = useUsername().data
   const contentEditor = useContentEditor()
   const adminStatus = useAdminStatus().data
@@ -781,7 +782,7 @@ export function Layout() {
                             <Menu.Divider />
                             <Menu.Item
                               leftSection={<LogOut size={18} aria-hidden="true" />}
-                              onClick={() => void controller?.signOut()}
+                              onClick={signOut.request}
                             >
                               {t('auth.signOut')}
                             </Menu.Item>
@@ -877,6 +878,7 @@ export function Layout() {
               onLeft={() => setLeaving(null)}
             />
           )}
+          {signOut.dialog}
           {/* RYT-078: asks for a missing username after every sign-in, on any page. */}
           {/* RYT-157: signed in from a password reset link: choose the new password first. */}
           {live && state.user && (

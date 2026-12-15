@@ -76,17 +76,46 @@ export function worldChanges(
   return out
 }
 
-/** The people a set of changes touches: their mentions carry a small mark. */
+/** The people whose own story changed (round ten, L2 A): first appearance, a status or a
+ * milestone. Threads and plot threads do not mark a mention. */
 export function changedPeople(changes: readonly WorldChange[]) {
   const ids = new Set<string>()
-  for (const change of changes) {
-    if (change.kind === 'thread') {
-      ids.add(change.thread.from_person)
-      ids.add(change.thread.to_person)
-    } else if (change.kind === 'plot') change.plot.people.forEach((id) => ids.add(id))
-    else ids.add(change.person.id)
-  }
+  for (const change of changes)
+    if (change.kind === 'appears' || change.kind === 'status' || change.kind === 'milestone')
+      ids.add(change.person.id)
   return ids
+}
+
+export type ChangeGroups = {
+  /** One entry per person, in the order they first change. */
+  people: { person: Person; first: boolean; facts: Fact[] }[]
+  started: Thread[]
+  ended: Thread[]
+  opened: Plot[]
+  closed: Plot[]
+}
+
+/** The changes of an episode gathered for reading (round ten, L1 A): each person once, and the
+ * threads and plot threads in their own groups. */
+export function groupChanges(changes: readonly WorldChange[]): ChangeGroups {
+  const groups: ChangeGroups = { people: [], started: [], ended: [], opened: [], closed: [] }
+  const byPerson = new Map<string, ChangeGroups['people'][number]>()
+  for (const change of changes) {
+    if (change.kind === 'thread') (change.ended ? groups.ended : groups.started).push(change.thread)
+    else if (change.kind === 'plot')
+      (change.closed ? groups.closed : groups.opened).push(change.plot)
+    else {
+      let entry = byPerson.get(change.person.id)
+      if (!entry) {
+        entry = { person: change.person, first: false, facts: [] }
+        byPerson.set(change.person.id, entry)
+        groups.people.push(entry)
+      }
+      if (change.kind === 'appears') entry.first = true
+      else entry.facts.push(change.fact)
+    }
+  }
+  return groups
 }
 
 /** A short excerpt of a top-level block, to name the controls beside it ("a note beside «…»"). */

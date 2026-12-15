@@ -1,10 +1,11 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { liveChannelUp, livePollInterval } from '@/shared/lib/live-poll'
-import { chroniclesScope, useChronicleAccess } from './api'
-import { chroniclesChannelKey, restoreRevision } from './data/repository'
+import { chroniclesScope, dmPollMs, useChronicleAccess } from './api'
+import { chroniclesChannelKey, redactRevision, restoreRevision } from './data/repository'
 import {
+  arrangeMap,
   deleteKind,
   deletePlot,
   deleteSticky,
@@ -18,16 +19,22 @@ import {
   saveSticky,
   saveThread,
   saveZone,
+  setMapSecret,
+  undoArrangement,
   type MapElementKind,
 } from './data/threads-repository'
 import type {
+  Arranged,
+  ArrangePayload,
   KindDraft,
   MoveItem,
   PlotDraft,
   Position,
   StickyDraft,
   ThreadDraft,
+  ThreadKind,
   ThreadMap,
+  Zone,
   ZoneDraft,
 } from './domain/threads'
 
@@ -43,8 +50,11 @@ export function useThreadMap() {
     queryKey: threadMapScope(userId, campaign.id),
     queryFn: ({ signal }) => getThreadMap(campaign.id, i18n.language, signal),
     enabled: open,
+    // DM-only changes move no signal, so the DM's other device polls as the cast does.
     refetchInterval: () =>
-      livePollInterval(liveChannelUp(chroniclesChannelKey(campaign.id)), 30_000),
+      campaign.role === 'dm'
+        ? dmPollMs
+        : livePollInterval(liveChannelUp(chroniclesChannelKey(campaign.id)), 30_000),
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
@@ -90,7 +100,15 @@ export function useThreadWrites() {
   const recover = async (error: Error) => {
     if (same() && error.message !== 'invalid') await cache.invalidateQueries({ queryKey: scope })
   }
-  const options = { retry: false, networkMode: 'always', onError: recover } as const
+  // Every write shares one key, so the map knows when none is in flight.
+  const writeKey = [...scope, 'write'] as const
+  const writing = useIsMutating({ mutationKey: writeKey }) > 0
+  const options = {
+    retry: false,
+    networkMode: 'always',
+    mutationKey: writeKey,
+    onError: recover,
+  } as const
   const c = campaign.id
 
   const kind = useMutation({
@@ -203,6 +221,45 @@ export function useThreadWrites() {
         return { ...map, positions: [...byId.values()] }
       }),
   })
+  // One transaction for many elements; the answer holds only what the caller may see.
+  const merge = (done: Arranged) =>
+    edit((map) => {
+      const by = <T>(list: T[], key: (x: T) => string, touched: T[]) => {
+        const byId = new Map(list.map((x) => [key(x), x]))
+        for (const x of touched) byId.set(key(x), x)
+        return [...byId.values()]
+      }
+      return {
+        ...map,
+        positions: by(
+          map.positions,
+          (p) => p.person_id,
+          done.people.filter((p): p is Position => !('removed' in p)),
+        ).filter((p) => !done.people.some((x) => 'removed' in x && x.person_id === p.person_id)),
+        zones: by(map.zones, (z) => z.id, done.zones),
+        plots: by(map.plots, (p) => p.id, done.plots),
+        stickies: by(map.stickies, (s) => s.id, done.stickies),
+      }
+    })
+  const arrange = useMutation({
+    ...options,
+    mutationFn: async (payload: ArrangePayload) => {
+      check()
+      return arrangeMap(c, payload)
+    },
+    // A poll started before the call must not bring the old places back over the answer.
+    onMutate: () => cache.cancelQueries({ queryKey: scope, exact: true }),
+    onSuccess: merge,
+  })
+  const undoArrange = useMutation({
+    ...options,
+    mutationFn: async (id: string) => {
+      check()
+      return undoArrangement(c, id)
+    },
+    onMutate: () => cache.cancelQueries({ queryKey: scope, exact: true }),
+    onSuccess: merge,
+  })
   const restore = useMutation({
     ...options,
     mutationFn: async (revision: number) => {
@@ -211,6 +268,37 @@ export function useThreadWrites() {
     },
     onSuccess: async () => {
       await cache.invalidateQueries({ queryKey: chroniclesScope(userId, c) })
+    },
+  })
+  // D2 A: the DM erases a change from the history.
+  const redact = useMutation({
+    ...options,
+    mutationFn: async (revision: number) => {
+      check()
+      await redactRevision(c, revision)
+    },
+    onSuccess: async () => {
+      await cache.invalidateQueries({ queryKey: chroniclesScope(userId, c) })
+    },
+  })
+  // D3 A: the DM hides a kind or a zone from Players. A hidden kind takes its threads along.
+  const secret = useMutation({
+    ...options,
+    mutationFn: async (input: {
+      element: 'kind' | 'zone'
+      id: string
+      revision: number
+      secret: boolean
+    }) => {
+      check()
+      return {
+        element: input.element,
+        saved: await setMapSecret(c, input.element, input.id, input.revision, input.secret),
+      }
+    },
+    onSuccess: ({ element, saved }) => {
+      if (element === 'kind') put('kinds', saved as ThreadKind)
+      else put('zones', saved as Zone)
     },
   })
   return {
@@ -225,7 +313,13 @@ export function useThreadWrites() {
     plot,
     removePlot,
     move,
+    arrange,
+    undoArrange,
     restore,
+    redact,
+    secret,
+    /** Whether any write of the map is in flight. */
+    writing,
     /** The map as cached now, for undo to read current revisions. */
     current: () => cache.getQueryData<ThreadMap>(scope),
   }

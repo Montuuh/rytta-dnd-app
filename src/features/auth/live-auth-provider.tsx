@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useSyncExternalStore, type PropsWithChildren } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { config } from '@/shared/lib/config'
+import { forgetDeviceData } from '@/shared/lib/device-data'
 import { identityChanged } from '@/shared/lib/identity-scope'
 import { setWeightUnitOwner } from '@/shared/lib/weight'
 import { getSupabase } from '@/shared/api/supabase'
@@ -13,13 +14,17 @@ export function LiveAuthProvider({ children }: PropsWithChildren) {
   const queryClient = useQueryClient()
   const controller = useMemo(() => {
     const client = getSupabase(config.VITE_SUPABASE_URL!, config.VITE_SUPABASE_PUBLISHABLE_KEY!)
-    return new AuthController(createAuthAdapter(client), () => {
-      void queryClient.cancelQueries()
-      queryClient.clear()
-      // RYT-013: no realtime channel of the previous identity outlives it (the screens that
-      // opened them also unmount, keyed by user).
-      void client.removeAllChannels()
-    })
+    return new AuthController(
+      createAuthAdapter(client),
+      () => {
+        void queryClient.cancelQueries()
+        queryClient.clear()
+        // RYT-013: no realtime channel of the previous identity outlives it (the screens that
+        // opened them also unmount, keyed by user).
+        void client.removeAllChannels()
+      },
+      forgetDeviceData,
+    )
   }, [queryClient])
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot)
   useEffect(() => {

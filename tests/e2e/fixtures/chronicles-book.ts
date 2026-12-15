@@ -179,6 +179,7 @@ export function bookServer(
     updated_by: player,
     ...over,
   })
+  let removed: { chapter: Chapter; at: string }[] = []
   let chapters: Chapter[] = options.empty
     ? []
     : [
@@ -329,7 +330,7 @@ export function bookServer(
     notes: () => notes,
     async install(page: Page) {
       await page.route(
-        /\/rest\/v1\/rpc\/(get_chronicle_book|get_chronicle_chapter|create_chronicle_chapter|save_chronicle_chapter|set_chronicle_pen|save_chronicle_part|delete_chronicle_part|delete_chronicle_chapter|order_chronicle_book|list_chronicle_chapter_versions|get_chronicle_chapter_version|restore_chronicle_chapter_version|save_chronicle_book_note|delete_chronicle_book_note)$/,
+        /\/rest\/v1\/rpc\/(get_chronicle_book|get_chronicle_chapter|create_chronicle_chapter|save_chronicle_chapter|set_chronicle_pen|save_chronicle_part|delete_chronicle_part|delete_chronicle_chapter|list_chronicle_removed_chapters|restore_chronicle_chapter|order_chronicle_book|list_chronicle_chapter_versions|get_chronicle_chapter_version|restore_chronicle_chapter_version|save_chronicle_book_note|delete_chronicle_book_note)$/,
         async (route) => {
           const method = new URL(route.request().url()).pathname.split('/').at(-1)!
           const body = (route.request().postDataJSON() ?? {}) as Json
@@ -479,9 +480,33 @@ export function bookServer(
           }
           if (method === 'delete_chronicle_chapter') {
             if (!isDm) return refuse('Forbidden')
+            const gone = pick(body.target_chapter)
+            if (gone) removed = [{ chapter: gone, at: now() }, ...removed]
             chapters = chapters.filter((x) => x.id !== body.target_chapter)
             orderRevision += 1
             return respond({ id: body.target_chapter, deleted: true })
+          }
+          // L2 A: a deleted chapter waits 30 days in «Quitados».
+          if (method === 'list_chronicle_removed_chapters') {
+            if (!isDm) return refuse('Forbidden')
+            return respond(
+              removed.map(({ chapter, at }) => ({
+                id: chapter.id,
+                title: chapter.title,
+                episode: chapter.episode,
+                deleted_at: at,
+                deleted_by: null,
+              })),
+            )
+          }
+          if (method === 'restore_chronicle_chapter') {
+            if (!isDm) return refuse('Forbidden')
+            const back = removed.find((x) => x.chapter.id === body.target_chapter)
+            if (!back) return refuse('Unavailable')
+            removed = removed.filter((x) => x !== back)
+            chapters = [...chapters, back.chapter]
+            orderRevision += 1
+            return respond(chapterJson(back.chapter, pictures))
           }
           if (method === 'order_chronicle_book') {
             if (body.expected_order !== orderRevision) return refuse('Stale revision')

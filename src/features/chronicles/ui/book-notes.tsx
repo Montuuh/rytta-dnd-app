@@ -1,21 +1,13 @@
 import { useState } from 'react'
-import {
-  Button,
-  Group,
-  Modal,
-  SegmentedControl,
-  Stack,
-  Switch,
-  Text,
-  Textarea,
-} from '@mantine/core'
+import { Button, Group, SegmentedControl, Stack, Switch, Text, Textarea } from '@mantine/core'
 import { Lock, StickyNote } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Drawer } from '@/shared/ui/overlays'
+import { Drawer, Modal } from '@/shared/ui/overlays'
 import { useBookWrites } from '../book-api'
 import { noteColours, noteLimits, type BookNote, type NoteColour } from '../domain/book'
 import type { PlacedNote } from '../domain/book-world'
 import { useBookFailed } from './feedback'
+import { authorName } from './words'
 
 /** RYT-217: notes on a chapter. In the margin at the height of their block on tablet (B7 A), a
  * mark at the block's edge that opens a sheet on the phone (B8 A), DM-only ones with a dashed edge
@@ -28,12 +20,20 @@ export type Editing =
   | { kind: 'edit'; note: BookNote }
   | null
 
-export function NotesToggle({ shown, onToggle }: { shown: boolean; onToggle: () => void }) {
+export function NotesToggle({
+  shown,
+  count,
+  onToggle,
+}: {
+  shown: boolean
+  count: number
+  onToggle: () => void
+}) {
   const { t } = useTranslation()
   return (
     <button type="button" className="chr-book-tool" aria-pressed={shown} onClick={onToggle}>
       <StickyNote aria-hidden="true" />
-      {t('book.notes.toggle')}
+      {count > 0 ? t('book.notes.toggleCount', { count }) : t('book.notes.toggle')}
     </button>
   )
 }
@@ -52,7 +52,7 @@ export function NoteCard({
   const { t } = useTranslation()
   const { note, orphan } = entry
   // A note is signed by who wrote it, whoever moved it since (RYT-217 review M6).
-  const who = note.created_by?.name ?? t('book.someone')
+  const who = authorName(t, note.created_by)
   const head = (
     <b>
       {note.dm_only && <Lock aria-hidden="true" />}

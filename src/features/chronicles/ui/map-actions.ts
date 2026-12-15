@@ -3,6 +3,7 @@ import type { ThreadWrites } from '../threads-api'
 import {
   kindDraft,
   threadDraft,
+  type ArrangePayload,
   type KindDraft,
   type MoveItem,
   type Point,
@@ -140,6 +141,51 @@ export function useMapActions(writes: ThreadWrites) {
     [push, writes],
   )
 
+  /**
+   * One arrangement of many elements (Rearrange, a zone dragged with what it holds): one step.
+   * Undo reverts that arrangement by its id and redo reverts the revert, so each answers for
+   * exactly what it did. The returned `undo` does the same for a notice, wherever the step is by then.
+   */
+  const arrange = useCallback(
+    async (label: string, payload: ArrangePayload) => {
+      const first = await writes.arrange.mutateAsync(payload)
+      // Nothing moved: there is nothing to undo.
+      if (first.arrangement === null) return { undo: null }
+      let id: string = first.arrangement
+      const flip = async () => {
+        const done = await writes.undoArrange.mutateAsync(id)
+        // The revert moved nothing (it was already done): the step is spent.
+        if (done.arrangement === null) throw new Error('unavailable')
+        id = done.arrangement
+      }
+      const step: Step = { label, undo: flip, redo: flip }
+      push(step)
+      return {
+        undo: async () => {
+          if (busy.current) return
+          if (!stacks.current.done.includes(step)) return
+          busy.current = true
+          const done = stacks.current.done.filter((x) => x !== step)
+          try {
+            await flip()
+            const undone = [...stacks.current.undone, step]
+            stacks.current = { done, undone }
+            setDone(done)
+            setUndone(undone)
+          } catch (error) {
+            // Refused: the step can no longer apply, as with the toolbar's Undo.
+            stacks.current = { ...stacks.current, done }
+            setDone(done)
+            throw error
+          } finally {
+            busy.current = false
+          }
+        },
+      }
+    },
+    [push, writes],
+  )
+
   /** Deletes a kind; its threads move to `moveTo` and come back on undo. */
   const removeKind = useCallback(
     async (label: string, id: string, moveTo: string | null) => {
@@ -194,8 +240,11 @@ export function useMapActions(writes: ThreadWrites) {
       return step.label
     } catch (error) {
       // A step that can no longer apply is dropped: its element changed since.
-      if (from === 'undo') setDone((l) => l.slice(0, -1))
-      else setUndone((l) => l.slice(0, -1))
+      const left = list.slice(0, -1)
+      stacks.current =
+        from === 'undo' ? { ...stacks.current, done: left } : { ...stacks.current, undone: left }
+      if (from === 'undo') setDone(left)
+      else setUndone(left)
       throw error
     } finally {
       busy.current = false
@@ -206,13 +255,14 @@ export function useMapActions(writes: ThreadWrites) {
     () => ({
       change,
       move,
+      arrange,
       removeKind,
       undo: () => run('undo'),
       redo: () => run('redo'),
       undoLabel: done.at(-1)?.label ?? null,
       redoLabel: undone.at(-1)?.label ?? null,
     }),
-    [change, done, move, removeKind, run, undone],
+    [arrange, change, done, move, removeKind, run, undone],
   )
 }
 export type MapActions = ReturnType<typeof useMapActions>

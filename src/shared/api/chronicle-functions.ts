@@ -11,6 +11,16 @@ export type ChronicleFunctions = {
     Args: { target_campaign: string; target_episode: string; expected_revision: number }
     Returns: Json
   }
+  rename_chronicle_group: {
+    Args: {
+      target_campaign: string
+      field: string
+      from_name: string
+      to_name: string
+      only_people: string[] | null
+    }
+    Returns: Json
+  }
   save_chronicle_person: { Args: Element & { target_person: string }; Returns: Json }
   archive_chronicle_person: {
     Args: {
@@ -113,6 +123,12 @@ export type ChronicleFunctions = {
     Returns: Json
   }
   move_chronicle_people: { Args: { target_campaign: string; payload: Json }; Returns: Json }
+  // 20270124120000_chronicle_arrangements: one transaction for many elements, with an undo record.
+  arrange_chronicle_map: { Args: { target_campaign: string; payload: Json }; Returns: Json }
+  undo_chronicle_arrangement: {
+    Args: { target_campaign: string; target_arrangement: string }
+    Returns: Json
+  }
   // RYT-216 (20270116120000_chronicles_book): the book.
   get_chronicle_book: { Args: { target_campaign: string }; Returns: Json }
   get_chronicle_chapter: {
@@ -173,6 +189,47 @@ export type ChronicleFunctions = {
   }
   delete_chronicle_book_note: {
     Args: { target_campaign: string; target_note: string; expected_revision: number }
+    Returns: Json
+  }
+  // Crónicas audit (20270123120000_chronicle_audit_fixes): erasing, removed chapters, secrets.
+  redact_chronicle_revision: {
+    Args: { target_campaign: string; target_revision: number }
+    Returns: Json
+  }
+  redact_chronicle_chapter_version: {
+    Args: { target_campaign: string; target_chapter: string; target_version: number }
+    Returns: Json
+  }
+  list_chronicle_removed_chapters: { Args: { target_campaign: string }; Returns: Json }
+  restore_chronicle_chapter: {
+    Args: { target_campaign: string; target_chapter: string }
+    Returns: Json
+  }
+  set_chronicle_kind_secret: {
+    Args: {
+      target_campaign: string
+      target_kind: string
+      expected_revision: number
+      secret: boolean
+    }
+    Returns: Json
+  }
+  set_chronicle_zone_secret: {
+    Args: {
+      target_campaign: string
+      target_zone: string
+      expected_revision: number
+      secret: boolean
+    }
+    Returns: Json
+  }
+  set_chronicle_album_secret: {
+    Args: {
+      target_campaign: string
+      target_album: string
+      expected_revision: number
+      secret: boolean
+    }
     Returns: Json
   }
   // RYT-218 (20270119120000_chronicle_live_notes): live notes and the session draft.

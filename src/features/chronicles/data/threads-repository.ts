@@ -4,6 +4,7 @@ import type { Json } from '@/shared/api/database.generated'
 import { config } from '@/shared/lib/config'
 import { chronicleError } from '../domain/chronicle'
 import {
+  arrangedSchema,
   kindSchema,
   movedSchema,
   plotSchema,
@@ -11,6 +12,7 @@ import {
   threadMapSchema,
   threadSchema,
   zoneSchema,
+  type ArrangePayload,
   type KindDraft,
   type MoveItem,
   type PlotDraft,
@@ -168,6 +170,30 @@ export async function movePeople(
   return movedSchema.parse(data)
 }
 
+/**
+ * One arrangement of the map (people, zones that carry what they hold, plot cards, notes), all or
+ * nothing. The answer holds the arrangement's id and what the caller may see of it.
+ */
+export async function arrangeMap(campaignId: string, payload: ArrangePayload) {
+  const { data, error } = await (
+    await client()
+  ).rpc('arrange_chronicle_map', { target_campaign: uuid(campaignId), payload })
+  if (error) throw fail(error.message)
+  return arrangedSchema.parse(data)
+}
+
+/** Reverts one arrangement by id; the revert is an arrangement itself, so undoing it redoes. */
+export async function undoArrangement(campaignId: string, id: string) {
+  const { data, error } = await (
+    await client()
+  ).rpc('undo_chronicle_arrangement', {
+    target_campaign: uuid(campaignId),
+    target_arrangement: uuid(id),
+  })
+  if (error) throw fail(error.message)
+  return arrangedSchema.parse(data)
+}
+
 const historySchema = z.array(
   z.object({
     id: z.number().int(),
@@ -195,4 +221,33 @@ export async function listElementHistory(
     .abortSignal(signal)
   if (error) throw fail(error.message)
   return historySchema.parse(data)
+}
+
+/** D3 A: the DM hides a kind of thread or a zone from Players, or shows it again. */
+export async function setMapSecret(
+  campaignId: string,
+  element: 'kind' | 'zone',
+  id: string,
+  revision: number,
+  secret: boolean,
+) {
+  const db = await client()
+  if (element === 'kind') {
+    const { data, error } = await db.rpc('set_chronicle_kind_secret', {
+      target_campaign: uuid(campaignId),
+      target_kind: uuid(id),
+      expected_revision: revision,
+      secret,
+    })
+    if (error) throw fail(error.message)
+    return kindSchema.parse(data)
+  }
+  const { data, error } = await db.rpc('set_chronicle_zone_secret', {
+    target_campaign: uuid(campaignId),
+    target_zone: uuid(id),
+    expected_revision: revision,
+    secret,
+  })
+  if (error) throw fail(error.message)
+  return zoneSchema.parse(data)
 }

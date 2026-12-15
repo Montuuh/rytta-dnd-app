@@ -135,6 +135,76 @@ export type FactDraft = Pick<
   | 'dm_only'
 >
 
+export type EpisodeDraft = Pick<Episode, 'number' | 'title' | 'played_on'>
+export const episodeLimits = { title: 120 }
+
+/** A place or a faction: the two ways the cast is grouped. */
+export type GroupField = 'place' | 'faction'
+
+/**
+ * Every place (or faction) in use with how many people have it, most used first (P1 A). Names that
+ * differ only in case or accents are one group (M8), shown in their most used spelling and listing
+ * every spelling the server stores.
+ */
+export function groupNames(people: readonly Person[], field: GroupField) {
+  const groups = new Map<string, { spellings: Map<string, number>; count: number }>()
+  for (const person of people) {
+    const name = person[field].trim()
+    if (!name) continue
+    const group = groups.get(fold(name)) ?? { spellings: new Map<string, number>(), count: 0 }
+    group.spellings.set(name, (group.spellings.get(name) ?? 0) + 1)
+    group.count += 1
+    groups.set(fold(name), group)
+  }
+  return [...groups.values()]
+    .map(({ spellings, count }) => {
+      const ordered = [...spellings.entries()].sort(
+        (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
+      )
+      return { name: ordered[0]![0], count, spellings: ordered.map(([name]) => name) }
+    })
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+}
+
+/** A typed place or faction snapped to the spelling already in use, if one matches (M8). */
+export function snapGroup(typed: string, names: readonly { name: string }[]) {
+  const value = typed.trim()
+  return names.find((entry) => fold(entry.name) === fold(value))?.name ?? value
+}
+
+/**
+ * Whether the cast still names an episode (a fact or a first appearance), so it cannot be removed
+ * (E1 A). `episodeInUse` adds what the rest of the module names.
+ */
+export const episodeNamed = (chronicle: Chronicle, number: number) =>
+  chronicle.people.some(
+    (person) =>
+      person.first_episode === number ||
+      person.facts.some((fact) => fact.from_episode === number || fact.until_episode === number),
+  )
+
+/** What else in the module can name an episode: the Book, the album and the map. */
+export type EpisodeUses = {
+  chapters: readonly { episode: number | null }[]
+  pictures: readonly { episode: number | null; removed_at: string | null }[]
+  threads: readonly { from_episode: number; until_episode: number | null }[]
+  plots: readonly { from_episode: number; closed_episode: number | null }[]
+}
+
+/**
+ * Whether anything names an episode, as the server checks before removing it: the cast, a
+ * chapter, a picture still in the album, a thread or a plot thread. Sessions are the DM's alone
+ * and are left to the server.
+ */
+export const episodeInUse = (chronicle: Chronicle, uses: EpisodeUses, number: number) =>
+  episodeNamed(chronicle, number) ||
+  uses.chapters.some((chapter) => chapter.episode === number) ||
+  uses.pictures.some((picture) => picture.removed_at === null && picture.episode === number) ||
+  uses.threads.some(
+    (thread) => thread.from_episode === number || thread.until_episode === number,
+  ) ||
+  uses.plots.some((plot) => plot.from_episode === number || plot.closed_episode === number)
+
 export const personDraft = (person: Person): PersonDraft => ({
   name: person.name,
   aliases: person.aliases,
@@ -149,7 +219,7 @@ export const personDraft = (person: Person): PersonDraft => ({
   dm_only: person.dm_only,
 })
 
-export const newPerson = (name: string): PersonDraft => ({
+export const newPerson = (name: string, extra: Partial<PersonDraft> = {}): PersonDraft => ({
   name,
   aliases: [],
   role: '',
@@ -161,6 +231,7 @@ export const newPerson = (name: string): PersonDraft => ({
   size: 2,
   first_episode: null,
   dm_only: false,
+  ...extra,
 })
 
 /** Whether a fact holds at an episode: a status until its end (excluded), a milestone from then on. */
@@ -194,11 +265,16 @@ export const fold = (text: string) =>
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
 
-/** A search match: on the name or role, or on an alias (which the list then shows). */
+/** A search match: on the name, role, place or faction, or on an alias (which the list then shows). */
 export function matchPerson(person: Person, query: string): { alias?: string } | null {
   const needle = fold(query.trim())
   if (!needle) return {}
-  if (fold(person.name).includes(needle) || fold(person.role).includes(needle)) return {}
+  if (
+    [person.name, person.role, person.place, person.faction].some((text) =>
+      fold(text).includes(needle),
+    )
+  )
+    return {}
   const alias = person.aliases.find((name) => fold(name).includes(needle))
   return alias ? { alias } : null
 }
@@ -236,15 +312,55 @@ export function playerView(chronicle: Chronicle): Chronicle {
   }
 }
 
-/** Two letters for a monogram, skipping a leading article. */
+// Small words a monogram skips: a leading article, and joining words inside a name.
+const article = /^(el|la|los|las|the)$/i
+const joining = /^(el|la|los|las|the|de|del|y|e|of|and)$/i
+
+/** The words of a name a monogram reads: without a leading article or joining words. */
+function nameWords(name: string) {
+  const words = name.trim().split(/\s+/).filter(Boolean)
+  const from = words.length > 1 && article.test(words[0]!) ? 1 : 0
+  return words.slice(from).filter((word, i) => i === 0 || !joining.test(word))
+}
+
+/** Two letters for a monogram: the first letters of two words, or of the one word. */
 export function initials(name: string) {
-  const words = name
-    .trim()
-    .replace(/^(el|la|los|las|the)\s+/i, '')
-    .split(/\s+/)
-    .filter(Boolean)
-  const letters = words.length > 1 ? words[0]![0]! + words[1]![0]! : (words[0] ?? '?').slice(0, 2)
+  const words = nameWords(name).map((word) => Array.from(word))
+  const letters =
+    words.length > 1 ? words[0]![0]! + words[1]![0]! : (words[0] ?? ['?']).slice(0, 2).join('')
   return letters.toUpperCase()
+}
+
+/**
+ * Monograms for a cast, distinct where they can be (round ten, C1 A): when two people would share
+ * letters, the second letter becomes the last letter of the name (Maren MN, Mauro MO), then any
+ * later letter that is still free. Read from the people a viewer can see, so a hidden person
+ * never changes a visible one's letters.
+ */
+export function monograms(people: readonly Pick<Person, 'id' | 'name'>[]) {
+  const out = new Map<string, string>()
+  const base = new Map(people.map((person) => [person.id, initials(person.name)]))
+  const count = new Map<string, number>()
+  for (const letters of base.values()) count.set(letters, (count.get(letters) ?? 0) + 1)
+  const taken = new Set([...base.values()].filter((letters) => count.get(letters) === 1))
+  for (const person of [...people].sort((a, b) => a.name.localeCompare(b.name))) {
+    const letters = base.get(person.id)!
+    if (count.get(letters) === 1) {
+      out.set(person.id, letters)
+      continue
+    }
+    const chars = Array.from(nameWords(person.name).join('')).filter((char) =>
+      /\p{L}|\p{N}/u.test(char),
+    )
+    const first = letters.slice(0, 1)
+    const candidates = [chars.at(-1), ...chars.slice(1)]
+      .filter((char): char is string => Boolean(char))
+      .map((char) => (first + char).toUpperCase())
+    const free = candidates.find((pair) => !taken.has(pair)) ?? letters
+    taken.add(free)
+    out.set(person.id, free)
+  }
+  return out
 }
 
 /** Faction colour slot (0–5), stable for a faction name; people without a faction use slot 6. */
@@ -271,9 +387,22 @@ export function parseAliases(text: string) {
 }
 
 export type ChronicleErrorCode =
-  'forbidden' | 'stale' | 'quota' | 'invalid' | 'gone' | 'taken' | 'removed' | 'unavailable'
+  | 'forbidden'
+  | 'stale'
+  | 'quota'
+  | 'invalid'
+  | 'gone'
+  | 'taken'
+  | 'removed'
+  | 'inUse'
+  | 'episodeTaken'
+  | 'pen'
+  | 'unavailable'
 export function chronicleError(message: string): ChronicleErrorCode {
   if (/Forbidden|permission denied/i.test(message)) return 'forbidden'
+  if (/Episode in use/i.test(message)) return 'inUse'
+  if (/Episode taken/i.test(message)) return 'episodeTaken'
+  if (/Pen taken/i.test(message)) return 'pen'
   if (/Album taken/i.test(message)) return 'taken'
   if (/^Removed$/.test(message)) return 'removed'
   if (/Stale revision/i.test(message)) return 'stale'

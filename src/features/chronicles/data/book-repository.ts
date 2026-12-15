@@ -9,6 +9,7 @@ import {
   chapterSchema,
   partSchema,
   penAnswerSchema,
+  removedChapterSchema,
   versionSchema,
   versionSummarySchema,
   type BookNoteDraft,
@@ -230,4 +231,38 @@ export async function deleteNote(campaignId: string, noteId: string, revision: n
   })
   if (error) throw fail(error.message)
   return bookNoteSchema.parse(data)
+}
+
+/** L2 A: the chapters the DM deleted in the last 30 days, newest first (DM only). */
+export async function listRemovedChapters(campaignId: string, signal: AbortSignal) {
+  const { data, error } = await (
+    await client()
+  )
+    .rpc('list_chronicle_removed_chapters', { target_campaign: uuid(campaignId) })
+    .abortSignal(signal)
+  if (error) throw fail(error.message)
+  return z.array(removedChapterSchema).parse(data)
+}
+
+/** L2 A: puts a deleted chapter back with its versions and notes (DM only). */
+export async function restoreChapter(campaignId: string, chapterId: string) {
+  const { error } = await (
+    await client()
+  ).rpc('restore_chronicle_chapter', {
+    target_campaign: uuid(campaignId),
+    target_chapter: uuid(chapterId),
+  })
+  if (error) throw fail(error.message)
+}
+
+/** D2 A: the DM erases one version of a chapter; the entry stays and says so. */
+export async function redactVersion(campaignId: string, chapterId: string, versionId: number) {
+  const { error } = await (
+    await client()
+  ).rpc('redact_chronicle_chapter_version', {
+    target_campaign: uuid(campaignId),
+    target_chapter: uuid(chapterId),
+    target_version: z.number().int().positive().parse(versionId),
+  })
+  if (error) throw fail(error.message)
 }

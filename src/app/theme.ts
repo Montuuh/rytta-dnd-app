@@ -51,13 +51,13 @@ export function createAppTheme(classTheme: ClassThemeId = 'default', closeLabel 
         }
       return colors
     },
-    fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif',
+    fontFamily: "'Inter Variable', Inter, ui-sans-serif, system-ui, sans-serif",
     headings: { fontFamily: 'Georgia, Cambria, serif', fontWeight: '500' },
     defaultRadius: 'md',
     cursorType: 'pointer',
     components: {
       Alert: { defaultProps: { closeButtonLabel: closeLabel } },
-      Notification: { defaultProps: { closeButtonProps: { 'aria-label': closeLabel } } },
+      Notification: { defaultProps: { closeButtonProps: { 'aria-label': closeLabel, size: 44 } } },
       Button: { defaultProps: { size: 'md' }, styles: { root: { minHeight: 44 } } },
       NativeSelect: { styles: { input: { minHeight: 44 } } },
       SegmentedControl: {

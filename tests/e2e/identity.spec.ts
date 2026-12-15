@@ -2210,3 +2210,28 @@ test('RYT-180 the settings panels keep a readable measure from 48em and name the
     }
   }
 })
+
+test('at 150% text the campaign name reads whole beside the header actions', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name.endsWith('mobile'), 'Phones keep the name on one line.')
+  await identityFixture(page)
+  await page.goto(`./campaign/${campaignId}/members`)
+  const name = page.locator('.header-campaign-name')
+  await expect(name).toHaveText('The Sunken Coast')
+  for (const size of ['100%', '150%']) {
+    await page.evaluate((to) => (document.documentElement.style.fontSize = to), size)
+    // R37-M3: the name is not cut. R38-M1: the actions stay on its row, so the page keeps its
+    // height; a long name takes a second line instead.
+    expect(
+      await name.evaluate((copy) => {
+        const brand = copy.closest('.brand-bar')!.getBoundingClientRect()
+        const actions = document.querySelector('.header-actions')!.getBoundingClientRect()
+        return {
+          cut: copy.scrollHeight > copy.clientHeight + 1 || copy.scrollWidth > copy.clientWidth + 1,
+          row: actions.top < brand.bottom && brand.top < actions.bottom,
+        }
+      }),
+    ).toEqual({ cut: false, row: true })
+  }
+})

@@ -3,6 +3,9 @@ import { StrictMode } from 'react'
 import { startI18n } from './shared/i18n'
 import { LanguageLoadError } from './shared/i18n/load-error'
 import { createRoot } from 'react-dom/client'
+// One face everywhere: the system faces differ in width (Windows, Android, Linux) and the layouts
+// are measured against this one.
+import '@fontsource-variable/inter/wght.css'
 import '@mantine/core/styles.css'
 import '@mantine/notifications/styles.css'
 import './app/kit.css'

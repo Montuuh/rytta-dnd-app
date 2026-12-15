@@ -312,6 +312,8 @@ export const versionSummarySchema = z.object({
   author: authorSchema,
   created_at: z.string(),
   updated_at: z.string(),
+  /** D2 A: the DM erased this version; it can no longer be read or restored. */
+  redacted: z.boolean().default(false),
 })
 export type VersionSummary = z.infer<typeof versionSummarySchema>
 export const versionSchema = versionSummarySchema.extend({
@@ -761,11 +763,15 @@ export function clearLocalDraft(userId: string, chapterId: string) {
   }
 }
 
-/** A local draft worth offering back: newer than the page it started from, and different. */
+/**
+ * A local draft worth offering back: newer than the page it started from, and different. A title
+ * changed on the server since (the episode renamed, D1 A) stays: the draft takes the server's.
+ */
 export function draftToRestore(local: LocalDraft | null, page: ChapterPage): LocalDraft | null {
   if (!local) return null
   if (local.revision > page.revision) return null
-  return sameDraft(local, draftOf(page)) ? null : local
+  const draft = local.revision < page.revision ? { ...local, title: page.title } : local
+  return sameDraft(draft, draftOf(page)) ? null : draft
 }
 
 export type BookErrorCode =
@@ -793,3 +799,13 @@ export function bookError(message: string): BookErrorCode {
   if (/Unavailable|not found/i.test(message)) return 'gone'
   return 'unavailable'
 }
+
+/** L2 A: a chapter the DM deleted in the last 30 days, which can be put back. */
+export const removedChapterSchema = z.object({
+  id: z.uuid(),
+  title: z.string(),
+  episode: z.number().int().nullable(),
+  deleted_at: z.string(),
+  deleted_by: authorSchema,
+})
+export type RemovedChapter = z.infer<typeof removedChapterSchema>

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { BookLetter, BookMilestone, BookProphecy, BookRoll, Die } from '../domain/book'
 import type { Fact, Person } from '../domain/chronicle'
@@ -107,6 +107,11 @@ export function ProphecyCard({
   const plot = world?.plots.get(attrs.plot)
   const title = attrs.card?.trim()
   const done = plot?.closed_episode != null
+  // A named card reads folded: its name and state, the text on a tap (round ten, L4 A). While
+  // writing, or without a name, the text shows.
+  const folds = card === undefined && Boolean(title)
+  const [open, setOpen] = useState(false)
+  const textId = useId()
   return (
     <div
       className={`chr-book-card${done ? ' is-done' : ''}`}
@@ -118,7 +123,20 @@ export function ProphecyCard({
       <CardGlyph />
       {plot ? (
         <>
-          <blockquote className="user-copy">{plot.body}</blockquote>
+          {folds && (
+            <button
+              type="button"
+              className="chr-book-link chr-book-card-toggle"
+              aria-expanded={open}
+              aria-controls={textId}
+              onClick={() => setOpen((shown) => !shown)}
+            >
+              {t(open ? 'book.prophecy.hide' : 'book.prophecy.read')}
+            </button>
+          )}
+          <blockquote id={textId} className="user-copy" hidden={folds && !open}>
+            {plot.body}
+          </blockquote>
           {done ? (
             <>
               <span className="chr-book-card-stamp">

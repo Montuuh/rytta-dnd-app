@@ -1,6 +1,7 @@
-import { ActionIcon } from '@mantine/core'
+import { ActionIcon, UnstyledButton, VisuallyHidden } from '@mantine/core'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { useOpenEpisodes } from './episodes-context'
 
 /** "After ep. N": the moment of the story that Cast and Threads share (RYT-214 H2). */
 export function EpisodeStepper({
@@ -13,6 +14,8 @@ export function EpisodeStepper({
   onChange: (episode: number) => void
 }) {
   const { t } = useTranslation()
+  const openEpisodes = useOpenEpisodes()
+  const value = t('chronicles.episode.after', { number: episode })
   return (
     <div className="chr-stepper" role="group" aria-label={t('chronicles.episode.label')}>
       <ActionIcon
@@ -24,9 +27,25 @@ export function EpisodeStepper({
       >
         <ChevronLeft size={20} aria-hidden="true" />
       </ActionIcon>
-      <output aria-live="polite" className="chr-stepper-value">
-        {t('chronicles.episode.after', { number: episode })}
-      </output>
+      {openEpisodes ? (
+        // E1 A: the moment of the story opens the episodes sheet.
+        <>
+          <UnstyledButton
+            className="chr-stepper-value chr-stepper-open"
+            aria-label={t('chronicles.episodes.open', { number: episode })}
+            onClick={() => openEpisodes()}
+          >
+            {value}
+          </UnstyledButton>
+          <VisuallyHidden>
+            <output aria-live="polite">{value}</output>
+          </VisuallyHidden>
+        </>
+      ) : (
+        <output aria-live="polite" className="chr-stepper-value">
+          {value}
+        </output>
+      )}
       <ActionIcon
         variant="subtle"
         size={44}

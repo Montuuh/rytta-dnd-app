@@ -69,7 +69,9 @@ buckets (owner answers, 30 November 2026).
    rate-limited per person, and the public subdomains are cached at the edge (a cache hit costs no
    R2 read). Workers stay on the Free plan, whose limits stop requests instead of billing them.
    Billing alerts in the Cloudflare account mail the owner at any spending above 0 USD and at half
-   of each R2 free allowance (5 GB stored, 500,000 writes, 5 million reads a month).
+   of each R2 free allowance (5 GB stored, 500,000 writes, 5 million reads a month). Since the
+   move to the personal account on 10 December 2026 (ADR 055) the three R2 alerts exist there; the
+   alert at any spending is replaced by that account's budget alert at 10 USD.
 
 8. **Housekeeping (RYT-202, 1 December 2026).** A reservation whose bytes never reach R2 (the
    Worker stopped between `media_record` and the write) would hold its path and quota forever. The

@@ -9,3 +9,6 @@ export const usePhone = () => useMediaQuery('(max-width: 47.99em)', undefined, n
 
 /** Laptops and landscape tablets: Mantine's `md` breakpoint (62em) and up. */
 export const useWide = () => useMediaQuery('(min-width: 62em)', undefined, now)
+
+/** A touch screen without a mouse (phones and tablets): no hover, a finger for a pointer. */
+export const useTouch = () => useMediaQuery('(hover: none) and (pointer: coarse)', undefined, now)

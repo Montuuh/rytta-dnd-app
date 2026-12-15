@@ -168,7 +168,8 @@ test('RYT-196 a super admin changes assistants, a cap, limits and the switch, an
 
   // The log filters problems and downloads as CSV.
   await page.getByText('Con problemas').click()
-  await expect(page.locator('.ai-log-list').first().locator('> li')).toHaveCount(2)
+  // Both problems count across day groups: shortly after midnight they fall on two days.
+  await expect(page.locator('.ai-log-list > li')).toHaveCount(2)
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Descargar CSV del mes' }).click()
   expect((await download).suggestedFilename()).toMatch(/^rytta-ai-\d{4}-\d{2}\.csv$/)

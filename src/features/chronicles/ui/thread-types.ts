@@ -1,4 +1,5 @@
 import {
+  BundleEdgeView,
   LinkEdgeView,
   PersonNodeView,
   PlotNodeView,
@@ -14,4 +15,4 @@ export const nodeTypes = {
   zone: ZoneNodeView,
   plot: PlotNodeView,
 }
-export const edgeTypes = { thread: ThreadEdgeView, link: LinkEdgeView }
+export const edgeTypes = { thread: ThreadEdgeView, link: LinkEdgeView, bundle: BundleEdgeView }

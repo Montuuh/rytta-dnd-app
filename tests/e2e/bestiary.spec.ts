@@ -14,9 +14,6 @@ import { combatServer } from './fixtures/combat.ts'
 const size = (project: string) =>
   project === 'identity-mobile' ? 'mobile' : project === 'identity-tablet' ? 'tablet' : null
 const phone = (info: TestInfo) => info.project.name === 'identity-mobile'
-// RYT-204: the stat block opens beside the list only when the panel holds a 20rem list and a
-// 24rem stat block (the laptop); the tablet gets a side sheet, the phone a full screen one.
-const sheet = (info: TestInfo) => (info.project.use.viewport?.width ?? 1440) < 1200
 async function evidence(page: Page, info: TestInfo, name: string, ticket = 'RYT-046') {
   const s = size(info.project.name)
   if (s && process.env.RYT_EVIDENCE)
@@ -33,14 +30,8 @@ async function audit(page: Page, scope = 'body') {
     ).violations,
   ).toEqual([])
 }
-/**
- * The stat block of the selected creature: the pane beside the list, or a sheet. An encounter's
- * bestiary has the whole width, so a tablet may hold the pane there: either one is the stat block.
- */
-const detail = (page: Page, info: TestInfo): Locator =>
-  sheet(info)
-    ? page.locator('.bst-sheet').or(page.locator('.bst-detail'))
-    : page.locator('.bst-detail')
+/** RYT-227: the selected creature opens in one window over the list, full screen on phones. */
+const detail = (page: Page): Locator => page.locator('.bst-sheet')
 
 /** The phone and tablet sheet slides in: a box measured once it has stopped moving. */
 async function settledBox(locator: Locator) {
@@ -170,11 +161,10 @@ for (const [language, theme] of [
     const wolfRow = page.locator('[data-row-key="srd:wolf"]')
     await wolfRow.getByRole('button', { name: es ? 'Comparar a Lobo' : 'Compare Wolf' }).click()
     await wolfRow.locator('.bst-row-main').click()
-    const pane = detail(page, info)
+    const pane = detail(page)
     await expect(pane.getByRole('heading', { name: wolf, exact: true }).first()).toBeVisible()
     // The encounter's bestiary has the whole width: a tablet holds the pane there, a phone the sheet.
     const sheeted = (await page.locator('.bst-sheet').count()) > 0
-    if (sheeted) await expect(pane.getByText(name, { exact: true })).toBeVisible()
     const dial = pane.getByRole('textbox', { name: es ? 'Cuántas' : 'How many' })
     await dial.fill('3')
     await capture(page, info.outputPath('contextual-bestiary.png'), { fullPage: false })
@@ -286,7 +276,7 @@ test('RYT-145 the DM saves a separate campaign variant from an official referenc
   // A row is one tab stop; the bookmark lives in the stat block's menu.
   await expect(row.getByRole('button')).toHaveCount(1)
   await row.locator('.bst-row-main').click()
-  const pane = detail(page, info)
+  const pane = detail(page)
   await fromMenu(pane, page, 'Añadir Lobo a favoritas', 'Lobo')
   await expect(page.getByText('Lobo está en favoritas.')).toBeVisible()
   await pane.getByRole('button', { name: 'Más acciones para Lobo' }).click()
@@ -315,7 +305,7 @@ test('RYT-145 the DM saves a separate campaign variant from an official referenc
     challenge: '1/4',
   })
   expect(server.templates[0]?.srd_override).toBeFalsy()
-  if (sheet(info)) await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
   await expect(row).toBeVisible()
 })
 
@@ -348,7 +338,7 @@ test('RYT-046 the DM searches the SRD catalogue and reads a full stat block', as
   await search.fill('dragon rojo adulto')
   await expect(page.getByText('1 criatura', { exact: true })).toBeVisible()
   await search.press('Enter')
-  const pane = detail(page, info)
+  const pane = detail(page)
   await expect(pane.getByRole('heading', { name: 'Dragón rojo adulto' }).first()).toBeVisible()
   await expect(page).toHaveURL(/creature=srd%3Aadult-red-dragon|creature=srd:adult-red-dragon/)
   for (const section of ['Atributos', 'Acciones', 'Acciones legendarias'])
@@ -376,16 +366,10 @@ test('RYT-046 the DM searches the SRD catalogue and reads a full stat block', as
   await expect(condensed).toContainText('Dragón rojo adulto')
   const head = (await condensed.boundingBox())!
   expect((await legendary.boundingBox())!.y).toBeGreaterThanOrEqual(head.y + head.height - 1)
-  if (!sheet(info)) {
-    const bar = (await pane.locator('.bst-actions').boundingBox())!
-    expect(head.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1)
-  }
   await evidence(page, info, 'condensed', 'RYT-226')
-  if (sheet(info)) {
-    // The sheet closes with Escape and focus returns to the list.
-    await page.keyboard.press('Escape')
-    await expect(page.locator('.bst-sheet')).toHaveCount(0)
-  }
+  // The sheet closes with Escape and focus returns to the list.
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.bst-sheet')).toHaveCount(0)
 
   // English names find Spanish rows; filters narrow the list and say how many remain.
   await search.fill('Wolf')
@@ -408,11 +392,9 @@ test('RYT-046 the DM searches the SRD catalogue and reads a full stat block', as
     .getByRole('button', { name: /^Zombi/ })
     .first()
     .click()
-  await fromMenu(detail(page, info), page, 'Añadir Zombi a favoritas', 'Zombi')
-  if (sheet(info)) {
-    await page.keyboard.press('Escape')
-    await expect(page.locator('.bst-sheet')).toHaveCount(0)
-  }
+  await fromMenu(detail(page), page, 'Añadir Zombi a favoritas', 'Zombi')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.bst-sheet')).toHaveCount(0)
   await chooseSource(page, 'Favoritas')
   await expect(page.getByText('1 criatura', { exact: true })).toBeVisible()
   expect(errors).toEqual([])
@@ -546,7 +528,7 @@ test('the list reads like an index and the filters in force are one muted line w
   ).toBeVisible()
 })
 
-test('RYT-204 the stat block opens beside the list when a 20rem list and a 24rem stat block fit, else in a side sheet', async ({
+test('RYT-227 the creature opens in one centred window at every width and text size', async ({
   page,
 }, info) => {
   test.skip(info.project.name !== 'identity-desktop', 'One project walks the widths')
@@ -554,53 +536,32 @@ test('RYT-204 the stat block opens beside the list when a 20rem list and a 24rem
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await identityFixture(page, { party: true, sheet: 'complete', modules: ['party', 'combat'] })
   await server.install(page)
-  for (const [width, text, pane] of [
-    [820, '100%', false],
-    [820, '150%', false],
-    [992, '100%', false],
-    [1280, '100%', true],
-    [1280, '150%', false],
-    [1440, '100%', true],
+  for (const [width, text] of [
+    [820, '100%'],
+    [820, '150%'],
+    [1280, '100%'],
+    [1280, '150%'],
+    [1440, '100%'],
   ] as const) {
     await page.setViewportSize({ width, height: 900 })
     await openBestiary(page)
     await page.addStyleTag({ content: `html { font-size: ${text} }` })
     await page.getByRole('button', { name: /^Aboleth/ }).click()
-    const detailBox = pane ? page.locator('.bst-detail') : page.locator('.bst-sheet')
-    await expect(detailBox.getByRole('heading', { name: 'Aboleth' }).first()).toBeVisible()
+    const window = page.locator('.bst-sheet')
+    await expect(window.getByRole('heading', { name: 'Aboleth' }).first()).toBeVisible()
+    await expect(page.locator('.bst-detail')).toHaveCount(0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-    if (pane) {
-      const box = (await detailBox.boundingBox())!
-      const list = (await page.locator('.bst-list').boundingBox())!
-      expect(box.width).toBeGreaterThanOrEqual(270)
-      expect(box.x).toBeGreaterThanOrEqual(list.x + list.width)
-      expect(box.x + box.width).toBeLessThanOrEqual(width)
-      // One workspace: the list and the stat block start and end at the same height.
-      expect(Math.abs(box.y - list.y)).toBeLessThan(1)
-      expect(Math.abs(box.y + box.height - (list.y + list.height))).toBeLessThan(1)
-      // The page itself does not scroll; the boxes do.
-      expect(
-        await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1),
-      ).toBe(true)
-      // Its close button and a second tap on the open row both close it.
-      await detailBox.getByRole('button', { name: 'Cerrar Aboleth' }).click()
-      await expect(page.locator('.bst-detail')).toHaveCount(0)
-      await expect(page.getByRole('button', { name: /^Aboleth/ })).toBeFocused()
-      await page.getByRole('button', { name: /^Aboleth/ }).click()
-      await expect(detailBox).toBeVisible()
-      await page.getByRole('button', { name: /^Aboleth/ }).click()
-      await expect(page.locator('.bst-detail')).toHaveCount(0)
-    } else {
-      await expect(page.locator('.bst-detail')).toHaveCount(0)
-      // Beside a laptop's or a tablet's list it is a side sheet, not the phone's full screen one.
-      // Measured once it has slid in from the right.
-      await expect
-        .poll(async () => {
-          const box = (await detailBox.boundingBox())!
-          return box.x > 0 && box.x + box.width <= width + 1
-        })
-        .toBe(true)
-    }
+    // Centred over the list, inside the screen, with room on both sides.
+    await expect
+      .poll(async () => {
+        const box = (await window.boundingBox())!
+        // The locked page keeps its scrollbar's gutter: centred within it.
+        return box.x > 0 && Math.abs(box.x - (width - box.x - box.width)) < 24
+      })
+      .toBe(true)
+    await window.getByRole('button', { name: 'Volver a la lista' }).click()
+    await expect(window).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /^Aboleth/ })).toBeFocused()
   }
 })
 
@@ -621,17 +582,15 @@ test('RYT-046/048 the DM adds SRD creatures to an encounter with an alias and ro
   await openBestiary(page)
   await page.getByRole('searchbox', { name: 'Buscar criatura' }).fill('dragon rojo joven')
   await pick(page, /^Dragón rojo joven/)
-  await detail(page, info).getByRole('button', { name: 'Añadir a un encuentro' }).click()
+  await detail(page).getByRole('button', { name: 'Añadir a un encuentro' }).click()
   const dialog = page.getByRole('dialog', { name: 'Añadir Dragón rojo joven a un encuentro' })
   await expect(dialog).toBeVisible()
   // UI review F1: Escape closes only the dialog; the stat block sheet stays and gets focus back.
   await expect(dialog.getByRole('textbox', { name: 'Cuántas' })).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
-  await expect(
-    detail(page, info).getByRole('button', { name: 'Añadir a un encuentro' }),
-  ).toBeFocused()
-  await detail(page, info).getByRole('button', { name: 'Añadir a un encuentro' }).click()
+  await expect(detail(page).getByRole('button', { name: 'Añadir a un encuentro' })).toBeFocused()
+  await detail(page).getByRole('button', { name: 'Añadir a un encuentro' }).click()
   await dialog.getByRole('textbox', { name: 'Cuántas' }).fill('2')
   // Table options fold under one summary line.
   await dialog.getByRole('button', { name: /^Opciones de mesa/ }).click()
@@ -646,7 +605,7 @@ test('RYT-046/048 the DM adds SRD creatures to an encounter with an alias and ro
   await dialog.getByRole('button', { name: 'Añadir 2 a Cripta' }).click()
   // The dialog closes and the stat block keeps one line that says what was added.
   await expect(dialog).toHaveCount(0)
-  const done = detail(page, info)
+  const done = detail(page)
   await expect(
     done.getByRole('status').filter({ hasText: '2 × Dragón rojo joven en Cripta' }),
   ).toBeVisible()
@@ -698,7 +657,7 @@ test('RYT-047/049 the DM customises an SRD creature, builds one from an archetyp
   // never changes.
   await page.getByRole('searchbox', { name: 'Buscar criatura' }).fill('lobo')
   await pick(page, /^Lobo/)
-  await fromMenu(detail(page, info), page, 'Editar', 'Lobo')
+  await fromMenu(detail(page), page, 'Editar', 'Lobo')
   let editor = page.getByRole('dialog', { name: 'Editar Lobo en esta campaña' })
   await expect(editor).toBeVisible()
   await editor.getByRole('textbox', { name: 'Nombre', exact: true }).first().fill('Lobo de sombra')
@@ -735,15 +694,13 @@ test('RYT-047/049 the DM customises an SRD creature, builds one from an archetyp
     creature_type: 'beast',
   })
   expect((wolf.stat_block as { sections: unknown[] }).sections.length).toBeGreaterThan(0)
-  await expect(detail(page, info).getByText('Modificada en esta campaña')).toBeVisible({
+  await expect(detail(page).getByText('Modificada en esta campaña')).toBeVisible({
     timeout: 15_000,
   })
   // The saved creature opens in the sheet once the list knows it: close it only when it is there.
-  if (sheet(info)) {
-    await expect(page.locator('.bst-sheet')).toBeVisible()
-    await page.keyboard.press('Escape')
-    await expect(page.locator('.bst-sheet')).toHaveCount(0)
-  }
+  await expect(page.locator('.bst-sheet')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.bst-sheet')).toHaveCount(0)
 
   // Archetype and CR: a leader draft with SRD-median numbers.
   await newCreature(page)
@@ -766,11 +723,9 @@ test('RYT-047/049 the DM customises an SRD creature, builds one from an archetyp
   const captain = server.templates.find((t) => t.name === 'Capitán orco')!
   expect(captain).toMatchObject({ challenge: '2', creature_type: 'monstrosity' })
   // The saved creature opens in the sheet once the list knows it: close it only when it is there.
-  if (sheet(info)) {
-    await expect(page.locator('.bst-sheet')).toBeVisible()
-    await page.keyboard.press('Escape')
-    await expect(page.locator('.bst-sheet')).toHaveCount(0)
-  }
+  await expect(page.locator('.bst-sheet')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.bst-sheet')).toHaveCount(0)
 
   // Paste: a 2014 block from a book becomes a draft to review.
   await newCreature(page)
@@ -887,8 +842,7 @@ test('RYT-051 bestiary instruments: CR bands, glyph tiles, size bases and dials'
 
 test('RYT-052 rows reached by Shift+Tab stay clear of the sticky search and index rows', async ({
   page,
-}, info) => {
-  test.skip(!sheet(info), 'The search row is sticky only without the side pane')
+}) => {
   const server = combatServer()
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await identityFixture(page, { party: true, sheet: 'complete', modules: ['party', 'combat'] })
@@ -932,18 +886,20 @@ test('RYT-053/088 every SRD creature has art: its thumbnail opens the picture, a
     /bestiary\/thumbs\/wolf\.webp$/,
   )
   await row.locator('.bst-row-main').click()
-  const pane = detail(page, info)
-  // The stat block leads with an 84px portrait beside the name; tapping it opens the picture.
+  const pane = detail(page)
+  // RYT-227: the stat block leads with the picture as a plate across the window, shown whole
+  // (never cropped), with the name under it; tapping it opens the picture.
   const thumb = pane.getByRole('button', { name: 'Ver la imagen de Lobo' })
+  const picture = thumb.locator('img:not(.sb-plate-backdrop)')
   const more = pane.getByRole('button', { name: 'Más acciones para Lobo' })
-  await expect(thumb.locator('img')).toHaveAttribute('src', /bestiary\/thumbs\/wolf\.webp$/)
-  await expectTouchTargets(page, '.bst-detail-inner .bst-thumb:visible')
+  await expect(picture).toHaveAttribute('src', /bestiary\/art\/wolf\.webp$/)
+  await expect(picture).toHaveCSS('object-fit', 'contain')
   const heading = pane.locator('.sb-name')
   const at = await settledBox(thumb)
   const name = (await heading.boundingBox())!
-  expect(at.width).toBeGreaterThanOrEqual(80)
-  expect(at.width).toBeLessThanOrEqual(90)
-  expect(name.x).toBeGreaterThanOrEqual(at.x + at.width)
+  const frame = (await pane.locator('.bst-detail-frame').boundingBox())!
+  expect(at.width).toBeGreaterThanOrEqual(frame.width - 20)
+  expect(name.y).toBeGreaterThanOrEqual(at.y + at.height - 1)
   await audit(page)
   await evidence(page, info, 'thumb', 'RYT-088')
 
@@ -972,7 +928,7 @@ test('RYT-053/088 every SRD creature has art: its thumbnail opens the picture, a
   )
   await audit(page, '.art-window')
   await expectTouchTargets(page, '.art-window button:visible, .art-window a:visible')
-  if (!sheet(info)) {
+  if (info.project.name === 'identity-desktop') {
     // A short laptop window scrolls under its sticky actions: a focused link is never behind them.
     const room = page.viewportSize()!
     await page.setViewportSize({ width: 1280, height: 720 })
@@ -1005,12 +961,11 @@ test('RYT-053/088 every SRD creature has art: its thumbnail opens the picture, a
   await expect(
     pane.getByRole('status').filter({ hasText: 'Imagen de Lobo guardada' }),
   ).toBeVisible()
-  expect((await heading.boundingBox())!.width).toBeGreaterThan(60)
   await evidence(page, info, 'saved', 'RYT-088')
   await expect
     .poll(() => server.srdImages.get('wolf'))
     .toMatch(new RegExp(`^pre/${campaignId}/srd-wolf/[0-9a-f-]{36}\\.webp$`))
-  await expect(thumb.locator('img')).toHaveAttribute('src', /public-test\/art\//)
+  await expect(picture).toHaveAttribute('src', /public-test\/art\//)
   // Changed from the window: focus is back on the portrait.
   await expect(thumb).toBeFocused()
   // Its window says it is the campaign's own image, with no third-party credit, and offers the
@@ -1045,7 +1000,7 @@ test('RYT-053/088 every SRD creature has art: its thumbnail opens the picture, a
     pane.getByRole('status').filter({ hasText: 'Lobo vuelve a tener su ilustración original' }),
   ).toBeAttached()
   await expect.poll(() => server.srdImages.has('wolf')).toBe(false)
-  await expect(thumb.locator('img')).toHaveAttribute('src', /bestiary\/thumbs\/wolf\.webp$/)
+  await expect(picture).toHaveAttribute('src', /bestiary\/art\/wolf\.webp$/)
   await expect(page.getByRole('menu')).toHaveCount(0)
   await expect(more).toBeFocused()
   await audit(page)
@@ -1058,18 +1013,16 @@ test('RYT-053/088 every SRD creature has art: its thumbnail opens the picture, a
   await page.keyboard.press('Escape')
   await expect(viewer).toHaveCount(0)
   await expect(thumb).toBeFocused()
-  if (sheet(info)) await expect(page.locator('.bst-sheet')).toBeVisible()
+  await expect(page.locator('.bst-sheet')).toBeVisible()
 
   // Art that cannot load: the thumbnail keeps its token with the creature type glyph, and the
   // viewer says so.
   await page.route('**/bestiary/{thumbs,art}/ogre.webp', (route) => route.fulfill({ status: 404 }))
-  if (sheet(info)) {
-    await page.keyboard.press('Escape')
-    await expect(page.locator('.bst-sheet')).toHaveCount(0)
-  }
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.bst-sheet')).toHaveCount(0)
   await page.getByRole('searchbox', { name: 'Buscar criatura' }).fill('ogro')
   await page.locator('.bst-row-main', { hasText: /^Ogro/ }).first().click()
-  const ogre = detail(page, info).getByRole('button', { name: 'Ver la imagen de Ogro' })
+  const ogre = detail(page).getByRole('button', { name: 'Ver la imagen de Ogro' })
   await expect(ogre.locator('.combat-token-glyph')).toBeVisible()
   await ogre.click()
   await expect(viewer).toContainText('No se puede mostrar esta imagen ahora.')
@@ -1104,13 +1057,13 @@ test('RYT-098 a creature row is one tab stop: its picture is not a control, the 
   // A tap opens the stat block and marks the row.
   await main.click()
   await expect(main).toHaveAttribute('aria-current', 'true')
-  await expect(detail(page, info).locator('.sb-name')).toHaveText('Lobo')
+  await expect(detail(page).locator('.sb-name')).toHaveText('Lobo')
   await evidence(page, info, 'row-selected', 'RYT-098')
 })
 
 test('RYT-181 a campaign creature without a picture gets its thumbnail from the menu', async ({
   page,
-}, info) => {
+}) => {
   const server = combatServer()
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await identityFixture(page, { party: true, sheet: 'complete', modules: ['party', 'combat'] })
@@ -1155,7 +1108,7 @@ test('RYT-181 a campaign creature without a picture gets its thumbnail from the 
     .first()
     .locator('.bst-row-main')
     .click()
-  const pane = detail(page, info)
+  const pane = detail(page)
   // No picture yet: a token beside the name that is not a control.
   await expect(pane.getByRole('button', { name: /^Ver la imagen/ })).toHaveCount(0)
   await expect(pane.locator('.bst-thumb')).toBeVisible()
@@ -1231,18 +1184,18 @@ test('RYT-117 the list mounts a bounded number of rows; jumps, search and keys r
 
 test('RYT-117 a deep link to a late creature scrolls its row into view and opens it', async ({
   page,
-}, info) => {
+}) => {
   test.setTimeout(120_000)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await identityFixture(page, { party: true, sheet: 'complete', modules: ['party', 'combat'] })
   await combatServer().install(page)
   await page.goto(`./campaign/${campaignId}/members?panel=bestiary&creature=srd:zombie`)
-  await expect(detail(page, info).getByRole('heading', { name: 'Zombi' }).first()).toBeVisible({
+  await expect(detail(page).getByRole('heading', { name: 'Zombi' }).first()).toBeVisible({
     timeout: 30_000,
   })
   expect(await page.locator('.bst-row').count()).toBeLessThan(120)
   await expect(page.locator('.bst-row[data-current]')).toHaveCount(1)
-  if (!sheet(info)) await expect(page.locator('.bst-row[data-current]')).toBeInViewport()
+  await expect(page.locator('.bst-row[data-current]')).toBeInViewport()
 })
 
 test('RYT-117 clearing a search restores the exact alphabetical groups, without duplicate keys', async ({
@@ -1277,9 +1230,7 @@ test('RYT-117 clearing a search restores the exact alphabetical groups, without 
   expect(problems).toEqual([])
 })
 
-test('RYT-117 Back closes a creature like Escape: same row, scroll and focus', async ({
-  page,
-}, info) => {
+test('RYT-117 Back closes a creature like Escape: same row, scroll and focus', async ({ page }) => {
   test.setTimeout(120_000)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await identityFixture(page, { party: true, sheet: 'complete', modules: ['party', 'combat'] })
@@ -1294,7 +1245,7 @@ test('RYT-117 Back closes a creature like Escape: same row, scroll and focus', a
   const topBefore = (await row.boundingBox())!.y
   // Dispatched on the row: Playwright's own click would scroll sticky bars out of the way first.
   await row.dispatchEvent('click')
-  await expect(detail(page, info).getByRole('heading', { name: /Momia/ }).first()).toBeVisible()
+  await expect(detail(page).getByRole('heading', { name: /Momia/ }).first()).toBeVisible()
   await page.goBack()
   await expect(page.locator('.bst-row[data-current]')).toHaveCount(0)
   await expect(page.getByRole('button', { name: /^Momia/ }).first()).toBeFocused()
@@ -1303,7 +1254,7 @@ test('RYT-117 Back closes a creature like Escape: same row, scroll and focus', a
     .getByRole('button', { name: /^Momia/ })
     .first()
     .boundingBox())!
-  if (sheet(info)) expect(Math.abs(back.y - topBefore)).toBeLessThan(120)
+  expect(Math.abs(back.y - topBefore)).toBeLessThan(120)
   // A second open and the close button end on the same row, with no extra history entry left.
   await page
     .getByRole('button', { name: /^Momia/ })
@@ -1337,8 +1288,7 @@ test('RYT-117 jumps and keyboard walks release what they mounted', async ({ page
 
 test('RYT-117 the jump strip stays pinned below the search row while the list scrolls', async ({
   page,
-}, info) => {
-  test.skip(!sheet(info), 'Beside the stat block the strip sticks inside the list column')
+}) => {
   test.setTimeout(120_000)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await identityFixture(page, { party: true, sheet: 'complete', modules: ['party', 'combat'] })
@@ -1356,27 +1306,25 @@ test('RYT-117 the jump strip stays pinned below the search row while the list sc
   expect(head.y).toBeGreaterThanOrEqual(stripBox.y + stripBox.height - 1)
 })
 
-test('RYT-117 closing a creature opened by a deep link focuses its row', async ({ page }, info) => {
+test('RYT-117 closing a creature opened by a deep link focuses its row', async ({ page }) => {
   test.setTimeout(120_000)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await identityFixture(page, { party: true, sheet: 'complete', modules: ['party', 'combat'] })
   await combatServer().install(page)
   await page.goto(`./campaign/${campaignId}/members?panel=bestiary&creature=srd:zombie`)
-  await expect(detail(page, info).getByRole('heading', { name: 'Zombi' }).first()).toBeVisible({
+  await expect(detail(page).getByRole('heading', { name: 'Zombi' }).first()).toBeVisible({
     timeout: 30_000,
   })
-  if (sheet(info)) {
-    await page.keyboard.press('Escape')
-    await expect(page.locator('.bst-sheet')).toHaveCount(0)
-    await expect(page.getByRole('button', { name: /^Zombi/ }).first()).toBeFocused()
-  }
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.bst-sheet')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^Zombi/ }).first()).toBeFocused()
 })
 
 // RYT-181: the bestiary at the table: a list that fits a phone screen, the stat block in table
 // order, a pane beside the list, and an add that takes two taps.
 test('RYT-181 names that start with the query come first and Enter opens the first result', async ({
   page,
-}, info) => {
+}) => {
   const server = combatServer()
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await identityFixture(page, { party: true, sheet: 'complete', modules: ['party', 'combat'] })
@@ -1392,7 +1340,7 @@ test('RYT-181 names that start with the query come first and Enter opens the fir
   expect(names[0]).toMatch(/goblin$/)
   expect(names[0]).not.toMatch(/hob/i)
   await search.press('Enter')
-  await expect(detail(page, info).locator('.sb-name')).toHaveText(names[0]!)
+  await expect(detail(page).locator('.sb-name')).toHaveText(names[0]!)
   // Accents and case are ignored.
   await search.fill('CAPITAN')
   await expect
@@ -1460,7 +1408,7 @@ test('RYT-181 on a phone the first screen shows rows of one tab stop each', asyn
   await evidence(page, info, 'first-screen', 'RYT-181')
 })
 
-test('RYT-181 the stat block reads in table order and a phone shows AC, HP and two attacks at once', async ({
+test('RYT-181 the stat block reads in table order and a phone shows AC and HP on its first screen', async ({
   page,
 }, info) => {
   const server = combatServer()
@@ -1471,7 +1419,7 @@ test('RYT-181 the stat block reads in table order and a phone shows AC, HP and t
   const search = page.getByRole('searchbox', { name: 'Buscar criatura' })
   await search.fill('dragon rojo adulto')
   await search.press('Enter')
-  const pane = detail(page, info)
+  const pane = detail(page)
   await expect(pane.locator('.sb-name')).toHaveText('Dragón rojo adulto')
   // Actions, then traits, then the legendary actions, then the abilities and the details.
   const order = await pane.evaluate((root) => {
@@ -1493,13 +1441,14 @@ test('RYT-181 the stat block reads in table order and a phone shows AC, HP and t
   expect(order.traits).toBeLessThan(order.legendary)
   expect(order.legendary).toBeLessThan(order.abilities)
   expect(order.abilities).toBeLessThan(order.details)
-  await expect(pane.locator('.sb-meta')).toContainText('VD 17')
+  await expect(pane.locator('.sb-plate-cr')).toContainText('VD 17')
   await audit(page)
-  await expectTouchTargets(page, '.bst-detail-inner button:visible, .bst-detail-inner .bst-thumb')
+  await expectTouchTargets(page, '.bst-detail-inner button:visible')
   await evidence(page, info, 'stat-block-order', 'RYT-181')
 
   if (!phone(info)) return
-  // A phone's first screen: armor class, hit points and the first two attacks, above the bar.
+  // A phone's first screen: the whole picture, then armor class and hit points above the bar
+  // (RYT-227 P1 A: the attacks follow on the first scroll).
   await page.keyboard.press('Escape')
   await expect(page.locator('.bst-sheet')).toHaveCount(0)
   await search.fill('guerrero goblin')
@@ -1515,66 +1464,126 @@ test('RYT-181 the stat block reads in table order and a phone shows AC, HP and t
     )
     return {
       core: core.bottom,
-      second: entries[1]!.bottom,
+      entries: entries.length,
       barTop: bar.top,
       barHeight: bar.height,
       viewport: innerHeight,
     }
   })
-  expect(view.core).toBeLessThan(view.viewport)
-  expect(view.second).toBeLessThanOrEqual(view.barTop)
+  expect(view.core).toBeLessThanOrEqual(view.barTop)
+  expect(view.entries).toBeGreaterThanOrEqual(2)
   expect(view.barHeight).toBeLessThan(80)
 })
 
-test('RYT-181 beside the list the stat block opens in a pane: arrows move it, Escape closes it', async ({
+test('RYT-227 the window steps through the list as filtered: arrows, keys and the count', async ({
   page,
 }, info) => {
-  test.skip(sheet(info), 'Phones and tablets open the stat block in a sheet')
   const server = combatServer()
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await identityFixture(page, { party: true, sheet: 'complete', modules: ['party', 'combat'] })
   await server.install(page)
   await openBestiary(page)
-  // Nothing open: no pane, and (RYT-205) the list takes the panel's whole width.
-  await expect(page.locator('.bst-detail')).toHaveCount(0)
-  const panel = (await page.locator('.bst-toolbar').boundingBox())!.width
-  expect((await page.locator('.bst-list').boundingBox())!.width).toBeGreaterThanOrEqual(panel - 4)
-  await audit(page)
-  await expectTouchTargets(page, '.bst-row-main:visible')
+  // Nothing open: the list takes the panel's whole width.
+  await expect(page.locator('.bst-sheet')).toHaveCount(0)
   const rows = page.locator('.bst-row-main')
+  // P9/P10: each row names its origin in a few words.
+  await expect(rows.first().locator('.bst-origin')).toHaveText('SRD')
   await rows.first().click()
-  const pane = page.locator('.bst-detail')
-  await expect(pane.locator('.sb-name')).toHaveText('Aboleth')
-  await expect(rows.first()).toHaveAttribute('aria-current', 'true')
-  const list = (await page.locator('.bst-list').boundingBox())!
-  const box = (await pane.boundingBox())!
-  expect(box.x).toBeGreaterThanOrEqual(list.x + list.width)
-  expect(box.x + box.width).toBeLessThanOrEqual((info.project.use.viewport?.width ?? 1440) + 1)
-  // RYT-205: beside the stat block the rows are compact: kind, AC and HP under the name, the
-  // challenge rating at the end, and no column headings.
-  await expect(page.locator('.bst-row-meta').first()).toBeVisible()
-  await expect(page.locator('.bst-row-numbers').first()).toBeVisible()
-  await expect(page.locator('.bst-row-main').first().locator('.bst-cr')).toBeVisible()
-  await expect(page.locator('.bst-list-head')).toBeHidden()
-  await audit(page)
-  await expectTouchTargets(page, '.bst-detail-inner button:visible, .bst-detail-inner .bst-thumb')
-  await evidence(page, info, 'pane', 'RYT-181')
-  // Down moves the selection and the pane follows; Up goes back.
-  await rows.first().focus()
-  await page.keyboard.press('ArrowDown')
-  await expect(rows.nth(1)).toHaveAttribute('aria-current', 'true')
-  await expect(rows.first()).not.toHaveAttribute('aria-current', 'true')
-  await expect(pane.locator('.sb-name')).toHaveText('Acechador invisible')
-  await expect(rows.nth(1)).toBeFocused()
-  await page.keyboard.press('ArrowUp')
-  await expect(pane.locator('.sb-name')).toHaveText('Aboleth')
-  await page.keyboard.press('ArrowDown')
-  await expect(pane.locator('.sb-name')).toHaveText('Acechador invisible')
-  // Escape closes the pane and focus is back on the row.
+  const window = page.locator('.bst-sheet')
+  const name = window.locator('.sb-name')
+  await expect(name).toHaveText('Aboleth')
+  // The plate names the source in full under the kind.
+  await expect(window.locator('.sb-plate .sb-origin')).toHaveText('SRD 5.2.1')
+  const steps = window.locator('.bst-steps')
+  const before = steps.getByRole('button', { name: 'Es la primera de la lista' })
+  const after = steps.getByRole('button', { name: 'Siguiente: Acechador invisible' })
+  await expect(before).toBeDisabled()
+  await expect(steps.locator('.bst-steps-count')).toHaveText('1 de 330')
+  await audit(page, '.bst-sheet')
+  await expectTouchTargets(window, '.bst-window-head button:visible')
+  await evidence(page, info, 'window', 'RYT-227')
+  // The arrow buttons step and replace the history entry; the new creature starts at the top.
+  await window.locator('.bst-detail-frame').evaluate((node) => (node.scrollTop = 400))
+  await after.click()
+  await expect(name).toHaveText('Acechador invisible')
+  await expect(page).toHaveURL(/creature=srd(%3A|:)invisible-stalker/)
+  await expect(steps.locator('.bst-steps-count')).toHaveText('2 de 330')
+  expect(await window.locator('.bst-detail-frame').evaluate((node) => node.scrollTop)).toBe(0)
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Acechador invisible, 2 de 330' }),
+  ).toBeAttached()
+  // The keys step too, but not while typing in a field of the window.
+  await page.keyboard.press('ArrowRight')
+  await expect(steps.locator('.bst-steps-count')).toHaveText('3 de 330')
+  await page.keyboard.press('ArrowLeft')
+  await expect(name).toHaveText('Acechador invisible')
+  const dial = window.getByRole('textbox', { name: 'Cuántas' })
+  if (await dial.count()) {
+    await dial.focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(name).toHaveText('Acechador invisible')
+  }
+  // Escape closes the window and focus lands on the row of the creature that was open.
   await page.keyboard.press('Escape')
-  await expect(pane).toHaveCount(0)
+  await expect(window).toHaveCount(0)
   await expect(rows.nth(1)).toBeFocused()
-  await expect(rows.nth(1)).not.toHaveAttribute('aria-current', 'true')
+  // The steps follow the filtered list: a search leaves only its matches.
+  await page.getByRole('searchbox', { name: 'Buscar criatura' }).fill('lobo')
+  await page.locator('.bst-row-main', { hasText: /^Lobo/ }).first().click()
+  await expect(window.locator('.bst-steps-count')).toHaveText(/^1 de [2-9]$/)
+  // Two quick presses step twice.
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowRight')
+  await expect(window.locator('.bst-steps-count')).toHaveText(/^3 de [3-9]$/)
+  // At the end the arrow keeps focus, so the keys still work.
+  await page.keyboard.press('Escape')
+  await page.getByRole('searchbox', { name: 'Buscar criatura' }).fill('')
+  await rows.first().click()
+  await window.getByRole('button', { name: 'Siguiente: Acechador invisible' }).click()
+  const back = window.getByRole('button', { name: 'Anterior: Aboleth' })
+  await back.click()
+  await expect(name).toHaveText('Aboleth')
+  const first = window.getByRole('button', { name: 'Es la primera de la lista' })
+  await expect(first).toBeFocused()
+  await expect(first).toHaveAttribute('aria-disabled', 'true')
+  // Back on the first creature, the step is still announced.
+  await expect(page.getByRole('status').filter({ hasText: 'Aboleth, 1 de 330' })).toBeAttached()
+  await page.keyboard.press('ArrowRight')
+  await expect(name).toHaveText('Acechador invisible')
+  // A sideways swipe on touch steps too; one on the parts index does not.
+  const frame = window.locator('.bst-detail-frame')
+  const box = (await frame.boundingBox())!
+  const swipe = async (target: Locator, from: number, to: number) => {
+    const y = box.y + 200
+    await target.dispatchEvent('pointerdown', {
+      pointerType: 'touch',
+      isPrimary: true,
+      clientX: from,
+      clientY: y,
+      bubbles: true,
+    })
+    await target.dispatchEvent('pointerup', {
+      pointerType: 'touch',
+      isPrimary: true,
+      clientX: to,
+      clientY: y + 4,
+      bubbles: true,
+    })
+  }
+  const middle = box.x + box.width / 2
+  await swipe(frame, middle + 80, middle - 80)
+  await expect(name).toHaveText('Acechador osgo')
+  await swipe(frame, middle - 80, middle + 80)
+  await expect(name).toHaveText('Acechador invisible')
+  await swipe(window.locator('.sb-index').first(), middle + 80, middle - 80)
+  await expect(name).toHaveText('Acechador invisible')
+  // Alone in the list: no steps to show.
+  await page.keyboard.press('Escape')
+  await page.getByRole('searchbox', { name: 'Buscar criatura' }).fill('aboleth')
+  await expect(rows).toHaveCount(1)
+  await rows.first().click()
+  await expect(name).toHaveText('Aboleth')
+  await expect(window.locator('.bst-steps').getByRole('button')).toHaveCount(0)
 })
 
 /** A campaign with the fight "Cripta" that the DM opened last. */
@@ -1602,7 +1611,7 @@ test('RYT-181 a creature joins the encounter in two taps and Undo removes exactl
   await page.getByRole('searchbox', { name: 'Buscar criatura' }).fill('lobo')
   // Tap 1: the row. Tap 2: the filled action, which names the encounter.
   await page.locator('.bst-row-main', { hasText: /^Lobo/ }).first().click()
-  const pane = detail(page, info)
+  const pane = detail(page)
   const add = pane.getByRole('button', { name: 'Añadir a Cripta', exact: true })
   await expect(add).toBeVisible()
   await audit(page)
@@ -1680,7 +1689,7 @@ test('RYT-181 another encounter or a new one opens the dialog, which leaves the 
     .locator('.bst-row-main', { hasText: /^Zombi/ })
     .first()
     .click()
-  const pane = detail(page, info)
+  const pane = detail(page)
   await fromMenu(pane, page, 'Otro encuentro o uno nuevo', 'Zombi')
   const dialog = page.getByRole('dialog', { name: 'Añadir Zombi a un encuentro' })
   await expect(dialog).toBeVisible()
@@ -1706,7 +1715,7 @@ test('RYT-181 another encounter or a new one opens the dialog, which leaves the 
 
 test('RYT-181 with no encounter the filled action opens the dialog and names the new one', async ({
   page,
-}, info) => {
+}) => {
   test.setTimeout(90_000)
   const server = combatServer()
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -1715,7 +1724,7 @@ test('RYT-181 with no encounter the filled action opens the dialog and names the
   await openBestiary(page)
   await page.getByRole('searchbox', { name: 'Buscar criatura' }).fill('lobo')
   await page.locator('.bst-row-main', { hasText: /^Lobo/ }).first().click()
-  const pane = detail(page, info)
+  const pane = detail(page)
   await pane.getByRole('button', { name: 'Más acciones para Lobo' }).click()
   // Escape closes the menu only once it is open: before that it would reach the sheet behind it.
   await expect(page.getByRole('menu')).toBeVisible()
@@ -1773,7 +1782,7 @@ test('RYT-181 a quick creature with typed content asks before it is discarded', 
 
 test('RYT-181 a favourite carries a bookmark beside its name, and the empty list says where to add one', async ({
   page,
-}, info) => {
+}) => {
   const server = combatServer()
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await identityFixture(page, { party: true, sheet: 'complete', modules: ['party', 'combat'] })
@@ -1789,7 +1798,7 @@ test('RYT-181 a favourite carries a bookmark beside its name, and the empty list
   await page.getByRole('searchbox', { name: 'Buscar criatura' }).fill('wolf')
   const row = page.locator('[data-row-key="srd:wolf"]')
   await row.locator('.bst-row-main').click()
-  const pane = detail(page, info)
+  const pane = detail(page)
   await expect(pane.locator('.bst-fav-mark')).toHaveCount(0)
   await fromMenu(pane, page, 'Añadir Lobo a favoritas', 'Lobo')
   // A filled bookmark beside the name in the stat block and at the end of the row's name; both are
@@ -1846,39 +1855,6 @@ test('RYT-181 the filters sheet has one title, the common close, and marks choic
   expect(marks.chosen).toContain('0px -3px 0px 0px')
   expect(marks.band).toContain('0px -3px 0px 0px')
   expect(marks.border[0]).toBe(marks.border[1])
-})
-
-test('RYT-181 a narrow list beside the pane keeps each name whole', async ({ page }, info) => {
-  // RYT-204: the list is narrowest (20rem) on a laptop just wide enough for the pane.
-  test.skip(info.project.name !== 'identity-desktop', 'One laptop width')
-  await page.setViewportSize({ width: 1100, height: 900 })
-  const server = combatServer()
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await identityFixture(page, { party: true, sheet: 'complete', modules: ['party', 'combat'] })
-  await server.install(page)
-  await openBestiary(page)
-  const search = page.getByRole('searchbox', { name: 'Buscar criatura' })
-  await search.fill('goblin')
-  await page
-    .locator('.bst-row-main', { hasText: /^Guerrero goblin/ })
-    .first()
-    .click()
-  await expect(page.locator('.bst-detail')).toBeVisible()
-  await search.fill('manto')
-  await expect(page.locator('.bst-row-name').first()).toBeVisible()
-  // A name of one word takes one line: it is never broken inside the word.
-  const broken = await page.evaluate(() =>
-    [...document.querySelectorAll('.bst-row-name')]
-      .filter((node) => !/\s/.test(node.textContent!.trim()))
-      .map((node) => {
-        const range = document.createRange()
-        range.selectNodeContents(node.firstChild!)
-        return { name: node.textContent, lines: range.getClientRects().length }
-      })
-      .filter((entry) => entry.lines > 1),
-  )
-  expect(broken).toEqual([])
-  await audit(page)
 })
 
 test('RYT-181 at 150% text the search row keeps its field, its controls share a height and no segment breaks a word', async ({
@@ -2214,7 +2190,7 @@ test('RYT-184 the source is reachable by keyboard and a picked source is kept', 
   await evidence(page, info, 'source', 'RYT-184')
 })
 
-test('RYT-204 the cards show each creature as a plate, open it in a sheet and stay after a reload', async ({
+test('RYT-204 the cards show each creature as a plate, open it in a window and stay after a reload', async ({
   page,
 }, info) => {
   const server = combatServer()
@@ -2230,6 +2206,7 @@ test('RYT-204 the cards show each creature as a plate, open it in a sheet and st
   await expect(card).toBeVisible()
   await expect(card).toContainText('VD 10')
   await expect(card).toContainText('CA 17')
+  await expect(card.locator('.bst-origin')).toHaveText('SRD')
   // The same index: letter headings and the jump strip.
   await expect(page.getByRole('heading', { level: 3, name: /^A/ })).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'Saltar a un grupo' })).toBeVisible()
@@ -2244,7 +2221,7 @@ test('RYT-204 the cards show each creature as a plate, open it in a sheet and st
   await expectTouchTargets(page, '.bst-card-main:visible')
   await evidence(page, info, 'cards', 'RYT-204')
 
-  // A card opens the stat block in a sheet, at every width; Escape returns to the card.
+  // RYT-227: a card opens the same window, at every width; Escape returns to the card.
   await card.click()
   const sheetBox = page.locator('.bst-sheet')
   await expect(sheetBox.getByRole('heading', { name: 'Aboleth' }).first()).toBeVisible()

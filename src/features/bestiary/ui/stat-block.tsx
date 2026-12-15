@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { UnstyledButton } from '@mantine/core'
 import { useReducedMotion } from '@mantine/hooks'
 import { Footprints, Heart, Shield, Zap } from 'lucide-react'
@@ -78,6 +78,9 @@ export function StatBlockView({
   footnote,
   hideName = false,
   playOrder = false,
+  plate,
+  plateButton,
+  origin,
 }: {
   block: StatBlock
   level?: Level
@@ -96,6 +99,20 @@ export function StatBlockView({
    * and traits), the reference after them (abilities, saves, skills, senses, languages).
    */
   playOrder?: boolean
+  /**
+   * RYT-227: the picture as a plate across the head, with the name, kind, origin and challenge
+   * over it; pressing it opens the picture (`media` is then left out).
+   */
+  plate?: {
+    src: string
+    label: string
+    onOpen: () => void
+    onError?: () => void
+  }
+  /** The plate's button, where focus returns from the picture's window. */
+  plateButton?: Ref<HTMLButtonElement>
+  /** RYT-227: where the creature comes from (its pack, or the campaign), under the name. */
+  origin?: string
 }) {
   const { t } = useTranslation()
   const reduceMotion = useReducedMotion()
@@ -103,7 +120,23 @@ export function StatBlockView({
   const Name = `h${level}` as const
   const Section = `h${Math.min(6, level + 1)}` as 'h3' | 'h4' | 'h5'
   const abilities = abilityKeys.filter((k) => block.abilities[k])
-  const spans = coreSpans([block.ac, block.hp, block.initiative, block.speed])
+  // RYT-227: under the plate each tile shows its number large and what the book adds under it.
+  const tiled = Boolean(playOrder && plate && !hideName)
+  const spans = tiled ? null : coreSpans([block.ac, block.hp, block.initiative, block.speed])
+  const value = (text: string) => {
+    if (!text) return '—'
+    if (!tiled) return text
+    const lead = leading(text)
+    const rest = text.slice(lead.length).trim()
+    return rest ? (
+      <>
+        {lead}
+        <small className="sb-core-more">{rest}</small>
+      </>
+    ) : (
+      lead
+    )
+  }
   const core = (
     <dl ref={strip} className={spans ? 'sb-core is-stacked' : 'sb-core'}>
       <div className="sb-core-ac" data-span={spans?.[0]}>
@@ -111,21 +144,21 @@ export function StatBlockView({
           <Shield size={13} aria-hidden="true" className="sb-core-glyph" />
           {t('bestiary.ac')}
         </dt>
-        <dd>{block.ac || '—'}</dd>
+        <dd>{value(block.ac)}</dd>
       </div>
       <div className="sb-core-hp" data-span={spans?.[1]}>
         <dt>
           <Heart size={13} aria-hidden="true" className="sb-core-glyph" />
           {t('bestiary.hp')}
         </dt>
-        <dd>{block.hp || '—'}</dd>
+        <dd>{value(block.hp)}</dd>
       </div>
       <div className="sb-core-init" data-span={spans?.[2]}>
         <dt>
           <Zap size={13} aria-hidden="true" className="sb-core-glyph" />
           {t('bestiary.initiative')}
         </dt>
-        <dd>{block.initiative || '—'}</dd>
+        <dd>{value(block.initiative)}</dd>
       </div>
       <div className="sb-core-wide" data-span={spans?.[3]}>
         <dt>
@@ -322,20 +355,76 @@ export function StatBlockView({
               : block.meta}
           </p>
         )}
+        {origin && <p className="sb-origin">{origin}</p>}
         {playOrder && block.crEstimate && <p className="sb-cr-note">{block.crEstimate}</p>}
         {badges && <div className="sb-badges">{badges}</div>}
       </div>
     </header>
   )
+  const nameHeading = (
+    <Name id={headingId} className="sb-name" tabIndex={-1}>
+      {block.name}
+    </Name>
+  )
+  const crLead = leading(block.cr)
+  const crRest = block.cr
+    .slice(crLead.length)
+    .trim()
+    .replace(/^\((.*)\)$/, '$1')
+  // The plate: the whole picture across the head, the words under it.
+  const plated = playOrder && plate && !hideName && (
+    <header className="sb-plate">
+      <UnstyledButton
+        ref={plateButton}
+        className="sb-plate-picture"
+        aria-haspopup="dialog"
+        aria-label={plate.label}
+        onClick={plate.onOpen}
+      >
+        <img className="sb-plate-backdrop" src={plate.src} alt="" />
+        <img src={plate.src} alt="" onError={plate.onError} />
+      </UnstyledButton>
+      <div className="sb-plate-words">
+        <div className="sb-plate-title">
+          <div className="sb-name-row">
+            {nameHeading}
+            {nameMark}
+          </div>
+          {block.meta && <p className="sb-plate-meta">{block.meta}</p>}
+          {origin && <p className="sb-origin">{origin}</p>}
+        </div>
+        {crLead && (
+          <p className="sb-plate-cr">
+            <b>
+              {t(block.crEstimate ? 'bestiary.crEstimated' : 'bestiary.crShort', { cr: crLead })}
+            </b>
+            {crRest && <span>{crRest}</span>}
+          </p>
+        )}
+      </div>
+    </header>
+  )
   return (
     <article
-      className={playOrder ? 'sb is-play' : 'sb'}
+      className={['sb', playOrder && 'is-play', plated && 'has-plate'].filter(Boolean).join(' ')}
       aria-labelledby={hideName ? undefined : headingId}
     >
       {condensed}
-      {head}
-      {index}
-      {core}
+      {plated ? (
+        <>
+          {plated}
+          {core}
+          {block.crEstimate && <p className="sb-cr-note">{block.crEstimate}</p>}
+          {badges && <div className="sb-badges">{badges}</div>}
+          {index}
+        </>
+      ) : (
+        <>
+          {head}
+          {index}
+          {core}
+        </>
+      )}
       {playOrder ? (
         <>
           {sections}

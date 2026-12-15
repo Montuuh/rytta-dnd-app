@@ -1,11 +1,13 @@
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Button, Group, Loader, Menu, Text, Textarea, UnstyledButton } from '@mantine/core'
+import { useQuery } from '@tanstack/react-query'
+import { useAuth } from '@/features/auth'
 import { Modal } from '@/shared/ui/overlays'
 import { ImagePlus, RotateCcw, Sparkles, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { artPrompt, copyArtPrompt, type ArtSubject } from '@/shared/lib/art-prompt'
 import type { CreatureArt, CreatureType } from '@/features/bestiary'
-import { useCombatAction, useCreatureImageUpload } from '../api'
+import { combatImageQuery, useCombatAction, useCreatureImageUpload } from '../api'
 import { ArtViewer } from './art-viewer'
 import { typeGlyphs } from './bestiary-glyphs'
 import { toSquareWebp } from './square-image'
@@ -66,7 +68,20 @@ export function useCreatureArt({
   returnTo: RefObject<HTMLElement | null>
   /** Under the name in the picture's window: what the creature is. */
   subtitle?: string
-}): { thumb: ReactNode; menuItems: ReactNode; extras: ReactNode } {
+}): {
+  thumb: ReactNode
+  menuItems: ReactNode
+  extras: ReactNode
+  /** RYT-227: the picture at full size for the stat block's plate, pressed to open its window. */
+  plate?: {
+    src: string
+    label: string
+    onOpen: () => void
+    onError: () => void
+  }
+  /** The plate's button: focus comes back to it from the picture's window. */
+  plateButton: RefObject<HTMLButtonElement | null>
+} {
   const { t } = useTranslation()
   const promptSubject: ArtSubject = { kind: 'creature', name, traits: [type] }
   const [manualPrompt, setManualPrompt] = useState(false)
@@ -98,6 +113,17 @@ export function useCreatureArt({
   const pending = upload.isPending || action.isPending || encoding
   const srd = 'srdId' in target
   const hasImage = Boolean(imagePath ?? packPath) || Boolean(art)
+  // The plate shows the DM's or the pack's picture, else the bundled art; a broken one falls back.
+  const { state } = useAuth()
+  const privatePath = imagePath ?? packPath ?? null
+  const privateUrl = useQuery(
+    combatImageQuery(state.user?.id ?? 'anonymous', 'creature', privatePath),
+  )
+  const [brokenPlate, setBrokenPlate] = useState<string | null>(null)
+  const plateSrc =
+    [privatePath ? privateUrl.data : null, art?.full].find(
+      (src): src is string => Boolean(src) && src !== brokenPlate,
+    ) ?? null
   const glyph = type ? typeGlyphs[type] : undefined
   // RYT-226: a change made from the picture's window gives focus back to the portrait.
   const fromWindow = useRef(false)
@@ -374,5 +400,13 @@ export function useCreatureArt({
     </>
   )
 
-  return { thumb, menuItems, extras }
+  const plate = plateSrc
+    ? {
+        src: plateSrc,
+        label: t('bestiary.art.open', { name }),
+        onOpen: () => setViewing(true),
+        onError: () => setBrokenPlate(plateSrc),
+      }
+    : undefined
+  return { thumb, menuItems, extras, plate, plateButton: trigger }
 }

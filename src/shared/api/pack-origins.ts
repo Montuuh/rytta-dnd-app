@@ -101,3 +101,12 @@ export const packOriginsOptions = (userId: string | undefined, campaignId: strin
   staleTime: 5 * 60_000,
   retry: false,
 })
+
+/**
+ * RYT-227: a pack's name in a few words for list rows and cards: the words before its subtitle
+ * ("Tasha's - The Cauldron for Everything" is "Tasha's"). A title without one stays whole.
+ */
+export function packLead(title: string) {
+  const lead = title.split(/\s[-–—:]\s|:\s/)[0]!.trim()
+  return lead.length >= 3 ? lead : title
+}

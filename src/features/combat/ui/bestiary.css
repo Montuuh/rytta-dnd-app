@@ -1286,10 +1286,6 @@ html:has(.bst:not([data-desk])) {
     display: block;
   }
 }
-/* Beside the stat block the painting is smaller still. */
-.bst-work[data-pane] .bst-row-art {
-  width: 52px;
-}
 /* With headings in the pinned index row, group headings stick under both. */
 @container (min-width: 34.0625rem) {
   .bst[data-desk] .bst-work .bst-list[data-view='list'] .bst-group-head {
@@ -1311,9 +1307,9 @@ html:has(.bst:not([data-desk])) {
 }
 
 /* RYT-204: from 48em a workspace. The search stays put; the creatures fill the rest of the window
-   (measured: --bst-work-height) in a box with its own scroll, and the open stat block takes a box
-   of the same height beside the list. With nothing open the rows keep a readable measure. A window
-   that leaves the box too little room scrolls the page instead (no data-desk), as on a phone. */
+   (measured: --bst-work-height) in a box with its own scroll. A window that leaves the box too
+   little room scrolls the page instead (no data-desk), as on a phone. RYT-227: the open creature
+   is a window over the list, never a pane beside it. */
 .bst-work {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1323,9 +1319,6 @@ html:has(.bst:not([data-desk])) {
 .bst[data-desk] .bst-work {
   align-items: stretch;
   height: var(--bst-work-height, 70dvh);
-}
-.bst-work[data-pane] {
-  grid-template-columns: minmax(20rem, 26rem) minmax(24rem, 1fr);
 }
 .bst[data-desk] .bst-work > .bst-list,
 .bst[data-desk] .bst-work > .bst-empty {
@@ -1351,26 +1344,6 @@ html:has(.bst:not([data-desk])) {
   background: var(--app-bg);
   /* A jumped-to heading lands right under the index row: its margin takes back the box's padding. */
   scroll-margin-top: calc(49px - 44px - 2.5rem);
-}
-.bst-detail {
-  position: relative;
-  min-width: 0;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 0 16px 16px;
-  border: 1px solid var(--app-border);
-  border-radius: 12px;
-  background: var(--app-surface);
-}
-/* The page scrolls: the stat block stays in view under the pinned search row. */
-.bst:not([data-desk]) .bst-detail {
-  position: sticky;
-  top: calc(var(--bst-search-height) + 8px);
-  max-height: calc(100dvh - var(--bst-search-height) - 16px);
-}
-.bst-close {
-  flex: none;
 }
 
 /* RYT-204: the cards. A painted plate, the name in the stat block's face, the kind, and armor class
@@ -1552,10 +1525,6 @@ html:has(.bst:not([data-desk])) {
 .bst-sheet .bst-actions.is-sticky {
   position: static;
   flex: none;
-}
-.bst-sheet .mantine-Drawer-header {
-  min-height: calc(2.75rem + 12px);
-  padding-block: 6px;
 }
 .bst-actions {
   display: flex;
@@ -1752,4 +1721,91 @@ button.bst-thumb:focus-visible {
   background: var(--gold-soft);
   border-radius: 8px;
   padding: 8px 10px;
+}
+
+/* RYT-227: the creature window, centred over the cards or the list (full screen on phones). Its
+   head holds the steps and the close; the stat block scrolls between the head and the add bar. */
+.bst-window.mantine-Modal-content:not([data-full-screen]) {
+  height: min(54rem, calc(100dvh - 2 * var(--modal-y-offset, 5dvh)));
+}
+.bst-window .bst-window-head {
+  gap: 4px;
+  min-height: calc(2.75rem + 16px);
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--app-border);
+}
+.bst-window .bst-window-close {
+  flex: none;
+}
+.bst-window .bst-sheet-body {
+  padding: 0;
+}
+.bst-window .bst-detail-inner {
+  gap: 0;
+}
+.bst-window .bst-detail-frame {
+  --sb-bleed: 16px;
+  padding: 0 16px 20px;
+  /* Vertical scrolling stays the browser's; a sideways swipe steps (touch). */
+  touch-action: pan-y;
+}
+/* Only the plate meets the head; a portrait head keeps the frame's breathing room. */
+.bst-window .bst-detail-frame:not(:has(.sb-plate)) {
+  padding-top: 12px;
+}
+.bst-window .bst-actions.is-sticky {
+  margin: 0;
+  padding-inline: 16px;
+}
+.bst-window .bst-notice {
+  margin: 8px 16px 0;
+}
+.bst-steps {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  container-type: inline-size;
+}
+.bst-steps-names {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: var(--fs-meta);
+  color: var(--app-muted);
+}
+.bst-steps-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bst-steps-name.is-next {
+  text-align: end;
+}
+.bst-steps-count {
+  font-weight: 650;
+  color: var(--app-text);
+}
+/* The origin of a creature in the cards and the rows: its pack in a few words. */
+.bst-origin {
+  font-weight: 650;
+  color: var(--app-accent);
+}
+.bst-card-text > .bst-origin {
+  font-size: var(--fs-meta);
+}
+/* Too narrow for the names to say anything (a phone, larger text): the position alone; the
+   arrows still name the creature they go to. */
+@container (max-width: 24rem) {
+  .bst-steps-name {
+    display: none;
+  }
+  .bst-steps-names {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
 }

@@ -11,7 +11,6 @@ import {
   SlidersHorizontal,
   Swords,
   Trash2,
-  X,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { signed, statBlockToText, StatBlockView, type CreatureListItem } from '@/features/bestiary'
@@ -56,7 +55,6 @@ export function CreatureDetail({
   onHide,
   onRestore,
   onCopied,
-  onClose,
 }: {
   campaignId: string
   item: CreatureListItem
@@ -88,8 +86,6 @@ export function CreatureDetail({
   /** RYT-089: deletes the campaign version, the official creature is listed again. */
   onRestore: (target: HTMLElement) => void
   onCopied: () => void
-  /** RYT-204: beside the list, the stat block closes from its own bar (the sheets have theirs). */
-  onClose?: () => void
 }) {
   const { t } = useTranslation()
   const origins = usePackOrigins()
@@ -132,6 +128,11 @@ export function CreatureDetail({
     subtitle: block?.meta ?? (item.type ? t(`bestiary.type.${item.type}`) : undefined),
   })
   const line = adds.line?.key === item.key ? adds.line : null
+  // RYT-227: the origin under the name: the pack's full title, or the campaign for its own.
+  const origin =
+    item.packFull ??
+    item.pack ??
+    (item.source === 'homebrew' ? t('bestiary.origin.own') : undefined)
   const edit =
     item.source === 'srd' ? (
       // RYT-089: editing an official creature keeps the change in this campaign.
@@ -286,17 +287,6 @@ export function CreatureDetail({
             )}
           </Menu.Dropdown>
         </Menu>
-        {onClose && (
-          <ActionIcon
-            variant="default"
-            size={44}
-            className="bst-close"
-            aria-label={t('bestiary.close', { name: item.name })}
-            onClick={onClose}
-          >
-            <X size={20} aria-hidden="true" />
-          </ActionIcon>
-        )}
       </div>
     </div>
   )
@@ -306,7 +296,7 @@ export function CreatureDetail({
       ? creatureSource(t, {
           id: item.id,
           page: row.pages[catalog.language],
-          pack: item.pack,
+          pack: item.packFull ?? item.pack,
           origins,
           language: catalog.language,
         })
@@ -348,6 +338,7 @@ export function CreatureDetail({
                     .filter(Boolean)
                     .join(' · ')}
                 </p>
+                {origin && <p className="sb-origin">{origin}</p>}
                 {badges}
               </div>
             </header>
@@ -391,7 +382,10 @@ export function CreatureDetail({
           block={block}
           level={inSheet ? 2 : 3}
           headingId={headingId}
-          media={art.thumb}
+          media={art.plate ? undefined : art.thumb}
+          plate={art.plate}
+          plateButton={art.plateButton}
+          origin={origin}
           badges={badges}
           nameMark={favorite ? <FavouriteMark /> : null}
           playOrder

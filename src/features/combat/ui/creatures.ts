@@ -3,7 +3,8 @@ import type { ComboboxItem, ComboboxParsedItem, OptionsFilter } from '@mantine/c
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
-import { shortPackName } from '@/shared/api/pack-origins'
+import { entryOrigin, packLead, shortPackName } from '@/shared/api/pack-origins'
+import { usePackOrigins } from '@/shared/ui/pack-origins-context'
 import { PackImagesContext } from '@/shared/ui/pack-images-context'
 import {
   bestiaryLanguage,
@@ -83,7 +84,8 @@ export function templateItem(template: CombatantTemplate): CreatureListItem {
  * off still load, so fights and recaps that used their creatures keep their names and stat blocks.
  */
 export function useCreatureCatalog(campaignId: string) {
-  const { i18n } = useTranslation()
+  const { i18n, t } = useTranslation()
+  const origins = usePackOrigins()
   const { state } = useAuth()
   const userId = state.user!.id
   const language = bestiaryLanguage(i18n.resolvedLanguage)
@@ -122,17 +124,30 @@ export function useCreatureCatalog(campaignId: string) {
     const own = new Map((srdImages.data ?? []).map((i) => [i.srd_id, i.image_path]))
     const artOf = (id: string | null | undefined) => (id && art.data?.[id] ? id : null)
     const fromPacks = packList.map((pack, at) => {
-      // List rows name their pack in a few words: the SRD's full title would fill a phone row.
-      const title = shortPackName(packTitle(pack, language), pack.srd, 'SRD')
+      // List rows name their pack in a few words: the SRD's full title would fill a phone row, and
+      // another pack keeps the words before its subtitle (RYT-227).
+      const full = packTitle(pack, language)
+      const title = pack.srd ? shortPackName(full, true, 'SRD') : packLead(full)
       const list = srdItems(indexData[at]?.rows ?? [], language, { id: pack.id, title }).map(
         (item) => ({
           ...item,
+          ...(pack.srd ? baseOrigin(item.id) : { packFull: full }),
           imagePath: own.get(item.id) ?? null,
           packPath: packImages.creature.get(item.id) ?? null,
           artId: artOf(item.id),
         }),
       )
       return { pack, title, items: list }
+      // RYT-227: a base pack creature that is the SRD's says so; one the pack changed or wrote
+      // names the pack.
+      function baseOrigin(id: string) {
+        const origin = entryOrigin(origins, 'creature', id) ?? 'srd'
+        if (origin === 'srd') return { pack: 'SRD', packFull: t('bestiary.origin.srd') }
+        return {
+          pack: title,
+          packFull: origin === 'own' ? full : t('bestiary.origin.changed', { pack: full }),
+        }
+      }
     })
     const byId = new Map(fromPacks.flatMap((p) => p.items).map((item) => [item.id, item]))
     return campaignBestiary(
@@ -145,7 +160,17 @@ export function useCreatureCatalog(campaignId: string) {
       fromPacks,
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [indexKey, packList, templates.data, language, art.data, srdImages.data, packImages])
+  }, [
+    indexKey,
+    packList,
+    templates.data,
+    language,
+    art.data,
+    srdImages.data,
+    packImages,
+    origins,
+    t,
+  ])
   const templateById = useMemo(
     () => new Map((templates.data ?? []).map((tp) => [tp.id, tp])),
     [templates.data],

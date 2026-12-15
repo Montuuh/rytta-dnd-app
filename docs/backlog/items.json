@@ -6921,6 +6921,33 @@
         "UI review"
       ],
       "evidence": ["docs/evidence/RYT-226/validation.md"]
+    },
+    {
+      "id": "RYT-227",
+      "title": "Creature window: the stat block as a plate in one centred window for cards and list, stepping between creatures, and every creature names its origin",
+      "priority": "P2",
+      "owner": "frontend",
+      "status": "review",
+      "dependsOn": ["RYT-226"],
+      "sources": [
+        "Owner, 15 December 2026 (voice, after seeing RYT-226 locally): \"Quiero que cambies tanto el panel este de la derecha de bestiario... que salga un panel que puedas ir hacia la derecha, hacia la izquierda en los monstruos... Y también en el modo listado, cuando tú clicas aquí y te sale la ficha aquí, pues esto lo quiero cambiar también.\" Then: \"quiero que cambies también y pongas el origen del paquete de cada uno de los monstruos.\"",
+        "Options page answered 15 December 2026: P1 A (Lámina: the picture across the head with name, kind, origin and CR over it, the numbers as tiles), P2 B (cards mode opens a centred window), P3 A (a head bar with arrows, the names before and after and \"3 of 330\"), P4 A (steps follow the list as filtered and sorted), P5 A (swipe on phones, arrows always visible), P6 A (left and right arrow keys), P7 A (the next creature starts at the top and the list behind marks it), P8 B (the list mode opens the same window, no side pane), P9 A (origin as accent text under the kind on cards and rows), P10 A (short pack name on cards and rows, full in the window)."
+      ],
+      "scope": "The DM bestiary opens a creature in one centred window in both views (full screen on phones), replacing the side pane and the side sheet. The window head steps to the creature before or after in the list as it is filtered and sorted, with their names and the position, the arrow keys and a sideways swipe on touch. The stat block shows the picture as a plate across its head (name, kind, origin and challenge over it; pressing it opens the picture window) and the numbers as tiles. Every creature names its origin: SRD for the base pack creatures that are the SRD, the pack (in a few words) otherwise, and the campaign for its own; the window names the pack in full.",
+      "acceptance": [
+        "Cards and list open the same centred window (full screen at 390px); Escape, the close button and Back close it and focus returns to the creature row or card that is now current.",
+        "The arrows, the left and right keys and a sideways swipe step through the filtered and sorted list; the ends disable their arrow; each step starts at the top, replaces the history entry and announces the creature and its position.",
+        "The plate shows the picture with name, kind, origin and CR (estimated CR and its note included); pressing it opens the picture window; a creature without a picture keeps the portrait head.",
+        "Every card and row shows its origin (SRD, the pack short name, or the campaign); the window shows the full pack title.",
+        "390, 820 and 1440px in both themes and languages; keyboard flow, 44px targets, axe clean; independent UI review PASS."
+      ],
+      "validation": [
+        "npm run check",
+        "npx playwright test tests/e2e/bestiary.spec.ts tests/e2e/bestiary-official.spec.ts tests/e2e/encounter-builder.spec.ts",
+        "390/820/1440 captures",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-227/validation.md"]
     }
   ]
 }

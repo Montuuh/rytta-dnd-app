@@ -4,7 +4,8 @@ import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { etlCommand, withExposureSql } from '../../scripts/lib/pre-etl.mts'
 
-// RYT-225: the party sheets the Oracle reads, without the private parts of a build.
+// RYT-225: the party sheets the Oracle reads, without the private parts of a build; since
+// 20270126120000 every stack also says what the item is (equipment and tools).
 const migration = '20270112130000_oracle_party_sheets.sql'
 const db = new PGlite()
 type Json = Record<string, unknown>
@@ -14,7 +15,7 @@ type Sheet = {
   level: number
   build: Json & { spells: Json[] }
   vitals: Json | null
-  inventory: { item: string; quantity: number; equipped: string | null }[]
+  inventory: (Json & { item: string; quantity: number; equipped: string | null })[]
 }
 const schemas = ['public', 'pre'] as const
 type Schema = (typeof schemas)[number]
@@ -106,17 +107,40 @@ async function table(schema: Schema) {
   await join(c, peer)
   const arin = await own(c, player, 'Arin')
   const bea = await own(c, peer, 'Bea')
-  // A rope for Bea, given by the DM.
+  // A rope and thieves' tools for Bea, and a magic dagger in her hand, given by the DM.
   await asSystem()
-  const rope = randomUUID()
+  const rope = randomUUID(),
+    tools = randomUUID(),
+    dagger = randomUUID()
   await db.query(
     `insert into ${schema}.item_definitions(id,campaign_id,name,category,origin,created_by) values ($1,$2,'Rope','gear','dm',$3)`,
     [rope, c, dm],
   )
   await db.query(
-    `insert into ${schema}.inventory_items(campaign_id,character_id,definition_id,quantity,source,notes) values ($1,$2,$3,2,'dm','Stolen from the guard')`,
-    [c, bea, rope],
+    `insert into ${schema}.item_definitions(id,campaign_id,name,category,origin,created_by,weight_lb,description) values ($1,$2,'Thieves'' Tools','tool','dm',$3,1,'Picks and a small mirror.')`,
+    [tools, c, dm],
   )
+  await db.query(
+    `insert into ${schema}.item_definitions(id,campaign_id,name,category,rarity,origin,created_by,slot_kind,properties,description,translations,value_gp)
+     values ($1,$2,'Frost Dagger','weapon','rare','dm',$3,'one_hand',$4,$5,$6,500)`,
+    [
+      dagger,
+      c,
+      dm,
+      JSON.stringify({ dice: '1d4', damageType: 'piercing', finesse: true, attackBonus: 1 }),
+      'Cold to the touch. ' + 'x'.repeat(2500),
+      JSON.stringify({ es: { name: 'Daga de escarcha', description: 'Fría al tacto.' } }),
+    ],
+  )
+  for (const [definition, quantity, slot] of [
+    [rope, 2, null],
+    [tools, 1, null],
+    [dagger, 1, 'main_hand'],
+  ] as const)
+    await db.query(
+      `insert into ${schema}.inventory_items(campaign_id,character_id,definition_id,quantity,source,notes,equipped_slot) values ($1,$2,$3,$4,'dm','Stolen from the guard',$5)`,
+      [c, bea, definition, quantity, slot],
+    )
   const sheets = async (campaign = c) =>
     scalar<Sheet[]>(`select ${schema}.get_party_sheets($1) result`, [campaign])
   return { c, other, dm, player, peer, outsider, otherDm, arin, bea, free, sheets }
@@ -169,7 +193,28 @@ describe('get_party_sheets', () => {
       expect(JSON.stringify(sheets)).not.toContain('coven')
       expect(JSON.stringify(sheets)).not.toContain('Stolen')
       expect(bea.vitals).toMatchObject({ current_hp: expect.any(Number), conditions: [] })
-      expect(bea.inventory).toEqual([{ item: 'Rope', quantity: 2, equipped: null }])
+      expect(bea.inventory.map((s) => s.item)).toEqual(['Frost Dagger', 'Rope', "Thieves' Tools"])
+      const [dagger, rope, tools] = bea.inventory
+      expect(dagger).toMatchObject({
+        quantity: 1,
+        equipped: 'main_hand',
+        category: 'weapon',
+        rarity: 'rare',
+        properties: { dice: '1d4', damageType: 'piercing', finesse: true, attackBonus: 1 },
+        translations: { es: { name: 'Daga de escarcha', description: 'Fría al tacto.' } },
+      })
+      expect(dagger!.description).toHaveLength(2000)
+      expect(rope).toMatchObject({ quantity: 2, equipped: null, category: 'gear' })
+      expect(tools).toMatchObject({
+        category: 'tool',
+        weight_lb: 1,
+        description: 'Picks and a small mirror.',
+      })
+      // The price stays with the DM and the stack's own notes with its owner.
+      for (const stack of bea.inventory) {
+        expect(stack).not.toHaveProperty('value_gp')
+        expect(stack).not.toHaveProperty('notes')
+      }
     },
   )
 

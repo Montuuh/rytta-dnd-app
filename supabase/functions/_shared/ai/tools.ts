@@ -127,12 +127,12 @@ const definitions: Record<
   },
   my_character: {
     description:
-      "The asking member's own characters in this campaign: sheet (class, level, abilities, spells, features), current hit points, conditions and inventory. Never anyone else's.",
+      "The asking member's own characters in this campaign: sheet (class, level, abilities, spells, features), current hit points, conditions and inventory with what each item is (category such as weapon, armor or tool, rarity, damage, armor class, properties and description). Never anyone else's.",
     input_schema: { type: 'object', properties: {}, additionalProperties: false },
   },
   party_sheets: {
     description:
-      "The sheets of the party's characters in play, the asker's teammates included: class, subclass, species, level, ability scores, saves, skills, spells, features, resources, hit points, armor class, conditions and inventory. Name one character to read its features in full; without a name every sheet comes with short feature texts.",
+      "The sheets of the party's characters in play, the asker's teammates included: class, subclass, species, level, ability scores, saves, skills, spells, features, resources, hit points, armor class, conditions and inventory: equipment and tools with category, rarity, equipped slot and game properties (damage, armor class, range, bonuses). Name one character to read its features and item descriptions in full; without a name every sheet comes with short feature texts and only magic items carry a short description.",
     input_schema: {
       type: 'object',
       properties: {
@@ -562,25 +562,32 @@ async function myCharacter(scope: ToolScope) {
       { character_id: id },
       200,
     )
-    const names = new Map<string, string>()
+    const known = new Map<string, Record<string, unknown>>()
     if (stacks.length) {
       const defs = await scope.db.select(
         'item_definitions',
-        'id,name',
+        'id,name,category,rarity,weight_lb,properties,description,translations',
         { campaign_id: scope.campaignId },
         1_000,
       )
-      for (const def of defs) names.set(text(def.id), text(def.name))
+      for (const def of defs) known.set(text(def.id), def)
     }
     out.push({
       name: character.name,
       sheet: sheet ?? null,
       vitals: vitals ?? null,
-      inventory: stacks.map((stack) => ({
-        item: names.get(text(stack.definition_id)) ?? 'item',
-        quantity: stack.quantity,
-        equipped: stack.equipped_slot ?? undefined,
-      })),
+      inventory: stacks.map((stack) =>
+        itemForOracle(
+          {
+            ...(known.get(text(stack.definition_id)) ?? { name: 'item' }),
+            item: known.get(text(stack.definition_id))?.name ?? 'item',
+            quantity: stack.quantity,
+            equipped: stack.equipped_slot,
+          },
+          scope.language,
+          characters.length === 1,
+        ),
+      ),
     })
   }
   return { characters: out }
@@ -590,8 +597,58 @@ const num = (value: unknown) => (typeof value === 'number' && Number.isFinite(va
 const list = (value: unknown) => (Array.isArray(value) ? value.filter(isRecord) : [])
 const abilityNames = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const
 
-/** One party sheet as the model reads it: totals instead of the builder's parts. */
-export function sheetForOracle(row: Record<string, unknown>, featureChars: number) {
+/**
+ * One carried stack as the model reads it: what the item is, in the reader's language. With
+ * `detail` the description comes in full (up to 1,200 characters); without it only magic items
+ * keep a short one, so a whole party fits in one tool result.
+ */
+export function itemForOracle(
+  stack: Record<string, unknown>,
+  language: 'es' | 'en',
+  detail: boolean,
+) {
+  const translated = isRecord(stack.translations) ? stack.translations[language] : null
+  const own = isRecord(translated) ? translated : {}
+  const name = text(own.name).trim() || text(stack.item) || text(stack.name) || 'item'
+  const description = (text(own.description).trim() || text(stack.description)).trim()
+  const rarity = text(stack.rarity)
+  const magic = !!rarity && rarity !== 'common'
+  const chars = detail ? 1_200 : magic ? 140 : 0
+  const properties = isRecord(stack.properties)
+    ? Object.fromEntries(
+        Object.entries(stack.properties).filter(
+          ([, value]) => value !== null && value !== undefined && value !== false && value !== '',
+        ),
+      )
+    : {}
+  const weight = Number(stack.weight_lb) || 0
+  return {
+    item: name,
+    quantity: stack.quantity,
+    equipped: stack.equipped ?? undefined,
+    category: text(stack.category) || undefined,
+    rarity: magic ? rarity : undefined,
+    properties: Object.keys(properties).length ? properties : undefined,
+    weight_lb: detail && weight ? weight : undefined,
+    text:
+      chars && description
+        ? description.length > chars
+          ? `${description.slice(0, chars)}…`
+          : description
+        : undefined,
+  }
+}
+
+/**
+ * One party sheet as the model reads it: totals instead of the builder's parts. `detail` (one
+ * character asked by name) gives features and item descriptions in full.
+ */
+export function sheetForOracle(
+  row: Record<string, unknown>,
+  detail: boolean,
+  language: 'es' | 'en',
+) {
+  const featureChars = detail ? 2_000 : 160
   const build = isRecord(row.build) ? row.build : {}
   const base = isRecord(build.baseAbilities) ? build.baseAbilities : {}
   const bonuses = isRecord(build.bonuses) ? build.bonuses : {}
@@ -647,11 +704,7 @@ export function sheetForOracle(row: Record<string, unknown>, featureChars: numbe
       max: tracker.max,
       reset: tracker.reset,
     })),
-    inventory: list(row.inventory).map((stack) => ({
-      item: stack.item,
-      quantity: stack.quantity,
-      equipped: stack.equipped ?? undefined,
-    })),
+    inventory: list(row.inventory).map((stack) => itemForOracle(stack, language, detail)),
   }
 }
 
@@ -662,9 +715,9 @@ async function partySheets(scope: ToolScope, input: Record<string, unknown>) {
   const chosen = wanted ? rows.filter((row) => fold(text(row.name)).includes(wanted)) : rows
   if (wanted && !chosen.length)
     return { characters: [], note: `No character in the party is called "${text(input.name)}".` }
-  // One sheet reads its features in full; the whole party gets the first sentence or so.
-  const featureChars = chosen.length === 1 ? 2_000 : 160
-  return { characters: chosen.map((row) => sheetForOracle(row, featureChars)) }
+  // One sheet reads its features and items in full; the whole party gets the first sentence or so.
+  const detail = chosen.length === 1
+  return { characters: chosen.map((row) => sheetForOracle(row, detail, scope.language)) }
 }
 
 /** Runs one tool call; an error becomes a short message the model can read, never a crash. */

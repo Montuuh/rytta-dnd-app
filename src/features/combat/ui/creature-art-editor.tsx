@@ -44,6 +44,7 @@ export function useCreatureArt({
   onNotice,
   onViewing,
   returnTo,
+  subtitle,
 }: {
   campaignId: string
   name: string
@@ -63,6 +64,8 @@ export function useCreatureArt({
   onViewing?: (open: boolean) => void
   /** The control that opens the menu: focus goes back to it after a change. */
   returnTo: RefObject<HTMLElement | null>
+  /** Under the name in the picture's window: what the creature is. */
+  subtitle?: string
 }): { thumb: ReactNode; menuItems: ReactNode; extras: ReactNode } {
   const { t } = useTranslation()
   const promptSubject: ArtSubject = { kind: 'creature', name, traits: [type] }
@@ -96,10 +99,15 @@ export function useCreatureArt({
   const srd = 'srdId' in target
   const hasImage = Boolean(imagePath ?? packPath) || Boolean(art)
   const glyph = type ? typeGlyphs[type] : undefined
-  // After a save the stat block says what happened and focus goes back to the menu button, once.
+  // RYT-226: a change made from the picture's window gives focus back to the portrait.
+  const fromWindow = useRef(false)
+  // After a save the stat block says what happened and focus goes back to where the change
+  // started (the menu button or the portrait), once.
   useEffect(() => {
     if (!notice?.refocus) return
-    returnTo.current?.focus()
+    const back = fromWindow.current ? trigger.current : null
+    fromWindow.current = false
+    ;(back ?? returnTo.current)?.focus()
     onNotice({ text: notice.text, refocus: false })
   })
 
@@ -162,7 +170,7 @@ export function useCreatureArt({
       imageKind="creature"
       path={imagePath ?? packPath}
       art={art?.thumb}
-      size={56}
+      size={84}
       glyph={glyph}
     />
   )
@@ -188,7 +196,10 @@ export function useCreatureArt({
         leftSection={pending ? <Loader size={16} /> : <ImagePlus size={16} aria-hidden="true" />}
         disabled={pending}
         aria-describedby={failed ? errorId : undefined}
-        onClick={() => input.current?.click()}
+        onClick={() => {
+          fromWindow.current = false
+          input.current?.click()
+        }}
       >
         {t(hasImage ? 'bestiary.art.change' : 'bestiary.art.add')}
       </Menu.Item>
@@ -217,7 +228,11 @@ export function useCreatureArt({
             }
             disabled={pending}
             // Removing a campaign creature's only image asks first; restoring SRD art does not.
-            onClick={srd ? clear : () => setConfirming(true)}
+            onClick={() => {
+              fromWindow.current = false
+              if (srd) clear()
+              else setConfirming(true)
+            }}
           >
             {t(
               srd
@@ -321,13 +336,38 @@ export function useCreatureArt({
           imagePath={imagePath ?? packPath}
           art={art?.full}
           credit={credit}
+          subtitle={subtitle}
           ownNote={srd ? 'srd' : 'campaign'}
           returnFocus={trigger}
           onChange={() => {
+            fromWindow.current = true
             setViewing(false)
             window.setTimeout(() => trigger.current?.focus(), 0)
             input.current?.click()
           }}
+          remove={
+            imagePath
+              ? {
+                  label: t(
+                    srd
+                      ? art
+                        ? 'bestiary.art.restore'
+                        : 'bestiary.art.removeOwn'
+                      : 'bestiary.art.removeAsk',
+                  ),
+                  restores: srd && Boolean(art),
+                  onRemove: () => {
+                    setViewing(false)
+                    // Removing a campaign creature's only image asks first; restoring SRD art does not.
+                    if (srd) {
+                      fromWindow.current = true
+                      window.setTimeout(() => trigger.current?.focus(), 0)
+                      clear()
+                    } else setConfirming(true)
+                  },
+                }
+              : undefined
+          }
           onClose={() => setViewing(false)}
         />
       )}

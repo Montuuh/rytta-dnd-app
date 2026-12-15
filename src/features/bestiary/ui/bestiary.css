@@ -287,3 +287,110 @@
 .sb .sb-core.is-stacked > div:first-child + div[data-span='end'] {
   border-top: 0;
 }
+
+/* RYT-226, the table book: the portrait and the name stand at the top, an estimated CR says how it
+   was reached, links bring each part to the top, and a condensed head with the name, AC, HP and
+   initiative stays once the strip has scrolled away. */
+.sb.is-play .sb-head {
+  align-items: flex-start;
+}
+.sb-cr-note {
+  display: block;
+  max-width: 62ch;
+  margin: 4px 0 0;
+  font-size: var(--fs-meta);
+  color: var(--app-muted);
+  text-wrap: pretty;
+}
+.sb-index {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 16px;
+  margin: -6px 0;
+}
+.sb-index-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: var(--fs-meta);
+  color: var(--app-accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--app-accent) 45%, transparent);
+  text-underline-offset: 3px;
+}
+.sb-index-link:hover {
+  text-decoration-color: currentColor;
+}
+.sb-index-link:focus-visible,
+.sb-section-title:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.sb-section-title:focus:not(:focus-visible) {
+  outline: none;
+}
+.sb.is-play .sb-section-title {
+  scroll-margin-top: calc(var(--sb-sticky-top, 0px) + 3.5rem);
+}
+.sb-pin {
+  position: sticky;
+  top: var(--sb-sticky-top, 0px);
+  z-index: 1;
+  height: 0;
+  margin-bottom: -12px;
+}
+.sb-condensed {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--app-accent);
+  background: var(--app-surface);
+  /* The band reaches the pane's edges without widening what scrolls. */
+  box-shadow:
+    -16px 0 0 var(--app-surface),
+    16px 0 0 var(--app-surface);
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 120ms ease,
+    visibility 0s linear 120ms;
+}
+.sb-condensed[data-shown] {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 120ms ease;
+}
+.sb-condensed-name {
+  flex: 1 1 8rem;
+  min-width: 0;
+  overflow: hidden;
+  font-family: Georgia, Cambria, serif;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sb-condensed-stats {
+  display: flex;
+  flex: none;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.sb-condensed-stats b {
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  color: var(--app-muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sb-condensed,
+  .sb-condensed[data-shown] {
+    transition: none;
+  }
+}

@@ -780,49 +780,6 @@ html:has(.bst:not([data-desk])) {
   clip-path: polygon(100% 0, 100% 100%, 0 100%);
 }
 /* RYT-098: the creature's museum label is the viewer's caption, on the viewer's curtain. */
-.bst-art-label {
-  display: grid;
-  gap: 6px;
-}
-.bst-art-label dl {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  align-items: center;
-  column-gap: 14px;
-  margin: 0;
-  font-size: var(--fs-meta);
-}
-.bst-art-label dl > div {
-  display: contents;
-}
-/* Every row is as tall as a link's touch target, so the label keeps one rhythm. */
-.bst-art-label dt,
-.bst-art-label dd {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-}
-.bst-art-label dt {
-  color: var(--app-muted);
-  font-style: italic;
-}
-.bst-art-label dd {
-  margin: 0;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  color: var(--app-text);
-}
-.bst-art-label a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.bst-art-note {
-  font-size: var(--fs-meta);
-}
 /* In a dim room the list's bright photos and white plates would glare: tone them down a little. */
 
 /* RYT-088: the stat block leads with the creature's plate, the viewer's print on its raised mat.
@@ -1752,13 +1709,13 @@ html:has(.bst:not([data-desk])) {
   padding-inline: 8px;
 }
 
-/* The creature's picture beside its name: 56px, and it opens the picture large. */
+/* The creature's picture beside its name: 84px (RYT-226), and it opens the picture's window. */
 .bst-thumb {
   display: inline-grid;
   flex: none;
   place-items: center;
-  width: 56px;
-  height: 56px;
+  width: 84px;
+  height: 84px;
   padding: 0;
   border: 0;
   background: none;

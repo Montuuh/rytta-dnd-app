@@ -1,0 +1,171 @@
+/* RYT-226: a creature's picture in a window over the page, in the app's own theme. The picture is
+   as large as the window allows; the credit and the actions follow it. Phones get the whole screen
+   with the actions on its last row. */
+.art-window-title {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.art-window-name {
+  font-family: Georgia, Cambria, serif;
+  font-size: var(--fs-h3, 1.25rem);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.art-window-subtitle {
+  font-size: var(--fs-meta);
+  font-style: italic;
+  font-weight: 400;
+  color: var(--app-muted);
+}
+.art-window-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.art-window.mantine-Modal-content[data-full-screen] {
+  display: flex;
+  flex-direction: column;
+}
+.art-window.mantine-Modal-content[data-full-screen] .art-window-body {
+  flex: 1 0 auto;
+}
+.art-window-stage {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  width: 100%;
+  max-height: min(52dvh, 28rem);
+  margin-inline: auto;
+  border-radius: 10px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--app-text) 6%, var(--app-surface));
+}
+.art-window.mantine-Modal-content[data-full-screen] .art-window-stage {
+  max-height: none;
+}
+.art-window-picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: zoom-in;
+}
+.art-window-picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.art-window-empty {
+  padding: 16px;
+  text-align: center;
+  color: var(--app-muted);
+}
+.art-window-credit-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 8px;
+  margin: 0;
+  font-size: var(--fs-meta);
+  color: var(--app-muted);
+}
+.art-window-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  color: var(--app-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.art-window-more:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.art-window-more svg {
+  transition: transform 160ms ease;
+}
+.art-window-more svg[data-open] {
+  transform: rotate(180deg);
+}
+.art-window-details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: 14px;
+  margin: 0;
+  font-size: var(--fs-meta);
+}
+.art-window-details > div {
+  display: contents;
+}
+.art-window-details dt,
+.art-window-details dd {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+}
+.art-window-details dt {
+  font-style: italic;
+  color: var(--app-muted);
+}
+.art-window-details dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.art-window-details a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.art-window-note {
+  margin: 4px 0 0;
+  font-size: var(--fs-meta);
+  color: var(--app-muted);
+}
+.art-window-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* Open details can make the window scroll: the actions stay on its last row, over a rule, and
+   keyboard focus never lands under them. */
+.art-window {
+  scroll-padding-bottom: 5.5rem;
+}
+.art-window-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin-inline: calc(var(--mb-padding, 16px) * -1);
+  margin-bottom: calc(var(--mb-padding, 16px) * -1);
+  padding: 8px var(--mb-padding, 16px) var(--mb-padding, 16px);
+  border-top: 1px solid var(--app-border);
+  background: var(--mantine-color-body);
+}
+.art-window-actions > .mantine-Button-root {
+  min-height: 44px;
+}
+.art-window-full {
+  margin-inline-start: auto;
+}
+/* Phones: the actions sit on the screen's last rows, above the home indicator, each as wide as
+   the row allows. */
+.art-window.mantine-Modal-content[data-full-screen] .art-window-actions {
+  margin-top: auto;
+  padding-bottom: calc(var(--mb-padding, 16px) + env(safe-area-inset-bottom));
+}
+.art-window.mantine-Modal-content[data-full-screen] .art-window-actions > .mantine-Button-root {
+  flex: 1 1 100%;
+  margin-inline-start: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .art-window-more svg {
+    transition: none;
+  }
+}

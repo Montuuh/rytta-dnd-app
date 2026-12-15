@@ -6892,6 +6892,35 @@
       ],
       "validation": ["npm run check", "PGlite denial tests", "AI tools unit tests"],
       "evidence": ["docs/evidence/RYT-225/validation.md"]
+    },
+    {
+      "id": "RYT-226",
+      "title": "Creature stat block and picture viewer redesign, each creature cites its own source, and challenge ratings for summons",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-204", "RYT-207"],
+      "sources": [
+        "Owner, 15 December 2026: \"Veo en el bestiario, por ejemplo, si te vas a la campaña de producción ASTYR… en la descripción de ellos, que todos pone que es del SRD cuando no es verdad… los que sean de SRD pon que son de SRD, el resto pon del paquete que venga esa bestia… quiero que mejores el frontend en general de la ficha de cada monstruo. Se abre ahí a la derecha, plantéame varias opciones… para los monstruos que los paquetes vengan con una dificultad de 0 porque no vienen informado, quiero que tú mismo… les determines un nivel de dificultad acorde a lo que son realmente.\"",
+        "Production check, 15 December 2026 (Astyr through admin access): the 330 base pack creatures are SRD 5.2.1 entries unchanged since the baseline and cite the SRD; the 15 Tasha creatures already cite the pack but end in \"p. 0\" because the pack stores no pages. 17 pack creatures carry CR 0 because their book gives no CR (15 Tasha summons and companions, the deck defender and the reaper spirit of The Book of Many Things); the 29 base pack creatures at CR 0 are CR 0 in the SRD.",
+        "Owner, 15 December 2026: \"quiero que cambies también el panel de ver una imagen… cuando tú clicas encima de una imagen de una bestia, que se abre como una pantalla entera solo para ver la imagen del monstruo, pues cambia eso, no es muy UX friendly. Eso sí, tiene que mantenerse lo de poder cambiar la imagen en ese mismo panel.\"",
+        "Options page answered 15 December 2026: P1 B (Libro de mesa: one scroll, a sticky condensed header with AC, HP and initiative, a text index of sections), P2 A (what is played first, the reference after), P3 A (a medium portrait beside the name that opens the viewer), P4 B (the source stays at the foot), P5 A (\"CR 3 estimated\" with the level it was computed at), P6 A (apply the 17 CRs as proposed), P7 A (base pack cards keep \"SRD\"), P8 V2 (a centred window over the page with the picture, one credit line with details, Change picture and Full screen; full screen on phones with the actions at the bottom)."
+      ],
+      "scope": "Stat block of the DM bestiary (side pane and phone sheet) redesigned as the Libro de mesa option: one scroll in table order, a medium portrait beside the name, CR and XP in the header, a vitals line between red rules, a text index of the sections and a condensed header with name, AC, HP and initiative that stays at the top once the vitals scroll away. The source stays at the foot: SRD 5.2.1 with its page and the CC-BY attribution, or the pack title with its page, the page left out when a pack has none. The 17 pack creatures without a book CR get one estimated with the DMG 2014 method at the lowest level they can be used (crEstimate on the stat block says at which level), in new versions of the Tasha and Book of Many Things packs with Tasha creature pages, in PRE and production, and Astyr updated to them. The creature picture viewer becomes a centred window over the page (full screen on phones) with the picture, a credit line with details, Change picture, Remove mine for the DM own picture and Full screen, which opens the existing zoom viewer.",
+      "acceptance": [
+        "A base pack creature cites SRD 5.2.1 and its page; a pack creature cites its pack and page and never the SRD; no stat block shows p. 0.",
+        "The 17 creatures list, sort and price XP by their estimated CR; their stat block says the CR is estimated and at which level.",
+        "Tapping a creature picture opens the chosen viewer; the picture can be changed (and the DM own one removed) from it; it closes with its close button, Escape and system Back, returning focus to the picture.",
+        "The stat block follows the chosen option at 390, 820 and 1280px in both themes and languages; keyboard flow, Escape, 44px targets, axe clean; independent UI review PASS.",
+        "Pack versions published in PRE and production with stored-entry MD5 matching the local edit; Astyr pins the new versions."
+      ],
+      "validation": [
+        "npm run check",
+        "npx playwright test tests/e2e/bestiary.spec.ts tests/e2e/bestiary-official.spec.ts",
+        "390/820/1280 captures",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-226/validation.md"]
     }
   ]
 }

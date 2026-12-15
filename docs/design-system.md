@@ -262,9 +262,15 @@ Rows are one button with one tab stop and no badge: a creature row is about 57px
 about 64px (icon, name, "category · rarity · weight", price as text). Rare actions live inside the
 open creature or item.
 
-Stat block: a 56px thumbnail beside the name (it opens the picture; image editing is in `···`),
-then armor class, hit points, initiative and speed, then actions, bonus actions, reactions and
-traits, then abilities, saves, details and lore. Its bar is one row: the main action and `···`.
+Stat block (RYT-226, the table book): an 84px portrait beside the name (it opens the picture's
+window; image editing is also in `···`), the meta line with the CR ("CR 3 estimated" and one line
+saying for which level, when the book gives none), a parts index of text links (44px rows) that
+brings each heading to the top and focuses it, then armor class, hit points, initiative and speed,
+then actions, bonus actions, reactions, traits and legendary actions, then Abilities (scores, saves,
+details). Once the strip has scrolled away a condensed head (name, AC, HP, initiative; a visual copy
+hidden from assistive technology) stays under the pane's bar or at the top of the sheet, wrapping
+to two lines with large text. The source stays at the foot: SRD 5.2.1 with its page and
+attribution, or the pack's title with its page, the pack alone when it stores none. Its bar is one row: the main action and `···`.
 From 48em it opens in a pane beside the list (selected row with the rail and `aria-current`,
 arrows move the selection, Escape closes the pane); on phones it is a full-screen sheet. With an
 encounter in progress, or the one opened last in the session, the bar is a count stepper and "Add
@@ -398,13 +404,22 @@ its caption: italic terms for author, licence and source in 44px rows, underline
 external-link glyph and "opens in a new tab" for screen readers, and the adaptation note. The DM's
 own image says it is the campaign's; when it cannot load, the viewer shows the bundled art with its
 credit, as the token does. The plate's print develops from sepia in 220ms unless motion is reduced.
-One quiet action, Change image, sits at the foot of the viewer. Escape and close return focus to the
-print. No licence badges or art pills.
+No licence badges or art pills.
+
+Creature and combat pictures open a window over the dimmed page (RYT-226, `ArtViewer`), full screen
+on phones: the picture as large as it fits, the name and what the creature is in the title, the
+credit in one line (author and licence) with a Details disclosure for the museum label above, then
+the actions on its last row, which stays reachable when details make the window scroll: Change
+image, the removal or restoring of the DM's own image, and Full screen, which opens the shared image
+viewer below. Escape closes the image viewer alone, then the window; ×, a tap outside and Back close
+it too, and focus returns to the picture that opened it (after a change made from the window, to
+the portrait).
 
 ## Image viewer (RYT-098)
 
-Every real picture (character portraits, creature art and tokens, item pictures) opens the same
-full-screen viewer, `ImageViewer` in `src/shared/ui`: a dark curtain that looks the same in every
+Every real picture (character portraits and item pictures directly; creature art and combat
+portraits through their window's Full screen) opens the same full-screen viewer, `ImageViewer` in
+`src/shared/ui`: a dark curtain that looks the same in every
 theme (its colours are custom properties in `image-viewer.css`; the app and Mantine tokens are
 redeclared inside it with the Hearth values), the whole picture centred with `object-fit: contain` and
 never cropped, a bar with the name in the heading face, a 44px zoom toggle (`aria-pressed`) and a 44px

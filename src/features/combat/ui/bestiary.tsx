@@ -409,6 +409,12 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
       ? catalog.items.find((i) => i.version && `srd:${i.srdId}` === selectedKey)
       : undefined) ??
     null
+  // RYT-226: beside the list, each creature opens at the top of its stat block (its name and CR).
+  const pane = useRef<HTMLDivElement>(null)
+  const shownKey = selected?.key
+  useEffect(() => {
+    pane.current?.scrollTo({ top: 0 })
+  }, [shownKey])
   // Opening a creature adds a history entry, so system Back closes it like Escape does; closing
   // by hand undoes that entry instead of leaving a duplicate behind.
   const navigate = useNavigate()
@@ -884,7 +890,7 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
             }}
           />
           {wide && selected && (
-            <div className="bst-detail" aria-live="off">
+            <div ref={pane} className="bst-detail" aria-live="off">
               {detail}
             </div>
           )}

@@ -22,6 +22,18 @@ describe('creatureSource', () => {
     )
   })
 
+  it('names the pack alone when it stores no page', () => {
+    expect(
+      creatureSource(t, {
+        id: 'd81fcf21--aberrant-spirit',
+        page: 0,
+        pack: 'Tasha',
+        origins: base,
+        language: 'es',
+      }),
+    ).toBe('Tasha')
+  })
+
   it('keeps the base pack lines by origin', () => {
     expect(of('wolf', base)).toBe('bestiary.srdPage {"page":167}')
     expect(of('owlbear', base)).toBe('bestiary.srdPageChanged {"page":167,"pack":"Rytta"}')

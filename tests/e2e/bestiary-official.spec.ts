@@ -362,3 +362,60 @@ test('RYT-184 a creature of another pack is used by its `<pack ref>--<key>` refe
   await expect(block.getByText(/^Bestias del Norte, p\. \d+$/)).toBeVisible()
   await expect(block.getByText(/SRD 5\.2\.1, p\./)).toHaveCount(0)
 })
+
+test('RYT-226 the table book: an estimated CR, a pack without pages, the parts index and the condensed head', async ({
+  page,
+}, info) => {
+  const server = combatServer()
+  server.official.north = true
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await start(page, server)
+  await page.goto(`./campaign/${campaignId}/members?panel=bestiary`)
+  await expect(page.getByText('332 criaturas', { exact: true })).toBeVisible({ timeout: 15_000 })
+
+  // A summon the book gives no CR: the estimate says so, and how it was reached.
+  let block = await open(page, info, 'yeti', 'Yeti')
+  await expect(block.locator('.sb-meta')).toContainText('VD\u00a01 estimado')
+  await expect(block.locator('.sb-cr-note')).toHaveText(
+    'Estimated by Rytta for the spell cast at 3rd level (caster level 5).',
+  )
+  // Its pack stores no page: the source names the pack alone.
+  await expect(block.locator('.sb-footnote')).toHaveText('Bestias del Norte')
+  await audit(page, sheet(info) ? '.bst-sheet' : '.bst-detail')
+  const s = size(info.project.name)
+  if (s && process.env.RYT_EVIDENCE)
+    await page.screenshot({ path: `docs/evidence/RYT-226/estimate-${s}.png` })
+  await closeSheet(page, info)
+
+  // A long stat block: the parts index brings a heading to the top and gives it focus. A shorter
+  // window makes the troll scroll at every width.
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 700 })
+  block = await open(page, info, 'trol de las nieves', 'Trol de las nieves')
+  const index = block.getByRole('navigation', { name: 'Ir a una parte de la ficha' })
+  await expectTouchTargets(page, '.sb-index-link:visible')
+  const condensed = block.locator('.sb-condensed')
+  await expect(condensed).not.toHaveAttribute('data-shown')
+  await index.getByRole('button', { name: 'Características' }).click()
+  const reference = block.getByRole('heading', { name: 'Características' })
+  await expect(reference).toBeFocused()
+  await expect(reference).toBeInViewport()
+  // The strip has scrolled away: the condensed head keeps the name, AC, HP and initiative.
+  await expect(condensed).toHaveAttribute('data-shown', 'true')
+  await expect(condensed).toContainText('Snow Troll')
+  await expect(condensed).toContainText('CA')
+  // It never covers the heading it brought up.
+  const head = (await condensed.boundingBox())!
+  const title = (await reference.boundingBox())!
+  expect(title.y).toBeGreaterThanOrEqual(head.y + head.height - 1)
+  // At 150% text the head wraps rather than cutting the name.
+  await page.addStyleTag({ content: 'html { font-size: 150% }' })
+  await index.getByRole('button', { name: 'Acciones', exact: true }).click()
+  await index.getByRole('button', { name: 'Características' }).click()
+  await expect(condensed).toHaveAttribute('data-shown', 'true')
+  const name = condensed.locator('.sb-condensed-name')
+  expect(await name.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true)
+  const big = (await condensed.boundingBox())!
+  expect((await reference.boundingBox())!.y).toBeGreaterThanOrEqual(big.y + big.height - 1)
+  expect(errors).toEqual([])
+})

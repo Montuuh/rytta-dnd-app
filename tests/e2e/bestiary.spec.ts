@@ -362,6 +362,25 @@ test('RYT-046 the DM searches the SRD catalogue and reads a full stat block', as
   await expect(pane.locator('.glossary-term').first()).toBeVisible()
   await audit(page)
   await evidence(page, info, 'stat-block')
+  // RYT-226: the parts index brings a heading up; the condensed head stays under the bar (the
+  // pane's bar is pinned at its top) and never covers the heading.
+  await pane
+    .getByRole('navigation', { name: 'Ir a una parte de la ficha' })
+    .getByRole('button', { name: 'Acciones legendarias' })
+    .click()
+  const legendary = pane.getByRole('heading', { name: 'Acciones legendarias', exact: true })
+  await expect(legendary).toBeFocused()
+  await expect(legendary).toBeInViewport()
+  const condensed = pane.locator('.sb-condensed')
+  await expect(condensed).toHaveAttribute('data-shown', 'true')
+  await expect(condensed).toContainText('Dragón rojo adulto')
+  const head = (await condensed.boundingBox())!
+  expect((await legendary.boundingBox())!.y).toBeGreaterThanOrEqual(head.y + head.height - 1)
+  if (!sheet(info)) {
+    const bar = (await pane.locator('.bst-actions').boundingBox())!
+    expect(head.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1)
+  }
+  await evidence(page, info, 'condensed', 'RYT-226')
   if (sheet(info)) {
     // The sheet closes with Escape and focus returns to the list.
     await page.keyboard.press('Escape')
@@ -914,7 +933,7 @@ test('RYT-053/088 every SRD creature has art: its thumbnail opens the picture, a
   )
   await row.locator('.bst-row-main').click()
   const pane = detail(page, info)
-  // The stat block leads with a 56px thumbnail beside the name; tapping it opens the picture.
+  // The stat block leads with an 84px portrait beside the name; tapping it opens the picture.
   const thumb = pane.getByRole('button', { name: 'Ver la imagen de Lobo' })
   const more = pane.getByRole('button', { name: 'Más acciones para Lobo' })
   await expect(thumb.locator('img')).toHaveAttribute('src', /bestiary\/thumbs\/wolf\.webp$/)
@@ -922,42 +941,66 @@ test('RYT-053/088 every SRD creature has art: its thumbnail opens the picture, a
   const heading = pane.locator('.sb-name')
   const at = await settledBox(thumb)
   const name = (await heading.boundingBox())!
-  expect(at.width).toBeGreaterThanOrEqual(44)
-  expect(at.width).toBeLessThanOrEqual(64)
+  expect(at.width).toBeGreaterThanOrEqual(80)
+  expect(at.width).toBeLessThanOrEqual(90)
   expect(name.x).toBeGreaterThanOrEqual(at.x + at.width)
   await audit(page)
   await evidence(page, info, 'thumb', 'RYT-088')
 
-  // Tap: the viewer opens directly, with the credit of the painted art.
+  // RYT-226: tap, and the picture opens in a window over the page with the credit in one line.
   await thumb.click()
-  // The viewer stacks above the phone sheet (also named after the creature).
-  const viewer = page.locator('.image-viewer-content')
-  await expect(viewer.getByRole('heading', { name: 'Lobo' })).toBeVisible()
-  await expect(viewer.getByRole('img', { name: 'Imagen de Lobo' })).toHaveAttribute(
+  // The phone and tablet sheet is a dialog named after the creature too.
+  const viewer = page.locator('.art-window')
+  await expect(viewer).toHaveAccessibleName(/^Lobo Bestia/)
+  await expect(viewer.locator('.art-window-picture img')).toHaveAttribute(
     'src',
     /bestiary\/art\/wolf\.webp$/,
   )
-  // The credit: author, licence and source.
+  await expect(viewer.getByText('Imagen de Lobo', { exact: true })).toBeAttached()
+  // Author and licence in one line; Details opens the source and the rest of the credit.
+  await expect(viewer.locator('.art-window-credit-line')).toContainText('© Rytta')
+  await expect(viewer.getByText('Autoría', { exact: true })).toBeHidden()
+  const credit = viewer.getByRole('button', { name: 'Detalles' })
+  await expect(credit).toHaveAttribute('aria-expanded', 'false')
+  await credit.click()
+  await expect(credit).toHaveAttribute('aria-expanded', 'true')
   for (const term of ['Autoría', 'Licencia', 'Fuente'])
     await expect(viewer.getByText(term, { exact: true })).toBeVisible()
-  await expect(viewer.getByText('© Rytta', { exact: true })).toBeVisible()
   await expect(viewer.getByRole('link', { name: /Créditos de arte de Rytta/ })).toHaveAttribute(
     'href',
     /docs\/bestiary-art-credits\.md$/,
   )
-  await audit(page, '.image-viewer-content')
-  await expectTouchTargets(page, '.image-viewer-content button:visible, .bst-art-label a')
-  await evidence(page, info, 'viewer', 'RYT-088')
-  // Escape closes the viewer and gives focus back to the thumbnail.
+  await audit(page, '.art-window')
+  await expectTouchTargets(page, '.art-window button:visible, .art-window a:visible')
+  if (!sheet(info)) {
+    // A short laptop window scrolls under its sticky actions: a focused link is never behind them.
+    const room = page.viewportSize()!
+    await page.setViewportSize({ width: 1280, height: 720 })
+    const sourceLink = viewer.getByRole('link', { name: /Créditos de arte de Rytta/ })
+    await sourceLink.focus()
+    await expect(sourceLink).toBeInViewport()
+    const link = (await sourceLink.boundingBox())!
+    const actions = (await viewer.locator('.art-window-actions').boundingBox())!
+    expect(link.y + link.height).toBeLessThanOrEqual(actions.y + 1)
+    await page.setViewportSize(room)
+  }
+  await evidence(page, info, 'viewer', 'RYT-226')
+  // Full screen: the zoom viewer stacks above; Escape closes it alone, then the window.
+  await viewer.getByRole('button', { name: 'Pantalla completa' }).click()
+  const zoom = page.locator('.image-viewer-content')
+  await expect(zoom.getByRole('img', { name: 'Imagen de Lobo' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(zoom).toHaveCount(0)
+  await expect(viewer).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(viewer).toHaveCount(0)
   await expect(thumb).toBeFocused()
 
-  // Change: the menu opens the file picker, and the DM's image for this campaign replaces the
-  // bundled art.
-  await more.click()
+  // Change, from the same window: the file picker, and the DM's image for this campaign replaces
+  // the bundled art.
+  await thumb.click()
   const chooser = page.waitForEvent('filechooser')
-  await page.getByRole('menuitem', { name: 'Cambiar la imagen…' }).click()
+  await viewer.getByRole('button', { name: 'Cambiar la imagen…' }).click()
   await (await chooser).setFiles({ name: 'wolf.png', mimeType: 'image/png', buffer: png })
   await expect(
     pane.getByRole('status').filter({ hasText: 'Imagen de Lobo guardada' }),
@@ -968,11 +1011,16 @@ test('RYT-053/088 every SRD creature has art: its thumbnail opens the picture, a
     .poll(() => server.srdImages.get('wolf'))
     .toMatch(new RegExp(`^pre/${campaignId}/srd-wolf/[0-9a-f-]{36}\\.webp$`))
   await expect(thumb.locator('img')).toHaveAttribute('src', /public-test\/art\//)
-  await expect(more).toBeFocused()
-  // Its viewer says it is the campaign's own image, with no third-party credit.
+  // Changed from the window: focus is back on the portrait.
+  await expect(thumb).toBeFocused()
+  // Its window says it is the campaign's own image, with no third-party credit, and offers the
+  // bundled art back.
   await thumb.click()
   await expect(viewer).toContainText('Tu imagen para esta criatura en la campaña. Solo la ves tú.')
   await expect(viewer.getByText('Autoría')).toHaveCount(0)
+  await expect(
+    viewer.getByRole('button', { name: 'Recuperar la ilustración original' }),
+  ).toBeVisible()
   await page.getByRole('button', { name: 'Cerrar la imagen' }).click()
   await expect(thumb).toBeFocused()
 

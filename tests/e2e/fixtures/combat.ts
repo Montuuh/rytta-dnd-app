@@ -19,9 +19,28 @@ const srdBodies = { en: bundled('en'), es: bundled('es') } as Record<
 >
 export const srdPackId = '80000000-0000-4000-8000-000000000001'
 export const northPackId = 'abcdef12-0000-4000-8000-000000000002'
-/** A second creature pack: two SRD creatures under other names, with English stat blocks only. */
-const northCreatures = [
-  { key: 'yeti', from: 'wolf', en: 'Yeti', es: 'Yeti' },
+/**
+ * A second creature pack: two SRD creatures under other names, with English stat blocks only. The
+ * yeti is a summon without a book CR or page: Rytta estimated its CR (RYT-226).
+ */
+const northCreatures: Array<{
+  key: string
+  from: string
+  en: string
+  es: string
+  estimate?: { cr: string; xp: number; note: string }
+}> = [
+  {
+    key: 'yeti',
+    from: 'wolf',
+    en: 'Yeti',
+    es: 'Yeti',
+    estimate: {
+      cr: '1',
+      xp: 200,
+      note: 'Estimated by Rytta for the spell cast at 3rd level (caster level 5).',
+    },
+  },
   { key: 'snow-troll', from: 'troll', en: 'Snow Troll', es: 'Trol de las nieves' },
 ]
 
@@ -444,12 +463,27 @@ export function combatServer() {
       if (part === 'index')
         return {
           version: 1,
-          rows: northCreatures.map((c) => ({ ...source(c.from), id: c.key, en: c.en, es: c.es })),
+          rows: northCreatures.map((c) => ({
+            ...source(c.from),
+            id: c.key,
+            en: c.en,
+            es: c.es,
+            ...(c.estimate
+              ? { cr: c.estimate.cr, xp: c.estimate.xp, pb: 2, pages: { en: 0, es: 0 } }
+              : {}),
+          })),
         }
       return {
         version: 1,
         monsters: Object.fromEntries(
-          northCreatures.map((c) => [c.key, { ...srdBodies.en!.monsters[c.from], name: c.en }]),
+          northCreatures.map((c) => [
+            c.key,
+            {
+              ...srdBodies.en!.monsters[c.from],
+              name: c.en,
+              ...(c.estimate ? { cr: c.estimate.cr, crEstimate: c.estimate.note } : {}),
+            },
+          ]),
         ),
         traits: [],
       }

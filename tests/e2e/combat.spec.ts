@@ -1349,12 +1349,10 @@ test('RYT-098 portraits open the viewer from the table banner and the detail, no
     .locator('.combat-table-actor:not(.is-next)')
     .getByRole('button', { name: 'Ver el retrato de Arin' })
   await now.click()
-  // The detail is a sheet named after Arin too: the viewer is the one on the curtain.
-  const viewer = page.locator('.image-viewer-content')
-  await expect(viewer.getByRole('img', { name: 'Retrato de Arin' })).toHaveAttribute(
-    'src',
-    /art\/ranger\.svg/,
-  )
+  // The detail is a sheet named after Arin too: the picture's window is the one over it.
+  const viewer = page.locator('.art-window')
+  await expect(viewer.locator('.art-window-picture img')).toHaveAttribute('src', /art\/ranger\.svg/)
+  await expect(viewer.getByText('Retrato de Arin', { exact: true })).toBeAttached()
   await audit(page)
   await page.keyboard.press('Escape')
   await expect(viewer).toHaveCount(0)
@@ -2288,8 +2286,8 @@ test('RYT-088 the DM opens a creature in a fight on its portrait, which opens th
   await evidence(page, info.project.name, 'combat-portrait', 'RYT-088')
   // The viewer shows the credit and no change action in a fight; Escape returns to the portrait.
   await portrait.click()
-  const viewer = page.locator('.image-viewer-content')
-  await expect(viewer.getByText('© Rytta', { exact: true })).toBeVisible()
+  const viewer = page.locator('.art-window')
+  await expect(viewer.locator('.art-window-credit-line')).toContainText('© Rytta')
   await expect(viewer.getByRole('button', { name: 'Cambiar la imagen…' })).toHaveCount(0)
   // Escape closes only the viewer: the detail (a sheet on phones and tablets) stays open.
   await page.keyboard.press('Escape')

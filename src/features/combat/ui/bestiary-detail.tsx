@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { ActionIcon, Alert, Button, Group, Loader, Menu, Stack, Text, Title } from '@mantine/core'
 import {
   Bookmark,
@@ -103,6 +103,16 @@ export function CreatureDetail({
   const more = useRef<HTMLButtonElement>(null)
   const fromMenu = () => more.current ?? document.body
   const [artNotice, setArtNotice] = useState<ArtNotice | null>(null)
+  // RYT-226: beside the list the bar is pinned to the top; the condensed head stops under it.
+  const bar = useRef<HTMLDivElement>(null)
+  const [barHeight, setBarHeight] = useState(0)
+  useEffect(() => {
+    const node = bar.current
+    if (!node || inSheet) return
+    const observer = new ResizeObserver(() => setBarHeight(node.offsetHeight))
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [inSheet])
   const art = useCreatureArt({
     campaignId,
     name: item.name,
@@ -119,6 +129,7 @@ export function CreatureDetail({
     onNotice: setArtNotice,
     onViewing: onViewArt,
     returnTo: more,
+    subtitle: block?.meta ?? (item.type ? t(`bestiary.type.${item.type}`) : undefined),
   })
   const line = adds.line?.key === item.key ? adds.line : null
   const edit =
@@ -141,6 +152,7 @@ export function CreatureDetail({
     )
   const actions = (
     <div
+      ref={bar}
       className={inSheet ? 'bst-actions is-sticky' : 'bst-actions is-pinned'}
       data-encounter={target ? true : undefined}
     >
@@ -367,7 +379,11 @@ export function CreatureDetail({
     )
   }
   return (
-    <Stack gap="md" className="bst-detail-inner">
+    <Stack
+      gap="md"
+      className="bst-detail-inner"
+      style={{ '--sb-sticky-top': inSheet ? '0px' : `${barHeight}px` } as CSSProperties}
+    >
       {actions}
       <div className="bst-detail-frame">
         {art.extras}

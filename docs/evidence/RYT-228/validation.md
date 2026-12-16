@@ -63,7 +63,13 @@ partial apply kept undoable) are all addressed.
 - UI review: round 1 asked for the 150% desktop overflow, focus after the overlays, 44px group
   boxes and filter rows, and five fixes (presets under other filters, ticks lost on the other
   tab, one filled button in the empty state, gender-neutral hide messages, a one-row bar);
-  round 2 asked for a text Discard; round 3 PASS.
+  round 2 asked for a text Discard; round 3 PASS. A fourth round after the follow-up below:
+  PASS (minor left: an open order met by Undo still says "apply again").
+- Follow-up (2026-12-16): the bar's error names the write that failed (apply, undo or update).
+  New e2e: a failed Apply keeps the ticks and the second press applies; an Apply stopped
+  halfway by an open order keeps what landed and Undo takes it back; a failed Undo and a failed
+  update each say so and work the second time; Shift ticks a stretch of rows; "A whole pack"
+  opens and picks from the keyboard. Affected specs: 196 passed, 26 skipped, 0 failed.
 - Captures: eleven scenes at 390, 820 and 1440 px, ES/EN, dark and parchment, plus the empty
   storeroom and 150% text in both.
 
@@ -83,6 +89,8 @@ partial apply kept undoable) are all addressed.
   every RPC.
 
 ## Not tested
+
+- The failure messages in English and Parchment in a browser (e2e cover Spanish, dark).
 
 - Real concurrency between two DMs applying at once on hosted (covered by the campaign lock,
   tested in PGlite only).

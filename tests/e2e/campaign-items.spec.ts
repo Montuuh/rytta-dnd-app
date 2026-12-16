@@ -1776,6 +1776,135 @@ test('RYT-228 the link from Content opens the packs view on its own pack', async
   ).toHaveCount(1)
 })
 
+const rpcError = (message: string) => ({
+  status: 400,
+  json: { code: 'P0001', message, details: null, hint: null },
+})
+
+test('RYT-228 a failed Apply keeps the ticks; one stopped halfway keeps what landed undoable', async ({
+  page,
+}) => {
+  const f = await identityFixture(page, { inventory: true, catalogue: true })
+  let failImport = 1
+  let failArchive = 1
+  await page.route('**/rpc/import_basic_items', (route) =>
+    failImport-- > 0
+      ? route.fulfill({ status: 503, json: { message: 'Unavailable' } })
+      : route.fallback(),
+  )
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(packsView)
+  const bar = page.getByRole('region', { name: 'Cambios por aplicar' })
+  // Weapons and armor to bring in, the rope to take out.
+  await page.getByRole('button', { name: /^Armas y armaduras/ }).click()
+  const search = page.getByRole('searchbox', { name: 'Buscar en los paquetes' })
+  await search.fill('cuerda')
+  await pickRow(page, /^Cuerda$/)
+    .getByRole('checkbox')
+    .uncheck()
+  await search.fill('')
+  const before = f.inventory.definitions.length
+  await bar.getByRole('button', { name: 'Aplicar', exact: true }).click()
+  await page.getByRole('button', { name: /^Quitar 1 y traer \d+$/ }).click()
+  // The connection fails before anything lands: the ticks wait and the bar says so.
+  await expect(bar.getByRole('alert')).toHaveText(
+    'No se pudo aplicar. Revisa la conexión y aplica de nuevo.',
+  )
+  await expect(bar).toContainText('para traer')
+  await expect(bar).toContainText('1 para quitar')
+  expect(f.inventory.definitions.length).toBe(before)
+  // The second time the items come in, then an open order stops the removal.
+  await page.route('**/rpc/set_items_archived', (route) =>
+    failArchive-- > 0 ? route.fulfill(rpcError('Open orders')) : route.fallback(),
+  )
+  await bar.getByRole('button', { name: 'Aplicar', exact: true }).click()
+  await page.getByRole('button', { name: /^Quitar 1 y traer \d+$/ }).click()
+  await expect(bar.getByRole('status')).toContainText(
+    'Se detuvo en un objeto con un pedido abierto.',
+  )
+  const added = f.inventory.definitions.length - before
+  expect(added).toBeGreaterThan(0)
+  const rope = f.inventory.definitions.find((d) => d.basic_key === 'rope')!
+  expect(rope.archived).toBe(false)
+  // Undo takes back what did land.
+  await bar.getByRole('button', { name: 'Deshacer' }).click()
+  await expect(page.locator('.pick-notice')).toContainText('Deshecho')
+  expect(f.inventory.definitions.slice(before).every((d) => d.archived)).toBe(true)
+})
+
+test('RYT-228 a failed Undo or update says which and works the second time', async ({ page }) => {
+  const f = await identityFixture(page, { inventory: true, catalogue: true })
+  let failArchive = 0
+  let failUpdate = 1
+  await page.route('**/rpc/set_items_archived', (route) =>
+    failArchive-- > 0
+      ? route.fulfill({ status: 503, json: { message: 'Unavailable' } })
+      : route.fallback(),
+  )
+  await page.route('**/rpc/import_basic_items', (route) =>
+    route.request().postDataJSON().update_existing && failUpdate-- > 0
+      ? route.fulfill({ status: 503, json: { message: 'Unavailable' } })
+      : route.fallback(),
+  )
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(packsView)
+  const bar = page.getByRole('region', { name: 'Cambios por aplicar' })
+  // Updating a changed item fails once; the tick stays and the second press updates it.
+  await page.getByRole('button', { name: /^Con cambios/ }).click()
+  await pickRow(page, /^Cuerda$/)
+    .getByRole('checkbox')
+    .check()
+  const update = bar.getByRole('button', { name: 'Actualizar 1 objeto' })
+  await update.click()
+  await expect(bar.getByRole('alert')).toHaveText(
+    'No se pudo actualizar. Revisa la conexión y vuelve a intentarlo.',
+  )
+  await update.click()
+  await expect(page.locator('.pick-notice')).toContainText('1 objeto actualizado.')
+  // Undo of an Apply fails once; Undo stays and works the second time.
+  await page.getByRole('button', { name: /^Todos/ }).click()
+  await page.getByRole('button', { name: /^Armas y armaduras/ }).click()
+  await bar.getByRole('button', { name: 'Aplicar', exact: true }).click()
+  await expect(bar.getByRole('button', { name: 'Deshacer' })).toBeFocused()
+  const added = f.inventory.definitions.filter((d) => !d.archived).length
+  failArchive = 1
+  await bar.getByRole('button', { name: 'Deshacer' }).click()
+  await expect(bar.getByRole('alert')).toHaveText(
+    'No se pudo deshacer. Revisa la conexión y vuelve a pulsar Deshacer.',
+  )
+  await bar.getByRole('button', { name: 'Deshacer' }).click()
+  await expect(page.locator('.pick-notice')).toContainText('Deshecho')
+  expect(f.inventory.definitions.filter((d) => !d.archived).length).toBeLessThan(added)
+})
+
+test('RYT-228 Shift ticks a stretch of rows and the whole-pack preset works from the keyboard', async ({
+  page,
+}) => {
+  await identityFixture(page, { inventory: true, catalogue: true })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(packsView)
+  await page.getByRole('searchbox', { name: 'Buscar en los paquetes' }).fill('armadura')
+  const boxes = page.locator('.pick-row').getByRole('checkbox')
+  await boxes.nth(0).click()
+  await boxes.nth(3).click({ modifiers: ['Shift'] })
+  const bar = page.getByRole('region', { name: 'Cambios por aplicar' })
+  await expect(bar).toContainText('4 para traer')
+  for (const i of [0, 1, 2, 3]) await expect(boxes.nth(i)).toBeChecked()
+  await expect(boxes.nth(4)).not.toBeChecked()
+  await bar.getByRole('button', { name: 'Descartar' }).click()
+  await page.getByRole('searchbox', { name: 'Buscar en los paquetes' }).fill('')
+  // "A whole pack" opens its menu and picks a pack with the keyboard alone.
+  const whole = page.getByRole('button', { name: /^Un paquete entero/ })
+  await whole.focus()
+  await page.keyboard.press('Enter')
+  const menu = page.getByRole('menu')
+  await expect(menu).toBeVisible()
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await expect(menu).toHaveCount(0)
+  await expect(bar).toContainText('para traer')
+})
+
 test('RYT-228 at 150% text the packs view keeps one column and never scrolls sideways', async ({
   page,
 }) => {

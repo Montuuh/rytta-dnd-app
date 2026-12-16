@@ -78,6 +78,7 @@ const openBelow = 40
 const chunkSize = 40
 
 type Notice = { text: string; tone: 'ok' | 'warn' }
+type Write = 'apply' | 'undo' | 'update'
 /** What the last Apply did, so Undo can put it back. */
 type Applied = { added: string[]; removed: string[]; text: string }
 
@@ -124,7 +125,8 @@ export function PackChoice({
   const [busy, setBusy] = useState<'apply' | 'undo' | 'update' | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
   const [applied, setApplied] = useState<Applied | null>(null)
-  const [failed, setFailed] = useState<string | null>(null)
+  /** The write that failed and the server's code, so the message names the action. */
+  const [failed, setFailed] = useState<{ action: Write; code: string } | null>(null)
   const lastTicked = useRef<string | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const barRef = useRef<HTMLDivElement>(null)
@@ -262,7 +264,7 @@ export function PackChoice({
   }
 
   /** Runs a write; `partial` holds what an Apply did before a later request failed. */
-  const run = async (work: () => Promise<Applied | Notice>, partial?: Applied) => {
+  const run = async (action: Write, work: () => Promise<Applied | Notice>, partial?: Applied) => {
     setFailed(null)
     try {
       const result = await work()
@@ -284,7 +286,7 @@ export function PackChoice({
           ...partial,
           text: t(code === 'openOrders' ? 'pick.partialOrders' : 'pick.partial'),
         })
-      } else setFailed(code)
+      } else setFailed({ action, code })
     } finally {
       setBusy(null)
     }
@@ -296,42 +298,46 @@ export function PackChoice({
     const data = catalogue.data
     const done: Applied = { added: [], removed: [], text: '' }
     const { added, removed } = done
-    void run(async () => {
-      for (const chunk of chunks(plan.create)) {
-        const items = chunk.map((item) => toImportItem(item, language, data.descriptions))
-        const result = await importer.mutateAsync({ items, requestId: requestFor({ items }) })
-        added.push(...result.created.map((entry) => entry.id))
-        // RYT-223: a pack item brought in keeps its pack picture as its own.
-        const copies = result.created.flatMap((entry) => {
-          const packPath = pictures.get(entry.key)
-          return packPath ? [{ definitionId: entry.id, packPath }] : []
-        })
-        if (copies.length) copyPictures.mutate(copies)
-      }
-      for (const chunk of chunks(plan.restore.map((definition) => definition.id))) {
-        const payload = { definitionIds: chunk, archived: false }
-        const result = await archiver.mutateAsync({ ...payload, requestId: requestFor(payload) })
-        added.push(...result.changed)
-      }
-      for (const chunk of chunks(plan.remove.map((definition) => definition.id))) {
-        const payload = { definitionIds: chunk, archived: true }
-        const result = await archiver.mutateAsync({ ...payload, requestId: requestFor(payload) })
-        removed.push(...result.changed)
-      }
-      setTicks(new Map())
-      lastTicked.current = null
-      const parts = [
-        added.length ? t('pick.added', { count: added.length }) : null,
-        removed.length ? t('pick.removed', { count: removed.length }) : null,
-      ].filter(Boolean)
-      return { added, removed, text: parts.join(' ') || t('pick.nothing') }
-    }, done)
+    void run(
+      'apply',
+      async () => {
+        for (const chunk of chunks(plan.create)) {
+          const items = chunk.map((item) => toImportItem(item, language, data.descriptions))
+          const result = await importer.mutateAsync({ items, requestId: requestFor({ items }) })
+          added.push(...result.created.map((entry) => entry.id))
+          // RYT-223: a pack item brought in keeps its pack picture as its own.
+          const copies = result.created.flatMap((entry) => {
+            const packPath = pictures.get(entry.key)
+            return packPath ? [{ definitionId: entry.id, packPath }] : []
+          })
+          if (copies.length) copyPictures.mutate(copies)
+        }
+        for (const chunk of chunks(plan.restore.map((definition) => definition.id))) {
+          const payload = { definitionIds: chunk, archived: false }
+          const result = await archiver.mutateAsync({ ...payload, requestId: requestFor(payload) })
+          added.push(...result.changed)
+        }
+        for (const chunk of chunks(plan.remove.map((definition) => definition.id))) {
+          const payload = { definitionIds: chunk, archived: true }
+          const result = await archiver.mutateAsync({ ...payload, requestId: requestFor(payload) })
+          removed.push(...result.changed)
+        }
+        setTicks(new Map())
+        lastTicked.current = null
+        const parts = [
+          added.length ? t('pick.added', { count: added.length }) : null,
+          removed.length ? t('pick.removed', { count: removed.length }) : null,
+        ].filter(Boolean)
+        return { added, removed, text: parts.join(' ') || t('pick.nothing') }
+      },
+      done,
+    )
   }
   const undo = () => {
     if (busy || !applied) return
     setBusy('undo')
     const { added, removed } = applied
-    void run(async () => {
+    void run('undo', async () => {
       for (const [ids, archived] of [
         [added, true],
         [removed, false],
@@ -349,7 +355,7 @@ export function PackChoice({
     const chosen = rows.filter((row) => updates.has(row.key) && row.differences.length > 0)
     if (!chosen.length) return
     setBusy('update')
-    void run(async () => {
+    void run('update', async () => {
       let updated = 0
       for (const chunk of chunks(chosen)) {
         const items = chunk.map((row) => toImportItem(row.item, language, data.descriptions))
@@ -450,7 +456,7 @@ export function PackChoice({
       <div className="pick-bar" role="region" aria-label={t('pick.barLabel')} ref={barRef}>
         {failed && (
           <Text size="sm" c="red" role="alert" className="pick-bar-error">
-            {t(failed === 'openOrders' ? 'pick.openOrders' : 'pick.error')}
+            {t(failed.code === 'openOrders' ? 'pick.openOrders' : `pick.error.${failed.action}`)}
           </Text>
         )}
         {barMode === 'update' ? (

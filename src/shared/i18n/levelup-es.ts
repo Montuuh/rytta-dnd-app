@@ -3,8 +3,6 @@ import type { levelupEn } from './levelup-en'
 /** RYT-130: el nivel del grupo que fija el DM y la subida de nivel guiada de cada jugador. */
 export const levelupEs = {
   'partyLevel.unset': 'Sin fijar',
-  'partyLevel.hint':
-    'Los jugadores por debajo de este nivel reciben la subida guiada; una ficha cambia solo cuando su jugador la confirma.',
   'partyLevel.below_one': '{{below}} de {{count}} personaje está por debajo',
   'partyLevel.below_other': '{{below}} de {{count}} personajes están por debajo',
   'partyLevel.allUp': 'Todos están en el nivel del grupo',
@@ -21,10 +19,6 @@ export const levelupEs = {
   'partyLevel.back': 'De vuelta al nivel {{level}}',
   'partyLevel.backUnset': 'De vuelta sin nivel del grupo',
   'partyLevel.undo': 'Deshacer',
-  'partyLevel.characters': 'Personajes del grupo',
-  'partyLevel.levelOf': 'nivel {{level}}',
-  'partyLevel.belowSr': 'Por debajo del nivel del grupo.',
-  'partyLevel.draft': 'sin terminar',
   'partyLevel.errorTitle': 'No se guardó el nivel del grupo',
   'partyLevel.error.unavailable':
     'No se pudo conectar con el servidor. Nada cambió; inténtalo de nuevo.',

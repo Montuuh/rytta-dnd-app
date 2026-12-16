@@ -952,10 +952,10 @@ test('RYT-098 the chosen picture opens the viewer from the forge and the item sh
   const give = await openItem(page, 'Espada larga')
   const sword = give.getByRole('button', { name: 'Ver la imagen de Espada larga' })
   await sword.click()
-  await expect(page.locator('.image-viewer-content')).toBeVisible()
+  await expect(page.locator('.art-window')).toBeVisible()
   await audit(page, info.outputPath('give-viewer.png'))
   await page.keyboard.press('Escape')
-  await expect(page.locator('.image-viewer-content')).toHaveCount(0)
+  await expect(page.locator('.art-window')).toHaveCount(0)
   await expect(give).toBeVisible()
   await expect(sword).toBeFocused()
   await page.keyboard.press('Escape')
@@ -970,10 +970,9 @@ test('RYT-098 the chosen picture opens the viewer from the forge and the item sh
   const preview = page.getByRole('button', { name: 'Ver la imagen de Moonstone' })
   await preview.click()
   const viewer = page.getByRole('dialog', { name: 'Moonstone', exact: true })
-  await expect(viewer.getByRole('img', { name: 'Imagen de Moonstone' })).toHaveAttribute(
-    'src',
-    /^blob:/,
-  )
+  // RYT-230: the picture window; its picture is named once, as text beside it.
+  await expect(viewer).toContainText('Imagen de Moonstone')
+  await expect(viewer.locator('.art-window-picture img')).toHaveAttribute('src', /^blob:/)
   await page.keyboard.press('Escape')
   await expect(viewer).toHaveCount(0)
   await expect(preview).toBeFocused()

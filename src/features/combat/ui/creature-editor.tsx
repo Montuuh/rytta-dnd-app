@@ -47,6 +47,9 @@ import {
 import { usePhone, useWide } from '@/shared/ui/use-viewport'
 import type { CombatantTemplate, TemplateInput } from '../domain/combat'
 import { CreatureChanges } from './creature-changes'
+import { keepPicture, useApplyPicture, type PicturePick } from './creature-picture'
+import { CreaturePictureField } from './creature-picture-field'
+import { itemArt } from './creatures'
 import {
   draftNumbers,
   draftToTemplate,
@@ -120,16 +123,24 @@ export function CreatureEditor({
   const { run, error, trigger, clear } = runner
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const pictures = useApplyPicture(campaignId)
   // The save button is disabled while it saves; a failure gives focus back to it once enabled.
   const submitRef = useRef<HTMLButtonElement>(null)
   const refocus = useRef(false)
-  const pending = runner.pending || submitting
+  const pending = runner.pending || submitting || pictures.pending
   useEffect(() => {
     if (pending || !refocus.current) return
     refocus.current = false
     submitRef.current?.focus()
   }, [pending, submitError])
   const [draft, setDraft] = useState<CreatureDraft>(initial)
+  // RYT-231: the picture is applied once the creature is saved and has an id and a revision.
+  const [picture, setPicture] = useState<PicturePick>(keepPicture)
+  const [unpictured, setUnpictured] = useState<{
+    saved: { templateId: string; revision: number }
+    name: string
+  } | null>(null)
+  const withPicture = !onSubmit
   const [view, setView] = useState<'form' | 'preview'>('form')
   const [confirming, setConfirming] = useState(false)
   const update = (patch: Partial<CreatureDraft>) =>
@@ -180,8 +191,22 @@ export function CreatureEditor({
         revision: template?.revision ?? null,
         data: version && !template ? { ...input, srd_override: true } : input,
       },
-      (result) => onSaved(result.id ?? template?.id ?? null, input.name),
+      (result) => {
+        const id = result.id ?? template?.id ?? null
+        if (picture.kind === 'keep' || !id || result.revision === undefined)
+          return onSaved(id, input.name)
+        const saved = { templateId: id, revision: result.revision }
+        void pictures.apply(picture, saved).then((done) => {
+          if (done) onSaved(id, input.name)
+          else setUnpictured({ saved, name: input.name })
+        })
+      },
     )
+  }
+  const retryPicture = async () => {
+    if (!unpictured) return
+    if (await pictures.apply(picture, unpictured.saved))
+      onSaved(unpictured.saved.templateId, unpictured.name)
   }
   const setEntries = (kind: SectionKind, entries: DraftEntry[]) =>
     setDraft((current) => ({ ...current, sections: { ...current.sections, [kind]: entries } }))
@@ -200,6 +225,18 @@ export function CreatureEditor({
             ))}
           </ul>
         </Alert>
+      )}
+      {withPicture && (
+        <CreaturePictureField
+          name={draft.name}
+          type={draft.type}
+          size={draft.size}
+          side={draft.side}
+          imagePath={template?.image_path ?? null}
+          art={reference ? itemArt(reference) : null}
+          value={picture}
+          onChange={setPicture}
+        />
       )}
       <Accordion
         multiple
@@ -472,7 +509,7 @@ export function CreatureEditor({
     </div>
   )
   // Closing with changes asks first (Escape, the close button, Cancel or a click outside).
-  const dirty = JSON.stringify(draft) !== JSON.stringify(initial)
+  const dirty = JSON.stringify(draft) !== JSON.stringify(initial) || picture.kind !== 'keep'
   const referenceChanges = reference
     ? [
         { field: t('combat.add.name'), before: reference.name, after: input.name },
@@ -552,6 +589,25 @@ export function CreatureEditor({
           </Text>
         )}
         <RunnerError error={error} trigger={trigger} onClose={clear} />
+        {unpictured && (
+          <Alert color="yellow" role="alert" title={t('bestiary.picture.failed')}>
+            <Group gap="sm" mt="xs">
+              <Button
+                variant="default"
+                loading={pictures.pending}
+                onClick={() => void retryPicture()}
+              >
+                {t('bestiary.picture.retry')}
+              </Button>
+              <Button
+                variant="subtle"
+                onClick={() => onSaved(unpictured.saved.templateId, unpictured.name)}
+              >
+                {t('bestiary.picture.skip')}
+              </Button>
+            </Group>
+          </Alert>
+        )}
         {submitError && (
           <ErrorAlert sticky={false} trigger={null} onDismiss={() => setSubmitError(null)}>
             {submitError}

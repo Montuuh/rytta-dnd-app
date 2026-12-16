@@ -268,6 +268,17 @@ export function SheetHero(props: HeroProps) {
         path={props.sheet.portrait_path ?? null}
         editable={canEdit}
         emblem={classEmblem(build.classKey)}
+        artSubject={{
+          kind: 'character',
+          name: props.name,
+          traits: [
+            build.speciesKey === 'custom' || !build.speciesKey
+              ? build.speciesLabel
+              : build.speciesKey,
+            build.classKey,
+          ],
+          details: build.appearance,
+        }}
       >
         <div className="sheet-plate-identity">
           <Title order={1} id="sheet-name" className="user-copy" tabIndex={-1}>

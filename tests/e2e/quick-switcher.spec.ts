@@ -127,7 +127,8 @@ test('filters both groups ignoring case and accents, and announces the active op
   const options = switcher(page).getByRole('option')
   await expect(switcher(page).getByRole('group', { name: 'Paneles' })).toBeVisible()
   await expect(switcher(page).getByRole('group', { name: 'Acciones' })).toBeVisible()
-  await expect(options).toHaveCount(16)
+  // RYT-232: the party level is no longer a panel; its action stays.
+  await expect(options).toHaveCount(15)
 
   await input.fill('botin')
   await expect(options).toHaveCount(1)
@@ -138,7 +139,7 @@ test('filters both groups ignoring case and accents, and announces the active op
   await input.fill('ALMACEN')
   await expect(options).toHaveText(['Almacén de objetos', 'Nuevo objeto'])
   await input.fill('nivel')
-  await expect(options).toHaveText(['Nivel del grupo', 'Fijar nivel del grupo'])
+  await expect(options).toHaveText(['Fijar nivel del grupo'])
 
   await input.fill('zzzz')
   await expect(options).toHaveCount(0)
@@ -147,7 +148,7 @@ test('filters both groups ignoring case and accents, and announces the active op
   await expect(input).not.toHaveAttribute('aria-activedescendant', /./)
 
   await input.fill('')
-  await expect(options).toHaveCount(16)
+  await expect(options).toHaveCount(15)
   // The first option is active and named by aria-activedescendant.
   const activeId = async () => input.getAttribute('aria-activedescendant')
   const first = options.first()
@@ -172,12 +173,12 @@ const destinations: [string, string, RegExp][] = [
   ['bestiario', 'Bestiario', /\/members\?panel=bestiary$/],
   ['almacen', 'Almacén de objetos', /\/members\?panel=items$/],
   ['miembros', 'Miembros', /\/members$/],
-  ['nivel del', 'Nivel del grupo', /\/members\?panel=level$/],
   ['modulos', 'Módulos activos', /\/members\?panel=modules$/],
   ['dados', 'Dados', /\/members\?panel=dice$/],
   ['contenido', 'Contenido', /\/members\?panel=content$/],
   ['auditoria', 'Auditoría', /\/members\?panel=audit$/],
-  ['fijar nivel', 'Fijar nivel del grupo', /\/members\?panel=level$/],
+  // RYT-232: the strip opens its stepper and drops the one-time parameter.
+  ['fijar nivel', 'Fijar nivel del grupo', /\/party(\?level=set)?$/],
 ]
 
 test('Enter runs the active entry: the right address, the switcher closed', async ({ page }) => {
@@ -350,7 +351,7 @@ for (const theme of ['default', 'parchment'] as const) {
     await page.goto(`${membersUrl}?panel=items`)
     await openByKeyboard(page)
     await expect(switcher(page)).toBeVisible()
-    await expect(switcher(page).getByRole('option')).toHaveCount(16)
+    await expect(switcher(page).getByRole('option')).toHaveCount(15)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     expect(
       (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze())
@@ -387,7 +388,7 @@ test('the same switcher works in English', async ({ page }) => {
   await dialog.getByRole('combobox', { name: 'Find a panel or action' }).fill('loot')
   await expect(dialog.getByRole('option')).toHaveText(['Distribute loot'])
   await dialog.getByRole('combobox').fill('party level')
-  await expect(dialog.getByRole('option')).toHaveText(['Party level', 'Set party level'])
+  await expect(dialog.getByRole('option')).toHaveText(['Set party level'])
   await dialog.getByRole('combobox').fill('nothing-here')
   await expect(dialog.locator('.switcher-empty')).toContainText('Nothing matches “nothing-here”')
 })
@@ -402,7 +403,7 @@ test('keys typed right after Ctrl+K are not lost', async ({ page }) => {
   await expect(field(page)).toHaveValue('nivel')
   await expect(field(page)).toBeFocused()
   await expect(
-    switcher(page).getByRole('option', { name: 'Nivel del grupo', exact: true }),
+    switcher(page).getByRole('option', { name: 'Fijar nivel del grupo', exact: true }),
   ).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(switcher(page)).toHaveCount(0)

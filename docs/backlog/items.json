@@ -7005,6 +7005,84 @@
         "UI review"
       ],
       "evidence": ["docs/evidence/RYT-229/validation.md"]
+    },
+    {
+      "id": "RYT-230",
+      "title": "Portraits: the whole picture on the DM party plate, a picture window over the page instead of full screen, and an edit panel with the art prompt",
+      "priority": "P2",
+      "owner": "frontend",
+      "status": "review",
+      "dependsOn": ["RYT-090", "RYT-097", "RYT-226"],
+      "sources": [
+        "Owner, 16 December 2026: \"En la vista de grupo [...] la de DM la tienes que mejorar [...] la imagen se ve a la mitad. Tienes que hacer que se vea entera la imagen del jugador. Luego, el ver la imagen de un carácter hace un full screen, cuando no debería ser así [...] en un panel por encima de lo que se está viendo [...] al editar una ficha [...] tiene que salir un panel que sea cambiar retrato, quitar retrato. Y obviamente también otro que sea copiar prompt de arte\"",
+        "Options page answers, 16 December 2026: P1 A, P2 A, P3 A, P4 A, P5 B, P6 A, P7 A (every recommended option)"
+      ],
+      "scope": "The DM plate in Party shows the whole square portrait beside the name, class, Player and menu (no banner crop), with vitals and counters under it. Tapping any character portrait opens a window over the page (centred, with a margin on phones, never full screen): the picture as large as fits, and for editors Change portrait, Copy art prompt (house style with class, species and the sheet description) and Remove portrait with an in-place question; Enlarge opens the existing zoom viewer. Without a portrait an editor gets the same window with Add portrait and the prompt. The creature picture window (RYT-226) keeps its margin on phones too. No database change.",
+      "acceptance": [
+        "The DM plate shows the whole portrait at 390px and on tablets; the empty plate shows the emblem or initials.",
+        "Tapping a portrait opens a centred window with the page visible around it at 390px; Escape, Back, Close and a tap outside close it and focus returns.",
+        "An editor can change, remove (after the in-place question) and copy the art prompt from the window; a viewer only sees the picture and Enlarge.",
+        "The creature window no longer covers the whole phone screen."
+      ],
+      "validation": [
+        "npm run check",
+        "npx playwright test tests/e2e/characters.spec.ts tests/e2e/bestiary.spec.ts tests/e2e/overlay-back.spec.ts",
+        "390/820 captures",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-230/validation.md"]
+    },
+    {
+      "id": "RYT-231",
+      "title": "Creature picture in the create and edit forms with the art prompt, and a flat bestiary grid when sorted by challenge",
+      "priority": "P2",
+      "owner": "frontend",
+      "status": "review",
+      "dependsOn": ["RYT-053", "RYT-205", "RYT-226"],
+      "sources": [
+        "Owner, 16 December 2026: \"para crear una bestia, no encuentro en ningún sitio, en ninguno de los formularios, ni de creación ni de edición, para ponerle una imagen fácilmente y para copiar el estilo de arte [...] se puede quitar que se creen las categorías y que se ordenen sin más en un grid, sin categorías, por cada valor de desafío\"",
+        "Options page answers, 16 December 2026: P1 A, P2 A, P3 A, P4 A, P5 B, P6 A, P7 A (every recommended option)"
+      ],
+      "scope": "The creature editor and the quick creature open with a picture block: the picture and how it looks on the token, Change or Add picture (file picker, square crop as today), Copy art prompt (house style with name, type and size) and Remove. A new creature keeps the chosen file and uploads it after the first save. Sorting the bestiary by challenge rating shows one continuous list or grid with the rating on each card; type keeps its headings and name its letters. No database change.",
+      "acceptance": [
+        "The editor and the quick creature show the picture block first; choosing a file previews it on the token before saving.",
+        "A new creature saved with a picture shows it in the list and the stat block.",
+        "Copy art prompt copies the house prompt, with a visible fallback when the clipboard is refused.",
+        "Sorting by challenge shows no headings and no jump bar; each card and row shows its rating."
+      ],
+      "validation": [
+        "npm run check",
+        "npx playwright test tests/e2e/bestiary.spec.ts",
+        "390/820 captures",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-231/validation.md"]
+    },
+    {
+      "id": "RYT-232",
+      "title": "Party level moves to the DM party view: a strip with raise and undo, plates marked for level up, the settings panel removed",
+      "priority": "P2",
+      "owner": "frontend",
+      "status": "review",
+      "dependsOn": ["RYT-130", "RYT-180", "RYT-097"],
+      "sources": [
+        "Owner, 16 December 2026: \"Quiero que audites también la utilidad y la usabilidad del módulo del DM de nivel de grupo. Hace falta realmente. Discutamos este aspecto.\"",
+        "Options page answers, 16 December 2026: P1 A, P2 A, P3 A, P4 A, P5 B, P6 A, P7 A (every recommended option)",
+        "Audit on the options page: the party level is the server gate for level up and feeds the treasury, so the concept stays; the panel sits in DM settings far from the characters and repeats the party list."
+      ],
+      "scope": "The DM party view opens with a party level strip: the level, Raise to N (one tap, undo in the status line, idempotent request as today) and a menu with another level and clear. Each DM plate whose finished sheet is below the party level says it can level up to N. The Level panel and its row leave the DM centre settings; old links to it land on the party view. No database change.",
+      "acceptance": [
+        "The strip raises the level in one tap with undo; another level and clear stay reachable by keyboard.",
+        "Plates below the party level say so beside the name.",
+        "The DM centre no longer lists a Level panel; ?panel=level opens the party view."
+      ],
+      "validation": [
+        "npm run check",
+        "npx playwright test tests/e2e/level-up.spec.ts tests/e2e/characters.spec.ts",
+        "390/820 captures",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-232/validation.md"]
     }
   ]
 }

@@ -3,7 +3,7 @@ import { Alert, Button } from '@mantine/core'
 import { Coins, TriangleAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { dmPlaceHref } from '@/features/campaigns'
+import { dmPlaceHref, partyLevelHref } from '@/features/campaigns'
 import {
   Empty,
   EmptyContent,
@@ -44,7 +44,7 @@ export function TreasuryPanel({ campaignId }: { campaignId: string }) {
   const [announce, setAnnounce] = useState('')
   const acceptTrigger = useRef<HTMLElement | null>(null)
   const charterTrigger = useRef<HTMLButtonElement | null>(null)
-  const levelHref = dmPlaceHref(campaignId, 'level')
+  const levelHref = partyLevelHref(campaignId)
 
   const head = (
     <header className="tr-head">

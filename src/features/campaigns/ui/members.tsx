@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import {
   ActionIcon,
@@ -33,7 +33,6 @@ import { useCampaignView } from '../view-context'
 import { ActionFeedback, QueryFeedback } from './feedback'
 import { AuditTimeline } from './audit-timeline'
 import { auditCharacterNames, filterAudit, type AuditFilter } from '../domain/audit'
-import type { PartyCharacter } from '../domain/party-level'
 import { RefreshControl } from '@/shared/ui/refresh-control'
 import { PageHead } from '@/shared/ui/page-head'
 import { campaignModules, implementedModuleKeys } from './module-catalog'
@@ -43,7 +42,6 @@ import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { useBackToClose } from '@/shared/ui/use-back-to-close'
 import { DiceSettingsControl } from './dice-settings'
 import { DmCenterShell } from './dm-shell'
-import { PartyLevelControl } from './party-level'
 import { InviteInstructions } from './invite-instructions'
 import {
   ActionSheet,
@@ -74,9 +72,6 @@ export function CampaignMembers({
   memberCharacters,
   memberCharacterSheet,
   pendingProposals,
-  partySuggested,
-  partyCharacters,
-  partyFeedback,
 }: {
   itemsPanel?: ReactNode
   bestiaryPanel?: ReactNode
@@ -95,12 +90,6 @@ export function CampaignMembers({
     sheet: { view: MemberSheetView; setView: (view: MemberSheetView) => void; close: () => void },
   ) => ReactNode
   pendingProposals?: number
-  /** The highest level among finished sheets: where the party level starts while unset. */
-  partySuggested?: number
-  /** RYT-180: the party's characters for the Party level panel, once the page has them. */
-  partyCharacters?: PartyCharacter[]
-  /** Loading or failure of those characters, shown in the list's place. */
-  partyFeedback?: ReactNode
 } = {}) {
   const { t, i18n } = useTranslation()
   const { state } = useAuth()
@@ -258,20 +247,6 @@ export function CampaignMembers({
     // is nothing to land on and focus stays on the panel.
     requestAnimationFrame(() => focusWhenReady('[data-sent-first]'))
   }, [sentOnArrival, setParams])
-  // `?do=set` (the switcher's "Set party level") opens the stepper once.
-  const stepperOnArrival = dm && activePanel === 'level' && params.get('do') === 'set'
-  const stepperFocused = useCallback(
-    () =>
-      setParams(
-        (current) => {
-          const next = new URLSearchParams(current)
-          next.delete('do')
-          return next
-        },
-        { replace: true },
-      ),
-    [setParams],
-  )
   const inviteOnArrival = dm && activePanel === 'members' && params.get('do') === 'invite'
   const openInviteOnArrival = useRef(openInvite)
   useEffect(() => {
@@ -619,17 +594,6 @@ export function CampaignMembers({
 
   const panels: Record<DmPanel, ReactNode> = {
     members: membersPanel,
-    level: (
-      <PartyLevelControl
-        campaignId={campaign.id}
-        current={campaign.party_level}
-        suggested={partySuggested}
-        characters={partyCharacters}
-        charactersFeedback={partyFeedback}
-        focusStepper={stepperOnArrival}
-        onStepperFocused={stepperFocused}
-      />
-    ),
     modules: modulesPanel,
     dice: (
       <DiceSettingsControl

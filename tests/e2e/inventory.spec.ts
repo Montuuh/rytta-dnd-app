@@ -275,8 +275,10 @@ test('the Player sets a portrait that shows in the satchel and the sheet', async
   await expect(page.locator('.inventory-head label.portrait-edit')).toBeVisible()
   await expect(portrait.locator('label, input')).toHaveCount(0)
   await portrait.click()
+  // RYT-230: the picture window; its picture is named once, as text beside it.
   const viewer = page.getByRole('dialog', { name: 'Arin', exact: true })
-  await expect(viewer.getByRole('img', { name: 'Retrato de Arin' })).toBeVisible()
+  await expect(viewer.locator('.art-window-picture img')).toBeVisible()
+  await expect(viewer).toContainText('Retrato de Arin')
   await page.keyboard.press('Escape')
   await expect(viewer).toHaveCount(0)
   await expect(portrait).toBeFocused()
@@ -298,10 +300,10 @@ test('RYT-098 item pictures open the viewer from the item and the slot; the tile
   const picture = card.getByRole('button', { name: 'Ver la imagen de Espada larga' })
   await expect(picture).toHaveAttribute('aria-haspopup', 'dialog')
   await picture.click()
-  const viewer = page
-    .getByRole('dialog', { name: 'Espada larga', exact: true })
-    .filter({ has: page.getByRole('img', { name: 'Imagen de Espada larga' }) })
-  await expect(viewer.getByRole('img', { name: 'Imagen de Espada larga' })).toBeVisible()
+  // RYT-230: the picture window; its picture is named once, as text beside it.
+  const viewer = page.locator('.art-window')
+  await expect(viewer.locator('.art-window-picture img')).toBeVisible()
+  await expect(viewer).toContainText('Imagen de Espada larga')
   await audit(page, info.outputPath('item-viewer.png'))
   // Over the drawer, Escape closes only the viewer and focus returns to the picture.
   await page.keyboard.press('Escape')

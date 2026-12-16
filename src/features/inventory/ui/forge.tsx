@@ -34,7 +34,7 @@ import {
 } from '@/shared/lib/translations'
 import { fromPounds, toPounds } from '@/shared/lib/weight'
 import { usePhone } from '@/shared/ui/use-viewport'
-import { ViewerButton } from '@/shared/ui/image-viewer'
+import { ViewerButton } from '@/shared/ui/picture-window'
 import { catalogueSearchQuery } from '../api'
 import { draftFrom, rankStartingPoints, type CatalogueItem } from '../domain/catalogue'
 import {

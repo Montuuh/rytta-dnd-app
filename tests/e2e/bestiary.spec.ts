@@ -487,10 +487,10 @@ test('the list reads like an index and the filters in force are one muted line w
   await expect(
     page.getByRole('button', { name: /^Ordenar: VD, valor de desafío, menor primero$/i }),
   ).toBeVisible()
-  // Sorting by CR groups by CR; the filters in force are one muted line of words, no chips.
-  await expect(
-    page.getByRole('heading', { level: 3, name: /^VD 1\/8 \(1 en este grupo\)$/ }),
-  ).toBeVisible()
+  // RYT-231: sorting by CR is one list with no headings, each creature naming its CR; the
+  // filters in force are one muted line of words, no chips.
+  await expect(page.locator('.bst-group-head')).toHaveCount(0)
+  await expect(page.locator('.bst-row-main').first()).toHaveAccessibleName(/VD\s1\/8$/)
   const line = page.locator('.bst-filter-line')
   await expect(line).toHaveText(/^Dragón/)
   await expect(line).not.toContainText('desafío')
@@ -520,7 +520,7 @@ test('the list reads like an index and the filters in force are one muted line w
   await expect(page.getByRole('button', { name: /^Filtros/ })).toBeFocused()
   await expect(page.getByText('330 criaturas', { exact: true })).toBeVisible()
   // Clearing the filters keeps the order, and so does a reload.
-  await expect(page.getByRole('heading', { level: 3, name: /^VD 0 \(/ })).toBeVisible()
+  await expect(page.locator('.bst-row-main').first()).toHaveAccessibleName(/VD\s0$/)
   await page.reload()
   await expect(page.getByText(/^\d+ criaturas?$/)).toBeVisible({ timeout: 15_000 })
   await expect(
@@ -941,8 +941,8 @@ test('RYT-053/088 every SRD creature has art: its thumbnail opens the picture, a
     await page.setViewportSize(room)
   }
   await evidence(page, info, 'viewer', 'RYT-226')
-  // Full screen: the zoom viewer stacks above; Escape closes it alone, then the window.
-  await viewer.getByRole('button', { name: 'Pantalla completa' }).click()
+  // View larger: the zoom viewer stacks above; Escape closes it alone, then the window.
+  await viewer.getByRole('button', { name: 'Ver en grande' }).click()
   const zoom = page.locator('.image-viewer-content')
   await expect(zoom.getByRole('img', { name: 'Imagen de Lobo' })).toBeVisible()
   await page.keyboard.press('Escape')
@@ -1778,6 +1778,39 @@ test('RYT-181 a quick creature with typed content asks before it is discarded', 
   await discard.getByRole('button', { name: 'Descartar cambios' }).click()
   await expect(quick).toHaveCount(0)
   expect(server.templates).toHaveLength(0)
+})
+
+test('RYT-231 a new creature takes its picture and the art prompt from the form; the picture goes up once it is saved', async ({
+  page,
+}, info) => {
+  const server = combatServer()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await identityFixture(page, { party: true, sheet: 'complete', modules: ['party', 'combat'] })
+  await server.install(page)
+  await openBestiary(page)
+  await newCreature(page)
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^Rápida/ })
+    .click()
+  const quick = page.getByRole('dialog', { name: 'Criatura rápida' })
+  const block = quick.getByRole('region', { name: 'Imagen' })
+  await expect(block.getByRole('button', { name: 'Copiar prompt de arte' })).toBeVisible()
+  await expect(block.getByRole('button', { name: /^Quitar|^Recuperar/ })).toHaveCount(0)
+  await quick.getByRole('textbox', { name: 'Nombre', exact: true }).fill('Rata gigante')
+  const chooser = page.waitForEvent('filechooser')
+  await block.getByRole('button', { name: 'Elegir una imagen' }).click()
+  await (await chooser).setFiles({ name: 'rat.png', mimeType: 'image/png', buffer: png })
+  await expect(block.getByRole('img', { name: 'Imagen de Rata gigante' })).toBeVisible()
+  await expect(block.getByRole('button', { name: 'Cambiar la imagen' })).toBeVisible()
+  await audit(page, '[role="dialog"]')
+  await evidence(page, info, 'quick-picture', 'RYT-231')
+  // Nothing is uploaded before the creature exists.
+  expect(server.templates).toHaveLength(0)
+  await quick.getByRole('button', { name: 'Guardar criatura' }).click()
+  await expect(quick).toHaveCount(0)
+  await expect.poll(() => server.templates[0]?.image_path ?? null).toMatch(/\.webp$/)
+  expect(server.templates[0]).toMatchObject({ name: 'Rata gigante', revision: 1 })
 })
 
 test('RYT-181 a favourite carries a bookmark beside its name, and the empty list says where to add one', async ({

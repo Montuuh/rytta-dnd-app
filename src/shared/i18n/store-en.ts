@@ -56,6 +56,7 @@ export const storeEn = {
   'shop.editItemHint': 'Changes apply to the item everywhere: satchels, shops and the storeroom.',
   'satchel.view': 'Satchel view',
   'party.hero': 'Your character',
+  'party.levelUpTo': 'Can level up to {{level}}',
   'party.resources': 'Resources',
   'party.openInventory': 'Inventory',
   // RYT-181 the storeroom: head, item sheet, give step, loot view, proposals, discard guard.

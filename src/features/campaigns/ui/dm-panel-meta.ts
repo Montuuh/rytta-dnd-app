@@ -6,7 +6,6 @@ import {
   Package,
   PawPrint,
   Shield,
-  TrendingUp,
   Users,
   type LucideIcon,
 } from 'lucide-react'
@@ -17,7 +16,6 @@ export const dmPanelLabels = {
   bestiary: 'dm.panelBestiary',
   items: 'dm.panelItems',
   members: 'dm.panelMembers',
-  level: 'dm.panelLevel',
   treasury: 'dm.panelTreasury',
   modules: 'dm.panelModules',
   dice: 'dm.panelDice',
@@ -29,7 +27,6 @@ export const dmPanelIcons: Record<DmPanel, LucideIcon> = {
   bestiary: PawPrint,
   items: Package,
   members: Users,
-  level: TrendingUp,
   treasury: Coins,
   modules: Shield,
   dice: Dices,

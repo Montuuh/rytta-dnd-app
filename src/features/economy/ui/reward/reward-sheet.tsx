@@ -3,7 +3,7 @@ import { Alert, Button } from '@mantine/core'
 import { Check, Coins, Copy, Gift, TriangleAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { dmPlaceHref } from '@/features/campaigns'
+import { dmPlaceHref, partyLevelHref } from '@/features/campaigns'
 import {
   Empty,
   EmptyContent,
@@ -205,7 +205,7 @@ export function RewardSheet({
         <p>{t('reward.state.noLevel')}</p>
         <Button
           component={Link}
-          to={dmPlaceHref(campaignId, 'level')}
+          to={partyLevelHref(campaignId)}
           onClick={onClose}
           variant="default"
           mt="sm"

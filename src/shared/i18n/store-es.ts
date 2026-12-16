@@ -60,6 +60,7 @@ export const storeEs = {
     'Los cambios se aplican al objeto en todas partes: mochilas, tiendas y almacén.',
   'satchel.view': 'Vista de la mochila',
   'party.hero': 'Tu personaje',
+  'party.levelUpTo': 'Puede subir a nivel {{level}}',
   'party.resources': 'Recursos',
   'party.openInventory': 'Inventario',
   // RYT-181 the storeroom: head, item sheet, give step, loot view, proposals, discard guard.

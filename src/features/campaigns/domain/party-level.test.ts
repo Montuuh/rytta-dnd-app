@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   createPartyRequestIds,
-  orderPartyCharacters,
   partyBelow,
   partyStanding,
   partySuggested,
@@ -68,30 +67,11 @@ describe('RYT-130 party level request ids', () => {
   })
 })
 
-describe('RYT-180 party level panel helpers', () => {
-  const character = (name: string, below: boolean, draft = false) => ({
-    id: name,
-    name,
-    level: draft ? null : 4,
-    below,
-    draft,
-    href: `/${name}`,
-  })
-
-  it('lists the characters below the party level first, then by name', () => {
-    const ordered = orderPartyCharacters([
-      character('Bea', false),
-      character('Cato', true),
-      character('Arin', false),
-      character('Dora', true),
-    ])
-    expect(ordered.map((entry) => entry.name)).toEqual(['Cato', 'Dora', 'Arin', 'Bea'])
-  })
-
+describe('RYT-180, RYT-232 party level strip helpers', () => {
   it('counts only finished sheets, and those below the level among them', () => {
     expect(partyStanding([])).toEqual({ below: 0, total: 0 })
     expect(
-      partyStanding([character('A', true), character('B', false), character('C', false, true)]),
+      partyStanding([row(4, 'complete', true), row(5, 'complete', false), row(null, 'draft')]),
     ).toEqual({ below: 1, total: 2 })
   })
 

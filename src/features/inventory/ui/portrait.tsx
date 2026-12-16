@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Camera } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
-import { ImageViewer } from '@/shared/ui/image-viewer'
+import { PictureWindow } from '@/shared/ui/picture-window'
 import { usePicture } from '@/shared/ui/use-picture'
 import { portraitQuery, usePortraitUpload } from '../api'
 import { initials } from './initials'
@@ -136,8 +136,7 @@ export function CharacterPortrait({
         />
       )}
       {viewing && src && (
-        <ImageViewer
-          opened
+        <PictureWindow
           onClose={() => setViewing(false)}
           title={name}
           src={src}

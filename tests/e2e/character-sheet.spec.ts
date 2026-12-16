@@ -535,6 +535,17 @@ test('RYT-090 the portrait plate leads the sheet: add, view, remove and inspirat
   await expect(inspiration).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByText('Añadir retrato')).toBeVisible()
   await audit(page, info.outputPath('sheet-plate-empty.png'))
+  // RYT-230: the camera opens the picture window: add a portrait or copy the art prompt.
+  const camera = page.locator('.portrait-plate-camera')
+  await camera.click()
+  const empty = page.getByRole('dialog', { name: 'Arin', exact: true })
+  await expect(empty.getByRole('button', { name: 'Añadir retrato' })).toBeVisible()
+  await expect(empty.getByRole('button', { name: 'Copiar prompt de arte' })).toBeVisible()
+  await expect(empty.getByRole('button', { name: 'Quitar retrato' })).toHaveCount(0)
+  await audit(page, info.outputPath('sheet-plate-window-empty.png'))
+  await page.keyboard.press('Escape')
+  await expect(empty).toHaveCount(0)
+  await expect(camera).toBeFocused()
   const png = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFElEQVR4nGM8UaHBgA0wYRUdtBIAHicBeAYWg8oAAAAASUVORK5CYII=',
     'base64',
@@ -551,7 +562,11 @@ test('RYT-090 the portrait plate leads the sheet: add, view, remove and inspirat
   await expect(plate).toBeFocused()
   await plate.click()
   const viewer = page.getByRole('dialog', { name: 'Arin' })
-  await expect(viewer.getByRole('img', { name: 'Retrato de Arin' })).toBeVisible()
+  // The picture opens the zoom; its name is read once, as text beside it.
+  await expect(viewer.locator('.art-window-picture img')).toBeVisible()
+  await expect(viewer).toContainText('Retrato de Arin')
+  await expect(viewer.getByRole('button', { name: 'Cambiar retrato' })).toBeVisible()
+  await expect(viewer.getByRole('button', { name: 'Copiar prompt de arte' })).toBeVisible()
   await audit(page, info.outputPath('sheet-plate-viewer.png'))
   await page.keyboard.press('Escape')
   await expect(viewer).toHaveCount(0)
@@ -562,13 +577,13 @@ test('RYT-090 the portrait plate leads the sheet: add, view, remove and inspirat
   await viewer.getByRole('button', { name: 'Sí, quitar' }).click()
   await expect(viewer).toHaveCount(0)
   await expect(page.getByText('Añadir retrato')).toBeVisible()
-  await expect(page.locator('.sheet-plate input[type=file]')).toBeFocused()
+  await expect(page.locator('.portrait-plate-camera')).toBeFocused()
   // At 150% text the plate grows and the ring stays inside the hero, never clipped.
   await page.addStyleTag({ content: 'html { font-size: 150%; }' })
   const hero = await page.locator('.panel-hero').boundingBox()
   const ring = await page.locator('.sheet-ring').boundingBox()
   // J2-41: "Add portrait" is a camera badge; it keeps its name and a 44px target.
-  await expect(page.getByLabel('Añadir retrato')).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Añadir retrato' })).toHaveCount(1)
   const add = await page.locator('.portrait-plate-camera').boundingBox()
   expect(add!.width).toBeGreaterThanOrEqual(44)
   expect(add!.height).toBeGreaterThanOrEqual(44)
@@ -578,7 +593,7 @@ test('RYT-090 the portrait plate leads the sheet: add, view, remove and inspirat
   await audit(page, info.outputPath('sheet-plate-150.png'))
 })
 
-test('RYT-098 the portrait opens in the full-screen viewer: double tap and pinch zoom, the same curtain in Parchment', async ({
+test('RYT-098, RYT-230 the portrait opens in a window over the page; View larger zooms on the same curtain in Parchment', async ({
   page,
 }, info) => {
   await page.addInitScript(() => localStorage.setItem('rytta-theme', 'parchment'))
@@ -600,7 +615,13 @@ test('RYT-098 the portrait opens in the full-screen viewer: double tap and pinch
   await expect(plate).toHaveAttribute('aria-haspopup', 'dialog')
 
   await plate.click()
-  const viewer = page.getByRole('dialog', { name: 'Arin', exact: true })
+  // RYT-230: a window over the page, not full screen; View larger opens the zoom viewer.
+  const win = page.getByRole('dialog', { name: 'Arin', exact: true })
+  await expect(win).toBeVisible()
+  const winBox = (await win.boundingBox())!
+  expect(winBox.width).toBeLessThan(page.viewportSize()!.width)
+  await win.getByRole('button', { name: 'Ver en grande' }).click()
+  const viewer = page.locator('.image-viewer-content')
   const picture = viewer.getByRole('img', { name: 'Retrato de Arin' })
   // The whole picture, never cropped, on a dark curtain even in a light theme; no animation with
   // reduced motion.
@@ -663,13 +684,15 @@ test('RYT-098 the portrait opens in the full-screen viewer: double tap and pinch
   await zoom.press('Enter')
   await expect.poll(scale).toBe(2)
 
-  // Escape closes the viewer and gives focus back to the portrait; it opens again whole.
+  // Escape closes the zoom alone, then the window, which gives focus back to the portrait.
   await page.keyboard.press('Escape')
   await expect(viewer).toHaveCount(0)
+  await expect(win).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(win).toHaveCount(0)
   await expect(plate).toBeFocused()
   await page.keyboard.press('Enter')
-  await expect(viewer).toBeVisible()
-  await expect.poll(scale).toBe(1)
+  await expect(win).toBeVisible()
 
   // A double tap on Remove never removes: Keep takes Remove's place, so the second tap keeps it,
   // and the confirmation ignores taps for a moment after the question appears.
@@ -677,7 +700,7 @@ test('RYT-098 the portrait opens in the full-screen viewer: double tap and pinch
   page.on('request', (request) => {
     if (request.url().includes('/rpc/set_character_portrait')) removals.push(request.url())
   })
-  const remove = viewer.getByRole('button', { name: 'Quitar retrato' })
+  const remove = win.getByRole('button', { name: 'Quitar retrato' })
   const removeBox = (await remove.boundingBox())!
   const middle = { x: removeBox.x + removeBox.width / 2, y: removeBox.y + removeBox.height / 2 }
   await page.touchscreen.tap(middle.x, middle.y)
@@ -687,7 +710,7 @@ test('RYT-098 the portrait opens in the full-screen viewer: double tap and pinch
   await expect(remove).toBeVisible()
   // The confirmation ignores taps for a moment after the question appears. Open the question and
   // tap the confirmation inside the page, well within that moment, so a slow runner cannot race it.
-  const guarded = await viewer.evaluate(async (node) => {
+  const guarded = await win.evaluate(async (node) => {
     const button = (text: string) =>
       [...node.querySelectorAll('button')].find((b) => b.textContent?.trim() === text)
     button('Quitar retrato')!.click()
@@ -700,8 +723,8 @@ test('RYT-098 the portrait opens in the full-screen viewer: double tap and pinch
   })
   expect(guarded).toBe('true')
   // Keep sits exactly where Remove was; the confirmation is the other slot.
-  const keep = viewer.getByRole('button', { name: 'Mantener' })
-  const confirm = viewer.getByRole('button', { name: 'Sí, quitar' })
+  const keep = win.getByRole('button', { name: 'Mantener' })
+  const confirm = win.getByRole('button', { name: 'Sí, quitar' })
   await expect(keep).toBeFocused()
   const keepBox = (await keep.boundingBox())!
   for (const side of ['x', 'y', 'width', 'height'] as const)
@@ -709,11 +732,11 @@ test('RYT-098 the portrait opens in the full-screen viewer: double tap and pinch
   await expect(confirm).toHaveCSS('opacity', '1')
   await expect(confirm).not.toHaveAttribute('aria-disabled')
   expect(removals).toEqual([])
-  await expect(viewer.getByRole('img', { name: 'Retrato de Arin' })).toBeVisible()
+  await expect(win.locator('.art-window-picture img')).toBeVisible()
   await keep.click()
   await expect(remove).toBeFocused()
-  await viewer.getByRole('button', { name: 'Cerrar la imagen' }).click()
-  await expect(viewer).toHaveCount(0)
+  await win.getByRole('button', { name: 'Cerrar la imagen' }).click()
+  await expect(win).toHaveCount(0)
   await expect(plate).toBeFocused()
 })
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dmPanels, dmPlaceHref, parseDmPanel } from './dm-panels'
+import { dmPanels, dmPlaceHref, parseDmPanel, partyLevelHref } from './dm-panels'
 
 describe('RYT-179 command centre panels', () => {
   it('lists every panel once, grouped at the table, party and settings', () => {
@@ -7,7 +7,6 @@ describe('RYT-179 command centre panels', () => {
       'bestiary',
       'items',
       'members',
-      'level',
       'treasury',
       'modules',
       'dice',
@@ -20,7 +19,7 @@ describe('RYT-179 command centre panels', () => {
     expect(parseDmPanel(null)).toBe('members')
     expect(parseDmPanel('prepare')).toBe('members')
     expect(parseDmPanel('nope')).toBe('members')
-    expect(parseDmPanel('level')).toBe('level')
+    expect(parseDmPanel('level')).toBe('members')
     expect(parseDmPanel('treasury')).toBe('treasury')
   })
 
@@ -30,5 +29,10 @@ describe('RYT-179 command centre panels', () => {
     expect(dmPlaceHref('c1', 'members', 'invite')).toBe('/campaign/c1/members?do=invite')
     expect(dmPlaceHref('c1', 'treasury')).toBe('/campaign/c1/members?panel=treasury')
     expect(dmPlaceHref('c1', 'items', 'loot')).toBe('/campaign/c1/members?panel=items&do=loot')
+  })
+
+  it('RYT-232 sends the party level to the Party view', () => {
+    expect(partyLevelHref('c1')).toBe('/campaign/c1/party')
+    expect(partyLevelHref('c1', true)).toBe('/campaign/c1/party?level=set')
   })
 })

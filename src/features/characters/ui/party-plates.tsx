@@ -15,6 +15,7 @@ import {
 } from '@mantine/core'
 import {
   Archive,
+  ArrowUpCircle,
   Backpack,
   Coins,
   Droplets,
@@ -271,7 +272,8 @@ export function TeammateCard({
   )
 }
 
-/** RYT-097: the DM's plate: art and name, owner, live sharing and the menu, vitals and the
+/** RYT-097, RYT-230: the DM's plate: the whole portrait beside the name, class, owner and menu,
+ * then live sharing, vitals and the
  * counters (gold, water, rations, exhaustion) on the existing transactional resource RPC. */
 export function DmPlate({
   character,
@@ -308,16 +310,18 @@ export function DmPlate({
   const complete = summary?.status === 'complete' ? summary : null
   return (
     <article className="party-dm" aria-labelledby={nameId}>
-      <PortraitPlate
-        className="party-plate-art party-dm-art"
-        campaignId={campaign.id}
-        characterId={character.id}
-        name={character.name}
-        path={portrait}
-        emblem={classEmblem(summary?.class_key ?? live?.class_key)}
-      >
-        <div className="party-plate-identity">
-          <Title order={2} id={nameId} tabIndex={-1} className="party-plate-name user-copy">
+      {/* RYT-230: the whole square portrait beside who the character is, never a cropped band. */}
+      <div className="party-dm-top">
+        <PortraitPlate
+          className="party-dm-face"
+          campaignId={campaign.id}
+          characterId={character.id}
+          name={character.name}
+          path={portrait}
+          emblem={classEmblem(summary?.class_key ?? live?.class_key)}
+        />
+        <div className="party-dm-who">
+          <Title order={2} id={nameId} tabIndex={-1} className="party-dm-name user-copy">
             <Link to={sheetPath} className="party-plate-name-link">
               {character.name}
             </Link>
@@ -327,36 +331,41 @@ export function DmPlate({
               {classLevel(complete.class_key, complete.class_label, complete.level)}
             </p>
           )}
-        </div>
-      </PortraitPlate>
-      <div className="party-plate-body party-dm-body">
-        <div className="party-dm-meta">
           <p className="party-dm-owner user-copy" data-free={!character.user_id || undefined}>
             <UserRound size={16} aria-hidden="true" />
             {character.user_id
               ? t('characters.playerName', { name: owner ?? t('characters.assigned') })
               : t('characters.unassigned')}
           </p>
-          {live && (
-            <LiveShareToggle
-              campaignId={campaign.id}
-              characterId={character.id}
-              name={character.name}
-              shared={live.shares_live}
-              onError={onShareError}
-              onSuccess={onShareSaved}
-            />
+          {/* RYT-232: a finished sheet below the party level can level up. */}
+          {live?.below_party_level && campaign.party_level !== null && (
+            <p className="party-dm-levelup">
+              <ArrowUpCircle size={16} aria-hidden="true" />
+              {t('party.levelUpTo', { level: campaign.party_level })}
+            </p>
           )}
-          <CharacterMenu
-            character={character}
-            sheetPath={sheetPath}
-            itemPath={`/campaign/${campaign.id}/members?panel=items&create=${character.id}`}
-            inventoryPath={`/campaign/${campaign.id}/inventory?character=${character.id}`}
-            onAssign={onAssign}
-            onResources={onResources}
-            onArchive={onArchive}
-          />
         </div>
+        <CharacterMenu
+          character={character}
+          sheetPath={sheetPath}
+          itemPath={`/campaign/${campaign.id}/members?panel=items&create=${character.id}`}
+          inventoryPath={`/campaign/${campaign.id}/inventory?character=${character.id}`}
+          onAssign={onAssign}
+          onResources={onResources}
+          onArchive={onArchive}
+        />
+      </div>
+      <div className="party-plate-body party-dm-body">
+        {live && (
+          <LiveShareToggle
+            campaignId={campaign.id}
+            characterId={character.id}
+            name={character.name}
+            shared={live.shares_live}
+            onError={onShareError}
+            onSuccess={onShareSaved}
+          />
+        )}
         {complete && (
           <Vitals
             current={complete.current_hp}

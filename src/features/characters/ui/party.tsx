@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import {
   ActionIcon,
   Alert,
@@ -16,10 +16,12 @@ import { useForm } from '@mantine/form'
 import { useQuery } from '@tanstack/react-query'
 import { Minus, Plus, UserPlus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
 import {
   membersQuery,
+  PartyLevelControl,
+  partySuggested,
   showsData,
   StaleLine,
   useCampaign,
@@ -68,6 +70,21 @@ export function CharacterParty() {
   // RYT-044: the Player's roster feeds the manager entry point; the DM's shows the reserve.
   const own = useOwnRoster(campaign.id, dm ? null : (filterUserId ?? null))
   const dmRoster = useQuery({ ...characterRosterQuery(state.user!.id, campaign.id), enabled: dm })
+  // RYT-232: `?level=set` (the switcher's "Set party level") opens the strip's stepper once.
+  const [params, setParams] = useSearchParams()
+  const levelOnArrival = dm && !playerPreview && params.get('level') === 'set'
+  const levelFocused = useCallback(
+    () =>
+      setParams(
+        (current) => {
+          const next = new URLSearchParams(current)
+          next.delete('level')
+          return next
+        },
+        { replace: true },
+      ),
+    [setParams],
+  )
   const characters = query.data ?? []
   // RYT-097: a Player sees every assigned teammate; a Player still choosing a first character
   // has no teammates panel yet (RYT-044 onboarding).
@@ -240,6 +257,16 @@ export function CharacterParty() {
             <Text>{t('characters.emptyPlayer')}</Text>
           </Paper>
         ))}
+      {showsData(query) && characters.length > 0 && dm && !playerPreview && (
+        <PartyLevelControl
+          campaignId={campaign.id}
+          current={campaign.party_level}
+          suggested={partySuggested(overview.data)}
+          rows={overview.data}
+          focusStepper={levelOnArrival}
+          onStepperFocused={levelFocused}
+        />
+      )}
       {showsData(query) && characters.length > 0 && dm && (
         <div className="party-dm-grid">
           {characters.map((character) => (

@@ -5,8 +5,8 @@ import { expectTouchTargets, capture } from './fixtures/audit.ts'
 
 const sheetUrl = `./campaign/${campaignId}/party/${characterId}`
 const membersUrl = `./campaign/${campaignId}/members`
-// RYT-179: the party level is its own command centre panel.
-const levelUrl = `./campaign/${campaignId}/members?panel=level`
+// RYT-232: the party level is a strip at the top of the DM's Party view.
+const levelUrl = `./campaign/${campaignId}/party`
 
 async function audit(page: Page, path: string) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
@@ -97,9 +97,6 @@ test('RYT-180 the DM raises the party level in one tap, undoes it, and sees who 
   const section = page.getByRole('region', { name: /Nivel del grupo/ })
   await expect(section.getByRole('heading', { name: /Nivel del grupo\s*Sin fijar/ })).toBeVisible()
   await expect(section.getByText('Aún no hay nivel del grupo')).toBeVisible()
-  await expect(
-    section.getByText('una ficha cambia solo cuando su jugador la confirma'),
-  ).toBeVisible()
   // One filled action, and the panel's first control is high on a phone.
   expect(await filledControls(page)).toEqual(['Fijar nivel 5'])
   const first = (await section.getByRole('button', { name: 'Fijar nivel 5' }).boundingBox())!
@@ -143,15 +140,10 @@ test('RYT-180 the DM raises the party level in one tap, undoes it, and sees who 
   expect(new Set(requests.map((call) => call.body.request_id)).size).toBe(3)
   await expect(section.getByText('Todos están en el nivel del grupo')).toBeVisible()
 
-  // Characters: those below the level first, with their Player, level and a link to the sheet.
+  // RYT-232: every plate below the level says so beside its name.
   await raise.click()
-  const list = section.getByRole('list', { name: 'Personajes del grupo' })
-  const rows = list.getByRole('listitem')
-  await expect(rows).toHaveCount(3)
-  await expect(rows.first().getByRole('link')).toHaveAttribute('href', /\/party\/[0-9a-f-]+$/)
-  await expect(rows.first()).toContainText('nivel 5')
-  await expect(rows.first()).toContainText('Por debajo del nivel del grupo')
-  await expect(list).toContainText('Bea P.')
+  await expect(page.locator('.party-dm-levelup')).toHaveCount(3)
+  await expect(page.locator('.party-dm-levelup').first()).toHaveText('Puede subir a nivel 6')
   await audit(page, info.outputPath('party-level-below.png'))
 })
 
@@ -264,14 +256,14 @@ test('RYT-180 at level 20 there is nothing to raise and the heading takes the fo
 test('RYT-180 the one-time set action opens the stepper and focuses it, once', async ({ page }) => {
   await identityFixture(page, { party: true, sheet: 'complete', partyLevel: 6 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto(`${levelUrl}&do=set`)
+  await page.goto(`${levelUrl}?level=set`)
   const section = page.getByRole('region', { name: /Nivel del grupo/ })
   await expect(section.getByRole('button', { name: 'Subir el nivel del grupo' })).toBeFocused()
   await expect(section.getByRole('button', { name: 'Otro nivel' })).toHaveAttribute(
     'aria-expanded',
     'true',
   )
-  await expect(page).toHaveURL(/panel=level$/)
+  await expect(page).toHaveURL(/\/party$/)
   await page.reload()
   await expect(section.getByRole('button', { name: 'Otro nivel' })).toHaveAttribute(
     'aria-expanded',
@@ -279,7 +271,7 @@ test('RYT-180 the one-time set action opens the stepper and focuses it, once', a
   )
 })
 
-test('RYT-180 the party list gives way to a retry when the party cannot be read', async ({
+test('RYT-232 the strip still raises the level when the party overview cannot be read', async ({
   page,
 }) => {
   await identityFixture(page, { party: true, sheet: 'complete', partyLevel: 6 })
@@ -289,8 +281,7 @@ test('RYT-180 the party list gives way to a retry when the party cannot be read'
   await page.goto(levelUrl)
   const section = page.getByRole('region', { name: /Nivel del grupo/ })
   await expect(section.getByRole('button', { name: 'Subir a nivel 7' })).toBeVisible()
-  await expect(section.getByRole('button', { name: 'Reintentar' })).toBeVisible()
-  await expect(section.getByRole('list', { name: 'Personajes del grupo' })).toHaveCount(0)
+  await expect(page.locator('.party-dm-levelup')).toHaveCount(0)
 })
 
 test('RYT-130 a Player cannot set the party level and has no control for it', async ({ page }) => {

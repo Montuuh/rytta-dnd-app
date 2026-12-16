@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Alert, Button, Loader, Text } from '@mantine/core'
+import { useEffect, useRef, useState } from 'react'
+import { Alert, Button, Loader } from '@mantine/core'
 import { ChevronDown, ChevronUp, Minus, Plus, TriangleAlert } from 'lucide-react'
-import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { newRequestId } from '@/shared/lib/request-id'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
@@ -9,10 +8,9 @@ import { useLongPress } from '@/shared/ui/use-long-press'
 import { useSetPartyLevel } from '../api'
 import {
   createPartyRequestIds,
-  orderPartyCharacters,
   partyStanding,
   raiseTarget,
-  type PartyCharacter,
+  type PartyLevelRow,
 } from '../domain/party-level'
 import { CampaignSettingsError } from '../domain/settings'
 import './party-level.css'
@@ -28,7 +26,8 @@ type Notice =
   | { kind: 'back'; level: number | null }
 
 /**
- * RYT-130, RYT-180: the DM sets the party level here. Players whose finished character is below it
+ * RYT-130, RYT-180, RYT-232: the DM sets the party level here, a strip at the top of the Party
+ * view: the level, Raise to the next one and Another level. Players whose finished character is below it
  * get the guided level-up on their sheet; no sheet changes until its Player confirms. A change
  * saves at once and leaves a status line with Undo; there is no confirmation. Every change and
  * every Undo is one idempotent request: retrying after a failure repeats the same request id, so
@@ -38,8 +37,7 @@ export function PartyLevelControl({
   campaignId,
   current,
   suggested,
-  characters,
-  charactersFeedback,
+  rows,
   focusStepper,
   onStepperFocused,
 }: {
@@ -48,15 +46,13 @@ export function PartyLevelControl({
   current: number | null
   /** Where the level starts while none is set: the highest level among finished sheets. */
   suggested?: number
-  /** The party's characters, once the page has loaded them. */
-  characters?: PartyCharacter[]
-  /** Loading or failure of the characters, shown in the list's place. */
-  charactersFeedback?: ReactNode
+  /** The party overview, once the page has loaded it: how many are below the level. */
+  rows?: readonly PartyLevelRow[]
   /** `?do=set`: open "Another level" and focus its stepper once. */
   focusStepper?: boolean
   onStepperFocused?: () => void
 }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const mutation = useSetPartyLevel(campaignId)
   const [edited, setEdited] = useState<number | null>(null)
   const [more, setMore] = useState(false)
@@ -83,7 +79,7 @@ export function PartyLevelControl({
   const changed = shown !== current
   const pending = mutation.isPending
   const raiseTo = raiseTarget(current, suggested, maxLevel)
-  const standing = characters ? partyStanding(characters) : null
+  const standing = rows ? partyStanding(rows) : null
 
   const move = (delta: number) => {
     setEdited((value) => {
@@ -159,7 +155,6 @@ export function PartyLevelControl({
       ? reason
       : 'unavailable'
   const retryable = errorKey === 'unavailable' || errorKey === 'request-mismatch'
-  const language = i18n.language
   const statusLine =
     current === null
       ? t('partyLevel.statusUnset')
@@ -179,55 +174,52 @@ export function PartyLevelControl({
         : t('partyLevel.saved', { level: notice.level })
 
   return (
-    <section aria-labelledby="party-level-title" className="party-level dm-settings-panel">
-      <h2
-        id="party-level-title"
-        className="dm-subheading dm-panel-title party-level-title"
-        ref={heading}
-        tabIndex={-1}
-      >
-        {t('dm.panelLevel')}
-        <span className="visually-hidden"> {current ?? t('partyLevel.unset')}</span>
-      </h2>
-      <div className="party-level-head">
+    <section aria-labelledby="party-level-title" className="party-level">
+      <div className="party-level-row">
         <span className="party-level-numeral" aria-hidden="true">
           {current ?? '–'}
         </span>
-        {statusLine && <p className="party-level-status">{statusLine}</p>}
-      </div>
-      <div className="party-level-actions">
-        {raiseTo !== null && (
+        <div className="party-level-head">
+          <h2 id="party-level-title" className="party-level-title" ref={heading} tabIndex={-1}>
+            {t('dm.panelLevel')}
+            <span className="visually-hidden"> {current ?? t('partyLevel.unset')}</span>
+          </h2>
+          {statusLine && <p className="party-level-status">{statusLine}</p>}
+        </div>
+        <div className="party-level-actions">
+          {raiseTo !== null && (
+            <Button
+              ref={raiseButton}
+              aria-disabled={pending || resting || undefined}
+              aria-busy={pending || undefined}
+              leftSection={pending ? <Loader size={16} aria-hidden="true" /> : undefined}
+              // A held Enter repeats keydown, and each repeat is a click: only the first press counts.
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && event.repeat) event.preventDefault()
+              }}
+              onClick={() => {
+                if (!rest.current) run(raiseTo)
+              }}
+            >
+              {t(current === null ? 'partyLevel.set' : 'partyLevel.raise', { level: raiseTo })}
+            </Button>
+          )}
           <Button
-            ref={raiseButton}
-            aria-disabled={pending || resting || undefined}
-            aria-busy={pending || undefined}
-            leftSection={pending ? <Loader size={16} aria-hidden="true" /> : undefined}
-            // A held Enter repeats keydown, and each repeat is a click: only the first press counts.
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && event.repeat) event.preventDefault()
-            }}
-            onClick={() => {
-              if (!rest.current) run(raiseTo)
-            }}
+            variant="subtle"
+            aria-expanded={more}
+            aria-controls="party-level-more"
+            rightSection={
+              more ? (
+                <ChevronUp size={16} aria-hidden="true" />
+              ) : (
+                <ChevronDown size={16} aria-hidden="true" />
+              )
+            }
+            onClick={() => setMore((open) => !open)}
           >
-            {t(current === null ? 'partyLevel.set' : 'partyLevel.raise', { level: raiseTo })}
+            {t('partyLevel.another')}
           </Button>
-        )}
-        <Button
-          variant="subtle"
-          aria-expanded={more}
-          aria-controls="party-level-more"
-          rightSection={
-            more ? (
-              <ChevronUp size={16} aria-hidden="true" />
-            ) : (
-              <ChevronDown size={16} aria-hidden="true" />
-            )
-          }
-          onClick={() => setMore((open) => !open)}
-        >
-          {t('partyLevel.another')}
-        </Button>
+        </div>
       </div>
       <div className="party-level-notice">
         <span role="status">{noticeText}</span>
@@ -283,7 +275,6 @@ export function PartyLevelControl({
           )}
         </div>
       )}
-      <p className="party-level-hint">{t('partyLevel.hint')}</p>
       {mutation.isError && attempt && (
         <div className="party-level-error">
           <Alert
@@ -309,38 +300,6 @@ export function PartyLevelControl({
           )}
         </div>
       )}
-      {characters
-        ? characters.length > 0 && (
-            <ul className="party-level-characters" aria-label={t('partyLevel.characters')}>
-              {orderPartyCharacters(characters, language).map((character) => (
-                <li
-                  key={character.id}
-                  className="party-level-character"
-                  data-below={character.below || undefined}
-                >
-                  <Link to={character.href}>
-                    <span className="party-level-who">
-                      <strong className="user-copy">{character.name}</strong>
-                      {character.ownerName !== undefined && (
-                        <Text component="span" className="party-level-owner user-copy">
-                          {character.ownerName ?? t('roster.unassigned')}
-                        </Text>
-                      )}
-                    </span>
-                    <span className="party-level-figure">
-                      {character.below && (
-                        <span className="visually-hidden">{t('partyLevel.belowSr')} </span>
-                      )}
-                      {character.draft || character.level === null
-                        ? t('partyLevel.draft')
-                        : t('partyLevel.levelOf', { level: character.level })}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )
-        : charactersFeedback}
     </section>
   )
 }

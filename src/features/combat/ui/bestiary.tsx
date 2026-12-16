@@ -54,6 +54,7 @@ import { CreatureList } from './bestiary-list'
 import { CreatureSteps } from './creature-steps'
 import type { BestiaryOrder } from './bestiary-order'
 import { Toolbar, type BestiaryView } from './bestiary-toolbar'
+import { useApplyPicture } from './creature-picture'
 import { CreatureEditor } from './creature-editor'
 import { blankDraft, draftFromBlock, type CreatureDraft } from './creature-draft'
 import { templateBlock, useCreatureCatalog } from './creatures'
@@ -335,6 +336,8 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
   // After going back to the official creature, focus waits for its stat block's Edit button.
   const focusEdit = useRef<string | null>(null)
   const { run, pending, error, trigger, clear } = useRunner(campaignId)
+  // RYT-231: a quick creature's picture goes up once the creature is saved.
+  const pictures = useApplyPicture(campaignId)
   // Focus returns to the control that opened an overlay, or to the search when it is gone.
   const restore = () => {
     const node = opener.current
@@ -820,12 +823,13 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
             key={`${view}:${flow}`}
             view={view}
             // A short list of the campaign's own creatures needs no letter headings or jump bar.
-            // RYT-205: challenge and type keep their headings; AC, HP and initiative read as one list.
+            // RYT-205: type keeps its headings; RYT-231: challenge, AC, HP and initiative read as
+            // one list, each card and row showing its own value.
             grouping={
               deferredQuery.trim()
                 ? null
-                : order.sort === 'cr' || order.sort === 'type'
-                  ? order.sort
+                : order.sort === 'type'
+                  ? 'type'
                   : order.sort !== 'name' || (source === 'campaign' && results.length < 12)
                     ? null
                     : 'letter'
@@ -965,12 +969,12 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
         <QuickDialog
           template={quick.template}
           variantOf={quick.variantOf}
-          pending={pending}
+          pending={pending || pictures.pending}
           close={() => {
             setQuick(null)
             restore()
           }}
-          save={async (data) => {
+          save={async (data, picture) => {
             await run(
               {
                 kind: 'saveTemplate',
@@ -978,9 +982,14 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
                 revision: quick.template?.revision ?? null,
                 data,
               },
-              ({ id }) => {
+              ({ id, revision }) => {
                 setQuick(null)
                 setNotice(t('bestiary.saved', { name: data.name }))
+                const templateId = id ?? quick.template?.id
+                if (picture.kind !== 'keep' && templateId && revision !== undefined)
+                  void pictures
+                    .apply(picture, { templateId, revision })
+                    .then((done) => !done && setNotice(t('bestiary.picture.failed')))
                 if (id && !quick.template) select(`hb:${id}`)
                 restore()
               },

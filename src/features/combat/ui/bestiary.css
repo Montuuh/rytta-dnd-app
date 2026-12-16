@@ -1809,3 +1809,108 @@ button.bst-thumb:focus-visible {
     justify-items: center;
   }
 }
+
+/* RYT-231: the creature's picture at the top of the create and edit forms. The square picture
+   with the table token pinned to its corner, the title and the actions beside it. */
+.bst-picture {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'faces title'
+    'faces actions';
+  align-items: start;
+  gap: 6px 16px;
+  padding: 12px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--app-surface);
+}
+
+.bst-picture-title {
+  grid-area: title;
+  margin: 0;
+  font-family: var(--mantine-font-family-headings);
+  font-size: var(--fs-h4, 1.05rem);
+  font-weight: 600;
+}
+
+.bst-picture-faces {
+  grid-area: faces;
+  position: relative;
+  padding: 0 10px 10px 0;
+}
+
+.bst-picture-square {
+  display: grid;
+  place-items: center;
+  width: 104px;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--app-accent) 8%, var(--app-surface));
+  color: var(--app-muted);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--app-accent) 30%, transparent);
+}
+
+.bst-picture-square[data-empty] {
+  border: 1px dashed color-mix(in srgb, var(--app-accent) 45%, var(--app-border));
+  box-shadow: none;
+}
+
+.bst-picture-square img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.bst-picture-token {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--app-surface);
+}
+
+.bst-picture-actions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.bst-picture .combat-image-error {
+  grid-column: 1 / -1;
+}
+
+/* When the clipboard refuses, the prompt to copy by hand takes the block's whole width. */
+.bst-picture-actions:has(.art-prompt-manual) {
+  grid-column: 1 / -1;
+  grid-row: auto;
+}
+
+/* Narrow forms: the actions stack beside the picture, so the name field stays near the top. */
+@media (max-width: 35.99em) {
+  .bst-picture {
+    grid-template-areas:
+      'title title'
+      'faces actions';
+    column-gap: 12px;
+  }
+  .bst-picture-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+  .bst-picture-actions > .mantine-Button-root,
+  .bst-picture-actions .art-prompt-button {
+    justify-content: flex-start;
+    padding-inline: 8px;
+  }
+  .bst-picture-actions > .mantine-Button-root[data-variant='default'] {
+    margin-bottom: 4px;
+  }
+}

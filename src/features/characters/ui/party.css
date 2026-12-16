@@ -663,7 +663,8 @@ html[data-mantine-color-scheme='light'] .party-mate[data-hidden] .portrait-plate
     var(--app-raised);
 }
 .party-plate-art .portrait-plate-monogram,
-.party-mate-art .portrait-plate-monogram {
+.party-mate-art .portrait-plate-monogram,
+.party-dm-face .portrait-plate-monogram {
   display: grid;
   place-items: center;
   width: 1.75em;
@@ -717,29 +718,64 @@ html[data-mantine-color-scheme='light'] .party-mate[data-hidden] .portrait-plate
   background: var(--app-surface);
   border: 1px solid var(--app-border);
 }
-.party-dm-art {
-  --plate-ratio: 40%;
+/* RYT-230: the square portrait stands whole beside who the character is. */
+.party-dm-top {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  padding: 14px 6px 0 14px;
 }
-/* Portraits are square crops and store no focal point: show their upper part, where faces are. */
-.party-dm-art .portrait-plate-art img {
-  object-position: 50% 8%;
+.party-dm-face {
+  --plate-ratio: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--app-accent) 35%, var(--app-border));
 }
-/* Without a picture the monogram stands to the side so the name keeps the left. */
-.party-dm-art .portrait-plate-blank {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-end: 8px;
+.party-dm-face .portrait-plate-open img {
+  object-position: 50% 50%;
+}
+.party-dm-face .portrait-plate-empty {
+  background: var(--app-raised);
+}
+.party-dm-face .portrait-plate-monogram {
+  font-size: 2rem;
+}
+.party-dm-who {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding-top: 2px;
+}
+.party-dm-name.mantine-Title-root {
   margin: 0;
-  align-content: center;
+  font-size: var(--fs-h3, 1.25rem);
+  line-height: 1.15;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
-.party-dm-art .portrait-plate-monogram {
-  font-size: 2.25rem;
+/* The name opens the sheet: a 44px tall target without growing the row. */
+.party-dm-name .party-plate-name-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding-block: 0;
+  margin-block: -10px;
 }
-.party-dm-art[data-empty] .party-plate-identity {
-  padding-inline-end: 6.5rem;
+.party-dm-levelup {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 0;
+  font-size: var(--fs-meta);
+  font-weight: 700;
+  color: var(--app-accent);
+}
+.party-dm-levelup svg {
+  flex-shrink: 0;
 }
 .party-dm-body {
-  padding: 2px 14px 14px;
+  padding: 12px 14px 14px;
   gap: 12px;
 }
 .page-head:has(.party-head-actions) .page-head-main {
@@ -762,15 +798,7 @@ html[data-mantine-color-scheme='light'] .party-mate[data-hidden] .portrait-plate
     justify-content: space-between;
   }
 }
-.party-dm-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 12px;
-  min-width: 0;
-}
 .party-dm-owner {
-  flex: 1 1 8rem;
   display: inline-flex;
   align-items: center;
   gap: 6px;

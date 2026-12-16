@@ -24,6 +24,7 @@ import {
   dmPanelIcons,
   dmPanelLabels,
   dmPlaceHref,
+  partyLevelHref,
   firstSessionSteps,
   implementedModuleKeys,
   membersQuery,
@@ -142,7 +143,7 @@ function DmHome() {
     pendingRows.push(
       <HomeRow
         key="below"
-        to={href('level')}
+        to={partyLevelHref(campaign.id)}
         icon={TrendingUp}
         label={t('dm.homeBelow')}
         count={below}
@@ -192,7 +193,6 @@ function DmHome() {
       value: members.data?.length,
       description: members.data && t('members.count', { count: members.data.length }),
     },
-    { panel: 'level', value: campaign.party_level ?? t('partyLevel.unset') },
     { panel: 'treasury' },
     { panel: 'modules', value: t('dm.modulesVisible', { count: visibleModules }) },
     { panel: 'dice', value: t(`diceSettings.mode.${campaign.dice_mode}`) },

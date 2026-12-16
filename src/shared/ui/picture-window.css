@@ -1,6 +1,5 @@
-/* RYT-226: a creature's picture in a window over the page, in the app's own theme. The picture is
-   as large as the window allows; the credit and the actions follow it. Phones get the whole screen
-   with the actions on its last row. */
+/* RYT-226, RYT-230: a picture in a window over the page, in the app's own theme, never the whole
+   screen. The picture is as large as the window allows; the credit and the actions follow it. */
 .art-window-title {
   display: grid;
   gap: 2px;
@@ -23,14 +22,8 @@
   flex-direction: column;
   gap: 12px;
 }
-.art-window.mantine-Modal-content[data-full-screen] {
-  display: flex;
-  flex-direction: column;
-}
-.art-window.mantine-Modal-content[data-full-screen] .art-window-body {
-  flex: 1 0 auto;
-}
 .art-window-stage {
+  position: relative;
   display: grid;
   place-items: center;
   aspect-ratio: 1;
@@ -40,9 +33,6 @@
   border-radius: 10px;
   overflow: hidden;
   background: color-mix(in srgb, var(--app-text) 6%, var(--app-surface));
-}
-.art-window.mantine-Modal-content[data-full-screen] .art-window-stage {
-  max-height: none;
 }
 .art-window-picture {
   display: block;
@@ -55,6 +45,22 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
+}
+.art-window-stage[data-empty] {
+  aspect-ratio: auto;
+  min-height: 10rem;
+}
+/* A question or a failure over the foot of the picture, so the buttons below never move. */
+.art-window-notice {
+  position: absolute;
+  inset: auto 8px 8px;
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--app-surface) 94%, transparent);
+  box-shadow: 0 0 0 1px var(--app-border);
+  text-align: start;
 }
 .art-window-empty {
   padding: 16px;
@@ -128,9 +134,11 @@
   font-size: var(--fs-meta);
   color: var(--app-muted);
 }
+/* Two equal columns from 36em, one on phones: every action keeps its slot, so a question that
+   swaps two buttons (Remove for Keep) never moves them. Enlarge holds the second column. */
 .art-window-actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 /* Open details can make the window scroll: the actions stay on its last row, over a rule, and
@@ -152,17 +160,29 @@
   min-height: 44px;
 }
 .art-window-full {
-  margin-inline-start: auto;
+  grid-column: 2;
 }
-/* Phones: the actions sit on the screen's last rows, above the home indicator, each as wide as
-   the row allows. */
-.art-window.mantine-Modal-content[data-full-screen] .art-window-actions {
-  margin-top: auto;
-  padding-bottom: calc(var(--mb-padding, 16px) + env(safe-area-inset-bottom));
+/* Phones: each action takes a whole row, Enlarge last. */
+@media (max-width: 35.99em) {
+  .art-window-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .art-window-full {
+    grid-column: auto;
+  }
+  .art-window-actions > .mantine-Button-root {
+    justify-content: flex-start;
+  }
 }
-.art-window.mantine-Modal-content[data-full-screen] .art-window-actions > .mantine-Button-root {
-  flex: 1 1 100%;
-  margin-inline-start: 0;
+.art-window-actions .art-prompt-button {
+  padding-inline: 12px;
+}
+/* The art prompt fills its slot; its manual copy, when the clipboard refuses, takes a row. */
+.art-window-actions > .art-prompt .art-prompt-button {
+  width: 100%;
+}
+.art-window-actions > .art-prompt:has(textarea) {
+  grid-column: 1 / -1;
 }
 @media (prefers-reduced-motion: reduce) {
   .art-window-more svg {

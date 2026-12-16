@@ -1,10 +1,12 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { Alert, Button, Loader, Text } from '@mantine/core'
+import { Alert, Button, Loader, Text, UnstyledButton } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { Camera, ImageUp, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
-import { ImageViewer } from '@/shared/ui/image-viewer'
+import type { ArtSubject } from '@/shared/lib/art-prompt'
+import { CopyArtPrompt } from '@/shared/ui/copy-art-prompt'
+import { PictureWindow } from '@/shared/ui/picture-window'
 import { usePicture } from '@/shared/ui/use-picture'
 import { portraitQuery, usePortraitRemove, usePortraitUpload } from '../api'
 import { initials } from './initials'
@@ -15,9 +17,10 @@ import './portrait-plate.css'
 /** How long the remove confirmation ignores taps after the question appears (ms). */
 const confirmDelay = 400
 
-/** RYT-090: a character's portrait as a plate that fills its box. Tapping it opens a viewer
- * where editors change or remove it; without a portrait it shows the monogram and, for
- * editors, "Add portrait". Children are overlays the consumer positions over the plate. */
+/** RYT-090: a character's portrait as a plate that fills its box. Tapping it opens the picture
+ * window over the page (RYT-230), where editors change it, copy the art prompt or remove it;
+ * without a portrait it shows the monogram and, for editors, a camera that opens the same window
+ * with "Add portrait" and the prompt. Children are overlays the consumer positions over the plate. */
 export function PortraitPlate({
   campaignId,
   characterId,
@@ -27,6 +30,7 @@ export function PortraitPlate({
   fit = 'cover',
   className,
   emblem = null,
+  artSubject,
   children,
 }: {
   campaignId: string
@@ -39,6 +43,8 @@ export function PortraitPlate({
   className?: string
   /** RYT-112: painted class emblem shown instead of the monogram; initials when absent. */
   emblem?: { thumb: string; full: string } | null
+  /** RYT-230: what the art prompt says about the character; its name alone by default. */
+  artSubject?: ArtSubject
   children?: ReactNode
 }) {
   const { t } = useTranslation()
@@ -54,8 +60,10 @@ export function PortraitPlate({
   const [asking, setAsking] = useState(false)
   const [file, setFile] = useState<File | null>(null)
   const opener = useRef<HTMLButtonElement>(null)
+  const camera = useRef<HTMLButtonElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const keep = useRef<HTMLButtonElement>(null)
+  const askId = useId()
   const removeButton = useRef<HTMLButtonElement>(null)
   // The viewer teaches double taps (zoom): a double tap on Remove must never remove. Keep takes
   // Remove's place and the confirmation ignores taps for a moment after the question appears.
@@ -73,8 +81,8 @@ export function PortraitPlate({
   }
   const src = portrait.src
   const loading = Boolean(path) && url.isPending
-  // Focus goes back to the plate, or to "Add portrait" once the portrait is gone; after a
-  // change it waits for the new picture to load.
+  // Focus goes back to the plate, or to the camera once the portrait is gone; after a change it
+  // waits for the new picture to load.
   const wantFocus = useRef(false)
   const [focusRequest, setFocusRequest] = useState(0)
   const refocus = () => {
@@ -83,7 +91,7 @@ export function PortraitPlate({
   }
   useEffect(() => {
     if (!wantFocus.current || loading) return
-    const target = opener.current ?? input.current
+    const target = opener.current ?? camera.current
     if (!target) return
     wantFocus.current = false
     requestAnimationFrame(() => target.focus())
@@ -148,18 +156,20 @@ export function PortraitPlate({
                 <Loader size="sm" aria-hidden="true" className="portrait-plate-loading" />
               ) : (
                 editable && (
-                  <label
-                    htmlFor={inputId}
+                  <UnstyledButton
+                    ref={camera}
                     className="portrait-plate-camera"
                     data-pending={upload.isPending || undefined}
+                    aria-haspopup="dialog"
                     title={t(path ? 'inventory.portrait.replace' : 'inventory.portrait.add')}
+                    onClick={() => setViewer(true)}
                   >
                     <Camera size={18} aria-hidden="true" />
                     {/* A portrait that cannot be shown can still be replaced. */}
                     <span className="visually-hidden">
                       {t(path ? 'inventory.portrait.replace' : 'inventory.portrait.add')}
                     </span>
-                  </label>
+                  </UnstyledButton>
                 )
               )}
             </span>
@@ -179,9 +189,9 @@ export function PortraitPlate({
           type="file"
           accept="image/webp,image/png,image/jpeg"
           className="visually-hidden portrait-plate-input"
-          // With a portrait the viewer's "Change portrait" opens this picker.
-          aria-label={src ? t('inventory.portrait.change', { name }) : undefined}
-          tabIndex={src ? -1 : undefined}
+          // The window's "Change portrait" or "Add portrait" opens this picker.
+          aria-label={t('inventory.portrait.change', { name })}
+          tabIndex={-1}
           disabled={upload.isPending}
           onChange={(event) => {
             const chosen = event.currentTarget.files?.[0]
@@ -193,74 +203,99 @@ export function PortraitPlate({
           }}
         />
       )}
-      <ImageViewer
-        opened={viewer && Boolean(src)}
-        onClose={closeViewer}
-        title={name}
-        src={src}
-        alt={t('inventory.portrait.alt', { name })}
-        actions={
-          editable ? (
-            <>
-              {remove.isError && (
-                <Text role="alert" className="portrait-viewer-error">
-                  {t('inventory.portrait.removeError')}
-                </Text>
-              )}
-              {asking ? (
-                <>
-                  <Text className="portrait-viewer-ask user-copy">
+      {viewer && (
+        <PictureWindow
+          title={name}
+          src={src}
+          alt={t('inventory.portrait.alt', { name })}
+          empty={
+            <span className="portrait-window-empty" aria-hidden="true">
+              {initials(name)}
+            </span>
+          }
+          onClose={closeViewer}
+          notice={
+            editable && (asking || remove.isError) ? (
+              <>
+                {asking && (
+                  <Text id={askId} className="portrait-viewer-ask user-copy">
                     {t('inventory.portrait.removeAsk', { name })}
                   </Text>
-                  {/* Confirm sits where Change was and Keep where Remove was. */}
-                  <Button
-                    variant="default"
-                    className="portrait-danger portrait-confirm"
-                    loading={remove.isPending}
-                    aria-disabled={!armed || undefined}
-                    onClick={() => {
-                      if (performance.now() - askedAt.current < confirmDelay) return
-                      remove.mutate(undefined, {
-                        onSuccess: () => {
-                          closeViewer()
-                          refocus()
-                        },
-                      })
-                    }}
-                  >
-                    {t('inventory.portrait.removeConfirm')}
-                  </Button>
-                  <Button ref={keep} variant="default" onClick={() => ask(false)}>
-                    {t('inventory.portrait.keep')}
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Button
-                    variant="default"
-                    leftSection={<ImageUp size={18} aria-hidden="true" />}
-                    onClick={() => {
-                      closeViewer()
-                      input.current?.click()
-                    }}
-                  >
-                    {t('inventory.portrait.replace')}
-                  </Button>
-                  <Button
-                    ref={removeButton}
-                    variant="default"
-                    className="portrait-danger"
-                    leftSection={<Trash2 size={18} aria-hidden="true" />}
-                    onClick={() => ask(true)}
-                  >
-                    {t('inventory.portrait.remove')}
-                  </Button>
-                </>
-              )}
-            </>
-          ) : undefined
-        }
-      />
+                )}
+                {remove.isError && (
+                  <Text role="alert" className="portrait-viewer-error">
+                    {t('inventory.portrait.removeError')}
+                  </Text>
+                )}
+              </>
+            ) : undefined
+          }
+          actions={
+            editable ? (
+              <>
+                {asking ? (
+                  <>
+                    {/* Confirm sits where Change was and Keep where Remove was. */}
+                    <Button
+                      variant="default"
+                      className="portrait-danger portrait-confirm"
+                      loading={remove.isPending}
+                      aria-disabled={!armed || undefined}
+                      onClick={() => {
+                        if (performance.now() - askedAt.current < confirmDelay) return
+                        remove.mutate(undefined, {
+                          onSuccess: () => {
+                            closeViewer()
+                            refocus()
+                          },
+                        })
+                      }}
+                    >
+                      {t('inventory.portrait.removeConfirm')}
+                    </Button>
+                    <Button
+                      ref={keep}
+                      variant="default"
+                      aria-describedby={askId}
+                      onClick={() => ask(false)}
+                    >
+                      {t('inventory.portrait.keep')}
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Button
+                      variant="default"
+                      leftSection={<ImageUp size={18} aria-hidden="true" />}
+                      onClick={() => {
+                        closeViewer()
+                        input.current?.click()
+                        refocus()
+                      }}
+                    >
+                      {t(path ? 'inventory.portrait.replace' : 'inventory.portrait.add')}
+                    </Button>
+                    {path && (
+                      <Button
+                        ref={removeButton}
+                        variant="default"
+                        className="portrait-danger"
+                        leftSection={<Trash2 size={18} aria-hidden="true" />}
+                        onClick={() => ask(true)}
+                      >
+                        {t('inventory.portrait.remove')}
+                      </Button>
+                    )}
+                  </>
+                )}
+                {/* Stays during the question, so the window keeps its height and Keep lands
+                    exactly where Remove was. */}
+                <CopyArtPrompt subject={artSubject ?? { kind: 'character', name }} />
+              </>
+            ) : undefined
+          }
+        />
+      )}
       {file && (
         <PortraitEditor
           file={file}

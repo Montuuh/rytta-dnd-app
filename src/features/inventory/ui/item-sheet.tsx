@@ -17,12 +17,11 @@ import {
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { newRequestId } from '@/shared/lib/request-id'
-import { localizedDescription, localizedName } from '@/shared/lib/translations'
 import { Drawer } from '@/shared/ui/overlays'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { rosterQuery, useDistributeLoot } from '../api'
 import type { ItemDefinition } from '../domain/item'
-import { ItemIcon } from './item-icon'
+import { ItemReadout } from './item-readout'
 import { NoCharacters } from './no-characters'
 import { useItemText } from './item-text'
 import { Stepper } from './stepper'
@@ -68,7 +67,7 @@ export function ItemSheet({
   /** RYT-209: the DM's reference price and rarity check, composed by the page (shown after the figures). */
   reference?: ReactNode
 }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { state } = useAuth()
   const phone = usePhone()
   const text = useItemText()
@@ -92,11 +91,6 @@ export function ItemSheet({
   // Exactly one character: nothing to choose, so it is already chosen.
   const target = chosen ?? (characters.length === 1 ? characters[0]!.id : null)
   const character = characters.find((entry) => entry.id === target)
-  const description = localizedDescription(item, i18n.language)
-  const facts = text.facts(item)
-  const second = localizedName(item, i18n.language.startsWith('en') ? 'es' : 'en')
-  const secondName = second !== name ? second : null
-  const weight = text.weight(item)
 
   // The give step puts focus on the chosen character, else on the first one, once they are there.
   useEffect(() => {
@@ -231,57 +225,7 @@ export function ItemSheet({
   const read = (
     <Stack gap="md">
       {placement === 'pane' && actions}
-      <div className={`item-sheet-hero rarity-${item.rarity}`}>
-        <ItemIcon
-          icon={item.icon}
-          imagePath={item.image_path}
-          category={item.category}
-          basicKey={item.basic_key}
-          viewable
-          name={name}
-          size={placement === 'pane' ? 168 : 132}
-          frame="item-sheet-picture"
-        />
-      </div>
-      <div className="item-sheet-names">
-        {secondName && (
-          <p
-            className="item-sheet-second user-copy"
-            lang={i18n.language.startsWith('en') ? 'es' : 'en'}
-          >
-            {secondName}
-          </p>
-        )}
-        <p className="item-sheet-line">
-          {t(`inventory.category.${item.category}`)}
-          {' · '}
-          <span className={`item-sheet-rarity rarity-${item.rarity}`}>
-            {t(`inventory.rarity.${item.rarity}`)}
-          </span>
-          {item.slot_kind !== 'none' && ` · ${t(`inventory.slotKind.${item.slot_kind}`)}`}
-          {item.is_template ? ` · ${t('items.template.mark')}` : ''}
-        </p>
-      </div>
-      {description && (
-        <p className="item-sheet-description user-copy preserve-lines">{description}</p>
-      )}
-      {facts.length > 0 && (
-        <ul className="item-sheet-facts" aria-label={t('store.properties')}>
-          {facts.map((fact) => (
-            <li key={fact}>{fact}</li>
-          ))}
-        </ul>
-      )}
-      <dl className="item-sheet-figures">
-        <div>
-          <dt>{t('store.sortWeight')}</dt>
-          <dd>{weight ?? '—'}</dd>
-        </div>
-        <div>
-          <dt>{t('store.sortValue')}</dt>
-          <dd data-empty={item.value_gp === null || undefined}>{text.price(item)}</dd>
-        </div>
-      </dl>
+      <ItemReadout item={item} size={placement === 'pane' ? 168 : 132} />
       {reference}
       {placement !== 'pane' && actions}
     </Stack>

@@ -169,7 +169,7 @@ html[data-mantine-color-scheme='light'] .portrait-plate-emblem {
 .portrait-plate-camera[data-pending] {
   opacity: 0.6;
 }
-.portrait-plate:has(.portrait-plate-input:focus-visible) .portrait-plate-camera {
+.portrait-plate-camera:focus-visible {
   outline: 3px solid var(--app-focus);
   outline-offset: -2px;
 }
@@ -179,23 +179,29 @@ html[data-mantine-color-scheme='light'] .portrait-plate-emblem {
   margin: 0 12px 12px;
 }
 
-/* Viewer actions (RYT-098): the question and a failure take the whole row above the buttons. */
-.image-viewer-actions > .portrait-viewer-ask,
-.image-viewer-actions > .portrait-viewer-error {
-  flex-basis: 100%;
-  max-width: none;
+/* RYT-230: the question and a failure sit over the foot of the picture. */
+.art-window-notice > .portrait-viewer-ask,
+.art-window-notice > .portrait-viewer-error {
   margin: 0;
+  font-weight: 600;
 }
 .portrait-viewer-error.mantine-Text-root {
   color: var(--danger);
   font-weight: 600;
 }
 /* While the confirmation ignores taps it stays as it looks: no dimming, no jump. */
-.image-viewer-actions .portrait-danger.portrait-confirm[aria-disabled='true'] {
+.art-window-actions .portrait-danger.portrait-confirm[aria-disabled='true'] {
   opacity: 1;
   cursor: default;
 }
 .portrait-danger.portrait-danger {
   color: var(--danger);
   border-color: var(--danger);
+}
+/* RYT-230: the window without a portrait shows the monogram where the picture goes. */
+.portrait-window-empty {
+  font-family: Georgia, Cambria, serif;
+  font-size: 4.5rem;
+  line-height: 1;
+  color: var(--app-accent);
 }

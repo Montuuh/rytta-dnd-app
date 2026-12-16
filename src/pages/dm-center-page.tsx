@@ -5,11 +5,9 @@ import { useTranslation } from 'react-i18next'
 import {
   CampaignMembers,
   QueryFeedback,
-  membersQuery,
-  partySuggested,
+  partyLevelHref,
   useCampaign,
   useCampaignView,
-  type PartyCharacter,
 } from '@/features/campaigns'
 import { BestiaryPanel } from '@/features/combat'
 import { CampaignContentPanel } from '@/features/campaign-content'
@@ -18,7 +16,6 @@ import {
   hasActiveCharacter,
   MemberCharacterLine,
   MemberCharacterSheet,
-  partyOverviewQuery,
 } from '@/features/characters'
 import { TreasuryPanel, TreasuryRefresh } from '@/features/economy'
 import { usePendingProposalCount } from '@/features/inventory'
@@ -31,6 +28,9 @@ export function DmCenterPage() {
   const [params] = useSearchParams()
   // RYT-179: Prepare session is no longer a panel; its steps are pending work on the home.
   if (params.get('panel') === 'prepare') return <Navigate to={`/campaign/${campaign.id}`} replace />
+  // RYT-232: the retired Party level panel answers with the Party view, where the level now lives.
+  if (params.get('panel') === 'level')
+    return <Navigate to={partyLevelHref(campaign.id, params.get('do') === 'set')} replace />
   return <DmCenter />
 }
 
@@ -45,28 +45,10 @@ function DmCenter() {
   const focusedBestiary = dm && Boolean(encounter)
   const manage = dm && !focusedBestiary
   const roster = useQuery({ ...characterRosterQuery(state.user!.id, campaign.id), enabled: manage })
-  const party = useQuery({ ...partyOverviewQuery(state.user!.id, campaign.id), enabled: manage })
-  const members = useQuery({ ...membersQuery(state.user!.id, campaign.id), enabled: manage })
   const proposals = usePendingProposalCount(campaign.id, manage)
   // RYT-195 (P21 A): adventures and long imports in preparation, beside the campaign's content.
   const JobsPanel = useAiTools()?.JobsPanel
   if (focusedBestiary) return <BestiaryPanel key={encounter} campaignId={campaign.id} />
-
-  // RYT-180: the Party level panel lists the party's characters with their Player and level. The
-  // campaigns feature takes them as plain data; the Player comes from the roster and the members.
-  const partyCharacters: PartyCharacter[] | undefined = party.data?.map((row) => {
-    const owner = roster.data?.find((entry) => entry.id === row.id)?.user_id
-    const ownerName = members.data?.find((member) => member.user_id === owner)?.display_name
-    return {
-      id: row.id,
-      name: row.name,
-      ownerName: row.is_assigned ? ownerName : null,
-      level: row.sheet_status === 'complete' ? row.level : null,
-      below: Boolean(row.below_party_level),
-      draft: row.sheet_status !== 'complete',
-      href: `/campaign/${campaign.id}/party/${row.id}`,
-    }
-  })
 
   return (
     <CampaignMembers
@@ -119,16 +101,6 @@ function DmCenter() {
         ) : null
       }
       pendingProposals={proposals}
-      partySuggested={partySuggested(party.data)}
-      partyCharacters={partyCharacters}
-      partyFeedback={
-        <QueryFeedback
-          pending={party.isPending}
-          error={party.isError}
-          cause={party.error}
-          retry={() => void party.refetch()}
-        />
-      }
     />
   )
 }

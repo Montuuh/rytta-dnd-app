@@ -952,10 +952,10 @@ test('RYT-098 the chosen picture opens the viewer from the forge and the item sh
   const give = await openItem(page, 'Espada larga')
   const sword = give.getByRole('button', { name: 'Ver la imagen de Espada larga' })
   await sword.click()
-  await expect(page.locator('.image-viewer-content')).toBeVisible()
+  await expect(page.locator('.art-window')).toBeVisible()
   await audit(page, info.outputPath('give-viewer.png'))
   await page.keyboard.press('Escape')
-  await expect(page.locator('.image-viewer-content')).toHaveCount(0)
+  await expect(page.locator('.art-window')).toHaveCount(0)
   await expect(give).toBeVisible()
   await expect(sword).toBeFocused()
   await page.keyboard.press('Escape')
@@ -970,10 +970,9 @@ test('RYT-098 the chosen picture opens the viewer from the forge and the item sh
   const preview = page.getByRole('button', { name: 'Ver la imagen de Moonstone' })
   await preview.click()
   const viewer = page.getByRole('dialog', { name: 'Moonstone', exact: true })
-  await expect(viewer.getByRole('img', { name: 'Imagen de Moonstone' })).toHaveAttribute(
-    'src',
-    /^blob:/,
-  )
+  // RYT-230: the picture window; its picture is named once, as text beside it.
+  await expect(viewer).toContainText('Imagen de Moonstone')
+  await expect(viewer.locator('.art-window-picture img')).toHaveAttribute('src', /^blob:/)
   await page.keyboard.press('Escape')
   await expect(viewer).toHaveCount(0)
   await expect(preview).toBeFocused()
@@ -1120,6 +1119,186 @@ test('RYT-228 hidden items show under Hidden, come back, the pack filter narrows
   } finally {
     resetItemPacks()
   }
+})
+
+test('RYT-228 the counts beside packs, categories and shows follow the other filters', async ({
+  page,
+}) => {
+  itemPackState.books = true
+  try {
+    await identityFixture(page, { inventory: true, catalogue: true })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto(packsView)
+    // Phones open with the categories folded: wait for the counts, not the rows.
+    await expect(page.getByRole('button', { name: /^Todos/ })).toBeVisible()
+    const rail = page.getByRole('complementary', { name: 'Filtros' })
+    const filters = async () => {
+      if (!(await rail.isVisible())) await page.locator('.pick-filters-button').click()
+      return (await rail.isVisible()) ? rail : page.getByRole('dialog', { name: 'Filtros' })
+    }
+    const closeFilters = async () => {
+      if (!(await rail.isVisible())) await page.keyboard.press('Escape')
+    }
+    // The count ends the label of the radio or checkbox it belongs to.
+    const count = async (control: Locator) =>
+      Number(
+        /(\d+)$/.exec(
+          await control.evaluate((input: HTMLInputElement) => input.labels?.[0]?.textContent ?? ''),
+        )?.[1],
+      )
+    const all = page.getByRole('button', { name: /^Todos/ })
+    const allCount = async () => Number(await all.locator('.store-category-count').textContent())
+
+    let panel = await filters()
+    const weapons = panel.getByRole('radio', { name: /^Armas \d/ })
+    const srd = panel.getByRole('checkbox', { name: /^(SRD|Documento de referencia)/ })
+    const basics = panel.getByRole('checkbox', { name: /^Rytta · Objetos básicos/ })
+    const weaponsOpen = await count(weapons)
+    const srdOpen = await count(srd)
+    expect(weaponsOpen).toBeGreaterThan(3)
+
+    // One pack: the categories count that pack alone; the pack counts keep theirs.
+    await basics.check()
+    await expect.poll(() => count(weapons)).toBeLessThan(weaponsOpen)
+    expect(await count(srd)).toBe(srdOpen)
+    await basics.uncheck()
+    await expect.poll(() => count(weapons)).toBe(weaponsOpen)
+
+    // A category keeps its own count; the rows and the Todos count match it (armour: fewer rows
+    // than one chunk of the phone list).
+    const armour = panel.getByRole('radio', { name: /^Armaduras \d/ })
+    await panel.getByRole('radio', { name: 'Común', exact: true }).check()
+    await armour.check()
+    await expect.poll(async () => (await count(armour)) - (await allCount())).toBe(0)
+    const armourCommon = await allCount()
+    expect(armourCommon).toBeGreaterThan(1)
+    await closeFilters()
+    await expect(page.locator('.pick-row')).toHaveCount(armourCommon)
+    // The category's header counts the rows it shows.
+    await expect(page.locator('.pick-group-count')).toHaveText(new RegExp(`de ${armourCommon}$`))
+
+    // A search narrows every count with it.
+    const first = String(await page.locator('.pick-row-name').first().textContent())
+    await page.getByRole('searchbox', { name: 'Buscar en los paquetes' }).fill(first)
+    await expect.poll(allCount).toBeLessThan(armourCommon)
+    expect(await allCount()).toBe(await page.locator('.pick-row').count())
+    panel = await filters()
+    expect(await count(armour)).toBe(await page.locator('.pick-row').count())
+    await closeFilters()
+  } finally {
+    resetItemPacks()
+  }
+})
+
+test('RYT-229 the pack item sheet reads an item, ticks it, steps through the list and returns focus', async ({
+  page,
+}, info) => {
+  await identityFixture(page, { inventory: true, catalogue: true })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(packsView)
+  const search = page.getByRole('searchbox', { name: 'Buscar en los paquetes' })
+  await search.fill('espada')
+  const longsword = pickRow(page, /^Espada larga$/)
+  // The box ticks; the name opens the sheet.
+  await longsword.locator('.pick-row-box').click()
+  await expect(longsword.getByRole('checkbox')).toBeChecked()
+  await longsword.locator('.pick-row-box').click()
+  await expect(longsword.getByRole('checkbox')).not.toBeChecked()
+  const opener = longsword.locator('.pick-row-main')
+  await opener.click()
+  const sheet = page.locator('.pick-sheet')
+  await expect(sheet.getByText('Una espada recta de doble filo', { exact: false })).toBeVisible()
+  await expect(sheet.locator('.item-sheet-line')).toContainText('Armas · Común')
+  await expect(sheet.locator('.item-sheet-origin')).toHaveText(/Documento de referencia|SRD/)
+  await expect(sheet.locator('.item-sheet-facts')).toContainText('1d8')
+  await audit(page, info.outputPath('pack-sheet.png'))
+  // Its box is the row's box: Apply in the bar still brings the item in.
+  await sheet.getByRole('checkbox', { name: 'En el almacén' }).check()
+  await expect(longsword.getByRole('checkbox')).toBeChecked()
+  await expect(page.locator('.pick-bar')).toContainText('1 para traer')
+  // The sheet says what Apply will do, as the row does.
+  await expect(sheet.locator('.pick-fate')).toHaveText('Se traerá')
+  // Steps follow the list: the next item, by arrow key and by button.
+  const at = sheet.locator('.pick-steps-count')
+  const first = await at.textContent()
+  await sheet.getByRole('button', { name: /^Siguiente: / }).click()
+  await expect(at).not.toHaveText(String(first))
+  const second = String(
+    await sheet.locator('.item-sheet-names, .pick-pane-title').first().textContent(),
+  )
+  await page.keyboard.press('ArrowLeft')
+  await expect(at).toHaveText(String(first))
+  await expect(sheet.getByText('Una espada recta de doble filo', { exact: false })).toBeVisible()
+  expect(second).not.toContain('Espada larga')
+  // Escape closes it and focus returns to the row it showed.
+  await page.keyboard.press('Escape')
+  await expect(sheet).toHaveCount(0)
+  await expect(opener).toBeFocused()
+  // Hidden from the sheet, the item leaves the list and the sheet moves on to its neighbour.
+  await opener.click()
+  await sheet.getByRole('button', { name: 'Ocultar en esta campaña' }).click()
+  await expect(page.locator('.pick-notice')).toContainText('Está en Ocultos')
+  await expect(sheet.locator('.item-sheet-description')).not.toContainText('Una espada recta')
+  await expect(sheet.getByRole('checkbox')).toHaveCount(1)
+})
+
+test('RYT-229 the sheet of a changed item says what the pack changed', async ({ page }) => {
+  await identityFixture(page, { inventory: true, catalogue: true })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(packsView)
+  await page.getByRole('searchbox', { name: 'Buscar en los paquetes' }).fill('cuerda')
+  await pickRow(page, /^Cuerda$/)
+    .locator('.pick-row-main')
+    .click()
+  const sheet = page.locator('.pick-sheet')
+  const diff = sheet.locator('.pick-sheet-diff')
+  await expect(diff).toContainText('Cambios del paquete')
+  await expect(diff.locator('.change-diff-line').first()).toBeVisible()
+  // The way to the update: the list switches to "With changes" with the sheet still open.
+  await diff.getByRole('button', { name: 'Ir a «Con cambios»' }).click()
+  await expect(page.getByRole('button', { name: /^Con cambios/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(diff.getByRole('button')).toHaveCount(0)
+  await expect(sheet.getByRole('checkbox', { name: 'Actualizar con el paquete' })).toBeFocused()
+  // In "With changes" the sheet's box picks the update.
+  await sheet.getByRole('checkbox', { name: 'Actualizar con el paquete' }).check()
+  await expect(pickRow(page, /^Cuerda$/).getByRole('checkbox')).toBeChecked()
+  await expect(page.getByRole('button', { name: 'Actualizar 1 objeto' })).toBeVisible()
+})
+
+test('RYT-229 on a wide screen the sheet is a pane beside the table', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await identityFixture(page, { inventory: true, catalogue: true })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(packsView)
+  await page.getByRole('searchbox', { name: 'Buscar en los paquetes' }).fill('espada larga')
+  const head = page.locator('.pick-head')
+  await expect(head).toContainText('Rareza')
+  await pickRow(page, /^Espada larga$/)
+    .locator('.pick-row-main')
+    .click()
+  const pane = page.getByRole('complementary', { name: 'Espada larga' })
+  await expect(pane).toBeVisible()
+  await expect(pane.getByRole('heading', { name: 'Espada larga' })).toBeFocused()
+  // The table keeps name, price and state beside the pane.
+  await expect(head).not.toContainText('Rareza')
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  )
+  expect(overflow).toBeLessThanOrEqual(0)
+  // With a change pending, the wheel over the pane reaches its end above the Apply bar.
+  await pane.getByRole('checkbox', { name: 'En el almacén' }).check()
+  await pane.hover()
+  for (let turn = 0; turn < 4; turn += 1) await page.mouse.wheel(0, 600)
+  const figures = await pane.locator('.item-sheet-figures').boundingBox()
+  const bar = await page.locator('.pick-bar').boundingBox()
+  expect(figures && bar && figures.y + figures.height).toBeLessThanOrEqual(bar?.y ?? 0)
+  await pane.getByRole('checkbox', { name: 'En el almacén' }).uncheck()
+  await pane.getByRole('button', { name: 'Cerrar' }).click()
+  await expect(pane).toHaveCount(0)
+  await expect(head).toContainText('Rareza')
 })
 
 test('RYT-105 the DM review keeps focus through its steps; Escape steps back and keeps the reason', async ({

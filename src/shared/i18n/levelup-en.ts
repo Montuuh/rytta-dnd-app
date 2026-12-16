@@ -1,8 +1,6 @@
 /** RYT-130: the party level the DM sets and the guided level-up of each Player. */
 export const levelupEn = {
   'partyLevel.unset': 'Not set',
-  'partyLevel.hint':
-    'Players below this level get the guided level-up; a sheet changes only when its Player confirms.',
   'partyLevel.below_one': '{{below}} of {{count}} character is below',
   'partyLevel.below_other': '{{below}} of {{count}} characters are below',
   'partyLevel.allUp': 'Everyone is at the party level',
@@ -19,10 +17,6 @@ export const levelupEn = {
   'partyLevel.back': 'Back to level {{level}}',
   'partyLevel.backUnset': 'Back to no party level',
   'partyLevel.undo': 'Undo',
-  'partyLevel.characters': 'Characters of the party',
-  'partyLevel.levelOf': 'level {{level}}',
-  'partyLevel.belowSr': 'Below the party level.',
-  'partyLevel.draft': 'not finished',
   'partyLevel.errorTitle': 'The party level was not saved',
   'partyLevel.error.unavailable': 'The server could not be reached. Nothing changed; try again.',
   'partyLevel.error.forbidden': 'Only a DM of this campaign can set the party level.',

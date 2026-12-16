@@ -50,7 +50,7 @@ test('RYT-125 Back closes the listing picture first, then the listing, and stays
   await arrow.locator('.listing-main').click()
   const detail = page.getByRole('dialog', { name: 'Flecha' }).filter({ hasText: 'Precio' })
   await detail.getByRole('button', { name: 'Ver la imagen de Flecha' }).click()
-  const viewer = page.locator('.image-viewer-content')
+  const viewer = page.locator('.art-window')
   await expect(viewer).toBeVisible()
   // Nested overlays close one at a time, the top one first.
   await page.goBack()

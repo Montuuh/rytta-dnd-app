@@ -3,8 +3,9 @@
 // the difference: new items are brought in, archived ones come back, unticked ones are taken out.
 import { z } from 'zod'
 import { rankSearch } from '@/shared/lib/search-rank'
-import type { BasicItem } from './basic-items'
-import type { ItemCategory, ItemDefinition } from './item'
+import type { BasicItem, BasicItemDescriptions } from './basic-items'
+import { toImportItem } from './catalogue'
+import { itemCategories, type ItemCategory, type ItemDefinition } from './item'
 import {
   itemDifferences,
   type CampaignItemCatalogue,
@@ -191,6 +192,26 @@ export const openFilter: ChoiceFilter = {
   show: 'all',
 }
 
+type Facet = 'show' | 'packs' | 'category' | 'rarity'
+const showRule: Record<ChoiceShow, (row: ChoiceRow) => boolean> = {
+  all: (row) => !row.hidden,
+  held: (row) => !row.hidden && row.held,
+  changed: (row) => !row.hidden && row.differences.length > 0,
+  hidden: (row) => row.hidden,
+}
+const searchLabels = (row: ChoiceRow) => [row.item.name.es, row.item.name.en]
+
+/** Whether a row passes every part of the filter but the search and the one facet left out. */
+function passes(row: ChoiceRow, filter: ChoiceFilter, packs: ReadonlySet<string>, skip?: Facet) {
+  if (skip !== 'show' && !showRule[filter.show](row)) return false
+  if (skip !== 'packs' && packs.size && !packs.has(row.source.packId)) return false
+  if (skip !== 'category' && filter.category !== 'all' && row.item.category !== filter.category)
+    return false
+  if (skip !== 'rarity' && filter.rarity === 'common' && !common(row)) return false
+  if (skip !== 'rarity' && filter.rarity === 'magic' && common(row)) return false
+  return true
+}
+
 /** Rows that pass the filter, best matches first while searching, else by name. */
 export function filterRows(
   rows: readonly ChoiceRow[],
@@ -198,29 +219,74 @@ export function filterRows(
   language: 'en' | 'es',
 ): ChoiceRow[] {
   const packs = new Set(filter.packs)
-  const kept = rows.filter((row) => {
-    if (filter.show === 'hidden' ? !row.hidden : row.hidden) return false
-    if (filter.show === 'held' && !row.held) return false
-    if (filter.show === 'changed' && row.differences.length === 0) return false
-    if (packs.size && !packs.has(row.source.packId)) return false
-    if (filter.category !== 'all' && row.item.category !== filter.category) return false
-    if (filter.rarity === 'common' && !common(row)) return false
-    if (filter.rarity === 'magic' && common(row)) return false
-    return true
-  })
-  if (filter.search.trim())
-    return rankSearch(kept, filter.search, (row) => [row.item.name.es, row.item.name.en])
+  const kept = rows.filter((row) => passes(row, filter, packs))
+  if (filter.search.trim()) return rankSearch(kept, filter.search, searchLabels)
   return kept.sort((a, b) => a.item.name[language].localeCompare(b.item.name[language], language))
 }
 
-/** How many rows each "show" choice would leave, for the counts beside them. */
+/** How many of these rows each "show" choice would leave. */
 export function showCounts(rows: readonly ChoiceRow[]) {
   return {
-    all: rows.filter((row) => !row.hidden).length,
-    held: rows.filter((row) => !row.hidden && row.held).length,
-    changed: rows.filter((row) => !row.hidden && row.differences.length > 0).length,
-    hidden: rows.filter((row) => row.hidden).length,
+    all: rows.filter(showRule.all).length,
+    held: rows.filter(showRule.held).length,
+    changed: rows.filter(showRule.changed).length,
+    hidden: rows.filter(showRule.hidden).length,
   } satisfies Record<ChoiceShow, number>
+}
+
+/** The count beside each choice: the rows it would show with the rest of the filter as it is. */
+export function filterCounts(rows: readonly ChoiceRow[], filter: ChoiceFilter) {
+  const packs = new Set(filter.packs)
+  const found = filter.search.trim() ? rankSearch(rows, filter.search, searchLabels) : rows
+  const perPack = new Map<string, number>()
+  const perCategory = new Map<ItemCategory, number>()
+  for (const row of found) {
+    if (passes(row, filter, packs, 'packs'))
+      perPack.set(row.source.packId, (perPack.get(row.source.packId) ?? 0) + 1)
+    if (passes(row, filter, packs, 'category'))
+      perCategory.set(row.item.category, (perCategory.get(row.item.category) ?? 0) + 1)
+  }
+  const tab = new Set(rows.filter(showRule[filter.show]).map((row) => row.item.category))
+  return {
+    /** Categories of the current show choice, whatever else is filtered, so the list stays put. */
+    categories: itemCategories.filter((c) => tab.has(c) || c === filter.category),
+    show: showCounts(found.filter((row) => passes(row, filter, packs, 'show'))),
+    pack: (id: string) => perPack.get(id) ?? 0,
+    category: (category: ItemCategory) => perCategory.get(category) ?? 0,
+  }
+}
+
+/**
+ * A pack row as an item the sheet reads: the pack's version (names, description, rules, weight and
+ * price), never the storeroom copy, which the sheet compares against it.
+ */
+export function packItemPreview(
+  row: ChoiceRow,
+  language: 'en' | 'es',
+  descriptions: Record<'en' | 'es', BasicItemDescriptions>,
+): ItemDefinition {
+  const item = toImportItem(row.item, language, descriptions)
+  return {
+    id: row.key,
+    campaign_id: '',
+    name: item.name,
+    description: item.description,
+    translations: item.translations,
+    category: row.item.category,
+    icon: row.item.icon,
+    rarity: row.item.rarity ?? 'common',
+    slot_kind: row.item.slot_kind,
+    properties: row.item.properties,
+    weight_lb: item.weight_lb,
+    weight_tenths: Math.round(item.weight_lb * 10),
+    value_gp: item.value_gp,
+    basic_key: row.key,
+    origin: 'srd',
+    image_path: null,
+    archived: false,
+    created_by: null,
+    revision: 0,
+  }
 }
 
 /** Splits a list into chunks the RPCs take. */

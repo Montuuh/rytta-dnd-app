@@ -415,6 +415,15 @@ export const bestiaryEs = {
   'bestiary.add.noUndo': 'Para quitarlas, abre el encuentro.',
   'bestiary.add.another': 'Otro encuentro o uno nuevo',
   'bestiary.headMenu': 'Más acciones del bestiario',
+  'bestiary.picture.title': 'Imagen',
+  'bestiary.picture.unnamed': 'Nueva criatura',
+  'bestiary.picture.add': 'Elegir una imagen',
+  'bestiary.picture.change': 'Cambiar la imagen',
+  'bestiary.picture.undo': 'Mantener la imagen actual',
+  'bestiary.picture.keep': 'Mantener la imagen',
+  'bestiary.picture.failed': 'La criatura está guardada, pero su imagen no.',
+  'bestiary.picture.retry': 'Reintentar la imagen',
+  'bestiary.picture.skip': 'Cerrar sin la imagen',
   'bestiary.art.add': 'Añadir una imagen…',
   // Combate
   'combat.bestiaryLink.body':
@@ -452,7 +461,6 @@ export const bestiaryEs = {
   'bestiary.section.reference': 'Características',
   'bestiary.art.creditLine': '{{author}}, {{license}}',
   'bestiary.art.details': 'Detalles',
-  'bestiary.art.fullScreen': 'Pantalla completa',
   'bestiary.art.open': 'Ver la imagen de {{name}}',
   'bestiary.art.change': 'Cambiar la imagen…',
   'bestiary.art.restore': 'Recuperar la ilustración original',

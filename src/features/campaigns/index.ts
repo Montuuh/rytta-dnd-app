@@ -45,7 +45,8 @@ export type {
   RollSource,
   RollVisibility,
 } from './domain/settings'
-export { partyBelow, partySuggested, type PartyCharacter } from './domain/party-level'
+export { partyBelow, partySuggested } from './domain/party-level'
+export { PartyLevelControl } from './ui/party-level'
 export { CampaignHub } from './ui/hub'
 export { LeaveCampaignDialog, LeaveCampaignItem } from './ui/leave'
 export { CampaignBoundary } from './ui/campaign-boundary'
@@ -56,7 +57,13 @@ export { CampaignMembers } from './ui/members'
 // RYT-179: the command centre frame, its panels and the home's first-session steps.
 export { DmCenterShell } from './ui/dm-shell'
 export { dmPanelIcons, dmPanelLabels } from './ui/dm-panel-meta'
-export { dmPanels, dmPlaceHref, type DmPanel, type DmPlace } from './domain/dm-panels'
+export {
+  dmPanels,
+  dmPlaceHref,
+  partyLevelHref,
+  type DmPanel,
+  type DmPlace,
+} from './domain/dm-panels'
 export { firstSessionSteps, type FirstSessionSteps } from './domain/first-session'
 export { SoloRehearsal } from './ui/first-session'
 export { implementedModuleKeys } from './ui/module-catalog'

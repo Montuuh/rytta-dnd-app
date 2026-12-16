@@ -15,6 +15,7 @@ import {
   dmPanelLabels,
   dmPanels,
   dmPlaceHref,
+  partyLevelHref,
   type DmPanel,
   type DmPlace,
 } from '@/features/campaigns'
@@ -27,7 +28,6 @@ const actions = [
   { id: 'loot', label: 'loot.open', icon: Gift, place: 'items', run: 'loot' },
   { id: 'newCreature', label: 'bestiary.new', icon: Plus, place: 'bestiary', run: 'new' },
   { id: 'newItem', label: 'catalogue.create', icon: Plus, place: 'items', run: 'new' },
-  { id: 'setLevel', label: 'switcher.setLevel', icon: TrendingUp, place: 'level', run: 'set' },
 ] as const satisfies readonly {
   id: string
   label: string
@@ -76,6 +76,14 @@ export function DmQuickSwitcher({
       label: t('switcher.reward'),
       keywords: t('switcher.kw.reward'),
       icon: drawn(Coins),
+    })
+    // RYT-232: the party level sits at the top of the DM's Party view.
+    targets.set('action-setLevel', partyLevelHref(campaignId, true))
+    actionEntries.push({
+      id: 'action-setLevel',
+      label: t('switcher.setLevel'),
+      keywords: t('switcher.kw.setLevel'),
+      icon: drawn(TrendingUp),
     })
     const panelEntries = places.map((place) => {
       targets.set(`panel-${place}`, dmPlaceHref(campaignId, place))

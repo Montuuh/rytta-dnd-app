@@ -36,7 +36,9 @@ async function watch(page: Page) {
 const shows = (page: Page, name: string, alt: string) =>
   page
     .getByRole('dialog', { name, exact: true })
-    .getByRole('img', { name: alt })
+    // The picture window keeps its image out of the accessibility tree and names it in hidden text.
+    .locator(`.art-window-picture img, img[alt="${alt}"]`)
+    .first()
     .evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)
 
 test('the headers and the hashed boot script reach the browser as generated', async ({

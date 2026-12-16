@@ -1,33 +1,20 @@
 import { useId, useState, type RefObject } from 'react'
-import {
-  Anchor,
-  Button,
-  Collapse,
-  Loader,
-  Text,
-  UnstyledButton,
-  VisuallyHidden,
-} from '@mantine/core'
-import { useMediaQuery } from '@mantine/hooks'
+import { Anchor, Button, Collapse, UnstyledButton, VisuallyHidden } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronDown, ExternalLink, ImagePlus, Maximize2, RotateCcw, Trash2 } from 'lucide-react'
+import { ChevronDown, ExternalLink, ImagePlus, RotateCcw, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import type { CreatureArt } from '@/features/bestiary'
-import { focusWhenReady } from '@/shared/ui/focus-when-ready'
-import { ImageViewer } from '@/shared/ui/image-viewer'
-import { Modal } from '@/shared/ui/overlays'
-import { useEscapeFirst } from '@/shared/ui/use-escape-first'
+import { PictureWindow } from '@/shared/ui/picture-window'
 import { combatImageQuery } from '../api'
-import './art-viewer.css'
 
 /**
  * A combat picture in a window over the page (RYT-226): a character's portrait, or a creature's own
  * image with its bundled art as the fallback, as the token does. The picture is as large as the
  * window allows; under it, the credit in one line (author and licence, the rest behind Details,
  * the attribution the licence asks for) or whose image it is, then what can be done: change it,
- * remove the DM's own, and look at it full screen in the zoom viewer (RYT-098). Phones get the
- * whole screen with the actions at the bottom.
+ * remove the DM's own, and enlarge it in the zoom viewer (RYT-098). The window is the shared
+ * PictureWindow (RYT-230): never the whole screen.
  */
 export function ArtViewer({
   name,
@@ -64,31 +51,16 @@ export function ArtViewer({
 }) {
   const { t } = useTranslation()
   const { state } = useAuth()
-  const phone = useMediaQuery('(max-width: 35.99em)')
   const detailsId = useId()
   const own = useQuery(
     combatImageQuery(state.user?.id ?? 'anonymous', imageKind, imagePath ?? null),
   )
   const [broken, setBroken] = useState<string | null>(null)
-  const [full, setFull] = useState(false)
   const [details, setDetails] = useState(false)
-  const [opener] = useState(() => document.activeElement)
-  // The window unmounts as it closes, so it gives focus back itself (the picture that opened it).
-  const close = () => {
-    onClose()
-    focusWhenReady(() => {
-      const node = returnFocus?.current ?? opener
-      return node instanceof HTMLElement && node.isConnected ? node : null
-    })
-  }
-  // Over a panel (the rest at the fire, a creature window) Escape closes this window alone; the
-  // full-screen viewer, while open, takes Escape first.
-  useEscapeFirst(!full, close)
   const ownFailed = own.isError || (own.data !== undefined && broken === own.data)
   const showingOwn = Boolean(imagePath) && !ownFailed
   const src = showingOwn ? own.data : art
   const loading = showingOwn && own.isPending
-  const showing = Boolean(src) && !loading && broken !== src
   const alt = t(imageKind === 'character' ? 'combat.image.portrait' : 'combat.image.creature', {
     name,
   })
@@ -155,44 +127,20 @@ export function ArtViewer({
   ) : null
 
   return (
-    <>
-      <Modal
-        opened
-        onClose={close}
-        returnFocus={false}
-        centered
-        fullScreen={phone}
-        size="30rem"
-        zIndex={430}
-        title={
-          <span className="art-window-title">
-            <span className="art-window-name">{name}</span>
-            {subtitle && <span className="art-window-subtitle">{subtitle}</span>}
-          </span>
-        }
-        classNames={{ content: 'art-window', body: 'art-window-body' }}
-        closeButtonProps={{ 'aria-label': t('viewer.close'), size: 44 }}
-      >
-        <div className="art-window-stage">
-          {loading ? (
-            <Loader aria-label={t('viewer.loading')} />
-          ) : showing ? (
-            // The picture opens the zoom viewer too; the Full screen action is the keyboard's way.
-            <UnstyledButton
-              className="art-window-picture"
-              tabIndex={-1}
-              aria-hidden="true"
-              onClick={() => setFull(true)}
-            >
-              <img src={src ?? undefined} alt="" onError={() => setBroken(src ?? null)} />
-            </UnstyledButton>
-          ) : (
-            <Text className="art-window-empty">{t('viewer.unavailable')}</Text>
-          )}
-          {showing && <VisuallyHidden>{alt}</VisuallyHidden>}
-        </div>
-        {credits}
-        <div className="art-window-actions">
+    <PictureWindow
+      title={name}
+      subtitle={subtitle}
+      src={src}
+      alt={alt}
+      loading={loading}
+      // New uploads are 1024px squares (older ones 512; the viewer reads the real size on load).
+      width={showingOwn ? 1024 : credit?.width}
+      height={showingOwn ? 1024 : credit?.height}
+      onError={setBroken}
+      returnFocus={returnFocus}
+      onClose={onClose}
+      actions={
+        <>
           {onChange && (
             <Button
               variant="default"
@@ -218,30 +166,10 @@ export function ArtViewer({
               {remove.label}
             </Button>
           )}
-          {showing && (
-            <Button
-              variant="subtle"
-              className="art-window-full"
-              leftSection={<Maximize2 size={16} aria-hidden="true" />}
-              onClick={() => setFull(true)}
-            >
-              {t('bestiary.art.fullScreen')}
-            </Button>
-          )}
-        </div>
-      </Modal>
-      <ImageViewer
-        opened={full}
-        onClose={() => setFull(false)}
-        title={name}
-        src={src}
-        alt={alt}
-        // New uploads are 1024px squares (older ones 512; the viewer reads the real size on load).
-        width={showingOwn ? 1024 : credit?.width}
-        height={showingOwn ? 1024 : credit?.height}
-        onError={setBroken}
-        zIndex={450}
-      />
-    </>
+        </>
+      }
+    >
+      {credits}
+    </PictureWindow>
   )
 }

@@ -31,7 +31,7 @@ import { FavouriteMark } from './bestiary-widgets'
 import { typeGlyphs } from './bestiary-glyphs'
 import { itemArt } from './creatures'
 import { JumpIndex } from './jump-index'
-type Grouping = 'letter' | 'cr' | 'type' | null
+type Grouping = 'letter' | 'type' | null
 
 /**
  * Without a query the list reads like an index: letter rules by name, CR rules by challenge and
@@ -43,17 +43,15 @@ function groupsOf(
   label: (item: CreatureListItem) => string,
 ) {
   if (!grouping) return [{ key: 'all', label: null as string | null, items }]
-  // Groups are merged by key, so unsorted input never repeats a letter or a challenge rating.
+  // Groups are merged by key, so unsorted input never repeats a letter or a type.
   const byKey = new Map<string, { key: string; label: string | null; items: CreatureListItem[] }>()
   for (const item of items) {
     const key =
-      grouping === 'cr'
-        ? (item.cr ?? '-')
-        : grouping === 'type'
-          ? (item.type ?? '-')
-          : /^\p{L}/u.test(searchKey(item.name))
-            ? searchKey(item.name)[0]!.toLocaleUpperCase()
-            : '#'
+      grouping === 'type'
+        ? (item.type ?? '-')
+        : /^\p{L}/u.test(searchKey(item.name))
+          ? searchKey(item.name)[0]!.toLocaleUpperCase()
+          : '#'
     const group = byKey.get(key)
     if (group) group.items.push(item)
     else byKey.set(key, { key, label: grouping === 'letter' ? key : label(item), items: [item] })
@@ -118,13 +116,7 @@ export function CreatureList({
   const listRef = useRef<HTMLDivElement>(null)
   const groups = useMemo(() => {
     const grouped = groupsOf(items, grouping, (item) =>
-      grouping === 'cr'
-        ? item.cr === null
-          ? t('bestiary.group.noCr')
-          : t('bestiary.crShort', { cr: item.cr })
-        : item.type === null
-          ? t('bestiary.group.noType')
-          : t(`bestiary.type.${item.type}`),
+      item.type === null ? t('bestiary.group.noType') : t(`bestiary.type.${item.type}`),
     )
     // RYT-117: a long flat result is cut into chunks, each its own windowed list.
     if (grouping !== null || items.length <= chunkSize) return grouped

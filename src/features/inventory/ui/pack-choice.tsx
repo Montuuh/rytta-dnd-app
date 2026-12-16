@@ -52,6 +52,7 @@ import {
   choicePlan,
   choiceRows,
   chunks,
+  filterCounts,
   filterRows,
   groupState,
   openFilter,
@@ -67,6 +68,7 @@ import {
 } from '../domain/pack-choice'
 import { itemPackTitle } from '../domain/pack-items'
 import { ItemIcon } from './item-icon'
+import { PackItemSheet } from './pack-item-sheet'
 import { RemovalConfirm } from './removal-confirm'
 import './pack-choice.css'
 
@@ -76,6 +78,8 @@ const wideFrom = { one: 56, several: 60 }
 /** Groups open on their own while the list is this short. */
 const openBelow = 40
 const chunkSize = 40
+/** Panel width, in rem, from which the pack item sheet is a third column. */
+const paneFrom = 62
 
 type Notice = { text: string; tone: 'ok' | 'warn' }
 type Write = 'apply' | 'undo' | 'update'
@@ -121,6 +125,8 @@ export function PackChoice({
   // Categories the DM opened or closed against their default.
   const [toggled, setToggled] = useState<ReadonlySet<ItemCategory>>(new Set())
   const [filtering, setFiltering] = useState(false)
+  /** The row whose sheet is open (P1 A: the picture and the name open it, the box ticks). */
+  const [open, setOpen] = useState<string | null>(null)
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState<'apply' | 'undo' | 'update' | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
@@ -180,7 +186,9 @@ export function PackChoice({
     setTicks(applyPreset(rows, ticks, initialPreset))
   }
   const shown = useMemo(() => filterRows(rows, filter, language), [rows, filter, language])
-  const counts = useMemo(() => showCounts(rows), [rows])
+  // The show choices stay put as the filter changes; their counts follow the rest of the filter.
+  const totals = useMemo(() => showCounts(rows), [rows])
+  const counts = useMemo(() => filterCounts(rows, filter), [rows, filter])
   const plan = useMemo(() => choicePlan(rows, ticks), [rows, ticks])
   const size = planSize(plan)
   const packs = catalogue.data?.packs ?? []
@@ -198,14 +206,46 @@ export function PackChoice({
         .map((category) => ({
           category,
           rows: shown.filter((row) => row.item.category === category),
-          all: rows.filter((row) => row.item.category === category && !row.hidden),
         }))
         .filter((group) => group.rows.length > 0),
-    [shown, rows],
+    [shown],
   )
   // Wide panels show the rows as a table; phones open a category at a time unless the list is short.
   const openByDefault = wide || searching || shown.length <= openBelow || groups.length === 1
   const expanded = (category: ItemCategory) => openByDefault !== toggled.has(category)
+  const openRow = open ? rows.find((row) => row.key === open) : undefined
+  // The sheet steps through the rows in the order the list shows them, folded categories too.
+  const order = useMemo(
+    () =>
+      groups.flatMap((group) =>
+        group.rows.map((row) => ({
+          key: row.key,
+          name: row.item.name[language] || row.item.name.en,
+        })),
+      ),
+    [groups, language],
+  )
+  // A wide panel shows the sheet as a third column; the table then drops rarity, price and pack,
+  // which the sheet shows. Narrower, it is a side sheet over the list.
+  const paneRoom = width >= paneFrom * rem
+  const pane = wide && paneRoom && Boolean(openRow)
+  const step = (key: string) => {
+    const row = rows.find((other) => other.key === key)
+    if (row && !expanded(row.item.category))
+      setToggled((current) => {
+        const next = new Set(current)
+        if (next.has(row.item.category)) next.delete(row.item.category)
+        else next.add(row.item.category)
+        return next
+      })
+    setOpen(key)
+  }
+  const closeSheet = () => {
+    const key = open
+    setOpen(null)
+    // Focus returns to the row of the item the sheet showed last.
+    if (key) refocus(`pick-open-${key}`, true)
+  }
 
   const nameOf = (row: ChoiceRow) => row.item.name[language] || row.item.name.en
   const packOf = (row: ChoiceRow) =>
@@ -377,7 +417,7 @@ export function PackChoice({
       return { tone: 'ok', text: t('pick.updated', { count: updated }) }
     })
   }
-  const hide = (row: ChoiceRow, hidden: boolean) => {
+  const hide = (row: ChoiceRow, hidden: boolean, then?: () => void) => {
     if (hider.isPending) return
     // The row leaves this list; focus moves on to its neighbour.
     const at = shown.findIndex((other) => other.key === row.key)
@@ -396,6 +436,7 @@ export function PackChoice({
               : t('pick.shown', { name: nameOf(row) }),
           })
           refocus(neighbour ? `pick-${neighbour.key}` : undefined)
+          then?.()
         },
         onError: () => say({ tone: 'warn', text: t('pick.hideError') }),
       },
@@ -445,7 +486,7 @@ export function PackChoice({
       filter={filter}
       packs={packs}
       language={language}
-      rows={rows}
+      counts={counts}
       onChange={(next) => setFilter(next)}
     />
   )
@@ -533,7 +574,8 @@ export function PackChoice({
       className="pick"
       ref={sizeRef}
       data-wide={wide || undefined}
-      data-several={(wide && several) || undefined}
+      data-several={(wide && several && !pane) || undefined}
+      data-pane={pane || undefined}
     >
       <div className="pick-main">
         <div className="pick-tools">
@@ -564,7 +606,7 @@ export function PackChoice({
           {(['all', 'held', 'changed', 'hidden'] as const)
             .filter(
               (show) =>
-                show === 'all' || show === 'held' || counts[show] > 0 || filter.show === show,
+                show === 'all' || show === 'held' || totals[show] > 0 || filter.show === show,
             )
             .map((show) => (
               <UnstyledButton
@@ -577,7 +619,7 @@ export function PackChoice({
                 }}
               >
                 <span>{t(`pick.show.${show}`)}</span>
-                <span className="store-category-count tabular">{counts[show]}</span>
+                <span className="store-category-count tabular">{counts.show[show]}</span>
               </UnstyledButton>
             ))}
         </div>
@@ -613,9 +655,9 @@ export function PackChoice({
               <div className="pick-head" aria-hidden="true">
                 <span />
                 <span>{t('store.sortName')}</span>
-                <span>{t('store.sortRarity')}</span>
-                <span className="pick-num">{t('store.sortValue')}</span>
-                {several && <span>{t('pick.pack')}</span>}
+                {!pane && <span>{t('store.sortRarity')}</span>}
+                {!pane && <span className="pick-num">{t('store.sortValue')}</span>}
+                {several && !pane && <span>{t('pick.pack')}</span>}
                 <span>{t('pick.state')}</span>
                 <span />
               </div>
@@ -631,7 +673,7 @@ export function PackChoice({
               const label = t(`inventory.category.${group.category}`)
               const isOpen = expanded(group.category)
               const listId = `pick-list-${group.category}`
-              const held = group.all.filter((row) => row.held).length
+              const held = group.rows.filter((row) => row.held).length
               const selectable = group.rows.filter((row) => !(row.hidden && !row.held))
               return (
                 <section key={group.category} className="pick-group" aria-label={label}>
@@ -666,7 +708,7 @@ export function PackChoice({
                       <span className="pick-group-name">{label}</span>
                       <span className="pick-group-count">
                         {filter.show === 'all'
-                          ? t('pick.groupCount', { held, count: group.all.length })
+                          ? t('pick.groupCount', { held, count: group.rows.length })
                           : group.rows.length}
                       </span>
                       {isOpen ? (
@@ -683,6 +725,8 @@ export function PackChoice({
                           key={chunk[0]!.key}
                           estimate={chunk.length * 60}
                           initiallyMounted={index === 0}
+                          // The row of the open sheet stays mounted: focus returns to it.
+                          pinned={chunk.some((row) => row.key === open)}
                         >
                           <ul className="pick-list">
                             {chunk.map((row) => (
@@ -693,11 +737,15 @@ export function PackChoice({
                                 changing={changing}
                                 updating={updates.has(row.key)}
                                 wide={wide}
+                                compact={pane}
                                 pack={several ? packOf(row) : null}
                                 name={nameOf(row)}
                                 busy={Boolean(busy)}
+                                open={row.key === open}
+                                popup={!(wide && paneRoom)}
                                 onTick={tick}
                                 onHide={hide}
+                                onOpen={(key) => setOpen(key)}
                               />
                             ))}
                           </ul>
@@ -725,6 +773,34 @@ export function PackChoice({
           </div>
           {filterControls}
         </aside>
+      )}
+      {openRow && catalogue.data && (
+        <PackItemSheet
+          row={openRow}
+          order={order}
+          placement={wide && paneRoom ? 'pane' : 'sheet'}
+          pack={itemPackTitle(openRow.source, language)}
+          fate={rowFate(openRow, ticks)}
+          changing={changing}
+          updating={updates.has(openRow.key)}
+          busy={Boolean(busy)}
+          language={language}
+          descriptions={catalogue.data.descriptions}
+          onTick={(on) => tick(openRow, on)}
+          onHide={(hidden) => {
+            // Hidden away, the item leaves the list: the sheet moves on to its neighbour.
+            const at = order.findIndex((entry) => entry.key === openRow.key)
+            const neighbour = order[at + 1] ?? order[at - 1]
+            hide(openRow, hidden, () => {
+              if (!hidden || filter.show === 'hidden') return
+              if (neighbour) step(neighbour.key)
+              else closeSheet()
+            })
+          }}
+          onStep={step}
+          onClose={closeSheet}
+          onShowChanged={() => setFilter({ ...filter, show: 'changed' })}
+        />
       )}
       {bar}
       <Drawer
@@ -770,22 +846,32 @@ function PickRow({
   changing,
   updating,
   wide,
+  compact,
   pack,
   name,
   busy,
+  open,
+  popup,
   onTick,
   onHide,
+  onOpen,
 }: {
   row: ChoiceRow
   ticks: Ticks
   changing: boolean
   updating: boolean
   wide: boolean
+  /** The sheet is a pane beside the table: rarity, price and pack leave the row. */
+  compact: boolean
   pack: string | null
   name: string
   busy: boolean
+  open: boolean
+  /** The sheet opens as a dialog (a side or bottom sheet), not as the pane. */
+  popup: boolean
   onTick: (row: ChoiceRow, on: boolean, shift: boolean) => void
   onHide: (row: ChoiceRow, hidden: boolean) => void
+  onOpen: (key: string) => void
 }) {
   const { t, i18n } = useTranslation()
   const fate = rowFate(row, ticks)
@@ -818,13 +904,17 @@ function PickRow({
       className="pick-row"
       data-fate={changing ? undefined : fate}
       data-hidden={row.hidden || undefined}
+      data-open={open || undefined}
     >
-      <label className="pick-row-main" htmlFor={selectable ? id : undefined}>
+      {/* The box column ticks (44px wide, the row's height); the rest of the row opens the sheet. */}
+      <label className="pick-row-box" htmlFor={selectable ? id : undefined}>
         {selectable ? (
           <Checkbox
             id={id}
             className="pick-box"
             size="md"
+            // Named by the row (name, price, pack, what Apply will do), as when the row was its label.
+            aria-labelledby={`pick-open-${row.key}`}
             checked={checked}
             disabled={busy}
             // React fires a checkbox's change from its click, so the click's Shift is at hand.
@@ -837,6 +927,14 @@ function PickRow({
             <EyeOff size={16} />
           </span>
         )}
+      </label>
+      <UnstyledButton
+        id={`pick-open-${row.key}`}
+        className="pick-row-main"
+        aria-haspopup={popup ? 'dialog' : undefined}
+        aria-expanded={open}
+        onClick={() => onOpen(row.key)}
+      >
         <ItemIcon
           icon={row.item.icon}
           size={40}
@@ -858,11 +956,11 @@ function PickRow({
             </span>
           )}
         </span>
-        {wide && <span className="pick-cell">{rarity}</span>}
-        {wide && <span className="pick-cell pick-num">{price ?? '—'}</span>}
-        {wide && pack !== null && <span className="pick-cell user-copy">{pack}</span>}
+        {wide && !compact && <span className="pick-cell">{rarity}</span>}
+        {wide && !compact && <span className="pick-cell pick-num">{price ?? '—'}</span>}
+        {wide && !compact && pack !== null && <span className="pick-cell user-copy">{pack}</span>}
         {wide && fateTag}
-      </label>
+      </UnstyledButton>
       <Menu position="bottom-end" withinPortal>
         <Menu.Target>
           <ActionIcon
@@ -951,21 +1049,17 @@ function ChoiceFilters({
   filter,
   packs,
   language,
-  rows,
+  counts,
   onChange,
 }: {
   filter: ChoiceFilter
   packs: { id: string; title_en: string; title_es: string }[]
   language: 'en' | 'es'
-  rows: ChoiceRow[]
+  counts: ReturnType<typeof filterCounts>
   onChange: (filter: ChoiceFilter) => void
 }) {
   const { t } = useTranslation()
-  const perPack = (id: string) =>
-    rows.filter((row) => !row.hidden && row.source.packId === id).length
-  const perCategory = (category: ItemCategory) =>
-    rows.filter((row) => !row.hidden && row.item.category === category).length
-  const categories = itemCategories.filter((category) => perCategory(category) > 0)
+  const { pack: perPack, category: perCategory, categories } = counts
   return (
     <>
       {packs.length > 1 && (

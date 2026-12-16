@@ -551,10 +551,8 @@ test('RYT-029 RYT-179: the campaign index is the DM home, Summary current, with 
   await expect(
     settings.getByRole('link', { name: 'Miembros', exact: true }),
   ).toHaveAccessibleDescription(/^\d+ miembros?$/)
-  await expect(settings.getByRole('link', { name: 'Nivel del grupo Sin fijar' })).toHaveAttribute(
-    'href',
-    /members\?panel=level$/,
-  )
+  // RYT-232: the party level lives in the Party view, not among the settings.
+  await expect(settings.getByRole('link', { name: /^Nivel del grupo/ })).toHaveCount(0)
   await expect(settings.getByRole('link', { name: 'Módulos activos 1 visible' })).toBeVisible()
   await expect(settings.getByRole('link', { name: 'Dados Dados físicos' })).toBeVisible()
   if (phone(page)) {
@@ -656,7 +654,6 @@ test('RYT-179 a live encounter leads the home and every panel is two taps from a
     ['Almacén de objetos', 'items'],
     ['Bestiario', 'bestiary'],
     ['Miembros', 'members'],
-    ['Nivel del grupo', 'level'],
     ['Módulos activos', 'modules'],
     ['Dados', 'dice'],
     ['Auditoría', 'audit'],
@@ -795,7 +792,9 @@ test('RYT-179 panels are links with a current mark; the phone sheet opens, choos
   await capture(page, info.outputPath('shell.png'))
 })
 
-test('RYT-179 the party level is its own panel', async ({ page }) => {
+test('RYT-232 the party level is a strip in the Party view; the old panel link lands there', async ({
+  page,
+}) => {
   await identityFixture(page, { party: true, sheet: 'complete', partyLevel: 7 })
   await page.goto(homeUrl)
   const below = page.getByRole('region', { name: 'Pendiente' }).getByRole('link', {
@@ -805,9 +804,12 @@ test('RYT-179 the party level is its own panel', async ({ page }) => {
     /^\d+ personajes? por debajo del nivel del grupo$/,
   )
   await below.click()
-  await expect(page).toHaveURL(/panel=level$/)
+  await expect(page).toHaveURL(/\/party$/)
   await expect(page.getByRole('region', { name: /Nivel del grupo/ })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Invitar jugador' })).toHaveCount(0)
+  await page.goto(`./campaign/${campaignId}/members?panel=level`)
+  await expect(page).toHaveURL(/\/party$/)
+  await expect(page.getByRole('region', { name: /Nivel del grupo/ })).toBeVisible()
   await page.goto(`./campaign/${campaignId}/members`)
   await expect(page.getByRole('button', { name: 'Invitar jugador', exact: true })).toBeVisible()
   await expect(page.getByRole('region', { name: /Nivel del grupo/ })).toHaveCount(0)
@@ -2197,7 +2199,7 @@ test('RYT-180 the settings panels keep a readable measure from 48em and name the
   page,
 }) => {
   await identityFixture(page, { party: true, sheet: 'complete', partyLevel: 6 })
-  for (const panel of ['level', 'modules', 'audit']) {
+  for (const panel of ['modules', 'audit']) {
     await page.goto(`./campaign/${campaignId}/members?panel=${panel}`)
     const section = page.locator('.dm-shell-panel section').first()
     await expect(section).toBeVisible()

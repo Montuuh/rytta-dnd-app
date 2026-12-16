@@ -2,13 +2,21 @@
    and one bar that sums up what Apply will do. Wide panels add a rail of filters beside columns. */
 .pick {
   --pick-gap: 12px;
-  --pick-cols: 28px 40px minmax(8rem, 1fr) 6rem 4.5rem 7rem;
+  --pick-cols: 40px minmax(8rem, 1fr) 6rem 4.5rem 8.5rem;
   display: grid;
   gap: 12px;
   min-width: 0;
 }
 .pick[data-several] {
-  --pick-cols: 28px 40px minmax(8rem, 1fr) 6rem 4.5rem minmax(5rem, 8rem) 7rem;
+  --pick-cols: 40px minmax(8rem, 1fr) 6rem 4.5rem minmax(5rem, 8rem) 8.5rem;
+}
+/* The pack item sheet as a third column: the table keeps the name and the state; the sheet shows
+   rarity, price and pack. */
+.pick[data-pane] {
+  --pick-cols: 40px minmax(6rem, 1fr) 8.5rem;
+}
+.pick[data-wide][data-pane] {
+  grid-template-columns: 14rem minmax(0, 1fr) 18rem;
 }
 .pick[data-wide] {
   grid-template-columns: 14rem minmax(0, 1fr);
@@ -25,6 +33,7 @@
 }
 .pick-main {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   min-width: 0;
 }
@@ -186,9 +195,9 @@
 }
 .pick-head {
   display: grid;
-  grid-template-columns: var(--pick-cols) 44px;
+  grid-template-columns: 36px var(--pick-cols) 44px;
   gap: var(--pick-gap);
-  padding: 8px 4px 8px 12px;
+  padding: 8px 4px;
   border-bottom: 1px solid var(--app-border);
   font-size: var(--fs-tag);
   font-weight: 600;
@@ -258,10 +267,18 @@
 }
 .pick-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 44px;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
   align-items: center;
-  padding-right: 4px;
+  padding-inline: 4px;
   border-top: 1px solid color-mix(in srgb, var(--app-border) 60%, transparent);
+}
+/* P1 A: the box column ticks, the rest of the row opens the sheet. */
+.pick-row-box {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  min-height: 60px;
+  cursor: pointer;
 }
 .pick-row-main {
   display: flex;
@@ -269,18 +286,36 @@
   gap: var(--pick-gap);
   min-height: 60px;
   min-width: 0;
-  padding: 8px 0 8px 12px;
-  cursor: pointer;
+  padding: 8px 0 8px 4px;
+  border-radius: 8px;
+  color: inherit;
+  text-align: start;
 }
 .pick[data-wide] .pick-row-main {
   display: grid;
   grid-template-columns: var(--pick-cols);
 }
-.pick-row:hover {
+/* Two targets, two hovers: the box column and the part that opens the sheet. */
+.pick-row-box:hover,
+.pick-row-main:hover {
   background: var(--app-hover);
+}
+.pick-row-main:active {
+  background: color-mix(in srgb, var(--app-accent) 14%, transparent);
 }
 .pick-row:has(input:focus-visible) {
   box-shadow: inset 0 0 0 2px var(--app-focus);
+}
+/* The row the sheet shows: the app's selection rail, as the storeroom marks the item open in its
+   pane; a focused box keeps its ring on top. */
+.pick-row[data-open] {
+  background: color-mix(in srgb, var(--app-accent) 10%, transparent);
+  box-shadow: var(--select-rail);
+}
+.pick-row[data-open]:has(input:focus-visible) {
+  box-shadow:
+    var(--select-rail),
+    inset 0 0 0 2px var(--app-focus);
 }
 .pick-row-body {
   display: grid;
@@ -433,4 +468,128 @@
 .pick-confirm-row[data-blocked] .pick-confirm-line {
   color: var(--warn);
   font-weight: 600;
+}
+
+/* The pack item sheet (pane, side sheet or bottom sheet). */
+.pick-pane {
+  --sheet-picture: 132px;
+  --pick-sheet-bg: var(--app-surface);
+  --pick-sheet-pad: 16px;
+  grid-column: 3;
+  grid-row: 1;
+  position: sticky;
+  top: 12px;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  padding: 8px 12px 16px;
+  border: 1px solid var(--app-border);
+  border-radius: 14px;
+  background: var(--app-surface);
+}
+/* In the pane the decision sits under the steps, ruled off from the item below it. */
+.pick-pane .pick-sheet-foot {
+  position: static;
+  padding: 0 0 12px;
+  border-top: 0;
+  border-bottom: 1px solid var(--app-border);
+}
+.pick:has(.pick-bar) .pick-pane {
+  max-height: calc(100dvh - 24px - 72px);
+}
+.pick-pane-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pick-pane-title {
+  margin: 8px 0 0;
+  overflow-wrap: anywhere;
+}
+.pick-pane-title:focus {
+  outline: none;
+}
+.pick-pane-title:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+}
+.pick-sheet .item-sheet-body > .pick-steps {
+  margin-bottom: 12px;
+}
+.pick-steps {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  container-type: inline-size;
+}
+.pick-steps-names {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: var(--fs-meta);
+  color: var(--app-muted);
+}
+.pick-steps-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pick-steps-name.is-next {
+  text-align: end;
+}
+.pick-steps-count {
+  font-weight: 650;
+  color: var(--app-text);
+}
+/* Too narrow for the names (the pane, a phone, larger text): the position alone; the arrows
+   still name the item they go to. */
+@container (max-width: 24rem) {
+  .pick-steps-name {
+    display: none;
+  }
+  .pick-steps-names {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+}
+/* The decision stays in view: the box and Hide hold the bottom of the sheet while it scrolls. */
+.pick-sheet .item-sheet-body {
+  padding-bottom: 0;
+}
+.pick-sheet-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 8px 0 calc(var(--pick-sheet-pad, 16px) + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--app-border);
+  background: var(--pick-sheet-bg, var(--mantine-color-body));
+}
+.pick-sheet-pick {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.pick-sheet-box .mantine-Checkbox-body {
+  align-items: center;
+  min-height: 44px;
+}
+.pick-sheet-box .mantine-Checkbox-label {
+  font-weight: 600;
+}
+.pick-sheet-hide {
+  min-height: 44px;
 }

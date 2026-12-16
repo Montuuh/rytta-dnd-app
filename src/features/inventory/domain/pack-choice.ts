@@ -3,7 +3,8 @@
 // the difference: new items are brought in, archived ones come back, unticked ones are taken out.
 import { z } from 'zod'
 import { rankSearch } from '@/shared/lib/search-rank'
-import type { BasicItem } from './basic-items'
+import type { BasicItem, BasicItemDescriptions } from './basic-items'
+import { toImportItem } from './catalogue'
 import { itemCategories, type ItemCategory, type ItemDefinition } from './item'
 import {
   itemDifferences,
@@ -252,6 +253,39 @@ export function filterCounts(rows: readonly ChoiceRow[], filter: ChoiceFilter) {
     show: showCounts(found.filter((row) => passes(row, filter, packs, 'show'))),
     pack: (id: string) => perPack.get(id) ?? 0,
     category: (category: ItemCategory) => perCategory.get(category) ?? 0,
+  }
+}
+
+/**
+ * A pack row as an item the sheet reads: the pack's version (names, description, rules, weight and
+ * price), never the storeroom copy, which the sheet compares against it.
+ */
+export function packItemPreview(
+  row: ChoiceRow,
+  language: 'en' | 'es',
+  descriptions: Record<'en' | 'es', BasicItemDescriptions>,
+): ItemDefinition {
+  const item = toImportItem(row.item, language, descriptions)
+  return {
+    id: row.key,
+    campaign_id: '',
+    name: item.name,
+    description: item.description,
+    translations: item.translations,
+    category: row.item.category,
+    icon: row.item.icon,
+    rarity: row.item.rarity ?? 'common',
+    slot_kind: row.item.slot_kind,
+    properties: row.item.properties,
+    weight_lb: item.weight_lb,
+    weight_tenths: Math.round(item.weight_lb * 10),
+    value_gp: item.value_gp,
+    basic_key: row.key,
+    origin: 'srd',
+    image_path: null,
+    archived: false,
+    created_by: null,
+    revision: 0,
   }
 }
 

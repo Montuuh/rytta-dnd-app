@@ -1191,6 +1191,117 @@ test('RYT-228 the counts beside packs, categories and shows follow the other fil
   }
 })
 
+test('RYT-229 the pack item sheet reads an item, ticks it, steps through the list and returns focus', async ({
+  page,
+}, info) => {
+  await identityFixture(page, { inventory: true, catalogue: true })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(packsView)
+  const search = page.getByRole('searchbox', { name: 'Buscar en los paquetes' })
+  await search.fill('espada')
+  const longsword = pickRow(page, /^Espada larga$/)
+  // The box ticks; the name opens the sheet.
+  await longsword.locator('.pick-row-box').click()
+  await expect(longsword.getByRole('checkbox')).toBeChecked()
+  await longsword.locator('.pick-row-box').click()
+  await expect(longsword.getByRole('checkbox')).not.toBeChecked()
+  const opener = longsword.locator('.pick-row-main')
+  await opener.click()
+  const sheet = page.locator('.pick-sheet')
+  await expect(sheet.getByText('Una espada recta de doble filo', { exact: false })).toBeVisible()
+  await expect(sheet.locator('.item-sheet-line')).toContainText('Armas · Común')
+  await expect(sheet.locator('.item-sheet-origin')).toHaveText(/Documento de referencia|SRD/)
+  await expect(sheet.locator('.item-sheet-facts')).toContainText('1d8')
+  await audit(page, info.outputPath('pack-sheet.png'))
+  // Its box is the row's box: Apply in the bar still brings the item in.
+  await sheet.getByRole('checkbox', { name: 'En el almacén' }).check()
+  await expect(longsword.getByRole('checkbox')).toBeChecked()
+  await expect(page.locator('.pick-bar')).toContainText('1 para traer')
+  // The sheet says what Apply will do, as the row does.
+  await expect(sheet.locator('.pick-fate')).toHaveText('Se traerá')
+  // Steps follow the list: the next item, by arrow key and by button.
+  const at = sheet.locator('.pick-steps-count')
+  const first = await at.textContent()
+  await sheet.getByRole('button', { name: /^Siguiente: / }).click()
+  await expect(at).not.toHaveText(String(first))
+  const second = String(
+    await sheet.locator('.item-sheet-names, .pick-pane-title').first().textContent(),
+  )
+  await page.keyboard.press('ArrowLeft')
+  await expect(at).toHaveText(String(first))
+  await expect(sheet.getByText('Una espada recta de doble filo', { exact: false })).toBeVisible()
+  expect(second).not.toContain('Espada larga')
+  // Escape closes it and focus returns to the row it showed.
+  await page.keyboard.press('Escape')
+  await expect(sheet).toHaveCount(0)
+  await expect(opener).toBeFocused()
+  // Hidden from the sheet, the item leaves the list and the sheet moves on to its neighbour.
+  await opener.click()
+  await sheet.getByRole('button', { name: 'Ocultar en esta campaña' }).click()
+  await expect(page.locator('.pick-notice')).toContainText('Está en Ocultos')
+  await expect(sheet.locator('.item-sheet-description')).not.toContainText('Una espada recta')
+  await expect(sheet.getByRole('checkbox')).toHaveCount(1)
+})
+
+test('RYT-229 the sheet of a changed item says what the pack changed', async ({ page }) => {
+  await identityFixture(page, { inventory: true, catalogue: true })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(packsView)
+  await page.getByRole('searchbox', { name: 'Buscar en los paquetes' }).fill('cuerda')
+  await pickRow(page, /^Cuerda$/)
+    .locator('.pick-row-main')
+    .click()
+  const sheet = page.locator('.pick-sheet')
+  const diff = sheet.locator('.pick-sheet-diff')
+  await expect(diff).toContainText('Cambios del paquete')
+  await expect(diff.locator('.change-diff-line').first()).toBeVisible()
+  // The way to the update: the list switches to "With changes" with the sheet still open.
+  await diff.getByRole('button', { name: 'Ir a «Con cambios»' }).click()
+  await expect(page.getByRole('button', { name: /^Con cambios/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(diff.getByRole('button')).toHaveCount(0)
+  await expect(sheet.getByRole('checkbox', { name: 'Actualizar con el paquete' })).toBeFocused()
+  // In "With changes" the sheet's box picks the update.
+  await sheet.getByRole('checkbox', { name: 'Actualizar con el paquete' }).check()
+  await expect(pickRow(page, /^Cuerda$/).getByRole('checkbox')).toBeChecked()
+  await expect(page.getByRole('button', { name: 'Actualizar 1 objeto' })).toBeVisible()
+})
+
+test('RYT-229 on a wide screen the sheet is a pane beside the table', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await identityFixture(page, { inventory: true, catalogue: true })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(packsView)
+  await page.getByRole('searchbox', { name: 'Buscar en los paquetes' }).fill('espada larga')
+  const head = page.locator('.pick-head')
+  await expect(head).toContainText('Rareza')
+  await pickRow(page, /^Espada larga$/)
+    .locator('.pick-row-main')
+    .click()
+  const pane = page.getByRole('complementary', { name: 'Espada larga' })
+  await expect(pane).toBeVisible()
+  await expect(pane.getByRole('heading', { name: 'Espada larga' })).toBeFocused()
+  // The table keeps name, price and state beside the pane.
+  await expect(head).not.toContainText('Rareza')
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  )
+  expect(overflow).toBeLessThanOrEqual(0)
+  // With a change pending, the wheel over the pane reaches its end above the Apply bar.
+  await pane.getByRole('checkbox', { name: 'En el almacén' }).check()
+  await pane.hover()
+  for (let turn = 0; turn < 4; turn += 1) await page.mouse.wheel(0, 600)
+  const figures = await pane.locator('.item-sheet-figures').boundingBox()
+  const bar = await page.locator('.pick-bar').boundingBox()
+  expect(figures && bar && figures.y + figures.height).toBeLessThanOrEqual(bar?.y ?? 0)
+  await pane.getByRole('checkbox', { name: 'En el almacén' }).uncheck()
+  await pane.getByRole('button', { name: 'Cerrar' }).click()
+  await expect(pane).toHaveCount(0)
+  await expect(head).toContainText('Rareza')
+})
+
 test('RYT-105 the DM review keeps focus through its steps; Escape steps back and keeps the reason', async ({
   page,
 }) => {

@@ -6978,6 +6978,33 @@
         "UI review"
       ],
       "evidence": ["docs/evidence/RYT-228/validation.md"]
+    },
+    {
+      "id": "RYT-229",
+      "title": "Pack item sheet in the storeroom's \"In the packs\" view: read an item before ticking it, step through the list, see what its pack changed",
+      "priority": "P2",
+      "owner": "frontend",
+      "status": "review",
+      "dependsOn": ["RYT-206", "RYT-228"],
+      "sources": [
+        "Owner, 16 December 2026: \"me gustaría que el DM pueda ver de alguna manera facil la descripcion de los items de los paquetes, una mini ficha (revisa si ya existe alguna ficha de item que puedas reutilizar)\"",
+        "Options page answers, 16 December 2026: P1 A, P2 A, P3 A, P4 A, P5 A, P6 A (every recommended option)"
+      ],
+      "scope": "In \"In the packs\" each row splits: its box column ticks, the picture and name open a sheet with the pack's version of the item read-only, as the storeroom's item sheet shows it (the read-only body is shared: picture in its rarity frame, both names, category, rarity, slot, the pack it comes from, description, properties, weight, price). The sheet carries the row's own box (\"In the storeroom\", or \"Update from the pack\" under \"With changes\"; nothing applies until Apply) and a quiet Hide or Show again. It steps through the list as filtered (arrows naming the neighbours, n of N, the arrow keys and a sideways swipe). For an item already in the storeroom whose pack changed, it lists what the pack changed, field by field, storeroom value before pack value. A bottom sheet on phones, a side sheet from 48em, and a third column beside the table on wide panels (the table then keeps name and state). The creature window's steps become a shared control. No database change.",
+      "acceptance": [
+        "Tapping a row's picture or name opens its sheet; the box column still ticks, Shift ranges still work.",
+        "The sheet shows the pack's description, properties, weight, price and pack; its box ticks the row and the bar sums it up; Hide hides the item.",
+        "Arrows, left and right keys and a swipe step through the filtered list; Escape or Close returns focus to the row of the item shown last.",
+        "A changed item's sheet lists what the pack changed, before and after.",
+        "Wide panels show the sheet as a third column without horizontal scroll; narrower screens use a side or bottom sheet."
+      ],
+      "validation": [
+        "npm run check",
+        "npx playwright test tests/e2e/campaign-items.spec.ts tests/e2e/bestiary.spec.ts tests/e2e/item-proposals.spec.ts",
+        "390/820/1440 captures",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-229/validation.md"]
     }
   ]
 }

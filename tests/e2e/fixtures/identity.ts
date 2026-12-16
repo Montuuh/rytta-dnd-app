@@ -3113,6 +3113,7 @@ function inventoryState(
   }
   const lootBatches: { id: string; name: string; allocations: LootLine[] }[] = []
   const lootReceipts = new Map<string, { allocations: LootLine[]; batch_id: string | null }>()
+  const archiveReceipts = new Map<string, { payload: string; data: unknown }>()
   // One import mock (and one replay memory) for every fixture that serves import_basic_items.
   const importBasic = basicImportMock({
     definitions,
@@ -3525,6 +3526,50 @@ function inventoryState(
           archived_listings: 0,
           repointed_order_lines: 0,
         }
+      }
+      // RYT-228: bulk removal and restore from the storeroom's packs view, as in SQL.
+      if (method === 'storeroom_removal_impact') {
+        if (!dm) return new Error('Forbidden')
+        return (body.definition_ids as string[]).map((id) => ({
+          id,
+          holders: [
+            ...new Set(
+              stacks
+                .filter((s) => s.definition_id === id && s.quantity > 0)
+                .map((s) => characterName(s.character_id) ?? s.character_id),
+            ),
+          ].sort(),
+          shops: [],
+          open_orders: 0,
+        }))
+      }
+      if (method === 'set_items_archived') {
+        if (!dm) return new Error('Forbidden')
+        const key = String(body.request_id)
+        const payload = JSON.stringify([
+          [...(body.definition_ids as string[])].sort(),
+          body.archived,
+        ])
+        const prior = archiveReceipts.get(key)
+        if (prior) return prior.payload === payload ? prior.data : new Error('Request mismatch')
+        const ids = body.definition_ids as string[]
+        if (!ids.every((id) => definitions.some((d) => d.id === id)))
+          return new Error('Item unavailable')
+        const changed = definitions.filter(
+          (d) => ids.includes(d.id) && Boolean(d.archived) !== Boolean(body.archived),
+        )
+        for (const item of changed) {
+          item.archived = Boolean(body.archived)
+          item.revision += 1
+        }
+        const data = {
+          changed: changed.map((d) => d.id),
+          changed_count: changed.length,
+          unchanged_count: ids.length - changed.length,
+          archived_listings: 0,
+        }
+        archiveReceipts.set(key, { payload, data })
+        return data
       }
       if (method === 'archive_item_definition') {
         const item = definitions.find((d) => d.id === body.target_definition)

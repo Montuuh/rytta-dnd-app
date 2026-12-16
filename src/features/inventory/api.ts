@@ -20,6 +20,9 @@ import {
   uploadPortrait,
   cancelItemProposal,
   importBasicItems,
+  loadRemovalImpact,
+  setItemEntryHidden,
+  setItemsArchived,
   listItemProposals,
   mergeItemDefinitions,
   proposeItem,
@@ -43,6 +46,7 @@ import {
   loadItemPacks,
 } from './data/repository'
 import { buildItemCatalogue } from './domain/pack-items'
+import { chunks } from './domain/pack-choice'
 import { packImageBlob } from '@/shared/api/pack-images'
 import { toItemImage } from './ui/item-image'
 import type { ImportItem } from './domain/catalogue'
@@ -280,6 +284,36 @@ export function useBasicImport(campaignId: string) {
     campaignId,
     (input: { items: ImportItem[]; requestId: string; updateExisting?: boolean }) =>
       importBasicItems(campaignId, input.items, input.requestId, input.updateExisting),
+  )
+}
+
+/** RYT-228: takes storeroom items out (archived) or brings them back, in one request. */
+export function useSetItemsArchived(campaignId: string) {
+  return useCatalogueMutation(
+    campaignId,
+    (input: { definitionIds: string[]; archived: boolean; requestId: string }) =>
+      setItemsArchived(campaignId, input.definitionIds, input.archived, input.requestId),
+  )
+}
+/** RYT-228: who carries and which shops list the items about to be taken out. */
+export const removalImpactQuery = (userId: string, campaignId: string, definitionIds: string[]) =>
+  queryOptions({
+    queryKey: ['private', userId, 'campaign', campaignId, 'catalogue', 'removal', definitionIds],
+    queryFn: async ({ signal }) =>
+      (
+        await Promise.all(
+          chunks(definitionIds).map((chunk) => loadRemovalImpact(campaignId, chunk, signal)),
+        )
+      ).flat(),
+    staleTime: 0,
+    retry: false,
+  })
+/** RYT-228: hides a pack item in the campaign or shows it again; the item lists refresh. */
+export function useItemEntryHidden(campaignId: string) {
+  return useCatalogueMutation(
+    campaignId,
+    (input: { packId: string; entryKey: string; hidden: boolean }) =>
+      setItemEntryHidden(campaignId, input.packId, input.entryKey, input.hidden),
   )
 }
 

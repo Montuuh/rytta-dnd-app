@@ -241,7 +241,15 @@ test('RYT-184 Personalizar opens the categories; entries open above it and Escap
   await expect(detail).toBeVisible()
   await expect(detail).toContainText('Clases y orígenes')
   await expect(detail).not.toContainText('Personajes')
-  await expect(detail.getByRole('switch')).toHaveCount(5)
+  await expect(detail.getByRole('switch', { name: /^Usar / })).toHaveCount(5)
+  // RYT-228: items are chosen in the storeroom, and the Players switch sits under them.
+  await expect(
+    detail.getByRole('switch', { name: 'Los jugadores cogen objetos comunes de los paquetes' }),
+  ).toBeVisible()
+  await expect(detail.getByRole('link', { name: /Ver y ocultar objetos/ })).toHaveAttribute(
+    'href',
+    /\/members\?panel=items&view=packs&pack=[^&]+/,
+  )
   // The sheet is a real dialog with a title, a 44px close button with a name, and trapped focus.
   const close = detail.getByRole('button', { name: 'Cerrar' })
   const box = (await close.boundingBox())!

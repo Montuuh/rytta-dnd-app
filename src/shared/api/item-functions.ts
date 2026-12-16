@@ -78,4 +78,7 @@ export type ItemFunctions = {
   take_pack_item: Call<
     Keyed & { target_character: string; target_pack: string; entry_key: string; amount: number }
   >
+  // RYT-228 (20270127120000): take storeroom items out and bring them back in bulk.
+  storeroom_removal_impact: Call<{ definition_ids: string[] }>
+  set_items_archived: Call<Keyed & { definition_ids: string[]; archived: boolean }>
 }

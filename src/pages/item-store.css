@@ -6,6 +6,11 @@
 .store-title {
   margin-bottom: 8px;
 }
+/* RYT-228: the storeroom and the packs, two views of one place. */
+.store-tabs .mantine-Tabs-tab {
+  min-height: 44px;
+  font-weight: 600;
+}
 
 /* The toolbar, the tabs and the status stay at the top while the items scroll. */
 .store-sticky {

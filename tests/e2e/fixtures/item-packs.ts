@@ -118,6 +118,15 @@ export function itemPackRpc(
   body: Record<string, unknown>,
   dm: boolean,
 ): { data: unknown } | { error: string; status?: number } | null {
+  // RYT-228: the storeroom's packs view hides and shows item entries.
+  if (method === 'set_campaign_content_hidden' && body.target_kind === 'item') {
+    if (!dm) return { error: 'Forbidden' }
+    const pack = String(body.target_pack)
+    const key = String(body.target_key)
+    const list = (itemPackState.hidden[pack] ?? []).filter((entry) => entry !== key)
+    itemPackState.hidden[pack] = body.hidden ? [...list, key] : list
+    return { data: null }
+  }
   if (method !== 'get_campaign_item_packs' && method !== 'get_campaign_item_pack') return null
   if (!dm) return { error: 'Forbidden' }
   if (itemPackState.unreachable) return { error: 'Library unavailable', status: 503 }

@@ -303,23 +303,22 @@ test('RYT-222 the DM sees what Players can take and turns the switch on', async 
     takeable: { enabled: false, items: packItems },
   })
   await page.goto(`./campaign/${campaignId}/members?panel=items`)
-  const notice = page.locator('.takes-notice')
-  await expect(notice).toContainText('Tus jugadores aún no pueden coger nada por su cuenta')
-  const toggle = notice.getByRole('switch', {
+  // RYT-228: the switch lives in the storeroom's ··· menu, in a sheet of its own.
+  await page.getByRole('button', { name: 'Acciones del almacén' }).click()
+  await page.getByRole('menuitem', { name: 'Qué cogen los jugadores…' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Qué cogen los jugadores' })
+  const toggle = sheet.getByRole('switch', {
     name: 'Los jugadores cogen objetos comunes de los paquetes',
   })
   await expect(toggle).not.toBeChecked()
   await settle(page)
-  await audit(page, info.outputPath('takes-notice.png'))
+  await audit(page, info.outputPath('takes-sheet.png'))
   await toggle.check({ force: true })
   await expect(toggle).toBeChecked()
   expect(dm.inventory.takeable.enabled).toBe(true)
-  // Turned on here, the notice says so and can be hidden; focus goes back to the storeroom.
-  await expect(notice).toContainText('Tus jugadores ya cogen lo común de los paquetes')
-  await notice.getByRole('button', { name: 'Ocultar el aviso', exact: true }).click()
-  await expect(notice).toHaveCount(0)
-  await page.reload()
-  await expect(page.locator('.store-search input, input[type="search"]').first()).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(sheet).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Acciones del almacén' })).toBeFocused()
   await expect(page.locator('.takes-notice')).toHaveCount(0)
 })
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-03",
+  "updatedAt": "2026-12-16",
   "items": [
     {
       "id": "RYT-000",
@@ -6948,6 +6948,36 @@
         "UI review"
       ],
       "evidence": ["docs/evidence/RYT-227/validation.md"]
+    },
+    {
+      "id": "RYT-228",
+      "title": "Items from packs: a mirror list in the storeroom to bring in, take out and hide pack items, with presets, undo and pack changes in one place",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-184", "RYT-222", "RYT-223"],
+      "sources": [
+        "Owner, 15 December 2026 (voice): \"quiero que mejores todo la usabilidad y la UX de la importación de objetos en una campaña... que sea mucho más fácil para él elegir qué poder subir, qué poder descargar, qué poder no poner, qué poder no importar... Ahora se puede hacer, pero se hace de una manera bastante poco accesible... revisa la UI y el frontend. Una auditoría total.\"",
+        "Audit of 15 December 2026 on the options page: 18 findings (import hidden in the storeroom menu, four places for one decision, whole categories only, no bulk removal, updates pre-ticked below the fold, a campaign permission inside the import, a 480px drawer on desktop).",
+        "Options page answered 16 December 2026: the recommended option in all ten questions: P1 A (a second view of the storeroom, \"In the packs\"), P2 A (mirror list: ticked means in the storeroom, unticking takes it out, nothing changes until Apply), P3 A (presets that tick: basic equipment, weapons and armour, nothing magic, a whole pack), P4 A (taking out asks first and says what it touches: carriers keep theirs, shops lose the listing, open orders block), P5 A (hide from the same list, a Hidden filter, Content opens this view), P6 A (adding applies at once with Undo; taking out confirms), P7 A (a \"Changed\" filter, nothing ticked by default), P8 A (desktop: a filter rail and a table), P9 A (the Players switch moves to the storeroom menu and Content), P10 A (one empty state with Choose from the packs and Basic equipment that opens the list with the preset ticked)."
+      ],
+      "scope": "The storeroom gets two views, \"In the storeroom\" and \"In the packs\". The second lists every item of the campaign's enabled item packs, grouped by category, as a mirror: ticked means it is in the storeroom; ticking brings it in (a removed item comes back with its own price and picture), unticking takes it out. Category headers tick or untick their group; search, pack, category and rarity filters and presets (basic equipment, weapons and armour, nothing magic, a whole pack) tick the list without applying. A bar counts what will be added and taken out and applies it: additions at once with Undo, removals after a confirmation that names, per item, the characters that keep theirs and the shops that lose it; open orders block. A row menu hides an entry in the campaign (the Content hide) and a Hidden filter shows them again; Content's \"See and hide items\" opens this view. A Changed filter lists storeroom items their pack changed, with what changes, none ticked by default, and updates the ticked ones. On desktop a rail holds the filters and presets beside a table. The Players switch moves to the storeroom menu. The empty storeroom shows one state with Choose from the packs and Basic equipment. The old import drawer, its menu entries and the take notice go.",
+      "acceptance": [
+        "The DM brings in single items, a whole category and a preset from \"In the packs\", sees what each row will do, applies, and undoes an addition.",
+        "Unticking items in the storeroom and applying asks first, names the characters that keep theirs and the shops that lose the listing, archives them in one transaction and refuses when an order is open; a removed item ticked again comes back with its own price and picture.",
+        "A row hides its entry in the campaign and the Hidden filter shows it again; a Changed filter updates only the ticked items.",
+        "The Players switch lives in the storeroom menu; the empty storeroom shows one state with both actions; the old import drawer and take notice are gone.",
+        "Denial tests for the bulk archive and restore and the removal impact (anon, outsider, Player, cross-campaign DM), idempotent replays and the open-order refusal.",
+        "390px, 820px and 1440px in both themes and languages; keyboard flow, 44px targets, axe clean; independent UI review PASS."
+      ],
+      "validation": [
+        "npm run check",
+        "npm run test:db",
+        "npx playwright test tests/e2e/pack-items.spec.ts tests/e2e/campaign-items.spec.ts",
+        "390/820/1440 captures",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-228/validation.md"]
     }
   ]
 }

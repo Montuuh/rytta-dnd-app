@@ -49,8 +49,10 @@ export type CreatureListItem = {
   version?: boolean
   /** RYT-094: the content pack an official creature (or a campaign version of one) comes from. */
   packId?: string
-  /** That pack's title in the interface language. */
+  /** That pack's title in the interface language, short enough for a list row. */
   pack?: string
+  /** RYT-227: that pack's full title, for the stat block. */
+  packFull?: string
 }
 
 export function srdItems(

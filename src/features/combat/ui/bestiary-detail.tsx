@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { ActionIcon, Alert, Button, Group, Loader, Menu, Stack, Text, Title } from '@mantine/core'
 import {
   Bookmark,
@@ -11,7 +11,6 @@ import {
   SlidersHorizontal,
   Swords,
   Trash2,
-  X,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { signed, statBlockToText, StatBlockView, type CreatureListItem } from '@/features/bestiary'
@@ -56,7 +55,6 @@ export function CreatureDetail({
   onHide,
   onRestore,
   onCopied,
-  onClose,
 }: {
   campaignId: string
   item: CreatureListItem
@@ -88,8 +86,6 @@ export function CreatureDetail({
   /** RYT-089: deletes the campaign version, the official creature is listed again. */
   onRestore: (target: HTMLElement) => void
   onCopied: () => void
-  /** RYT-204: beside the list, the stat block closes from its own bar (the sheets have theirs). */
-  onClose?: () => void
 }) {
   const { t } = useTranslation()
   const origins = usePackOrigins()
@@ -103,6 +99,16 @@ export function CreatureDetail({
   const more = useRef<HTMLButtonElement>(null)
   const fromMenu = () => more.current ?? document.body
   const [artNotice, setArtNotice] = useState<ArtNotice | null>(null)
+  // RYT-226: beside the list the bar is pinned to the top; the condensed head stops under it.
+  const bar = useRef<HTMLDivElement>(null)
+  const [barHeight, setBarHeight] = useState(0)
+  useEffect(() => {
+    const node = bar.current
+    if (!node || inSheet) return
+    const observer = new ResizeObserver(() => setBarHeight(node.offsetHeight))
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [inSheet])
   const art = useCreatureArt({
     campaignId,
     name: item.name,
@@ -119,8 +125,14 @@ export function CreatureDetail({
     onNotice: setArtNotice,
     onViewing: onViewArt,
     returnTo: more,
+    subtitle: block?.meta ?? (item.type ? t(`bestiary.type.${item.type}`) : undefined),
   })
   const line = adds.line?.key === item.key ? adds.line : null
+  // RYT-227: the origin under the name: the pack's full title, or the campaign for its own.
+  const origin =
+    item.packFull ??
+    item.pack ??
+    (item.source === 'homebrew' ? t('bestiary.origin.own') : undefined)
   const edit =
     item.source === 'srd' ? (
       // RYT-089: editing an official creature keeps the change in this campaign.
@@ -141,6 +153,7 @@ export function CreatureDetail({
     )
   const actions = (
     <div
+      ref={bar}
       className={inSheet ? 'bst-actions is-sticky' : 'bst-actions is-pinned'}
       data-encounter={target ? true : undefined}
     >
@@ -274,17 +287,6 @@ export function CreatureDetail({
             )}
           </Menu.Dropdown>
         </Menu>
-        {onClose && (
-          <ActionIcon
-            variant="default"
-            size={44}
-            className="bst-close"
-            aria-label={t('bestiary.close', { name: item.name })}
-            onClick={onClose}
-          >
-            <X size={20} aria-hidden="true" />
-          </ActionIcon>
-        )}
       </div>
     </div>
   )
@@ -294,7 +296,7 @@ export function CreatureDetail({
       ? creatureSource(t, {
           id: item.id,
           page: row.pages[catalog.language],
-          pack: item.pack,
+          pack: item.packFull ?? item.pack,
           origins,
           language: catalog.language,
         })
@@ -336,6 +338,7 @@ export function CreatureDetail({
                     .filter(Boolean)
                     .join(' · ')}
                 </p>
+                {origin && <p className="sb-origin">{origin}</p>}
                 {badges}
               </div>
             </header>
@@ -367,7 +370,11 @@ export function CreatureDetail({
     )
   }
   return (
-    <Stack gap="md" className="bst-detail-inner">
+    <Stack
+      gap="md"
+      className="bst-detail-inner"
+      style={{ '--sb-sticky-top': inSheet ? '0px' : `${barHeight}px` } as CSSProperties}
+    >
       {actions}
       <div className="bst-detail-frame">
         {art.extras}
@@ -375,7 +382,10 @@ export function CreatureDetail({
           block={block}
           level={inSheet ? 2 : 3}
           headingId={headingId}
-          media={art.thumb}
+          media={art.plate ? undefined : art.thumb}
+          plate={art.plate}
+          plateButton={art.plateButton}
+          origin={origin}
           badges={badges}
           nameMark={favorite ? <FavouriteMark /> : null}
           playOrder

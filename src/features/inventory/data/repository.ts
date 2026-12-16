@@ -20,6 +20,7 @@ import {
   type ImportItem,
 } from '../domain/catalogue'
 import { itemPackEntriesSchema, itemPacksSchema, type ItemPack } from '../domain/pack-items'
+import { removalImpactSchema } from '../domain/pack-choice'
 import type { Json } from '@/shared/api/database.generated'
 import { gpAmount } from '@/shared/lib/money'
 import { newRequestId } from '@/shared/lib/request-id'
@@ -541,6 +542,61 @@ export async function archiveDefinition(
   if (result.error) throw failure(result.error)
   return z.object({ id: z.uuid(), archived_listings: z.number().int() }).parse(result.data)
 }
+/** RYT-228: what taking these items out touches, per item. */
+export async function loadRemovalImpact(
+  campaignId: string,
+  definitionIds: string[],
+  signal?: AbortSignal,
+) {
+  const db = await client()
+  let call = db.rpc('storeroom_removal_impact', {
+    target_campaign: z.uuid().parse(campaignId),
+    definition_ids: z.array(z.uuid()).min(1).max(500).parse(definitionIds),
+  })
+  if (signal) call = call.abortSignal(signal)
+  const result = await call
+  if (result.error) throw failure(result.error)
+  return removalImpactSchema.parse(result.data)
+}
+
+/** RYT-228: takes storeroom items out (archived) or brings them back, in one transaction. */
+export async function setItemsArchived(
+  campaignId: string,
+  definitionIds: string[],
+  archived: boolean,
+  requestId: string,
+) {
+  const db = await client()
+  const result = await db.rpc('set_items_archived', {
+    target_campaign: z.uuid().parse(campaignId),
+    definition_ids: z.array(z.uuid()).min(1).max(500).parse(definitionIds),
+    archived,
+    request_id: z.uuid().parse(requestId),
+  })
+  if (result.error) throw failure(result.error)
+  return z
+    .object({ changed: z.array(z.uuid()), changed_count: z.number().int() })
+    .parse(result.data)
+}
+
+/** RYT-228: hides a pack item in the campaign, or shows it again (the Content hide). */
+export async function setItemEntryHidden(
+  campaignId: string,
+  packId: string,
+  entryKey: string,
+  hidden: boolean,
+) {
+  const db = await client()
+  const result = await db.rpc('set_campaign_content_hidden', {
+    target_campaign: z.uuid().parse(campaignId),
+    target_pack: z.uuid().parse(packId),
+    target_kind: 'item',
+    target_key: z.string().min(1).max(200).parse(entryKey),
+    hidden,
+  })
+  if (result.error) throw failure(result.error)
+}
+
 export async function syncListingPrices(
   campaignId: string,
   definitionId: string,

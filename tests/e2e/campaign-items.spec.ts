@@ -1,4 +1,9 @@
-import { itemPackState, resetItemPacks, srdItemsPackId } from './fixtures/item-packs.ts'
+import {
+  itemPackState,
+  resetItemPacks,
+  ryttaItemsPackId,
+  srdItemsPackId,
+} from './fixtures/item-packs.ts'
 import { openInApp } from './fixtures/navigate.ts'
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
@@ -975,113 +980,143 @@ test('RYT-098 the chosen picture opens the viewer from the forge and the item sh
   await expect(page.getByRole('textbox', { name: 'Nombre', exact: true })).toHaveValue('Moonstone')
 })
 
-test('RYT-104 and RYT-166 the DM updates imported items from their packs and imports the rest', async ({
+/** RYT-228: the storeroom's packs view, at the address the empty state and Content use. */
+const packsView = `./campaign/${campaignId}/members?panel=items&view=packs`
+const pickRow = (page: Page, name: RegExp) =>
+  page.locator('.pick-row').filter({ has: page.locator('.pick-row-name', { hasText: name }) })
+
+test('RYT-228 the DM updates changed items, takes one out, undoes it and brings in a preset', async ({
   page,
 }, info) => {
   const f = await identityFixture(page, { inventory: true, catalogue: true })
-  const bodies: { keys: string[]; update: boolean; request: string }[] = []
+  const imports: { keys: string[]; update: boolean }[] = []
+  const archives: { ids: string[]; archived: boolean; request: string }[] = []
   await page.route('**/rpc/import_basic_items', (route) => {
     const body = route.request().postDataJSON()
-    bodies.push({
+    imports.push({
       keys: body.items.map((item: { key: string }) => item.key),
       update: Boolean(body.update_existing),
-      request: body.request_id,
     })
     return route.fallback()
   })
+  await page.route('**/rpc/set_items_archived', (route) => {
+    const body = route.request().postDataJSON()
+    archives.push({ ids: body.definition_ids, archived: body.archived, request: body.request_id })
+    return route.fallback()
+  })
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto(`./campaign/${campaignId}/members?panel=items`)
-  const open = page.getByRole('button', { name: 'Importar objetos' })
-  await storeAction(page, 'manage')
-  await open.click()
-  const drawer = page.getByRole('dialog', { name: 'Importar objetos' })
-  // Only the items that differ from their pack are listed, each ticked, with what changes.
-  const changes = drawer.getByRole('checkbox', { name: /Cuerda|Raciones|Mochila/ })
-  await expect(changes).toHaveCount(3)
-  await expect(drawer.getByRole('button', { name: 'Actualizar 3 objetos' })).toBeVisible()
-  await expect(drawer.getByLabel('Fuente')).toBeVisible()
-  await audit(page, info.outputPath('import-update.png'))
-  // Unticking one keeps it as it is.
-  await drawer.getByRole('checkbox', { name: /Raciones/ }).uncheck()
-  await drawer.getByRole('button', { name: 'Actualizar 2 objetos' }).click()
-  // The rope's name and weight follow the pack; its price stays the DM's.
-  await expect(page.getByRole('status').filter({ hasText: /objetos? actualizados?/ })).toBeVisible()
-  expect(bodies.at(-1)).toMatchObject({ update: true })
-  expect(bodies.at(-1)!.keys.sort()).toEqual(['reinforcedBackpack', 'rope'])
+  await page.goto(packsView)
+  await expect(page.getByRole('tab', { name: 'En los paquetes' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
+  // "With changes" lists what the packs changed; nothing is ticked until the DM picks.
+  await page.getByRole('button', { name: /^Con cambios/ }).click()
+  await expect(page.locator('.pick-row')).toHaveCount(3)
+  await expect(page.locator('.pick-row').getByRole('checkbox', { checked: true })).toHaveCount(0)
+  await pickRow(page, /^Cuerda$/)
+    .getByRole('checkbox')
+    .check()
+  await pickRow(page, /Mochila/)
+    .getByRole('checkbox')
+    .check()
+  await audit(page, info.outputPath('packs-changed.png'))
+  await page.getByRole('button', { name: 'Actualizar 2 objetos' }).click()
+  await expect(page.locator('.pick-notice')).toContainText('2 objetos actualizados.')
+  expect(imports.at(-1)).toMatchObject({ update: true })
+  expect(imports.at(-1)!.keys.sort()).toEqual(['reinforcedBackpack', 'rope'])
   const rope = f.inventory.definitions.find((d) => d.basic_key === 'rope')!
   expect(rope).toMatchObject({ name: 'Cuerda', weight_lb: 5, value_gp: 1 })
-  // Only the unticked item still differs.
-  await storeAction(page, 'manage')
-  await open.click()
-  await expect(drawer.getByRole('button', { name: 'Actualizar 1 objeto' })).toBeVisible()
-  // The import itself only sends what is missing and creates it.
-  // Nothing is ticked on opening: the action says what to do and waits.
-  await expect(drawer.getByRole('button', { name: 'Elige una categoría' })).toBeDisabled()
-  await drawer.getByRole('checkbox', { name: 'Todo lo que falta por importar' }).check()
-  const submit = drawer.getByRole('button', { name: /^Importar \d+ objetos$/ })
-  const count = Number((await submit.textContent())!.match(/(\d+)/)![1])
-  await submit.click()
+
+  // Unticking an item in the storeroom takes it out after a confirmation that names its reach.
+  await page.getByRole('button', { name: /^Todos/ }).click()
+  await page.getByRole('searchbox', { name: 'Buscar en los paquetes' }).fill('cuerda')
+  await pickRow(page, /^Cuerda$/)
+    .getByRole('checkbox')
+    .uncheck()
+  await expect(pickRow(page, /^Cuerda$/)).toContainText('Se quitará')
+  await expect(page.getByRole('region', { name: 'Cambios por aplicar' })).toContainText(
+    '1 para quitar',
+  )
+  await page.getByRole('button', { name: 'Aplicar', exact: true }).click()
+  const confirm = page.getByRole('dialog', { name: '¿Quitar 1 objeto del almacén?' })
+  await expect(confirm).toContainText('Nadie lo lleva y ninguna tienda lo vende')
+  await audit(page, info.outputPath('packs-confirm.png'))
+  await confirm.getByRole('button', { name: 'Quitar 1', exact: true }).click()
+  await expect(page.getByRole('status').filter({ hasText: '1 objeto quitado.' })).toBeVisible()
+  expect(rope.archived).toBe(true)
+  // Undo puts it back, with its own price.
+  await page.getByRole('button', { name: 'Deshacer' }).click()
+  await expect(page.locator('.pick-notice')).toContainText('Deshecho')
+  expect(rope).toMatchObject({ archived: false, value_gp: 1 })
+  expect(archives.map((call) => call.archived)).toEqual([true, false])
+  expect(new Set(archives.map((call) => call.request)).size).toBe(2)
+
+  // A preset only ticks; Apply brings the items in at once.
+  await page.getByRole('searchbox', { name: 'Buscar en los paquetes' }).fill('')
+  const before = f.inventory.definitions.length
+  await page.getByRole('button', { name: /^Armas y armaduras/ }).click()
+  const bar = page.getByRole('region', { name: 'Cambios por aplicar' })
+  const count = Number((await bar.locator('.pick-bar-sum').textContent())!.match(/(\d+)/)![1])
+  await page.getByRole('button', { name: 'Aplicar', exact: true }).click()
   await expect(
-    page.getByRole('status').filter({ hasText: `${count} objetos añadidos al almacén.` }),
+    page.getByRole('status').filter({ hasText: `${count} objetos traídos.` }),
   ).toBeVisible()
-  const sent = bodies.filter((body) => !body.update).flatMap((body) => body.keys)
-  expect(sent).toHaveLength(count)
-  expect(sent).not.toContain('rope')
+  expect(f.inventory.definitions.length).toBe(before + count)
+  expect(imports.filter((call) => !call.update).flatMap((call) => call.keys)).not.toContain('rope')
 })
 
-test('RYT-166 the import filters by pack, leaves hidden items out and sends the DM to Content without packs', async ({
+test('RYT-228 hidden items show under Hidden, come back, the pack filter narrows and no packs leads to Content', async ({
   page,
 }, info) => {
   itemPackState.books = true
   itemPackState.hidden = { [srdItemsPackId]: ['longsword'] }
   try {
     await identityFixture(page, { inventory: true, catalogue: true })
-    const keys: string[] = []
-    await page.route('**/rpc/import_basic_items', (route) => {
-      keys.push(
-        ...route
-          .request()
-          .postDataJSON()
-          .items.map((item: { key: string }) => item.key),
-      )
-      return route.fallback()
-    })
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.goto(`./campaign/${campaignId}/members?panel=items`)
-    await storeAction(page, 'manage')
-    await page.getByRole('button', { name: 'Importar objetos' }).click()
-    const drawer = page.getByRole('dialog', { name: 'Importar objetos' })
-    const source = drawer.getByLabel('Fuente')
-    await source.selectOption({ label: 'Libros del dueño' })
-    await expect(drawer.getByRole('button', { name: 'Elige una categoría' })).toBeDisabled()
-    await audit(page, info.outputPath('import-source.png'))
-    await drawer.getByRole('checkbox', { name: 'Todo lo que falta por importar' }).check()
-    await expect(drawer.getByRole('button', { name: 'Importar 1 objeto' })).toBeVisible()
-    await drawer.getByRole('button', { name: 'Importar 1 objeto' }).click()
-    await expect(
-      page.getByRole('status').filter({ hasText: '1 objeto añadido al almacén.' }),
-    ).toBeVisible()
-    expect(keys).toEqual(['b00c5000--moon-blade'])
-    // The hidden SRD longsword is never offered.
-    await storeAction(page, 'manage')
-    await page.getByRole('button', { name: 'Importar objetos' }).click()
-    await drawer.getByRole('checkbox', { name: 'Todo lo que falta por importar' }).check()
-    await drawer.getByRole('button', { name: /^Importar \d+ objetos$/ }).click()
-    await expect(page.getByRole('status').filter({ hasText: /añadidos al almacén/ })).toBeVisible()
-    expect(keys).not.toContain('longsword')
+    await page.goto(packsView)
+    // The hidden longsword is not offered; Hidden shows it with no box to tick.
+    await page.getByRole('searchbox', { name: 'Buscar en los paquetes' }).fill('espada larga')
+    await expect(page.getByText('Ningún objeto coincide.')).toBeVisible()
+    await page.getByRole('searchbox', { name: 'Buscar en los paquetes' }).fill('')
+    await page.getByRole('button', { name: /^Ocultos/ }).click()
+    const sword = pickRow(page, /Espada larga/)
+    await expect(sword).toContainText('Oculto')
+    await expect(sword.getByRole('checkbox')).toHaveCount(0)
+    await audit(page, info.outputPath('packs-hidden.png'))
+    await sword.getByRole('button', { name: /^Más para/ }).click()
+    await page.getByRole('menuitem', { name: 'Volver a mostrar' }).click()
+    await expect(page.locator('.pick-notice')).toContainText('vuelve a mostrarse')
+    expect(itemPackState.hidden[srdItemsPackId]).toEqual([])
+    // Hiding a row from the list takes it off the offer.
+    await page.getByRole('button', { name: /^Todos/ }).click()
+    await page.getByRole('searchbox', { name: 'Buscar en los paquetes' }).fill('espada larga')
+    await pickRow(page, /Espada larga/)
+      .getByRole('button', { name: /^Más para/ })
+      .click()
+    await page.getByRole('menuitem', { name: 'Ocultar en esta campaña' }).click()
+    await expect(page.locator('.pick-notice')).toContainText('Está en Ocultos')
+    expect(itemPackState.hidden[srdItemsPackId]).toEqual(['longsword'])
+    await page.getByRole('searchbox', { name: 'Buscar en los paquetes' }).fill('')
+
+    // The pack filter leaves one pack's items.
+    const rail = page.getByRole('complementary', { name: 'Filtros' })
+    if (!(await rail.isVisible())) await page.getByRole('button', { name: 'Filtros' }).click()
+    const filters = (await rail.isVisible()) ? rail : page.getByRole('dialog', { name: 'Filtros' })
+    await filters.getByRole('checkbox', { name: /Libros del dueño/ }).check()
+    if (!(await rail.isVisible())) await page.keyboard.press('Escape')
+    await expect(page.locator('.pick-row')).toHaveCount(1)
+    await expect(page.locator('.pick-row')).toContainText('Hoja lunar')
 
     itemPackState.books = false
     itemPackState.hidden = {}
     itemPackState.none = true
     await page.reload()
-    await storeAction(page, 'manage')
-    await page.getByRole('button', { name: 'Importar objetos' }).click()
-    await expect(drawer.getByText('La campaña no tiene paquetes de objetos activos.')).toBeVisible()
-    await expect(drawer.getByRole('link', { name: 'Elegir en Contenido' })).toHaveAttribute(
+    await expect(page.getByText('La campaña no tiene paquetes de objetos activos.')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Elegir en Contenido' })).toHaveAttribute(
       'href',
       new RegExp(`/campaign/${campaignId}/members\\?panel=content$`),
     )
-    await audit(page, info.outputPath('import-no-packs.png'))
   } finally {
     resetItemPacks()
   }
@@ -1692,15 +1727,226 @@ async function noCharactersSteps(page: Page, scheme: 'dark' | 'light') {
   ).toContain('underline')
 }
 
-test('RYT-181 an empty storeroom offers New item beside Import', async ({ page }) => {
+test('RYT-228 focus comes back after Filters and the removal, ticks survive the other tab, 44px boxes', async ({
+  page,
+}) => {
+  await identityFixture(page, { inventory: true, catalogue: true })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(packsView)
+  // Escape from Filters returns to the button that opened it.
+  const filters = page.getByRole('button', { name: 'Filtros', exact: true })
+  await filters.click()
+  await expect(page.getByRole('dialog', { name: 'Filtros' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'Filtros' })).toHaveCount(0)
+  await expect(filters).toBeFocused()
+  // The box that ticks a whole category is a 44px target.
+  const groupBox = page.locator('.pick-group-box').first()
+  const box = (await groupBox.boundingBox())!
+  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44)
+  // Ticks wait while the DM looks at the storeroom.
+  await page.getByRole('searchbox', { name: 'Buscar en los paquetes' }).fill('cuerda')
+  await pickRow(page, /^Cuerda$/)
+    .getByRole('checkbox')
+    .uncheck()
+  await page.getByRole('tab', { name: 'En el almacén' }).click()
+  await page.getByRole('tab', { name: 'En los paquetes' }).click()
+  const bar = page.getByRole('region', { name: 'Cambios por aplicar' })
+  await expect(bar).toContainText('1 para quitar')
+  // Escape from the removal returns to Apply.
+  const apply = bar.getByRole('button', { name: 'Aplicar', exact: true })
+  await apply.click()
+  await expect(page.getByRole('dialog', { name: '¿Quitar 1 objeto del almacén?' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(apply).toBeFocused()
+  // After taking it out, focus is on the bar, not lost on the page.
+  await apply.click()
+  await page.getByRole('button', { name: 'Quitar 1', exact: true }).click()
+  await expect(bar.getByRole('button', { name: 'Deshacer' })).toBeFocused()
+})
+
+test('RYT-228 the link from Content opens the packs view on its own pack', async ({ page }) => {
+  await identityFixture(page, { inventory: true, catalogue: true })
+  await page.goto(`${packsView}&pack=${ryttaItemsPackId}`)
+  // Rytta's basic items pack holds three items; the SRD's are filtered out.
+  await expect(page.locator('.pick-row')).toHaveCount(3)
+  await page.getByRole('button', { name: 'Filtros', exact: true }).click()
+  await expect(
+    page.getByRole('dialog', { name: 'Filtros' }).getByRole('checkbox', { checked: true }),
+  ).toHaveCount(1)
+})
+
+const rpcError = (message: string) => ({
+  status: 400,
+  json: { code: 'P0001', message, details: null, hint: null },
+})
+
+test('RYT-228 a failed Apply keeps the ticks; one stopped halfway keeps what landed undoable', async ({
+  page,
+}) => {
+  const f = await identityFixture(page, { inventory: true, catalogue: true })
+  let failImport = 1
+  let failArchive = 1
+  await page.route('**/rpc/import_basic_items', (route) =>
+    failImport-- > 0
+      ? route.fulfill({ status: 503, json: { message: 'Unavailable' } })
+      : route.fallback(),
+  )
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(packsView)
+  const bar = page.getByRole('region', { name: 'Cambios por aplicar' })
+  // Weapons and armor to bring in, the rope to take out.
+  await page.getByRole('button', { name: /^Armas y armaduras/ }).click()
+  const search = page.getByRole('searchbox', { name: 'Buscar en los paquetes' })
+  await search.fill('cuerda')
+  await pickRow(page, /^Cuerda$/)
+    .getByRole('checkbox')
+    .uncheck()
+  await search.fill('')
+  const before = f.inventory.definitions.length
+  await bar.getByRole('button', { name: 'Aplicar', exact: true }).click()
+  await page.getByRole('button', { name: /^Quitar 1 y traer \d+$/ }).click()
+  // The connection fails before anything lands: the ticks wait and the bar says so.
+  await expect(bar.getByRole('alert')).toHaveText(
+    'No se pudo aplicar. Revisa la conexión y aplica de nuevo.',
+  )
+  await expect(bar).toContainText('para traer')
+  await expect(bar).toContainText('1 para quitar')
+  expect(f.inventory.definitions.length).toBe(before)
+  // The second time the items come in, then an open order stops the removal.
+  await page.route('**/rpc/set_items_archived', (route) =>
+    failArchive-- > 0 ? route.fulfill(rpcError('Open orders')) : route.fallback(),
+  )
+  await bar.getByRole('button', { name: 'Aplicar', exact: true }).click()
+  await page.getByRole('button', { name: /^Quitar 1 y traer \d+$/ }).click()
+  await expect(bar.getByRole('status')).toContainText(
+    'Se detuvo en un objeto con un pedido abierto.',
+  )
+  const added = f.inventory.definitions.length - before
+  expect(added).toBeGreaterThan(0)
+  const rope = f.inventory.definitions.find((d) => d.basic_key === 'rope')!
+  expect(rope.archived).toBe(false)
+  // Undo takes back what did land.
+  await bar.getByRole('button', { name: 'Deshacer' }).click()
+  await expect(page.locator('.pick-notice')).toContainText('Deshecho')
+  expect(f.inventory.definitions.slice(before).every((d) => d.archived)).toBe(true)
+})
+
+test('RYT-228 a failed Undo or update says which and works the second time', async ({ page }) => {
+  const f = await identityFixture(page, { inventory: true, catalogue: true })
+  // Each Undo press takes the next failure, then the RPC answers as usual.
+  const archiveFailures: ('network' | 'orders')[] = []
+  let failUpdate = 1
+  await page.route('**/rpc/set_items_archived', (route) => {
+    const failure = archiveFailures.shift()
+    if (failure === 'network')
+      return route.fulfill({ status: 503, json: { message: 'Unavailable' } })
+    if (failure === 'orders') return route.fulfill(rpcError('Open orders'))
+    return route.fallback()
+  })
+  await page.route('**/rpc/import_basic_items', (route) =>
+    route.request().postDataJSON().update_existing && failUpdate-- > 0
+      ? route.fulfill({ status: 503, json: { message: 'Unavailable' } })
+      : route.fallback(),
+  )
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(packsView)
+  const bar = page.getByRole('region', { name: 'Cambios por aplicar' })
+  // Updating a changed item fails once; the tick stays and the second press updates it.
+  await page.getByRole('button', { name: /^Con cambios/ }).click()
+  await pickRow(page, /^Cuerda$/)
+    .getByRole('checkbox')
+    .check()
+  const update = bar.getByRole('button', { name: 'Actualizar 1 objeto' })
+  await update.click()
+  await expect(bar.getByRole('alert')).toHaveText(
+    'No se pudo actualizar. Revisa la conexión y vuelve a intentarlo.',
+  )
+  await update.click()
+  await expect(page.locator('.pick-notice')).toContainText('1 objeto actualizado.')
+  // Undo of an Apply fails once; Undo stays and works the second time.
+  await page.getByRole('button', { name: /^Todos/ }).click()
+  await page.getByRole('button', { name: /^Armas y armaduras/ }).click()
+  await bar.getByRole('button', { name: 'Aplicar', exact: true }).click()
+  await expect(bar.getByRole('button', { name: 'Deshacer' })).toBeFocused()
+  const added = f.inventory.definitions.filter((d) => !d.archived).length
+  archiveFailures.push('network', 'orders')
+  await bar.getByRole('button', { name: 'Deshacer' }).click()
+  await expect(bar.getByRole('alert')).toHaveText(
+    'No se pudo deshacer. Revisa la conexión y vuelve a pulsar Deshacer.',
+  )
+  // An order opened since Apply blocks taking the items back out; the message asks for Undo again.
+  await bar.getByRole('button', { name: 'Deshacer' }).click()
+  await expect(bar.getByRole('alert')).toHaveText(
+    'Un objeto tiene un pedido abierto en una tienda. Ciérralo y vuelve a pulsar Deshacer.',
+  )
+  await bar.getByRole('button', { name: 'Deshacer' }).click()
+  await expect(page.locator('.pick-notice')).toContainText('Deshecho')
+  expect(f.inventory.definitions.filter((d) => !d.archived).length).toBeLessThan(added)
+})
+
+test('RYT-228 Shift ticks a stretch of rows and the whole-pack preset works from the keyboard', async ({
+  page,
+}) => {
+  await identityFixture(page, { inventory: true, catalogue: true })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(packsView)
+  await page.getByRole('searchbox', { name: 'Buscar en los paquetes' }).fill('armadura')
+  const boxes = page.locator('.pick-row').getByRole('checkbox')
+  await boxes.nth(0).click()
+  await boxes.nth(3).click({ modifiers: ['Shift'] })
+  const bar = page.getByRole('region', { name: 'Cambios por aplicar' })
+  await expect(bar).toContainText('4 para traer')
+  for (const i of [0, 1, 2, 3]) await expect(boxes.nth(i)).toBeChecked()
+  await expect(boxes.nth(4)).not.toBeChecked()
+  await bar.getByRole('button', { name: 'Descartar' }).click()
+  await page.getByRole('searchbox', { name: 'Buscar en los paquetes' }).fill('')
+  // "A whole pack" opens its menu and picks a pack with the keyboard alone.
+  const whole = page.getByRole('button', { name: /^Un paquete entero/ })
+  await whole.focus()
+  await page.keyboard.press('Enter')
+  const menu = page.getByRole('menu')
+  await expect(menu).toBeVisible()
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await expect(menu).toHaveCount(0)
+  await expect(bar).toContainText('para traer')
+})
+
+test('RYT-228 at 150% text the packs view keeps one column and never scrolls sideways', async ({
+  page,
+}) => {
+  await identityFixture(page, { inventory: true, catalogue: true })
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await page.goto(packsView)
+  await expect(page.locator('.pick[data-wide]')).toBeVisible()
+  await page.addStyleTag({ content: 'html { font-size: 150%; }' })
+  await expect(page.locator('.pick:not([data-wide])')).toBeVisible()
+  await page.getByRole('searchbox', { name: 'Buscar en los paquetes' }).fill('cuerda')
+  await expect(pickRow(page, /^Cuerda$/)).toBeVisible()
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+  ).toBeLessThanOrEqual(0)
+})
+
+test('RYT-228 an empty storeroom offers the basic set and the packs beside New', async ({
+  page,
+}) => {
   await identityFixture(page, { noCharacters: true })
   await page.goto(url)
   const empty = page.locator('.store-empty')
-  // RYT-222: the import is offered by the notice above, with the basic gear one tap away.
-  await expect(
-    page.locator('.takes-notice').getByRole('button', { name: 'Elegir qué traer' }),
-  ).toBeVisible()
-  await expect(empty.getByRole('button', { name: 'Nuevo objeto', exact: true })).toBeVisible()
+  await expect(empty).toContainText('Trae objetos de los paquetes de la campaña o crea los tuyos.')
+  // "New" in the toolbar is the one filled button; the empty state does not repeat it.
+  await expect(empty.getByRole('button')).toHaveText(['Equipo básico', 'Elegir de los paquetes'])
+  await empty.getByRole('button', { name: 'Equipo básico' }).click()
+  // The packs view opens with the basic set ticked and waits for Apply; focus follows to its tab.
+  const packsTab = page.getByRole('tab', { name: 'En los paquetes' })
+  await expect(packsTab).toHaveAttribute('aria-selected', 'true')
+  await expect(packsTab).toBeFocused()
+  await expect(page.getByRole('region', { name: 'Cambios por aplicar' })).toContainText(
+    'para traer',
+  )
+  await expect(page.locator('.takes-notice')).toHaveCount(0)
 })
 
 test('RYT-181 at 150% text the item sheet wraps its actions and no label is cut', async ({

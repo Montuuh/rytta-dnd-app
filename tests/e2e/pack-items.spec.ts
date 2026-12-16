@@ -4,11 +4,11 @@ import { campaignId, identityFixture } from './fixtures/identity.ts'
 import { capture, expectTouchTargets, limitMatrix } from './fixtures/audit.ts'
 import { itemPackState, resetItemPacks } from './fixtures/item-packs.ts'
 import { homebrewPackId, libraryServer, srdLibraryPackId } from './fixtures/library.ts'
-import { storeAction } from './fixtures/storeroom.ts'
 
 // RYT-166 and RYT-163 in both languages and themes: the storeroom import from packs, the library
 // item form and the campaigns of a private pack.
 const evidence = 'docs/evidence/ui-review/ryt-166'
+const packsEvidence = 'docs/evidence/ui-review/ryt-228'
 
 async function audit(page: Page, scope: string) {
   await page
@@ -32,12 +32,14 @@ for (const [language, theme] of [
   ['es', 'parchment'],
   ['en', 'parchment'],
 ] as const)
-  test(`RYT-166 import from packs (${language}, ${theme})`, async ({ page }, info) => {
+  test(`RYT-228 the packs view of the storeroom (${language}, ${theme})`, async ({
+    page,
+  }, info) => {
     test.setTimeout(90_000)
     limitMatrix(info, language === 'es' && theme === 'default')
     const es = language === 'es'
     const shot = (name: string) =>
-      `${evidence}/${name}-${language}-${theme}-${info.project.name}.png`
+      `${packsEvidence}/${name}-${language}-${theme}-${info.project.name}.png`
     await page.addInitScript(
       ({ language, theme }) => {
         localStorage.setItem('rytta-language', language)
@@ -49,15 +51,30 @@ for (const [language, theme] of [
     try {
       await identityFixture(page, { inventory: true, catalogue: true })
       await page.emulateMedia({ reducedMotion: 'reduce' })
-      // The storeroom import: a source filter and the items that differ from their pack.
-      await page.goto(`./campaign/${campaignId}/members?panel=items`)
-      await storeAction(page, 'manage', es)
-      await page.getByRole('button', { name: es ? 'Importar objetos' : 'Import items' }).click()
-      const drawer = page.getByRole('dialog', { name: es ? 'Importar objetos' : 'Import items' })
-      await expect(drawer.getByLabel(es ? 'Fuente' : 'Source')).toBeVisible()
-      await expect(drawer.getByRole('checkbox', { name: es ? /Cuerda/ : /Rope/ })).toBeChecked()
+      // RYT-228: the storeroom's packs view, with a preset ticked and an item to take out.
+      await page.goto(`./campaign/${campaignId}/members?panel=items&view=packs`)
+      await page
+        .getByRole('button', { name: es ? /^Armas y armaduras/ : /^Weapons and armor/ })
+        .click()
+      const rope = page
+        .locator('.pick-row')
+        .filter({ has: page.locator('.pick-row-name', { hasText: es ? /^Cuerda$/ : /^Rope$/ }) })
+      await page
+        .getByRole('searchbox', { name: es ? 'Buscar en los paquetes' : 'Search the pack items' })
+        .fill(es ? 'cuerda' : 'rope')
+      await rope.getByRole('checkbox').uncheck()
+      await page
+        .getByRole('searchbox', { name: es ? 'Buscar en los paquetes' : 'Search the pack items' })
+        .fill('')
+      await expect(
+        page.getByRole('region', { name: es ? 'Cambios por aplicar' : 'Changes to apply' }),
+      ).toContainText(es ? '1 para quitar' : '1 to take out')
+      await audit(page, 'main')
+      await capture(page, shot('packs'))
+      await page.getByRole('button', { name: es ? 'Aplicar' : 'Apply', exact: true }).click()
+      await expect(page.getByRole('dialog')).toContainText(es ? 'Nadie lo lleva' : 'Nobody carries')
       await audit(page, '[role="dialog"]')
-      await capture(page, shot('import'))
+      await capture(page, shot('packs-confirm'))
     } finally {
       resetItemPacks()
     }
@@ -119,7 +136,7 @@ for (const [language, theme] of [
     }
   })
 
-// RYT-184: the storeroom search also finds the items of the active packs; the import opens empty.
+// RYT-184: the storeroom search also finds the items of the active packs (RYT-228: and links to them all).
 const storeroomEvidence = 'docs/evidence/RYT-184/storeroom'
 for (const [language, theme] of [
   ['es', 'default'],
@@ -127,7 +144,7 @@ for (const [language, theme] of [
   ['es', 'parchment'],
   ['en', 'parchment'],
 ] as const)
-  test(`RYT-184 storeroom pack finds and the empty import (${language}, ${theme})`, async ({
+  test(`RYT-184 storeroom pack finds and the link to the packs view (${language}, ${theme})`, async ({
     page,
   }, info) => {
     test.setTimeout(90_000)
@@ -156,16 +173,15 @@ for (const [language, theme] of [
       await page.addStyleTag({ content: 'html { font-size: 150%; }' })
       await audit(page, 'main')
       await capture(page, shot('pack-finds-150'))
-      // The import opens with nothing ticked and says what to do.
-      await page.reload()
-      await storeAction(page, 'manage', es)
-      await page.getByRole('button', { name: es ? 'Importar objetos' : 'Import items' }).click()
-      const drawer = page.getByRole('dialog', { name: es ? 'Importar objetos' : 'Import items' })
+      // RYT-228: the group links to every pack item.
+      await page
+        .getByRole('button', {
+          name: es ? 'Ver todos los objetos de los paquetes' : 'See every pack item',
+        })
+        .click()
       await expect(
-        drawer.getByRole('button', { name: es ? 'Elige una categoría' : 'Choose a category' }),
-      ).toBeDisabled()
-      await audit(page, '[role="dialog"]')
-      await capture(page, shot('import-empty'))
+        page.getByRole('tab', { name: es ? 'En los paquetes' : 'In the packs' }),
+      ).toHaveAttribute('aria-selected', 'true')
     } finally {
       resetItemPacks()
     }

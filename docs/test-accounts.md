@@ -29,8 +29,10 @@ Google accounts.
 2. Apply the file as the project owner (database connector or SQL editor), then delete it: it holds
    the password hash.
 3. Sign in with the email form on a local dev server. Each port keeps its own session, so the DM
-   can use `localhost:5173` and the Player `localhost:5174` (both allowed as Auth redirect URLs and
-   Turnstile hostnames). Local development reads the `pre` schema.
+   can use `localhost:5173` and the Player `localhost:5174`. Hosted Auth allows redirects to
+   `http://localhost:*/**` (added 15 December 2026), so Google sign-in also returns to a dev
+   server on any other port; Turnstile allows the `localhost` hostname. Local development reads the
+   `pre` schema.
 
 ## Removing them
 

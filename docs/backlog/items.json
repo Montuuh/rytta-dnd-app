@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-03",
+  "updatedAt": "2026-12-16",
   "items": [
     {
       "id": "RYT-000",
@@ -6880,16 +6880,104 @@
       "dependsOn": [],
       "sources": [
         "Owner, 3 December 2026: \"Los players deberían poder (y deberían) ponerle imagenes a las propuestas de items que le va a enviar al DM… igual que el prompt de arte debería salirles. Debería haber IA para hacer las propuestas de creacion de items tambien… Veo que el almacen de objetos, su buscador ya busca en items de los paquetes importados de la campaña, pero me gustaría que se descargara la imagen de esos items tambien (si tienen). Inventar sistema de propuesta de edición de items también… Los players deberian poder editar items tambien. El oraculo debería tener conocimiento de las fichas de todos los personajes activos de los players, creo que no pasa nada si se comparten datos.\"",
-        "Options page answered 3 December 2026: P1 A (picture section and art prompt in the proposal form), P2 A (picture optional), P3 B (the Forge fills the draft and adds a balance note for the DM), P4 B (always on when the campaign has AI access, campaign budget only), P5 C (Players take only what the storeroom holds, better explained, with a one-tap basic set for the DM), P6 A with the comment \"el default es off\" (a campaign switch, off by default, letting Players take common pack items), P7 A (pack pictures copied to the storeroom item), P8 A (edit proposals on the items a character carries), P9 A (the DM chooses this copy or the whole campaign), P10 A (Players edit the name, picture and notes of their own copy directly), P11 A (the Oracle reads the full sheets of the active party, never private notes or DM-only fields)."
+        "Options page answered 3 December 2026: P1 A (picture section and art prompt in the proposal form), P2 A (picture optional), P3 B (the Forge fills the draft and adds a balance note for the DM), P4 B (always on when the campaign has AI access, campaign budget only), P5 C (Players take only what the storeroom holds, better explained, with a one-tap basic set for the DM), P6 A with the comment \"el default es off\" (a campaign switch, off by default, letting Players take common pack items), P7 A (pack pictures copied to the storeroom item), P8 A (edit proposals on the items a character carries), P9 A (the DM chooses this copy or the whole campaign), P10 A (Players edit the name, picture and notes of their own copy directly), P11 A (the Oracle reads the full sheets of the active party, never private notes or DM-only fields).",
+        "Owner, 15 December 2026: \"quiero que el oráculo también recoja la data de las herramientas y el equipo de los personajes activos... Los mismos personajes que se envían a la data al oráculo, pues también tiene que enviarse su equipo.\""
       ],
-      "scope": "A new Oracle tool (party_sheets) returns, for each active assigned character of the campaign, its sheet: class, level, abilities, proficiencies, spells, features, hit points, armour class, conditions and inventory. It never returns private notes or DM-only fields. It reads through an RPC that any active member may call and that builds the payload server-side; my_character stays for the asker's own characters.",
+      "scope": "A new Oracle tool (party_sheets) returns, for each active assigned character of the campaign, its sheet: class, level, abilities, proficiencies, spells, features, hit points, armour class, conditions and inventory. It never returns private notes or DM-only fields. It reads through an RPC that any active member may call and that builds the payload server-side; my_character stays for the asker's own characters. Since 15 December 2026 every carried item also says what it is: category (weapon, armor, tool...), rarity, game properties (damage, armor class, range, bonuses), weight and description, in the asker's language; the stack's own notes and the item's price stay out.",
       "acceptance": [
         "A Player asks about another party member's spells or gear and the Oracle answers from that sheet.",
         "No private notes or DM-only fields reach the tool payload (tested).",
-        "Denial tests for the RPC (anon, outsider, former member, cross-campaign DM)."
+        "Denial tests for the RPC (anon, outsider, former member, cross-campaign DM).",
+        "A Player asks what a teammate's weapon, armor or tools do and the Oracle answers from the item's category, properties and description; the price (value_gp) and the stack's notes never reach the payload (tested)."
       ],
       "validation": ["npm run check", "PGlite denial tests", "AI tools unit tests"],
       "evidence": ["docs/evidence/RYT-225/validation.md"]
+    },
+    {
+      "id": "RYT-226",
+      "title": "Creature stat block and picture viewer redesign, each creature cites its own source, and challenge ratings for summons",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-204", "RYT-207"],
+      "sources": [
+        "Owner, 15 December 2026: \"Veo en el bestiario, por ejemplo, si te vas a la campaña de producción ASTYR… en la descripción de ellos, que todos pone que es del SRD cuando no es verdad… los que sean de SRD pon que son de SRD, el resto pon del paquete que venga esa bestia… quiero que mejores el frontend en general de la ficha de cada monstruo. Se abre ahí a la derecha, plantéame varias opciones… para los monstruos que los paquetes vengan con una dificultad de 0 porque no vienen informado, quiero que tú mismo… les determines un nivel de dificultad acorde a lo que son realmente.\"",
+        "Production check, 15 December 2026 (Astyr through admin access): the 330 base pack creatures are SRD 5.2.1 entries unchanged since the baseline and cite the SRD; the 15 Tasha creatures already cite the pack but end in \"p. 0\" because the pack stores no pages. 17 pack creatures carry CR 0 because their book gives no CR (15 Tasha summons and companions, the deck defender and the reaper spirit of The Book of Many Things); the 29 base pack creatures at CR 0 are CR 0 in the SRD.",
+        "Owner, 15 December 2026: \"quiero que cambies también el panel de ver una imagen… cuando tú clicas encima de una imagen de una bestia, que se abre como una pantalla entera solo para ver la imagen del monstruo, pues cambia eso, no es muy UX friendly. Eso sí, tiene que mantenerse lo de poder cambiar la imagen en ese mismo panel.\"",
+        "Options page answered 15 December 2026: P1 B (Libro de mesa: one scroll, a sticky condensed header with AC, HP and initiative, a text index of sections), P2 A (what is played first, the reference after), P3 A (a medium portrait beside the name that opens the viewer), P4 B (the source stays at the foot), P5 A (\"CR 3 estimated\" with the level it was computed at), P6 A (apply the 17 CRs as proposed), P7 A (base pack cards keep \"SRD\"), P8 V2 (a centred window over the page with the picture, one credit line with details, Change picture and Full screen; full screen on phones with the actions at the bottom)."
+      ],
+      "scope": "Stat block of the DM bestiary (side pane and phone sheet) redesigned as the Libro de mesa option: one scroll in table order, a medium portrait beside the name, CR and XP in the header, a vitals line between red rules, a text index of the sections and a condensed header with name, AC, HP and initiative that stays at the top once the vitals scroll away. The source stays at the foot: SRD 5.2.1 with its page and the CC-BY attribution, or the pack title with its page, the page left out when a pack has none. The 17 pack creatures without a book CR get one estimated with the DMG 2014 method at the lowest level they can be used (crEstimate on the stat block says at which level), in new versions of the Tasha and Book of Many Things packs with Tasha creature pages, in PRE and production, and Astyr updated to them. The creature picture viewer becomes a centred window over the page (full screen on phones) with the picture, a credit line with details, Change picture, Remove mine for the DM own picture and Full screen, which opens the existing zoom viewer.",
+      "acceptance": [
+        "A base pack creature cites SRD 5.2.1 and its page; a pack creature cites its pack and page and never the SRD; no stat block shows p. 0.",
+        "The 17 creatures list, sort and price XP by their estimated CR; their stat block says the CR is estimated and at which level.",
+        "Tapping a creature picture opens the chosen viewer; the picture can be changed (and the DM own one removed) from it; it closes with its close button, Escape and system Back, returning focus to the picture.",
+        "The stat block follows the chosen option at 390, 820 and 1280px in both themes and languages; keyboard flow, Escape, 44px targets, axe clean; independent UI review PASS.",
+        "Pack versions published in PRE and production with stored-entry MD5 matching the local edit; Astyr pins the new versions."
+      ],
+      "validation": [
+        "npm run check",
+        "npx playwright test tests/e2e/bestiary.spec.ts tests/e2e/bestiary-official.spec.ts",
+        "390/820/1280 captures",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-226/validation.md"]
+    },
+    {
+      "id": "RYT-227",
+      "title": "Creature window: the stat block as a plate in one centred window for cards and list, stepping between creatures, and every creature names its origin",
+      "priority": "P2",
+      "owner": "frontend",
+      "status": "review",
+      "dependsOn": ["RYT-226"],
+      "sources": [
+        "Owner, 15 December 2026 (voice, after seeing RYT-226 locally): \"Quiero que cambies tanto el panel este de la derecha de bestiario... que salga un panel que puedas ir hacia la derecha, hacia la izquierda en los monstruos... Y también en el modo listado, cuando tú clicas aquí y te sale la ficha aquí, pues esto lo quiero cambiar también.\" Then: \"quiero que cambies también y pongas el origen del paquete de cada uno de los monstruos.\"",
+        "Options page answered 15 December 2026: P1 A (Lámina: the picture across the head with name, kind, origin and CR over it, the numbers as tiles), P2 B (cards mode opens a centred window), P3 A (a head bar with arrows, the names before and after and \"3 of 330\"), P4 A (steps follow the list as filtered and sorted), P5 A (swipe on phones, arrows always visible), P6 A (left and right arrow keys), P7 A (the next creature starts at the top and the list behind marks it), P8 B (the list mode opens the same window, no side pane), P9 A (origin as accent text under the kind on cards and rows), P10 A (short pack name on cards and rows, full in the window)."
+      ],
+      "scope": "The DM bestiary opens a creature in one centred window in both views (full screen on phones), replacing the side pane and the side sheet. The window head steps to the creature before or after in the list as it is filtered and sorted, with their names and the position, the arrow keys and a sideways swipe on touch. The stat block shows the picture as a plate across its head (name, kind, origin and challenge over it; pressing it opens the picture window) and the numbers as tiles. Every creature names its origin: SRD for the base pack creatures that are the SRD, the pack (in a few words) otherwise, and the campaign for its own; the window names the pack in full.",
+      "acceptance": [
+        "Cards and list open the same centred window (full screen at 390px); Escape, the close button and Back close it and focus returns to the creature row or card that is now current.",
+        "The arrows, the left and right keys and a sideways swipe step through the filtered and sorted list; the ends disable their arrow; each step starts at the top, replaces the history entry and announces the creature and its position.",
+        "The plate shows the picture with name, kind, origin and CR (estimated CR and its note included); pressing it opens the picture window; a creature without a picture keeps the portrait head.",
+        "Every card and row shows its origin (SRD, the pack short name, or the campaign); the window shows the full pack title.",
+        "390, 820 and 1440px in both themes and languages; keyboard flow, 44px targets, axe clean; independent UI review PASS."
+      ],
+      "validation": [
+        "npm run check",
+        "npx playwright test tests/e2e/bestiary.spec.ts tests/e2e/bestiary-official.spec.ts tests/e2e/encounter-builder.spec.ts",
+        "390/820/1440 captures",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-227/validation.md"]
+    },
+    {
+      "id": "RYT-228",
+      "title": "Items from packs: a mirror list in the storeroom to bring in, take out and hide pack items, with presets, undo and pack changes in one place",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-184", "RYT-222", "RYT-223"],
+      "sources": [
+        "Owner, 15 December 2026 (voice): \"quiero que mejores todo la usabilidad y la UX de la importación de objetos en una campaña... que sea mucho más fácil para él elegir qué poder subir, qué poder descargar, qué poder no poner, qué poder no importar... Ahora se puede hacer, pero se hace de una manera bastante poco accesible... revisa la UI y el frontend. Una auditoría total.\"",
+        "Audit of 15 December 2026 on the options page: 18 findings (import hidden in the storeroom menu, four places for one decision, whole categories only, no bulk removal, updates pre-ticked below the fold, a campaign permission inside the import, a 480px drawer on desktop).",
+        "Options page answered 16 December 2026: the recommended option in all ten questions: P1 A (a second view of the storeroom, \"In the packs\"), P2 A (mirror list: ticked means in the storeroom, unticking takes it out, nothing changes until Apply), P3 A (presets that tick: basic equipment, weapons and armour, nothing magic, a whole pack), P4 A (taking out asks first and says what it touches: carriers keep theirs, shops lose the listing, open orders block), P5 A (hide from the same list, a Hidden filter, Content opens this view), P6 A (adding applies at once with Undo; taking out confirms), P7 A (a \"Changed\" filter, nothing ticked by default), P8 A (desktop: a filter rail and a table), P9 A (the Players switch moves to the storeroom menu and Content), P10 A (one empty state with Choose from the packs and Basic equipment that opens the list with the preset ticked)."
+      ],
+      "scope": "The storeroom gets two views, \"In the storeroom\" and \"In the packs\". The second lists every item of the campaign's enabled item packs, grouped by category, as a mirror: ticked means it is in the storeroom; ticking brings it in (a removed item comes back with its own price and picture), unticking takes it out. Category headers tick or untick their group; search, pack, category and rarity filters and presets (basic equipment, weapons and armour, nothing magic, a whole pack) tick the list without applying. A bar counts what will be added and taken out and applies it: additions at once with Undo, removals after a confirmation that names, per item, the characters that keep theirs and the shops that lose it; open orders block. A row menu hides an entry in the campaign (the Content hide) and a Hidden filter shows them again; Content's \"See and hide items\" opens this view. A Changed filter lists storeroom items their pack changed, with what changes, none ticked by default, and updates the ticked ones. On desktop a rail holds the filters and presets beside a table. The Players switch moves to the storeroom menu. The empty storeroom shows one state with Choose from the packs and Basic equipment. The old import drawer, its menu entries and the take notice go.",
+      "acceptance": [
+        "The DM brings in single items, a whole category and a preset from \"In the packs\", sees what each row will do, applies, and undoes an addition.",
+        "Unticking items in the storeroom and applying asks first, names the characters that keep theirs and the shops that lose the listing, archives them in one transaction and refuses when an order is open; a removed item ticked again comes back with its own price and picture.",
+        "A row hides its entry in the campaign and the Hidden filter shows it again; a Changed filter updates only the ticked items.",
+        "The Players switch lives in the storeroom menu; the empty storeroom shows one state with both actions; the old import drawer and take notice are gone.",
+        "Denial tests for the bulk archive and restore and the removal impact (anon, outsider, Player, cross-campaign DM), idempotent replays and the open-order refusal.",
+        "390px, 820px and 1440px in both themes and languages; keyboard flow, 44px targets, axe clean; independent UI review PASS."
+      ],
+      "validation": [
+        "npm run check",
+        "npm run test:db",
+        "npx playwright test tests/e2e/pack-items.spec.ts tests/e2e/campaign-items.spec.ts",
+        "390/820/1440 captures",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-228/validation.md"]
     }
   ]
 }

@@ -1,11 +1,13 @@
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Button, Group, Loader, Menu, Text, Textarea, UnstyledButton } from '@mantine/core'
+import { useQuery } from '@tanstack/react-query'
+import { useAuth } from '@/features/auth'
 import { Modal } from '@/shared/ui/overlays'
 import { ImagePlus, RotateCcw, Sparkles, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { artPrompt, copyArtPrompt, type ArtSubject } from '@/shared/lib/art-prompt'
 import type { CreatureArt, CreatureType } from '@/features/bestiary'
-import { useCombatAction, useCreatureImageUpload } from '../api'
+import { combatImageQuery, useCombatAction, useCreatureImageUpload } from '../api'
 import { ArtViewer } from './art-viewer'
 import { typeGlyphs } from './bestiary-glyphs'
 import { toSquareWebp } from './square-image'
@@ -44,6 +46,7 @@ export function useCreatureArt({
   onNotice,
   onViewing,
   returnTo,
+  subtitle,
 }: {
   campaignId: string
   name: string
@@ -63,7 +66,22 @@ export function useCreatureArt({
   onViewing?: (open: boolean) => void
   /** The control that opens the menu: focus goes back to it after a change. */
   returnTo: RefObject<HTMLElement | null>
-}): { thumb: ReactNode; menuItems: ReactNode; extras: ReactNode } {
+  /** Under the name in the picture's window: what the creature is. */
+  subtitle?: string
+}): {
+  thumb: ReactNode
+  menuItems: ReactNode
+  extras: ReactNode
+  /** RYT-227: the picture at full size for the stat block's plate, pressed to open its window. */
+  plate?: {
+    src: string
+    label: string
+    onOpen: () => void
+    onError: () => void
+  }
+  /** The plate's button: focus comes back to it from the picture's window. */
+  plateButton: RefObject<HTMLButtonElement | null>
+} {
   const { t } = useTranslation()
   const promptSubject: ArtSubject = { kind: 'creature', name, traits: [type] }
   const [manualPrompt, setManualPrompt] = useState(false)
@@ -95,11 +113,27 @@ export function useCreatureArt({
   const pending = upload.isPending || action.isPending || encoding
   const srd = 'srdId' in target
   const hasImage = Boolean(imagePath ?? packPath) || Boolean(art)
+  // The plate shows the DM's or the pack's picture, else the bundled art; a broken one falls back.
+  const { state } = useAuth()
+  const privatePath = imagePath ?? packPath ?? null
+  const privateUrl = useQuery(
+    combatImageQuery(state.user?.id ?? 'anonymous', 'creature', privatePath),
+  )
+  const [brokenPlate, setBrokenPlate] = useState<string | null>(null)
+  const plateSrc =
+    [privatePath ? privateUrl.data : null, art?.full].find(
+      (src): src is string => Boolean(src) && src !== brokenPlate,
+    ) ?? null
   const glyph = type ? typeGlyphs[type] : undefined
-  // After a save the stat block says what happened and focus goes back to the menu button, once.
+  // RYT-226: a change made from the picture's window gives focus back to the portrait.
+  const fromWindow = useRef(false)
+  // After a save the stat block says what happened and focus goes back to where the change
+  // started (the menu button or the portrait), once.
   useEffect(() => {
     if (!notice?.refocus) return
-    returnTo.current?.focus()
+    const back = fromWindow.current ? trigger.current : null
+    fromWindow.current = false
+    ;(back ?? returnTo.current)?.focus()
     onNotice({ text: notice.text, refocus: false })
   })
 
@@ -162,7 +196,7 @@ export function useCreatureArt({
       imageKind="creature"
       path={imagePath ?? packPath}
       art={art?.thumb}
-      size={56}
+      size={84}
       glyph={glyph}
     />
   )
@@ -188,7 +222,10 @@ export function useCreatureArt({
         leftSection={pending ? <Loader size={16} /> : <ImagePlus size={16} aria-hidden="true" />}
         disabled={pending}
         aria-describedby={failed ? errorId : undefined}
-        onClick={() => input.current?.click()}
+        onClick={() => {
+          fromWindow.current = false
+          input.current?.click()
+        }}
       >
         {t(hasImage ? 'bestiary.art.change' : 'bestiary.art.add')}
       </Menu.Item>
@@ -217,7 +254,11 @@ export function useCreatureArt({
             }
             disabled={pending}
             // Removing a campaign creature's only image asks first; restoring SRD art does not.
-            onClick={srd ? clear : () => setConfirming(true)}
+            onClick={() => {
+              fromWindow.current = false
+              if (srd) clear()
+              else setConfirming(true)
+            }}
           >
             {t(
               srd
@@ -321,18 +362,51 @@ export function useCreatureArt({
           imagePath={imagePath ?? packPath}
           art={art?.full}
           credit={credit}
+          subtitle={subtitle}
           ownNote={srd ? 'srd' : 'campaign'}
           returnFocus={trigger}
           onChange={() => {
+            fromWindow.current = true
             setViewing(false)
             window.setTimeout(() => trigger.current?.focus(), 0)
             input.current?.click()
           }}
+          remove={
+            imagePath
+              ? {
+                  label: t(
+                    srd
+                      ? art
+                        ? 'bestiary.art.restore'
+                        : 'bestiary.art.removeOwn'
+                      : 'bestiary.art.removeAsk',
+                  ),
+                  restores: srd && Boolean(art),
+                  onRemove: () => {
+                    setViewing(false)
+                    // Removing a campaign creature's only image asks first; restoring SRD art does not.
+                    if (srd) {
+                      fromWindow.current = true
+                      window.setTimeout(() => trigger.current?.focus(), 0)
+                      clear()
+                    } else setConfirming(true)
+                  },
+                }
+              : undefined
+          }
           onClose={() => setViewing(false)}
         />
       )}
     </>
   )
 
-  return { thumb, menuItems, extras }
+  const plate = plateSrc
+    ? {
+        src: plateSrc,
+        label: t('bestiary.art.open', { name }),
+        onOpen: () => setViewing(true),
+        onError: () => setBrokenPlate(plateSrc),
+      }
+    : undefined
+  return { thumb, menuItems, extras, plate, plateButton: trigger }
 }

@@ -4,6 +4,7 @@ import { entryOrigin, type PackOrigins } from '@/shared/api/pack-origins'
 /**
  * RYT-174: the stat block's source line by the creature's origin in the base pack. RYT-207: a
  * creature of another pack (`<ref>--<key>`) cites that pack and its page, never the SRD.
+ * RYT-226: a pack that stores no page for the language names the pack alone.
  */
 export function creatureSource(
   t: TFunction,
@@ -16,7 +17,10 @@ export function creatureSource(
   },
 ) {
   const { id, page, origins, language } = creature
-  if (id.includes('--')) return t('bestiary.packPage', { page, pack: creature.pack ?? '' })
+  if (id.includes('--')) {
+    const pack = creature.pack ?? ''
+    return page > 0 ? t('bestiary.packPage', { page, pack }) : pack
+  }
   const origin = entryOrigin(origins, 'creature', id)
   const pack = origins.title?.[language] ?? ''
   if (origin === 'own') return pack

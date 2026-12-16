@@ -79,7 +79,6 @@ export function CreatureList({
   select,
   emptyText,
   clear,
-  showPack,
   favorites,
   reasons,
   clearLabel,
@@ -99,8 +98,6 @@ export function CreatureList({
   clearLabel: string
   /** A favourite creature carries a small bookmark at the end of its name. */
   favorites: ReadonlySet<string>
-  /** RYT-094: several creature packs are enabled: each pack creature names its pack. */
-  showPack: boolean
   items: CreatureListItem[]
   grouping: Grouping
   selectedKey: string | null
@@ -113,6 +110,9 @@ export function CreatureList({
   clear: () => void
 }) {
   const { t } = useTranslation()
+  // RYT-227: every creature says where it comes from, even when the campaign uses one pack.
+  const originOf = (item: CreatureListItem) =>
+    item.pack ?? (item.source === 'homebrew' && !item.version ? t('bestiary.origin.own') : '')
   const cards = view === 'cards'
   const listId = useId()
   const listRef = useRef<HTMLDivElement>(null)
@@ -284,13 +284,9 @@ export function CreatureList({
                 {favorites.has(item.key) && <FavouriteMark size={14} />}
               </span>
               <span className="bst-card-kind">
-                {[
-                  item.type ? t(`bestiary.type.${item.type}`) : '',
-                  showPack ? (item.pack ?? '') : '',
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
+                {item.type ? t(`bestiary.type.${item.type}`) : ''}
               </span>
+              {originOf(item) && <span className="bst-origin">{originOf(item)}</span>}
               <span className="bst-card-numbers tabular">
                 <span>
                   <span className="bst-card-label">{t('bestiary.ac')}</span> {item.ac}
@@ -349,12 +345,22 @@ export function CreatureList({
               {[
                 item.type ? t(`bestiary.type.${item.type}`) : '',
                 item.size.map((size) => t(`bestiary.size.${size}`)).join(' / '),
-                showPack ? (item.pack ?? '') : '',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+              {originOf(item) && (
+                <>
+                  {' · '}
+                  <span className="bst-origin">{originOf(item)}</span>
+                </>
+              )}
+              {[
                 reasons?.get(item.key) === 'used' ? t('bestiary.reason.used') : '',
                 item.legendary > 0 ? t('bestiary.legendaryCount', { count: item.legendary }) : '',
               ]
                 .filter(Boolean)
-                .join(' · ')}
+                .map((part) => ` · ${part}`)
+                .join('')}
             </span>
             {/* A narrow list (a phone, beside the stat block) puts the numbers under the name. */}
             <span className="bst-row-numbers tabular">

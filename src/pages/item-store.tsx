@@ -10,6 +10,7 @@ import {
   Radio,
   Select,
   Stack,
+  Tabs,
   Text,
   TextInput,
   Title,
@@ -34,6 +35,7 @@ import {
   LayoutGrid,
   List,
   PackagePlus,
+  Users,
   Plus,
   Search,
   SlidersHorizontal,
@@ -48,7 +50,6 @@ import { useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import {
-  BasicImport,
   catalogueQuery,
   DefinitionEditor,
   DeleteItemDialog,
@@ -61,7 +62,8 @@ import {
   LootDrawer,
   noFilter,
   PackFinds,
-  PlayerTakesNotice,
+  PackChoice,
+  TakePackItemsSwitch,
   useCopyPackPictures,
   ProposalReview,
   readOrder,
@@ -238,8 +240,8 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
   const [mergeSource, setMergeSource] = useState<string | null>(null)
   const [shop, setShop] = useState<ItemDefinition | null>(null)
   const [removing, setRemoving] = useState<ItemDefinition | null>(null)
-  // RYT-104/105: basic catalogue import, proposal review and duplicate merges.
-  const [importing, setImporting] = useState(false)
+  // RYT-105: proposal review and duplicate merges. RYT-228: what Players take, in its own sheet.
+  const [takes, setTakes] = useState(false)
   const [reviewing, setReviewing] = useState(false)
   // RYT-184: the group "In your packs" under the list, read only while the search has 2+ characters.
   const [packsShown, setPackShown] = useState(false)
@@ -297,6 +299,42 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
     setSeenCreate(createFor)
     if (createFor) setEditor({ item: null, give: [createFor] })
   }
+  // RYT-228: `?view=packs` shows every pack item as a mirror list; `show=hidden` and
+  // `preset=basic` open it on the hidden items or with the basic set ticked.
+  const tab = params.get('view') === 'packs' ? 'packs' : 'store'
+  const pickShow = params.get('show') === 'hidden' ? 'hidden' : 'all'
+  const pickPreset = params.get('preset') === 'basic' ? 'basic' : undefined
+  const pickPack = params.get('pack')
+  // Ticks waiting in "In the packs" survive a look at the storeroom: the view stays mounted
+  // (hidden) once opened, and switching tabs keeps its link parameters.
+  const [packsSeen, setPacksSeen] = useState(tab === 'packs')
+  if (tab === 'packs' && !packsSeen) setPacksSeen(true)
+  const switchTab = (next: string | null) =>
+    setParams((current) => {
+      const out = new URLSearchParams(current)
+      if (next === 'packs') out.set('view', 'packs')
+      else out.delete('view')
+      return out
+    })
+  /** A button that opens the packs view anew (with a preset), then focuses its tab. */
+  const openPacks = (extra: Record<string, string> = {}) => {
+    setParams((current) => {
+      const out = new URLSearchParams(current)
+      for (const key of ['show', 'preset', 'pack']) out.delete(key)
+      out.set('view', 'packs')
+      for (const [key, value] of Object.entries(extra)) out.set(key, value)
+      return out
+    })
+    focusPacks.current = true
+  }
+  const focusPacks = useRef(false)
+  const packsTab = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    // The button that opened the packs view is gone with the storeroom; its tab takes focus.
+    if (tab !== 'packs' || !focusPacks.current) return
+    focusPacks.current = false
+    packsTab.current?.focus()
+  }, [tab])
   // RYT-179: `?do=new` and `?do=loot` (from the quick switcher) act once and leave the URL, so a
   // reload or Back never repeats them. Loot waits for the catalogue, which its button needs.
   const action = params.get('do')
@@ -667,10 +705,10 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
       </Menu.Target>
       <Menu.Dropdown>
         <Menu.Item
-          leftSection={<PackagePlus size={18} aria-hidden="true" />}
-          onClick={() => later(() => setImporting(true))}
+          leftSection={<Users size={18} aria-hidden="true" />}
+          onClick={() => later(() => setTakes(true))}
         >
-          {t('items.import.open')}
+          {t('store.takes')}
         </Menu.Item>
         <Menu.Item
           leftSection={<GitMerge size={18} aria-hidden="true" />}
@@ -769,181 +807,205 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
       <Title order={2} id="store-heading" className="store-title">
         {t('catalogue.title')}
       </Title>
-      <div className="store-sticky" ref={stickyRef}>
-        {twoRows ? (
-          <>
-            <div className="store-find">
-              {searchField}
-              {viewToggle}
-              {moreMenu}
-            </div>
-            <div className="store-find store-find-second" data-compact={compact || undefined}>
-              {sortMenu}
-              {filtersButton}
-              {!compact && <span className="store-tools-gap" aria-hidden="true" />}
-              {!phone && lootButton}
-              {createButton}
-            </div>
-          </>
-        ) : (
-          <div className="store-find">
-            {searchField}
-            {viewToggle}
-            {sortMenu}
-            {filtersButton}
-            <span className="store-tools-gap" aria-hidden="true" />
-            {lootButton}
-            {createButton}
-            {moreMenu}
-          </div>
-        )}
-        {presentCategories.length > 1 && (
-          <div className="store-categories" role="group" aria-label={t('store.categories')}>
-            {(['all', ...presentCategories] as const)
-              .filter((key) => key === 'all' || key === category || counts.has(key))
-              .map((key) => (
-                <UnstyledButton
-                  key={key}
-                  className="store-category"
-                  aria-pressed={category === key}
-                  onClick={() => setCategory(key)}
-                >
-                  <span>{t(`inventory.category.${key}`)}</span>
-                  <span className="store-category-count tabular">
-                    {key === 'all' ? narrowed.length : (counts.get(key) ?? 0)}
-                  </span>
-                </UnstyledButton>
-              ))}
-          </div>
-        )}
-        {filterParts.length > 0 && (
-          <FilterLine
-            className="store-filter-line"
-            text={filterParts.join(' · ')}
-            clearLabel={t('store.clearActive')}
-            clearName={t('store.clearActiveFilters')}
-            onClear={() => setFilter(noFilter)}
-          />
-        )}
-        <StatusRail
-          className="store-status"
-          text={notice?.text ?? null}
-          serial={notice?.serial}
-          tone={notice?.tone}
-        >
-          <ActionIcon
-            variant="subtle"
-            size={44}
-            aria-label={t('common.close')}
-            onClick={() => setNotice(null)}
-          >
-            <X size={16} aria-hidden="true" />
-          </ActionIcon>
-        </StatusRail>
-      </div>
-      {pendingProposals > 0 && (
-        <UnstyledButton
-          className="store-proposals"
-          onClick={(event) => {
-            rememberTrigger(event.currentTarget)
-            setReviewing(true)
-          }}
-        >
-          <Inbox size={18} aria-hidden="true" />
-          <span>{t('store.proposals', { count: pendingProposals })}</span>
-          <ChevronRight size={18} aria-hidden="true" />
-        </UnstyledButton>
-      )}
-      {query.isPending && (
-        <Text role="status" mt="md">
-          {t('common.loading')}
-        </Text>
-      )}
-      {query.isError && (
-        <Alert color="red" role="alert" mt="md">
-          {t('query.error')}{' '}
-          <Button variant="subtle" onClick={() => void query.refetch()}>
-            {t('common.retry')}
-          </Button>
-        </Alert>
-      )}
-      {query.data && all.length > 0 && <p className="store-count">{countText}</p>}
-      <div
-        className="store-work"
-        data-pane={(pane && sheetItem && 'open') || undefined}
-        onKeyDown={(event) => {
-          // Escape from the list closes the open pane and leaves focus on the item.
-          if (event.key !== 'Escape' || !pane || !sheetItem || event.defaultPrevented) return
-          // Keys from the pane or its portalled ··· menu are the pane's own.
-          if (!(event.target as HTMLElement).closest('.store-results')) return
-          event.preventDefault()
-          setSheetId(null)
-        }}
-      >
-        <div className="store-results">
-          {query.data && (
-            <PlayerTakesNotice
+      <Tabs value={tab} onChange={switchTab} keepMounted className="store-tabs">
+        <Tabs.List aria-label={t('store.view.label')}>
+          <Tabs.Tab value="store">{t('store.view.store')}</Tabs.Tab>
+          <Tabs.Tab value="packs" ref={packsTab}>
+            {t('store.view.packs')}
+          </Tabs.Tab>
+        </Tabs.List>
+        <Tabs.Panel value="packs" pt="md">
+          {packsSeen && (
+            <PackChoice
+              key={`${pickShow}-${pickPreset ?? ''}-${pickPack ?? ''}`}
               campaignId={campaignId}
-              definitions={query.data}
-              onChoose={(trigger) => {
-                rememberTrigger(trigger)
-                setImporting(true)
-              }}
-              onDone={(message) => setNotice({ tone: 'ok', text: message })}
-              onHide={() => searchInput.current?.focus()}
+              definitions={query.data ?? []}
+              initialShow={pickShow}
+              initialPreset={pickPreset}
+              initialPacks={pickPack ? [pickPack] : []}
             />
           )}
-          {query.data && items.length === 0 && !(packSearch && packsShown) && (
-            <Stack align="center" gap="xs" py="xl" className="store-empty">
-              <ItemIcon icon="package" size={36} />
-              <Text>
-                {t(
-                  all.length
-                    ? category === 'all' && activeFilters === 0
-                      ? 'store.noMatch'
-                      : 'store.noResults'
-                    : 'items.import.empty',
-                )}
-              </Text>
-              {all.length === 0 && (
-                <Group justify="center" gap="xs">
-                  <Button
-                    variant="outline"
-                    leftSection={<Plus size={18} aria-hidden="true" />}
-                    onClick={(event) => startEditor('choose', event.currentTarget)}
-                  >
-                    {t('catalogue.create')}
-                  </Button>
-                </Group>
+        </Tabs.Panel>
+        <Tabs.Panel value="store">
+          <div className="store-sticky" ref={stickyRef}>
+            {twoRows ? (
+              <>
+                <div className="store-find">
+                  {searchField}
+                  {viewToggle}
+                  {moreMenu}
+                </div>
+                <div className="store-find store-find-second" data-compact={compact || undefined}>
+                  {sortMenu}
+                  {filtersButton}
+                  {!compact && <span className="store-tools-gap" aria-hidden="true" />}
+                  {!phone && lootButton}
+                  {createButton}
+                </div>
+              </>
+            ) : (
+              <div className="store-find">
+                {searchField}
+                {viewToggle}
+                {sortMenu}
+                {filtersButton}
+                <span className="store-tools-gap" aria-hidden="true" />
+                {lootButton}
+                {createButton}
+                {moreMenu}
+              </div>
+            )}
+            {presentCategories.length > 1 && (
+              <div className="store-categories" role="group" aria-label={t('store.categories')}>
+                {(['all', ...presentCategories] as const)
+                  .filter((key) => key === 'all' || key === category || counts.has(key))
+                  .map((key) => (
+                    <UnstyledButton
+                      key={key}
+                      className="store-category"
+                      aria-pressed={category === key}
+                      onClick={() => setCategory(key)}
+                    >
+                      <span>{t(`inventory.category.${key}`)}</span>
+                      <span className="store-category-count tabular">
+                        {key === 'all' ? narrowed.length : (counts.get(key) ?? 0)}
+                      </span>
+                    </UnstyledButton>
+                  ))}
+              </div>
+            )}
+            {filterParts.length > 0 && (
+              <FilterLine
+                className="store-filter-line"
+                text={filterParts.join(' · ')}
+                clearLabel={t('store.clearActive')}
+                clearName={t('store.clearActiveFilters')}
+                onClear={() => setFilter(noFilter)}
+              />
+            )}
+            <StatusRail
+              className="store-status"
+              text={notice?.text ?? null}
+              serial={notice?.serial}
+              tone={notice?.tone}
+            >
+              <ActionIcon
+                variant="subtle"
+                size={44}
+                aria-label={t('common.close')}
+                onClick={() => setNotice(null)}
+              >
+                <X size={16} aria-hidden="true" />
+              </ActionIcon>
+            </StatusRail>
+          </div>
+          {pendingProposals > 0 && (
+            <UnstyledButton
+              className="store-proposals"
+              onClick={(event) => {
+                rememberTrigger(event.currentTarget)
+                setReviewing(true)
+              }}
+            >
+              <Inbox size={18} aria-hidden="true" />
+              <span>{t('store.proposals', { count: pendingProposals })}</span>
+              <ChevronRight size={18} aria-hidden="true" />
+            </UnstyledButton>
+          )}
+          {query.isPending && (
+            <Text role="status" mt="md">
+              {t('common.loading')}
+            </Text>
+          )}
+          {query.isError && (
+            <Alert color="red" role="alert" mt="md">
+              {t('query.error')}{' '}
+              <Button variant="subtle" onClick={() => void query.refetch()}>
+                {t('common.retry')}
+              </Button>
+            </Alert>
+          )}
+          {query.data && all.length > 0 && <p className="store-count">{countText}</p>}
+          <div
+            className="store-work"
+            data-pane={(pane && sheetItem && 'open') || undefined}
+            onKeyDown={(event) => {
+              // Escape from the list closes the open pane and leaves focus on the item.
+              if (event.key !== 'Escape' || !pane || !sheetItem || event.defaultPrevented) return
+              // Keys from the pane or its portalled ··· menu are the pane's own.
+              if (!(event.target as HTMLElement).closest('.store-results')) return
+              event.preventDefault()
+              setSheetId(null)
+            }}
+          >
+            <div className="store-results">
+              {query.data && items.length === 0 && !(packSearch && packsShown) && (
+                <Stack align="center" gap="xs" py="xl" className="store-empty">
+                  <ItemIcon icon="package" size={36} />
+                  <Text>
+                    {t(
+                      all.length
+                        ? category === 'all' && activeFilters === 0
+                          ? 'store.noMatch'
+                          : 'store.noResults'
+                        : 'store.empty.packs',
+                    )}
+                  </Text>
+                  {all.length === 0 && (
+                    <Group justify="center" gap="xs">
+                      {/* "New" above is the one filled button; these two lead to the packs. */}
+                      <Button
+                        variant="light"
+                        leftSection={<PackagePlus size={18} aria-hidden="true" />}
+                        onClick={() => openPacks({ preset: 'basic' })}
+                      >
+                        {t('store.empty.basic')}
+                      </Button>
+                      <Button variant="default" onClick={() => openPacks()}>
+                        {t('store.empty.choose')}
+                      </Button>
+                    </Group>
+                  )}
+                  {filtersActive && (
+                    <Button variant="subtle" onClick={clearAll}>
+                      {t('store.clearFilters')}
+                    </Button>
+                  )}
+                </Stack>
               )}
-              {filtersActive && (
-                <Button variant="subtle" onClick={clearAll}>
-                  {t('store.clearFilters')}
+              {items.length > 0 && shownView === 'list' && <StoreList {...viewProps} />}
+              {items.length > 0 && shownView === 'table' && (
+                <StoreTable {...viewProps} order={order} onOrder={setOrder} />
+              )}
+              {items.length > 0 && shownView === 'cards' && <StoreCards {...viewProps} />}
+              {packSearch && query.data && (
+                <PackFinds
+                  campaignId={campaignId}
+                  search={search}
+                  definitions={query.data}
+                  category={category}
+                  storeroomEmpty={items.length === 0}
+                  fallbackFocus={searchInput}
+                  onShown={setPackShown}
+                  onAdded={(message) => setNotice({ tone: 'ok', text: message })}
+                />
+              )}
+              {packSearch && packsShown && (
+                <Button
+                  variant="subtle"
+                  className="store-packs-link"
+                  rightSection={<ChevronRight size={18} aria-hidden="true" />}
+                  onClick={() => openPacks()}
+                >
+                  {t('store.packsLink')}
                 </Button>
               )}
-            </Stack>
-          )}
-          {items.length > 0 && shownView === 'list' && <StoreList {...viewProps} />}
-          {items.length > 0 && shownView === 'table' && (
-            <StoreTable {...viewProps} order={order} onOrder={setOrder} />
-          )}
-          {items.length > 0 && shownView === 'cards' && <StoreCards {...viewProps} />}
-          {packSearch && query.data && (
-            <PackFinds
-              campaignId={campaignId}
-              search={search}
-              definitions={query.data}
-              category={category}
-              storeroomEmpty={items.length === 0}
-              fallbackFocus={searchInput}
-              onShown={setPackShown}
-              onAdded={(message) => setNotice({ tone: 'ok', text: message })}
-            />
-          )}
-        </div>
-        {sheetItem && pane && renderSheet(sheetItem, 'pane')}
-      </div>
-      {phone && lootButton && <div className="store-loot-dock">{lootButton}</div>}
+            </div>
+            {sheetItem && pane && renderSheet(sheetItem, 'pane')}
+          </div>
+          {phone && lootButton && <div className="store-loot-dock">{lootButton}</div>}
+        </Tabs.Panel>
+      </Tabs>
 
       {filtering && (
         <StoreFilters
@@ -1008,16 +1070,6 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
           closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
         >
           <Stack>
-            <Button
-              variant="light"
-              leftSection={<PackagePlus size={18} />}
-              onClick={() => {
-                setManaging(false)
-                setImporting(true)
-              }}
-            >
-              {t('items.import.open')}
-            </Button>
             {all.length > 1 && (
               <>
                 <Select
@@ -1065,20 +1117,21 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
           }}
         />
       )}
-      {importing && (
-        <BasicImport
-          campaignId={campaignId}
-          definitions={query.data ?? []}
+      {takes && (
+        <Drawer
+          opened
+          title={t('store.takesTitle')}
+          position={phone ? 'bottom' : 'right'}
+          size={phone ? 'auto' : 420}
           onClose={() => {
-            setImporting(false)
+            setTakes(false)
             returnFocus()
           }}
-          onDone={(done) => {
-            setImporting(false)
-            setNotice({ tone: 'ok', text: done })
-            returnFocus()
-          }}
-        />
+          returnFocus={false}
+          closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
+        >
+          <TakePackItemsSwitch campaignId={campaignId} />
+        </Drawer>
       )}
       {reviewing && (
         <ProposalReview

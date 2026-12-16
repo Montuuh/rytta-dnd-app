@@ -341,12 +341,13 @@ test('RYT-098 the art of a creature in the ledger opens the viewer with its cred
   await expectTouchTargets(card, '.combat-token-open')
   await picture.click()
   const viewer = page.getByRole('dialog', { name: 'Ogro', exact: true })
-  await expect(viewer.getByRole('img', { name: 'Imagen de Ogro' })).toHaveAttribute(
+  await expect(viewer.locator('.art-window-picture img')).toHaveAttribute(
     'src',
     /bestiary\/art\/ogre\.webp$/,
   )
+  await viewer.getByRole('button', { name: 'Detalles' }).click()
   await expect(viewer.getByText('Licencia', { exact: true })).toBeVisible()
-  await audit(page, '.image-viewer-content')
+  await audit(page, '.art-window')
   await page.keyboard.press('Escape')
   await expect(viewer).toHaveCount(0)
   await expect(picture).toBeFocused()

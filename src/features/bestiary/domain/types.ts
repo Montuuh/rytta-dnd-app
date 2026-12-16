@@ -117,6 +117,8 @@ export const statBlockSchema = z.object({
   abilities: z.partialRecord(z.enum(abilityKeys), abilitySchema),
   details: z.partialRecord(z.enum(detailKeys), z.string().max(600)),
   cr: z.string().max(80),
+  /** RYT-226: the book gives no CR; Rytta estimated `cr` and says for which level. */
+  crEstimate: z.string().max(400).optional(),
   page: z.number().int().optional(),
   sections: z.array(sectionSchema).max(6),
 })

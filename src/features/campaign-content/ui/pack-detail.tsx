@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Button, Switch, Text } from '@mantine/core'
 import { ChevronRight } from 'lucide-react'
+import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useContentAction } from '../api'
 import {
@@ -13,6 +14,7 @@ import {
 } from '../domain/content'
 import { actionMessage } from './action-message'
 import { ContentSheet } from '@/shared/ui/content-sheet'
+import { TakePackItemsSwitch } from '@/features/inventory'
 import { EntriesSheet } from './entries-sheet'
 
 /**
@@ -124,15 +126,17 @@ export function PackDetailSheet({
                 </div>
               )}
               {entry.enabled && (
-                <Button
-                  variant="subtle"
-                  fullWidth
-                  fw={400}
-                  justify="space-between"
-                  style={{ minHeight: 44 }}
-                  rightSection={<ChevronRight size={18} aria-hidden="true" />}
-                  onClick={(event) => {
-                    opener.current = event.currentTarget
+                <EntriesButton
+                  to={
+                    entry.category === 'items'
+                      ? // RYT-228: items are chosen and hidden in the storeroom's packs view.
+                        `/campaign/${campaignId}/members?panel=items&view=packs&pack=${encodeURIComponent(
+                          pack.id,
+                        )}${entry.hidden > 0 ? '&show=hidden' : ''}`
+                      : null
+                  }
+                  onOpen={(from) => {
+                    opener.current = from
                     setEntries({ category: entry.category, open: true })
                   }}
                 >
@@ -146,7 +150,12 @@ export function PackDetailSheet({
                       </span>
                     )}
                   </span>
-                </Button>
+                </EntriesButton>
+              )}
+              {entry.enabled && entry.category === 'items' && (
+                <div className="tw:py-2">
+                  <TakePackItemsSwitch campaignId={campaignId} />
+                </div>
               )}
             </li>
           )
@@ -166,5 +175,34 @@ export function PackDetailSheet({
         />
       )}
     </ContentSheet>
+  )
+}
+
+/** The row that opens a category's entries: a sheet, or for items a link to the storeroom. */
+function EntriesButton({
+  to,
+  onOpen,
+  children,
+}: {
+  to: string | null
+  onOpen: (from: HTMLElement) => void
+  children: React.ReactNode
+}) {
+  const props = {
+    variant: 'subtle',
+    fullWidth: true,
+    fw: 400,
+    justify: 'space-between',
+    style: { minHeight: 44 },
+    rightSection: <ChevronRight size={18} aria-hidden="true" />,
+  } as const
+  return to ? (
+    <Button {...props} component={Link} to={to}>
+      {children}
+    </Button>
+  ) : (
+    <Button {...props} onClick={(event) => onOpen(event.currentTarget)}>
+      {children}
+    </Button>
   )
 }

@@ -652,3 +652,26 @@ cross-campaign DM, plus the guarded PRE mirror.
 - The trade table reads an item's whole description (`tradeItemSchema` took 4000 characters).
 - A pack item carries a rarity. It is content of the library (super admins write it, RYT-173) and
   reaches a campaign through `import_basic_items`, which already validated the rarity it stores.
+
+## Storeroom items from packs in bulk (RYT-228)
+
+- `storeroom_removal_impact` and `set_items_archived` (migration `20270127120000`) are for the
+  campaign's active DM only: anon has no execute grant; outsiders, Players, inactive members, a
+  former DM and a DM of another campaign get `Forbidden`. Every id must belong to the campaign
+  (else `Item unavailable`, the same answer for an unknown id and another campaign's id), at most
+  500 per call, none null.
+- The impact names, per item, the roster characters carrying it (archived characters are left
+  out), the live shops listing it and its open orders. Character and shop names reach the DM
+  only, who reads them elsewhere already.
+- `set_items_archived` takes the campaign lock (`shop_lock`, as checkout does) before the
+  request claim, so a replay to someone who lost the DM role is refused, and no order can open
+  between the open-order check and the archive. Archiving does what `archive_item_definition`
+  does for one item: live listings archived, holdings untouched, any pending or countered order
+  refuses the whole request. Restoring only clears `archived`; listings stay archived.
+- No revision check, unlike single-row edits: the call sets a state on a list, the result reports
+  `changed` and `archived_listings`, and the confirmation reads the impact just before it.
+  Listings added between that read and Apply are archived without being shown.
+- Idempotency stores the campaign, the state and a SHA-256 of the sorted ids, as
+  `import_basic_items` does; the same request id with another list or state is `Request
+mismatch`. Hiding a pack item from the packs view uses the existing
+  `set_campaign_content_hidden` (kind `item`).

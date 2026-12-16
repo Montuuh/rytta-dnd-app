@@ -29,3 +29,33 @@ active sheet of the party). Implemented on 3 December 2026.
 - `npm run check` passed (typecheck, lint, contracts, unit and SQL tests, build).
 - Hosted rollout: see `docs/evidence/RYT-220/validation.md` (the four migrations of this delivery
   went out together).
+
+## Equipment and tools of the party (15 December 2026)
+
+Owner request: the Oracle also reads the equipment and tools of the same active characters.
+
+- Migration `supabase/migrations/20270126120000_oracle_party_equipment.sql` recreates
+  `get_party_sheets` (same signature, access and party). Every stack now carries category,
+  rarity, weight, game properties, description (first 2000 characters) and the en/es
+  translations of name and description. The stack's notes and the item price (`value_gp`) stay
+  out.
+- `supabase/functions/_shared/ai/tools.ts`: `itemForOracle` shapes each stack in the asker's
+  language. The whole party reads category, rarity of magic items, the set game properties and a
+  140-character description of magic items only, so a party fits one tool result; one character
+  asked by name reads weights and descriptions (up to 1200 characters). `my_character` reads the
+  same item details through RLS. Tool descriptions name equipment and tools.
+- `tests/database/oracle-party-sheets.test.ts` (PGlite, `public` and `pre`): a weapon with
+  properties, translations and a long description, thieves' tools and a rope; category,
+  properties, weight, the 2000-character cut and translations are returned; `value_gp` and the
+  stack notes are not. Denial tests unchanged and passing. 6/6.
+- `tests/functions/ai-forge.test.ts`: the whole party reads item categories, properties and the
+  short magic item text in Spanish; one character reads the translated descriptions in full.
+- `npm run check`: passed.
+
+Hosted rollout (LF content, md5 of the stored statement `2021236cc717057f2b391a0ebc9337e0`,
+5244 bytes, the file without its final newline):
+
+| Project | Version | md5 | Checks |
+| --- | --- | --- | --- |
+| staging | `20261215145256` | match | anon and outsider refused (42501); a member reads 4 sheets with the new keys; rolled back |
+| production (PROD and PRE) | `20261215145331` | match | `public` and `pre` functions updated, `pre` remapped, anon cannot execute either; outsider refused; a member reads 3 stacks, all with category and none with notes; rolled back |

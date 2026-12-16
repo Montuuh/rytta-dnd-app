@@ -1,0 +1,436 @@
+/* RYT-228: the storeroom's "In the packs" view. A mirror list (ticked is in the storeroom), presets,
+   and one bar that sums up what Apply will do. Wide panels add a rail of filters beside columns. */
+.pick {
+  --pick-gap: 12px;
+  --pick-cols: 28px 40px minmax(8rem, 1fr) 6rem 4.5rem 7rem;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.pick[data-several] {
+  --pick-cols: 28px 40px minmax(8rem, 1fr) 6rem 4.5rem minmax(5rem, 8rem) 7rem;
+}
+.pick[data-wide] {
+  grid-template-columns: 14rem minmax(0, 1fr);
+  align-items: start;
+  column-gap: 24px;
+}
+.pick[data-wide] .pick-main {
+  grid-column: 2;
+  grid-row: 1;
+}
+.pick[data-wide] .pick-rail {
+  grid-column: 1;
+  grid-row: 1;
+}
+.pick-main {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* The rail: filters, then the presets, beside the list while it scrolls. */
+.pick-rail {
+  position: sticky;
+  top: 12px;
+  display: grid;
+  gap: 20px;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  padding: 4px 4px 12px 0;
+}
+.pick-rail-title,
+.pick-rail-block .mantine-InputWrapper-label {
+  margin: 0 0 6px;
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  color: var(--app-muted);
+}
+.pick-options {
+  display: grid;
+}
+.pick-options .mantine-Checkbox-body,
+.pick-options .mantine-Radio-body {
+  align-items: center;
+  min-height: 44px;
+}
+.pick-options .mantine-Checkbox-labelWrapper,
+.pick-options .mantine-Radio-labelWrapper {
+  flex: 1;
+  min-width: 0;
+}
+.pick-option {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.pick-option-count {
+  margin-left: auto;
+  font-size: var(--fs-tag);
+  color: var(--app-muted);
+}
+
+/* Search and filters on one row; on phones the presets scroll sideways below. */
+.pick-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.pick-search {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.pick-tools .pick-filters-button {
+  flex: 1 0 auto;
+  max-width: 100%;
+}
+@media (min-width: 30em) {
+  .pick-tools .pick-filters-button {
+    flex: none;
+  }
+}
+.pick-search input,
+.pick-filters-button {
+  min-height: 48px;
+}
+.pick-filters-button[data-active] {
+  color: var(--app-accent);
+  box-shadow: var(--select-underline);
+}
+
+/* Presets read as quiet entries of a list, not as buttons: an icon, a name and what it ticks. */
+/* Phones and tablets: every preset in sight, two to a row. */
+.pick-presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+  gap: 8px;
+}
+.pick-presets[data-wide] {
+  display: grid;
+  gap: 2px;
+  overflow: visible;
+  margin: 0;
+  padding: 0;
+}
+.pick-preset {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  min-width: 0;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  background: var(--app-surface);
+  color: var(--app-text);
+}
+.pick-presets[data-wide] .pick-preset {
+  max-width: none;
+  border-color: transparent;
+  background: transparent;
+  padding-inline: 8px;
+}
+.pick-preset:hover {
+  background: var(--app-hover);
+}
+.pick-preset > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--app-accent);
+}
+.pick-preset-name {
+  display: block;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.pick-preset-hint {
+  display: block;
+  font-size: var(--fs-tag);
+  line-height: 1.35;
+  color: var(--app-muted);
+}
+
+.pick-shows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  border-bottom: 1px solid var(--app-border);
+}
+.pick-shows::-webkit-scrollbar {
+  display: none;
+}
+
+.pick-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 0 0 12px;
+  border-radius: 8px;
+  background: var(--success-soft);
+}
+.pick-notice[data-tone='warn'] {
+  background: var(--warn-soft);
+}
+.pick-notice > span {
+  flex: 1;
+  padding-block: 8px;
+}
+
+/* Groups: a box that ticks the whole category, its name and how much of it is in the storeroom. */
+.pick-groups {
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  background: var(--app-surface);
+  overflow: clip;
+}
+.pick-head {
+  display: grid;
+  grid-template-columns: var(--pick-cols) 44px;
+  gap: var(--pick-gap);
+  padding: 8px 4px 8px 12px;
+  border-bottom: 1px solid var(--app-border);
+  font-size: var(--fs-tag);
+  font-weight: 600;
+  color: var(--app-muted);
+}
+.pick-head > :first-child {
+  grid-column: span 2;
+}
+.pick-group + .pick-group {
+  border-top: 1px solid var(--app-border);
+}
+.pick-group-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--pick-gap);
+  padding-left: 12px;
+  background: var(--app-raised);
+}
+.pick-group-toggle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding-right: 14px;
+  color: var(--app-text);
+}
+.pick-group-toggle:not(:first-child) {
+  padding-left: 0;
+}
+.pick-group-name {
+  font-weight: 600;
+}
+.pick-group-count {
+  margin-left: auto;
+  font-size: var(--fs-meta);
+  color: var(--app-muted);
+  font-variant-numeric: tabular-nums;
+}
+.pick-box input {
+  cursor: pointer;
+}
+.pick-group-box {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -10px;
+  margin-right: -6px;
+  cursor: pointer;
+}
+.pick-box-gap {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  color: var(--app-muted);
+}
+
+.pick-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pick-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: center;
+  padding-right: 4px;
+  border-top: 1px solid color-mix(in srgb, var(--app-border) 60%, transparent);
+}
+.pick-row-main {
+  display: flex;
+  align-items: center;
+  gap: var(--pick-gap);
+  min-height: 60px;
+  min-width: 0;
+  padding: 8px 0 8px 12px;
+  cursor: pointer;
+}
+.pick[data-wide] .pick-row-main {
+  display: grid;
+  grid-template-columns: var(--pick-cols);
+}
+.pick-row:hover {
+  background: var(--app-hover);
+}
+.pick-row:has(input:focus-visible) {
+  box-shadow: inset 0 0 0 2px var(--app-focus);
+}
+.pick-row-body {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.pick-row-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--app-text);
+}
+.pick-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  max-height: 1.4em;
+  overflow: hidden;
+  line-height: 1.4;
+  white-space: nowrap;
+  font-size: var(--fs-meta);
+  color: var(--app-muted);
+}
+.pick-cell {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-meta);
+  color: var(--app-muted);
+}
+.pick-num {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+/* What the row will do. Only a change is coloured; on phones the settled states stay silent. */
+.pick-fate {
+  flex: none;
+  font-size: var(--fs-meta);
+  color: var(--app-muted);
+  white-space: nowrap;
+}
+.pick-fate[data-fate='add'] {
+  color: var(--success);
+  font-weight: 600;
+}
+.pick-fate[data-fate='out'] {
+  color: var(--danger);
+  font-weight: 600;
+}
+.pick-fate[data-fate='changed'] {
+  color: var(--warn);
+  white-space: normal;
+}
+.pick:not([data-wide]) .pick-fate[data-fate='changed'] {
+  white-space: nowrap;
+}
+/* A pending change tints the row; the words in the state column say which. */
+.pick-row[data-fate='add'] {
+  background: color-mix(in srgb, var(--success) 7%, transparent);
+}
+.pick-row[data-fate='out'] {
+  background: color-mix(in srgb, var(--danger) 7%, transparent);
+}
+.pick-row[data-fate='out'] .pick-row-name {
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--danger) 70%, transparent);
+}
+.pick-row[data-hidden] .pick-row-name {
+  color: var(--app-muted);
+}
+
+.pick-credit {
+  padding-top: 4px;
+}
+
+/* The bar: what Apply will do, always in reach at the bottom of the screen. */
+.pick-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-inline: -4px;
+  padding: 10px 4px;
+  border-top: 1px solid var(--app-border);
+  background: var(--app-bg);
+}
+.pick[data-wide] .pick-bar {
+  grid-column: 1 / -1;
+}
+.pick-bar-sum {
+  display: inline-flex;
+  flex: 1 1 6rem;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 600;
+}
+.pick-bar-plan {
+  display: grid;
+  gap: 0;
+  line-height: 1.3;
+}
+/* Buttons keep their labels whole; the sum wraps inside its own room first, then takes a row. */
+.pick-bar > .mantine-Button-root,
+.pick-bar > .mantine-ActionIcon-root,
+.pick-filters-button {
+  flex: none;
+}
+.pick-bar-error {
+  flex-basis: 100%;
+}
+.pick-bar .mantine-Button-root {
+  min-height: 44px;
+}
+@media (max-width: 47.99em) {
+  .has-bottom-nav .pick-bar {
+    bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom));
+  }
+}
+
+/* The removal confirmation: one row per item and what taking it out touches. */
+.pick-confirm-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: min(50dvh, 28rem);
+  overflow-y: auto;
+}
+.pick-confirm-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--app-border);
+}
+.pick-confirm-body {
+  display: grid;
+  min-width: 0;
+}
+.pick-confirm-line {
+  font-size: var(--fs-meta);
+  color: var(--app-muted);
+}
+.pick-confirm-row[data-blocked] .pick-confirm-line {
+  color: var(--warn);
+  font-weight: 600;
+}

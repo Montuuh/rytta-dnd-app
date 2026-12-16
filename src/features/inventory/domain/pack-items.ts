@@ -116,7 +116,14 @@ export function itemReference(
   return pack.srd ? entryKey : `${pack.ref}--${entryKey}`
 }
 
-export type ItemSource = { packId: string; title_en: string; title_es: string; srd: boolean }
+export type ItemSource = {
+  packId: string
+  title_en: string
+  title_es: string
+  srd: boolean
+  /** RYT-228: the pack entry's own key, which the Content hide takes. */
+  entryKey: string
+}
 /** The items a campaign offers, shaped as the old bundled catalogue so its users keep working. */
 export type CampaignItemCatalogue = {
   items: BasicItem[]
@@ -127,13 +134,56 @@ export type CampaignItemCatalogue = {
   packs: ItemPack[]
   /** Entries that could not be read. */
   unreadable: number
+  /** RYT-228: the entries the DM hid in the campaign, with their packs, to show them again. */
+  hidden: BasicItem[]
+  hiddenSources: Record<string, ItemSource>
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value)
 
+/** One pack entry as a catalogue item with its descriptions, or null when its data does not read. */
+function readEntry(pack: ItemPack, entry: ItemPackEntries['entries'][number]) {
+  const data = isRecord(entry.data) ? entry.data : {}
+  const index = packItemIndexSchema.safeParse(data.index)
+  const en = bodySchema.safeParse(data.en ?? {})
+  const es = bodySchema.safeParse(data.es ?? {})
+  const nameEn = entry.name_en.trim() || entry.name_es.trim()
+  const nameEs = entry.name_es.trim() || entry.name_en.trim()
+  if (!index.success || !en.success || !es.success || !nameEn) return null
+  const key = itemReference(pack, entry.key, index.data.key)
+  const mechanics = index.data
+  const item: BasicItem = {
+    key,
+    source: pack.srd ? 'srd' : 'rytta',
+    name: { en: nameEn.slice(0, 100), es: nameEs.slice(0, 100) },
+    descriptionSource: pack.srd ? 'srd' : 'rytta',
+    category: mechanics.category,
+    icon: mechanics.icon ?? categoryIconDefaults[mechanics.category],
+    slot_kind: mechanics.slot_kind,
+    weightLb: mechanics.weightLb,
+    costCp: mechanics.costCp,
+    properties: mechanics.properties,
+    ...(mechanics.rarity === 'common' ? {} : { rarity: mechanics.rarity }),
+    ...(mechanics.pack ? { pack: mechanics.pack } : {}),
+  }
+  const source: ItemSource = {
+    packId: pack.id,
+    title_en: pack.title_en,
+    title_es: pack.title_es,
+    srd: pack.srd,
+    entryKey: entry.key,
+  }
+  return {
+    item,
+    source,
+    en: en.data.description || es.data.description,
+    es: es.data.description || en.data.description,
+  }
+}
+
 /**
- * The enabled packs' items, without the hidden ones; an earlier pack wins when two give the same
+ * The enabled packs' items, the hidden ones apart; an earlier pack wins when two give the same
  * reference. Entries whose data does not read are counted and left out.
  */
 export function buildItemCatalogue(
@@ -145,50 +195,39 @@ export function buildItemCatalogue(
     sources: {},
     packs: [],
     unreadable: 0,
+    hidden: [],
+    hiddenSources: {},
   }
   for (const { pack, entries } of parts) {
     if (!pack.enabled) continue
     catalogue.packs.push(pack)
     const hidden = new Set(pack.hidden)
     for (const entry of entries) {
-      if (hidden.has(entry.key)) continue
-      const data = isRecord(entry.data) ? entry.data : {}
-      const index = packItemIndexSchema.safeParse(data.index)
-      const en = bodySchema.safeParse(data.en ?? {})
-      const es = bodySchema.safeParse(data.es ?? {})
-      const nameEn = entry.name_en.trim() || entry.name_es.trim()
-      const nameEs = entry.name_es.trim() || entry.name_en.trim()
-      if (!index.success || !en.success || !es.success || !nameEn) {
+      const read = readEntry(pack, entry)
+      if (!read) {
         catalogue.unreadable++
         continue
       }
-      const key = itemReference(pack, entry.key, index.data.key)
-      if (catalogue.sources[key]) continue
-      const mechanics = index.data
-      catalogue.items.push({
-        key,
-        source: pack.srd ? 'srd' : 'rytta',
-        name: { en: nameEn.slice(0, 100), es: nameEs.slice(0, 100) },
-        descriptionSource: pack.srd ? 'srd' : 'rytta',
-        category: mechanics.category,
-        icon: mechanics.icon ?? categoryIconDefaults[mechanics.category],
-        slot_kind: mechanics.slot_kind,
-        weightLb: mechanics.weightLb,
-        costCp: mechanics.costCp,
-        properties: mechanics.properties,
-        ...(mechanics.rarity === 'common' ? {} : { rarity: mechanics.rarity }),
-        ...(mechanics.pack ? { pack: mechanics.pack } : {}),
-      })
-      const describe = (own?: string, other?: string) => own || other
-      const textEn = describe(en.data.description, es.data.description)
-      const textEs = describe(es.data.description, en.data.description)
-      if (textEn) catalogue.descriptions.en[key] = textEn
-      if (textEs) catalogue.descriptions.es[key] = textEs
-      catalogue.sources[key] = {
-        packId: pack.id,
-        title_en: pack.title_en,
-        title_es: pack.title_es,
-        srd: pack.srd,
+      const { item, source } = read
+      if (catalogue.sources[item.key]) continue
+      const hide = hidden.has(entry.key)
+      if (catalogue.hiddenSources[item.key]) {
+        // A later pack offers what an earlier one hides: the offered one stands.
+        if (hide) continue
+        delete catalogue.hiddenSources[item.key]
+        catalogue.hidden = catalogue.hidden.filter((other) => other.key !== item.key)
+      }
+      for (const language of ['en', 'es'] as const) {
+        const text = read[language]
+        if (text) catalogue.descriptions[language][item.key] = text
+        else delete catalogue.descriptions[language][item.key]
+      }
+      if (hide) {
+        catalogue.hidden.push(item)
+        catalogue.hiddenSources[item.key] = source
+      } else {
+        catalogue.items.push(item)
+        catalogue.sources[item.key] = source
       }
     }
   }

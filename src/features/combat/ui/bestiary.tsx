@@ -7,6 +7,7 @@ import {
   useState,
   type CSSProperties,
 } from 'react'
+import { useReducedMotion } from '@mantine/hooks'
 import {
   ActionIcon,
   Alert,
@@ -15,8 +16,7 @@ import {
   Menu,
   Text,
   Title,
-  VisuallyHidden,
-  Drawer as CreatureDrawer,
+  Modal as CreatureWindow,
 } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { Modal } from '@/shared/ui/overlays'
@@ -51,6 +51,7 @@ import { focusAddButton } from './focus-add'
 import { BestiaryComparison } from './bestiary-encounter'
 import { CreatureDetail } from './bestiary-detail'
 import { CreatureList } from './bestiary-list'
+import { CreatureSteps } from './creature-steps'
 import type { BestiaryOrder } from './bestiary-order'
 import { Toolbar, type BestiaryView } from './bestiary-toolbar'
 import { CreatureEditor } from './creature-editor'
@@ -234,9 +235,7 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
   const phone = usePhone()
   const [view, setView] = useView()
   const [order, setOrder] = useOrder()
-  const { ref: panelRef, roomy, flow, height: workHeight } = useWorkspace(!phone)
-  // The stat block opens beside the list only; the cards and narrow panels get a side sheet.
-  const wide = roomy && view === 'list'
+  const { ref: panelRef, flow, height: workHeight } = useWorkspace(!phone)
   const catalog = useCreatureCatalog(campaignId)
   const { favorites, toggle } = useFavorites(campaignId)
   const [params, setParams] = useSearchParams()
@@ -348,6 +347,7 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
   }
   // A dialog over the phone sheet owns Escape: the sheet stays open underneath.
   const [viewingArt, setViewingArt] = useState(false)
+  const still = useReducedMotion()
   const overlayOpen =
     Boolean(adding || editor || quick || deleting || asking) || creating || viewingArt
   // RYT-179: `?do=new` (from the quick switcher) starts a new creature once and leaves the URL.
@@ -387,21 +387,19 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
   }, [])
   // The list follows the query a frame behind the field, so typing never waits for 330 rows.
   const deferredQuery = useDeferredValue(filters.query)
-  const results = useMemo(
+  const filtered = useMemo(
     () =>
-      searchCreatures(
-        filterCreatures(
-          catalog.items,
-          { ...filters, query: '' },
-          favorites,
-          challengeRatings,
-          reasons,
-          (type) => t(`bestiary.type.${type}`),
-        ),
-        deferredQuery,
+      filterCreatures(
+        catalog.items,
+        { ...filters, query: '' },
+        favorites,
+        challengeRatings,
+        reasons,
+        (type) => t(`bestiary.type.${type}`),
       ),
-    [catalog.items, filters, deferredQuery, favorites, reasons, t],
+    [catalog.items, filters, favorites, reasons, t],
   )
+  const results = useMemo(() => searchCreatures(filtered, deferredQuery), [filtered, deferredQuery])
   // RYT-089: an official creature that gets a campaign version stays open as that version.
   const selected =
     catalog.items.find((i) => i.key === selectedKey) ??
@@ -449,6 +447,10 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
   const refocused = useRef<string | null>(null)
   useEffect(() => {
     if (selectedKey) {
+      // RYT-227: stepping through the window marks and shows its creature in the list behind.
+      document
+        .querySelector(`[data-row-key="${CSS.escape(selectedKey)}"]`)
+        ?.scrollIntoView({ block: 'nearest' })
       lastKey.current = selectedKey
       refocused.current = null
       return
@@ -460,22 +462,6 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
     // Back, Escape and "Volver a la lista" all end on the row that was open.
     focusWhenReady(() => rowOf(key))
   }, [selectedKey, overlayOpen])
-  // Beside the stat block Escape closes the pane; focus goes back to its row (see below).
-  useEffect(() => {
-    if (!wide || !selectedKey) return
-    const onKey = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return
-      if (document.querySelector('[role="dialog"], [role="menu"]')) return
-      if (!(event.target as HTMLElement | null)?.closest('.bst-list, .bst-detail')) return
-      event.preventDefault()
-      // Focus returns to the row it is on, even when the pane has not caught up with an arrow yet.
-      const row = (event.target as HTMLElement).closest<HTMLElement>('[data-row-key]')
-      if (row?.dataset.rowKey) lastKey.current = row.dataset.rowKey
-      select(null)
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  })
   useEffect(() => {
     if (!focusEdit.current || selected?.key !== focusEdit.current) return
     focusEdit.current = null
@@ -600,7 +586,7 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
       encounterPath={encounterPath}
       comparisonKeys={compared}
       toggleComparison={toggleComparison}
-      inSheet={!wide}
+      inSheet
       onViewArt={setViewingArt}
       onAdd={(target) => {
         opener.current = target
@@ -679,14 +665,6 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
         if (template) ask({ kind: 'restore', template }, target)
       }}
       onCopied={() => setNotice(t('bestiary.copied', { name: selected.name }))}
-      onClose={
-        wide
-          ? () => {
-              select(null)
-              restore()
-            }
-          : undefined
-      }
     />
   ) : null
 
@@ -696,7 +674,6 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
       className="bst"
       ref={panelRef}
       data-desk={(!phone && !flow) || undefined}
-      data-split={wide || undefined}
       style={workHeight ? ({ '--bst-work-height': `${workHeight}px` } as CSSProperties) : undefined}
     >
       <div className={!encounterId && !empty ? 'bst-head is-quiet' : 'bst-head'}>
@@ -755,7 +732,7 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
       )}
       <RunnerError error={error} trigger={trigger} onClose={clear} />
       {/* On phones and tablets an open sheet covers the page: the notice shows inside it. */}
-      {noticeRail(wide || !selected ? notice : null)}
+      {noticeRail(!selected ? notice : null)}
       {/* RYT-094: nothing to search before the campaign has a creature or a creature pack. */}
       {!catalog.dataError && (catalog.pending || catalog.items.length > 0 || !noPacks) && (
         <Toolbar
@@ -806,7 +783,13 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
             ) : undefined
           }
           onFirst={() => document.querySelector<HTMLElement>('.bst-row-main')?.focus()}
-          onEnter={() => results[0] && select(results[0].key)}
+          onEnter={() => {
+            // Enter right after typing: the list may still be a frame behind the field.
+            const first = (
+              deferredQuery === filters.query ? results : searchCreatures(filtered, filters.query)
+            )[0]
+            if (first) select(first.key)
+          }}
         />
       )}
       <QueryFeedback pending={catalog.pending} error={catalog.error} retry={catalog.retry} />
@@ -830,11 +813,7 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
       )}
       {/* RYT-094: a library that cannot be reached shows only its error, never an empty list. */}
       {listShown && (
-        <div
-          className={phone ? undefined : 'bst-work'}
-          data-view={view}
-          data-pane={(wide && selected) || undefined}
-        >
+        <div className={phone ? undefined : 'bst-work'} data-view={view}>
           <CreatureList
             // Rows and cards measure their own heights for the windowed groups; the box or the page
             // is the scroller the windowed groups watch.
@@ -853,19 +832,17 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
             }
             order={order}
             setOrder={setOrder}
-            showPack={catalog.severalPacks}
             reasons={source === 'campaign' ? reasons : undefined}
             favorites={favorites}
             items={results}
             footer={phone ? undefined : attribution}
             selectedKey={selectedKey}
-            followSelection={wide && Boolean(selected)}
+            followSelection={false}
             comparisonKeys={encounter ? compared : undefined}
             toggleComparison={toggleComparison}
             select={(key, target) => {
               opener.current = target
-              // A second tap on the open row closes the stat block beside the list.
-              select(wide && key === selectedKey ? null : key)
+              select(key)
             }}
             emptyText={
               catalog.items.length === 0
@@ -883,44 +860,58 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
               requestAnimationFrame(() => document.getElementById('bestiary-search')?.focus())
             }}
           />
-          {wide && selected && (
-            <div className="bst-detail" aria-live="off">
-              {detail}
-            </div>
-          )}
         </div>
       )}
-      {!wide && (
-        // Opening a creature owns a router history entry (see select), so no second Back entry here.
-        <CreatureDrawer
-          opened={Boolean(selected)}
-          onClose={() => {
-            select(null)
-            restore()
-          }}
-          // Phones get the full screen sheet; wider screens a side sheet over the list or cards.
-          position={phone ? 'bottom' : 'right'}
-          size={phone ? '100%' : 'min(36rem, 92vw)'}
-          title={
-            <>
-              <span aria-hidden="true" className="bst-context-name">
-                {targetEncounter?.name ?? t('bestiary.title')}
-              </span>
-              <VisuallyHidden>{selected?.name}</VisuallyHidden>
-            </>
-          }
-          closeOnEscape={!overlayOpen}
-          closeButtonProps={{ 'aria-label': t('bestiary.backToList'), size: 44 }}
-          classNames={{ body: 'bst-sheet-body', content: 'bst-sheet' }}
-          returnFocus={false}
-          transitionProps={{ duration: 180 }}
-          lockScroll
-          zIndex={300}
-        >
-          {noticeRail(notice)}
-          {detail}
-        </CreatureDrawer>
-      )}
+      {/* RYT-227: one window for the cards and the list, centred (full screen on phones), that
+          steps to the creature before or after in the list as it is filtered and sorted. Opening a
+          creature owns a router history entry (see select), so no second Back entry here. */}
+      <CreatureWindow.Root
+        opened={Boolean(selected)}
+        onClose={() => {
+          select(null)
+          restore()
+        }}
+        centered
+        fullScreen={phone}
+        size="min(42rem, 94vw)"
+        closeOnEscape={!overlayOpen}
+        returnFocus={false}
+        transitionProps={{ duration: still ? 0 : 160 }}
+        lockScroll
+        zIndex={300}
+        classNames={{
+          content: 'bst-sheet bst-window',
+          header: 'bst-window-head',
+          body: 'bst-sheet-body',
+        }}
+      >
+        <CreatureWindow.Overlay />
+        <CreatureWindow.Content aria-label={selected?.name}>
+          <CreatureWindow.Header>
+            {selected && (
+              <CreatureSteps
+                items={results}
+                current={selected.key}
+                go={(key) => {
+                  // Closing after a step returns to the row of the creature now open.
+                  opener.current = null
+                  select(key)
+                }}
+                blocked={overlayOpen}
+              />
+            )}
+            <CreatureWindow.CloseButton
+              aria-label={t('bestiary.backToList')}
+              size={44}
+              className="bst-window-close"
+            />
+          </CreatureWindow.Header>
+          <CreatureWindow.Body>
+            {noticeRail(notice)}
+            {detail}
+          </CreatureWindow.Body>
+        </CreatureWindow.Content>
+      </CreatureWindow.Root>
       {(phone || !listShown) && attribution}
       {creating && (
         <NewCreatureDialog

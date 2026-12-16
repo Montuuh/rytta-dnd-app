@@ -385,7 +385,40 @@ describe('Oracle campaign tools as the asker sees them (RYT-199)', () => {
               features: [{ name: 'Ataque furtivo', source: 'class', description: 'x'.repeat(400) }],
             },
             vitals: { current_hp: 12, temp_hp: 0, conditions: [], slots_used: [0] },
-            inventory: [{ item: 'Daga', quantity: 2, equipped: 'main_hand' }],
+            inventory: [
+              {
+                item: 'Dagger',
+                quantity: 2,
+                equipped: 'main_hand',
+                category: 'weapon',
+                rarity: 'common',
+                weight_lb: 1,
+                properties: { dice: '1d4', damageType: 'piercing', finesse: true, light: false },
+                description: 'A simple blade.',
+                translations: { es: { name: 'Daga', description: 'Una hoja sencilla.' } },
+              },
+              {
+                item: 'Herramientas de ladrón',
+                quantity: 1,
+                equipped: null,
+                category: 'tool',
+                rarity: 'common',
+                weight_lb: 1,
+                properties: {},
+                description: 'Ganzúas y un espejo.',
+                translations: null,
+              },
+              {
+                item: 'Capa élfica',
+                quantity: 1,
+                equipped: 'cloak',
+                category: 'gear',
+                rarity: 'uncommon',
+                weight_lb: 1,
+                properties: {},
+                description: 'y'.repeat(300),
+              },
+            ],
           },
           {
             id: 'mate',
@@ -486,8 +519,26 @@ describe('Oracle campaign tools as the asker sees them (RYT-199)', () => {
       species: 'Elfo',
       abilities: { str: 8, dex: 17, con: 12, int: 10, wis: 13, cha: 15 },
       hp: '12/20',
-      inventory: [{ item: 'Daga', quantity: 2, equipped: 'main_hand' }],
     })
+    // The whole party reads what each item is; only magic items keep a short description.
+    expect(all.characters[0].inventory).toEqual([
+      {
+        item: 'Daga',
+        quantity: 2,
+        equipped: 'main_hand',
+        category: 'weapon',
+        properties: { dice: '1d4', damageType: 'piercing', finesse: true },
+      },
+      { item: 'Herramientas de ladrón', quantity: 1, category: 'tool' },
+      {
+        item: 'Capa élfica',
+        quantity: 1,
+        equipped: 'cloak',
+        category: 'gear',
+        rarity: 'uncommon',
+        text: `${'y'.repeat(140)}…`,
+      },
+    ])
     expect(all.characters[0].features[0].text).toHaveLength(161)
     expect(all.characters[1].spells).toEqual([
       { name: 'Bendición', level: 1, prepared: true, concentration: true },
@@ -495,6 +546,14 @@ describe('Oracle campaign tools as the asker sees them (RYT-199)', () => {
     const one = JSON.parse(await runTool(scope, 'party_sheets', { name: 'arin' }))
     expect(one.characters).toHaveLength(1)
     expect(one.characters[0].features[0].text).toHaveLength(400)
+    // One character asked by name reads every item's description, in the asker's language.
+    expect(one.characters[0].inventory[0]).toMatchObject({
+      item: 'Daga',
+      weight_lb: 1,
+      text: 'Una hoja sencilla.',
+    })
+    expect(one.characters[0].inventory[1].text).toBe('Ganzúas y un espejo.')
+    expect(one.characters[0].inventory[2].text).toHaveLength(300)
     const none = JSON.parse(await runTool(scope, 'party_sheets', { name: 'Zed' }))
     expect(none.characters).toEqual([])
   })

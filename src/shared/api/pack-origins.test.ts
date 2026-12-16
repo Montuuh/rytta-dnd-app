@@ -4,6 +4,7 @@ import {
   entryOrigin,
   entryOriginById,
   noPackOrigins,
+  packLead,
   parsePackOrigins,
   shortPackName,
 } from './pack-origins'
@@ -22,6 +23,17 @@ describe('one short name per pack (RYT-184)', () => {
   it('is the rule basePackLabel answers by', () => {
     const origins = parsePackOrigins(pack([], 'Rytta', 'Rytta'))
     expect(basePackLabel(origins, 'es', 'SRD')).toBe(shortPackName('Rytta', true, 'SRD'))
+  })
+})
+
+describe('a pack named in a few words (RYT-227)', () => {
+  it('keeps the words before a subtitle, and the whole title when they are too few', () => {
+    expect(packLead("Tasha's Cauldron of Everything: Extended")).toBe(
+      "Tasha's Cauldron of Everything",
+    )
+    expect(packLead('El libro de muchas cosas - Rytta')).toBe('El libro de muchas cosas')
+    expect(packLead('Bestias del Norte')).toBe('Bestias del Norte')
+    expect(packLead('AB: un paquete')).toBe('AB: un paquete')
   })
 })
 

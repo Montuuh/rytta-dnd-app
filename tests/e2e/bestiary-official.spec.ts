@@ -10,7 +10,6 @@ const size = (project: string) =>
   project === 'identity-mobile' ? 'mobile' : project === 'identity-tablet' ? 'tablet' : null
 // RYT-204: the stat block opens beside the list only when the panel holds a 20rem list and a
 // 24rem stat block (the laptop); the tablet gets a side sheet, the phone a full screen one.
-const sheet = (info: TestInfo) => (info.project.use.viewport?.width ?? 1440) < 1200
 async function evidence(page: Page, info: TestInfo, name: string) {
   const s = size(info.project.name)
   if (s && process.env.RYT_EVIDENCE)
@@ -27,8 +26,7 @@ async function audit(page: Page, scope = 'body') {
     ).violations,
   ).toEqual([])
 }
-const detail = (page: Page, info: TestInfo): Locator =>
-  sheet(info) ? page.locator('.bst-sheet') : page.locator('.bst-detail')
+const detail = (page: Page): Locator => page.locator('.bst-sheet')
 /** List rows by the creature's own name (not its gloss in the other language or its monogram). */
 const rows = (page: Page, name: string) =>
   page.locator('.bst-row').filter({ has: page.getByText(name, { exact: true }) })
@@ -57,13 +55,12 @@ async function choosePacks(page: Page, names: string[]) {
   await expect(panel).toBeHidden()
 }
 
-async function open(page: Page, info: TestInfo, query: string, name: string) {
+async function open(page: Page, query: string, name: string) {
   await page.getByRole('searchbox', { name: 'Buscar criatura' }).fill(query)
   await rows(page, name).first().locator('.bst-row-main').click()
-  return detail(page, info)
+  return detail(page)
 }
-async function closeSheet(page: Page, info: TestInfo) {
-  if (!sheet(info)) return
+async function closeSheet(page: Page) {
   await page.keyboard.press('Escape')
   await expect(page.locator('.bst-sheet')).toHaveCount(0)
 }
@@ -97,7 +94,7 @@ test('RYT-094 the bestiary reads the SRD pack, edits a creature in place and hid
   await evidence(page, info, 'list')
 
   // Edit in place: the change is a campaign version listed instead of the pack's wolf.
-  let pane = await open(page, info, 'lobo', 'Lobo')
+  let pane = await open(page, 'lobo', 'Lobo')
   await expect(pane.getByRole('button', { name: 'Personalizar' })).toHaveCount(0)
   await pane.getByRole('button', { name: 'Más acciones para Lobo' }).click()
   await page.getByRole('menuitem', { name: 'Editar', exact: true }).click()
@@ -105,11 +102,11 @@ test('RYT-094 the bestiary reads the SRD pack, edits a creature in place and hid
   await editor.getByRole('textbox', { name: 'Clase de armadura' }).fill('14')
   await editor.getByRole('button', { name: 'Guardar criatura' }).click()
   await expect(page.getByText('Guardado solo en esta campaña: Lobo.').first()).toBeVisible()
-  await expect(detail(page, info).getByText('Modificada en esta campaña')).toBeVisible()
+  await expect(detail(page).getByText('Modificada en esta campaña')).toBeVisible()
   await expect
     .poll(() => server.templates.filter((t) => t.srd_override === true).map((t) => t.srd_id))
     .toEqual(['wolf'])
-  await closeSheet(page, info)
+  await closeSheet(page)
   await page.getByRole('searchbox', { name: 'Buscar criatura' }).fill('lobo')
   await expect(rows(page, 'Lobo')).toHaveCount(1)
   // RYT-204: one pack leaves nothing to choose: Filters has no pack section.
@@ -120,22 +117,20 @@ test('RYT-094 the bestiary reads the SRD pack, edits a creature in place and hid
   await expect(page.getByRole('dialog', { name: 'Filtros' })).toBeHidden()
 
   // Back to the pack's version: the campaign version is deleted after a question.
-  pane = await open(page, info, 'lobo', 'Lobo')
+  pane = await open(page, 'lobo', 'Lobo')
   await expectTouchTargets(page, '.bst-version-note button')
-  await audit(page, sheet(info) ? '.bst-sheet' : '.bst-detail')
+  await audit(page, '.bst-sheet')
   await evidence(page, info, 'version')
   await pane.getByRole('button', { name: 'Volver a la versión del paquete' }).click()
   const back = page.getByRole('dialog', { name: '¿Volver a la versión del paquete de Lobo?' })
   await audit(page, '[role="dialog"]')
   await back.getByRole('button', { name: 'Volver a la versión del paquete' }).click()
   await expect(page.getByText('Lobo vuelve a ser la versión del paquete.').first()).toBeVisible()
-  await expect(
-    detail(page, info).getByRole('button', { name: 'Más acciones para Lobo' }),
-  ).toBeFocused()
+  await expect(detail(page).getByRole('button', { name: 'Más acciones para Lobo' })).toBeFocused()
   expect(server.templates.some((t) => t.srd_override === true)).toBe(false)
 
   // Hide one creature: no question, since Content shows it again.
-  pane = detail(page, info)
+  pane = detail(page)
   const more = pane.getByRole('button', { name: 'Más acciones para Lobo' })
   await more.click()
   await page.getByRole('menuitem', { name: 'Ocultar en esta campaña' }).click()
@@ -250,7 +245,7 @@ test('RYT-094 two creature packs: a pack filter, the pack on each row, its creat
   await evidence(page, info, 'two-packs')
 
   // A pack creature joins the fight with its pack reference.
-  await open(page, info, 'yeti', 'Yeti')
+  await open(page, 'yeti', 'Yeti')
   // The encounter's bestiary has the whole width: a tablet holds the pane beside the list there.
   const pane = page.locator('.bst-sheet').or(page.locator('.bst-detail'))
   await pane.getByRole('button', { name: 'Añadir a Paso helado', exact: true }).click()
@@ -358,7 +353,64 @@ test('RYT-184 a creature of another pack is used by its `<pack ref>--<key>` refe
     await page.screenshot({ path: `docs/evidence/RYT-184/bestiary/pack-mark-last-${s}.png` })
   // RYT-207: its stat block cites its own pack and page, never the SRD.
   await page.locator('[data-row-key="srd:abcdef12--snow-troll"] .bst-row-main').click()
-  const block = detail(page, info)
+  const block = detail(page)
   await expect(block.getByText(/^Bestias del Norte, p\. \d+$/)).toBeVisible()
   await expect(block.getByText(/SRD 5\.2\.1, p\./)).toHaveCount(0)
+})
+
+test('RYT-226 the table book: an estimated CR, a pack without pages, the parts index and the condensed head', async ({
+  page,
+}, info) => {
+  const server = combatServer()
+  server.official.north = true
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await start(page, server)
+  await page.goto(`./campaign/${campaignId}/members?panel=bestiary`)
+  await expect(page.getByText('332 criaturas', { exact: true })).toBeVisible({ timeout: 15_000 })
+
+  // A summon the book gives no CR: the estimate says so, and how it was reached.
+  let block = await open(page, 'yeti', 'Yeti')
+  await expect(block.locator('.sb-meta')).toContainText('VD\u00a01 estimado')
+  await expect(block.locator('.sb-cr-note')).toHaveText(
+    'Estimated by Rytta for the spell cast at 3rd level (caster level 5).',
+  )
+  // Its pack stores no page: the source names the pack alone.
+  await expect(block.locator('.sb-footnote')).toHaveText('Bestias del Norte')
+  await audit(page, '.bst-sheet')
+  const s = size(info.project.name)
+  if (s && process.env.RYT_EVIDENCE)
+    await page.screenshot({ path: `docs/evidence/RYT-226/estimate-${s}.png` })
+  await closeSheet(page)
+
+  // A long stat block: the parts index brings a heading to the top and gives it focus. A shorter
+  // window makes the troll scroll at every width.
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 700 })
+  block = await open(page, 'trol de las nieves', 'Trol de las nieves')
+  const index = block.getByRole('navigation', { name: 'Ir a una parte de la ficha' })
+  await expectTouchTargets(page, '.sb-index-link:visible')
+  const condensed = block.locator('.sb-condensed')
+  await expect(condensed).not.toHaveAttribute('data-shown')
+  await index.getByRole('button', { name: 'Características' }).click()
+  const reference = block.getByRole('heading', { name: 'Características' })
+  await expect(reference).toBeFocused()
+  await expect(reference).toBeInViewport()
+  // The strip has scrolled away: the condensed head keeps the name, AC, HP and initiative.
+  await expect(condensed).toHaveAttribute('data-shown', 'true')
+  await expect(condensed).toContainText('Snow Troll')
+  await expect(condensed).toContainText('CA')
+  // It never covers the heading it brought up.
+  const head = (await condensed.boundingBox())!
+  const title = (await reference.boundingBox())!
+  expect(title.y).toBeGreaterThanOrEqual(head.y + head.height - 1)
+  // At 150% text the head wraps rather than cutting the name.
+  await page.addStyleTag({ content: 'html { font-size: 150% }' })
+  await index.getByRole('button', { name: 'Acciones', exact: true }).click()
+  await index.getByRole('button', { name: 'Características' }).click()
+  await expect(condensed).toHaveAttribute('data-shown', 'true')
+  const name = condensed.locator('.sb-condensed-name')
+  expect(await name.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true)
+  const big = (await condensed.boundingBox())!
+  expect((await reference.boundingBox())!.y).toBeGreaterThanOrEqual(big.y + big.height - 1)
+  expect(errors).toEqual([])
 })

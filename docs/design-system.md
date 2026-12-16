@@ -258,15 +258,30 @@ Creature packs; New item and Manage catalogue). Search ranks names that start wi
 names where a word starts with it, then the rest; Enter opens the first. Active filters are one
 muted line with a text button to clear them; a filter is removed one by one in the Filters sheet.
 Rows are one button with one tab stop and no badge: a creature row is about 57px (32px token, name,
-"type · AC · HP", "CR n" as text; a small bookmark after the name marks a favourite), an item row
+"type · AC · HP", "CR n" as text; a small bookmark after the name marks a favourite; RYT-227: its
+origin, "SRD", the pack in a few words or the campaign's own, in accent text, as on the cards), an item row
 about 64px (icon, name, "category · rarity · weight", price as text). Rare actions live inside the
 open creature or item.
 
-Stat block: a 56px thumbnail beside the name (it opens the picture; image editing is in `···`),
-then armor class, hit points, initiative and speed, then actions, bonus actions, reactions and
-traits, then abilities, saves, details and lore. Its bar is one row: the main action and `···`.
-From 48em it opens in a pane beside the list (selected row with the rail and `aria-current`,
-arrows move the selection, Escape closes the pane); on phones it is a full-screen sheet. With an
+Stat block (RYT-226, the table book; RYT-227, the plate): a creature with a picture leads with it
+across the head, shown whole on a blurred copy of itself (at most 22rem tall; pressing it opens the
+picture's window), then the name, kind, the origin in full and the CR under it, and armor class,
+hit points, initiative and speed as four tiles (two by two on phones) with the book's extra text
+small under each number. Without a picture: an 84px portrait beside the name (image editing is also
+in `···`), the meta line with the CR ("CR 3 estimated" and one line
+saying for which level, when the book gives none), a parts index of text links (44px rows) that
+brings each heading to the top and focuses it, then armor class, hit points, initiative and speed,
+then actions, bonus actions, reactions, traits and legendary actions, then Abilities (scores, saves,
+details). Once the strip has scrolled away a condensed head (name, AC, HP, initiative; a visual copy
+hidden from assistive technology) stays under the pane's bar or at the top of the sheet, wrapping
+to two lines with large text. The source stays at the foot: SRD 5.2.1 with its page and
+attribution, or the pack's title with its page, the pack alone when it stores none. Its bar is one row: the main action and `···`.
+RYT-227: from the cards and the list alike it opens in one window centred over them (full screen
+on phones). Its head steps to the creature before or after in the list as filtered and sorted
+(arrows with their names and "3 of 330", the left and right keys, a sideways swipe on touch; no
+wrap at the ends; names hide when the head is narrow); each step starts at the top, replaces the
+history entry and is announced, and the list behind marks the creature. Escape, the close button
+and Back close it onto the row or card of the creature that was open. With an
 encounter in progress, or the one opened last in the session, the bar is a count stepper and "Add
 to {encounter}"; a ruled status line above the bar says what was added, with Undo and a link to
 the encounter. The dialog stays for another encounter, a new one or other options, under `···`.
@@ -398,13 +413,22 @@ its caption: italic terms for author, licence and source in 44px rows, underline
 external-link glyph and "opens in a new tab" for screen readers, and the adaptation note. The DM's
 own image says it is the campaign's; when it cannot load, the viewer shows the bundled art with its
 credit, as the token does. The plate's print develops from sepia in 220ms unless motion is reduced.
-One quiet action, Change image, sits at the foot of the viewer. Escape and close return focus to the
-print. No licence badges or art pills.
+No licence badges or art pills.
+
+Creature and combat pictures open a window over the dimmed page (RYT-226, `ArtViewer`), full screen
+on phones: the picture as large as it fits, the name and what the creature is in the title, the
+credit in one line (author and licence) with a Details disclosure for the museum label above, then
+the actions on its last row, which stays reachable when details make the window scroll: Change
+image, the removal or restoring of the DM's own image, and Full screen, which opens the shared image
+viewer below. Escape closes the image viewer alone, then the window; ×, a tap outside and Back close
+it too, and focus returns to the picture that opened it (after a change made from the window, to
+the portrait).
 
 ## Image viewer (RYT-098)
 
-Every real picture (character portraits, creature art and tokens, item pictures) opens the same
-full-screen viewer, `ImageViewer` in `src/shared/ui`: a dark curtain that looks the same in every
+Every real picture (character portraits and item pictures directly; creature art and combat
+portraits through their window's Full screen) opens the same full-screen viewer, `ImageViewer` in
+`src/shared/ui`: a dark curtain that looks the same in every
 theme (its colours are custom properties in `image-viewer.css`; the app and Mantine tokens are
 redeclared inside it with the Hearth values), the whole picture centred with `object-fit: contain` and
 never cropped, a bar with the name in the heading face, a 44px zoom toggle (`aria-pressed`) and a 44px

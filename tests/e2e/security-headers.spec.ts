@@ -235,7 +235,7 @@ test('the DM: party, bestiary art, glossary, combat, tabletop map and table view
     .locator('.bst-detail, .bst-sheet')
     .getByRole('button', { name: 'Ver la imagen de Lobo', exact: true })
     .click()
-  const art = page.locator('.image-viewer-content').getByRole('img', { name: 'Imagen de Lobo' })
+  const art = page.locator('.art-window .art-window-picture img')
   await expect
     .poll(() => art.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0))
     .toBe(true)

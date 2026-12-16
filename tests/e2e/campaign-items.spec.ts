@@ -1122,6 +1122,75 @@ test('RYT-228 hidden items show under Hidden, come back, the pack filter narrows
   }
 })
 
+test('RYT-228 the counts beside packs, categories and shows follow the other filters', async ({
+  page,
+}) => {
+  itemPackState.books = true
+  try {
+    await identityFixture(page, { inventory: true, catalogue: true })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto(packsView)
+    // Phones open with the categories folded: wait for the counts, not the rows.
+    await expect(page.getByRole('button', { name: /^Todos/ })).toBeVisible()
+    const rail = page.getByRole('complementary', { name: 'Filtros' })
+    const filters = async () => {
+      if (!(await rail.isVisible())) await page.locator('.pick-filters-button').click()
+      return (await rail.isVisible()) ? rail : page.getByRole('dialog', { name: 'Filtros' })
+    }
+    const closeFilters = async () => {
+      if (!(await rail.isVisible())) await page.keyboard.press('Escape')
+    }
+    // The count ends the label of the radio or checkbox it belongs to.
+    const count = async (control: Locator) =>
+      Number(
+        /(\d+)$/.exec(
+          await control.evaluate((input: HTMLInputElement) => input.labels?.[0]?.textContent ?? ''),
+        )?.[1],
+      )
+    const all = page.getByRole('button', { name: /^Todos/ })
+    const allCount = async () => Number(await all.locator('.store-category-count').textContent())
+
+    let panel = await filters()
+    const weapons = panel.getByRole('radio', { name: /^Armas \d/ })
+    const srd = panel.getByRole('checkbox', { name: /^(SRD|Documento de referencia)/ })
+    const basics = panel.getByRole('checkbox', { name: /^Rytta · Objetos básicos/ })
+    const weaponsOpen = await count(weapons)
+    const srdOpen = await count(srd)
+    expect(weaponsOpen).toBeGreaterThan(3)
+
+    // One pack: the categories count that pack alone; the pack counts keep theirs.
+    await basics.check()
+    await expect.poll(() => count(weapons)).toBeLessThan(weaponsOpen)
+    expect(await count(srd)).toBe(srdOpen)
+    await basics.uncheck()
+    await expect.poll(() => count(weapons)).toBe(weaponsOpen)
+
+    // A category keeps its own count; the rows and the Todos count match it (armour: fewer rows
+    // than one chunk of the phone list).
+    const armour = panel.getByRole('radio', { name: /^Armaduras \d/ })
+    await panel.getByRole('radio', { name: 'Común', exact: true }).check()
+    await armour.check()
+    await expect.poll(async () => (await count(armour)) - (await allCount())).toBe(0)
+    const armourCommon = await allCount()
+    expect(armourCommon).toBeGreaterThan(1)
+    await closeFilters()
+    await expect(page.locator('.pick-row')).toHaveCount(armourCommon)
+    // The category's header counts the rows it shows.
+    await expect(page.locator('.pick-group-count')).toHaveText(new RegExp(`de ${armourCommon}$`))
+
+    // A search narrows every count with it.
+    const first = String(await page.locator('.pick-row-name').first().textContent())
+    await page.getByRole('searchbox', { name: 'Buscar en los paquetes' }).fill(first)
+    await expect.poll(allCount).toBeLessThan(armourCommon)
+    expect(await allCount()).toBe(await page.locator('.pick-row').count())
+    panel = await filters()
+    expect(await count(armour)).toBe(await page.locator('.pick-row').count())
+    await closeFilters()
+  } finally {
+    resetItemPacks()
+  }
+})
+
 test('RYT-105 the DM review keeps focus through its steps; Escape steps back and keeps the reason', async ({
   page,
 }) => {

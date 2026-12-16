@@ -52,6 +52,7 @@ import {
   choicePlan,
   choiceRows,
   chunks,
+  filterCounts,
   filterRows,
   groupState,
   openFilter,
@@ -180,7 +181,9 @@ export function PackChoice({
     setTicks(applyPreset(rows, ticks, initialPreset))
   }
   const shown = useMemo(() => filterRows(rows, filter, language), [rows, filter, language])
-  const counts = useMemo(() => showCounts(rows), [rows])
+  // The show choices stay put as the filter changes; their counts follow the rest of the filter.
+  const totals = useMemo(() => showCounts(rows), [rows])
+  const counts = useMemo(() => filterCounts(rows, filter), [rows, filter])
   const plan = useMemo(() => choicePlan(rows, ticks), [rows, ticks])
   const size = planSize(plan)
   const packs = catalogue.data?.packs ?? []
@@ -198,10 +201,9 @@ export function PackChoice({
         .map((category) => ({
           category,
           rows: shown.filter((row) => row.item.category === category),
-          all: rows.filter((row) => row.item.category === category && !row.hidden),
         }))
         .filter((group) => group.rows.length > 0),
-    [shown, rows],
+    [shown],
   )
   // Wide panels show the rows as a table; phones open a category at a time unless the list is short.
   const openByDefault = wide || searching || shown.length <= openBelow || groups.length === 1
@@ -445,7 +447,7 @@ export function PackChoice({
       filter={filter}
       packs={packs}
       language={language}
-      rows={rows}
+      counts={counts}
       onChange={(next) => setFilter(next)}
     />
   )
@@ -564,7 +566,7 @@ export function PackChoice({
           {(['all', 'held', 'changed', 'hidden'] as const)
             .filter(
               (show) =>
-                show === 'all' || show === 'held' || counts[show] > 0 || filter.show === show,
+                show === 'all' || show === 'held' || totals[show] > 0 || filter.show === show,
             )
             .map((show) => (
               <UnstyledButton
@@ -577,7 +579,7 @@ export function PackChoice({
                 }}
               >
                 <span>{t(`pick.show.${show}`)}</span>
-                <span className="store-category-count tabular">{counts[show]}</span>
+                <span className="store-category-count tabular">{counts.show[show]}</span>
               </UnstyledButton>
             ))}
         </div>
@@ -631,7 +633,7 @@ export function PackChoice({
               const label = t(`inventory.category.${group.category}`)
               const isOpen = expanded(group.category)
               const listId = `pick-list-${group.category}`
-              const held = group.all.filter((row) => row.held).length
+              const held = group.rows.filter((row) => row.held).length
               const selectable = group.rows.filter((row) => !(row.hidden && !row.held))
               return (
                 <section key={group.category} className="pick-group" aria-label={label}>
@@ -666,7 +668,7 @@ export function PackChoice({
                       <span className="pick-group-name">{label}</span>
                       <span className="pick-group-count">
                         {filter.show === 'all'
-                          ? t('pick.groupCount', { held, count: group.all.length })
+                          ? t('pick.groupCount', { held, count: group.rows.length })
                           : group.rows.length}
                       </span>
                       {isOpen ? (
@@ -951,21 +953,17 @@ function ChoiceFilters({
   filter,
   packs,
   language,
-  rows,
+  counts,
   onChange,
 }: {
   filter: ChoiceFilter
   packs: { id: string; title_en: string; title_es: string }[]
   language: 'en' | 'es'
-  rows: ChoiceRow[]
+  counts: ReturnType<typeof filterCounts>
   onChange: (filter: ChoiceFilter) => void
 }) {
   const { t } = useTranslation()
-  const perPack = (id: string) =>
-    rows.filter((row) => !row.hidden && row.source.packId === id).length
-  const perCategory = (category: ItemCategory) =>
-    rows.filter((row) => !row.hidden && row.item.category === category).length
-  const categories = itemCategories.filter((category) => perCategory(category) > 0)
+  const { pack: perPack, category: perCategory, categories } = counts
   return (
     <>
       {packs.length > 1 && (

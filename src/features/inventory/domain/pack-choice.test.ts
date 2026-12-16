@@ -6,6 +6,7 @@ import {
   applyPreset,
   choicePlan,
   choiceRows,
+  filterCounts,
   filterRows,
   groupState,
   openFilter,
@@ -130,5 +131,28 @@ describe('RYT-228 pack choice', () => {
     expect(keys({ category: 'weapon', rarity: 'magic' })).toEqual(['flameTongue'])
     expect(keys({ search: 'swo' })).toEqual(['sword'])
     expect(showCounts(rows)).toEqual({ all: 5, held: 1, changed: 0, hidden: 1 })
+  })
+
+  it('counts each choice with the rest of the filter applied', () => {
+    const counts = (filter: Partial<typeof openFilter>) =>
+      filterCounts(rows, { ...openFilter, ...filter })
+    const open = counts({})
+    expect(open.show).toEqual({ all: 5, held: 1, changed: 0, hidden: 1 })
+    expect([open.category('weapon'), open.pack('srd'), open.pack('rytta')]).toEqual([2, 4, 1])
+    // Magic items only: the categories and packs count magic rows; the category list stays put.
+    const magic = counts({ rarity: 'magic' })
+    expect(magic.category('weapon')).toBe(1)
+    expect(magic.categories).toEqual(open.categories)
+    // A category leaves the category counts alone but narrows the packs and the show choices.
+    const weapons = counts({ category: 'weapon' })
+    expect(weapons.category('weapon')).toBe(2)
+    expect(weapons.category(open.categories.find((c) => c !== 'weapon')!)).toBeGreaterThan(0)
+    expect(weapons.pack('rytta')).toBe(0)
+    expect(weapons.show.all).toBe(2)
+    // The search narrows every count.
+    const sword = counts({ search: 'swo' })
+    expect([sword.category('weapon'), sword.pack('srd'), sword.show.all]).toEqual([1, 1, 1])
+    // On the hidden choice the counts are of hidden rows.
+    expect(counts({ show: 'hidden' }).pack('srd')).toBe(1)
   })
 })

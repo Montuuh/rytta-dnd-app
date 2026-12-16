@@ -89,6 +89,23 @@ partial apply kept undoable) are all addressed.
   the project-wide "security definer callable by authenticated" notice for the two RPCs, as for
   every RPC.
 
+## Follow-up: counts follow the filters (2026-12-16)
+
+Owner request: the counts beside the categories counted every item, as if no filter applied.
+
+- `filterCounts` (domain/pack-choice.ts) counts each facet with every other part of the filter
+  applied (search, packs, category, rarity, show choice), not its own: picking a category leaves
+  the category counts alone and narrows the pack and show counts. The category list stays put;
+  a category the other filters empty reads 0. The category headers in the list ("1 de 3") count
+  the rows shown.
+- Unit test "counts each choice with the rest of the filter applied"; e2e "RYT-228 the counts
+  beside packs, categories and shows follow the other filters" (mobile and tablet). All 20 RYT-228
+  e2e pass; `npm run check` exit 0 (2054 tests).
+- UI review: Re-review 6 asked for the list headers to follow the filters too (fixed);
+  Re-review 7 PASS. Captures `20-counts-*`, `21-header-*` in the UI review folder.
+- Not changed: zero counts are not dimmed; the Spanish search placeholder "Buscar en 3 paquetes"
+  can be cut at 390px (earlier, noted by the review).
+
 ## Not tested
 
 - The failure messages in English and Parchment in a browser (e2e cover Spanish, dark).

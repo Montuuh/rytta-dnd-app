@@ -17,6 +17,7 @@ import type { CreatureArt } from '@/features/bestiary'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { ImageViewer } from '@/shared/ui/image-viewer'
 import { Modal } from '@/shared/ui/overlays'
+import { useEscapeFirst } from '@/shared/ui/use-escape-first'
 import { combatImageQuery } from '../api'
 import './art-viewer.css'
 
@@ -80,6 +81,9 @@ export function ArtViewer({
       return node instanceof HTMLElement && node.isConnected ? node : null
     })
   }
+  // Over a panel (the rest at the fire, a creature window) Escape closes this window alone; the
+  // full-screen viewer, while open, takes Escape first.
+  useEscapeFirst(!full, close)
   const ownFailed = own.isError || (own.data !== undefined && broken === own.data)
   const showingOwn = Boolean(imagePath) && !ownFailed
   const src = showingOwn ? own.data : art

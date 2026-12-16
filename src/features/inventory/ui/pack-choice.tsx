@@ -1,4 +1,4 @@
-import { useContext, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActionIcon,
   Alert,
@@ -149,6 +149,13 @@ export function PackChoice({
         searchRef.current
       target?.focus()
     })
+  // A finished write moves focus to the bar once it has rendered its outcome (Undo, the notice).
+  const focusBar = useRef(false)
+  useEffect(() => {
+    if (busy || !focusBar.current) return
+    focusBar.current = false
+    refocus(undefined, true)
+  })
   const applyButton = () =>
     barRef.current?.querySelector<HTMLElement>('[data-apply]') ?? searchRef.current
   const requests = useRef(new Map<string, string>())
@@ -276,7 +283,7 @@ export function PackChoice({
         setApplied(undoable ? result : null)
         if (!undoable) setNotice({ tone: 'ok', text: result.text })
       } else say(result)
-      refocus(undefined, true)
+      focusBar.current = true
     } catch (error) {
       const code = error instanceof Error ? error.message : 'unavailable'
       // What did land can still be undone; the rest is ticked again by hand.

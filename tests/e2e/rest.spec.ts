@@ -101,7 +101,9 @@ test('RYT-098 a portrait at the fire opens the viewer over the rest panel', asyn
   await expect(seats.getByRole('button', { name: /Ver el retrato/ })).toHaveCount(1)
   await bea.click()
   const viewer = page.getByRole('dialog', { name: 'Bea', exact: true })
-  await expect(viewer.getByRole('img', { name: 'Retrato de Bea' })).toBeVisible()
+  // The picture window (RYT-226) shows it as a picture; its name is read out beside it.
+  await expect(viewer.locator('.art-window-picture img')).toBeVisible()
+  await expect(viewer).toContainText('Retrato de Bea')
   await audit(page, info.outputPath('rest-viewer.png'))
   // Escape closes only the viewer; the rest panel stays and focus returns to the portrait.
   await page.keyboard.press('Escape')

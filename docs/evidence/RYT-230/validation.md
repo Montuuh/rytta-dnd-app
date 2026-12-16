@@ -43,6 +43,11 @@ P3 A and P4 A.
 - The focused re-review passed (fingerprint `62a8dd39`); the report is kept locally with the
   review captures.
 
+- Release run: without the class emblem, the DM plate initials had lost the round disc the
+  emblem occupies (RYT-200 media fallback test). The DM face joins the disc rule of the other
+  plates, so the initials and the emblem share one 56px box again and the emblem wears the
+  same edge as on every other plate. A third focused review passed.
+
 ## Not tested
 
 - A real touch device and a screen reader.

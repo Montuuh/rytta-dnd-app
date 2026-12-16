@@ -663,7 +663,8 @@ html[data-mantine-color-scheme='light'] .party-mate[data-hidden] .portrait-plate
     var(--app-raised);
 }
 .party-plate-art .portrait-plate-monogram,
-.party-mate-art .portrait-plate-monogram {
+.party-mate-art .portrait-plate-monogram,
+.party-dm-face .portrait-plate-monogram {
   display: grid;
   place-items: center;
   width: 1.75em;

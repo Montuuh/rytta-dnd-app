@@ -69,6 +69,32 @@ Campaigns moved to the new versions: Astyr (production) from Content → "Actual
 admin, now Tasha version 3 in every category (BoMT is not enabled there); Mesa de pruebas (PRE)
 with `pre.update_campaign_content_pack` as its DM, now Tasha and BoMT version 3.
 
+### Low CR review and the homunculus servant's hit points (2026-12-16)
+
+The owner asked whether every creature at CR 0, 1/8, 1/4 and 1/2 is right. Production holds 115:
+
+- 107 base pack creatures. Stored `index.cr`, XP and the English and Spanish stat block CR agree,
+  and every CR matches the printed SRD 5.2.1 PDF (`docs/dnd_books/srd-en`, matched by name).
+- Aspirant of the Comet and Minotaur Archaeologist (BoMT) carry their book CR.
+- Six estimated summons (steel defender, homunculus servant, wildfire spirit, beast of the sea, beast
+  of the sky, deck defender): their CR is the estimate above at the lowest usable level, and
+  their stored hit points match that level (Int +3 where the formula uses it), except one.
+
+The homunculus servant stored `index.hp` 4 (Int +0) instead of the 7 its estimate was computed
+with (1 + Int +3 + artificer 3). Fixed as Tasha version 4 with the same method as above
+(`content-private/_stage/homunculus-hp.mjs`: dry run, import as the super admin, publish), then
+each campaign using the pack moved to version 4 through audited admin access
+(`admin_enter_campaign`, `update_campaign_content_pack`, `admin_exit_campaign`).
+
+| Environment | Dry run (updated / refused) | Import (updated / refused) | Version | Campaign moved          |
+| ----------- | --------------------------- | -------------------------- | ------- | ----------------------- |
+| PRE         | 1 / 0                       | 1 / 0                      | 3 → 4   | Mesa de pruebas, v4     |
+| Production  | 1 / 0                       | 1 / 0                      | 3 → 4   | Astyr, v4               |
+
+In both environments the version 4 entry equals version 3 apart from `index.hp` (4 → 7), the pack
+still has 15 creatures and no admin access is left open. Fights already started keep the hit points
+their creatures were added with.
+
 ## Stat block (P1 B, P2 A, P3 A)
 
 - An 84px portrait beside the name opens the picture's window.

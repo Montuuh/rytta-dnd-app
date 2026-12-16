@@ -64,7 +64,8 @@ partial apply kept undoable) are all addressed.
   boxes and filter rows, and five fixes (presets under other filters, ticks lost on the other
   tab, one filled button in the empty state, gender-neutral hide messages, a one-row bar);
   round 2 asked for a text Discard; round 3 PASS. A fourth round after the follow-up below:
-  PASS (minor left: an open order met by Undo still says "apply again").
+  PASS; its one minor (an open order met by Undo said "apply again") was fixed with its own
+  message ("…press Undo again"), covered by e2e and passed a fifth round.
 - Follow-up (2026-12-16): the bar's error names the write that failed (apply, undo or update).
   New e2e: a failed Apply keeps the ticks and the second press applies; an Apply stopped
   halfway by an open order keeps what landed and Undo takes it back; a failed Undo and a failed

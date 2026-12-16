@@ -456,7 +456,12 @@ export function PackChoice({
       <div className="pick-bar" role="region" aria-label={t('pick.barLabel')} ref={barRef}>
         {failed && (
           <Text size="sm" c="red" role="alert" className="pick-bar-error">
-            {t(failed.code === 'openOrders' ? 'pick.openOrders' : `pick.error.${failed.action}`)}
+            {t(
+              failed.code === 'openOrders'
+                ? // Only Apply and Undo archive items, so only they meet an open order.
+                  `pick.openOrders.${failed.action === 'undo' ? 'undo' : 'apply'}`
+                : `pick.error.${failed.action}`,
+            )}
           </Text>
         )}
         {barMode === 'update' ? (

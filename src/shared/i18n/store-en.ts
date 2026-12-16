@@ -227,7 +227,10 @@ export const storeEn = {
   'pick.error.apply': 'It could not be applied. Check the connection and apply again.',
   'pick.error.undo': 'It could not be undone. Check the connection and press Undo again.',
   'pick.error.update': 'The items could not be updated. Check the connection and try again.',
-  'pick.openOrders': 'An item has an open order in a shop. Settle the order, then apply again.',
+  'pick.openOrders.apply':
+    'An item has an open order in a shop. Settle the order, then apply again.',
+  'pick.openOrders.undo':
+    'An item has an open order in a shop. Settle the order, then press Undo again.',
   'pick.confirm.title_one': 'Take {{count}} item out of the storeroom?',
   'pick.confirm.title_other': 'Take {{count}} items out of the storeroom?',
   'pick.confirm.holders_one': '{{names}} keeps theirs',

@@ -231,7 +231,10 @@ export const storeEs = {
   'pick.error.apply': 'No se pudo aplicar. Revisa la conexión y aplica de nuevo.',
   'pick.error.undo': 'No se pudo deshacer. Revisa la conexión y vuelve a pulsar Deshacer.',
   'pick.error.update': 'No se pudo actualizar. Revisa la conexión y vuelve a intentarlo.',
-  'pick.openOrders': 'Un objeto tiene un pedido abierto en una tienda. Ciérralo y aplica de nuevo.',
+  'pick.openOrders.apply':
+    'Un objeto tiene un pedido abierto en una tienda. Ciérralo y aplica de nuevo.',
+  'pick.openOrders.undo':
+    'Un objeto tiene un pedido abierto en una tienda. Ciérralo y vuelve a pulsar Deshacer.',
   'pick.confirm.title_one': '¿Quitar {{count}} objeto del almacén?',
   'pick.confirm.title_other': '¿Quitar {{count}} objetos del almacén?',
   'pick.confirm.holders_one': '{{names}} conserva el suyo',

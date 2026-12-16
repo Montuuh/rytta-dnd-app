@@ -1834,13 +1834,16 @@ test('RYT-228 a failed Apply keeps the ticks; one stopped halfway keeps what lan
 
 test('RYT-228 a failed Undo or update says which and works the second time', async ({ page }) => {
   const f = await identityFixture(page, { inventory: true, catalogue: true })
-  let failArchive = 0
+  // Each Undo press takes the next failure, then the RPC answers as usual.
+  const archiveFailures: ('network' | 'orders')[] = []
   let failUpdate = 1
-  await page.route('**/rpc/set_items_archived', (route) =>
-    failArchive-- > 0
-      ? route.fulfill({ status: 503, json: { message: 'Unavailable' } })
-      : route.fallback(),
-  )
+  await page.route('**/rpc/set_items_archived', (route) => {
+    const failure = archiveFailures.shift()
+    if (failure === 'network')
+      return route.fulfill({ status: 503, json: { message: 'Unavailable' } })
+    if (failure === 'orders') return route.fulfill(rpcError('Open orders'))
+    return route.fallback()
+  })
   await page.route('**/rpc/import_basic_items', (route) =>
     route.request().postDataJSON().update_existing && failUpdate-- > 0
       ? route.fulfill({ status: 503, json: { message: 'Unavailable' } })
@@ -1867,10 +1870,15 @@ test('RYT-228 a failed Undo or update says which and works the second time', asy
   await bar.getByRole('button', { name: 'Aplicar', exact: true }).click()
   await expect(bar.getByRole('button', { name: 'Deshacer' })).toBeFocused()
   const added = f.inventory.definitions.filter((d) => !d.archived).length
-  failArchive = 1
+  archiveFailures.push('network', 'orders')
   await bar.getByRole('button', { name: 'Deshacer' }).click()
   await expect(bar.getByRole('alert')).toHaveText(
     'No se pudo deshacer. Revisa la conexión y vuelve a pulsar Deshacer.',
+  )
+  // An order opened since Apply blocks taking the items back out; the message asks for Undo again.
+  await bar.getByRole('button', { name: 'Deshacer' }).click()
+  await expect(bar.getByRole('alert')).toHaveText(
+    'Un objeto tiene un pedido abierto en una tienda. Ciérralo y vuelve a pulsar Deshacer.',
   )
   await bar.getByRole('button', { name: 'Deshacer' }).click()
   await expect(page.locator('.pick-notice')).toContainText('Deshecho')

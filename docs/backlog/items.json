@@ -7229,6 +7229,86 @@
         "docs/evidence/RYT-237/research.md",
         "docs/evidence/RYT-237/directory-listing.md"
       ]
+    },
+    {
+      "id": "RYT-238",
+      "title": "Factions in the cast: faction entries, memberships with episodes and threads that reach a whole faction",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "planned",
+      "dependsOn": ["RYT-213", "RYT-214"],
+      "sources": [
+        "Owner, 17 December 2026: \"Veo muchos personajes, muchos nodos que se unen de una misma manera con otros personajes. Por ejemplo, suele pasar con los personajes del grupo, que si están aliados con uno personaje externo, pues ese personaje externo tiene 7 hilos iguales. Lo que me gustaría hacer es que haya alguna especie de nodos por facción, o que haya agrupaciones por facción, o que haya hilos que vayan desde una facción [...] que no haya 2 hilos para iguales.\"",
+        "Options page \"Hilos por facción\" answered 17 December 2026 with production Astyr data (24 of 78 threads are three bundles of eight): P1 B, P2 A, P3 A, P4 A, P5 A, P6 A, P7 A, P8 A, P9 A, P10 A, P11 A. ADR 068 (docs/decisions/068-chronicle-factions.md)."
+      ],
+      "scope": "ADR 068 decisions 1, 2, 3, 4, 7 (migration half) and 8. chronicle_people.kind (person or faction); public.chronicle_memberships (person, faction, join episode, leave episode, main, DM only, revision, authors) with save, delete and restore RPCs, history in private.chronicle_revisions and limits per campaign; threads, notes and plot threads accept a faction at either end; get_chronicles and get_chronicle_map return factions and the memberships the caller may see. The migration turns every non-empty faction text into a faction entry per campaign and a main membership from the person's first episode (or 1), keeping the text column. A pure domain function computes inherited threads per episode with the own-thread exception. MCP chronicle tools read factions and memberships; save_person's faction argument adds a main membership by name. Applied in PRE, then production.",
+      "acceptance": [
+        "A DM and a Player create a faction, add members with join and leave episodes, and draw a thread from a person to the faction; reloading shows the same data.",
+        "The inherited-thread function gives, for the Astyr bundles, exactly the 24 threads stored today (episodes included) and keeps Serrano's own thread with Conga instead of the inherited one.",
+        "A Player never receives a DM-only faction, membership or faction thread, nor an inherited thread that reveals one.",
+        "After the migration every person with a faction text is a member of a faction of that name in their campaign, and nothing else changed."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests for anon, outsider, Player and cross-campaign DM on every new RPC and on get_chronicle_map visibility",
+        "Unit tests of the inherited-thread function against the Astyr fixture",
+        "PRE apply and production migration with before and after counts"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "RYT-239",
+      "title": "Hilos with factions: a frame with a banner, faction threads, membership over episodes and folding",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "planned",
+      "dependsOn": ["RYT-238"],
+      "sources": [
+        "Owner, 17 December 2026: \"Veo muchos personajes, muchos nodos que se unen de una misma manera con otros personajes. Por ejemplo, suele pasar con los personajes del grupo, que si están aliados con uno personaje externo, pues ese personaje externo tiene 7 hilos iguales. Lo que me gustaría hacer es que haya alguna especie de nodos por facción, o que haya agrupaciones por facción, o que haya hilos que vayan desde una facción [...] que no haya 2 hilos para iguales.\"",
+        "Options page \"Hilos por facción\" answered 17 December 2026 with production Astyr data (24 of 78 threads are three bundles of eight): P1 B, P2 A, P3 A, P4 A, P5 A, P6 A, P7 A, P8 A, P9 A, P10 A, P11 A. ADR 068 (docs/decisions/068-chronicle-factions.md)."
+      ],
+      "scope": "ADR 068 decision 5. On the map a faction is a frame around its members active in the selected episode with a banner where faction threads end; a zone with the faction's name that holds its members is the frame. Former and future members are dimmed with \"left in N\" or \"joins in N\". Connect with…, the + handle and long press reach factions. A banner menu folds the faction into one node with stacked faces; threads between its members and the outside merge per other end and kind with a count; folding is remembered per reader. Rearrange places factions like zones and Fit includes banners. The episode slider and the list view follow memberships. Tablet, desktop and phone.",
+      "acceptance": [
+        "In Astyr after conversion, El grupo shows one banner with three faction threads (Evran, Conga, Gobta) instead of 24 lines, and stepping episodes 3, 5, 6 and 9 shows exactly who each thread reaches.",
+        "Folding El grupo leaves one node with merged threads and counts; unfolding restores the map; nothing is written.",
+        "A thread from a person to a faction is created with the + handle, Connect with… and a long press on the phone.",
+        "Keyboard and screen reader reach the banner, its menu and the faction threads."
+      ],
+      "validation": [
+        "npm run check",
+        "npm run test:e2e with a faction fixture",
+        "Captures at 390 px and tablet in both themes",
+        "UI review PASS"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "RYT-240",
+      "title": "Factions in the cards, the phone and Reparto, and converting repeated threads into faction threads",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "planned",
+      "dependsOn": ["RYT-238", "RYT-239"],
+      "sources": [
+        "Owner, 17 December 2026: \"Veo muchos personajes, muchos nodos que se unen de una misma manera con otros personajes. Por ejemplo, suele pasar con los personajes del grupo, que si están aliados con uno personaje externo, pues ese personaje externo tiene 7 hilos iguales. Lo que me gustaría hacer es que haya alguna especie de nodos por facción, o que haya agrupaciones por facción, o que haya hilos que vayan desde una facción [...] que no haya 2 hilos para iguales.\"",
+        "Options page \"Hilos por facción\" answered 17 December 2026 with production Astyr data (24 of 78 threads are three bundles of eight): P1 B, P2 A, P3 A, P4 A, P5 A, P6 A, P7 A, P8 A, P9 A, P10 A, P11 A. ADR 068 (docs/decisions/068-chronicle-factions.md)."
+      ],
+      "scope": "ADR 068 decisions 6 and 7. The person card and the phone list own and inherited threads, the inherited ones marked \"by <faction>\" which opens the faction. A faction card with its members on an episode timeline and its threads, edited in place. Reparto groups factions on their own. A conversion assistant finds bundles (same other end, kind, motive, certainty and DM-only flag to every member, episodes matching the memberships), proposes one faction thread per bundle with the deduced memberships and the exceptions kept, shows before and after counts, and applies it as one undoable step through a transactional RPC. Cast entries that already are groups (El consejo de nobles, Mercenarios del círculo y la estrella) are offered as factions one by one. Run on Astyr in production by the owner.",
+      "acceptance": [
+        "Vakkrak's card shows Evran, Gobta and Conga by El grupo alongside his own threads, in the episode selected.",
+        "The assistant on Astyr proposes the three bundles, 78 to 57 threads, Leovigildo and R0B3RT until 9, Bío from 6, Lilia and Vera from 9, and keeps Serrano's thread with Conga; undo restores the 24 threads.",
+        "Converting an entry that is a group keeps its threads and turns it into a faction without losing history.",
+        "A Player sees the assistant only for what they can see, and the conversion refuses hidden elements."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests on the conversion RPC",
+        "npm run test:e2e",
+        "Captures at 390 px and tablet in both themes",
+        "UI review PASS",
+        "Conversion checked in PRE on a copy of the Astyr data before the owner runs it in production"
+      ],
+      "evidence": []
     }
   ]
 }

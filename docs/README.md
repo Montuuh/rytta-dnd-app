@@ -189,3 +189,7 @@ and [RYT-005 verification](evidence/RYT-005/validation.md).
     the AI acts as the member through the existing RPCs, a core and toolsets by role, switched on
     by the DM per campaign, sensitive writes confirmed by a person, every call logged
     (RYT-233–237).
+83. [ADR 068: factions in Crónicas, one thread for a whole faction](decisions/068-chronicle-factions.md):
+    factions are cast entries with memberships over episodes, a thread to a faction stands for each
+    member while they are one, a member's own thread wins, a frame with a banner on the map that can
+    fold, and repeated threads converted on request (RYT-238–240).

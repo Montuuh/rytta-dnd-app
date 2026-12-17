@@ -15,6 +15,9 @@ function fakeBrowser() {
       entries.push(state)
       at += 1
     },
+    replaceState(state: unknown, _title?: string) {
+      entries[at] = state
+    },
     back() {
       if (at === 0) return
       at -= 1
@@ -146,5 +149,41 @@ describe('createBackStack', () => {
     await browser.pressBack()
     await tick()
     expect(browser.depth).toBe(0)
+  })
+
+  it('puts back the tokens of overlays still open after a router replace', async () => {
+    const browser = fakeBrowser()
+    const stack = createBackStack(browser.win)
+    const sheet = vi.fn()
+    stack.register(sheet)
+    await tick()
+    const before = (browser.win.history.state as { ryttaOverlays: string[] }).ryttaOverlays
+    // Another card in the sheet: the router replaces the entry without the token.
+    browser.win.history.replaceState({ idx: 0, usr: null }, '')
+    stack.restore(before)
+    const dialog = vi.fn()
+    stack.register(dialog)
+    await tick()
+    await browser.pressBack()
+    await tick()
+    expect(dialog).toHaveBeenCalledTimes(1)
+    expect(sheet).not.toHaveBeenCalled()
+    await browser.pressBack()
+    await tick()
+    expect(sheet).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not put back the token of an overlay that closed meanwhile', async () => {
+    const browser = fakeBrowser()
+    const stack = createBackStack(browser.win)
+    const release = stack.register(() => {})
+    await tick()
+    const before = (browser.win.history.state as { ryttaOverlays: string[] }).ryttaOverlays
+    browser.win.history.replaceState({ idx: 0, usr: 'next card' }, '')
+    release()
+    await tick()
+    stack.restore(before)
+    expect(browser.win.history.state).toEqual({ idx: 0, usr: 'next card' })
+    expect(browser.depth).toBe(1)
   })
 })

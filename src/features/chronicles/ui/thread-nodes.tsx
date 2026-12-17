@@ -532,6 +532,7 @@ export function ThreadEdgeView({ id, source, target, data, selected }: EdgeProps
             type="button"
             tabIndex={-1}
             className="thr-label nodrag nopan"
+            data-merged={merged > 0 || undefined}
             data-unsure={unsure || undefined}
             data-compact={compact || undefined}
             data-fresh={fresh ? true : undefined}

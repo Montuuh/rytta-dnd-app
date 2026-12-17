@@ -2202,8 +2202,13 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 10px;
+  gap: 0 10px;
   min-height: 52px;
+  padding: 4px 0;
+}
+/* A rule between entries: a button that wraps under its name stays with it. */
+.thr-convert-group + .thr-convert-group {
+  border-top: 1px solid var(--app-border);
 }
 .thr-convert-group-name {
   flex: 1 1 6rem;
@@ -2230,4 +2235,10 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
 }
 .thr-convert-actions[data-phone] {
   flex-direction: column;
+}
+
+/* RYT-239 m8: with the folded faction open, its merged labels stand at one point by the node: they
+   come over the other labels there, so "×n" stays readable and its tap reaches it. */
+.thr-label[data-merged] {
+  z-index: 2;
 }

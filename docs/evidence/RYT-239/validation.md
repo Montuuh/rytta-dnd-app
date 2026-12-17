@@ -85,6 +85,7 @@ PRE and waits for the release to reach production.
 - The + handle dragged onto a banner; long press on a real device; screen readers, iOS Safari.
 - The real Astyr map after the conversion, a computed frame (a faction without its own zone) and
   two folded factions at once.
-- Minor findings left from the review: with a folded faction open, another active label can
-  cover the merged label (a tap at 150% text can reach the line underneath); a merged line that
-  stands for one thread is still named "Editar <kind>" although it opens the other end.
+- Minor findings left from the review, fixed with RYT-240 on 18 December 2026: merged labels now
+  come over the other labels (m8; e2e checks the label's centre reaches it or its own line); a
+  folded line that stands for one thread opens that thread under its own name, and only lines for
+  several threads open the other end (m9).

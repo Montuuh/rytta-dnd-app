@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from '@/shared/ui/kit/empty'
 import { Drawer } from '@/shared/ui/overlays'
+import { keepingOverlays } from '@/shared/ui/use-back-to-close'
 import { usePhone } from '@/shared/ui/use-viewport'
 import {
   groupCast,
@@ -70,7 +71,9 @@ export function CastPlace({
     const next = new URLSearchParams(params)
     if (id) next.set('person', id)
     else next.delete('person')
-    setParams(next, { replace: true })
+    // Another card in the open sheet keeps the sheet's place in the history (Back closes it).
+    if (id) keepingOverlays(() => setParams(next, { replace: true }))
+    else setParams(next, { replace: true })
     // m8: beside the list the card takes the focus, so the keyboard does not cross the list again.
     if (id && focusCard && !phone)
       requestAnimationFrame(() =>

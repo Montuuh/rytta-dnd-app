@@ -299,7 +299,20 @@ test('RYT-239 folding the party leaves one node, merges its threads and is kept 
   await expect(banner(page)).toBeInViewport()
   // A tap there lands on the merged line itself (raised with the selected faction), which opens
   // Rose as its label does.
-  await page.getByRole('button', { name: 'Abrir a Rose: 2 hilos de Plot' }).click({ force: true })
+  // m8: no other label or line is over it: a tap there reaches the merged label or its own line,
+  // raised with the open faction, and both open Rose.
+  const mergedLabel = page.getByRole('button', { name: 'Abrir a Rose: 2 hilos de Plot' })
+  const box = (await mergedLabel.boundingBox())!
+  const hit = await page.evaluate(
+    ([x, y]) => {
+      const el = document.elementFromPoint(x!, y!)
+      if (el?.closest('.thr-label[data-merged]')) return 'label'
+      return el?.closest('.react-flow__edge')?.getAttribute('data-id') ?? 'other'
+    },
+    [box.x + box.width / 2, box.y + box.height / 2],
+  )
+  expect(hit === 'label' || (hit.startsWith('merged-') && hit.includes(pid('75b2')))).toBe(true)
+  await mergedLabel.click({ force: true })
   await expect(page.getByRole('article', { name: 'Rose' })).toBeVisible()
 })
 
@@ -600,4 +613,14 @@ test('RYT-240 on the phone map view, Escape in the member dialog keeps the facti
   await expect(dialog).toBeHidden()
   await expect(card).toBeVisible()
   await expect(menu).toBeFocused()
+  // Back with the dialog open closes the dialog only: the opening replaced the URL, and the
+  // sheet keeps its place in the history.
+  await menu.click()
+  await page.getByRole('menuitem', { name: 'Editar' }).click()
+  await expect(dialog).toBeVisible()
+  await page.goBack()
+  await expect(dialog).toBeHidden()
+  await expect(card).toBeVisible()
+  await page.goBack()
+  await expect(card).toBeHidden()
 })

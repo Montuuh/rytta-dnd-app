@@ -130,10 +130,18 @@ production; the conversion of Astyr in production is the owner's to run after th
   sent the focus to the first one's Undo; on the phone map Escape in the member dialog still closed
   the faction sheet (the back-stack cause above). Round three: PASS on fingerprint
   `e95d9636792fddbfc8ec8bca02ac0c0c83601267538666e97de7b9ebe75e2d94`.
-- Left, not blocking: at 150% on the phone a group's button goes under its name with the same gap
-  as to the next row (R3a); on the phone, after "por El grupo", one Back with a member dialog open
-  closes the dialog and the faction sheet, because the router's `replace` drops the sheet's history
-  token (R4, shared router and back-stack behaviour; nothing is lost).
+- Follow-up on 18 December 2026 ("Arregla los fallos que haya"): the two minors left after round
+  three are fixed. Group entries have a rule between them, so a button that wraps under its name
+  stays with it (R3a). Switching cards inside an open sheet (`keepingOverlays` in
+  `use-back-to-close.ts`, used by the map's `open()` and Reparto's `select`) puts back, once the
+  entries settle, the history tokens the router's replace dropped, for the overlays still open; one
+  Back with a member dialog open now closes the dialog only, a second the sheet (R4). Unit tests 9
+  pass; mobile e2e covers Back on the map. A first try that rewrote every `replaceState` broke
+  "close a dialog, then open the new card" (N1 and three other e2e tests) and was dropped. UI
+  review round four: PASS on fingerprint
+  `435e764075906b70cce017e6178979cfc9988713b9ee53afd9b23ee777926114`, with no open findings; not
+  seen by the reviewer: a folded single-thread line of a member opened by tap (the fold control
+  moved under load), and where the focus goes when a card in the sheet is switched by tap.
 
 ## Not tested
 

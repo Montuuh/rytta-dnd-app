@@ -71,6 +71,7 @@ import { notifications } from '@mantine/notifications'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import { useCampaign } from '@/features/campaigns'
+import { keepingOverlays } from '@/shared/ui/use-back-to-close'
 import { focusLost } from '@/shared/ui/focus-lost'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { Drawer } from '@/shared/ui/overlays'
@@ -431,7 +432,9 @@ function ThreadsBoard({
   const open = useCallback(
     (next: PanelTarget | null) => {
       setDraft(null)
-      setParam('open', next ? `${next.kind}:${next.id}` : null)
+      // Another card in the open sheet keeps the sheet's place in the history (Back closes it).
+      if (next) keepingOverlays(() => setParam('open', `${next.kind}:${next.id}`))
+      else setParam('open', null)
     },
     [setParam],
   )
@@ -961,12 +964,13 @@ function ThreadsBoard({
         sourceHandle: 'a',
         targetHandle: 't',
         data: {
-          // A merged line opens the first of the threads it stands for.
+          // A merged line draws as the first of its threads. Standing for several, it opens its
+          // other end, whose card lists each one; standing for one, it opens that thread.
           thread: merged.get(thread.id)?.first ?? thread,
           lane: flip === 1 ? index : lane.length - 1 - index,
           lanes: lane.length,
           merged: merged.get(thread.id)?.count,
-          other: merged.get(thread.id)?.other,
+          other: (merged.get(thread.id)?.count ?? 0) > 1 ? merged.get(thread.id)?.other : undefined,
         },
         focusable: false,
         hidden: farView,

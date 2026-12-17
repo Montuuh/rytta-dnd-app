@@ -110,8 +110,24 @@ holds IMG-681 to IMG-732. These are the 8 magic items (batch `strixhaven-items`,
 other pack items) and the 44 creatures (batch `strixhaven-creatures`, the bestiary style), at
 `art/queue/source/strixhaven/…`. Their prompts describe original designs from what each entry
 does. They name no character and do not follow the book's or the cards' designs of the founder
-dragons, the Oracle or the mascots. When the owner paints them, they are imported per entry as
-`data.index.image` in both environments, as in RYT-207.
+dragons, the Oracle or the mascots.
+
+- **Painted** 2026-12-17 in the owner's ChatGPT, one at a time and on the owner's request ("quiero
+  que vayas tu al navegador de chatgpt ... y vayas generando 1 a 1 las imagenes"). The items went in
+  one conversation and the creatures in five, since a long conversation froze the page. Each prompt
+  is the request's own prompt plus its batch style. Every PNG is 1254 × 1254 and has a C2PA
+  manifest naming ChatGPT, gpt-image and OpenAI. The queue's checks passed. A duplicate check
+  against the already saved files guarded the downloads. Every picture was looked at against its
+  criteria and approved; none was rejected.
+- **Imported.** Each was encoded to WebP 1024 × 1024 at quality 85 (70 to 264 KB) and uploaded with
+  Wrangler to `rytta-media-pre` and `rytta-media` under `<env>/<pack id>/<uuid>.webp`. All 104
+  objects answer 200 with their size on `media-pre.rytta.app` and `media.rytta.app`. Each has its
+  `media.objects` record (bucket `pack-images`, owner the super admin, MD5 eTag, size). As the
+  super admin, `save_content_entry` set `data.index.image` on the 8 items and 44 creatures in both
+  environments (52 saved in each). PRE published version 3 and Mesa de pruebas moved to it (all
+  five categories at version 3). In production the pictures are drafts of the private,
+  unpublished pack. The local manifest is `content-private/strixhaven/media.json`.
+- Not looked at in the app's screens.
 
 ## PRE: published and enabled in Mesa de pruebas
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-17T19:08:03.853Z",
+  "updatedAt": "2026-12-17T20:49:57.200Z",
   "batches": [
     {
       "id": "basic-items-pilot",
@@ -47883,7 +47883,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-items",
       "purpose": "Picture of the magic item \"Cuddly Strixhaven Mascot\" (library key cuddly-strixhaven-mascot) of the strixhaven-a-curriculum-of-chaos pack in the library and in inventory, storeroom and shop tiles, instead of its category painting.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) image. Item icon: a small soft plush toy of a round, sleepy owl chick with felt wings and stitched button eyes, slightly worn from hugging. Bold simple silhouette that reads clearly at thumbnail size.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -47897,8 +47897,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.850Z",
-      "updatedAt": "2026-12-17T19:08:03.850Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) image. Item icon: a small soft plush toy of a round, sleepy owl chick with felt wings and stitched button eyes, slightly worn from hugging. Bold simple silhouette that reads clearly at thumbnail size.",
+          "savedAt": "2026-12-17T19:13:47.821Z",
+          "source": "cli",
+          "sha256": "b300913b0cb35b6346883e28be1b99407e73689fb9f6fdaf3f003417c818d16a",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: one soft plush owl chick with felt wings and button eyes, centred on the dark umber ground with amber rim light, no text or hands.",
+            "at": "2026-12-17T19:15:44.781Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.199Z"
     },
     {
       "id": "IMG-682",
@@ -47907,7 +47953,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-items",
       "purpose": "Picture of the magic item \"Strixhaven Pennant\" (library key strixhaven-pennant) of the strixhaven-a-curriculum-of-chaos pack in the library and in inventory, storeroom and shop tiles, instead of its category painting.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) image. Item icon: a triangular cloth pennant on a short wooden stick, deep violet felt with a stitched gold owl silhouette that glows softly. Bold simple silhouette that reads clearly at thumbnail size.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -47921,8 +47967,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.850Z",
-      "updatedAt": "2026-12-17T19:08:03.850Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) image. Item icon: a triangular cloth pennant on a short wooden stick, deep violet felt with a stitched gold owl silhouette that glows softly. Bold simple silhouette that reads clearly at thumbnail size.",
+          "savedAt": "2026-12-17T19:15:32.194Z",
+          "source": "cli",
+          "sha256": "535289ee6b330b11d047077dd6cd5c9c4aeddd580a8a1b7c2c8745b909d268fa",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: one violet felt pennant on a wooden stick with a stitched gold owl, centred on the dark ground, no text, letters or hands.",
+            "at": "2026-12-17T19:15:45.103Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-683",
@@ -47931,7 +48023,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-items",
       "purpose": "Picture of the magic item \"Bottle of Boundless Coffee\" (library key bottle-of-boundless-coffee) of the strixhaven-a-curriculum-of-chaos pack in the library and in inventory, storeroom and shop tiles, instead of its category painting.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) image. Item icon: a dented copper flask with a stopper hanging on a little chain, a wisp of warm steam rising from its open neck. Bold simple silhouette that reads clearly at thumbnail size.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -47945,8 +48037,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.850Z",
-      "updatedAt": "2026-12-17T19:08:03.850Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) image. Item icon: a dented copper flask with a stopper hanging on a little chain, a wisp of warm steam rising from its open neck. Bold simple silhouette that reads clearly at thumbnail size.",
+          "savedAt": "2026-12-17T19:17:00.011Z",
+          "source": "cli",
+          "sha256": "fd6715bd2edcad0d2d5b06995071b03541042b6955a60035583c23c55eaa99ec",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: one copper flask with chained stopper and steam, centred on the dark umber ground with amber rim light, readable small, no text or hands.",
+            "at": "2026-12-17T19:23:07.024Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-684",
@@ -47955,7 +48093,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-items",
       "purpose": "Picture of the magic item \"Lorehold Primer\" (library key lorehold-primer) of the strixhaven-a-curriculum-of-chaos pack in the library and in inventory, storeroom and shop tiles, instead of its category painting.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) image. Item icon: a thick textbook bound in sandstone-coloured leather with bronze corners and an embossed broken column on its cover. Bold simple silhouette that reads clearly at thumbnail size.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -47969,8 +48107,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.850Z",
-      "updatedAt": "2026-12-17T19:08:03.850Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) image. Item icon: a thick textbook bound in sandstone-coloured leather with bronze corners and an embossed broken column on its cover. Bold simple silhouette that reads clearly at thumbnail size.",
+          "savedAt": "2026-12-17T19:18:13.998Z",
+          "source": "cli",
+          "sha256": "abb9203eaa4443da6ed52a5a324b0c7218300183d41dee7003b4c6cf7795df7c",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: one sandstone book, bronze corners, embossed broken column, centred on the dark umber ground with amber rim light, readable small, no text or hands.",
+            "at": "2026-12-17T19:23:07.422Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-685",
@@ -47979,7 +48163,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-items",
       "purpose": "Picture of the magic item \"Prismari Primer\" (library key prismari-primer) of the strixhaven-a-curriculum-of-chaos pack in the library and in inventory, storeroom and shop tiles, instead of its category painting.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) image. Item icon: a textbook bound in deep red leather with an embossed swirl of flame and a wave twisting together, flecks of paint on its edges. Bold simple silhouette that reads clearly at thumbnail size.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -47993,8 +48177,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.851Z",
-      "updatedAt": "2026-12-17T19:08:03.851Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) image. Item icon: a textbook bound in deep red leather with an embossed swirl of flame and a wave twisting together, flecks of paint on its edges. Bold simple silhouette that reads clearly at thumbnail size.",
+          "savedAt": "2026-12-17T19:20:10.112Z",
+          "source": "cli",
+          "sha256": "30cb1ca4dce4c9bcfbff174d6abe1bb3ee4a411ca4e2de7f5863cf03bfd1e702",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: one red book with flame and wave swirl, paint flecks, centred on the dark umber ground with amber rim light, readable small, no text or hands.",
+            "at": "2026-12-17T19:23:07.802Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-686",
@@ -48003,7 +48233,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-items",
       "purpose": "Picture of the magic item \"Quandrix Primer\" (library key quandrix-primer) of the strixhaven-a-curriculum-of-chaos pack in the library and in inventory, storeroom and shop tiles, instead of its category painting.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) image. Item icon: a textbook bound in teal leather with an embossed spiral of nested hexagons like a growing fern. Bold simple silhouette that reads clearly at thumbnail size.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48017,8 +48247,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.851Z",
-      "updatedAt": "2026-12-17T19:08:03.851Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) image. Item icon: a textbook bound in teal leather with an embossed spiral of nested hexagons like a growing fern. Bold simple silhouette that reads clearly at thumbnail size.",
+          "savedAt": "2026-12-17T19:21:02.862Z",
+          "source": "cli",
+          "sha256": "3367aa86657c5c1cf1f66bda474f074cb3fe684a4551c806490557f9a84e85a0",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: one teal book with nested hexagon spiral, centred on the dark umber ground with amber rim light, readable small, no text or hands.",
+            "at": "2026-12-17T19:23:08.185Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-687",
@@ -48027,7 +48303,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-items",
       "purpose": "Picture of the magic item \"Silverquill Primer\" (library key silverquill-primer) of the strixhaven-a-curriculum-of-chaos pack in the library and in inventory, storeroom and shop tiles, instead of its category painting.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) image. Item icon: a textbook bound in black leather with silver corners and an embossed silver quill nib dripping a drop of ink. Bold simple silhouette that reads clearly at thumbnail size.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48041,8 +48317,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.851Z",
-      "updatedAt": "2026-12-17T19:08:03.851Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) image. Item icon: a textbook bound in black leather with silver corners and an embossed silver quill nib dripping a drop of ink. Bold simple silhouette that reads clearly at thumbnail size.",
+          "savedAt": "2026-12-17T19:22:00.911Z",
+          "source": "cli",
+          "sha256": "1b4e22c8663dfa98175374b36e0fb2f309612898747081fcac660eddefe29d6a",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: one black book, silver corners, quill nib with ink drop, centred on the dark umber ground with amber rim light, readable small, no text or hands.",
+            "at": "2026-12-17T19:23:08.543Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-688",
@@ -48051,7 +48373,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-items",
       "purpose": "Picture of the magic item \"Witherbloom Primer\" (library key witherbloom-primer) of the strixhaven-a-curriculum-of-chaos pack in the library and in inventory, storeroom and shop tiles, instead of its category painting.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) image. Item icon: a textbook bound in moss-green leather, a dried flower and a small bone pressed under a cord tied around it. Bold simple silhouette that reads clearly at thumbnail size.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48065,8 +48387,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.851Z",
-      "updatedAt": "2026-12-17T19:08:03.851Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) image. Item icon: a textbook bound in moss-green leather, a dried flower and a small bone pressed under a cord tied around it. Bold simple silhouette that reads clearly at thumbnail size.",
+          "savedAt": "2026-12-17T19:22:58.733Z",
+          "source": "cli",
+          "sha256": "6bea25a60ef815d8cb8acce82dc4f0f6eb81dbad716052278e3c389a8498728d",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: one green book with dried flower and bone under a cord, centred on the dark umber ground with amber rim light, readable small, no text or hands.",
+            "at": "2026-12-17T19:23:08.981Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-689",
@@ -48075,7 +48443,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Archaic\" (library key archaic) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: a towering serene celestial giant with four long arms, a smooth stone-pale body veined with faint gold light, a hooded featureless face, floating rings of glyph-free light around its shoulders.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48089,8 +48457,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.851Z",
-      "updatedAt": "2026-12-17T19:08:03.851Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: a towering serene celestial giant with four long arms, a smooth stone-pale body veined with faint gold light, a hooded featureless face, floating rings of glyph-free light around its shoulders.",
+          "savedAt": "2026-12-17T19:24:41.379Z",
+          "source": "cli",
+          "sha256": "450b88451d0934ab0db503b75d2341db432e598b75897a737f428e85ae200040",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: four-armed pale celestial giant with a hooded featureless face and rings of light, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T19:34:27.586Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-690",
@@ -48099,7 +48513,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Cogwork Archivist\" (library key cogwork-archivist) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: a tall brass-and-iron library automaton on four spindly legs, long jointed arms ending in pincers and soft brushes, glass lens eyes, scrolls tucked into racks on its back.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48113,8 +48527,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.851Z",
-      "updatedAt": "2026-12-17T19:08:03.851Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: a tall brass-and-iron library automaton on four spindly legs, long jointed arms ending in pincers and soft brushes, glass lens eyes, scrolls tucked into racks on its back.",
+          "savedAt": "2026-12-17T19:26:34.729Z",
+          "source": "cli",
+          "sha256": "c3d271c8417ab1d8e30b04795f841bc9ffddcc79362687d05866f779c006f638",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: brass library automaton on spindly legs with pincers, brushes and scroll racks, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T19:34:27.929Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-691",
@@ -48123,7 +48583,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Beledros Witherbloom\" (library key beledros-witherbloom) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: an immense ancient dragon whose hide is half blooming moss and flowers and half withered bark and bone, green mist curling from its jaws, broad leathery wings.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48137,8 +48597,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.851Z",
-      "updatedAt": "2026-12-17T19:08:03.851Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: an immense ancient dragon whose hide is half blooming moss and flowers and half withered bark and bone, green mist curling from its jaws, broad leathery wings.",
+          "savedAt": "2026-12-17T19:28:01.391Z",
+          "source": "cli",
+          "sha256": "bcffa7ddd6268de1dc73d89eb84663555138cce2fe977cb8c5840996ab5bf37a",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: ancient dragon half moss and flowers, half bark and bone, green mist, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T19:34:28.244Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-692",
@@ -48147,7 +48653,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Mage Hunter\" (library key mage-hunter) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: a large spider-legged predator with a hard chitin body, a long stinging tail and a row of glowing violet spines along its back that sense magic.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48161,8 +48667,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.851Z",
-      "updatedAt": "2026-12-17T19:08:03.851Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: a large spider-legged predator with a hard chitin body, a long stinging tail and a row of glowing violet spines along its back that sense magic.",
+          "savedAt": "2026-12-17T19:29:35.858Z",
+          "source": "cli",
+          "sha256": "88b00314dbb6f511914b8a5ae51a655100e85ba4691f00a1089d41ee945b8b4a",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: spider-legged predator with a stinging tail and glowing violet spines, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T19:34:28.601Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-693",
@@ -48171,7 +48723,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Daemogoth\" (library key daemogoth) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: a huge gaunt fiend with five long arms, a smooth eyeless head crowned with a halo of floating stone shards, wrapped in a long tattered robe.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48185,8 +48737,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.851Z",
-      "updatedAt": "2026-12-17T19:08:03.851Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: a huge gaunt fiend with five long arms, a smooth eyeless head crowned with a halo of floating stone shards, wrapped in a long tattered robe.",
+          "savedAt": "2026-12-17T19:31:08.521Z",
+          "source": "cli",
+          "sha256": "e0705c98c276bcc11da4a367fb8e7eff56252df05024756cc1b6542ee036c7e1",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: gaunt five-armed fiend with an eyeless head and a halo of stone shards, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T19:34:28.980Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-694",
@@ -48195,7 +48793,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Ruin Grinder\" (library key ruin-grinder) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: a heavy earth-moving construct of iron plates on stubby legs, two arms ending in toothed rotating shovels, dust and rubble falling around it.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48209,8 +48807,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.851Z",
-      "updatedAt": "2026-12-17T19:08:03.851Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: a heavy earth-moving construct of iron plates on stubby legs, two arms ending in toothed rotating shovels, dust and rubble falling around it.",
+          "savedAt": "2026-12-17T19:32:39.190Z",
+          "source": "cli",
+          "sha256": "73befe90ca6eba2d0810021a04424a17cb680fbed2fcbca3f1639bceecf78827",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: iron digging construct with toothed shovel arms and falling rubble, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T19:34:29.529Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-695",
@@ -48219,7 +48863,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"First-Year Student\" (library key first-year-student) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: a young human mage student in a plain grey school robe with a satchel of books, holding up a hand with a small burst of light, eager expression.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48233,8 +48877,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.851Z",
-      "updatedAt": "2026-12-17T19:08:03.851Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: a young human mage student in a plain grey school robe with a satchel of books, holding up a hand with a small burst of light, eager expression.",
+          "savedAt": "2026-12-17T19:34:08.361Z",
+          "source": "cli",
+          "sha256": "e44e6300960068fe3586f3f247c60240e8ea4c22f0ab5af123da6d5b1f0eee0c",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: young mage student in a grey robe with a satchel and a burst of light, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T19:34:30.025Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-696",
@@ -48243,7 +48933,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Galazeth Prismari\" (library key galazeth-prismari) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: an immense ancient dragon whose scales shift from molten orange to icy blue, trails of flame and frost twisting around it like ribbons in a dance, sparks of lightning on its horns.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48257,8 +48947,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.851Z",
-      "updatedAt": "2026-12-17T19:08:03.851Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: an immense ancient dragon whose scales shift from molten orange to icy blue, trails of flame and frost twisting around it like ribbons in a dance, sparks of lightning on its horns.",
+          "savedAt": "2026-12-17T19:35:57.140Z",
+          "source": "cli",
+          "sha256": "2ea32a29da098ff72829deeb7b21feba73ff4b0548cc9649fc8fd744d0f6deaa",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: ancient dragon of flame and frost ribbons, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T19:55:55.616Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-697",
@@ -48267,7 +49003,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Groff\" (library key groff) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: a large shaggy swamp beast covered in matted moss, with a long dog-like snout, glowing pale blue eyes and clawed paws dripping mud.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48281,8 +49017,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.851Z",
-      "updatedAt": "2026-12-17T19:08:03.851Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: a large shaggy swamp beast covered in matted moss, with a long dog-like snout, glowing pale blue eyes and clawed paws dripping mud.",
+          "savedAt": "2026-12-17T19:37:24.653Z",
+          "source": "cli",
+          "sha256": "7c0d8d22303850808c783d1e9fe3c7612bf8e98b4a64db23507bc876d4765fbe",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: shaggy mossy swamp beast with a dog-like snout and pale blue eyes, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T19:55:57.411Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-698",
@@ -48291,7 +49073,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Strixhaven Campus Guide\" (library key strixhaven-campus-guide) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: a small friendly gold-and-silver automaton with a rounded body, a glowing map panel set in its chest and a cheerful lantern-like face.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48305,8 +49087,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.852Z",
-      "updatedAt": "2026-12-17T19:08:03.852Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: a small friendly gold-and-silver automaton with a rounded body, a glowing map panel set in its chest and a cheerful lantern-like face.",
+          "savedAt": "2026-12-17T19:38:53.385Z",
+          "source": "cli",
+          "sha256": "c45d57b3b50ae5e0e56a47f1ffb444e42f434072b6858cb2f9586eea1b6ab591",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: small gold-and-silver guide automaton with a glowing map panel, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T19:55:58.908Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-699",
@@ -48315,7 +49143,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Oriq Blood Mage\" (library key oriq-blood-mage) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: a hooded human mage in dark crimson robes and a smooth featureless white mask, whips of liquid blood coiling from both hands.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48329,8 +49157,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.852Z",
-      "updatedAt": "2026-12-17T19:08:03.852Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: a hooded human mage in dark crimson robes and a smooth featureless white mask, whips of liquid blood coiling from both hands.",
+          "savedAt": "2026-12-17T19:40:25.515Z",
+          "source": "cli",
+          "sha256": "08a3adc3c7bbad8c34a33035166f76505b91fa172769d945a6e75f1752b88219",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: hooded crimson mage in a white mask with blood whips, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T19:56:00.470Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-700",
@@ -48339,7 +49213,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Oriq Recruiter\" (library key oriq-recruiter) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: a smartly dressed elf in a dark charcoal coat with a smooth featureless white half-mask, a translucent psychic knife hovering over one open palm.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48353,8 +49227,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.852Z",
-      "updatedAt": "2026-12-17T19:08:03.852Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: a smartly dressed elf in a dark charcoal coat with a smooth featureless white half-mask, a translucent psychic knife hovering over one open palm.",
+          "savedAt": "2026-12-17T19:43:22.922Z",
+          "source": "cli",
+          "sha256": "7f678459b5f365bddf06e4b9c03672d0d9713c8470b1364cd228793d890895b8",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: elf in a charcoal coat and white half-mask with a hovering psychic knife, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T19:56:01.701Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-701",
@@ -48363,7 +49283,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Art Elemental Mascot\" (library key art-elemental-mascot) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: a small playful creature made of swirling paint, half warm orange flame and half cool blue water, splashes of colour trailing behind it.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48377,8 +49297,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.852Z",
-      "updatedAt": "2026-12-17T19:08:03.852Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: a small playful creature made of swirling paint, half warm orange flame and half cool blue water, splashes of colour trailing behind it.",
+          "savedAt": "2026-12-17T19:45:43.578Z",
+          "source": "cli",
+          "sha256": "56994f8ecabddf35ee44e4d2c49a0a79895133c4049e50e37b78a163a5ff7ab3",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: playful paint creature half flame, half water, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T19:56:02.812Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-702",
@@ -48387,7 +49353,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Spirit Statue Mascot\" (library key spirit-statue-mascot) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: a weathered stone statue of a robed scholar, cracked and mossy, a faint pale ghostly figure glowing within it.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48401,8 +49367,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.852Z",
-      "updatedAt": "2026-12-17T19:08:03.852Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: a weathered stone statue of a robed scholar, cracked and mossy, a faint pale ghostly figure glowing within it.",
+          "savedAt": "2026-12-17T19:47:24.004Z",
+          "source": "cli",
+          "sha256": "24a9cb0e5a57aea48ad0b2bfc1028bc68fca57e776a50896ab5a415eb4928109",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: cracked mossy scholar statue with a ghostly glow, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T19:56:03.935Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-703",
@@ -48411,7 +49423,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Fractal Mascot\" (library key fractal-mascot) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: a small creature built of translucent green crystal facets forming a deer-like shape, its edges repeating in smaller and smaller copies.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48425,8 +49437,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.852Z",
-      "updatedAt": "2026-12-17T19:08:03.852Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: a small creature built of translucent green crystal facets forming a deer-like shape, its edges repeating in smaller and smaller copies.",
+          "savedAt": "2026-12-17T19:49:03.471Z",
+          "source": "cli",
+          "sha256": "734a57f8c369de728d58bc17fcfe12990d27027cd94ec9d2bbce8570752f3af0",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: translucent green crystal deer with repeating facets, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T19:56:05.254Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-704",
@@ -48435,7 +49493,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Pest Mascot\" (library key pest-mascot) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: a tiny grumpy ferret-sized swamp critter covered in black quills, with beady red eyes and a sharp-toothed snout.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48449,8 +49507,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.852Z",
-      "updatedAt": "2026-12-17T19:08:03.852Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: a tiny grumpy ferret-sized swamp critter covered in black quills, with beady red eyes and a sharp-toothed snout.",
+          "savedAt": "2026-12-17T19:50:39.267Z",
+          "source": "cli",
+          "sha256": "03d60edc44078461f267a2a8bdd5785ce7a0b7c571a8f911672d914aeecfb8da",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: grumpy quilled ferret-sized swamp critter, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T19:56:07.103Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-705",
@@ -48459,7 +49563,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Inkling Mascot\" (library key inkling-mascot) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: a tiny living blot of glossy black ink shaped like a little bird with drooping wings, drips falling from its edges.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48473,8 +49577,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.852Z",
-      "updatedAt": "2026-12-17T19:08:03.852Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: a tiny living blot of glossy black ink shaped like a little bird with drooping wings, drips falling from its edges.",
+          "savedAt": "2026-12-17T19:52:15.320Z",
+          "source": "cli",
+          "sha256": "2e792616ef9b5672584ba437b273e965ea235ff2b04cdfac5d85fbe0cd3d29d2",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: living ink blot bird with drips, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T19:56:08.983Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-706",
@@ -48483,7 +49633,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Strixhaven Oracle\" (library key strixhaven-oracle) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: an elderly human sage in flowing white and gold robes, floating a hand-span above the ground, calm eyes, three small rings of light orbiting her hands.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48497,8 +49647,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.852Z",
-      "updatedAt": "2026-12-17T19:08:03.852Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: an elderly human sage in flowing white and gold robes, floating a hand-span above the ground, calm eyes, three small rings of light orbiting her hands.",
+          "savedAt": "2026-12-17T19:53:56.094Z",
+          "source": "cli",
+          "sha256": "a631299585084e6f3675c7ddfb2e1ce40be8f2a3be0d4f2549a976907c926b92",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: elderly floating sage in white and gold robes with rings of light, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T19:56:10.957Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-707",
@@ -48507,7 +49703,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Brackish Trudge\" (library key brackish-trudge) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: a large lumbering swamp plant creature on four thick legs, mushrooms and wildflowers growing on its back, long tusks of fungus at its mouth.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48521,8 +49717,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.852Z",
-      "updatedAt": "2026-12-17T19:08:03.852Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: a large lumbering swamp plant creature on four thick legs, mushrooms and wildflowers growing on its back, long tusks of fungus at its mouth.",
+          "savedAt": "2026-12-17T19:55:34.178Z",
+          "source": "cli",
+          "sha256": "f69446ee684ee19d9407283e764c8fdff01eefb837738d3fcc0ce9bb2c643b8f",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: lumbering swamp plant beast with mushrooms and fungus tusks, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T19:56:12.666Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-708",
@@ -48531,7 +49773,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Relic Sloth\" (library key relic-sloth) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: a huge slow ground sloth with long sickle claws, packs and excavated stone relics strapped to its broad back.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48545,8 +49787,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.852Z",
-      "updatedAt": "2026-12-17T19:08:03.852Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: a huge slow ground sloth with long sickle claws, packs and excavated stone relics strapped to its broad back.",
+          "savedAt": "2026-12-17T19:58:27.667Z",
+          "source": "cli",
+          "sha256": "a994d862e0eb6c18763d310c4514e78e158196f78186d6988a1f32ab20147bf3",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: a huge slow ground sloth with long sickle claws, packs and excavated stone relics strapped to its broad back, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T20:40:51.250Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-709",
@@ -48555,7 +49843,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Shadrix Silverquill\" (library key shadrix-silverquill) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: an immense ancient dragon with black scales edged in silver, one side of its body wreathed in golden light and the other in rippling ink-like shadow.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48569,8 +49857,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.852Z",
-      "updatedAt": "2026-12-17T19:08:03.852Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: an immense ancient dragon with black scales edged in silver, one side of its body wreathed in golden light and the other in rippling ink-like shadow.",
+          "savedAt": "2026-12-17T20:00:09.107Z",
+          "source": "cli",
+          "sha256": "c5afe3367740e1439329f77d5cb9790f7c4ac388a4519578c2acb8c0485625cd",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: an immense ancient dragon with black scales edged in silver, one side of its body wreathed in golden light and the other in rippling ink-like shadow, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T20:40:51.768Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-710",
@@ -48579,7 +49913,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Tanazir Quandrix\" (library key tanazir-quandrix) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: an immense ancient dragon with teal and emerald scales, glowing geometric lattices of light unfolding from its wings and horns.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48593,8 +49927,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.852Z",
-      "updatedAt": "2026-12-17T19:08:03.852Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: an immense ancient dragon with teal and emerald scales, glowing geometric lattices of light unfolding from its wings and horns.",
+          "savedAt": "2026-12-17T20:02:14.601Z",
+          "source": "cli",
+          "sha256": "2c674cc51e741624114f5562ee308e4d324788dddf09dec633e4e3d151e759e4",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: an immense ancient dragon with teal and emerald scales, glowing geometric lattices of light unfolding from its wings and horns, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T20:40:52.292Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-711",
@@ -48603,7 +49983,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Daemogoth Titan\" (library key daemogoth-titan) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: a colossal hunched fiend with many arms, skin like cracked dark stone, a crown of jagged floating crystals and withered plants dying around its feet.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48617,8 +49997,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.852Z",
-      "updatedAt": "2026-12-17T19:08:03.852Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: a colossal hunched fiend with many arms, skin like cracked dark stone, a crown of jagged floating crystals and withered plants dying around its feet.",
+          "savedAt": "2026-12-17T20:03:56.065Z",
+          "source": "cli",
+          "sha256": "31d102f0ef537d07b81b626ed718b4f1bb8c7c8835ed7945547703280700e569",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: a colossal hunched fiend with many arms, skin like cracked dark stone, a crown of jagged floating crystals and withered plants dying around its feet, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T20:40:52.908Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-712",
@@ -48627,7 +50053,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Velomachus Lorehold\" (library key velomachus-lorehold) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: an immense ancient dragon with bronze and stone-coloured scales, fragments of old ruined columns and floating pages of golden light swirling around it.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48641,8 +50067,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.852Z",
-      "updatedAt": "2026-12-17T19:08:03.852Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: an immense ancient dragon with bronze and stone-coloured scales, fragments of old ruined columns and floating pages of golden light swirling around it.",
+          "savedAt": "2026-12-17T20:05:33.636Z",
+          "source": "cli",
+          "sha256": "9ab1f814e4e697f036dd295c45a31cb476fd49216e6b09644fd4fb7ac7d0e6fb",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: an immense ancient dragon with bronze and stone-coloured scales, fragments of old ruined columns and floating pages of golden light swirling around it, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T20:40:53.468Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-713",
@@ -48651,7 +50123,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Lorehold Apprentice\" (library key lorehold-apprentice) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: a young dwarf mage in sandstone and red school robes, a glowing scroll held out like a club, dust of old ruins on the robe.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48665,8 +50137,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.852Z",
-      "updatedAt": "2026-12-17T19:08:03.852Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: a young dwarf mage in sandstone and red school robes, a glowing scroll held out like a club, dust of old ruins on the robe.",
+          "savedAt": "2026-12-17T20:07:12.874Z",
+          "source": "cli",
+          "sha256": "ce4f8b167d3ae218839656b12d8fb21552ef591752139d022a447677d9382bb5",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: a young dwarf mage in sandstone and red school robes, a glowing scroll held out like a club, dust of old ruins on the robe, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T20:40:53.947Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-714",
@@ -48675,7 +50193,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Lorehold Mage Emeritus\" (library key lorehold-mage-emeritus) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: an older halfling mage in red and sandstone robes with archaeology tools on a belt, golden thunderous light crackling around an unrolled scroll.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48689,8 +50207,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.852Z",
-      "updatedAt": "2026-12-17T19:08:03.852Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: an older halfling mage in red and sandstone robes with archaeology tools on a belt, golden thunderous light crackling around an unrolled scroll.",
+          "savedAt": "2026-12-17T20:08:52.539Z",
+          "source": "cli",
+          "sha256": "dc5ea77ae1f38707d85ba89e45b0d93cc1c1d39e84b4f2874cd60f20b124b81b",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: an older halfling mage in red and sandstone robes with archaeology tools on a belt, golden thunderous light crackling around an unrolled scroll, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T20:40:54.433Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-715",
@@ -48699,7 +50263,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Lorehold Professor of Chaos\" (library key lorehold-professor-of-chaos) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: a wild-haired human professor in tattered red and gold robes, spectral books and loose pages whirling around them.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48713,8 +50277,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.852Z",
-      "updatedAt": "2026-12-17T19:08:03.852Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: a wild-haired human professor in tattered red and gold robes, spectral books and loose pages whirling around them.",
+          "savedAt": "2026-12-17T20:10:42.650Z",
+          "source": "cli",
+          "sha256": "eedaf316fc637fc2dfec74dee7a541bec5b8995577ebeacc42beab14db2ee44c",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: a wild-haired human professor in tattered red and gold robes, spectral books and loose pages whirling around them, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T20:40:54.838Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-716",
@@ -48723,7 +50333,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Lorehold Professor of Order\" (library key lorehold-professor-of-order) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: a composed elf professor in neat red and gold robes, a translucent golden wall of force shimmering in front of an outstretched hand.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48737,8 +50347,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.852Z",
-      "updatedAt": "2026-12-17T19:08:03.852Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: a composed elf professor in neat red and gold robes, a translucent golden wall of force shimmering in front of an outstretched hand.",
+          "savedAt": "2026-12-17T20:12:22.647Z",
+          "source": "cli",
+          "sha256": "d58b0cfef4089acfb0516fb67e431a23a06cf78ae310dcbd1544dd1f9fa0ca92",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: a composed elf professor in neat red and gold robes, a translucent golden wall of force shimmering in front of an outstretched hand, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T20:40:55.311Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-717",
@@ -48747,7 +50403,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Prismari Apprentice\" (library key prismari-apprentice) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: a young human mage in a red and blue performance outfit, mid-dance, one hand trailing flame and the other frost.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48761,8 +50417,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.852Z",
-      "updatedAt": "2026-12-17T19:08:03.852Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: a young human mage in a red and blue performance outfit, mid-dance, one hand trailing flame and the other frost.",
+          "savedAt": "2026-12-17T20:14:01.782Z",
+          "source": "cli",
+          "sha256": "beaffbf92e7d71da11b4fadf3928beec8efa7f8521168b04f25736ec8084ce1b",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: a young human mage in a red and blue performance outfit, mid-dance, one hand trailing flame and the other frost, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T20:40:55.836Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-718",
@@ -48771,7 +50473,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Prismari Mage Emeritus\" (library key prismari-mage-emeritus) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: an older tiefling mage in a flowing red and blue costume, leaping gracefully, ribbons of fire and ice spiralling around them.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48785,8 +50487,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.852Z",
-      "updatedAt": "2026-12-17T19:08:03.852Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: an older tiefling mage in a flowing red and blue costume, leaping gracefully, ribbons of fire and ice spiralling around them.",
+          "savedAt": "2026-12-17T20:16:13.060Z",
+          "source": "cli",
+          "sha256": "10d2d330bb82e8bb42cfeb224ef5813656b651778b0030308c0db4b2ac267513",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: an older tiefling mage in a flowing red and blue costume, leaping gracefully, ribbons of fire and ice spiralling around them, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T20:40:56.318Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-719",
@@ -48795,7 +50543,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Prismari Professor of Expression\" (library key prismari-professor-of-expression) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: a flamboyant elf professor in a red coat, wreathed in flames, lightning arcing from raised fingertips.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48809,8 +50557,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.852Z",
-      "updatedAt": "2026-12-17T19:08:03.853Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: a flamboyant elf professor in a red coat, wreathed in flames, lightning arcing from raised fingertips.",
+          "savedAt": "2026-12-17T20:18:08.941Z",
+          "source": "cli",
+          "sha256": "32c12d1915aff3588280f735279bcdb8caec39ab30adc4198335a57d372f2f66",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: a flamboyant elf professor in a red coat, wreathed in flames, lightning arcing from raised fingertips, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T20:40:56.799Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-720",
@@ -48819,7 +50613,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Prismari Professor of Perfection\" (library key prismari-professor-of-perfection) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: a poised human professor in a blue coat standing on a ring of water, a curling wave and shards of ice held in balance.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48833,8 +50627,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.853Z",
-      "updatedAt": "2026-12-17T19:08:03.853Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: a poised human professor in a blue coat standing on a ring of water, a curling wave and shards of ice held in balance.",
+          "savedAt": "2026-12-17T20:19:52.805Z",
+          "source": "cli",
+          "sha256": "4a022a588c5a8b72c5df504f5c0385c6822bc8c9e195ab9e4b7a8bceb7ee17e3",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: a poised human professor in a blue coat standing on a ring of water, a curling wave and shards of ice held in balance, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T20:40:57.254Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-721",
@@ -48843,7 +50683,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Quandrix Apprentice\" (library key quandrix-apprentice) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: a young gnome mage in teal and green robes, glowing geometric shapes multiplying around an open notebook.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48857,8 +50697,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.853Z",
-      "updatedAt": "2026-12-17T19:08:03.853Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: a young gnome mage in teal and green robes, glowing geometric shapes multiplying around an open notebook.",
+          "savedAt": "2026-12-17T20:21:36.391Z",
+          "source": "cli",
+          "sha256": "fbfe091e5deac1865331e36069a4f9cd24467a08f6538c427ba74e59210a62bd",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: a young gnome mage in teal and green robes, glowing geometric shapes multiplying around an open notebook, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T20:40:58.074Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-722",
@@ -48867,7 +50753,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Quandrix Mage Emeritus\" (library key quandrix-mage-emeritus) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: an older human mage in teal robes, half their body dissolving into a swirling vortex of green fractal light.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48881,8 +50767,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.853Z",
-      "updatedAt": "2026-12-17T19:08:03.853Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: an older human mage in teal robes, half their body dissolving into a swirling vortex of green fractal light.",
+          "savedAt": "2026-12-17T20:23:19.035Z",
+          "source": "cli",
+          "sha256": "8c2640430b1525708cb3ebae9a4a7b9468c8379e520bc13319c8da5257c499fe",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: an older human mage in teal robes, half their body dissolving into a swirling vortex of green fractal light, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T20:40:58.596Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-723",
@@ -48891,7 +50823,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Quandrix Professor of Substance\" (library key quandrix-professor-of-substance) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: a tall half-orc professor in teal robes, slightly enlarged, holding a spinning blade of green light shaped like a geometric shard.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48905,8 +50837,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.853Z",
-      "updatedAt": "2026-12-17T19:08:03.853Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: a tall half-orc professor in teal robes, slightly enlarged, holding a spinning blade of green light shaped like a geometric shard.",
+          "savedAt": "2026-12-17T20:25:09.172Z",
+          "source": "cli",
+          "sha256": "6a50c61b846b3253fbfccd3572121838c64160491c6223411cff6f4d5f6fc29e",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: a tall half-orc professor in teal robes, slightly enlarged, holding a spinning blade of green light shaped like a geometric shard, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T20:40:59.063Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-724",
@@ -48915,7 +50893,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Quandrix Professor of Theory\" (library key quandrix-professor-of-theory) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: a thin elf professor in teal robes, a translucent spear of glowing teal light in hand, nested hexagons hovering above.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48929,8 +50907,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.853Z",
-      "updatedAt": "2026-12-17T19:08:03.853Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: a thin elf professor in teal robes, a translucent spear of glowing teal light in hand, nested hexagons hovering above.",
+          "savedAt": "2026-12-17T20:26:51.362Z",
+          "source": "cli",
+          "sha256": "c8c854caa2402a0d80faa22fef0adb4aeac3a3bfeb171b9348cde6560eca624c",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: a thin elf professor in teal robes, a translucent spear of glowing teal light in hand, nested hexagons hovering above, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T20:40:59.581Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-725",
@@ -48939,7 +50963,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Silverquill Apprentice\" (library key silverquill-apprentice) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: a young human mage in black and white robes, a blade of flowing ink forming in one hand.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48953,8 +50977,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.853Z",
-      "updatedAt": "2026-12-17T19:08:03.853Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: a young human mage in black and white robes, a blade of flowing ink forming in one hand.",
+          "savedAt": "2026-12-17T20:28:34.184Z",
+          "source": "cli",
+          "sha256": "00dafafb1477455d020f3076dc03532d0aef6469ae77341ab6da05923278ce93",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: a young human mage in black and white robes, a blade of flowing ink forming in one hand, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T20:41:00.356Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-726",
@@ -48963,7 +51033,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Silverquill Mage Emeritus\" (library key silverquill-mage-emeritus) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: an older elf mage in black robes with silver trim, pointing sharply, ink splatters flying from a raised quill.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -48977,8 +51047,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.853Z",
-      "updatedAt": "2026-12-17T19:08:03.853Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: an older elf mage in black robes with silver trim, pointing sharply, ink splatters flying from a raised quill.",
+          "savedAt": "2026-12-17T20:30:16.138Z",
+          "source": "cli",
+          "sha256": "f76c9fe975904e179986d0a39f89247380e0d1d0e431b7345b46a2960629ae48",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: an older elf mage in black robes with silver trim, pointing sharply, ink splatters flying from a raised quill, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T20:41:00.815Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-727",
@@ -48987,7 +51103,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Silverquill Professor of Radiance\" (library key silverquill-professor-of-radiance) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: a dignified human professor in white and gold robes, radiant golden light pouring from an open hand.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -49001,8 +51117,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.853Z",
-      "updatedAt": "2026-12-17T19:08:03.853Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: a dignified human professor in white and gold robes, radiant golden light pouring from an open hand.",
+          "savedAt": "2026-12-17T20:31:57.746Z",
+          "source": "cli",
+          "sha256": "dc96c9fa5d3ac746b6652983039346f1ba443d48a94c390df4ab0d76d0811e21",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: a dignified human professor in white and gold robes, radiant golden light pouring from an open hand, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T20:41:01.319Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-728",
@@ -49011,7 +51173,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Silverquill Professor of Shadow\" (library key silverquill-professor-of-shadow) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: a sharp-featured tiefling professor in black robes, a long spear of dark ink in hand, shadows curling at their feet.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -49025,8 +51187,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.853Z",
-      "updatedAt": "2026-12-17T19:08:03.853Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: a sharp-featured tiefling professor in black robes, a long spear of dark ink in hand, shadows curling at their feet.",
+          "savedAt": "2026-12-17T20:33:40.100Z",
+          "source": "cli",
+          "sha256": "46bd56639d2b59c59026914deb30ace273a6c6f700d240db9a8e7d28a9a9698d",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: a sharp-featured tiefling professor in black robes, a long spear of dark ink in hand, shadows curling at their feet, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T20:41:01.810Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-729",
@@ -49035,7 +51243,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Witherbloom Apprentice\" (library key witherbloom-apprentice) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: a young half-elf druid in leather armour and green robes, a thorny briar vine lashing from one hand, a small talisman at the neck.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -49049,8 +51257,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.853Z",
-      "updatedAt": "2026-12-17T19:08:03.853Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: a young half-elf druid in leather armour and green robes, a thorny briar vine lashing from one hand, a small talisman at the neck.",
+          "savedAt": "2026-12-17T20:35:28.172Z",
+          "source": "cli",
+          "sha256": "f629e0ab926c5766ecf4cf3ededa93579d2bf2ffff5e11c1dd6d77a73f35200e",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: a young half-elf druid in leather armour and green robes, a thorny briar vine lashing from one hand, a small talisman at the neck, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T20:41:02.337Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-730",
@@ -49059,7 +51313,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Witherbloom Mage Emeritus\" (library key witherbloom-mage-emeritus) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: an older human druid partly transformed into an avatar of twisting roots, leaves and shadow, glowing green eyes.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -49073,8 +51327,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.853Z",
-      "updatedAt": "2026-12-17T19:08:03.853Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: an older human druid partly transformed into an avatar of twisting roots, leaves and shadow, glowing green eyes.",
+          "savedAt": "2026-12-17T20:37:09.578Z",
+          "source": "cli",
+          "sha256": "4220a79b820fb5562ddda48b739b545378b91cf6731e995dfb8a8feb5db09d45",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: an older human druid partly transformed into an avatar of twisting roots, leaves and shadow, glowing green eyes, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T20:41:02.826Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-731",
@@ -49083,7 +51383,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Witherbloom Professor of Decay\" (library key witherbloom-professor-of-decay) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: a gaunt human professor in leather armour and dark green robes, a spear of sickly green necrotic light in hand, withered leaves falling.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -49097,8 +51397,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.853Z",
-      "updatedAt": "2026-12-17T19:08:03.853Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: a gaunt human professor in leather armour and dark green robes, a spear of sickly green necrotic light in hand, withered leaves falling.",
+          "savedAt": "2026-12-17T20:38:50.460Z",
+          "source": "cli",
+          "sha256": "3e35a85a1913f0b6fc2079b94a30a4c973d0ccb055656fb5d2fc0e20de66b38c",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: a gaunt human professor in leather armour and dark green robes, a spear of sickly green necrotic light in hand, withered leaves falling, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T20:41:03.619Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     },
     {
       "id": "IMG-732",
@@ -49107,7 +51453,7 @@
       "ticket": "RYT-241",
       "batch": "strixhaven-creatures",
       "purpose": "Picture of the creature \"Witherbloom Professor of Growth\" (library key witherbloom-professor-of-growth) of the strixhaven-a-curriculum-of-chaos pack in the bestiary list and stat block, in combat and on the tabletop.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) illustration of an original fantasy creature: a cheerful halfling professor in leather armour and green robes, long thorny vines whipping from both arms, flowers blooming at their feet.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -49121,8 +51467,54 @@
       ],
       "notes": "",
       "createdAt": "2026-12-17T19:08:03.853Z",
-      "updatedAt": "2026-12-17T19:08:03.853Z",
-      "attempts": []
+      "updatedAt": "2026-12-17T20:49:57.200Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) illustration of an original fantasy creature: a cheerful halfling professor in leather armour and green robes, long thorny vines whipping from both arms, flowers blooming at their feet.",
+          "savedAt": "2026-12-17T20:40:36.650Z",
+          "source": "cli",
+          "sha256": "ca38d184fcb32dfe6433f5176df464f352d1fc593dd8afc69f7b1e9b81150d5b",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: a cheerful halfling professor in leather armour and green robes, long thorny vines whipping from both arms, flowers blooming at their feet, whole body on the parchment ground with a soft shadow, readable small, no text or extra creatures.",
+            "at": "2026-12-17T20:41:04.156Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T20:49:57.200Z"
     }
   ]
 }

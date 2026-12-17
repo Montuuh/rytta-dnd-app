@@ -7309,6 +7309,32 @@
         "Conversion checked in PRE on a copy of the Astyr data before the owner runs it in production"
       ],
       "evidence": []
+    },
+    {
+      "id": "RYT-241",
+      "title": "Private pack for Strixhaven: A Curriculum of Chaos",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-207"],
+      "sources": [
+        "Owner, 17 December 2026: \"Revisa la importación de los libros anteriores, quiero que hagas lo mismo con strixhaven. [...] importa todo lo que veas necesario o que se pueda importar a Rytta, en un paquete de datos. De momento privado. La imagen, accede tu mismo a chatgpt en mi navegador y genérala.\"",
+        "Owner, 17 December 2026: \"He movido el libro de PDF a la carpeta de libros, lo único que esta en castellano este. Tendras que traducirlo a los dos idiomas\". Source: the owner's Spanish copy in docs/dnd_books (232 pages, text layer). Same method as RYT-187 and RYT-207: line files, text modules and import files under the ignored content-private/ folder."
+      ],
+      "scope": "One private pack owned by the super admin, strixhaven-a-curriculum-of-chaos (edition 2014), in PRE and production, in English and Spanish: the Owlin species and its traits, the five college student backgrounds, the Strixhaven Initiate and Strixhaven Mascot feats, the five chapter 2 spells, the eight chapter 2 magic items, every chapter 7 stat block (44 creatures), the student life rules (extracurriculars, jobs, exams, relationships, fellow students with their bonds) and the daemogoth titan's thorny blessings, plus a pack cover. Non-goals: the four adventures, campus and college lore, NPC biographies, random encounter tables, automating relationships or student dice, publishing a version or making the pack public until the owner decides.",
+      "acceptance": [
+        "The pack exists in PRE and production, owned by the super admin, private and unpublished.",
+        "Every text module passes the app readers and the text lint; the stored entries of each kind have the MD5 of the local build in both environments.",
+        "Every entry that carries text has data.en and data.es; the species, backgrounds and feats carry index data and their texts are feature entries.",
+        "No import file, line file or text is tracked: they stay under content-private/.",
+        "The pack has an original cover painted in ChatGPT (no book art, text or logos)."
+      ],
+      "validation": [
+        "node content-private/strixhaven/check-module.mjs on every module and node content-private/_lib/check-app.mjs on the pack",
+        "per-kind MD5 of stored entries in PRE and production",
+        "npm run check:fast"
+      ],
+      "evidence": ["docs/evidence/RYT-241/validation.md"]
     }
   ]
 }

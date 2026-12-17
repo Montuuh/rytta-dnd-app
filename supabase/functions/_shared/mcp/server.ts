@@ -85,7 +85,9 @@ export function buildServer(options: {
             { db: options.dbFor(gate.action), campaigns: gate.campaigns, action: gate.action },
             args,
           )
-          await options.gate.finish(gate.action, 'ok', target).catch(() => {})
+          // A queued change already closed its call as pending (mcp_queue); finishing it again
+          // would be refused, as the call is no longer open.
+          if (!isQueued(data)) await options.gate.finish(gate.action, 'ok', target).catch(() => {})
           return text(envelope(data))
         } catch (error) {
           await options.gate.finish(gate.action, 'error', target).catch(() => {})
@@ -96,4 +98,13 @@ export function buildServer(options: {
     )
   }
   return server
+}
+
+/** A tool result that recorded a pending change for the member to approve (pending.ts). */
+function isQueued(data: unknown): boolean {
+  return (
+    typeof data === 'object' &&
+    data !== null &&
+    (data as { status?: unknown }).status === 'waiting_for_approval'
+  )
 }

@@ -101,6 +101,7 @@ export const aiConnectionsEn = {
   'aiCampaign.cutDone': '{{name}}’s AI cut off in this campaign',
   'aiCampaign.stale': 'Another DM changed these switches. Check how they are now.',
   'aiCampaign.error': 'Could not save. Try again.',
+  'aiCampaign.loadError': 'Could not load External AI.',
   'aiCampaign.guide': 'How to connect an AI',
 
   'aiPending.strip_one': '{{count}} change from your AI needs your approval',

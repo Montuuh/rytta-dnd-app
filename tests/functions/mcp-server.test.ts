@@ -235,6 +235,26 @@ describe('MCP server in process (RYT-233)', () => {
     await client.close()
   })
 
+  it('leaves a queued change closed as pending instead of finishing it', async () => {
+    const log: string[] = []
+    const queuing: ToolDefinition = {
+      ...coreTools[0]!,
+      name: 'queue_something',
+      write: true,
+      sensitive: true,
+      run: async () => ({ pending_change: 'p1', status: 'waiting_for_approval' }),
+    }
+    const client = await connect([queuing], fakeGate(log), fakeDb([]))
+    const result = await client.callTool({
+      name: 'queue_something',
+      arguments: { campaign_id: campaign, query: 'x' },
+    })
+    expect(result.isError).toBeFalsy()
+    expect(JSON.parse(textOf(result)).data.status).toBe('waiting_for_approval')
+    expect(log.filter((line) => line.startsWith('finish'))).toEqual([])
+    await client.close()
+  })
+
   it('validates arguments before the gate', async () => {
     const log: string[] = []
     const client = await connect(coreTools, fakeGate(log), fakeDb([]))

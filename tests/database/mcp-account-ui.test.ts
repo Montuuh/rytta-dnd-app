@@ -203,6 +203,107 @@ describe.each(schemas)('%s: account screens of Your AI', (schema) => {
       ).toBe(false)
   })
 
+  it("lets admin access use the DM's External AI panel as the DM does", async () => {
+    const t = await table(schema)
+    const priv = schema === 'pre' ? 'pre_private' : 'private'
+    const admin = await user('admin')
+    await asSystem()
+    await db.query(`insert into ${priv}.super_admins(user_id) values ($1)`, [admin])
+    await asUser(admin)
+    // Without an open admin access a super admin reads and changes nothing in the campaign.
+    await expect(db.query(`select ${schema}.mcp_campaign_settings($1)`, [t.c])).rejects.toThrow(
+      /Forbidden/,
+    )
+    await expect(
+      db.query(`select ${schema}.mcp_set_campaign_access($1,false,false,1)`, [t.c]),
+    ).rejects.toThrow(/Forbidden/)
+    await db.query(`select ${schema}.admin_enter_campaign($1)`, [t.c])
+    const read = await scalar<Json>(`select ${schema}.mcp_campaign_settings($1) result`, [t.c])
+    expect(read).toMatchObject({ dm_enabled: true, players_enabled: true, revision: 1 })
+    const connections = read.connections as Json[]
+    expect(connections).toHaveLength(2)
+    expect(
+      await scalar(`select ${schema}.mcp_set_campaign_access($1,true,false,1) result`, [t.c]),
+    ).toBe(2)
+    const player = connections.find((c) => c.role === 'player')!.id
+    expect(
+      await scalar(`select ${schema}.mcp_cut_campaign_connection($1,$2) result`, [t.c, player]),
+    ).toBe(true)
+    await asSystem()
+    expect(
+      await scalar(
+        `select updated_by result from ${priv}.mcp_campaign_access where campaign_id = $1`,
+        [t.c],
+      ),
+    ).toBe(admin)
+    // An AI app token of the super admin reaches nothing through admin access: the panel is
+    // first party, and the gate and the scope count only campaigns where they hold a seat.
+    await asServer(admin)
+    await expect(db.query(`select ${schema}.mcp_campaign_settings($1)`, [t.c])).rejects.toThrow(
+      /Forbidden/,
+    )
+    await asUser(admin)
+    const own = await scalar<string>(`select ${schema}.create_campaign('Own table') result`)
+    await db.query(`select ${schema}.mcp_set_campaign_access($1,true,false,0)`, [own])
+    const adminConnection = await connect(schema, admin, [own], ['encounters'])
+    await asServer(admin)
+    expect(
+      await scalar<Json>(`select ${schema}.mcp_begin('quests','core',$1,false,null) result`, [t.c]),
+    ).toMatchObject({ status: 'campaign_not_granted' })
+    await asUser(admin)
+    await expect(
+      db.query(`select ${schema}.mcp_update_connection($1,$2,$3)`, [
+        adminConnection,
+        [own, t.c],
+        ['encounters'],
+      ]),
+    ).rejects.toThrow(/Campaign unavailable/)
+    // Players, outsiders and the DM of another campaign still reach nothing.
+    const otherDm = await user('other-dm')
+    await asUser(otherDm)
+    await db.query(`select ${schema}.create_campaign('Elsewhere')`)
+    for (const who of [t.player, await user('outsider'), otherDm]) {
+      await asUser(who)
+      for (const [sql, args] of [
+        [`select ${schema}.mcp_campaign_settings($1)`, [t.c]],
+        [`select ${schema}.mcp_set_campaign_access($1,true,true,2)`, [t.c]],
+        [`select ${schema}.mcp_cut_campaign_connection($1,$2)`, [t.c, player]],
+      ] as const)
+        await expect(db.query(sql, [...args])).rejects.toThrow(/Forbidden/)
+    }
+    // Leaving closes it again.
+    await asUser(admin)
+    await db.query(`select ${schema}.admin_exit_campaign($1)`, [t.c])
+    await expect(db.query(`select ${schema}.mcp_campaign_settings($1)`, [t.c])).rejects.toThrow(
+      /Forbidden/,
+    )
+    // An access past its expiry closes it too, without an exit.
+    await db.query(`select ${schema}.admin_enter_campaign($1)`, [t.c])
+    await scalar(`select ${schema}.mcp_campaign_settings($1) result`, [t.c])
+    await asSystem()
+    await db.query(
+      `update ${priv}.admin_campaign_access set started_at = now() - interval '3 hours',
+         expires_at = now() - interval '1 hour' where campaign_id = $1 and user_id = $2 and ended_at is null`,
+      [t.c, admin],
+    )
+    await asUser(admin)
+    for (const [sql, args] of [
+      [`select ${schema}.mcp_campaign_settings($1)`, [t.c]],
+      [`select ${schema}.mcp_set_campaign_access($1,false,false,2)`, [t.c]],
+      [`select ${schema}.mcp_cut_campaign_connection($1,$2)`, [t.c, player]],
+    ] as const)
+      await expect(db.query(sql, [...args])).rejects.toThrow(/Forbidden/)
+    // Anonymous callers cannot even call the panel.
+    await asSystem()
+    await db.exec('set role anon')
+    for (const [sql, args] of [
+      [`select ${schema}.mcp_campaign_settings($1)`, [t.c]],
+      [`select ${schema}.mcp_set_campaign_access($1,false,false,2)`, [t.c]],
+      [`select ${schema}.mcp_cut_campaign_connection($1,$2)`, [t.c, player]],
+    ] as const)
+      await expect(db.query(sql, [...args])).rejects.toThrow(/permission denied/)
+  })
+
   it('gives super admins counts per tool and campaign, and nobody else anything', async () => {
     const t = await table(schema)
     await t.queueAs(t.dm, 'set_party_level', 'characters', 'party_level', { level: 3 })
@@ -223,7 +324,9 @@ describe.each(schemas)('%s: account screens of Your AI', (schema) => {
     await asUser(admin)
     await expect(db.query(`select ${schema}.mcp_usage(0)`)).rejects.toThrow(/Invalid request/)
     const usage = await scalar<Json>(`select ${schema}.mcp_usage(7) result`)
-    expect(usage).toMatchObject({ members: 2, connections: expect.any(Number) })
+    expect(usage).toMatchObject({ members: expect.any(Number), connections: expect.any(Number) })
+    // Every test in this file connects members; this one connects two of its own.
+    expect(usage.members).toBeGreaterThanOrEqual(2)
     const rows = usage.rows as Json[]
     expect(rows).toEqual(
       expect.arrayContaining([

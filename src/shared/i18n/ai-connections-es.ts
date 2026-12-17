@@ -104,6 +104,7 @@ export const aiConnectionsEs = {
   'aiCampaign.cutDone': 'IA de {{name}} cortada en esta campaña',
   'aiCampaign.stale': 'Otro DM cambió estos interruptores. Mira cómo están ahora.',
   'aiCampaign.error': 'No se pudo guardar. Inténtalo de nuevo.',
+  'aiCampaign.loadError': 'No se pudo cargar la IA externa.',
   'aiCampaign.guide': 'Cómo conectar una IA',
 
   // Pending changes (P6 A, P7 A, P8 A).

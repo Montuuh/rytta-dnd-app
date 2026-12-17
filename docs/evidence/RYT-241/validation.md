@@ -72,6 +72,16 @@ random encounter tables and the tracking sheet.
 - Kinetic Jaunt: the spell text says divination, the spell table transmutation; transmutation used.
 - Intramural Gymnastics Club: skills read as Acrobatics and Performance.
 
+## Cover
+
+On the owner's request ("La imagen, accede tu mismo a chatgpt en mi navegador y genérala"), the
+cover was painted in the owner's ChatGPT from an original prompt (a magical academy of spires and
+bridges at dusk, owls, five coloured quarters; no text, logos, book art or known characters). The
+1086 × 1448 PNG was encoded to WebP 768 × 1024 at quality 85 (177 KB, kept in
+`content-private/strixhaven/cover.webp`) and set as the pack cover in production through the
+library's cover dialog as the super admin. It reaches campaigns with the first published version.
+PRE has no cover yet.
+
 ## Not verified and known gaps
 
 - The pack was not read in the app (no campaign has it enabled); only through the readers' code.

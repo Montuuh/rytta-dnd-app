@@ -70,11 +70,28 @@ disconnecting and after a decision), mediums and lows all fixed. One low left op
   domain); a request without a token gets 401 pointing at
   `https://mcp.rytta.app/.well-known/oauth-protected-resource`, whose resource is
   `https://mcp.rytta.app` and whose authorization server is Supabase Auth.
-- Still to run once the web app with the consent page is released: a first real connection with
-  Claude and with ChatGPT against `https://mcp.rytta.app`, in a campaign whose DM switched the AI on.
+- First real connection (2026-12-17, after release #55): Claude connected through
+  `https://mcp.rytta.app` as a DM test account in a test campaign with the DM's AI on and all DM
+  toolsets. The server registered its key; `list_tools`, `my_campaigns`, `campaign_overview`,
+  `save_creature` and `list_my_creatures` answered; `set_party_level` queued a change that the
+  campaign home showed in the strip and the drawer with Rytta's preview ("Nivel del grupo:
+  ninguno → 3", visible to Players, expires in 24 h). ChatGPT not tried yet (its connectors need a
+  Business, Enterprise or Edu workspace).
+- Found in the logs of that walkthrough and fixed:
+  - Admin access (RYT-185) got Forbidden from the DM's External AI panel, which showed
+    "No se pudo guardar". `20270203120000_mcp_admin_access.sql` lets the panel's three RPCs accept
+    `private.is_campaign_dm` (owner: "rytta.dnd debe tener acceso siempre"); the MCP gate keeps
+    counting only seats. Security review PASS (three low test gaps, all covered:
+    expiry, the gate refusing an admin-accessed campaign, anon). Rehearsed in production inside a
+    rolled-back block, then applied (hosted version 20261217183732, stored md5 equal to the file,
+    `ea33e169eb86284ade8aa3c144051056`); verified on rytta.app with admin access to a real
+    campaign: the switches and connections load.
+  - The panel's load failure said "No se pudo guardar"; it now says it could not load.
+  - After a tool queued a change, the server tried to finish the call that `mcp_queue` had already
+    closed as pending and got 403 ("No open MCP call"). The server no longer finishes queued calls
+    (function test). Needs the `mcp` and `mcp-pre` functions redeployed.
 
 ## Not verified yet
 
-- Deployed functions and proxy, Supabase OAuth server switched on, a real first connection on PRE
-  with Claude and ChatGPT (including ChatGPT's current Plugins callback address).
+- A real connection with ChatGPT (including its current Plugins callback address).
 - The live notice with a real realtime signal (fixtures have no realtime).

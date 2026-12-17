@@ -52,7 +52,7 @@ export function CampaignAiPanel({ campaignId }: { campaignId: string }) {
         <Text className="ai-consent-help">{t('common.loading')}</Text>
       ) : settings.isError ? (
         <Text role="alert" className="ai-consent-help">
-          {t('aiCampaign.error')}{' '}
+          {t('aiCampaign.loadError')}{' '}
           <UnstyledButton className="ai-inline-retry" onClick={() => void settings.refetch()}>
             {t('common.retry')}
           </UnstyledButton>

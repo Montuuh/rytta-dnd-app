@@ -7289,7 +7289,7 @@
       "title": "Factions in the cards, the phone and Reparto, and converting repeated threads into faction threads",
       "priority": "P2",
       "owner": "fullstack",
-      "status": "planned",
+      "status": "review",
       "dependsOn": ["RYT-238", "RYT-239"],
       "sources": [
         "Owner, 17 December 2026: \"Veo muchos personajes, muchos nodos que se unen de una misma manera con otros personajes. Por ejemplo, suele pasar con los personajes del grupo, que si están aliados con uno personaje externo, pues ese personaje externo tiene 7 hilos iguales. Lo que me gustaría hacer es que haya alguna especie de nodos por facción, o que haya agrupaciones por facción, o que haya hilos que vayan desde una facción [...] que no haya 2 hilos para iguales.\"",
@@ -7310,7 +7310,7 @@
         "UI review PASS",
         "Conversion checked in PRE on a copy of the Astyr data before the owner runs it in production"
       ],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-240/validation.md"]
     },
     {
       "id": "RYT-241",

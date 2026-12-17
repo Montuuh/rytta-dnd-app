@@ -1,4 +1,4 @@
-import type { Membership, Person } from './chronicle'
+import type { CastGroup, Membership, Person } from './chronicle'
 import type { Thread } from './threads'
 
 /**
@@ -110,4 +110,39 @@ export function factionsOf(memberships: Membership[], personId: string) {
   return memberships
     .filter((m) => m.person_id === personId)
     .sort((a, b) => Number(b.main) - Number(a.main) || a.from_episode - b.from_episode)
+}
+
+/**
+ * RYT-240: the cast grouped by faction at an episode. A person stands under every faction that
+ * holds them then, the main one first; people in none go last, under `none`. Each faction keeps its
+ * group, empty or not, so it can be opened.
+ */
+export function groupByFaction(
+  people: Person[],
+  factions: Person[],
+  memberships: Membership[],
+  episode: number,
+  none: string,
+): (CastGroup & { faction: Person | null })[] {
+  const byId = new Map(people.map((p) => [p.id, p]))
+  const placed = new Set<string>()
+  const groups = factions
+    .slice()
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((faction) => {
+      const members = membersAt(memberships, faction.id, episode)
+        .map((m) => byId.get(m.person_id))
+        .filter((p): p is Person => p !== undefined)
+      for (const p of members) placed.add(p.id)
+      return {
+        key: faction.id,
+        label: faction.name,
+        faction,
+        people: [...new Set(members)].sort((a, b) => a.name.localeCompare(b.name)),
+      }
+    })
+  const rest = people.filter((p) => !placed.has(p.id)).sort((a, b) => a.name.localeCompare(b.name))
+  return rest.length > 0
+    ? [...groups, { key: '\u0000none', label: none, faction: null, people: rest }]
+    : groups
 }

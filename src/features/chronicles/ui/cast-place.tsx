@@ -20,10 +20,12 @@ import {
   groupNames,
   matchPerson,
   statusAt,
+  type CastGroup,
   type Chronicle,
   type GroupField,
   type Person,
 } from '../domain/chronicle'
+import { factionsOf, groupByFaction, isFaction, membersAt } from '../domain/factions'
 import { useChronicleWrites } from '../api'
 import { GroupMenu } from './cast-groups'
 import { useMissingLink } from './missing-link'
@@ -32,6 +34,7 @@ import { EpisodeStepper } from './episode-stepper'
 import { Monogram } from './monogram'
 import { NewPerson } from './new-person'
 import { PersonCard } from './person-card'
+import { SheetHold, useSheetHolds } from './sheet-hold'
 import { factText } from './words'
 
 type Grouping = GroupField
@@ -60,6 +63,7 @@ export function CastPlace({
   const selectedId = params.get('person')
   const writes = useChronicleWrites()
   const failed = useSaveFailed()
+  const sheet = useSheetHolds()
   const selected = chronicle.people.find((person) => person.id === selectedId) ?? null
   useMissingLink('person', selectedId !== null && !selected, t('chronicles.link.person'))
   const select = (id: string | null, focusCard = false) => {
@@ -75,6 +79,13 @@ export function CastPlace({
         ),
       )
   }
+  /** The faction a person (or the faction itself) stands for when a new person starts beside them. */
+  const mainFaction = (person: Person) =>
+    isFaction(person)
+      ? person
+      : chronicle.people.find(
+          (p) => p.id === factionsOf(chronicle.memberships, person.id)[0]?.faction_id,
+        )
   const firstEpisode = async () => {
     try {
       await writes.episode.mutateAsync({
@@ -93,21 +104,49 @@ export function CastPlace({
   const aliasOf = new Map(matches.map(({ person, match }) => [person.id, match?.alias]))
   const active = matches.filter(({ person }) => !person.archived).map(({ person }) => person)
   const archived = matches.filter(({ person }) => person.archived).map(({ person }) => person)
-  const names = groupNames(chronicle.people, grouping)
+  const names = groupNames(chronicle.people, 'place')
   // m9: a search opens the archived people it finds.
   const searching = query.trim() !== ''
-  const groups = groupCast(
-    active,
-    grouping,
-    grouping === 'place' ? t('chronicles.noPlace') : t('chronicles.noFaction'),
-  )
+  // RYT-240: factions are cast entries listed apart; grouped by faction, people stand under the
+  // factions that hold them at the episode being read.
+  const activePeople = active.filter((person) => !isFaction(person))
+  const shownFactions = new Set(active.filter(isFaction).map((f) => f.id))
+  const groups: (CastGroup & { faction?: Person | null })[] =
+    grouping === 'place'
+      ? [
+          // The factions first: a faction opened stays at hand above a long cast.
+          ...(shownFactions.size > 0
+            ? [
+                {
+                  key: '\u0000factions',
+                  label: t('chronicles.factions'),
+                  people: active.filter(isFaction).sort((a, b) => a.name.localeCompare(b.name)),
+                },
+              ]
+            : []),
+          ...groupCast(activePeople, 'place', t('chronicles.noPlace')),
+        ]
+      : groupByFaction(
+          activePeople,
+          chronicle.people.filter((p) => isFaction(p) && !p.archived),
+          chronicle.memberships,
+          episode,
+          t('chronicles.noFaction'),
+        ).filter(
+          (group) =>
+            group.people.length > 0 || (group.faction && shownFactions.has(group.faction.id)),
+        )
+  const membersNow = (faction: Person) =>
+    membersAt(chronicle.memberships, faction.id, episode).length
 
   const row = (person: Person) => {
     const now = statusAt(person, episode)
     const alias = aliasOf.get(person.id)
     const line = alias
       ? t('chronicles.alsoKnown', { alias })
-      : [now ? factText(t, now) : null, person.role].filter(Boolean).join(' · ')
+      : isFaction(person)
+        ? t('chronicles.members.now', { count: membersNow(person), episode })
+        : [now ? factText(t, now) : null, person.role].filter(Boolean).join(' · ')
     return (
       <li key={person.id}>
         <button
@@ -140,10 +179,11 @@ export function CastPlace({
       episode={episode}
       dm={chronicle.dm}
       onClose={phone ? () => select(null) : undefined}
+      onOpen={(id) => select(id, true)}
       newHere={
         phone
           ? {
-              group: grouping === 'faction' ? selected.faction : selected.place,
+              group: grouping === 'faction' ? (mainFaction(selected)?.name ?? '') : selected.place,
               onClick: () => {
                 setPresetFrom(selected)
                 select(null)
@@ -242,12 +282,26 @@ export function CastPlace({
             <section key={group.key} aria-labelledby={`chr-group-${group.key}`}>
               <div className="chr-group-head" data-group={group.label}>
                 <Title order={2} id={`chr-group-${group.key}`} className="chr-group">
-                  <span className="user-copy">{group.label}</span>
+                  {group.faction ? (
+                    <button
+                      type="button"
+                      className="chr-group-open user-copy"
+                      aria-current={group.faction.id === selectedId ? 'true' : undefined}
+                      onClick={() => select(group.faction!.id, true)}
+                    >
+                      {group.faction.dm_only && (
+                        <Lock size={12} aria-label={t('chronicles.dmOnly')} />
+                      )}
+                      {group.label}
+                    </button>
+                  ) : (
+                    <span className="user-copy">{group.label}</span>
+                  )}
                   <span className="chr-count">{group.people.length}</span>
                 </Title>
-                {chronicle.dm && group.people[0]?.[grouping] && (
+                {chronicle.dm && grouping === 'place' && group.people[0]?.place && (
                   <GroupMenu
-                    field={grouping}
+                    field="place"
                     name={group.label}
                     spellings={
                       names.find((entry) => entry.name === group.label)?.spellings ?? [group.label]
@@ -296,13 +350,14 @@ export function CastPlace({
         <Drawer
           opened={card !== null}
           onClose={() => select(null)}
+          closeOnEscape={!sheet.held}
           position="bottom"
           size="auto"
           aria-label={selected?.name ?? ''}
           withCloseButton={false}
           classNames={{ content: 'chr-sheet', body: 'chr-sheet-body' }}
         >
-          {card}
+          <SheetHold.Provider value={sheet.hold}>{card}</SheetHold.Provider>
         </Drawer>
       )}
 
@@ -311,7 +366,11 @@ export function CastPlace({
         episode={episode}
         preset={
           presetPerson
-            ? { place: presetPerson.place, faction: presetPerson.faction, field: grouping }
+            ? {
+                place: presetPerson.place,
+                faction: mainFaction(presetPerson)?.name ?? '',
+                field: grouping,
+              }
             : null
         }
         onClose={() => {

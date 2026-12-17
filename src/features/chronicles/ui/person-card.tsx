@@ -40,6 +40,8 @@ import {
   type PersonDraft,
 } from '../domain/chronicle'
 import { FactComposer } from './fact-composer'
+import { FactionMembers, PersonFactions } from './memberships'
+import { isFaction } from '../domain/factions'
 import { useSaveFailed, useUndoNotice } from './feedback'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { Modal } from '@/shared/ui/overlays'
@@ -60,6 +62,8 @@ export function PersonCard({
   compose,
   onFactSaved,
   newHere,
+  onOpen,
+  colour,
 }: {
   person: Person
   episode: number
@@ -74,6 +78,10 @@ export function PersonCard({
   onFactSaved?: (fact: Fact) => void
   /** N1 on the phone, where the card covers the list: a new person in this one's place. */
   newHere?: { group: string; onClick: () => void }
+  /** RYT-240: opens another entry (a member, a faction) where the card is shown. */
+  onOpen?: (id: string) => void
+  /** RYT-240: a faction's colour on the map, for its members' ruler. */
+  colour?: string
 }) {
   const { t } = useTranslation()
   const writes = useChronicleWrites()
@@ -98,7 +106,6 @@ export function PersonCard({
     setEditing(null)
   }
   const places = useGroupNames('place')
-  const factions = useGroupNames('faction')
   const now = statusAt(person, episode)
   const cardRef = useRef<HTMLElement>(null)
   // Focus moves to what replaces a control that is gone: a menu, a closed composer, a removed fact.
@@ -168,7 +175,7 @@ export function PersonCard({
       <dd>{control}</dd>
     </div>
   )
-  const field = (key: 'role' | 'place' | 'faction' | 'played_by', label: string, empty: string) =>
+  const field = (key: 'role' | 'place' | 'played_by', label: string, empty: string) =>
     row(
       label,
       <InlineField
@@ -176,7 +183,7 @@ export function PersonCard({
         value={person[key]}
         empty={empty}
         max={key === 'played_by' ? limits.playedBy : limits[key]}
-        suggestions={key === 'place' ? places : key === 'faction' ? factions : undefined}
+        suggestions={key === 'place' ? places : undefined}
         onSave={(value) => save({ [key]: value })}
       />,
     )
@@ -337,6 +344,10 @@ export function PersonCard({
 
       {lead}
 
+      {isFaction(person) && (
+        <FactionMembers faction={person} episode={episode} colour={colour} onOpen={onOpen} />
+      )}
+
       <PortraitGap person={person} />
 
       {person.archived && (
@@ -478,7 +489,12 @@ export function PersonCard({
           />,
         )}
         {field('place', t('chronicles.field.place'), t('chronicles.empty.place'))}
-        {field('faction', t('chronicles.field.faction'), t('chronicles.empty.faction'))}
+        {/* RYT-240: a person belongs to factions over episodes (ADR 068 decision 2). */}
+        {!isFaction(person) &&
+          row(
+            t('chronicles.field.factions'),
+            <PersonFactions person={person} episode={episode} onOpen={onOpen} />,
+          )}
         {field('played_by', t('chronicles.field.playedBy'), t('chronicles.empty.playedBy'))}
         {row(
           t('chronicles.field.firstEpisode'),

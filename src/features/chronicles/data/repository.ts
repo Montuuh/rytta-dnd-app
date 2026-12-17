@@ -15,6 +15,7 @@ import {
   type MembershipDraft,
   type PersonDraft,
 } from '../domain/chronicle'
+import type { BatchAnswer, BatchOp } from '../domain/faction-convert'
 
 async function client() {
   if (config.VITE_DATA_MODE !== 'supabase') throw new Error('Demo is read-only')
@@ -141,6 +142,26 @@ export async function deleteMembership(campaignId: string, membershipId: string,
     expected_revision: revision,
   })
   if (error) throw fail(error.message)
+}
+
+/** RYT-240: thread, membership and person writes as one step, all or none. */
+export async function applyBatch(campaignId: string, operations: BatchOp[]) {
+  const { data, error } = await (
+    await client()
+  ).rpc('apply_chronicle_batch', {
+    target_campaign: uuid(campaignId),
+    operations,
+  })
+  if (error) throw fail(error.message)
+  return z
+    .array(
+      z.object({
+        id: z.uuid(),
+        revision: z.number().int().optional(),
+        deleted: z.boolean().optional(),
+      }),
+    )
+    .parse(data) satisfies BatchAnswer[]
 }
 
 /** E1 A: creates or edits an episode (number, title, date). */

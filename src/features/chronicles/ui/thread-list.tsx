@@ -12,8 +12,9 @@ import {
   type Thread,
 } from '../domain/threads'
 import { fold } from '../domain/chronicle'
+import type { InheritedThread } from '../domain/factions'
 import { Monogram } from './monogram'
-import { useMapView } from './thread-context'
+import { inheritedAt, useMapView } from './thread-context'
 import { KindMark } from './thread-look'
 import { PlotList } from './thread-plots'
 import { arrowGlyphs, motiveText } from './thread-words'
@@ -73,6 +74,66 @@ export function ThreadRow({ thread, self }: { thread: Thread; self: string }) {
   )
 }
 
+/**
+ * ADR 068 decision 6: a thread a person receives through a faction, read as their own ("Evran →
+ * Nos paga → Vakkrak"); it opens the faction's thread, and "by El grupo" opens the faction.
+ */
+export function InheritedRow({ piece }: { piece: InheritedThread }) {
+  const { t } = useTranslation()
+  const view = useMapView()
+  const { thread } = piece
+  const kind = view.kinds.get(thread.kind_id)
+  const self = view.people.get(piece.person_id)
+  const other = view.people.get(piece.other_id)
+  const faction = view.people.get(piece.faction_id)
+  if (!kind || !self || !other || !faction) return null
+  const fromSelf = thread.from_person === piece.faction_id
+  const [from, to] = fromSelf ? [self, other] : [other, self]
+  const words = motiveText(t, thread)
+  const arrow = arrowGlyphs[kind.arrow]
+  const name = (person: Person) => (
+    <span className="thr-lead-name" data-self={person.id === self.id || undefined}>
+      {person.name}
+    </span>
+  )
+  return (
+    <div className="thr-lead-inherited">
+      <button
+        type="button"
+        className="thr-lead-row"
+        onClick={() => view.open({ kind: 'thread', id: thread.id })}
+      >
+        <KindMark kind={kind} />
+        <span className="thr-lead-text">
+          <span className="thr-lead-line user-copy">
+            {name(from)}{' '}
+            <span className="thr-lead-arrow" aria-hidden="true">
+              {arrow}
+            </span>{' '}
+            <span className="thr-lead-motive" data-kind={!words || undefined}>
+              {words || kind.name}
+            </span>{' '}
+            <span className="thr-lead-arrow" aria-hidden="true">
+              {arrow}
+            </span>{' '}
+            {name(to)}
+          </span>
+        </span>
+      </button>
+      <span className="thr-lead-by-line">
+        {words && <span className="chr-meta user-copy">{kind.name} · </span>}
+        <button
+          type="button"
+          className="thr-lead-by"
+          onClick={() => view.open({ kind: 'person', id: faction.id })}
+        >
+          {t('threads.faction.by', { name: faction.name })}
+        </button>
+      </span>
+    </div>
+  )
+}
+
 /** A person in the list: their name opens them, "N hilos" unfolds their threads (H5 A). */
 function ListPerson({
   person,
@@ -88,6 +149,8 @@ function ListPerson({
   const { t } = useTranslation()
   const view = useMapView()
   const [open, setOpen] = useState(startOpen)
+  const received = inheritedAt(view, person.id)
+  const count = threads.length + received.length
   const listId = `thr-list-threads-${person.id}`
   return (
     <li className="thr-list-person">
@@ -103,7 +166,7 @@ function ListPerson({
             {person.name}
           </button>
         </Title>
-        {threads.length > 0 ? (
+        {count > 0 ? (
           <button
             type="button"
             className="thr-list-fold"
@@ -111,7 +174,7 @@ function ListPerson({
             aria-controls={listId}
             onClick={() => setOpen((o) => !o)}
           >
-            {t('threads.kind.uses', { count: threads.length })}
+            {t('threads.kind.uses', { count })}
             <ChevronDown size={16} aria-hidden="true" />
           </button>
         ) : (
@@ -125,12 +188,17 @@ function ListPerson({
           </Button>
         )}
       </div>
-      {open && threads.length > 0 && (
+      {open && count > 0 && (
         <div id={listId} className="thr-list-threads">
           <ul className="thr-lead-list">
             {threads.map((thread) => (
               <li key={thread.id}>
                 <ThreadRow thread={thread} self={person.id} />
+              </li>
+            ))}
+            {received.map((piece) => (
+              <li key={piece.key}>
+                <InheritedRow piece={piece} />
               </li>
             ))}
           </ul>

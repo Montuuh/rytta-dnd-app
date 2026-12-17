@@ -1421,3 +1421,146 @@ html:has(.chr-viewer) {
 .chr-loading-row {
   height: 52px;
 }
+
+/* RYT-240: a faction's members on a ruler of the story's episodes, the span inked in the
+   faction's colour and a tick at the episode being read. The text says the same as the ruler. */
+.chr-members {
+  display: grid;
+  gap: 6px;
+}
+.chr-member-list,
+.chr-faction-list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chr-member,
+.chr-faction-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 2px 0 2px 4px;
+}
+.chr-faction-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-height: 44px;
+}
+.chr-member-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.chr-member-open {
+  display: grid;
+  justify-items: start;
+  gap: 1px;
+  min-height: 44px;
+  padding: 2px 6px 2px 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--app-text);
+  font: inherit;
+  text-align: left;
+}
+.chr-member-name {
+  font-weight: 650;
+}
+button.chr-member-open {
+  cursor: pointer;
+}
+button.chr-member-open:hover .chr-member-name {
+  text-decoration: underline;
+}
+button.chr-member-open:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+}
+.chr-member .chr-meta,
+.chr-faction-row .chr-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+/* Out of the faction at the episode: the mark greys, the words keep their contrast. */
+.chr-member[data-out] .chr-mono,
+.chr-faction-row[data-out] .chr-member-name {
+  filter: grayscale(1);
+}
+.chr-member[data-out] .chr-member-name,
+.chr-faction-row[data-out] .chr-member-name {
+  font-weight: 400;
+}
+.chr-member-track {
+  position: relative;
+  display: block;
+  height: 14px;
+  margin-top: 2px;
+  background: linear-gradient(var(--app-border), var(--app-border)) center / 100% 1px no-repeat;
+}
+.chr-member-track::before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: calc(var(--from) * 100%);
+  width: max(4px, calc((var(--until) - var(--from)) * 100%));
+  height: 4px;
+  border-radius: 2px;
+  background: var(--chr-faction, color-mix(in srgb, var(--app-text) 55%, transparent));
+}
+.chr-member-track::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: calc(var(--now) * 100%);
+  z-index: 1;
+  width: 3px;
+  height: 14px;
+  margin-left: -1.5px;
+  border-radius: 1px;
+  background: var(--app-accent);
+  /* A halo of the paper keeps the tick apart from the span it crosses, in both themes. */
+  box-shadow: 0 0 0 1.5px var(--app-bg);
+}
+.chr-member-add {
+  justify-self: start;
+  min-height: 44px;
+}
+.chr-factions {
+  display: grid;
+  gap: 2px;
+  padding: 4px 0;
+}
+/* Reparto grouped by faction: the faction's name opens its card. */
+.chr-group-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+/* It opens the faction: a dotted underline says so without a hover. */
+.chr-group-open {
+  text-decoration: underline dotted;
+  text-underline-offset: 4px;
+}
+.chr-group-open:hover,
+.chr-group-open[aria-current='true'] {
+  color: var(--app-text);
+  text-decoration-style: solid;
+}
+.chr-group-open:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}

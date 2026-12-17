@@ -3,7 +3,13 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { liveChannelUp, livePollInterval } from '@/shared/lib/live-poll'
 import { chroniclesScope, dmPollMs, useChronicleAccess } from './api'
-import { chroniclesChannelKey, redactRevision, restoreRevision } from './data/repository'
+import {
+  applyBatch,
+  chroniclesChannelKey,
+  redactRevision,
+  restoreRevision,
+} from './data/repository'
+import type { BatchOp } from './domain/faction-convert'
 import {
   arrangeMap,
   deleteKind,
@@ -76,6 +82,30 @@ type Collection = 'kinds' | 'threads' | 'stickies' | 'zones' | 'plots'
 type Item = { id: string }
 
 /** Every write of the map. Each answer replaces its element; a refused write reloads the map. */
+/**
+ * RYT-240: thread, membership and person writes as one step (the conversion assistant and its
+ * undo). The cast and the map reload once it is done, whatever the answer.
+ */
+export function useChronicleBatch() {
+  const { campaign, userId } = useChronicleAccess()
+  const { controller } = useAuth()
+  const cache = useQueryClient()
+  const scope = threadMapScope(userId, campaign.id)
+  const same = () => !!userId && controller?.getSnapshot().user?.id === userId
+  return useMutation({
+    mutationKey: [...scope, 'write'],
+    retry: false,
+    networkMode: 'always',
+    mutationFn: async (operations: BatchOp[]) => {
+      if (!navigator.onLine || !same()) throw new Error('unavailable')
+      return applyBatch(campaign.id, operations)
+    },
+    onSettled: async () => {
+      if (same()) await cache.invalidateQueries({ queryKey: chroniclesScope(userId, campaign.id) })
+    },
+  })
+}
+
 export function useThreadWrites() {
   const { campaign, userId } = useChronicleAccess()
   const { controller } = useAuth()

@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { Chronicle, Person } from '../domain/chronicle'
+import type { InheritedThread } from '../domain/factions'
 import type { Point, ThreadKind, ThreadMap, Zone } from '../domain/threads'
 
 export type PanelKind = 'person' | 'thread' | 'kind' | 'sticky' | 'zone' | 'plot'
@@ -44,6 +45,8 @@ export type MapView = {
   /** RYT-239: the factions this reader keeps folded, and folding or unfolding one. */
   folded: Set<string>
   toggleFold: (factionId: string) => void
+  /** RYT-240: every thread a member receives through a faction (ADR 068 decision 3). */
+  inherited: InheritedThread[]
 }
 
 export const MapContext = createContext<MapView | null>(null)
@@ -56,3 +59,15 @@ export function useMapView() {
 
 /** Monogram sizes on the map, by the person's size (1 to 3). */
 export const monogramSize = (size: number) => (size <= 1 ? 44 : size >= 3 ? 76 : 58)
+
+/** RYT-240: what a person receives through their factions at the episode being read. */
+export function inheritedAt(view: MapView, personId: string) {
+  return view.inherited.filter(
+    (piece) =>
+      piece.person_id === personId &&
+      piece.from_episode <= view.episode &&
+      (piece.until_episode === null || view.episode < piece.until_episode) &&
+      view.people.has(piece.other_id) &&
+      view.people.has(piece.faction_id),
+  )
+}

@@ -113,6 +113,8 @@ export type ChronicleFunctions = {
     Args: { target_campaign: string; target_membership: string; expected_revision: number }
     Returns: Json
   }
+  // RYT-240 (20270210120000_chronicle_batch): several of these writes in one transaction.
+  apply_chronicle_batch: { Args: { target_campaign: string; operations: Json }; Returns: Json }
   save_chronicle_sticky: { Args: Element & { target_sticky: string }; Returns: Json }
   delete_chronicle_sticky: {
     Args: { target_campaign: string; target_sticky: string; expected_revision: number }

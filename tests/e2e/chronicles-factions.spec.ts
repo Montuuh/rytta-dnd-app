@@ -38,7 +38,10 @@ const spans: [string, number, number | null][] = [
   [ids.vera, 9, null],
 ]
 
-async function open(page: Page, options: { language?: string; theme?: string } = {}) {
+async function open(
+  page: Page,
+  options: { language?: string; theme?: string; copies?: boolean; path?: string } = {},
+) {
   await page.addInitScript(
     ({ language, theme }) => {
       localStorage.setItem('rytta-language', language)
@@ -67,6 +70,36 @@ async function open(page: Page, options: { language?: string; theme?: string } =
     motive,
     from_episode: start,
   })
+  // RYT-240: before converting, one copy to every member, as production stores them today.
+  const anchorThreads = options.copies
+    ? [
+        ...(
+          [
+            [ids.evran, kindIds.opinion, 'Nos paga', 5],
+            [ids.gobta, kindIds.pact, 'Juró seguirnos hasta la muerte', 3],
+            [ids.conga, kindIds.alliance, 'Socia en La Mano Hundida', 5],
+          ] as const
+        ).flatMap(([from, kind, motive, start], a) =>
+          spans
+            .filter(([member]) => !(from === ids.conga && member === ids.serrano))
+            .map(([member, joined, left], m) => ({
+              ...factionThread(1, from, kind, motive, Math.max(start, joined)),
+              id: `7e000000-0000-4000-8000-0000000000${a}${m}`,
+              to_person: member,
+              until_episode: left,
+            })),
+        ),
+        {
+          ...factionThread(1, ids.conga, kindIds.alliance, 'llevan juntos La Mano Hundida', 5),
+          id: '7e000000-0000-4000-8000-000000000099',
+          to_person: ids.serrano,
+        },
+      ]
+    : [
+        factionThread(1, ids.evran, kindIds.opinion, 'Nos paga', 5),
+        factionThread(2, ids.gobta, kindIds.pact, 'Juró seguirnos hasta la muerte', 3),
+        factionThread(3, ids.conga, kindIds.alliance, 'Socia en La Mano Hundida', 5),
+      ]
   Object.assign(map.data, {
     zones: story.zones,
     positions: story.positions,
@@ -74,9 +107,7 @@ async function open(page: Page, options: { language?: string; theme?: string } =
     stickies: [],
     threads: [
       ...kept,
-      factionThread(1, ids.evran, kindIds.opinion, 'Nos paga', 5),
-      factionThread(2, ids.gobta, kindIds.pact, 'Juró seguirnos hasta la muerte', 3),
-      factionThread(3, ids.conga, kindIds.alliance, 'Socia en La Mano Hundida', 5),
+      ...anchorThreads,
       // Two members tied the same way to someone outside: folded, one line says ×2.
       {
         ...factionThread(4, ids.vakkrak, kindIds.plot, 'Sospecha de ella', 1),
@@ -85,7 +116,7 @@ async function open(page: Page, options: { language?: string; theme?: string } =
       { ...factionThread(5, ids.mauro, kindIds.plot, 'La vigila', 1), to_person: pid('75b2') },
     ],
   })
-  const people = [
+  let people = [
     ...story.people,
     {
       ...story.people[0]!,
@@ -98,12 +129,13 @@ async function open(page: Page, options: { language?: string; theme?: string } =
       shape: 'hexagon',
     },
   ]
-  const memberships = spans.map(([person, from, until], i) => ({
+  // Converted from the faction text, memberships start at each one's first episode, with no end.
+  let memberships = spans.map(([person, from, until], i) => ({
     id: `7c000000-0000-4000-8000-00000000000${i + 1}`,
     person_id: person,
     faction_id: partyId,
     from_episode: from,
-    until_episode: until,
+    until_episode: options.copies ? null : until,
     main: true,
     dm_only: false,
     ...stamp,
@@ -115,6 +147,7 @@ async function open(page: Page, options: { language?: string; theme?: string } =
     played_on: null,
     revision: 1,
   }))
+  // Read at each call: a batch changes people and memberships.
   await page.route(/\/rest\/v1\/rpc\/get_chronicles$/, (route) =>
     route.fulfill({
       status: 200,
@@ -122,8 +155,65 @@ async function open(page: Page, options: { language?: string; theme?: string } =
       body: JSON.stringify({ dm: true, revision: 1, episodes, people, memberships }),
     }),
   )
+  // RYT-240: the batch writes through the same rules as one write at a time (tested in PGlite).
+  const batches: Record<string, unknown>[][] = []
+  await page.route(/\/rest\/v1\/rpc\/apply_chronicle_batch$/, async (route) => {
+    const ops = (route.request().postDataJSON() as { operations: Record<string, unknown>[] })
+      .operations
+    batches.push(ops)
+    const answers = ops.map((op) => {
+      const id = String(op.id)
+      const payload = (op.payload ?? {}) as Record<string, unknown>
+      if (op.element === 'thread') {
+        const current = map.data.threads.find((t) => t.id === id)
+        if (op.action === 'delete') {
+          map.data.threads = map.data.threads.filter((t) => t.id !== id)
+          return { id, deleted: true }
+        }
+        const saved = {
+          ...(current ?? kept[0]!),
+          ...payload,
+          id,
+          picture: null,
+          revision: (current?.revision ?? 0) + 1,
+        }
+        map.data.threads = [...map.data.threads.filter((t) => t.id !== id), saved]
+        return saved
+      }
+      if (op.element === 'membership') {
+        const current = memberships.find((m) => m.id === id)
+        if (op.action === 'delete') {
+          memberships = memberships.filter((m) => m.id !== id)
+          return { id, deleted: true }
+        }
+        const saved = {
+          ...(current ?? memberships[0]!),
+          ...payload,
+          id,
+          revision: (current?.revision ?? 0) + 1,
+        } as (typeof memberships)[number]
+        memberships = [...memberships.filter((m) => m.id !== id), saved]
+        return saved
+      }
+      const current = people.find((p) => p.id === id)
+      const saved = {
+        ...(current ?? people[0]!),
+        ...payload,
+        id,
+        revision: (current?.revision ?? 0) + 1,
+      } as (typeof people)[number]
+      people = [...people.filter((p) => p.id !== id), saved]
+      return saved
+    })
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(answers),
+    })
+  })
   await map.install(page)
-  await page.goto(`${threads}?focus=all`)
+  await page.goto(options.path ?? `${threads}?focus=all`)
+  if (options.path) return Object.assign(map, { batches })
   await expect(page.locator('.thr-board')).toBeVisible()
   // The whole story fits far away as zone cards: going into the party's shows its banner.
   const card = page
@@ -132,7 +222,7 @@ async function open(page: Page, options: { language?: string; theme?: string } =
   await expect(banner(page).or(card)).toBeVisible()
   if (await card.isVisible()) await card.click()
   await expect(page.locator('.thr-frame')).not.toHaveAttribute('data-far')
-  return map
+  return Object.assign(map, { batches })
 }
 
 const banner = (page: Page) => page.locator('.react-flow__node-faction[aria-label^="El grupo,"]')
@@ -255,4 +345,259 @@ test('RYT-239 a thread starts from the faction with Connect with…', async ({ p
       expected_revision: null,
       payload: { from_person: partyId, to_person: pid('75b2'), kind_id: kindIds.alliance },
     })
+})
+
+const cast = `./campaign/${campaignId}/chronicles/cast`
+
+test("RYT-240 Vakkrak's card lists what reaches him by El grupo, which opens the faction", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name.endsWith('mobile'), 'The phone list is covered below')
+  await open(page)
+  await person(page, 'Vakkrak').click()
+  const card = page.getByRole('article', { name: 'Vakkrak' })
+  const by = card.getByRole('button', { name: 'por El grupo' })
+  await expect(by).toHaveCount(3)
+  for (const motive of ['Nos paga', 'Juró seguirnos hasta la muerte', 'Socia en La Mano Hundida'])
+    await expect(card.locator('.thr-lead-inherited', { hasText: motive })).toBeVisible()
+  await expect(card.getByText('Facciones')).toBeVisible()
+  await capture(page, info.outputPath('inherited-card-es.png'))
+  await by.first().click()
+  const faction = page.getByRole('article', { name: 'El grupo' })
+  await expect(faction.locator('.chr-member')).toHaveCount(8)
+  await expect(faction.getByText('6 en el ep. 10')).toBeVisible()
+  await expect(faction.locator('.chr-member', { hasText: 'Leovigildo' })).toContainText('ep. 1–8')
+  await expect(faction.locator('.chr-member', { hasText: 'Bío' })).toContainText('desde el ep. 6')
+  await capture(page, info.outputPath('faction-members-es.png'))
+})
+
+test('RYT-240 the phone list counts and lists the threads by El grupo', async ({ page }, info) => {
+  test.skip(!info.project.name.endsWith('mobile'), 'The tablet card is covered above')
+  await open(page)
+  await page.getByRole('button', { name: 'Más herramientas' }).click()
+  await page.locator('.mantine-SegmentedControl-label', { hasText: 'Lista' }).click()
+  await page.keyboard.press('Escape')
+  const row = page.locator('.thr-list-person', { hasText: 'Vakkrak' })
+  await row.locator('.thr-list-fold').click()
+  await expect(row.getByRole('button', { name: 'por El grupo' })).toHaveCount(3)
+  await capture(page, info.outputPath('inherited-list-es.png'))
+})
+
+test('RYT-240 the assistant turns the three bundles into faction threads, undone in one step', async ({
+  page,
+}, info) => {
+  const map = await open(page, { copies: true })
+  const before = map.data.threads.length
+  await expect(page.locator('.thr-convert-notice')).toContainText(
+    '23 hilos se repiten para cada miembro de una facción.',
+  )
+  await capture(page, info.outputPath('convert-notice-es.png'))
+  await page.locator('.thr-convert-notice').getByRole('button', { name: 'Revisar' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Hilos repetidos' })
+  await expect(dialog.locator('.thr-convert-list').first().locator('li')).toHaveCount(3)
+  await expect(dialog.getByText('8 hilos → 1')).toHaveCount(2)
+  await expect(dialog.getByText('7 hilos → 1')).toBeVisible()
+  await expect(dialog.getByText('Serrano McQuinn conserva el suyo')).toBeVisible()
+  const members = dialog.locator('.thr-convert-members')
+  await expect(members).toContainText('Bío entra en el ep. 6')
+  await expect(members).toContainText('Lilia y Vera Sinhierro entran en el ep. 9')
+  await expect(members).toContainText('Leovigildo y R0B3R salen en el ep. 9')
+  const convert = dialog.getByRole('button', {
+    name: `Convertir · ${before} → ${before - 20} hilos`,
+  })
+  await expect(convert).toBeVisible()
+  const axe = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+    .include('[role="dialog"]')
+    .analyze()
+  expect(axe.violations).toEqual([])
+  await expectTouchTargets(dialog, 'button:visible, .mantine-Checkbox-body')
+  await capture(page, info.outputPath('convert-dialog-es.png'))
+  // Leaving one bundle out changes the count.
+  await dialog.getByRole('checkbox', { name: /Gobta/ }).uncheck()
+  await expect(
+    dialog.getByRole('button', { name: `Convertir · ${before} → ${before - 13} hilos` }),
+  ).toBeVisible()
+  await dialog.getByRole('checkbox', { name: /Gobta/ }).check()
+  await convert.click()
+  await expect(dialog).toBeHidden()
+  await expect.poll(() => map.data.threads.length).toBe(before - 20)
+  const ops = map.batches[0]!
+  expect(ops.filter((op) => op.action === 'delete')).toHaveLength(23)
+  expect(ops.filter((op) => op.element === 'membership')).toHaveLength(2)
+  await expect(page.locator('.thr-convert-notice')).toBeHidden()
+  // Undo puts back the 23 copies and the memberships as they were.
+  const notice = page.locator('.mantine-Notification-root', { hasText: 'Hilos:' })
+  await expect(notice).toContainText(`Hilos: ${before} → ${before - 20}.`)
+  await notice.getByRole('button', { name: 'Deshacer' }).click()
+  await expect.poll(() => map.data.threads.length).toBe(before)
+  expect(
+    map.batches[1]!.filter((op) => op.element === 'thread' && op.action === 'save'),
+  ).toHaveLength(23)
+})
+
+test('RYT-240 Reparto lists factions apart and groups people by faction at the episode', async ({
+  page,
+}, info) => {
+  await open(page, { path: cast })
+  await expect(page.getByRole('heading', { name: /Facciones/ })).toBeVisible()
+  await page.locator('.mantine-SegmentedControl-label', { hasText: 'Facción' }).click()
+  const group = page.getByRole('heading', { name: /El grupo/ })
+  await expect(group).toContainText('6')
+  await group.getByRole('button', { name: 'El grupo' }).click()
+  const faction = page.getByRole('article', { name: 'El grupo' }).or(page.locator('.chr-card'))
+  await expect(faction.locator('.chr-member').first()).toBeVisible()
+  await expect(faction.getByRole('button', { name: 'Añadir miembro' })).toBeVisible()
+  const axe = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+    .include('#main-content')
+    .analyze()
+  expect(axe.violations).toEqual([])
+  await capture(page, info.outputPath('cast-factions-es.png'))
+})
+
+test('RYT-240 the assistant and the members read well in English on parchment', async ({
+  page,
+}, info) => {
+  await open(page, { language: 'en', theme: 'parchment', copies: true })
+  await page.locator('.thr-convert-notice').getByRole('button', { name: 'Review' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Repeated threads' })
+  await expect(dialog.getByText('Serrano McQuinn keeps their own')).toBeVisible()
+  await expect(dialog.locator('.thr-convert-members')).toContainText(
+    'Leovigildo and R0B3R leave in ep. 9',
+  )
+  const axe = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+    .include('[role="dialog"]')
+    .analyze()
+  expect(axe.violations).toEqual([])
+  await capture(page, info.outputPath('convert-dialog-en-parchment.png'))
+  await dialog.getByRole('button', { name: 'Not now' }).click()
+  await page.goto(`./campaign/${campaignId}/chronicles/cast?person=${partyId}`)
+  const members = page.locator('.chr-members')
+  await expect(members.locator('.chr-member')).toHaveCount(8)
+  // Not converted yet: the memberships from the faction text have no end.
+  await expect(members).toContainText('8 in ep. 10')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await expectTouchTargets(members, 'button:visible')
+  const cardAxe = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+    .include('#main-content')
+    .analyze()
+  expect(cardAxe.violations).toEqual([])
+  await capture(page, info.outputPath('faction-members-en-parchment.png'))
+})
+
+test('RYT-240 group entries read at 150% text and turn into factions with Undo in place', async ({
+  page,
+}, info) => {
+  await open(page, { copies: true })
+  await page.locator('.thr-convert-notice').getByRole('button', { name: 'Revisar' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Hilos repetidos' })
+  await page.evaluate(() => (document.documentElement.style.fontSize = '150%'))
+  // Each name keeps a readable width: never a column of single letters beside its button.
+  const narrowest = await dialog
+    .locator('.thr-convert-group-name')
+    .evaluateAll((names) => Math.min(...names.map((n) => n.getBoundingClientRect().width)))
+  expect(narrowest).toBeGreaterThan(120)
+  await dialog.locator('.thr-convert-group').last().scrollIntoViewIfNeeded()
+  await capture(page, info.outputPath('convert-groups-150.png'))
+  await page.evaluate(() => (document.documentElement.style.fontSize = ''))
+  await dialog.getByRole('button', { name: 'Convertir Los cuervos en facción' }).click()
+  const undo = dialog.getByRole('button', { name: 'Deshacer: Los cuervos como facción' })
+  await expect(undo).toBeFocused()
+  await expect(dialog.getByText('Los cuervos es ahora una facción.')).toBeVisible()
+  // A second one: the keyboard goes to its own Undo, and each row keeps its place.
+  await dialog.getByRole('button', { name: 'Convertir Las sirenas en facción' }).click()
+  const second = dialog.getByRole('button', { name: 'Deshacer: Las sirenas como facción' })
+  await expect(second).toBeFocused()
+  const order = await dialog.locator('.thr-convert-group .thr-convert-group-name').allInnerTexts()
+  expect(order.findIndex((text) => text.startsWith('Las sirenas'))).toBeLessThan(
+    order.findIndex((text) => text.startsWith('Los cuervos')),
+  )
+  await undo.click()
+  await expect(
+    dialog.getByRole('button', { name: 'Convertir Los cuervos en facción' }),
+  ).toBeFocused()
+  await expect(second).toBeVisible()
+})
+
+test('RYT-240 the member dialog gives the keyboard back and Escape keeps the card', async ({
+  page,
+}) => {
+  await open(page, { path: `./campaign/${campaignId}/chronicles/cast?person=${partyId}` })
+  const add = page.locator('.chr-members').getByRole('button', { name: 'Añadir miembro' })
+  await add.click()
+  const dialog = page.getByRole('dialog', { name: 'Miembro de El grupo' })
+  await expect(dialog).toBeVisible()
+  await page.keyboard.press('Escape')
+  if (await dialog.isVisible()) await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(add).toBeFocused()
+  await expect(page.locator('.chr-members')).toBeVisible()
+  // Edit from a row's menu: closing it puts the keyboard back on that menu.
+  const menu = page.getByRole('button', { name: 'Opciones de Vakkrak' })
+  await menu.click()
+  await page.getByRole('menuitem', { name: 'Editar' }).click()
+  await expect(page.getByRole('dialog', { name: 'Miembro de El grupo' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'Miembro de El grupo' })).toBeHidden()
+  await expect(menu).toBeFocused()
+  await expect(page.locator('.chr-members')).toBeVisible()
+})
+
+test('RYT-240 on the phone map, Escape in the member dialog keeps the faction sheet', async ({
+  page,
+}, info) => {
+  test.skip(!info.project.name.endsWith('mobile'), 'The phone sheet')
+  await open(page)
+  await page.getByRole('button', { name: 'Más herramientas' }).click()
+  await page.locator('.mantine-SegmentedControl-label', { hasText: 'Lista' }).click()
+  await page.keyboard.press('Escape')
+  const row = page.locator('.thr-list-person', { hasText: 'Vakkrak' })
+  await row.locator('.thr-list-fold').click()
+  await row.getByRole('button', { name: 'por El grupo' }).first().click()
+  const card = page.getByRole('article', { name: 'El grupo' })
+  await expect(card).toBeVisible()
+  const add = card.getByRole('button', { name: 'Añadir miembro' })
+  await add.click()
+  const dialog = page.getByRole('dialog', { name: 'Miembro de El grupo' })
+  await expect(dialog).toBeVisible()
+  await page.keyboard.press('Escape')
+  if (await dialog.isVisible()) await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(card).toBeVisible()
+  await expect(add).toBeFocused()
+  // Edit: the first field is the episode, and one Escape closes the dialog only.
+  const menu = card.getByRole('button', { name: 'Opciones de Vakkrak' })
+  await menu.click()
+  await page.getByRole('menuitem', { name: 'Editar' }).click()
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('textbox', { name: 'Desde el episodio' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(card).toBeVisible()
+  await expect(menu).toBeFocused()
+})
+
+test('RYT-240 on the phone map view, Escape in the member dialog keeps the faction sheet', async ({
+  page,
+}, info) => {
+  test.skip(!info.project.name.endsWith('mobile'), 'The phone sheet')
+  await open(page, { path: `${threads}?focus=${ids.vakkrak}` })
+  await person(page, 'Vakkrak').click()
+  const vakkrak = page.getByRole('article', { name: 'Vakkrak' })
+  await expect(vakkrak).toBeVisible()
+  await vakkrak.getByRole('button', { name: 'por El grupo' }).first().click()
+  const card = page.getByRole('article', { name: 'El grupo' })
+  await expect(card).toBeVisible()
+  const menu = card.getByRole('button', { name: 'Opciones de Vakkrak' })
+  await menu.click()
+  await page.getByRole('menuitem', { name: 'Editar' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Miembro de El grupo' })
+  await expect(dialog).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(card).toBeVisible()
+  await expect(menu).toBeFocused()
 })

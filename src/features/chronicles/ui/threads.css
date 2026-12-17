@@ -2108,3 +2108,126 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
     transition: none;
   }
 }
+
+/* RYT-240: a thread received through a faction reads as one's own, with where it comes from. */
+.thr-lead-inherited {
+  display: grid;
+}
+/* The faction it comes from, under the thread, aligned with its words: its own 44px target. */
+.thr-lead-by-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 4px;
+  margin: -10px 0 0 38px;
+}
+.thr-lead-by {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--app-muted);
+  font: inherit;
+  font-size: 0.875rem;
+  font-style: italic;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--app-muted) 50%, transparent);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.thr-lead-by:hover {
+  color: var(--app-text);
+  background: var(--app-hover);
+}
+.thr-lead-by:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: -3px;
+}
+
+/* RYT-240, P7 A: the quiet line over the map while threads repeat for a whole faction. It takes
+   a row of its own, so the map keeps the flexible one. */
+.thr-board:has(> .thr-convert-notice) {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+.thr-convert-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 6px 12px;
+  border-left: 3px solid var(--app-accent);
+  background: color-mix(in srgb, var(--app-accent) 7%, transparent);
+  color: var(--app-text);
+}
+.thr-convert-notice > svg {
+  color: var(--app-accent);
+}
+.thr-convert-text {
+  flex: 1 1 16rem;
+}
+.thr-convert-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.thr-convert-list .mantine-Checkbox-body {
+  align-items: flex-start;
+  min-height: 44px;
+  padding-top: 4px;
+}
+.thr-convert-bundle {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+/* Kind marks differ in width: a fixed column keeps the sentences aligned. */
+.thr-convert-bundle > :first-child {
+  flex: 0 0 22px;
+  display: flex;
+  justify-content: center;
+  margin-top: 3px;
+}
+.thr-convert-kept {
+  display: block;
+}
+.thr-convert-members {
+  margin-top: 6px;
+  color: var(--app-muted);
+}
+/* A name keeps the row's width; with large text the button goes under it, never the name. */
+.thr-convert-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-height: 52px;
+}
+.thr-convert-group-name {
+  flex: 1 1 6rem;
+  min-width: 0;
+}
+.thr-convert-group .mantine-Button-root {
+  min-height: 44px;
+  margin-left: auto;
+}
+.thr-convert-actions .mantine-Button-root {
+  min-height: 44px;
+}
+/* The choice stays in reach while the list scrolls, on the phone's full screen too. */
+.thr-convert-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  position: sticky;
+  bottom: 0;
+  margin: 0 calc(-1 * var(--mb-padding, 16px)) calc(-1 * var(--mb-padding, 16px));
+  padding: 12px var(--mb-padding, 16px);
+  border-top: 1px solid var(--app-border);
+  background: var(--mantine-color-body);
+}
+.thr-convert-actions[data-phone] {
+  flex-direction: column;
+}

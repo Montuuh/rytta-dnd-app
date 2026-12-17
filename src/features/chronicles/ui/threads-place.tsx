@@ -56,6 +56,7 @@ import {
   Redo2,
   Search,
   LayoutGrid,
+  Merge,
   ListFilter,
   Spline,
   SquareDashed,
@@ -77,6 +78,17 @@ import { usePhone, useWide } from '@/shared/ui/use-viewport'
 import { useChronicleAccess, useChronicles } from '../api'
 import type { Chronicle, Person } from '../domain/chronicle'
 import { dimmedMembers, factionFrames, foldThreads, type MemberState } from '../domain/faction-map'
+import { inheritedThreads } from '../domain/factions'
+import {
+  conversionOps,
+  draftsOf,
+  findConversion,
+  groupEntries,
+  groupOps,
+  type BatchOp,
+} from '../domain/faction-convert'
+import { ConvertDialog, ConvertNotice } from './convert-dialog'
+import { SheetHold, useSheetHolds } from './sheet-hold'
 import {
   centreZoneId,
   orbitLayout,
@@ -104,7 +116,7 @@ import {
   type ThreadMap,
 } from '../domain/threads'
 import '@fontsource-variable/literata/wght.css'
-import { useThreadMap, useThreadWrites } from '../threads-api'
+import { useChronicleBatch, useThreadMap, useThreadWrites } from '../threads-api'
 import { noticeShown, noticesRoot, useUndoNotice } from './feedback'
 import { ZoneRing } from './zone-ring'
 import { EpisodeStepper } from './episode-stepper'
@@ -358,6 +370,8 @@ function ThreadsBoard({
   const actions = useMapActions(writes)
   const failed = useMapSaveFailed()
   const undoNotice = useUndoNotice()
+  const applyBatch = useChronicleBatch()
+  const sheet = useSheetHolds()
   const [params, setParams] = useSearchParams()
   const [viewMode, setViewMode] = useState<'map' | 'list'>('map')
   const [search, setSearch] = useState('')
@@ -510,6 +524,33 @@ function ThreadsBoard({
     }
     return result
   }, [chronicle.memberships, map.positions, map.threads, map.zones, off, present])
+  // RYT-240: what each member receives through their factions, for the cards and the list.
+  const inherited = useMemo(
+    () => inheritedThreads(map.threads, chronicle.memberships, chronicle.people),
+    [chronicle.memberships, chronicle.people, map.threads],
+  )
+  // RYT-240, P7 A: bundles of identical threads one faction thread can stand for. For the DM,
+  // Players must read the same story after the change too.
+  const convertWith = useCallback(
+    (only: Set<string> | null) =>
+      findConversion(map.threads, chronicle.memberships, chronicle.people, {
+        stickies: map.stickies,
+        secret: chronicle.dm
+          ? {
+              people: new Set(chronicle.people.filter((p) => p.dm_only).map((p) => p.id)),
+              kinds: new Set(map.kinds.filter((k) => k.dm_only).map((k) => k.id)),
+            }
+          : null,
+        only,
+      }),
+    [chronicle.dm, chronicle.memberships, chronicle.people, map.kinds, map.stickies, map.threads],
+  )
+  const conversion = useMemo(() => convertWith(null), [convertWith])
+  const groupsToOffer = useMemo(
+    () => (chronicle.dm ? groupEntries(chronicle.people) : []),
+    [chronicle.dm, chronicle.people],
+  )
+  const [converting, setConverting] = useState(false)
   // RYT-239: each faction's frame, banner and members at this episode.
   const frames = useMemo(
     () =>
@@ -2328,6 +2369,7 @@ function ThreadsBoard({
     enterZone: (zone) => void goToZone(zone),
     folded,
     toggleFold,
+    inherited,
     picking,
     open,
     pick: (id) => {
@@ -2345,6 +2387,8 @@ function ThreadsBoard({
       episode={episode}
       dm={chronicle.dm}
       onClose={() => open(null)}
+      onOpen={(id) => open({ kind: 'person', id })}
+      colour={frames.find((frame) => frame.faction.id === person.id)?.colour}
       lead={
         <PersonLead
           person={person}
@@ -2415,6 +2459,52 @@ function ThreadsBoard({
         .sort((a, b) => a.name.localeCompare(b.name))
     : []
 
+  // RYT-240: a conversion, or a group entry turned into a faction, as one step of the map's undo.
+  const runBatch = async (label: string, ops: BatchOp[]) => {
+    const prior = draftsOf({
+      threads: map.threads,
+      memberships: chronicle.memberships,
+      people: chronicle.people,
+    })
+    return actions.batch(label, (list) => applyBatch.mutateAsync(list), ops, prior)
+  }
+  const convert = async (keys: Set<string>) => {
+    const plan = convertWith(keys)
+    try {
+      await runBatch(
+        t('threads.convert.label'),
+        conversionOps(plan, () => crypto.randomUUID()),
+      )
+      setConverting(false)
+      undoNotice(
+        t('threads.convert.done', { before: plan.before, after: plan.after }),
+        () => undoRedo('undo'),
+        true,
+      )
+    } catch (error) {
+      failed(error)
+    }
+  }
+  // A group entry turns into a faction inside the assistant, which offers its own Undo in place.
+  const convertGroup = async (entry: Person) => {
+    try {
+      const done = await runBatch(
+        t('threads.convert.groupLabel', { name: entry.name }),
+        groupOps(entry, chronicle.memberships),
+      )
+      return async () => {
+        try {
+          await done.undo()
+        } catch (error) {
+          failed(error)
+        }
+      }
+    } catch (error) {
+      failed(error)
+      return null
+    }
+  }
+
   return (
     <MapContext.Provider value={view}>
       <div ref={board} className="thr-board" data-view={viewMode} onKeyDown={closeOnEscape}>
@@ -2456,6 +2546,35 @@ function ThreadsBoard({
             else startDraft({ what, at: freeSpotNear(viewCentre(), takenSpots()), personId: null })
           }}
           phone={phone}
+          onReview={
+            conversion.bundles.length > 0 || groupsToOffer.length > 0
+              ? {
+                  open: () => setConverting(true),
+                  label:
+                    conversion.bundles.length > 0
+                      ? t('threads.convert.title')
+                      : t('threads.convert.groups'),
+                }
+              : undefined
+          }
+        />
+        <ConvertNotice
+          conversion={conversion}
+          campaignId={campaign.id}
+          onReview={() => setConverting(true)}
+        />
+        <ConvertDialog
+          opened={converting}
+          conversion={conversion}
+          people={people}
+          kinds={kinds}
+          memberships={chronicle.memberships}
+          groups={groupsToOffer}
+          phone={phone}
+          plan={convertWith}
+          onConvert={convert}
+          onGroup={convertGroup}
+          onClose={() => setConverting(false)}
         />
         {viewMode === 'list' ? (
           <div className="thr-list-layout" data-detail={panel && !phone ? true : undefined}>
@@ -2724,8 +2843,9 @@ function ThreadsBoard({
             opened={panel !== null}
             onClose={() => (draft ? setDraft(null) : open(null))}
             label={t('threads.sheet')}
+            closeOnEscape={!sheet.held}
           >
-            {panel}
+            <SheetHold.Provider value={sheet.hold}>{panel}</SheetHold.Provider>
           </PeekSheet>
         )}
         {phone && (
@@ -2825,8 +2945,11 @@ function Toolbar({
   arranging,
   onAdd,
   phone,
+  onReview,
 }: {
   phone: boolean
+  /** RYT-240: opens the conversion assistant while there is something to convert. */
+  onReview?: { open: () => void; label: string }
   episode: number
   latest: number
   onEpisode: (episode: number) => void
@@ -2905,6 +3028,14 @@ function Toolbar({
         >
           {t('threads.add.plot')}
         </Menu.Item>
+        {onReview && (
+          <>
+            <Menu.Divider />
+            <Menu.Item leftSection={<Merge size={16} aria-hidden="true" />} onClick={onReview.open}>
+              {onReview.label}
+            </Menu.Item>
+          </>
+        )}
       </Menu.Dropdown>
     </Menu>
   )

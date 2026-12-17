@@ -66,5 +66,13 @@ P1 B, P2 A, P3 A, P4 A, P5 A, P6 A, P7 A, P8 A, P9 A, P10 A, P11 A.
   an AI app needs a new kind of change waiting for approval and is left for a later ticket; the
   `faction` argument of `save_person` still writes the old text.
 - Reparto lists factions in their own group with their members and timelines.
+- The conversion and its undo go through one RPC, `apply_chronicle_batch` (RYT-240), which runs
+  thread, membership and person writes in one transaction by calling the RPCs that do each write,
+  so every gate, revision, quota, log entry and hiding rule holds as it does one write at a time.
+  The client builds the undo as the inverse batch and keeps it on the map's undo stack. A bundle is
+  proposed only when every member reads the same threads in every episode afterwards, and, for the
+  DM, when Players would too (a hidden copy does not let a visible faction thread through).
+- From RYT-240 the card and New person write memberships instead of the faction text: a faction
+  typed in New person is found by name or created, with a main membership from the first episode.
 - Non-goals: nested factions (a faction inside a faction), automatic membership from zones, and
   rewriting threads already stored when a membership changes.

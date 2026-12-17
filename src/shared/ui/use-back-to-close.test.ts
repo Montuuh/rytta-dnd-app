@@ -34,6 +34,10 @@ function fakeBrowser() {
     },
     /** What the router does on a link click: a new entry with a higher index. */
     navigate: () => history.pushState({ idx: ((entries[at] as { idx: number }).idx ?? 0) + 1 }),
+    /** A router `replace` (search params): the entry's state is written without overlay tokens. */
+    replace: () => {
+      entries[at] = { idx: (entries[at] as { idx: number }).idx ?? 0 }
+    },
     /** The phone's Back button. */
     pressBack: async () => {
       history.back()
@@ -122,5 +126,25 @@ describe('createBackStack', () => {
     // Back from the new page lands on the page that had the overlay, past the leftover entry.
     expect(browser.depth).toBe(0)
     expect(close).not.toHaveBeenCalled()
+  })
+
+  it('keeps the sheet open when a dialog over it closes after a router replace', async () => {
+    const browser = fakeBrowser()
+    const stack = createBackStack(browser.win)
+    const sheet = vi.fn()
+    stack.register(sheet)
+    await tick()
+    // The map opens another card in the sheet: the URL is replaced, the sheet's token with it.
+    browser.replace()
+    const dialog = stack.register(() => {})
+    await tick()
+    dialog()
+    await tick()
+    await tick()
+    expect(sheet).not.toHaveBeenCalled()
+    // Back still closes the sheet afterwards.
+    await browser.pressBack()
+    await tick()
+    expect(browser.depth).toBe(0)
   })
 })

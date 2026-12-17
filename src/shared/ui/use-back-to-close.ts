@@ -75,13 +75,17 @@ export function createBackStack(win: BackStackWindow) {
 
   win.addEventListener('popstate', () => {
     const live = overlayTokens(win.history.state)
-    for (const [token, close] of [...open]) {
-      // An overlay still waiting for its entry (queued behind a back) is not affected.
-      if (!pushed.has(token) || live.includes(token)) continue
-      open.delete(token)
-      pushed.delete(token)
-      close()
-    }
+    // A silent back() only gives back the entry of the overlay that closed. The overlays under it
+    // stay open even when the entry it lands on lost their tokens (a router `replace` while they
+    // were open writes a state without them).
+    if (!pendingBack)
+      for (const [token, close] of [...open]) {
+        // An overlay still waiting for its entry (queued behind a back) is not affected.
+        if (!pushed.has(token) || live.includes(token)) continue
+        open.delete(token)
+        pushed.delete(token)
+        close()
+      }
     const top = live[live.length - 1]
     if (top && stale.has(top)) {
       stale.delete(top)

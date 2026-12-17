@@ -1,7 +1,8 @@
-# RYT-241: private pack for Strixhaven: A Curriculum of Chaos
+# RYT-241: pack for Strixhaven: A Curriculum of Chaos
 
 Status: review. Delivered on 2026-12-17: the pack with text in English and Spanish, in PRE and
-production, private and unpublished, as the owner asked ("De momento privado").
+production, private and unpublished, as the owner asked ("De momento privado"). Published and
+made public on 2026-12-17 on the owner's request (see "Published and public").
 
 ## The pack
 
@@ -146,6 +147,20 @@ five categories at version 1. Production stays private and unpublished.
 - **In the browser.** Only the test player's session was open on localhost (the glossary is not
   open to players in that campaign), so the glossary, bestiary, storeroom and character creation
   were not looked at as the DM. The app readers were run on the same data locally (`check-app`).
+
+## Published and public (2026-12-17)
+
+On the owner's request ("publica el paquete de strixhaven en producción, y dejalo publico
+tambien"), the same case as The Book of Many Things (ADR 051 addendum, where the copyright warning
+is recorded), as the super admin:
+
+- Production: `publish_content_pack` published version 1 (82 entries added, revision 2), then
+  `set_content_pack_visibility` made the pack public (revision 3).
+- PRE: `pre.set_content_pack_visibility` made the pack public (revision 5); it stays at version 3.
+- Licence and attribution unchanged ("Private use").
+- As an ordinary production DM (rolled back), `get_content_choices` offers the pack as not
+  private at version 1, with the IMG-680 cover and its five categories (creatures 44, spells 5,
+  classes 18, rules 6, items 8), beside The Book of Many Things.
 
 ## Not verified and known gaps
 

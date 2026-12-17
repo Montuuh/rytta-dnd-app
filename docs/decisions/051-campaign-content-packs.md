@@ -261,3 +261,7 @@ the repository either way.
 The Book of Many Things pack (RYT-207) followed on 2026-12-02 ("Hazlo público como Tasha y
 Xanathar"), after the same warning: public in PRE and production at version 1, licence "Private
 use".
+
+The Strixhaven: A Curriculum of Chaos pack (RYT-241) followed on 2026-12-17 ("publica el paquete
+de strixhaven en producción, y dejalo publico tambien"), the same case as The Book of Many Things:
+published at version 1 in production (version 3 in PRE) and public in both, licence "Private use".

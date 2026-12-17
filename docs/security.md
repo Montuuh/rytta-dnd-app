@@ -701,3 +701,20 @@ access as the member's session. Rytta therefore treats it as untrusted outside t
 
 Denial tests cover anon, outsiders, Players, DMs of another campaign, revoked connections in Rytta
 and in Auth, deleted or widened clients, role changes and the rate limits, in public and PRE.
+
+## MCP pending changes and DM tools (RYT-234, RYT-235, RYT-236)
+
+- Every change a member's AI asks for that touches gold, hit points, conditions, the level, a
+  character's supplies, items, shops or prices, that Players will see or stop seeing, that deletes,
+  or that adds more than 10 elements, is a pending change. Only `mcp_decide`, from a session of Rytta
+  itself and for the member's own connection, runs it, after re-checking the Auth grant, the client,
+  the campaign, the role and the DM's switch. An OAuth token can queue (through the MCP server, inside
+  an open call of the matching tool) but never decide or list.
+- The member approves what the database previews from the call, not what the AI wrote.
+- A change runs as the approving member through the app's own RPC, so every rule of that RPC applies;
+  a failure stores only a known short reason.
+- A Player's AI writes only the prose of the member's own sheet (`save_sheet_prose`), never numbers,
+  spells or features, and never a sheet that was not started.
+
+Denial tests: `tests/database/mcp-pending.test.ts`, `mcp-dm-creation.test.ts` and
+`mcp-dm-live.test.ts` (public and PRE).

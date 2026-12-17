@@ -1207,7 +1207,8 @@ describe('RYT-211 access', () => {
     for (const row of security.rows)
       expect(row).toMatchObject({ definer: true, config: ['search_path=""'] })
     // Only these functions read the journal or the promises; none of them serves Players (the
-    // quest projection for Players included).
+    // quest projection for Players included). mcp_pending_preview reads it only for an undo_gold
+    // change, a DM-only kind shown to the DM who asked for it (RYT-236).
     expect(
       await scalar<string[]>(
         `select array_agg(distinct p.proname::text order by p.proname::text) result from pg_proc p
@@ -1227,6 +1228,7 @@ describe('RYT-211 access', () => {
       'gold_refs',
       'list_gold_movements',
       'list_reward_promises',
+      'mcp_pending_preview',
       'move_gold',
       'reward_promise_json',
       'save_reward_promise',

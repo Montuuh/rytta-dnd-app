@@ -7148,7 +7148,7 @@
       "title": "MCP DM creation toolsets: bestiary, encounters, characters, items, homebrew, quests and chronicles",
       "priority": "P2",
       "owner": "fullstack",
-      "status": "planned",
+      "status": "in_progress",
       "dependsOn": ["RYT-233", "RYT-234"],
       "sources": [
         "Owner, 17 December 2026: \"¿Qué nivel de viabilidad tiene que puedas hacer que esta web sea accesible para otras inteligencias artificiales? Es decir, hacer alguna especie de MCP o hacer una conexión rápida para que una IA pueda conectarse a la cuenta de una persona, pueda leer la campaña y pueda trabajar en esa campaña, tanto a la creación de ítems como para consultas.\"",
@@ -7168,14 +7168,14 @@
         "PRE probe with a real MCP client building a session",
         "Security review"
       ],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-235/validation.md"]
     },
     {
       "id": "RYT-236",
       "title": "MCP DM live-play toolsets: gold, hit points, conditions, level, loot, shops and reveals, with an injection battery",
       "priority": "P2",
       "owner": "fullstack",
-      "status": "planned",
+      "status": "in_progress",
       "dependsOn": ["RYT-235"],
       "sources": [
         "Owner, 17 December 2026: \"¿Qué nivel de viabilidad tiene que puedas hacer que esta web sea accesible para otras inteligencias artificiales? Es decir, hacer alguna especie de MCP o hacer una conexión rápida para que una IA pueda conectarse a la cuenta de una persona, pueda leer la campaña y pueda trabajar en esa campaña, tanto a la creación de ítems como para consultas.\"",
@@ -7194,7 +7194,10 @@
         "Injection battery on PRE with real MCP clients",
         "Security review before production"
       ],
-      "evidence": []
+      "evidence": [
+        "docs/evidence/RYT-236/validation.md",
+        "docs/evidence/RYT-236/injection-battery.md"
+      ]
     },
     {
       "id": "RYT-237",

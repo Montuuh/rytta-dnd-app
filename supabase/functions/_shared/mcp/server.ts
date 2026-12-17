@@ -33,6 +33,17 @@ const text = (body: string, isError = false) => ({
 
 export const SERVER_VERSION = '1.0.0'
 
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** Ids in lower case, as the database stores and compares them, at any depth of the arguments. */
+export function lowerIds(value: unknown): unknown {
+  if (typeof value === 'string') return uuidPattern.test(value) ? value.toLowerCase() : value
+  if (Array.isArray(value)) return value.map(lowerIds)
+  if (value && typeof value === 'object')
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, lowerIds(v)]))
+  return value
+}
+
 /**
  * The MCP server for one request, with `listed` as the tools it offers. `dbFor` gives the member's
  * database for one open call: the database lets the server in only inside a call its gate opened.
@@ -58,7 +69,7 @@ export function buildServer(options: {
         },
       },
       async (input: Record<string, unknown>) => {
-        const args = input ?? {}
+        const args = lowerIds(input ?? {}) as Record<string, unknown>
         const campaign = typeof args.campaign_id === 'string' ? args.campaign_id : null
         const target = tool.target?.(args) ?? null
         let gate: BeginResult

@@ -199,3 +199,47 @@ were fixed before the production apply. What holds now:
   editor, which validates the whole build.
 - Not exposed to a Player's AI: rest votes and death saves (they roll dice at the table) and
   initiative.
+
+## DM tools, the approval preview and live play (RYT-235, RYT-236, 2026-12-17)
+
+- **What the DM approves comes from the database.** Each pending change carries a preview that the
+  database derives from the exact call that will run (`private.mcp_pending_preview`): every text
+  Players will read in full, the names of the characters, items, shops and people involved, numbers
+  before and after, and whether Players will see the result. The AI's own summary is shown only as
+  the AI's description. A contract test checks that every kind in `private.mcp_kinds` has a shape
+  check, a run and a preview.
+- **Visibility changes always wait, in both directions.** Publishing or unpublishing a quest, showing
+  or hiding a person, changing anything Players already see, adding combatants to a fight that is not
+  a draft, and batches of more than 10 wait for approval. Content only the DM sees (drafts, DM-only
+  people, threads and notes, creatures, encounters being prepared, new storeroom items) saves at
+  once.
+- **Updates keep what the AI does not name.** Quests, people, creatures and encounter plans are read
+  first and only the named fields change, with the revision the AI read. Storeroom items are only
+  created through the MCP server; editing an item, which can change what characters carry and their
+  armor class, stays in Rytta. Glossary entries are only created; editing and deleting existing ones
+  is through Rytta or the deletion tool.
+- **Live play always waits:** gold awarded, charged or undone; hit points and conditions in a fight;
+  a character's hit points, conditions and supplies outside it; the party level; items given, removed
+  or archived; item proposals accepted or rejected; new shops, listings and market events; reveals of
+  a quest or a person; and deletions (D8 B). Moving to the next turn runs at once. Shops and listings
+  are only created, so an access list is never cleared by a partial update.
+- **Not exposed:** distributing loot in batches, undoing combat events, levelling up a character
+  (Players do it in Rytta after the DM sets the party level), editing existing shops and listings,
+  the Library (super admins only) and chronicle chapters (they need the pen and the book editor).
+- **Deletions belong to the toolset of what they delete** (encounters, story, homebrew), always
+  wait for approval, and read the revision themselves, so the DM approves deleting the record as it
+  was when the AI asked. The consent page says, for those toolsets, that they include deleting with
+  the DM's approval. No connection existed before this, so none gained deletions silently.
+- **Moving to the next turn runs at once**, as the DM's own turn button does, including the
+  expiry of timed effects and conditions; it changes no hit points, gold or items.
+- **Revisions:** deletions, reveals, archiving, proposals, item removals and vitals read the
+  revision themselves when the change is queued. Updates of quests, people and creatures carry the
+  revision the AI read from Rytta's own read tools, which the RPC checks, so a stale update is
+  refused rather than overwriting. Ids are compared in lower case.
+- **The approval preview is kept at the decision.** A member sees the live preview only while the
+  change waits and they still have the role it needs; `mcp_decide` stores it as it was before the
+  change ran, and a decided change shows that copy. Showing a DM-only person also lists the facts,
+  portrait, threads and notes Players start to see. A preview that cannot be computed shows only
+  the kind, flagged as incomplete, and never breaks the list.
+- **Adding to a draft encounter runs at once.** If the DM starts the fight in the same instant,
+  the creatures were added as to a draft; nothing else about the fight changes.

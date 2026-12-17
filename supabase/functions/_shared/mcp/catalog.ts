@@ -5,6 +5,8 @@ import * as z from 'zod'
 import { toolData, type Db } from '../ai/tools.ts'
 import { characterInPlay, storefront } from './reads.ts'
 import type { GrantedCampaign, Toolset } from './core.ts'
+import { liveTools } from './dm-live-tools.ts'
+import { creationTools } from './dm-tools.ts'
 import { playerTools } from './player-tools.ts'
 
 export interface ToolContext {
@@ -217,7 +219,12 @@ export const coreTools: ToolDefinition[] = [
 ]
 
 /** Every tool the server knows, by name. Later deliveries add their toolsets here. */
-export const catalog: ToolDefinition[] = [...coreTools, ...playerTools]
+export const catalog: ToolDefinition[] = [
+  ...coreTools,
+  ...playerTools,
+  ...creationTools,
+  ...liveTools,
+]
 
 /**
  * The tools to list for a connection: core always; a toolset when the connection holds it and the

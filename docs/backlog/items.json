@@ -7089,7 +7089,7 @@
       "title": "MCP server foundation: OAuth consent, connections, the DM's campaign switches and the read-only core",
       "priority": "P2",
       "owner": "fullstack",
-      "status": "planned",
+      "status": "in_progress",
       "dependsOn": ["RYT-199"],
       "sources": [
         "Owner, 17 December 2026: \"¿Qué nivel de viabilidad tiene que puedas hacer que esta web sea accesible para otras inteligencias artificiales? Es decir, hacer alguna especie de MCP o hacer una conexión rápida para que una IA pueda conectarse a la cuenta de una persona, pueda leer la campaña y pueda trabajar en esa campaña, tanto a la creación de ítems como para consultas.\"",
@@ -7114,14 +7114,14 @@
         "UI review",
         "Security review of the migrations and the function"
       ],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-233/validation.md"]
     },
     {
       "id": "RYT-234",
       "title": "MCP Player toolset: proposals, the own sheet, inventory, shops, trades and rest, with prompts",
       "priority": "P2",
       "owner": "fullstack",
-      "status": "planned",
+      "status": "in_progress",
       "dependsOn": ["RYT-233", "RYT-221", "RYT-224"],
       "sources": [
         "Owner, 17 December 2026: \"¿Qué nivel de viabilidad tiene que puedas hacer que esta web sea accesible para otras inteligencias artificiales? Es decir, hacer alguna especie de MCP o hacer una conexión rápida para que una IA pueda conectarse a la cuenta de una persona, pueda leer la campaña y pueda trabajar en esa campaña, tanto a la creación de ítems como para consultas.\"",
@@ -7141,7 +7141,7 @@
         "PRE probe with a real MCP client",
         "UI review of the pending-action approval"
       ],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-234/validation.md"]
     },
     {
       "id": "RYT-235",

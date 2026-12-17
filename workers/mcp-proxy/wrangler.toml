@@ -1,0 +1,16 @@
+# RYT-233 (ADR 067, D7 A): https://mcp.rytta.app, the public address of the MCP server. It only
+# forwards to the Supabase Edge Function `mcp` and says which address the client used, so the
+# function publishes https://mcp.rytta.app as its resource. No secrets, no storage.
+name = "rytta-mcp-proxy"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+# The owner's personal Cloudflare account, like the media Worker and the rytta.app zone it uses.
+account_id = "d76958fbb4b04daeb995a1de83fbf614"
+workers_dev = false
+routes = [{ pattern = "mcp.rytta.app", custom_domain = true }]
+
+[vars]
+TARGET = "https://ekscdsmniukuxqjixapu.supabase.co/functions/v1/mcp"
+
+[observability]
+enabled = true

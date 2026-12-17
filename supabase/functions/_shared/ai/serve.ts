@@ -7,6 +7,7 @@ import {
   AiError,
   allowedOrigin,
   hasLocalTools,
+  isOAuthToken,
   ledgerError,
   makeAssistants,
   parseRequest,
@@ -353,6 +354,7 @@ export function serveAi(schema: Schema) {
       const token = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '') ?? ''
       const { data: who, error: authError } = await auth.auth.getUser(token)
       if (authError || !who.user) throw new AiError('unauthorized', 401)
+      if (isOAuthToken(token)) throw new AiError('forbidden', 403)
       if (!env('AI_PROVIDER_KEY')) throw new AiError('ai_unconfigured', 503)
 
       if (Number(req.headers.get('content-length') ?? 0) > IMPORT_BODY_BYTES)

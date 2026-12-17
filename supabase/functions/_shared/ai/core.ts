@@ -272,3 +272,22 @@ export const tokens = (usage: Usage | undefined) => ({
   cacheRead: usage?.cache_read_input_tokens ?? 0,
   cacheWrite: usage?.cache_creation_input_tokens ?? 0,
 })
+
+/**
+ * RYT-233 (ADR 067): true for an OAuth access token issued to an AI app (it carries `client_id`).
+ * Such a token never spends Rytta's own AI budget: the member's AI app reaches Rytta through the
+ * MCP server only. The signature was checked by Auth before this runs.
+ */
+export function isOAuthToken(token: string): boolean {
+  const part = token.split('.')[1]
+  if (!part) return false
+  try {
+    const base64 = part.replace(/-/g, '+').replace(/_/g, '/')
+    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4)
+    const text = new TextDecoder().decode(Uint8Array.from(atob(padded), (c) => c.charCodeAt(0)))
+    const claims: unknown = JSON.parse(text)
+    return !!claims && typeof claims === 'object' && 'client_id' in claims
+  } catch {
+    return true
+  }
+}

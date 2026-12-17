@@ -720,34 +720,43 @@ async function partySheets(scope: ToolScope, input: Record<string, unknown>) {
   return { characters: chosen.map((row) => sheetForOracle(row, detail, scope.language)) }
 }
 
+/**
+ * One tool's data, unclipped (RYT-233: the MCP server shapes and cuts it itself). Throws when a
+ * read fails; an unknown name is null.
+ */
+export async function toolData(scope: ToolScope, name: string, input: unknown): Promise<unknown> {
+  const args = isRecord(input) ? input : {}
+  switch (name) {
+    case 'party':
+      return party(scope)
+    case 'search_creatures':
+      return searchCreatures(scope, args)
+    case 'search_entries':
+      return searchEntries(scope, args)
+    case 'campaign_items':
+      return campaignItems(scope, args)
+    case 'quests':
+      return quests(scope)
+    case 'my_character':
+      return myCharacter(scope)
+    case 'party_sheets':
+      return partySheets(scope, args)
+    case 'campaign':
+      return campaign(scope)
+    case 'shops':
+      return shops(scope)
+    case 'combat':
+      return combat(scope)
+    default:
+      return null
+  }
+}
+
 /** Runs one tool call; an error becomes a short message the model can read, never a crash. */
 export async function runTool(scope: ToolScope, name: string, input: unknown): Promise<string> {
-  const args = isRecord(input) ? input : {}
   try {
-    switch (name) {
-      case 'party':
-        return clip(await party(scope))
-      case 'search_creatures':
-        return clip(await searchCreatures(scope, args))
-      case 'search_entries':
-        return clip(await searchEntries(scope, args))
-      case 'campaign_items':
-        return clip(await campaignItems(scope, args))
-      case 'quests':
-        return clip(await quests(scope))
-      case 'my_character':
-        return clip(await myCharacter(scope))
-      case 'party_sheets':
-        return clip(await partySheets(scope, args))
-      case 'campaign':
-        return clip(await campaign(scope))
-      case 'shops':
-        return clip(await shops(scope))
-      case 'combat':
-        return clip(await combat(scope))
-      default:
-        return JSON.stringify({ error: 'unknown tool' })
-    }
+    const data = await toolData(scope, name, input)
+    return data === null ? JSON.stringify({ error: 'unknown tool' }) : clip(data)
   } catch {
     return JSON.stringify({ error: 'not available' })
   }

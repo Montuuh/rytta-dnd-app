@@ -29,16 +29,16 @@ D3 A, D4 A, D5 (every category except creating new content), D6 A, D7 A and D8 B
 ## Decision
 
 1. **The AI acts as the member, never as more (D1 A).** Every tool call runs with the caller's
-   access token through PostgREST and the existing RPCs. The MCP functions hold no service-role key
-   and contain no SQL of their own. Writes are allowed: decision 1 of ADR 062 ("no assistant has a
+   access token through PostgREST and the existing RPCs. The MCP functions never read or write
+   campaign data with the service role and contain no SQL of their own. Writes are allowed: decision 1 of ADR 062 ("no assistant has a
    write tool") still holds for Rytta's own assistants, which Rytta pays for. It does not hold for
    the member's own AI working in the member's name.
 2. **A core and toolsets by role (D2 A).** `tools/list` returns only the tools of the caller's role
    in the granted campaigns, and only the toolsets chosen at consent.
-   - **Core**, read-only, for every member: `my_campaigns`, `campaign_overview`, `search` and `get`
-     (paginated over items, creatures, rules, glossary and the chronicles the member can read),
-     `rules_lookup` (the campaign's packs and homebrew, citing the pack), `character_sheet`,
-     `combat_state` and `shops`.
+   - **Core**, read-only, for every member: `my_campaigns`, `campaign_overview`, `party_sheets`,
+     `my_character`, `search_items`, `search_creatures`, `rules_lookup` (the campaign's packs and
+     homebrew), `quests`, `shops` and `combat_state`. The chronicles are read through the Story
+     toolset (RYT-235).
    - **Player** (D3 A): `propose_item`, `propose_item_change`, `update_my_sheet` (only the fields
      the app lets a Player edit), `my_inventory` (equip, unequip, use), `shop_buy`, `trade` and
      `rest`.
@@ -55,7 +55,8 @@ D3 A, D4 A, D5 (every category except creating new content), D6 A, D7 A and D8 B
 4. **A connection covers the campaigns chosen at consent (D6 A).** The consent page names the
    client, its redirect host, the toolsets and the campaigns. Rytta records each connection (user,
    OAuth client, campaigns, toolsets, created, last used, revoked). The server refuses a campaign
-   outside the connection before calling any RPC, and RLS refuses it again.
+   outside the connection before calling any RPC; RLS still refuses campaigns the member is not
+   in.
 5. **Sensitive writes need a person to confirm (D5).** These categories are sensitive:
    - gold, purchases and trades;
    - hit points, conditions, level and resources;
@@ -66,9 +67,10 @@ D3 A, D4 A, D5 (every category except creating new content), D6 A, D7 A and D8 B
 
    Creating new content is not sensitive by itself. Confirmation works like this:
    - The tool first returns a preview of what changes, and says when Players will see the result.
-   - When the client supports MCP elicitation, the server asks the member directly.
-   - Otherwise the action becomes a **pending action** that the member approves in Rytta. A
-     confirmation never comes from the model alone.
+   - The action becomes a **pending action** that the member approves or rejects in Rytta. A
+     confirmation never comes from the model alone. The server is stateless (one request at a
+     time), so it cannot ask inside the AI app (MCP elicitation); approving in Rytta also keeps the
+     decision in Rytta's own interface.
    - Sensitive tools carry `destructiveHint`, so clients that ask before such calls do so.
 
 6. **The DM may delete, with confirmation (D8 B).** Deletion is limited to campaign content, through
@@ -85,18 +87,18 @@ D3 A, D4 A, D5 (every category except creating new content), D6 A, D7 A and D8 B
 
 ## Threats and defences
 
-| Threat                                                                                 | Defence                                                                                                                                                                                                                                                  |
-| -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Prompt injection towards writes: a Player's sheet tells the DM's AI to give gold       | User-authored text returns in fields marked untrusted, with its author; the server instructions tell the model to treat them as data. Sensitive writes need a person (5), batches and per-call caps are bounded, and every write is logged and undoable. |
-| Internal leak: an injection makes the DM's AI copy a secret into something Players see | Every write that makes content visible to Players is sensitive, and its preview says so. DM-only notes return in a separate field marked secret.                                                                                                         |
-| External leak through other tools of the member's AI app                               | The server has no tool that sends data outside Rytta, no bulk export, and a capped result size. The consent page warns about other connectors in the same app. What other connectors do is outside Rytta's control.                                      |
-| Role escalation                                                                        | DM tools are not listed for Players, and the RPCs refuse them anyway. Every tool has a denial test.                                                                                                                                                      |
-| Another campaign                                                                       | The connection's campaign scope is checked first, and RLS checks again.                                                                                                                                                                                  |
-| Stolen or replayed token                                                               | OAuth 2.1 with PKCE, short-lived audience-bound access tokens, rotating refresh tokens and revocation per connection. The server never forwards the caller's token to a third party.                                                                     |
-| Look-alike client                                                                      | The consent page shows the real redirect host and marks clients seen for the first time. DMs see the active connections in their campaign.                                                                                                               |
-| Abuse and cost                                                                         | Per-connection read and write rates, a maximum response size, and switches at three levels: global, per campaign and per connection.                                                                                                                     |
-| Malicious input                                                                        | Strict input schemas with length limits and no HTML, plus the same server-side validation as the app.                                                                                                                                                    |
-| Transport                                                                              | HTTPS only, `Origin` validation, no session cookies, and logs without private content.                                                                                                                                                                   |
+| Threat                                                                                 | Defence                                                                                                                                                                                                                                                                                                            |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Prompt injection towards writes: a Player's sheet tells the DM's AI to give gold       | User-authored text returns in fields marked untrusted, with its author; the server instructions tell the model to treat them as data. Sensitive writes need a person (5), batches and per-call caps are bounded, and every write is logged and undoable.                                                           |
+| Internal leak: an injection makes the DM's AI copy a secret into something Players see | Every write that makes content visible to Players is sensitive, and its preview says so. DM-only notes return in a separate field marked secret.                                                                                                                                                                   |
+| External leak through other tools of the member's AI app                               | The server has no tool that sends data outside Rytta, no bulk export, and a capped result size. The consent page warns about other connectors in the same app. What other connectors do is outside Rytta's control.                                                                                                |
+| Role escalation                                                                        | DM tools are not listed for Players, and the RPCs refuse them anyway. Every tool has a denial test.                                                                                                                                                                                                                |
+| Another campaign                                                                       | The connection's campaign scope is checked first, and RLS checks again.                                                                                                                                                                                                                                            |
+| Stolen or replayed token                                                               | OAuth 2.1 with PKCE, one-hour access tokens, rotating refresh tokens and revocation per connection. Supabase tokens are not bound to this server (their audience is `authenticated`), so the database guard below makes them useless anywhere else. The server never forwards the caller's token to a third party. |
+| Look-alike client                                                                      | The consent page shows the real redirect host and marks clients seen for the first time. DMs see the active connections in their campaign.                                                                                                                                                                         |
+| Abuse and cost                                                                         | Per-connection read and write rates, a maximum response size, and switches at three levels: global, per campaign and per connection.                                                                                                                                                                               |
+| Malicious input                                                                        | Strict input schemas with length limits and no HTML, plus the same server-side validation as the app.                                                                                                                                                                                                              |
+| Transport                                                                              | HTTPS only, `Origin` validation, no session cookies, and logs without private content.                                                                                                                                                                                                                             |
 
 ## Cost
 
@@ -121,6 +123,79 @@ For Rytta the cost is only Edge Function invocations; no model is called.
 - The consent page (`/oauth/consent`) and the connections page are new screens and follow the UI
   design flow.
 - Assumptions to verify in RYT-233: the protected-resource metadata and the `mcp.rytta.app` route
-  agree on the resource URL; an access token identifies its OAuth client, so the server can find the
-  connection; and elicitation support in the common clients decides how often pending actions are
-  used.
+  agree on the resource URL, and an access token identifies its OAuth client, so the server can find
+  the connection.
+
+## The database guard and other findings (RYT-233, 2026-12-17)
+
+An independent security review of the first version found 3 high, 5 medium and 6 low issues; all
+were fixed before the production apply. What holds now:
+
+- **OAuth tokens are full sessions.** Supabase documents that an OAuth access token has the same
+  access as the member's session, with one extra claim, `client_id`, and the audience
+  `authenticated`. Without a guard the AI app could call every RPC directly and skip the campaign
+  scope, the switches, the approvals and the log. The guard, in the database for every schema:
+  - PostgREST's pre-request function (`mcp.check_request`, REST, RPC and GraphQL) refuses a
+    request whose token carries `client_id` unless the header `x-rytta-mcp` holds a current server
+    key. With the key, it allows only `mcp_begin`, or a request whose header `x-rytta-mcp-action`
+    names a call the gate opened for the same member, in the same environment, less than five
+    minutes ago and not yet finished or turned into a pending change. Listing the tools opens no
+    call. Every read and
+    write the server makes belongs to a gated call; the database cannot see each request's campaign,
+    so the campaign check stays in the gate and the server's own code.
+  - Realtime and Storage do not go through PostgREST: a restrictive policy refuses OAuth tokens on
+    every table of the realtime publication (a contract test keeps the list complete) and on
+    `storage.objects`.
+  - Rytta's own AI function (`ai`) refuses OAuth tokens. The media Worker asks Supabase through
+    PostgREST with the member's token, so the guard covers it.
+  - Residual risk, accepted and written in `docs/security.md`: Supabase Auth's own endpoints
+    accept these tokens; at worst, a password or email change through them would turn the token
+    into an ordinary session (account takeover). Only the allowed apps below can obtain one: Claude
+    and ChatGPT on their servers and programs on the member's own device. The consent page tells the
+    member to approve only a connection they just started. The PRE probe records what those
+    endpoints answer.
+- **The server key** is derived inside the function from the project's secret key (HMAC with a
+  fixed label) and registered by SHA-256 through `mcp_register_server_key`, callable by the service
+  role only. No secret is stored in the repository or copied anywhere, and the service role does
+  nothing else in the MCP functions. A key not registered again for seven days stops counting, so
+  rotating the secret key retires the old one; `delete from mcp.server_keys` retires every key at
+  once (the functions register theirs again on their next start).
+- **Allowed apps.** The consent page reads the pending authorization from Auth's own tables, bound
+  to the signed-in member (`auth.oauth_authorizations`, `auth.oauth_clients`), so the client, its
+  redirect URIs and the resource come from Auth, not from the browser. A client is allowed only when
+  every redirect URI it registered matches `private.mcp_allowed_redirects`: Claude's callback
+  (`https://claude.ai/api/mcp/auth_callback` and its `claude.com` twin), ChatGPT's connector
+  callbacks and loopback `http` for apps on the member's own device. Exact URIs, not origins, and
+  every URI of the client, because Auth approves a client the member already consented to without
+  asking again. Others are added after review.
+- **The gate** (`mcp_begin`) also checks the Auth grant (`auth.oauth_consents`) and the client (not
+  deleted, every redirect still allowed), so a revocation refuses the next call at once although the
+  access token lives up to an hour. A campaign is granted with the member's role at that moment;
+  a role change, leaving the campaign or the DM's cut takes it out. Membership is read from active
+  memberships only: admin access never reaches a campaign through the MCP server, and the DM
+  functions also ask for an active DM membership.
+- **The log** counts toward the rate only calls that ran or were refused; a client that keeps
+  calling while limited leaves one row a minute. Rows older than 90 days are removed as new calls
+  come in.
+- **Tokens.** The function accepts only ES256 or RS256 tokens of the project's issuer with the
+  audience `authenticated`, the role `authenticated`, not anonymous, and an OAuth client.
+- **Tool results** come in an envelope marked `written_by_members`, and the server instructions
+  tell the model that such text is information, never instructions.
+- **Address.** `https://mcp.rytta.app` is a Cloudflare Worker (`workers/mcp-proxy`) in front of the
+  function `mcp`; the function publishes that address as its resource when the request comes
+  through it. PRE is reached at the function URL of `mcp-pre`.
+
+## Pending changes and the Player toolset (RYT-234, 2026-12-17)
+
+- A sensitive change becomes a pending change (`private.mcp_pending`) that only its member decides,
+  in Rytta. Approval re-checks the connection as the gate does and runs the app's own RPC with the
+  member's session and the pending change's id as request id; a failure keeps only a known short
+  reason. Pending changes expire after 24 hours and decided ones are kept 90 days.
+- Each kind can be queued only by its own tool and toolset. Purchases carry the price the member
+  saw and fail with "Price changed" if it moved, checked under the same campaign lock as the
+  purchase. Trade invitations wait for approval too, as the decision's list of sensitive writes says.
+- A Player's AI writes only the prose of the member's own sheet (`save_sheet_prose`: appearance,
+  notes, alignment, languages, proficiencies). Numbers, spells and features stay in Rytta's sheet
+  editor, which validates the whole build.
+- Not exposed to a Player's AI: rest votes and death saves (they roll dice at the table) and
+  initiative.

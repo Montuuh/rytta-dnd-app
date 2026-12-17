@@ -4,6 +4,7 @@ import {
   allowedOrigin,
   makeAssistants,
   inputTokenBound,
+  isOAuthToken,
   ledgerError,
   parseRequest,
   sse,
@@ -94,5 +95,16 @@ describe('AI function core (RYT-190)', () => {
       cacheRead: 0,
       cacheWrite: 0,
     })
+  })
+})
+
+describe('OAuth tokens never reach the AI function (RYT-233)', () => {
+  const token = (claims: Record<string, unknown>) =>
+    `x.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.y`
+  it('tells an AI app token from a session of Rytta', () => {
+    expect(isOAuthToken(token({ sub: 'u', role: 'authenticated' }))).toBe(false)
+    expect(isOAuthToken(token({ sub: 'u', client_id: 'c' }))).toBe(true)
+    expect(isOAuthToken('x.%%%.y')).toBe(true)
+    expect(isOAuthToken('nodots')).toBe(false)
   })
 })

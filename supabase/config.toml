@@ -41,3 +41,11 @@ verify_jwt = true
 # holds for an hour is the only key, checked inside the function and again by the media Worker.
 [functions.media-copy]
 verify_jwt = false
+
+# RYT-233 (ADR 067): the MCP server answers its OAuth discovery without a token and verifies the
+# member's token itself (signature, issuer, audience, OAuth client), so the gateway check is off.
+[functions.mcp]
+verify_jwt = false
+
+[functions.mcp-pre]
+verify_jwt = false

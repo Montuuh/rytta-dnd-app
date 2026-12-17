@@ -82,7 +82,9 @@ describe('public to pre bulk refresh', () => {
     // RYT-218 adds chronicle_sessions and chronicle_session_notes.
     // The chronicle audit adds private.chronicle_chapter_tombstones.
     // Map arrangements add private.chronicle_arrangements.
-    expect(report.rows[0]!.result.tables).toHaveLength(111)
+    // RYT-233 adds five private tables of the MCP server; RYT-234 its pending changes and their
+    // signal.
+    expect(report.rows[0]!.result.tables).toHaveLength(118)
     expect((await db.query("select to_regnamespace('pre') ns")).rows).toEqual([{ ns: null }])
     await db.exec('commit')
   })

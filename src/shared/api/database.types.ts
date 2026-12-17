@@ -17,6 +17,7 @@ import type { CampaignContentFunctions } from './campaign-content-functions'
 import type { GlossaryEntriesTable, GlossaryFunctions } from './glossary-functions'
 import type { ContentFunctions } from './content-functions'
 import type { AiFunctions } from './ai-functions'
+import type { McpFunctions } from './mcp-functions'
 import type {
   CampaignRollSignalsTable,
   CampaignRollsTable,
@@ -196,6 +197,7 @@ type PublicDatabase = Omit<GeneratedDatabase, 'public'> & {
       GlossaryFunctions &
       ContentFunctions &
       AiFunctions &
+      McpFunctions &
       CampaignSettingsFunctions & {
         list_my_invitations: Omit<Functions['list_my_invitations'], 'Returns'> & {
           Returns: (Functions['list_my_invitations']['Returns'][number] & {

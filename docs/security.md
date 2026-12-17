@@ -675,3 +675,29 @@ cross-campaign DM, plus the guarded PRE mirror.
   `import_basic_items` does; the same request id with another list or state is `Request
 mismatch`. Hiding a pack item from the packs view uses the existing
   `set_campaign_content_hidden` (kind `item`).
+
+## MCP server and AI app tokens (RYT-233, ADR 067)
+
+Supabase Auth issues OAuth access tokens to the AI apps members connect. Such a token carries the
+member's identity plus `client_id`, has the audience `authenticated` and, in Supabase, the same
+access as the member's session. Rytta therefore treats it as untrusted outside the MCP server:
+
+- PostgREST (REST, RPC, GraphQL): the pre-request `mcp.check_request` refuses OAuth tokens unless
+  the MCP server sends its current key, and then only for `mcp_begin` or inside a call the gate
+  opened for the same member (`x-rytta-mcp-action`).
+- Realtime and Storage: restrictive policies `mcp_first_party` refuse OAuth tokens on every
+  published table and on `storage.objects`. Every newly published table needs the same policy;
+  `tests/database/mcp-foundation.test.ts` fails otherwise.
+- Edge Functions: `ai` refuses OAuth tokens; `mcp` and `mcp-pre` accept only them.
+- Consent and management RPCs refuse OAuth tokens, so a connection can never widen its own scope.
+- Only clients whose every registered redirect URI is in `private.mcp_allowed_redirects` can be
+  approved, so an unknown web page cannot obtain a token.
+- Accepted residual risk: Supabase Auth's own endpoints accept these tokens. In the worst case, if
+  `PUT /auth/v1/user` accepts a new password or email from such a token, the app holding it could
+  turn it into an ordinary session of the member: an account takeover. Only allowed apps can hold
+  one: Claude and ChatGPT on their own servers, and any program on the member's own device that
+  registers a loopback redirect. The consent page tells the member to approve only a connection they
+  started themselves a moment ago. The PRE probe of RYT-233 records what those endpoints answer.
+
+Denial tests cover anon, outsiders, Players, DMs of another campaign, revoked connections in Rytta
+and in Auth, deleted or widened clients, role changes and the rate limits, in public and PRE.

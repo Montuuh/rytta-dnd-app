@@ -1,0 +1,34 @@
+.reorder-grip {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--app-muted);
+  cursor: grab;
+  touch-action: none;
+}
+.reorder-grip-spacer {
+  width: 44px;
+  flex: none;
+}
+.reorder-grip:hover {
+  background: var(--app-hover);
+  color: var(--app-text);
+}
+.reorder-grip:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+}
+li[data-dragging] {
+  opacity: 0.45;
+}
+li[data-drop] {
+  box-shadow: inset 0 3px 0 var(--app-accent);
+}
+li[data-drop-end] {
+  box-shadow: inset 0 -3px 0 var(--app-accent);
+}

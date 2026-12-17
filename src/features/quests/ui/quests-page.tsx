@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Alert,
   Button,
@@ -22,7 +22,10 @@ import { Modal } from '@/shared/ui/overlays'
 import { useBackToClose } from '@/shared/ui/use-back-to-close'
 import { useLeaveGuard } from '@/shared/ui/use-leave-guard'
 import { usePhone } from '@/shared/ui/use-viewport'
-import { useQuests } from '../api'
+import { moveBefore } from '@/shared/lib/reorder'
+import { ReorderGrip } from '@/shared/ui/reorder-grip'
+import { useDragReorder } from '@/shared/ui/use-drag-reorder'
+import { useQuests, useReorderQuests } from '../api'
 import {
   doneCount,
   groupByStatus,
@@ -260,7 +263,8 @@ function QuestList({
 }) {
   const { t } = useTranslation()
   const groups = groupByStatus(quests)
-  const closed = [...groups.completed, ...groups.failed]
+  // Closed quests read as one list in the DM's order, completed and failed together.
+  const closed = quests.filter((quest) => quest.status === 'completed' || quest.status === 'failed')
   const [showClosed, setShowClosed] = useState(() => closed.some((quest) => quest.id === selected))
   if (quests.length === 0)
     return (
@@ -277,17 +281,7 @@ function QuestList({
               <span>{t(`quests.status.${status}`)}</span>
               <span className="quest-section-count">{groups[status].length}</span>
             </Title>
-            <ul className="quest-entries">
-              {groups[status].map((quest) => (
-                <QuestEntry
-                  key={quest.id}
-                  quest={quest}
-                  dm={dm}
-                  selected={quest.id === selected}
-                  onSelect={() => onSelect(quest.id)}
-                />
-              ))}
-            </ul>
+            <QuestGroup quests={groups[status]} dm={dm} selected={selected} onSelect={onSelect} />
           </section>
         ) : null,
       )}
@@ -304,22 +298,96 @@ function QuestList({
             <ChevronDown size={18} aria-hidden="true" data-open={showClosed || undefined} />
           </button>
           <Collapse expanded={showClosed} id="quests-closed">
-            <ul className="quest-entries">
-              {closed.map((quest) => (
-                <QuestEntry
-                  key={quest.id}
-                  quest={quest}
-                  dm={dm}
-                  selected={quest.id === selected}
-                  onSelect={() => onSelect(quest.id)}
-                  showStatus
-                />
-              ))}
-            </ul>
+            <QuestGroup
+              quests={closed}
+              dm={dm}
+              selected={selected}
+              onSelect={onSelect}
+              showStatus
+            />
           </Collapse>
         </section>
       )}
     </nav>
+  )
+}
+
+/** One group of the journal; the DM orders it with a grip on each quest (RYT-243). */
+function QuestGroup({
+  quests,
+  dm,
+  selected,
+  onSelect,
+  showStatus,
+}: {
+  quests: Quest[]
+  dm: boolean
+  selected: string | null
+  onSelect: (id: string) => void
+  showStatus?: boolean
+}) {
+  const { t } = useTranslation()
+  const campaign = useCampaign()
+  const reorder = useReorderQuests(campaign.id)
+  const list = useRef<HTMLUListElement>(null)
+  // Where a moved quest landed, for screen readers ("«Brannoc’s debt», 1 of 2").
+  const [moved, setMoved] = useState('')
+  const move = (id: string, before: number) => {
+    const ids = quests.map((quest) => quest.id)
+    const next = moveBefore(ids, id, before)
+    if (next.join() === ids.join()) return
+    reorder.mutate(next)
+    const title = quests.find((quest) => quest.id === id)?.title ?? ''
+    setMoved(
+      t('common.movedTo', { name: title, position: next.indexOf(id) + 1, count: next.length }),
+    )
+  }
+  const drag = useDragReorder(list, move)
+  // The failure stays until the DM does something else, at most a few seconds.
+  const { isError, reset } = reorder
+  useEffect(() => {
+    if (!isError) return
+    const timer = window.setTimeout(reset, 8000)
+    return () => window.clearTimeout(timer)
+  }, [isError, reset])
+  return (
+    <>
+      <ul className="quest-entries" ref={list}>
+        {quests.map((quest, index) => (
+          <QuestEntry
+            key={quest.id}
+            quest={quest}
+            dm={dm}
+            selected={quest.id === selected}
+            onSelect={() => {
+              reorder.reset()
+              onSelect(quest.id)
+            }}
+            showStatus={showStatus}
+            row={drag.rowState(quest.id, index, quests.length)}
+            grip={
+              dm ? (
+                <ReorderGrip
+                  label={t('quests.move', { title: quest.title })}
+                  index={index}
+                  count={quests.length}
+                  onDragStart={drag.start(quest.id)}
+                  onMove={(before) => move(quest.id, before)}
+                />
+              ) : null
+            }
+          />
+        ))}
+      </ul>
+      <p className="visually-hidden" role="status">
+        {moved}
+      </p>
+      {reorder.isError && (
+        <Text size="sm" role="alert" px="sm" className="quest-order-error">
+          {t('quests.orderFailed')}
+        </Text>
+      )}
+    </>
   )
 }
 
@@ -329,19 +397,24 @@ function QuestEntry({
   selected,
   onSelect,
   showStatus,
+  row,
+  grip,
 }: {
   quest: Quest
   dm: boolean
   selected: boolean
   onSelect: () => void
   showStatus?: boolean
+  row?: Record<string, boolean | undefined>
+  grip?: ReactNode
 }) {
   const { t } = useTranslation()
   const fresh = questIsNew(quest, dm)
   const total = quest.objectives.length
   const done = doneCount(quest)
   return (
-    <li>
+    <li className="quest-row" {...row}>
+      {grip}
       <button
         type="button"
         className="quest-entry"

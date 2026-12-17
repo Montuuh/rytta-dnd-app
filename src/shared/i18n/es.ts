@@ -137,6 +137,11 @@ export const es = {
   'art.prompt.failed': 'No se pudo copiar el prompt.',
   'art.prompt.manual': 'No se pudo copiar. Selecciónalo y cópialo a mano:',
   'common.retry': 'Reintentar',
+  'common.moveUp': 'Subir',
+  'common.moveDown': 'Bajar',
+  'common.moveTop': 'Al principio',
+  'common.moveBottom': 'Al final',
+  'common.movedTo': '«{{name}}», {{position}} de {{count}}',
   'common.storageQuota':
     'El almacenamiento rechazó la subida. Puede que esta campaña haya llenado su espacio: quita imágenes o archivos que ya no necesite y vuelve a intentarlo.',
   'page.notFound': 'Página no encontrada',

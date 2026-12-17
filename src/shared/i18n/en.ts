@@ -135,6 +135,11 @@ export const en = {
   'art.prompt.failed': 'Could not copy the prompt.',
   'art.prompt.manual': 'Could not copy. Select it and copy it by hand:',
   'common.retry': 'Try again',
+  'common.moveUp': 'Move up',
+  'common.moveDown': 'Move down',
+  'common.moveTop': 'To the top',
+  'common.moveBottom': 'To the bottom',
+  'common.movedTo': '“{{name}}”, {{position}} of {{count}}',
   'common.storageQuota':
     'Storage refused the upload. This campaign may have used its storage space: remove pictures or media it no longer needs, then try again.',
   'page.notFound': 'Page not found',

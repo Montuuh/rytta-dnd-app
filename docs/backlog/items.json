@@ -7210,7 +7210,8 @@
       "sources": [
         "Owner, 17 December 2026: \"¿Qué nivel de viabilidad tiene que puedas hacer que esta web sea accesible para otras inteligencias artificiales? Es decir, hacer alguna especie de MCP o hacer una conexión rápida para que una IA pueda conectarse a la cuenta de una persona, pueda leer la campaña y pueda trabajar en esa campaña, tanto a la creación de ítems como para consultas.\"",
         "Owner, 17 December 2026: \"Me gustaría que los DMs puedan crear de todo, es decir, puedan crear bestias, puedan crear encuentros, puedan crear personajes, puedan crear historia, puedan crear economía, ítems, puedan dar dinero, puedan bajar vida [...] Igual que los jugadores [...] para consultas, para dudas, para crear propuestas de ítems, para mejorar la ficha del personaje [...] Hay que darle mucho énfasis a la seguridad y que desde el MCP no se pueda conseguir información exclusiva e información no deseada.\"",
-        "Options page answers, 17 December 2026: D1 A (writes as the member, confirmation for sensitive writes, ADR 062 amended), D2 A (core and toolsets by role), D3 A, D4 A (DM switches, off by default), D5 gold/trade, vitals/level/resources, visible to Players, archive/remove, batches over 10; D6 A (campaigns chosen at consent), D7 A (mcp.rytta.app), D8 B (DM may delete with confirmation). ADR 067."
+        "Options page answers, 17 December 2026: D1 A (writes as the member, confirmation for sensitive writes, ADR 062 amended), D2 A (core and toolsets by role), D3 A, D4 A (DM switches, off by default), D5 gold/trade, vitals/level/resources, visible to Players, archive/remove, batches over 10; D6 A (campaigns chosen at consent), D7 A (mcp.rytta.app), D8 B (DM may delete with confirmation). ADR 067.",
+        "Owner, 17 December 2026 (evening): \"Rework guías de mcp, revisar hoy en día como crear y vincular un custom mcp. [...] crea pestañas para ver en claude, chatgpt y gemini como crear custom mcps, añadiendo capturas de pantalla tambien.\" Answer: tabs Claude, ChatGPT, Gemini and Others."
       ],
       "scope": "ADR 067 decision 8 and the Cost section. A \"Connect your AI\" page in the account with the mcp.rytta.app URL, a copy button and steps per common AI app (checked app by app, including which plans allow custom connectors), linked from the connections page. Super-admin usage numbers per tool and campaign from the action log. Listing material for the AI apps' connector directories prepared for the owner, who submits it; nothing is sent to an external service without the owner.",
       "acceptance": [
@@ -7336,7 +7337,6 @@
         "npm run check:fast"
       ],
       "evidence": ["docs/evidence/RYT-241/validation.md"]
-    }
     },
     {
       "id": "RYT-242",
@@ -7393,5 +7393,6 @@
         "production migration with md5 check"
       ],
       "evidence": ["docs/evidence/RYT-243/validation.md"]
+    }
   ]
 }

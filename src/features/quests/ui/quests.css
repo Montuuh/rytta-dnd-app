@@ -55,6 +55,17 @@
   margin: 0;
   padding: 0;
 }
+.quest-order-error {
+  color: var(--danger);
+}
+.quest-row {
+  display: flex;
+  align-items: center;
+}
+.quest-row > .quest-entry {
+  flex: 1;
+  min-width: 0;
+}
 .quest-entry {
   display: grid;
   gap: 3px;
@@ -302,4 +313,37 @@ li[data-done] > .quest-mark {
 }
 .quest-propose > .afg-propose {
   flex: 1 1 100%;
+}
+
+/* RYT-243: in a narrow editor (a phone, or a tablet panel with large text), grip, tick and text on
+   the first line; reveal and remove under the text, so the text keeps its width. */
+.quest-editor {
+  container: quest-editor / inline-size;
+}
+@container quest-editor (max-width: 26em) {
+  .quest-objectives.is-editing li {
+    display: grid;
+    grid-template-columns: 44px 44px minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'grip check text text text'
+      '. . . eye remove';
+    row-gap: 0;
+    padding: 4px 0 8px;
+  }
+  .quest-objectives.is-editing li > .reorder-grip,
+  .quest-objectives.is-editing li > .reorder-grip-spacer {
+    grid-area: grip;
+  }
+  .quest-objectives.is-editing li > .quest-check {
+    grid-area: check;
+  }
+  .quest-objectives.is-editing li > .quest-objective-input {
+    grid-area: text;
+  }
+  .quest-objectives.is-editing li > .quest-eye {
+    grid-area: eye;
+  }
+  .quest-objectives.is-editing li > :last-child {
+    grid-area: remove;
+  }
 }

@@ -151,6 +151,7 @@ describe('quest journal (RYT-006)', () => {
       ],
       ['select public.delete_quest($1, $2, 1)', [campaignA, randomUUID()]],
       ['select public.mark_quest_seen($1, $2)', [campaignA, randomUUID()]],
+      ['select public.reorder_quests($1, $2)', [campaignA, [randomUUID()]]],
     ]
     await asAnon()
     for (const [sql, args] of calls) await refused(sql, args)
@@ -474,5 +475,181 @@ describe('quest journal (RYT-006)', () => {
           lighthouse,
         ]),
       ).toBe(0)
+  })
+})
+
+describe('quest order (RYT-243)', () => {
+  const signal = async () => {
+    await asSystem()
+    return scalar<number>(
+      'select revision::int result from public.quest_signals where campaign_id = $1',
+      [campaignA],
+    )
+  }
+  const ids = async (who: string, status?: string) => {
+    await asUser(who)
+    return (await list()).quests
+      .filter((q) => !status || q.status === status)
+      .map((q) => q.id as string)
+  }
+  const one = randomUUID()
+  const two = randomUUID()
+  const three = randomUUID()
+  const rumour = randomUUID()
+  const draft = randomUUID()
+
+  it('puts a new quest on top and shows Players the DM order', async () => {
+    await asUser(dmA)
+    for (const [id, title] of [
+      [one, 'One'],
+      [two, 'Two'],
+      [three, 'Three'],
+    ] as const)
+      await save(id, null, { title, summary: '', status: 'active', published: true })
+    await save(rumour, null, { title: 'Rumour', summary: '', status: 'rumour', published: true })
+    await save(draft, null, { title: 'Draft', summary: '', status: 'active', published: false })
+    const dmActive = await ids(dmA, 'active')
+    expect(dmActive.slice(0, 4)).toEqual([draft, three, two, one])
+    expect((await ids(playerA, 'active')).slice(0, 3)).toEqual([three, two, one])
+  })
+
+  it('reorders one group among its own places, keeps revisions and signals Players', async () => {
+    const before = await signal()
+    await asUser(dmA)
+    const revisions = Object.fromEntries((await list()).quests.map((q) => [q.id, q.revision]))
+    const everything = await ids(dmA)
+    const active = await ids(dmA, 'active')
+    const wanted = [one, ...active.filter((id) => id !== one)]
+    await asUser(dmA)
+    expect(
+      await scalar<Json>('select public.reorder_quests($1, $2) result', [campaignA, wanted]),
+    ).toEqual({ ids: wanted })
+    expect(await ids(dmA, 'active')).toEqual(wanted)
+    // Other groups keep their places in the whole list.
+    const after = await ids(dmA)
+    expect(after.filter((id) => !active.includes(id))).toEqual(
+      everything.filter((id) => !active.includes(id)),
+    )
+    expect(after.indexOf(rumour)).toBe(everything.indexOf(rumour))
+    expect((await ids(playerA, 'active'))[0]).toBe(one)
+    await asUser(dmA)
+    for (const quest of (await list()).quests)
+      expect(quest.revision).toBe(revisions[quest.id as string])
+    expect(await signal()).toBe(before + 1)
+    // The same order again changes nothing and signals nobody.
+    await asUser(dmA)
+    await db.query('select public.reorder_quests($1, $2)', [campaignA, wanted])
+    expect(await signal()).toBe(before + 1)
+    // Moving only a draft does not wake Players either.
+    const withDraftLast = [...wanted.filter((id) => id !== draft), draft]
+    await asUser(dmA)
+    const drafts = withDraftLast.filter((id) => id !== draft)
+    await db.query('select public.reorder_quests($1, $2)', [
+      campaignA,
+      [...drafts.slice(0, -1), draft, drafts.at(-1)],
+    ])
+    expect(await signal()).toBe(before + 1)
+  })
+
+  it('brings a draft to the top when the DM publishes it', async () => {
+    await asUser(dmA)
+    const current = (await list()).quests.find((q) => q.id === draft)!
+    expect((await ids(playerA, 'active')).includes(draft)).toBe(false)
+    await asUser(dmA)
+    await save(draft, current.revision as number, { ...current, published: true })
+    expect((await ids(playerA, 'active'))[0]).toBe(draft)
+    expect((await ids(dmA))[0]).toBe(draft)
+  })
+
+  it('refuses Players, other DMs, unknown, foreign, repeated and empty lists', async () => {
+    await asUser(dmB)
+    const foreign = randomUUID()
+    await save(
+      foreign,
+      null,
+      { title: 'Far', summary: '', status: 'active', published: true },
+      campaignB,
+    )
+    for (const who of [playerA, dmB, outsider]) {
+      await asUser(who)
+      await refused('select public.reorder_quests($1, $2)', [campaignA, [one, two]])
+    }
+    await asAnon()
+    await refused('select public.reorder_quests($1, $2)', [campaignA, [one, two]])
+    await asUser(dmA)
+    for (const list of [[], [one, one], [one, randomUUID()], [one, foreign]])
+      await expect(
+        db.query('select public.reorder_quests($1, $2)', [campaignA, list]),
+      ).rejects.toThrow(/Invalid request/)
+    await expect(db.query('select public.reorder_quests($1, null)', [campaignA])).rejects.toThrow(
+      /Invalid request/,
+    )
+  })
+
+  it('reorders visible objectives without marking the quest as new for Players', async () => {
+    const a = randomUUID()
+    const b = randomUUID()
+    const hidden = randomUUID()
+    await asUser(dmA)
+    const saved = await save(one, null, {
+      title: 'One',
+      summary: '',
+      status: 'active',
+      published: true,
+      objectives: [
+        objective('A', true, false, a),
+        objective('B', true, false, b),
+        objective('H', false, false, hidden),
+      ],
+    }).catch(async () => {
+      const current = (await list()).quests.find((q) => q.id === one)!
+      return save(one, current.revision as number, {
+        title: 'One',
+        summary: '',
+        status: 'active',
+        published: true,
+        objectives: [
+          objective('A', true, false, a),
+          objective('B', true, false, b),
+          objective('H', false, false, hidden),
+        ],
+      })
+    })
+    const changedAt = async () => {
+      await asSystem()
+      return scalar<string>(
+        'select player_changed_at::text result from public.quests where id = $1',
+        [one],
+      )
+    }
+    const stamp = await changedAt()
+    const before = await signal()
+    await asUser(dmA)
+    const reordered = await save(one, saved.revision as number, {
+      ...saved,
+      objectives: [
+        objective('B', true, false, b),
+        objective('H', false, false, hidden),
+        objective('A', true, false, a),
+      ],
+    })
+    expect((reordered.objectives as Json[]).map((o) => o.id)).toEqual([b, hidden, a])
+    expect(await changedAt()).toBe(stamp)
+    expect(await signal()).toBe(before + 1)
+    await asUser(playerA)
+    const read = (await list()).quests.find((q) => q.id === one)!
+    expect((read.objectives as Json[]).map((o) => o.id)).toEqual([b, a])
+    // Moving only the hidden one changes nothing a Player sees: no signal.
+    await asUser(dmA)
+    await save(one, reordered.revision as number, {
+      ...reordered,
+      objectives: [
+        objective('H', false, false, hidden),
+        objective('B', true, false, b),
+        objective('A', true, false, a),
+      ],
+    })
+    expect(await signal()).toBe(before + 1)
+    expect(await changedAt()).toBe(stamp)
   })
 })

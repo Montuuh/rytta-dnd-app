@@ -96,7 +96,22 @@ logo; the owner had asked for it to look as much like the book's cover as possib
   library dialog was not used. The first cover's object
   (`…/c73f5266-c7c1-4b31-b1d4-83005514e6d1.webp`) is no longer referenced and stays in the bucket
   for media housekeeping.
-- **PRE** has no cover: no session there could use the library as the super admin.
+- **PRE** (owner: "importa bien la portada"). The same WebP is uploaded to R2 `rytta-media-pre`
+  at `pre/04e559b3-37ad-48a0-a721-366f3b1d3cae/258ed4a1-635a-40cf-8f97-66df3eeec256.webp`, where
+  `media-pre.rytta.app` answers 200 with the same size and ETag. It has its `media.objects`
+  record. A new `cover` entry was saved as the super admin and version 2 published in PRE (1
+  added). Mesa de pruebas was moved to version 2 by its test DM, and the campaign's pack list now
+  gives that cover for the pack.
+
+## Image requests
+
+On the owner's request ("pon en la cola de imagenes el resto de imagenes que faltan"), the queue
+holds IMG-681 to IMG-732. These are the 8 magic items (batch `strixhaven-items`, the style of the
+other pack items) and the 44 creatures (batch `strixhaven-creatures`, the bestiary style), at
+`art/queue/source/strixhaven/…`. Their prompts describe original designs from what each entry
+does. They name no character and do not follow the book's or the cards' designs of the founder
+dragons, the Oracle or the mascots. When the owner paints them, they are imported per entry as
+`data.index.image` in both environments, as in RYT-207.
 
 ## PRE: published and enabled in Mesa de pruebas
 

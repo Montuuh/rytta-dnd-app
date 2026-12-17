@@ -10,6 +10,8 @@ export type PreviewT = (key: string, options?: Record<string, unknown>) => strin
 type T = PreviewT
 
 const labels: Record<string, string> = {
+  'Current picture': 'currentPicture',
+  'New picture': 'newPicture',
   Character: 'character',
   Item: 'item',
   Quantity: 'quantity',
@@ -189,7 +191,24 @@ function value(t: T, label: string, raw: string, language: string): string {
   return gold(t, language, text)
 }
 
-export type PreviewLine = { label: string; value: string; content: boolean }
+export type PreviewPicture = { bucket: 'item-images' | 'creature-images'; path: string }
+export type PreviewLine = {
+  label: string
+  value: string
+  content: boolean
+  /** RYT-242: a picture line; null when the entity has no picture yet. */
+  picture?: PreviewPicture | null
+}
+
+const pictureLabels = new Set(['Current picture', 'New picture'])
+const picturePattern =
+  /^(item-images|creature-images)\/((?:public|pre)\/[0-9a-f-]{36}\/[0-9a-z-]{1,90}\/[0-9a-f-]{36}\.(?:webp|png|jpg))$/
+
+/** A picture field's value, "bucket/path", when it names a stored picture of the expected shape. */
+export function previewPicture(value: string): PreviewPicture | null {
+  const match = picturePattern.exec(value)
+  return match ? { bucket: match[1] as PreviewPicture['bucket'], path: match[2]! } : null
+}
 
 /**
  * The preview's lines in the member's language. A line whose value did not change (`x → x`) is
@@ -203,6 +222,15 @@ export function previewLines(t: T, preview: Preview, language = 'es'): PreviewLi
     })
     .map((field) => {
       const key = labels[field.label]
+      if (pictureLabels.has(field.label)) {
+        const picture = previewPicture(field.value)
+        return {
+          label: t(`aiPending.field.${key}`),
+          value: picture ? '' : t('aiPending.noPicture'),
+          content: false,
+          picture,
+        }
+      }
       return {
         label: key ? t(`aiPending.field.${key}`) : field.label,
         value: value(t, field.label, field.value, language),

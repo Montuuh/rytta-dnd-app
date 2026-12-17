@@ -89,6 +89,31 @@ describe('media Worker', () => {
     expect(env.PRIVATE.put).not.toHaveBeenCalled()
   })
 
+  it('passes on the MCP server key and call to the database, only well formed (RYT-242)', async () => {
+    const action = '5c1d9a3e-2b7f-4c1a-9e3d-7a6b5c4d3e2f'
+    const key = 'k'.repeat(48)
+    const allowed = setup({ media_record: true })
+    const mcp = { 'x-rytta-mcp': key, 'x-rytta-mcp-action': action }
+    expect((await run(upload(file, mcp), allowed.env)).status).toBe(200)
+    const record = allowed.calls.find((call) => call.url.endsWith('/rpc/media_record'))!
+    expect(record.headers).toMatchObject({ ...mcp, Authorization: 'Bearer user' })
+    // The confirmation goes as the Worker alone, never with the member's headers.
+    const settle = allowed.calls.find((call) => call.url.endsWith('/rpc/media_settle'))!
+    expect(settle.headers['x-rytta-mcp']).toBeUndefined()
+    const malformed: Record<string, string>[] = [
+      { 'x-rytta-mcp': 'short', 'x-rytta-mcp-action': action },
+      { 'x-rytta-mcp': key, 'x-rytta-mcp-action': 'not-a-uuid' },
+      { 'x-rytta-mcp': key },
+    ]
+    for (const bad of malformed) {
+      const { env, calls } = setup({ media_record: true })
+      await run(upload(file, bad), env)
+      const sent = calls.find((call) => call.url.endsWith('/rpc/media_record'))!
+      expect(sent.headers['x-rytta-mcp']).toBeUndefined()
+      expect(sent.headers['x-rytta-mcp-action']).toBeUndefined()
+    }
+  })
+
   it('reserves the record as the Worker before writing, and writes nothing when refused', async () => {
     const refused = setup({ media_record: false })
     expect((await run(upload(), refused.env)).status).toBe(403)

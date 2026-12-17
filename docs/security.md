@@ -256,6 +256,13 @@ Active Players also read the current portrait of free characters; no Player-faci
 (RYT-097): `get_party_overview` returns Players every active, assigned teammate; for one the DM does
 not share live, HP, AC, exhaustion and conditions are null on the server (name, class, level and
 sheet status remain). Unassigned characters stay DM-only there.
+Party sheets (RYT-225, 17 December 2026): `get_party_sheets`, read by the Oracle and by the MCP
+server's `party_sheets`, returns a character's full sheet (build without private fields, vitals,
+inventory without prices or notes) only to the campaign DM, admin access and its owner. Any other
+member gets `basic: true`: name, status, level, class, subclass and species (text only), the six
+ability scores (numbers only), maximum hit points and armor class (always, by the owner's
+decision), and current hit points, conditions and concentration only with `shares_live`. Never a
+teammate's inventory, spells, features, saves, skills, resources or prose.
 
 RYT-003 revokes all client character/resource writes. `create_character`,
 `unassign_character`, `invite_character_player` and `set_character_resources` lock the
@@ -412,10 +419,11 @@ cross-campaign DM, plus the guarded PRE mirror.
 - A super admin reads the campaign directory, summaries (including DM emails), the usage report
   and the admin audit log, and looks up accounts by exact email or username. Auth is shared, so
   the PRE lookup reads the same accounts as production.
-- `admin_enter_campaign` opens two hours of DM access to one campaign. While open, the access
+- `admin_enter_campaign` opens DM access to one campaign until the super admin leaves it (no expiry
+  since 17 December 2026, owner's decision; it was two hours). While open, the access
   helpers treat the caller as that campaign's DM for play and preparation; the super admin is
-  never written to `campaign_members` and the table never sees them. Expiry, `admin_exit_campaign`
-  or withdrawing the role ends it; withdrawal closes open rows, so a new grant does not revive them.
+  never written to `campaign_members` and the table never sees them. `admin_exit_campaign` or
+  withdrawing the role ends it; withdrawal closes open rows, so a new grant does not revive them.
 - Admin access never manages membership: a trigger refuses inserts, updates and deletes of
   `campaign_members`, and new invitations, from a caller with admin access who is not an active DM
   member. A super admin who already belongs to a campaign cannot open admin access to it.
@@ -438,8 +446,12 @@ cross-campaign DM, plus the guarded PRE mirror.
   have no client grant; `list_quests`, `save_quest`, `delete_quest` and `mark_quest_seen` are
   the only paths. Only the campaign's DM (or admin access) writes.
 - A Player reads published quests and visible objectives only while `quests` is in the
-  campaign's player modules. The Player payload has no update time and is ordered by the last
-  Player-visible change, so hidden edits leave no trace.
+  campaign's player modules. The Player payload has no update time and no position.
+- Order (RYT-243): everyone reads quests in the DM's order (`quests.position`). `reorder_quests`
+  is DM only and permutes the places the listed quests already hold; it bumps the signal only when
+  the order of published quests changes, so moving drafts leaves no trace. Publishing a draft moves
+  it to the top, so its place does not tell when it was written. A save that only reorders visible
+  objectives signals without a new change time; moving a hidden objective does neither.
 - `quest_signals` is the only readable table: a revision per campaign that moves on
   Player-visible changes only, followed by realtime.
 - `delete_my_account` removes the account's read times and clears it as a quest's author (patched
@@ -695,8 +707,9 @@ access as the member's session. Rytta therefore treats it as untrusted outside t
 - Accepted residual risk: Supabase Auth's own endpoints accept these tokens. In the worst case, if
   `PUT /auth/v1/user` accepts a new password or email from such a token, the app holding it could
   turn it into an ordinary session of the member: an account takeover. Only allowed apps can hold
-  one: Claude and ChatGPT on their own servers, and any program on the member's own device that
-  registers a loopback redirect. The consent page tells the member to approve only a connection they
+  one: Claude, ChatGPT and Gemini on their own servers (Gemini through Google's redirector, only
+  for its `user_bound_custom-mcp-` ids, since other Google integrations share those hosts), and
+  any program on the member's own device that registers a loopback redirect. The consent page tells the member to approve only a connection they
   started themselves a moment ago. The PRE probe of RYT-233 records what those endpoints answer.
 
 Denial tests cover anon, outsiders, Players, DMs of another campaign, revoked connections in Rytta
@@ -718,3 +731,33 @@ and in Auth, deleted or widened clients, role changes and the rate limits, in pu
 
 Denial tests: `tests/database/mcp-pending.test.ts`, `mcp-dm-creation.test.ts` and
 `mcp-dm-live.test.ts` (public and PRE).
+
+## MCP pictures (RYT-242)
+
+- A picture comes only from a ChatGPT file parameter. The MCP server fetches its `download_url`
+  over https from allowed hosts (`MCP_FILE_HOSTS`, default `oaiusercontent.com` and its
+  subdomains; never an IP address, port or credentials), follows at most three redirects and only
+  onto allowed hosts, reads at most 20 MB, and accepts only PNG, JPEG or WebP bytes. The link is a
+  bearer credential: it is never logged or stored; a refused host is logged by name alone.
+- Decoding refuses more than 12 megapixels from the headers and again while decoding (ImageScript
+  `maxPixels`, one thread), so a small file that inflates is refused before it costs memory.
+- Uploads and signatures go through the `files.rytta.app` Worker with the member's own token, so
+  `media.allowed`, the quotas and the attach RPCs apply as in the app. The Worker passes on the MCP
+  server's key and the open call's id (`x-rytta-mcp`, `x-rytta-mcp-action`) only when both are
+  well formed and only on calls made with the member's token; browsers cannot send them (CORS), and
+  `mcp.check_request` still requires the server's key and an open call of the same member.
+- A Player's AI sets only their own character's portrait (`set_character_portrait`,
+  `can_play_character`); reads portraits only as `can_view_portrait` allows. Creature and item
+  pictures are DM toolsets; `mcp_picture_target` refuses anyone but the campaign's DM.
+- A DM's picture change waits for approval when Players see the creature or item; the target is
+  read again after the upload. The queued path must lie in the entity's folder; approval runs
+  `set_item_image` / `set_combatant_template_image` with their own DM, path, file and revision
+  checks.
+- A file stored for a change the database then refuses is removed through the Worker at once. Files of
+  rejected, failed or expired picture changes leave in the hourly purge (`media_expired`) only when
+  they lie in the change's campaign folder, were uploaded by the change's member and no item, item
+  copy, proposal, template or campaign creature picture uses them.
+- Pictures through `mcp-pre` are off (ADR 067).
+
+Denial tests: `tests/database/mcp-pictures.test.ts` (public and PRE),
+`tests/functions/mcp-pictures.test.ts`, `tests/unit/media-worker-index.test.ts`.

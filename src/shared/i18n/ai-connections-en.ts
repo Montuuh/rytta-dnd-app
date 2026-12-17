@@ -117,6 +117,9 @@ export const aiConnectionsEn = {
   'aiPending.incomplete':
     'Rytta could not prepare the details. Reject it if you did not expect it.',
   'aiPending.noPreview': 'You no longer have the role this change needed.',
+  'aiPending.noPicture': 'No picture',
+  'aiPending.pictureAlt': '{{label}}: {{name}}',
+  'aiPending.pictureUnavailable': 'The picture could not be loaded.',
   'aiPending.approve': 'Approve',
   'aiPending.reject': 'Reject',
   'aiPending.approveLabel': 'Approve: {{change}}',
@@ -168,6 +171,8 @@ export const aiConnectionsEn = {
   'aiPending.kind.delete_encounter': 'Delete an encounter',
   'aiPending.kind.delete_quest': 'Delete a quest',
   'aiPending.kind.delete_glossary': 'Delete a glossary entry',
+  'aiPending.kind.item_picture': 'Picture of an item',
+  'aiPending.kind.creature_picture': 'Picture of a creature',
   'aiPending.kind.other': 'Change',
 
   'aiPending.field.character': 'Character',
@@ -242,6 +247,8 @@ export const aiConnectionsEn = {
   'aiPending.field.moreFacts': 'More facts',
   'aiPending.field.moreThreads': 'More threads',
   'aiPending.field.moreNotes': 'More notes',
+  'aiPending.field.currentPicture': 'Current picture',
+  'aiPending.field.newPicture': 'New picture',
 
   'aiPending.value.yes': 'Yes',
   'aiPending.value.no': 'No',

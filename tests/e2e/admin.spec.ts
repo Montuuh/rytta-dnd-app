@@ -5,7 +5,7 @@ import { capture, expectTouchTargets, limitMatrix } from './fixtures/audit.ts'
 import { adminServer, ironwoodId } from './fixtures/admin.ts'
 
 // RYT-153: the super admin panel. A super admin opens Administration from the account menu,
-// finds and favourites campaigns, enters one as DM for two hours and leaves it; favourites appear
+// finds and favourites campaigns, enters one as DM until leaving it, and leaves it; favourites appear
 // as Supervised in My campaigns. Everyone else never sees it.
 async function audit(page: Page, scope = '#main-content') {
   await page
@@ -82,7 +82,7 @@ for (const [language, theme] of [
       .click()
     await expect(page).toHaveURL(new RegExp(`campaign=${ironwoodId}`))
     const enter = page.getByRole('button', {
-      name: es ? 'Entrar como DM · 2 horas' : 'Enter as DM · 2 hours',
+      name: es ? 'Entrar como DM' : 'Enter as DM',
     })
     await expect(enter).toBeVisible()
     await expect(page.getByText('mara@example.com')).toBeVisible()
@@ -94,15 +94,13 @@ for (const [language, theme] of [
   })
 }
 
-test('RYT-153 inside a campaign the super admin sees until when and leaves it', async ({
-  page,
-}, info) => {
+test('RYT-153 inside a campaign the super admin sees it and leaves it', async ({ page }, info) => {
   await identityFixture(page)
   const server = adminServer({ access: [campaignId] })
   await server.install(page)
   await page.goto(`./campaign/${campaignId}`)
   const banner = page.locator('.admin-banner')
-  await expect(banner).toContainText('Administración · eres DM de esta campaña hasta las')
+  await expect(banner).toContainText('Administración · eres DM de esta campaña hasta que salgas')
   await expectTouchTargets(banner, 'button:visible')
   await capture(page, info.outputPath('admin-banner.png'))
   // Leaving the campaign is a member's action, never offered through admin access.
@@ -181,7 +179,7 @@ test('RYT-153 every tab stays in view and a campaign far down the list opens its
   const heading = page.getByRole('heading', { level: 2, name: 'Table 24' })
   await expect(heading).toBeFocused()
   await expect(heading).toBeInViewport()
-  await expect(page.getByRole('button', { name: 'Entrar como DM · 2 horas' })).toBeInViewport()
+  await expect(page.getByRole('button', { name: 'Entrar como DM' })).toBeInViewport()
 })
 
 test('RYT-153 a failed load offers to try again', async ({ page }) => {

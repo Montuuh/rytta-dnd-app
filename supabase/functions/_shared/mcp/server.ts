@@ -5,6 +5,7 @@ import { McpServer } from '@modelcontextprotocol/server'
 import type { Db } from '../ai/tools.ts'
 import type { ToolDefinition } from './catalog.ts'
 import { ToolError, envelope, failure, instructions, refusal, type BeginResult } from './core.ts'
+import { PictureResult, type Media } from './pictures.ts'
 
 /** Why the gate refused before reaching the connection's own checks. */
 export class GateError extends Error {
@@ -52,6 +53,8 @@ export function buildServer(options: {
   listed: ToolDefinition[]
   gate: Gate
   dbFor: (action: string) => Db
+  /** RYT-242: the media Worker as the member for one open call; absent where pictures are off. */
+  mediaFor?: (action: string) => Media
 }) {
   const server = new McpServer({ name: 'rytta', version: SERVER_VERSION }, { instructions })
   for (const tool of options.listed) {
@@ -67,6 +70,7 @@ export function buildServer(options: {
           idempotentHint: !tool.write,
           openWorldHint: false,
         },
+        ...(tool.fileParams ? { _meta: { 'openai/fileParams': tool.fileParams } } : {}),
       },
       async (input: Record<string, unknown>) => {
         const args = lowerIds(input ?? {}) as Record<string, unknown>
@@ -81,13 +85,30 @@ export function buildServer(options: {
         }
         if (gate.status !== 'ok') return text(refusal(gate.status), true)
         try {
-          const data = await tool.run(
-            { db: options.dbFor(gate.action), campaigns: gate.campaigns, action: gate.action },
+          const result = await tool.run(
+            {
+              db: options.dbFor(gate.action),
+              campaigns: gate.campaigns,
+              action: gate.action,
+              media: options.mediaFor?.(gate.action),
+            },
             args,
           )
+          const data = result instanceof PictureResult ? result.data : result
           // A queued change already closed its call as pending (mcp_queue); finishing it again
           // would be refused, as the call is no longer open.
           if (!isQueued(data)) await options.gate.finish(gate.action, 'ok', target).catch(() => {})
+          if (result instanceof PictureResult && result.image)
+            return {
+              content: [
+                { type: 'text' as const, text: envelope(data) },
+                {
+                  type: 'image' as const,
+                  data: result.image.data,
+                  mimeType: result.image.mimeType,
+                },
+              ],
+            }
           return text(envelope(data))
         } catch (error) {
           await options.gate.finish(gate.action, 'error', target).catch(() => {})

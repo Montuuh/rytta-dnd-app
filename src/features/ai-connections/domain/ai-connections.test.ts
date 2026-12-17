@@ -32,6 +32,38 @@ const campaign = (n: number, role: 'dm' | 'player', enabled = true): McpCampaign
 })
 
 describe('the database preview in the member language', () => {
+  it('turns picture fields into pictures, and anything else in them into no picture (RYT-242)', () => {
+    const c = id(1)
+    const item = id(2)
+    const path = `public/${c}/${item}/${id(3)}.webp`
+    const lines = previewLines(
+      t,
+      {
+        visible_to_players: true,
+        fields: [
+          { label: 'Item', value: 'Frost Dagger' },
+          { label: 'Current picture', value: '' },
+          { label: 'New picture', value: `item-images/${path}` },
+          { label: 'New picture', value: 'item-images/../../etc/passwd' },
+          { label: 'New picture', value: `character-portraits/${path}` },
+        ],
+      },
+      'es',
+    )
+    expect(lines).toEqual([
+      { label: 'Objeto', value: 'Frost Dagger', content: false },
+      { label: 'Imagen actual', value: 'Sin imagen', content: false, picture: null },
+      {
+        label: 'Imagen nueva',
+        value: '',
+        content: false,
+        picture: { bucket: 'item-images', path },
+      },
+      { label: 'Imagen nueva', value: 'Sin imagen', content: false, picture: null },
+      { label: 'Imagen nueva', value: 'Sin imagen', content: false, picture: null },
+    ])
+  })
+
   it('translates Rytta labels and values, keeps campaign content, hides unchanged lines', () => {
     const lines = previewLines(
       t,

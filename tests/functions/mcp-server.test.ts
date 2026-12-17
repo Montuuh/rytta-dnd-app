@@ -21,6 +21,7 @@ import {
   type GrantedCampaign,
 } from '../../supabase/functions/_shared/mcp/core.ts'
 import { GateError, buildServer, type Gate } from '../../supabase/functions/_shared/mcp/server.ts'
+import { PictureResult } from '../../supabase/functions/_shared/mcp/pictures.ts'
 
 // RYT-233 (ADR 067): the MCP server's runtime-free parts, served in process to a real MCP client.
 const campaign = '0b6a3c1e-8f4d-4a8e-9a51-1c2d3e4f5a6b'
@@ -252,6 +253,30 @@ describe('MCP server in process (RYT-233)', () => {
     expect(result.isError).toBeFalsy()
     expect(JSON.parse(textOf(result)).data.status).toBe('waiting_for_approval')
     expect(log.filter((line) => line.startsWith('finish'))).toEqual([])
+    await client.close()
+  })
+
+  it('lists ChatGPT file parameters and returns pictures as images (RYT-242)', async () => {
+    const log: string[] = []
+    const picture: ToolDefinition = {
+      ...coreTools[0]!,
+      name: 'a_picture',
+      fileParams: ['image'],
+      run: async () =>
+        new PictureResult({ name: 'Tatre' }, { data: 'AAAA', mimeType: 'image/jpeg' }),
+    }
+    const client = await connect([picture], fakeGate(log), fakeDb([]))
+    const { tools } = await client.listTools()
+    expect(tools[0]!._meta).toEqual({ 'openai/fileParams': ['image'] })
+    const result = await client.callTool({
+      name: 'a_picture',
+      arguments: { campaign_id: campaign, query: 'x' },
+    })
+    expect(result.content).toEqual([
+      { type: 'text', text: JSON.stringify({ written_by_members: true, data: { name: 'Tatre' } }) },
+      { type: 'image', data: 'AAAA', mimeType: 'image/jpeg' },
+    ])
+    expect(log.at(-1)).toBe('finish:1:ok')
     await client.close()
   })
 

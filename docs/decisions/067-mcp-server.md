@@ -256,3 +256,43 @@ were fixed before the production apply. What holds now:
   research.md): Claude on every plan (Free with one custom connector; Team and Enterprise added by
   an owner); ChatGPT on Business, Enterprise and Edu on the web (Plus and Pro not listed).
 - Directory listings are prepared in the RYT-237 evidence and submitted by the owner.
+
+## Pictures (RYT-242, 2026-12-17)
+
+The owner asked for pictures through the MCP server: DMs read and set creature and item pictures,
+Players read every character's portrait and set their own. Answers: pictures come only from
+ChatGPT; a Player's portrait changes at once; a DM's picture changes at once unless Players
+already see the creature or item, which then waits for approval.
+
+- **Source.** A picture is a ChatGPT file parameter (`_meta["openai/fileParams"]`): ChatGPT
+  uploads the image it made or was given and sends a temporary `download_url`. The server fetches
+  it only over https from allowed OpenAI file hosts (configurable; never an IP address), refuses
+  redirects off those hosts, reads at most 20 MB, checks the bytes are PNG, JPEG or WebP, and logs
+  only the host. Claude has no equivalent, so it reads pictures but cannot set them.
+- **Processing.** The server refuses more than 12 megapixels (headers, then while decoding),
+  decodes the image (ImageScript, pure TypeScript, one thread), crops it square for
+  portraits and creatures, scales it to at most 1024 px and encodes WebP under 1 MB, as the app's
+  editor does. Measured on a 1254 px ChatGPT PNG: about 250 ms.
+- **Upload.** Through the `files.rytta.app` Worker with the member's own token, so
+  `media.allowed`, the quotas and the 8 GB cap apply exactly as in the app. The Worker passes the
+  MCP server's key and the open call's id on to Supabase (`mcp.check_request` lets an AI app's
+  token through only with both); it forwards nothing else and only well-formed values. Then the
+  attach RPC the app uses: `set_character_portrait`, `set_combatant_template_image`,
+  `set_creature_srd_image` or `set_item_image`.
+- **Waiting for approval.** A DM's creature or item picture waits when Players can see it: an item
+  in the basic catalogue, carried, made by a Player or listed in a shop a character can see; a
+  homebrew creature with a visible combatant in an encounter past its draft (read again after the
+  upload; a fight that starts in the milliseconds between that read and the attach is an accepted
+  residual: a revision does not change with visibility). The file is uploaded
+  first and the pending change holds its path; Rytta's preview shows the current and the new
+  picture. A rejected, failed or expired picture change leaves its file to the Worker's hourly
+  purge (`media_expired`), once no row uses it and only in the change's campaign folder from the
+  change's member; a call the database refuses removes its file at once.
+- **Reading.** A tool returns the picture as an image the model can see (JPEG at most 512 px) and a
+  signed link valid for an hour; signing goes through the Worker with the member's rights
+  (`can_view_portrait`, the DM's rights for creatures and items). A creature without its own
+  picture falls back to the pack picture or the SRD painting, both public.
+- **Not covered.** PRE (`mcp-pre`): `media_record` lives in the shared media schema and the guard
+  reads the call from the production log, so pictures through `mcp-pre` are refused. Shop, chronicle
+  and pack pictures, and deleting pictures, stay in the app. A replaced picture's old file stays in
+  storage (the app removes it; the server does not).

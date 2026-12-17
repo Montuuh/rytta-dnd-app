@@ -199,6 +199,58 @@ test('RYT-233 the DM switches the Players’ AI on and cuts one connection off',
   await expect(panel.getByText('Montu (DM)')).toBeVisible()
 })
 
+test('RYT-242 a picture change shows the new picture before the DM approves it', async ({
+  page,
+}, info) => {
+  await prefer(page, 'es', 'default')
+  await identityFixture(page, {})
+  const server = aiServer({ pending: true, picture: true })
+  await server.install(page)
+  await page.goto(`./campaign/${campaignId}`)
+  const strip = page.getByRole('region', { name: 'Cambios de tu IA' })
+  await expect(strip).toContainText('4 cambios de tu IA esperan tu aprobación')
+  await strip.getByRole('button', { name: 'Revisar' }).click()
+  const drawer = page.getByRole('dialog', { name: 'Cambios de tu IA' })
+  const card = drawer
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('heading', { name: 'Imagen de un objeto' }) })
+  await expect(card).toContainText('Daga de escarcha')
+  await expect(card).toContainText('Sin imagen')
+  const picture = card.getByRole('img', { name: 'Imagen nueva: Daga de escarcha' })
+  await expect(picture).toBeVisible()
+  await expect
+    .poll(() => picture.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth))
+    .toBeGreaterThan(0)
+  await audit(page, '[role="dialog"]')
+  await card.scrollIntoViewIfNeeded()
+  await capture(page, info.outputPath('pending-picture.png'), { fullPage: false })
+  await card.getByRole('button', { name: 'Aprobar: Imagen de un objeto' }).click()
+  await expect.poll(() => server.state.decided).toEqual(['92000000-0000-4000-8000-000000000004'])
+})
+
+test('RYT-242 a picture that fails to load offers to retry and keeps the keyboard in the card', async ({
+  page,
+}) => {
+  await prefer(page, 'es', 'default')
+  await identityFixture(page, {})
+  const server = aiServer({ pending: true, picture: true, pictureFailsOnce: true })
+  await server.install(page)
+  await page.goto(`./campaign/${campaignId}`)
+  await page
+    .getByRole('region', { name: 'Cambios de tu IA' })
+    .getByRole('button', { name: 'Revisar' })
+    .click()
+  const card = page
+    .getByRole('dialog', { name: 'Cambios de tu IA' })
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('heading', { name: 'Imagen de un objeto' }) })
+  const alert = card.getByRole('alert')
+  await expect(alert).toContainText('No se pudo cargar la imagen.')
+  await alert.getByRole('button', { name: 'Reintentar' }).press('Enter')
+  await expect(card.getByRole('img', { name: 'Imagen nueva: Daga de escarcha' })).toBeVisible()
+  await expect(card.getByRole('heading', { name: 'Imagen de un objeto' })).toBeFocused()
+})
+
 test('RYT-234 the DM reviews what their AI asked for, with Rytta’s numbers, and approves', async ({
   page,
 }, info) => {

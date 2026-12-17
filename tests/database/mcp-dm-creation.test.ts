@@ -415,9 +415,12 @@ describe.each(schemas)('%s: DM changes Players will see', (schema) => {
           where n.nspname = $1 and p.proname = $2`,
         [schema === 'pre' ? 'pre_private' : 'private', fn],
       )
-    const valid = await source('mcp_call_valid')
-    const execute = await source('mcp_execute')
-    const preview = await source('mcp_pending_preview')
+    // Since RYT-242 each function handles its newest kinds and hands the rest to its `_base` body.
+    const both = async (fn: string) =>
+      (await source(fn)) + ((await source(`${fn}_base`).catch(() => '')) ?? '')
+    const valid = await both('mcp_call_valid')
+    const execute = await both('mcp_execute')
+    const preview = await both('mcp_pending_preview')
     // A branch, not a mention: the kind must appear in the list of a `when`.
     const branch = (source: string, kind: string) =>
       new RegExp(`when\\s+(?:'[a-z_]+',\\s*)*'${kind}'(?:,\\s*'[a-z_]+')*\\s+then`).test(source)

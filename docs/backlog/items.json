@@ -7337,5 +7337,61 @@
       ],
       "evidence": ["docs/evidence/RYT-241/validation.md"]
     }
+    },
+    {
+      "id": "RYT-242",
+      "title": "Pictures through the MCP server: every member reads the pictures they may see, Players set their portrait from ChatGPT, DMs set creature and item pictures",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "in_progress",
+      "dependsOn": ["RYT-234", "RYT-235", "RYT-236"],
+      "sources": [
+        "Owner, 17 December 2026: \"añade al mcp gestor de imagenes tambien, tanto para el DM consultar y añadir imagenes a bestias y objetos, y para los Players, consultar las imagenes de todos los characters, y modificar la de sus personajes\"",
+        "Owner's answers, 17 December 2026: pictures come only from ChatGPT (its file parameters; Rytta downloads only from OpenAI's file hosts); a Player's AI changes their own portrait at once, as in the app; a DM's AI sets creature and item pictures at once unless Players already see them, which then wait for the DM's approval."
+      ],
+      "scope": "MCP tools for pictures. Read (core and DM toolsets): a character's portrait (any member, as can_view_portrait allows: the DM every character, a Player the current portrait of assigned characters), a creature's picture (DM: homebrew template, the campaign's own picture of a pack creature, or the pack's picture) and an item's picture (DM), returned as an image the AI app can see (JPEG at most 512 px) plus a signed link valid for an hour. Write: set_my_portrait (Player toolset) uploads a ChatGPT image as the member's own character portrait at once; set_creature_picture (bestiary) and set_item_picture (items) upload a ChatGPT image as the picture of a homebrew creature, of a pack creature in the campaign, or of a campaign item, at once when only the DM sees it and as a pending change with the picture in Rytta's preview when Players see it (an item carried, in the basic catalogue or listed in a visible shop; a creature fighting visibly in a started encounter). The server downloads the image only from allowed OpenAI file hosts over https, at most 20 MB, checks the bytes are PNG, JPEG or WebP, crops square for portraits and creatures, scales to at most 1024 px and encodes WebP under 1 MB, then uploads through the files.rytta.app Worker with the member's own session, so media.allowed, the quotas and the attach RPCs apply as in the app. Rejected or expired picture changes leave their file to the hourly purge. Non-goals: images from other hosts or from Claude, shop or chronicle pictures, pack pictures, deleting pictures.",
+      "acceptance": [
+        "A Player's AI reads the portrait of a teammate's assigned character and never an old portrait, a free character a DM keeps, or a DM-only creature or item picture.",
+        "A Player's AI sets their own character's portrait from a ChatGPT image and Rytta shows it; it cannot set a teammate's portrait.",
+        "A DM's AI sets a homebrew creature's and a storeroom item's picture at once; for an item a Player carries the change waits for approval and Rytta's preview shows the new picture.",
+        "Links from other hosts, http, IP addresses, files over 20 MB and bytes that are not PNG, JPEG or WebP are refused without a download or a stored file.",
+        "Denial tests for anon, outsider, Player and cross-campaign DM on the new RPCs; the Worker refuses an AI app token outside an open MCP call."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "function tests for the image path and the host allow-list",
+        "a ChatGPT walkthrough in production",
+        "UI review of the picture in the approval preview"
+      ],
+      "evidence": ["docs/evidence/RYT-242/validation.md"]
+    },
+    {
+      "id": "RYT-243",
+      "title": "Reorder quests and their objectives: the DM's order, which Players see too",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": ["RYT-006"],
+      "sources": [
+        "Owner, 17 December 2026: \"Mejora lo siguiente en el modulo de misiones: Poder reordenar subtareas de las misiones. Poder reordenar las misiones.\"",
+        "Owner's answers, 17 December 2026: Players see the DM's order; a grip as in the Libro index (drag it, or press it for the moves); reordering visible objectives does not mark the quest as changed for Players."
+      ],
+      "scope": "A position per quest (the DM's order, a new or newly published quest on top) read by the DM and Players, a DM-only reorder RPC that permutes the places of one group, and a grip on each quest of the journal (Active, Rumours, closed) and on each objective in the editor, with the Libro index's drag and menu. Objective order is part of the quest draft and saved with it. Non-goals: ordering by Players, ordering across status groups, MCP tools for ordering.",
+      "acceptance": [
+        "The DM drags a quest's grip, or uses its menu (Move up, Move down, To the top, To the bottom), and the order holds after a reload and for Players.",
+        "The DM reorders objectives in the editor and Save keeps that order; Players see it without the quest being marked as changed.",
+        "Moving drafts or hidden objectives tells Players nothing: no signal, no change mark.",
+        "Denial tests for anon, outsider, Player and cross-campaign DM on reorder_quests.",
+        "390/820 captures, keyboard through the grip's menu, 44px targets and a UI review."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "e2e at 820 and 390",
+        "UI review",
+        "production migration with md5 check"
+      ],
+      "evidence": ["docs/evidence/RYT-243/validation.md"]
   ]
 }

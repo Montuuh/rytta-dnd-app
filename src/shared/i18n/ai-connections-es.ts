@@ -120,6 +120,9 @@ export const aiConnectionsEs = {
   'aiPending.visible': 'Los jugadores lo verán',
   'aiPending.incomplete': 'Rytta no pudo preparar el detalle. Recházalo si no lo esperabas.',
   'aiPending.noPreview': 'Ya no tienes el rol que pedía este cambio.',
+  'aiPending.noPicture': 'Sin imagen',
+  'aiPending.pictureAlt': '{{label}}: {{name}}',
+  'aiPending.pictureUnavailable': 'No se pudo cargar la imagen.',
   'aiPending.approve': 'Aprobar',
   'aiPending.reject': 'Rechazar',
   'aiPending.approveLabel': 'Aprobar: {{change}}',
@@ -171,6 +174,8 @@ export const aiConnectionsEs = {
   'aiPending.kind.delete_encounter': 'Borrar un encuentro',
   'aiPending.kind.delete_quest': 'Borrar una misión',
   'aiPending.kind.delete_glossary': 'Borrar una entrada del glosario',
+  'aiPending.kind.item_picture': 'Imagen de un objeto',
+  'aiPending.kind.creature_picture': 'Imagen de una criatura',
   'aiPending.kind.other': 'Cambio',
 
   'aiPending.field.character': 'Personaje',
@@ -245,6 +250,8 @@ export const aiConnectionsEs = {
   'aiPending.field.moreFacts': 'Más hechos',
   'aiPending.field.moreThreads': 'Más hilos',
   'aiPending.field.moreNotes': 'Más notas',
+  'aiPending.field.currentPicture': 'Imagen actual',
+  'aiPending.field.newPicture': 'Imagen nueva',
 
   'aiPending.value.yes': 'Sí',
   'aiPending.value.no': 'No',

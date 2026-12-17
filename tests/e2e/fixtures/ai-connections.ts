@@ -24,7 +24,17 @@ type Options = {
   pending?: boolean
   /** Whether the DM has switched the AI on for DMs and Players. */
   switches?: { dm: boolean; players: boolean }
+  /** RYT-242: a waiting picture change for an item Players carry. */
+  picture?: boolean
+  /** RYT-242: the picture's signature fails until the member retries (the query's own retry too). */
+  pictureFailsOnce?: boolean
 }
+
+/** RYT-242: the stored picture a waiting change shows (test data, a small painted square). */
+export const pictureItemId = '93000000-0000-4000-8000-000000000001'
+export const picturePath = `public/${campaignId}/${pictureItemId}/94000000-0000-4000-8000-000000000001.webp`
+const pictureSvg =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#6b8f71"/><circle cx="32" cy="32" r="18" fill="#e9d8a6"/></svg>'
 
 export function aiServer(options: Options = {}) {
   const state = {
@@ -79,6 +89,23 @@ export function aiServer(options: Options = {}) {
               { label: 'Conditions', value: ' → prone' },
             ],
           }),
+          ...(options.picture
+            ? [
+                pendingRow(
+                  '92000000-0000-4000-8000-000000000004',
+                  'item_picture',
+                  'New picture for Frost Dagger',
+                  {
+                    visible_to_players: true,
+                    fields: [
+                      { label: 'Item', value: 'Daga de escarcha' },
+                      { label: 'Current picture', value: '' },
+                      { label: 'New picture', value: `item-images/${picturePath}` },
+                    ],
+                  },
+                ),
+              ]
+            : []),
           pendingRow(pendingIds[2], 'reveal_quest', 'Revelar la misión del duque', {
             visible_to_players: true,
             fields: [
@@ -91,6 +118,7 @@ export function aiServer(options: Options = {}) {
         ]
       : [],
     decided: [] as string[],
+    pictureFailures: 0,
     saved: null as null | { campaigns: string[]; toolsets: string[] },
     grantsRevoked: [] as (string | null)[],
   }
@@ -128,6 +156,31 @@ export function aiServer(options: Options = {}) {
     state,
     characterId,
     async install(page: Page) {
+      // RYT-242: the media Worker signs the preview's pictures with the member's rights.
+      await page.route('https://rytta-test.supabase.co/storage/v1/object/**', async (route) => {
+        const path = decodeURIComponent(new URL(route.request().url()).pathname)
+        if (path.includes('/object/sign/item-images')) {
+          if (options.pictureFailsOnce && state.pictureFailures < 2) {
+            state.pictureFailures += 1
+            return route.fulfill({ status: 500, body: '{"message":"unavailable"}' })
+          }
+          const paths = (route.request().postDataJSON() as { paths?: string[] } | null)?.paths ?? []
+          return route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify(
+              paths.map((p) => ({
+                path: p,
+                signedURL: p === picturePath ? '/object/picture-test/new.svg?token=fixture' : null,
+                error: p === picturePath ? null : 'not found',
+              })),
+            ),
+          })
+        }
+        if (path.includes('/object/picture-test/new.svg'))
+          return route.fulfill({ status: 200, contentType: 'image/svg+xml', body: pictureSvg })
+        return route.fallback()
+      })
       await page.route(/\/auth\/v1\/oauth\/authorizations\/[^/]+(\/consent)?$/, async (route) => {
         const consent = route.request().url().endsWith('/consent')
         if (!consent)

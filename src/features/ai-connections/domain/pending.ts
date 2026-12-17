@@ -35,6 +35,8 @@ export const pendingKinds = [
   'delete_encounter',
   'delete_quest',
   'delete_glossary',
+  'item_picture',
+  'creature_picture',
 ] as const
 export type PendingKind = (typeof pendingKinds)[number]
 

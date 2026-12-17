@@ -63,6 +63,26 @@ function store(env: Env, bucket: Bucket, environment: Environment) {
   return environment === 'pre' ? env.PRIVATE_PRE : env.PRIVATE
 }
 
+/**
+ * RYT-242 (ADR 067): the MCP server uploads and signs as the member with their AI app's token. The
+ * database lets such a token through only with the server's key and an open call
+ * (mcp.check_request), so the Worker passes those two headers on, and nothing else. A browser that
+ * sends them gains nothing: the key is the server's secret and the call must be the member's own.
+ */
+export function mcpHeaders(request: Request): Record<string, string> {
+  const key = request.headers.get('x-rytta-mcp')
+  const action = request.headers.get('x-rytta-mcp-action')
+  if (
+    !key ||
+    key.length < 32 ||
+    key.length > 200 ||
+    !action ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(action)
+  )
+    return {}
+  return { 'x-rytta-mcp': key, 'x-rytta-mcp-action': action }
+}
+
 /** Calls a Supabase RPC as the signed-in person (their bearer token) or as anon. */
 async function rpc<T>(
   env: Env,
@@ -70,6 +90,7 @@ async function rpc<T>(
   args: unknown,
   authorization: string | null,
   worker = false,
+  forwarded: Record<string, string> = {},
 ) {
   try {
     const response = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/${name}`, {
@@ -79,6 +100,7 @@ async function rpc<T>(
         Authorization: authorization ?? `Bearer ${env.SUPABASE_KEY}`,
         'Content-Type': 'application/json',
         ...(worker ? { 'X-Media-Worker': env.WORKER_KEY } : {}),
+        ...(authorization ? forwarded : {}),
       },
       body: JSON.stringify(args),
     })
@@ -95,12 +117,15 @@ const authorize = (
   names: string[],
   action: 'read' | 'write' | 'delete',
   authorization: string,
+  forwarded: Record<string, string>,
 ) =>
   rpc<boolean[]>(
     env,
     'media_authorize',
     { target_bucket: bucket, object_names: names, action },
     authorization,
+    false,
+    forwarded,
   )
 
 type Settlement = { bucket: string; name: string; stored: boolean }
@@ -225,6 +250,7 @@ export default {
     const target = route(request.method, url.pathname)
     if (!target) return failure(404, 'Not found', cors)
     const authorization = request.headers.get('Authorization')
+    const forwarded = mcpHeaders(request)
     const now = Math.floor(Date.now() / 1000)
 
     if (target.kind === 'read') {
@@ -276,6 +302,7 @@ export default {
         },
         authorization,
         true,
+        forwarded,
       )
       if (reserved !== true) return failure(403, refused, cors)
       try {
@@ -292,6 +319,7 @@ export default {
           { target_bucket: target.bucket, object_names: [target.path] },
           authorization,
           true,
+          forwarded,
         )
         return failure(500, 'Upload failed', cors)
       }
@@ -325,6 +353,7 @@ export default {
           { target_bucket: target.bucket, object_names: names },
           authorization,
           true,
+          forwarded,
         )) ?? []
       for (const environment of ['public', 'pre'] as const) {
         const keys = gone
@@ -353,7 +382,7 @@ export default {
           : []
     if (!names.length || names.length > 200) return failure(400, 'Invalid request', cors)
     const valid = names.map((name) => environmentOf(name) !== null)
-    const allowed = await authorize(env, target.bucket, names, 'read', authorization)
+    const allowed = await authorize(env, target.bucket, names, 'read', authorization, forwarded)
     if (!allowed) return failure(403, 'Forbidden', cors)
     const signed = await Promise.all(
       names.map(async (name, index) =>

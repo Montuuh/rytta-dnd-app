@@ -383,7 +383,7 @@ function CampaignSummary({ campaignId, reveal }: { campaignId: string; reveal: b
         )}
         {inside && (
           <Text size="sm" c="dimmed">
-            {t('superAdmin.summary.until', { time: date(c.access_expires_at, true) })}
+            {t('superAdmin.summary.until')}
           </Text>
         )}
       </Stack>

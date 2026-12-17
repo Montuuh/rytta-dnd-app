@@ -7,6 +7,8 @@ import { characterInPlay, storefront } from './reads.ts'
 import type { GrantedCampaign, Toolset } from './core.ts'
 import { liveTools } from './dm-live-tools.ts'
 import { creationTools } from './dm-tools.ts'
+import { pictureTools } from './picture-tools.ts'
+import type { Media } from './pictures.ts'
 import { playerTools } from './player-tools.ts'
 
 export interface ToolContext {
@@ -15,6 +17,8 @@ export interface ToolContext {
   campaigns: GrantedCampaign[]
   /** The call the gate opened: the request id of a write, and the key of a pending change. */
   action: string
+  /** RYT-242: the media Worker as the member, inside this call; absent where pictures are off. */
+  media?: Media
 }
 
 export interface ToolDefinition {
@@ -27,6 +31,8 @@ export interface ToolDefinition {
   sensitive?: boolean
   description: string
   input: z.ZodObject<z.ZodRawShape>
+  /** RYT-242: top-level inputs that are ChatGPT files (`_meta["openai/fileParams"]`). */
+  fileParams?: string[]
   /** A short reference to what the call touched, for the action log (never content). */
   target?: (args: Record<string, unknown>) => string | null
   run: (context: ToolContext, args: Record<string, unknown>) => Promise<unknown>
@@ -224,6 +230,7 @@ export const catalog: ToolDefinition[] = [
   ...playerTools,
   ...creationTools,
   ...liveTools,
+  ...pictureTools,
 ]
 
 /**

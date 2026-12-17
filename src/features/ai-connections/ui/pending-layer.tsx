@@ -10,9 +10,14 @@ import { useCampaign } from '@/features/campaigns'
 import { config } from '@/shared/lib/config'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { Drawer } from '@/shared/ui/overlays'
-import { pendingQuery, useDecide, usePendingRealtime } from '../api'
+import { pendingPictureQuery, pendingQuery, useDecide, usePendingRealtime } from '../api'
 import { aiWords, isPendingKind, waitingFirst, type Pending } from '../domain/pending'
-import { previewLines, reasonText, type PreviewT } from '../domain/preview-text'
+import {
+  previewLines,
+  reasonText,
+  type PreviewPicture,
+  type PreviewT,
+} from '../domain/preview-text'
 import { useAgo } from './use-ago'
 import './ai-connections.css'
 
@@ -286,6 +291,10 @@ function PendingCard({
   const lines = pending.preview
     ? previewLines(t as unknown as PreviewT, pending.preview, i18n.language)
     : []
+  // The item or creature a picture change is about, as the database names it.
+  const subject =
+    pending.preview?.fields.find((field) => field.label === 'Item' || field.label === 'Creature')
+      ?.value ?? title
   const titleId = `ai-pending-${pending.id}`
   const waiting = pending.status === 'pending'
   return (
@@ -321,7 +330,17 @@ function PendingCard({
               {lines.map((line, index) => (
                 <div key={index} className="ai-pending-field">
                   <dt className={line.content ? 'user-copy' : undefined}>{line.label}</dt>
-                  <dd className="user-copy">{line.value}</dd>
+                  {line.picture ? (
+                    <dd>
+                      <PendingPicture
+                        titleId={titleId}
+                        picture={line.picture}
+                        alt={t('aiPending.pictureAlt', { label: line.label, name: subject })}
+                      />
+                    </dd>
+                  ) : (
+                    <dd className="user-copy">{line.value}</dd>
+                  )}
                 </div>
               ))}
             </dl>
@@ -372,5 +391,53 @@ function PendingCard({
         </p>
       )}
     </li>
+  )
+}
+
+/** RYT-242: a picture in a waiting change's preview, signed with the member's own rights. */
+function PendingPicture({
+  picture,
+  alt,
+  titleId,
+}: {
+  picture: PreviewPicture
+  alt: string
+  /** The card's title: focus returns there when a retry replaces the button with the picture. */
+  titleId: string
+}) {
+  const { t } = useTranslation()
+  const { state } = useAuth()
+  const url = useQuery(pendingPictureQuery(state.user!.id, picture.bucket, picture.path))
+  const retried = useRef(false)
+  if (url.isError)
+    return (
+      <span role="alert" className="ai-pending-note">
+        {t('aiPending.pictureUnavailable')}{' '}
+        <UnstyledButton
+          className="ai-inline-retry"
+          onClick={() => {
+            retried.current = true
+            void url.refetch()
+          }}
+        >
+          {t('common.retry')}
+        </UnstyledButton>
+      </span>
+    )
+  if (!url.data)
+    return <span className="ai-pending-picture" data-loading="true" aria-hidden="true" />
+  return (
+    <img
+      className="ai-pending-picture"
+      src={url.data}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      onLoad={() => {
+        if (!retried.current) return
+        retried.current = false
+        document.getElementById(titleId)?.focus()
+      }}
+    />
   )
 }

@@ -89,8 +89,10 @@ export function SettingsRoute() {
   const openSettings = useContext(SettingsDrawerContext)
   const navigate = useNavigate()
   useEffect(() => {
-    openSettings()
     void navigate('/', { replace: true })
+    // Open once the address is replaced: replacing it after the drawer took its history entry would
+    // erase that entry, and closing a dialog inside Settings would then close Settings too.
+    window.setTimeout(openSettings, 0)
   }, [openSettings, navigate])
   return null
 }

@@ -149,8 +149,9 @@ describe('foreign keys to auth.users', () => {
     // RYT-217 adds created_by and updated_by on chronicle_book_notes.
     // RYT-218 adds opened_by and closed_by on chronicle_sessions and created_by on
     // chronicle_session_notes.
-    expect(bySchema('public')).toBe(62)
-    expect(bySchema('pre')).toBe(62)
+    // RYT-234 adds mcp_pending_signals.user_id (cascade).
+    expect(bySchema('public')).toBe(63)
+    expect(bySchema('pre')).toBe(63)
     expect(
       keys
         .filter((k) => k.action === 'c')
@@ -159,8 +160,10 @@ describe('foreign keys to auth.users', () => {
     ).toEqual([
       'campaign_members',
       'campaign_rolls',
+      'mcp_pending_signals',
       'pre.campaign_members',
       'pre.campaign_rolls',
+      'pre.mcp_pending_signals',
       'pre.profiles',
       // RYT-153: the role, admin accesses and favourites go with the account; campaign requests
       // now reference the account instead of the membership.
@@ -172,6 +175,10 @@ describe('foreign keys to auth.users', () => {
       // RYT-216: the chapters someone wrote stop naming them.
       'pre_private.chronicle_chapter_authors',
       'pre_private.content_editors',
+      // RYT-233: AI connections and their action log leave with the account.
+      'pre_private.mcp_actions',
+      'pre_private.mcp_connections',
+      'pre_private.mcp_pending',
       'pre_private.quest_reads',
       'pre_private.super_admins',
       'private.admin_campaign_access',
@@ -180,6 +187,9 @@ describe('foreign keys to auth.users', () => {
       'private.campaign_requests',
       'private.chronicle_chapter_authors',
       'private.content_editors',
+      'private.mcp_actions',
+      'private.mcp_connections',
+      'private.mcp_pending',
       'private.quest_reads',
       'private.super_admins',
       'profiles',

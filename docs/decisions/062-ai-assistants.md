@@ -2,7 +2,8 @@
 
 Date: 2026-11-29. Status: accepted for `RYT-190`–`RYT-195`. First Edge Function of the project
 (the architecture already reserves Edge Functions for secrets and external services). Keeps the
-product non-goal "autonomous DM".
+product non-goal "autonomous DM". Decision 1 amended for the MCP server by
+[ADR 067](067-mcp-server.md).
 
 ## Context
 
@@ -25,6 +26,9 @@ RPCs that save every kind of entry, and RLS as the authority on who reads what.
    draft in an existing shape (a `rytta-content` entry, a `StatBlock`, an item definition, an
    encounter draft) that passes the same validators as a manual import and opens in the existing
    editor or import review. Saving uses the current RPCs, with their idempotency and revisions.
+   This applies to the assistants Rytta runs and pays for. A member's own AI connected through the
+   MCP server writes in the member's name, with confirmation for sensitive writes
+   ([ADR 067](067-mcp-server.md), 2026-12-17).
 2. **Code does the maths.** CR, XP budgets, encounter difficulty, prices and modifiers come from
    the domain code. The model chooses and writes; Rytta computes and shows a mismatch (for example
    a claimed CR far from the computed one) before the DM saves.

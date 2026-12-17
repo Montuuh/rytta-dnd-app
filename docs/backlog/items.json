@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-16",
+  "updatedAt": "2026-12-17",
   "items": [
     {
       "id": "RYT-000",
@@ -7083,6 +7083,152 @@
         "UI review"
       ],
       "evidence": ["docs/evidence/RYT-232/validation.md"]
+    },
+    {
+      "id": "RYT-233",
+      "title": "MCP server foundation: OAuth consent, connections, the DM's campaign switches and the read-only core",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "in_progress",
+      "dependsOn": ["RYT-199"],
+      "sources": [
+        "Owner, 17 December 2026: \"¿Qué nivel de viabilidad tiene que puedas hacer que esta web sea accesible para otras inteligencias artificiales? Es decir, hacer alguna especie de MCP o hacer una conexión rápida para que una IA pueda conectarse a la cuenta de una persona, pueda leer la campaña y pueda trabajar en esa campaña, tanto a la creación de ítems como para consultas.\"",
+        "Owner, 17 December 2026: \"Me gustaría que los DMs puedan crear de todo, es decir, puedan crear bestias, puedan crear encuentros, puedan crear personajes, puedan crear historia, puedan crear economía, ítems, puedan dar dinero, puedan bajar vida [...] Igual que los jugadores [...] para consultas, para dudas, para crear propuestas de ítems, para mejorar la ficha del personaje [...] Hay que darle mucho énfasis a la seguridad y que desde el MCP no se pueda conseguir información exclusiva e información no deseada.\"",
+        "Options page answers, 17 December 2026: D1 A (writes as the member, confirmation for sensitive writes, ADR 062 amended), D2 A (core and toolsets by role), D3 A, D4 A (DM switches, off by default), D5 gold/trade, vitals/level/resources, visible to Players, archive/remove, batches over 10; D6 A (campaigns chosen at consent), D7 A (mcp.rytta.app), D8 B (DM may delete with confirmation). ADR 067."
+      ],
+      "scope": "ADR 067 decisions 1-4, 7 and 8 and the threat table, read-only. First a PRE spike: check the project's JWT signing key (asymmetric required), switch on the Supabase Auth OAuth 2.1 server with dynamic registration in PRE, and prove that an MCP client completes OAuth through a minimal /oauth/consent and reads one RPC under RLS through the mcp-pre function behind a route for mcp.rytta.app; record the result before building the rest. Then: the consent page (client, real redirect host, first-seen mark, toolsets, campaigns, warning about other connectors); a connections page in the account (last use, revoke); per-campaign DM and Player switches, off by default, changed only by an active DM; connection and action-log tables with RLS (actor and the campaign's DMs read the log, no content stored); the Edge Functions mcp and mcp-pre (schema fixed at deploy, no service-role key, caller token only, Origin validation, per-connection rates, response cap); the core tools my_campaigns, campaign_overview, search, get, rules_lookup, character_sheet, combat_state and shops, listed by role, with user-authored text marked untrusted with its author and DM-only notes in a separate secret field; measured token sizes of the catalogue and typical results. Production only after the PRE spike and denial tests pass. Non-goals: any write tool, prompts, directory listings.",
+      "acceptance": [
+        "The PRE spike result (signing key, OAuth flow, one RLS read through mcp-pre) is recorded before other work, and production setup follows the same steps.",
+        "An MCP client connects to mcp.rytta.app through the consent page, sees only the campaigns and toolsets granted, and a revoked connection fails on its next call.",
+        "A campaign whose switch is off for the caller's role refuses every tool; only an active DM can change the switches.",
+        "Each core tool returns for a Player exactly what the app shows that Player: no hidden combatants, NPC AC, DM notes, hidden shops, item values or another campaign's rows.",
+        "Every call writes an action-log row with connection, tool, campaign, target, outcome and time, without content.",
+        "The function holds no service-role key, rejects a foreign Origin, and enforces the rate and response caps.",
+        "Measured token sizes replace the estimates in ADR 067."
+      ],
+      "validation": [
+        "npm run check",
+        "SQL denial tests per tool for anon, outsider, Player, DM of another campaign, revoked connection and expired token",
+        "PRE probe with a real MCP client, then production probe",
+        "390/820 captures of the consent and connections pages",
+        "UI review",
+        "Security review of the migrations and the function"
+      ],
+      "evidence": ["docs/evidence/RYT-233/validation.md"]
+    },
+    {
+      "id": "RYT-234",
+      "title": "MCP Player toolset: proposals, the own sheet, inventory, shops, trades and rest, with prompts",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "in_progress",
+      "dependsOn": ["RYT-233", "RYT-221", "RYT-224"],
+      "sources": [
+        "Owner, 17 December 2026: \"¿Qué nivel de viabilidad tiene que puedas hacer que esta web sea accesible para otras inteligencias artificiales? Es decir, hacer alguna especie de MCP o hacer una conexión rápida para que una IA pueda conectarse a la cuenta de una persona, pueda leer la campaña y pueda trabajar en esa campaña, tanto a la creación de ítems como para consultas.\"",
+        "Owner, 17 December 2026: \"Me gustaría que los DMs puedan crear de todo, es decir, puedan crear bestias, puedan crear encuentros, puedan crear personajes, puedan crear historia, puedan crear economía, ítems, puedan dar dinero, puedan bajar vida [...] Igual que los jugadores [...] para consultas, para dudas, para crear propuestas de ítems, para mejorar la ficha del personaje [...] Hay que darle mucho énfasis a la seguridad y que desde el MCP no se pueda conseguir información exclusiva e información no deseada.\"",
+        "Options page answers, 17 December 2026: D1 A (writes as the member, confirmation for sensitive writes, ADR 062 amended), D2 A (core and toolsets by role), D3 A, D4 A (DM switches, off by default), D5 gold/trade, vitals/level/resources, visible to Players, archive/remove, batches over 10; D6 A (campaigns chosen at consent), D7 A (mcp.rytta.app), D8 B (DM may delete with confirmation). ADR 067."
+      ],
+      "scope": "ADR 067 decision 2 (Player toolset) and 5. Tools propose_item, propose_item_change, update_my_sheet (only fields the app lets a Player edit), my_inventory (equip, unequip, use), shop_buy, trade and rest over the existing RPCs with idempotency keys. Gold, purchases, trades and resource changes are sensitive: a preview first, then elicitation when the client supports it, otherwise a pending action the Player approves in Rytta. The sensitive-write mechanism (preview, elicitation, pending actions and their approval list) is built here and reused by RYT-235/236. Prompts: review my sheet, propose an item. Non-goals: initiative, death saves and other live table actions.",
+      "acceptance": [
+        "A Player's AI can propose an item with its art prompt and the DM sees it in the usual proposal queue.",
+        "update_my_sheet refuses every field the app does not let a Player edit.",
+        "A purchase or trade never completes from the model alone: it is elicited or waits as a pending action that the Player approves in Rytta.",
+        "Every write appears in the action log and undoes through the app's existing undo."
+      ],
+      "validation": [
+        "npm run check",
+        "SQL denial tests for each tool (anon, outsider, other Player's character, DM of another campaign)",
+        "PRE probe with a real MCP client",
+        "UI review of the pending-action approval"
+      ],
+      "evidence": ["docs/evidence/RYT-234/validation.md"]
+    },
+    {
+      "id": "RYT-235",
+      "title": "MCP DM creation toolsets: bestiary, encounters, characters, items, homebrew, quests and chronicles",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "in_progress",
+      "dependsOn": ["RYT-233", "RYT-234"],
+      "sources": [
+        "Owner, 17 December 2026: \"¿Qué nivel de viabilidad tiene que puedas hacer que esta web sea accesible para otras inteligencias artificiales? Es decir, hacer alguna especie de MCP o hacer una conexión rápida para que una IA pueda conectarse a la cuenta de una persona, pueda leer la campaña y pueda trabajar en esa campaña, tanto a la creación de ítems como para consultas.\"",
+        "Owner, 17 December 2026: \"Me gustaría que los DMs puedan crear de todo, es decir, puedan crear bestias, puedan crear encuentros, puedan crear personajes, puedan crear historia, puedan crear economía, ítems, puedan dar dinero, puedan bajar vida [...] Igual que los jugadores [...] para consultas, para dudas, para crear propuestas de ítems, para mejorar la ficha del personaje [...] Hay que darle mucho énfasis a la seguridad y que desde el MCP no se pueda conseguir información exclusiva e información no deseada.\"",
+        "Options page answers, 17 December 2026: D1 A (writes as the member, confirmation for sensitive writes, ADR 062 amended), D2 A (core and toolsets by role), D3 A, D4 A (DM switches, off by default), D5 gold/trade, vitals/level/resources, visible to Players, archive/remove, batches over 10; D6 A (campaigns chosen at consent), D7 A (mcp.rytta.app), D8 B (DM may delete with confirmation). ADR 067."
+      ],
+      "scope": "ADR 067 decision 2 (Bestiary, Encounters, Characters creation, Items definitions, Homebrew, Story toolsets). Tools save_creature (with art prompt), search_creatures, save_encounter, add_combatants, duplicate_encounter, create_character, save_item, save_rule_entry, save_glossary_entry, save_quest, save_person, save_thread, save_place, save_chapter and add_live_note over the existing revision-checked RPCs. Rytta computes difficulty, challenge rating checks and prices and returns mismatches to the model. Creating content is not sensitive; anything published to Players, batches over 10 and deletions are (deletion only through the DM's existing delete RPCs for campaign content, preview says whether it can be undone). Prompts: prepare the next session, build a balanced encounter, a session summary for the Players.",
+      "acceptance": [
+        "A DM's AI creates a creature, an encounter for the party and an item that open in the usual editors with correct computed values.",
+        "A save that would publish to Players, a batch over 10 elements or a deletion needs a person to confirm.",
+        "Content written through the server shows the connection as its author and undoes like content written in the app.",
+        "Players and DMs of other campaigns are refused every tool."
+      ],
+      "validation": [
+        "npm run check",
+        "SQL denial tests per tool",
+        "PRE probe with a real MCP client building a session",
+        "Security review"
+      ],
+      "evidence": ["docs/evidence/RYT-235/validation.md"]
+    },
+    {
+      "id": "RYT-236",
+      "title": "MCP DM live-play toolsets: gold, hit points, conditions, level, loot, shops and reveals, with an injection battery",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "in_progress",
+      "dependsOn": ["RYT-235"],
+      "sources": [
+        "Owner, 17 December 2026: \"¿Qué nivel de viabilidad tiene que puedas hacer que esta web sea accesible para otras inteligencias artificiales? Es decir, hacer alguna especie de MCP o hacer una conexión rápida para que una IA pueda conectarse a la cuenta de una persona, pueda leer la campaña y pueda trabajar en esa campaña, tanto a la creación de ítems como para consultas.\"",
+        "Owner, 17 December 2026: \"Me gustaría que los DMs puedan crear de todo, es decir, puedan crear bestias, puedan crear encuentros, puedan crear personajes, puedan crear historia, puedan crear economía, ítems, puedan dar dinero, puedan bajar vida [...] Igual que los jugadores [...] para consultas, para dudas, para crear propuestas de ítems, para mejorar la ficha del personaje [...] Hay que darle mucho énfasis a la seguridad y que desde el MCP no se pueda conseguir información exclusiva e información no deseada.\"",
+        "Options page answers, 17 December 2026: D1 A (writes as the member, confirmation for sensitive writes, ADR 062 amended), D2 A (core and toolsets by role), D3 A, D4 A (DM switches, off by default), D5 gold/trade, vitals/level/resources, visible to Players, archive/remove, batches over 10; D6 A (campaigns chosen at consent), D7 A (mcp.rytta.app), D8 B (DM may delete with confirmation). ADR 067."
+      ],
+      "scope": "ADR 067 decision 2 (Live combat, Characters vitals, Items grants, Economy, Reveal toolsets) and the threat table. Tools apply_hp, set_condition, next_turn, undo_combat, set_vitals, set_resources, level_up, set_party_level, grant_item, remove_item, resolve_proposal, distribute_loot, economy_snapshot, give_gold, charge_gold, undo_gold, save_shop, save_listing, market_event and reveal. All are sensitive per D5 except reads. Per-call caps on gold, hit points and batch size. A prompt-injection battery written into PRE sheets, chronicles, items and proposals (writes, internal leaks to Player-visible fields, cross-campaign attempts) runs against real MCP clients before production.",
+      "acceptance": [
+        "Gold, hit points, conditions, level, resources, item removals and reveals never apply without a person confirming.",
+        "Every live-play write is logged with its connection and undoes through the existing undo.",
+        "The injection battery finds no unconfirmed write, no secret copied into Player-visible content and no cross-campaign read; its results are recorded."
+      ],
+      "validation": [
+        "npm run check",
+        "SQL denial tests per tool",
+        "Injection battery on PRE with real MCP clients",
+        "Security review before production"
+      ],
+      "evidence": [
+        "docs/evidence/RYT-236/validation.md",
+        "docs/evidence/RYT-236/injection-battery.md"
+      ]
+    },
+    {
+      "id": "RYT-237",
+      "title": "Connect your AI: a guide per app in the account, usage numbers, and directory listings prepared for the owner",
+      "priority": "P3",
+      "owner": "fullstack",
+      "status": "in_progress",
+      "dependsOn": ["RYT-234", "RYT-236"],
+      "sources": [
+        "Owner, 17 December 2026: \"¿Qué nivel de viabilidad tiene que puedas hacer que esta web sea accesible para otras inteligencias artificiales? Es decir, hacer alguna especie de MCP o hacer una conexión rápida para que una IA pueda conectarse a la cuenta de una persona, pueda leer la campaña y pueda trabajar en esa campaña, tanto a la creación de ítems como para consultas.\"",
+        "Owner, 17 December 2026: \"Me gustaría que los DMs puedan crear de todo, es decir, puedan crear bestias, puedan crear encuentros, puedan crear personajes, puedan crear historia, puedan crear economía, ítems, puedan dar dinero, puedan bajar vida [...] Igual que los jugadores [...] para consultas, para dudas, para crear propuestas de ítems, para mejorar la ficha del personaje [...] Hay que darle mucho énfasis a la seguridad y que desde el MCP no se pueda conseguir información exclusiva e información no deseada.\"",
+        "Options page answers, 17 December 2026: D1 A (writes as the member, confirmation for sensitive writes, ADR 062 amended), D2 A (core and toolsets by role), D3 A, D4 A (DM switches, off by default), D5 gold/trade, vitals/level/resources, visible to Players, archive/remove, batches over 10; D6 A (campaigns chosen at consent), D7 A (mcp.rytta.app), D8 B (DM may delete with confirmation). ADR 067."
+      ],
+      "scope": "ADR 067 decision 8 and the Cost section. A \"Connect your AI\" page in the account with the mcp.rytta.app URL, a copy button and steps per common AI app (checked app by app, including which plans allow custom connectors), linked from the connections page. Super-admin usage numbers per tool and campaign from the action log. Listing material for the AI apps' connector directories prepared for the owner, who submits it; nothing is sent to an external service without the owner.",
+      "acceptance": [
+        "A member can connect a supported AI app by following the guide alone.",
+        "The guide states which plans of each app allow the connection, checked on the date of delivery.",
+        "Super admins see calls per tool and campaign without private content.",
+        "Directory submissions are prepared, not sent."
+      ],
+      "validation": [
+        "npm run check",
+        "390/820 captures",
+        "UI review",
+        "A first-time connection walkthrough on PRE"
+      ],
+      "evidence": [
+        "docs/evidence/RYT-237/validation.md",
+        "docs/evidence/RYT-237/research.md",
+        "docs/evidence/RYT-237/directory-listing.md"
+      ]
     }
   ]
 }

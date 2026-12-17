@@ -67,6 +67,7 @@ export function CampaignMembers({
   bestiaryPanel,
   contentPanel,
   treasuryPanel,
+  aiPanel,
   treasuryRefresh,
   rosterFeedback,
   memberCharacters,
@@ -79,6 +80,8 @@ export function CampaignMembers({
   contentPanel?: ReactNode
   /** RYT-208: the Treasury, composed by the page like the bestiary (DM only). */
   treasuryPanel?: ReactNode
+  /** RYT-233: the External AI panel, composed by the page (the feature is not a dependency). */
+  aiPanel?: ReactNode
   /** RYT-208: the Treasury's refresh control, which the shell places like the other panels'. */
   treasuryRefresh?: ReactNode
   rosterFeedback?: ReactNode
@@ -104,6 +107,7 @@ export function CampaignMembers({
     bestiary: bestiaryPanel,
     content: contentPanel,
     treasury: treasuryPanel,
+    ai: aiPanel,
   }
   const activePanel: DmPanel = requested in slots && !slots[requested] ? 'members' : requested
   const [auditFilter, setAuditFilter] = useState<AuditFilter>('all')
@@ -605,6 +609,7 @@ export function CampaignMembers({
     treasury: treasuryPanel,
     items: itemsPanel,
     bestiary: bestiaryPanel,
+    ai: aiPanel,
     audit: auditPanel,
   }
 

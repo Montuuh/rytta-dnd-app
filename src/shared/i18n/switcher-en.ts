@@ -20,6 +20,7 @@ export const switcherEn = {
   'switcher.kw.modules': 'modules enable disable',
   'switcher.kw.dice': 'dice rolls',
   'switcher.kw.content': 'content packs rules homebrew',
+  'switcher.kw.ai': 'ai mcp claude chatgpt connector external assistant',
   'switcher.kw.audit': 'audit log history changes',
   'switcher.kw.treasury': 'treasury economy gold money prices wealth findings charter',
   'switcher.kw.invite': 'invite player join link',

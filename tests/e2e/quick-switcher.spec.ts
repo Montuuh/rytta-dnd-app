@@ -127,8 +127,8 @@ test('filters both groups ignoring case and accents, and announces the active op
   const options = switcher(page).getByRole('option')
   await expect(switcher(page).getByRole('group', { name: 'Paneles' })).toBeVisible()
   await expect(switcher(page).getByRole('group', { name: 'Acciones' })).toBeVisible()
-  // RYT-232: the party level is no longer a panel; its action stays.
-  await expect(options).toHaveCount(15)
+  // RYT-232: the party level is no longer a panel; its action stays. RYT-233 adds External AI.
+  await expect(options).toHaveCount(16)
 
   await input.fill('botin')
   await expect(options).toHaveCount(1)
@@ -148,7 +148,7 @@ test('filters both groups ignoring case and accents, and announces the active op
   await expect(input).not.toHaveAttribute('aria-activedescendant', /./)
 
   await input.fill('')
-  await expect(options).toHaveCount(15)
+  await expect(options).toHaveCount(16)
   // The first option is active and named by aria-activedescendant.
   const activeId = async () => input.getAttribute('aria-activedescendant')
   const first = options.first()
@@ -351,7 +351,7 @@ for (const theme of ['default', 'parchment'] as const) {
     await page.goto(`${membersUrl}?panel=items`)
     await openByKeyboard(page)
     await expect(switcher(page)).toBeVisible()
-    await expect(switcher(page).getByRole('option')).toHaveCount(15)
+    await expect(switcher(page).getByRole('option')).toHaveCount(16)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     expect(
       (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze())

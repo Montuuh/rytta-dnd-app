@@ -1257,6 +1257,12 @@ export async function identityFixture(
         revision: 0,
       })
     if (method === 'get_shared_session_recap') return respond('')
+    // RYT-233 to RYT-237: a member with no AI app connected and nothing waiting for approval.
+    // Specs about the AI connections install their own server (fixtures/ai-connections.ts).
+    if (method === 'mcp_my_connections' || method === 'mcp_my_pending') return respond([])
+    if (method === 'mcp_campaign_choices') return respond([])
+    if (method === 'mcp_campaign_settings')
+      return respond({ dm_enabled: false, players_enabled: false, revision: 0, connections: [] })
     if (
       method === 'get_campaign_rule_packs' ||
       method === 'get_campaign_rule_pack' ||

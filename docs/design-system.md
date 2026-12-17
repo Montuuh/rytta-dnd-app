@@ -812,3 +812,28 @@ switch, chips and notifications; the kit supplies `Empty` and `Skeleton`.
 - **End dialog**: what returns and what stays ("Se quedan") with the shop and the price.
 - **Storefront notice** (`market-note`): one quiet dashed line per active event above the listings;
   never a percentage.
+
+## Your AI (RYT-233 to RYT-237, ADR 067)
+
+The member's own AI app in Rytta, from the options page answers (all A, 17 December 2026).
+
+- Consent at `/oauth/consent`: one card with the app's seal (its initial in a disc), name and real
+  return host, a first-time line, the campaigns as a tick list (those whose DM has not switched the
+  AI on stay disabled with the reason), what it can do, the DM toolsets folded behind a disclosure
+  row with the count chosen, a warning with an accent rule, and one primary action, Allow. Refused
+  apps and expired requests get their own notice with no action.
+- DM toolsets come in two groups: Create (ticked by default) and Run the game (unticked, with one
+  line saying its changes need approval). A group switches its toolsets together.
+- Settings has a "Your AI" section: one row per connection (seal, name, host and campaigns, last
+  use) opening a modal to change campaigns and toolsets or disconnect (confirmed). The modal tells
+  the Settings drawer it is open, so Escape closes it first.
+- The DM Command Center's Settings group has "External AI": the module switch rows for the DMs' and
+  the Players' AI, then the members' connections with a confirmed, subtle "Cut off".
+- Changes waiting for approval: a strip with an accent rule at the top of the DM home and above
+  Party for Players, with one action, Review; a right-hand drawer lists each change with its title
+  (Rytta's words), a "Players will see it" mark, the database preview as a definition list (unchanged
+  lines left out), the AI's own words only quoted, who asked and when it expires, and Reject and
+  Approve; Approve all and Reject all stay at the foot when more than one waits. A short notice with
+  "See" tells the member when their AI asks for something new.
+- The guide at `/connect-ai` shows the address with Copy, one tab per app with numbered steps and
+  the plans that allow it, and the date it was checked.

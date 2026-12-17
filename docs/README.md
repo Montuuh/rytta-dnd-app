@@ -185,3 +185,7 @@ and [RYT-005 verification](evidence/RYT-005/validation.md).
 81. [ADR 066: Inter, self-hosted, for the interface text](decisions/066-inter-self-hosted.md):
     one face on every device and in continuous integration, so tight layouts hold everywhere
     (RYT-214).
+82. [ADR 067: an MCP server so each member's own AI works in their campaign](decisions/067-mcp-server.md):
+    the AI acts as the member through the existing RPCs, a core and toolsets by role, switched on
+    by the DM per campaign, sensitive writes confirmed by a person, every call logged
+    (RYT-233–237).

@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { lazy, Suspense, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   BookOpen,
@@ -42,6 +42,14 @@ import { proposalsQuery, usePendingProposalCount } from '@/features/inventory'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { RefreshControl } from '@/shared/ui/refresh-control'
 import './campaign-landing.css'
+
+// RYT-233: the AI connections feature loads on its own, never with the app shell.
+const AiAccessValue = lazy(() =>
+  import('@/features/ai-connections').then((module) => ({ default: module.AiAccessValue })),
+)
+const AiPendingStrip = lazy(() =>
+  import('@/features/ai-connections').then((module) => ({ default: module.AiPendingStrip })),
+)
 
 /** RYT-029: the campaign index. The DM gets the command centre home; Players land on Party. */
 export function CampaignLanding() {
@@ -197,12 +205,23 @@ function DmHome() {
     { panel: 'modules', value: t('dm.modulesVisible', { count: visibleModules }) },
     { panel: 'dice', value: t(`diceSettings.mode.${campaign.dice_mode}`) },
     { panel: 'content' },
+    {
+      panel: 'ai',
+      value: (
+        <Suspense fallback={null}>
+          <AiAccessValue campaignId={campaign.id} />
+        </Suspense>
+      ),
+    },
     { panel: 'audit' },
   ]
 
   return (
     <DmCenterShell current="home" pendingProposals={proposals} refresh={refresh}>
       <div className="dm-home">
+        <Suspense fallback={null}>
+          <AiPendingStrip />
+        </Suspense>
         {settling ? (
           <QueryFeedback pending error={false} retry={() => {}} />
         ) : (

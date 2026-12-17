@@ -75,16 +75,51 @@ random encounter tables and the tracking sheet.
 ## Cover
 
 On the owner's request ("La imagen, accede tu mismo a chatgpt en mi navegador y genérala"), the
-cover was painted in the owner's ChatGPT from an original prompt (a magical academy of spires and
-bridges at dusk, owls, five coloured quarters; no text, logos, book art or known characters). The
-1086 × 1448 PNG was encoded to WebP 768 × 1024 at quality 85 (177 KB, kept in
-`content-private/strixhaven/cover.webp`) and set as the pack cover in production through the
-library's cover dialog as the super admin. It reaches campaigns with the first published version.
-PRE has no cover yet.
+cover was painted in the owner's ChatGPT. A first picture (an academy landscape) did not follow the
+pack-cover convention, and the owner asked for it again ("la imagen no ha seguido las convenciones
+del resto de libros"). The replacement is image queue request IMG-680, batch `strixhaven-cover`,
+with the style of the other pack covers (IMG-583, IMG-584): one closed tome straight on in deep
+violet leather with gold corners and an embossed gold owl with spread wings under a ring of five
+stars. Its colours and owls evoke the book, but the cover does not copy the book's illustration or
+logo; the owner had asked for it to look as much like the book's cover as possible.
+
+- **Painted** 2026-12-17 in ChatGPT (gpt-image; C2PA manifest naming ChatGPT, gpt-image and
+  OpenAI), 1086 × 1448 PNG. The queue's checks passed and it was approved after a look against its
+  three criteria. The source is `art/queue/source/pack-cover-strixhaven-a-curriculum-of-chaos.png`
+  (ignored).
+- **Production.** Encoded to WebP 768 × 1024 at quality 85 (145,252 bytes, MD5
+  `7811886fd4838a23d71e133ce022d99a`), uploaded with Wrangler to R2 `rytta-media` at
+  `public/5dde63cc-65f8-4e0b-85c4-5d9b5d1f7397/3317740a-64bd-42f6-9fe0-7b7e65257819.webp`
+  (`media.rytta.app` answers 200 with that size and ETag). It has its `media.objects` record
+  (bucket `pack-images`, owner the super admin). `save_content_entry` as the super admin points the
+  pack's `cover` entry at it. Chrome no longer held the super admin's session on rytta.app, so the
+  library dialog was not used. The first cover's object
+  (`…/c73f5266-c7c1-4b31-b1d4-83005514e6d1.webp`) is no longer referenced and stays in the bucket
+  for media housekeeping.
+- **PRE** has no cover: no session there could use the library as the super admin.
+
+## PRE: published and enabled in Mesa de pruebas
+
+On the owner's request ("Yes, check it"), version 1 was published **in PRE only**
+(`pre.publish_content_pack` as the super admin). The pack was then offered to Mesa de pruebas
+(`af1c8235-…`) and enabled by its test DM with `pre.set_campaign_content_pack`, which turned on all
+five categories at version 1. Production stays private and unpublished.
+
+- **What the DM's app receives** (the campaign RPCs called as the PRE test DM, rolled back):
+  - `get_campaign_rule_pack`: spells (5 index rows, 5 bodies in English and in Spanish), classes
+    (18 index rows: species, backgrounds, feats and features; 10 feature bodies per language) and
+    rules (6 rows, 6 bodies per language).
+  - `get_campaign_creature_pack`: 44 index rows, plus the English and Spanish stat block parts
+    (105 KB and 112 KB).
+  - `get_campaign_item_pack`: 8 items.
+- **In the browser.** Only the test player's session was open on localhost (the glossary is not
+  open to players in that campaign), so the glossary, bestiary, storeroom and character creation
+  were not looked at as the DM. The app readers were run on the same data locally (`check-app`).
 
 ## Not verified and known gaps
 
-- The pack was not read in the app (no campaign has it enabled); only through the readers' code.
+- The pack was not looked at in the browser as a DM; PRE was checked through the campaign RPCs and
+  the readers' code (see above).
 - Character creation with the Owlin and the backgrounds was not run in the browser.
 - The backgrounds' three abilities are a Rytta requirement the 2014 book does not set.
 - Magic items carry no cost: the book's campus sale prices (100 gp for the common items, 300 gp

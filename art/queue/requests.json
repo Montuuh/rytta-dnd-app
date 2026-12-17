@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-02T18:31:06.856Z",
+  "updatedAt": "2026-12-17T18:55:33.728Z",
   "batches": [
     {
       "id": "basic-items-pilot",
@@ -169,6 +169,13 @@
       "style": "Style: original painterly dark-fantasy still life, rich oil-paint brushwork, the front of one closed book filling the frame edge to edge as a book cover seen straight on, on a very dark warm umber ground (#140F0B), soft warm amber rim light from the upper left, restrained palette of oak brown, iron grey, cream, muted red, ochre and moss. The emblem sits in the upper two thirds and reads clearly at 44 pixels wide. No text, no letters, no numbers, no runes, no logos, no watermark, no people, no faces, no hands.",
       "notes": "RYT-207: cover of the private pack book-of-many-things, asked by the owner on 2026-12-02. Same style as the other pack covers. Uploaded by the owner as the pack cover in the library, in PRE and in production.",
       "createdAt": "2026-12-02T17:00:37.955Z"
+    },
+    {
+      "id": "strixhaven-cover",
+      "title": "Portada de Strixhaven (1)",
+      "style": "Style: original painterly dark-fantasy still life, rich oil-paint brushwork, the front of one closed book filling the frame edge to edge as a book cover seen straight on, on a very dark warm umber ground (#140F0B), soft warm amber rim light from the upper left, restrained palette of oak brown, iron grey, cream, muted red, ochre and moss. The emblem sits in the upper two thirds and reads clearly at 44 pixels wide. No text, no letters, no numbers, no runes, no logos, no watermark, no people, no faces, no hands.",
+      "notes": "RYT-241: cover of the private pack strixhaven-a-curriculum-of-chaos, asked by the owner on 2026-12-17. Same style as the other pack covers; replaces a first cover that did not follow the convention. The owner asked to paint it in their ChatGPT on their behalf.",
+      "createdAt": "2026-12-17T18:50:57.164Z"
     }
   ],
   "requests": [
@@ -47784,6 +47791,76 @@
         }
       ],
       "importedAt": "2026-12-02T18:31:06.856Z"
+    },
+    {
+      "id": "IMG-680",
+      "title": "Portada: Strixhaven (paquete privado)",
+      "set": "other",
+      "ticket": "RYT-241",
+      "batch": "strixhaven-cover",
+      "purpose": "Cover of the private pack strixhaven-a-curriculum-of-chaos on the DM content cards, the library and when creating a campaign.",
+      "status": "imported",
+      "prompt": "Create a portrait (3:4) image. The cover of a thick tome bound in deep violet leather with gold corners, and at its centre an embossed gold emblem of an owl with outspread wings whose wingtips touch a ring of five small stars.",
+      "aspect": "3:4",
+      "minSide": 1024,
+      "background": "opaque",
+      "crop": false,
+      "path": "art/queue/source/pack-cover-strixhaven-a-curriculum-of-chaos.png",
+      "acceptance": [
+        "A single closed book cover seen straight on that fills the frame; no table, shelf or second object.",
+        "The owl with spread wings and the ring of five stars are recognisable at 44 px wide.",
+        "No text, letters, numbers, runes or logos anywhere on the cover."
+      ],
+      "notes": "",
+      "createdAt": "2026-12-17T18:50:57.166Z",
+      "updatedAt": "2026-12-17T18:55:33.728Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a portrait (3:4) image. The cover of a thick tome bound in deep violet leather with gold corners, and at its centre an embossed gold emblem of an owl with outspread wings whose wingtips touch a ring of five small stars.",
+          "savedAt": "2026-12-17T18:52:40.415Z",
+          "source": "cli",
+          "sha256": "9fdc247aa17b207813e280fe9731ea27fbeffe60097dfab8b806560d16ffab78",
+          "width": 1086,
+          "height": 1448,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1086×1448."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 3:4."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Looked at it: one closed violet book cover with gold corners filling the frame straight on, the owl with spread wings under a ring of five stars reads at small size, no text, letters, runes or logos; C2PA from ChatGPT gpt-image.",
+            "at": "2026-12-17T18:52:52.027Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-17T18:55:33.728Z"
     }
   ]
 }

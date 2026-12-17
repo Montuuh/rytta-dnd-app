@@ -56,3 +56,14 @@ Second round CHANGES_REQUIRED for the editor at 820 with text at 150% (the phone
 the window, not the editor) and a menu closed with Escape on its grip still counted as open. Fixed:
 the two-line objective row is a container query on the editor (text over 180 px at 150%, both
 sizes), and the grip reports every close (e2e: Escape closes the menu, the next one the sheet).
+
+## Production (hosted project, 17 December 2026)
+
+Applied from the committed text: `quest_order` as hosted version 20261217215638, stored statement
+md5 `c07d9f1d6816fe5202c9684509e4e3d9` (15452 characters), equal to the file. `public.quests`
+(4 quests) and `pre.quests` (6) got their positions with no two quests sharing a place in a
+campaign; `reorder_quests` executes for `authenticated` and not for `anon` in both schemas, the
+PRE copy reads `pre.quests`, and the helper `quest_visible_unordered` is not executable by
+clients. Security advisors list `reorder_quests` with every other definer RPC (by design: it
+checks the DM itself). Not tried with a real DM session on rytta.app: the web app with the grips
+ships with the next release.

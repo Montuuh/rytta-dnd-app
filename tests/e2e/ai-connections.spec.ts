@@ -301,6 +301,9 @@ test('RYT-237 the guide gives the address to copy and the steps for each app', a
   await expect(page.getByRole('button', { name: 'Copiada' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Antes de empezar' })).toBeVisible()
   await expect(page.getByRole('tabpanel')).toContainText('Free (un conector)')
+  await expect(
+    page.getByRole('tabpanel').getByRole('button', { name: /^Ampliar captura/ }),
+  ).toHaveCount(4)
   await page.getByRole('tab', { name: 'ChatGPT' }).click()
   await expect(page.getByRole('tabpanel')).toContainText('Plus, Pro, Business, Enterprise o Edu')
   // Captures of the app open larger in the picture window and give focus back.

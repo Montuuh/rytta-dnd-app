@@ -25,9 +25,18 @@ const apps: { app: 'claude' | 'chatgpt' | 'gemini' | 'others'; steps: Step[] }[]
   {
     app: 'claude',
     steps: [
-      { text: 'aiGuide.claudeStep1' },
-      { text: 'aiGuide.claudeStep2' },
-      { text: 'aiGuide.claudeStep3' },
+      {
+        text: 'aiGuide.claudeStep1',
+        shot: { name: 'claude-add', alt: 'aiGuide.claudeShot1', width: 350, height: 250 },
+      },
+      {
+        text: 'aiGuide.claudeStep2',
+        shot: { name: 'claude-form', alt: 'aiGuide.claudeShot2', width: 720, height: 432 },
+      },
+      {
+        text: 'aiGuide.claudeStep3',
+        shot: { name: 'claude-consent', alt: 'aiGuide.claudeShot3', width: 440, height: 372 },
+      },
       {
         text: 'aiGuide.claudeStep4',
         shot: { name: 'claude-use', alt: 'aiGuide.claudeShot4', width: 536, height: 262 },

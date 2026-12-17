@@ -118,3 +118,8 @@ tambien." Answer: tabs Claude, ChatGPT, Gemini and Others.
 - UI review rounds (`docs/evidence/ui-review/ryt-243/review.md`, shared with RYT-243): the in-chat
   captures blur every connector and plugin but Rytta; the tab row scrolls inside the page at 150%
   text (asserted at 390 and 820); capture frames keep their size and shape when a file fails.
+- Production: `mcp_gemini_redirects` applied as hosted version 20261217201632; stored statement md5
+  `8bd1ade44eb23c88a2e788ba35cd62fe`, equal to the committed file; the stored pattern's md5 is the
+  same in `private` and `pre_private` and equal to the file's (`9a47d8ef…`);
+  `mcp_redirect_label` gives Gemini for a sandbox `/a/user_bound_custom-mcp-…` address and nothing
+  for `oauth-redirectXgoogleusercontent.com`.

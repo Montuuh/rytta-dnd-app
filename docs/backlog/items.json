@@ -7204,7 +7204,7 @@
       "title": "Connect your AI: a guide per app in the account, usage numbers, and directory listings prepared for the owner",
       "priority": "P3",
       "owner": "fullstack",
-      "status": "planned",
+      "status": "in_progress",
       "dependsOn": ["RYT-234", "RYT-236"],
       "sources": [
         "Owner, 17 December 2026: \"¿Qué nivel de viabilidad tiene que puedas hacer que esta web sea accesible para otras inteligencias artificiales? Es decir, hacer alguna especie de MCP o hacer una conexión rápida para que una IA pueda conectarse a la cuenta de una persona, pueda leer la campaña y pueda trabajar en esa campaña, tanto a la creación de ítems como para consultas.\"",
@@ -7224,7 +7224,11 @@
         "UI review",
         "A first-time connection walkthrough on PRE"
       ],
-      "evidence": []
+      "evidence": [
+        "docs/evidence/RYT-237/validation.md",
+        "docs/evidence/RYT-237/research.md",
+        "docs/evidence/RYT-237/directory-listing.md"
+      ]
     }
   ]
 }

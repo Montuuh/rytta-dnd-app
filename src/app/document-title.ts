@@ -30,6 +30,9 @@ export function documentTitleKey({ pathname, live, signedIn }: TitleInput) {
   if (matchPath({ path: '/library/*' }, pathname) || pathname === '/library') return 'library.title'
   // RYT-153: Administration, whatever tab its query names.
   if (live && pathname === '/admin') return 'superAdmin.title'
+  // RYT-233, RYT-237: the AI connection consent and the guide to connect an AI app.
+  if (live && pathname === '/oauth/consent') return 'aiConsent.pageTitle'
+  if (live && pathname === '/connect-ai') return 'aiGuide.title'
   const modulePath = live ? pathname.replace(/^\/campaign\/[^/]+/, '') || '/' : pathname
   if (live && modulePath === '/' && pathname !== '/') return null
   for (const { pattern, key } of routeTitles) {

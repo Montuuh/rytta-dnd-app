@@ -5,7 +5,10 @@ import {
   campaignAiSettingsSchema,
   connectionError,
   connectionSchema,
+  mcpCampaignSchema,
 } from '../domain/connection'
+import { decideError, pendingSchema } from '../domain/pending'
+import { usageSchema } from '../domain/usage'
 
 async function client() {
   if (config.VITE_DATA_MODE !== 'supabase') throw new Error('Demo is read-only')
@@ -14,6 +17,17 @@ async function client() {
 }
 
 const authorizationId = z.string().min(8).max(200)
+
+/**
+ * Where Auth sends the member back: the app's own registered return address. Only an https
+ * address, or http on the member's own device, is followed.
+ */
+export function safeRedirect(value: unknown): string {
+  const url = new URL(z.string().url().parse(value))
+  const loopback = ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)
+  if (url.protocol === 'https:' || (url.protocol === 'http:' && loopback)) return url.href
+  throw new Error('unavailable')
+}
 
 /** Auth's own view of a pending authorization: either details to consent to, or a redirect. */
 export async function authDetails(id: string) {
@@ -46,7 +60,7 @@ export async function approve(id: string, campaignIds: string[], toolsets: strin
     skipBrowserRedirect: true,
   })
   if (authError || !data) throw new Error('unavailable')
-  return data.redirect_url
+  return safeRedirect(data.redirect_url)
 }
 
 export async function deny(id: string) {
@@ -54,7 +68,7 @@ export async function deny(id: string) {
     await client()
   ).auth.oauth.denyAuthorization(authorizationId.parse(id), { skipBrowserRedirect: true })
   if (error || !data) throw new Error('unavailable')
-  return data.redirect_url
+  return safeRedirect(data.redirect_url)
 }
 
 export async function myConnections(signal: AbortSignal) {
@@ -126,4 +140,88 @@ export async function cutCampaignConnection(campaignId: string, connectionId: st
     target_connection: z.uuid().parse(connectionId),
   })
   if (error) throw new Error(connectionError(error.message))
+}
+
+/** The member's campaigns as the consent page offers them, to change a connection later. */
+export async function campaignChoices(signal: AbortSignal) {
+  const { data, error } = await (await client()).rpc('mcp_campaign_choices').abortSignal(signal)
+  if (error) throw new Error(connectionError(error.message))
+  return z.array(mcpCampaignSchema).parse(data)
+}
+
+/** The member's waiting changes and those decided in the last day, for one campaign or all. */
+export async function myPending(campaignId: string | null, signal: AbortSignal) {
+  const { data, error } = await (
+    await client()
+  )
+    .rpc('mcp_my_pending', { target_campaign: campaignId && z.uuid().parse(campaignId) })
+    .abortSignal(signal)
+  if (error) throw new Error(connectionError(error.message))
+  return z.array(pendingSchema).parse(data)
+}
+
+/** Approves (runs) or rejects one of the member's own waiting changes. */
+export async function decide(pendingId: string, approve: boolean) {
+  const { data, error } = await (
+    await client()
+  ).rpc('mcp_decide', { target_pending: z.uuid().parse(pendingId), approve })
+  if (error) throw new Error(decideError(error.message))
+  return pendingSchema.parse(data)
+}
+
+/** Super admins: calls of members' AI per tool and campaign. */
+export async function usage(days: number, signal: AbortSignal) {
+  const { data, error } = await (await client()).rpc('mcp_usage', { days }).abortSignal(signal)
+  if (error) throw new Error(connectionError(error.message))
+  return usageSchema.parse(data)
+}
+
+export const pendingChannelKey = (userId: string) => `ai-pending:${userId}`
+
+/**
+ * Calls `onChange` when the member's pending-change signal moves (one appeared or was decided)
+ * and when the channel connects or drops. The signal row carries no content.
+ */
+export function subscribePending(userId: string, onChange: () => void) {
+  let stop: (() => void) | undefined
+  let cancelled = false
+  void (async () => {
+    try {
+      const db = await client()
+      const { activeSchema } = await import('@/shared/api/supabase')
+      const user = z.uuid().parse(userId)
+      const channel = db
+        .channel(pendingChannelKey(user))
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: activeSchema(),
+            table: 'mcp_pending_signals',
+            filter: `user_id=eq.${user}`,
+          },
+          () => onChange(),
+        )
+        .subscribe(() => {
+          if (!cancelled) onChange()
+        })
+      stop = () => void db.removeChannel(channel)
+      if (cancelled) stop()
+    } catch {
+      /* The list still refreshes when it is opened and on focus. */
+    }
+  })()
+  return () => {
+    cancelled = true
+    stop?.()
+  }
+}
+
+/** The address members paste in their AI app: mcp.rytta.app in production, the PRE function here. */
+export async function serverAddress() {
+  if (config.VITE_DATA_MODE !== 'supabase') return 'https://mcp.rytta.app'
+  const { activeSchema } = await import('@/shared/api/supabase')
+  return activeSchema() === 'pre'
+    ? `${config.VITE_SUPABASE_URL}/functions/v1/mcp-pre`
+    : 'https://mcp.rytta.app'
 }

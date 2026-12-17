@@ -21,7 +21,7 @@ import {
   WandSparkles,
   type LucideIcon,
 } from 'lucide-react'
-import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLanguageSwitch } from '@/shared/i18n/use-language-switch'
 import { config } from '@/shared/lib/config'
@@ -34,6 +34,13 @@ import {
 import { AccountSection, UsernameSettings, useAuth } from '@/features/auth'
 import { LegalLinks } from './legal-page'
 import './settings-panel.css'
+
+// RYT-233: the AI connections load with Settings' own drawer, not with the app shell.
+const AiConnectionsSection = lazy(() =>
+  import('@/features/ai-connections').then((module) => ({
+    default: module.AiConnectionsSection,
+  })),
+)
 import {
   classThemes,
   setClassTheme,
@@ -379,6 +386,17 @@ export function SettingsPanel({
         {(ids) => <WeightPicker {...ids} />}
       </Section>
       <Text className="settings-saved">{t('preferences.saved')}</Text>
+      {state.user && !demo && (
+        <Section title={t('aiConnections.section')} help={t('aiConnections.sectionHelp')}>
+          {() => (
+            <Suspense
+              fallback={<Text className="settings-section-help">{t('common.loading')}</Text>}
+            >
+              <AiConnectionsSection onNavigate={onLeave} onDialogChange={onDialogChange} />
+            </Suspense>
+          )}
+        </Section>
+      )}
       {state.user ? (
         <Section title={t('account.title')} help={t('account.help')}>
           {() => (

@@ -5,7 +5,7 @@
 export const dmPanelGroups = [
   { key: 'table', panels: ['bestiary', 'items'] },
   { key: 'party', panels: ['members', 'treasury'] },
-  { key: 'settings', panels: ['modules', 'dice', 'content', 'audit'] },
+  { key: 'settings', panels: ['modules', 'dice', 'content', 'ai', 'audit'] },
 ] as const
 
 export type DmPanelGroup = (typeof dmPanelGroups)[number]['key']

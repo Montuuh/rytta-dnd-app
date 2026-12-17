@@ -121,5 +121,50 @@ export function defaultToolsets(campaigns: McpCampaign[], chosen: readonly strin
   )
 }
 
+/**
+ * The DM's toolsets as the consent page and the connection sheet offer them (P2 of the options
+ * page): three groups that only prepare content, then four that move the game, whose changes
+ * always wait for the member's approval. A group switches all its toolsets together.
+ */
+export const toolsetGroups = [
+  { key: 'creatures', toolsets: ['bestiary', 'encounters'], moves: false },
+  { key: 'items', toolsets: ['items', 'homebrew'], moves: false },
+  { key: 'story', toolsets: ['story'], moves: false },
+  { key: 'combat', toolsets: ['combat'], moves: true },
+  { key: 'characters', toolsets: ['characters'], moves: true },
+  { key: 'economy', toolsets: ['economy'], moves: true },
+  { key: 'reveal', toolsets: ['reveal'], moves: true },
+] as const satisfies readonly {
+  key: string
+  toolsets: readonly ToolsetKey[]
+  moves: boolean
+}[]
+export type ToolsetGroup = (typeof toolsetGroups)[number]
+
+/** Whether every toolset of a group is chosen. */
+export const groupChosen = (group: ToolsetGroup, chosen: readonly string[]) =>
+  group.toolsets.every((key) => chosen.includes(key))
+
+/** The chosen toolsets with a group switched on or off. */
+export function withGroup(chosen: readonly string[], group: ToolsetGroup, on: boolean): string[] {
+  const rest = chosen.filter((key) => !(group.toolsets as readonly string[]).includes(key))
+  return on ? [...rest, ...group.toolsets] : rest
+}
+
+/** The toolsets to save: only those the chosen campaigns' roles can use, in a stable order. */
+export function scopedToolsets(
+  campaigns: McpCampaign[],
+  chosenCampaigns: readonly string[],
+  chosen: readonly string[],
+): ToolsetKey[] {
+  const offered = offeredToolsets(campaigns, chosenCampaigns)
+  return toolsetKeys.filter(
+    (key) => offered.includes(key) && (key === 'player' || chosen.includes(key)),
+  )
+}
+
+/** The campaigns a member can give a connection: those whose DM switched the AI on for them. */
+export const eligible = (campaigns: McpCampaign[]) => campaigns.filter((c) => c.enabled)
+
 /** The redirect host to show the member, without scheme. */
 export const hostOf = (origin: string | null) => (origin ?? '').replace(/^https?:\/\//, '')

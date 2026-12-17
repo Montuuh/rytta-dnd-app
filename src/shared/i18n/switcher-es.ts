@@ -22,6 +22,7 @@ export const switcherEs = {
   'switcher.kw.modules': 'modulos activar desactivar',
   'switcher.kw.dice': 'dados tiradas',
   'switcher.kw.content': 'contenido paquetes reglas homebrew',
+  'switcher.kw.ai': 'ia mcp claude chatgpt conector externa asistente',
   'switcher.kw.audit': 'auditoria registro historial cambios',
   'switcher.kw.treasury': 'tesoreria economia oro dinero precios riqueza hallazgos carta',
   'switcher.kw.invite': 'invitar jugador unir enlace',

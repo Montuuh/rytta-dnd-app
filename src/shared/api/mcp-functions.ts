@@ -24,4 +24,11 @@ export type McpFunctions = {
     Args: { target_campaign: string; target_connection: string }
     Returns: boolean
   }
+  // RYT-234 (20270129120000_mcp_pending_actions, preview from 20270130120000): the member's own
+  // pending changes and their decision, first party only.
+  mcp_my_pending: { Args: { target_campaign: string | null }; Returns: Json }
+  mcp_decide: { Args: { target_pending: string; approve: boolean }; Returns: Json }
+  // RYT-237 (20270201120000_mcp_account_ui).
+  mcp_campaign_choices: { Args: Record<string, never>; Returns: Json }
+  mcp_usage: { Args: { days: number }; Returns: Json }
 }

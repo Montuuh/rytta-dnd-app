@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import {
   Alert,
   Button,
@@ -22,6 +22,11 @@ import { AiCampaigns } from './ai-campaigns'
 import { AiLog } from './ai-log'
 import { AiLimitsPanel } from './ai-limits'
 import './ai.css'
+
+// RYT-233: the AI connections feature loads on its own, never with the app shell.
+const McpUsagePanel = lazy(() =>
+  import('@/features/ai-connections').then((module) => ({ default: module.McpUsagePanel })),
+)
 
 type Month = AiMonth & { pre: boolean }
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
@@ -106,6 +111,9 @@ export function AiTab() {
         </>
       )}
       <AiLimitsPanel month={live} />
+      <Suspense fallback={<Loader size="sm" aria-label={t('common.loading')} />}>
+        <McpUsagePanel />
+      </Suspense>
     </Stack>
   )
 }

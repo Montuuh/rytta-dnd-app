@@ -91,6 +91,18 @@ const TabletopTablePage = lazy(() =>
   import('@/features/tabletop').then((module) => ({ default: module.TabletopTablePage })),
 )
 
+const AiPendingLayer = lazy(() =>
+  import('@/features/ai-connections').then((module) => ({ default: module.AiPendingLayer })),
+)
+const AiPendingStrip = lazy(() =>
+  import('@/features/ai-connections').then((module) => ({ default: module.AiPendingStrip })),
+)
+const ConsentPage = lazy(() =>
+  import('@/features/ai-connections').then((module) => ({ default: module.ConsentPage })),
+)
+const ConnectGuidePage = lazy(() =>
+  import('@/features/ai-connections').then((module) => ({ default: module.ConnectGuidePage })),
+)
 const ModulePage = lazy(() =>
   import('@/pages/module-page').then((module) => ({ default: module.ModulePage })),
 )
@@ -105,6 +117,12 @@ function ItemsRedirect() {
       replace
     />
   )
+}
+
+/** RYT-234 (P6 A): a Player's first screen is Party; their AI's waiting changes show above it. */
+function PlayerAiStrip() {
+  const { role } = useCampaign()
+  return role === 'player' ? <AiPendingStrip above /> : null
 }
 
 /** J1-17: after signing in from a deep link the callback lands on the hub; this returns there. */
@@ -162,55 +180,67 @@ export function AppRouter() {
                     path="campaign/:campaignId"
                     element={<CampaignBoundary shellTitle={shellTitle} />}
                   >
-                    <Route element={<TradeLayer />}>
-                      <Route element={<CampaignAiLayer />}>
-                        <Route element={<CampaignTreasuryLayer />}>
-                          <Route element={<CampaignGlossaryLayer />}>
-                            <Route element={<ChronicleLiveLayer />}>
-                              <Route index element={<CampaignLanding />} />
-                              <Route
-                                path="party"
-                                element={
-                                  <>
-                                    <CharacterParty />
-                                    <PartyRecapLink />
-                                  </>
-                                }
-                              />
-                              <Route path="party/roster" element={<CharacterRosterPage />} />
-                              <Route path="party/:characterId" element={<CharacterSheetPage />} />
-                              <Route
-                                path="party/:characterId/create"
-                                element={<CharacterCreationPage />}
-                              />
-                              <Route path="members" element={<DmCenterPage />} />
-                              <Route path="session" element={<SessionPage />} />
-                              {/* RYT-027: the storeroom moved into the DM Command Center. */}
-                              <Route path="items" element={<ItemsRedirect />} />
-                              <Route path="inventory" element={<InventoryPage />} />
-                              <Route path="shops" element={<ShopsPage />} />
-                              <Route path="quests" element={<QuestsPage />} />
-                              <Route path="chronicles/*" element={<ChroniclesPage />} />
-                              <Route path="combat" element={<CombatPage />} />
-                              <Route
-                                path="combat/:encounterId"
-                                element={<CombatEncounterPage projection={TableProjectionButton} />}
-                              />
-                              <Route
-                                path="combat/:encounterId/table"
-                                element={<CombatTablePage />}
-                              />
-                              <Route path="glossary" element={<GlossaryPage />} />
-                              <Route path="glossary/:entryId" element={<GlossaryPage />} />
-                              <Route path="tabletop" element={<TabletopPage />} />
-                              <Route path="tabletop/:sceneId" element={<TabletopScenePage />} />
-                              <Route path="*" element={<ModulePage />} />
+                    <Route element={<AiPendingLayer />}>
+                      <Route element={<TradeLayer />}>
+                        <Route element={<CampaignAiLayer />}>
+                          <Route element={<CampaignTreasuryLayer />}>
+                            <Route element={<CampaignGlossaryLayer />}>
+                              <Route element={<ChronicleLiveLayer />}>
+                                <Route index element={<CampaignLanding />} />
+                                <Route
+                                  path="party"
+                                  element={
+                                    <>
+                                      <PlayerAiStrip />
+                                      <CharacterParty />
+                                      <PartyRecapLink />
+                                    </>
+                                  }
+                                />
+                                <Route path="party/roster" element={<CharacterRosterPage />} />
+                                <Route path="party/:characterId" element={<CharacterSheetPage />} />
+                                <Route
+                                  path="party/:characterId/create"
+                                  element={<CharacterCreationPage />}
+                                />
+                                <Route path="members" element={<DmCenterPage />} />
+                                <Route path="session" element={<SessionPage />} />
+                                {/* RYT-027: the storeroom moved into the DM Command Center. */}
+                                <Route path="items" element={<ItemsRedirect />} />
+                                <Route path="inventory" element={<InventoryPage />} />
+                                <Route path="shops" element={<ShopsPage />} />
+                                <Route path="quests" element={<QuestsPage />} />
+                                <Route path="chronicles/*" element={<ChroniclesPage />} />
+                                <Route path="combat" element={<CombatPage />} />
+                                <Route
+                                  path="combat/:encounterId"
+                                  element={
+                                    <CombatEncounterPage projection={TableProjectionButton} />
+                                  }
+                                />
+                                <Route
+                                  path="combat/:encounterId/table"
+                                  element={<CombatTablePage />}
+                                />
+                                <Route path="glossary" element={<GlossaryPage />} />
+                                <Route path="glossary/:entryId" element={<GlossaryPage />} />
+                                <Route path="tabletop" element={<TabletopPage />} />
+                                <Route path="tabletop/:sceneId" element={<TabletopScenePage />} />
+                                <Route path="*" element={<ModulePage />} />
+                              </Route>
                             </Route>
                           </Route>
                         </Route>
                       </Route>
                     </Route>
                   </Route>
+                )}
+                {/* RYT-233, RYT-237: AI connection consent and the guide to connect an AI app. */}
+                {live && (
+                  <>
+                    <Route path="oauth/consent" element={<ConsentPage />} />
+                    <Route path="connect-ai" element={<ConnectGuidePage />} />
+                  </>
                 )}
                 {/* RYT-093: the content library, for editor accounts (the database decides). */}
                 {live && (

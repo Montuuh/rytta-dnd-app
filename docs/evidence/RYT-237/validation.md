@@ -1,0 +1,60 @@
+# RYT-237 validation: Your AI in Rytta (account screens, approvals, guide, usage)
+
+Status: in progress. The screens of RYT-233, RYT-234, RYT-236 and RYT-237 are built from the options
+page answers (P1–P10 all A, 17 December 2026) and tested with fixtures; the independent UI review is
+recorded locally; the MCP functions, the mcp.rytta.app proxy and Supabase's OAuth server are not
+deployed or switched on yet, so no real AI app has connected.
+
+## What was built
+
+- Consent at `/oauth/consent` (P1, P2): the app's real return host, first-time mark, campaigns with
+  the DM's switch for the member's role, what it can do, DM toolsets in two groups (Create ticked,
+  Run the game unticked), the warning, Allow and Don't allow. Unknown apps and expired requests get
+  their own notice. The return address Auth gives is followed only when it is https or loopback.
+- Settings › Your AI (P3): connections with campaigns and last use; a connection's campaigns and
+  toolsets change in a dialog (`mcp_campaign_choices`), or it is disconnected (confirmed).
+- DM Command Center › External AI (P4, P5): the DMs' and Players' switches, and members' connections
+  with Cut off (confirmed); the DM home row shows the switches' state.
+- Pending changes (P6–P8, P10): a strip on the DM home and above Party for Players; a drawer with the
+  database preview in the member's language, the AI's words only quoted, Approve/Reject per change,
+  Approve all/Reject all; focus and announcements after each decision; a live notice with See.
+- Guide at `/connect-ai` (P9): address with Copy, "Before you start", a tab per app with steps and
+  plans checked on 17 December 2026 (`research.md`).
+- Super admins: calls per tool and campaign with outcomes in the admin AI tab (`mcp_usage`).
+- Directory listings prepared, not sent (`directory-listing.md`).
+- Migration `20270201120000_mcp_account_ui.sql` applied to production and PRE (hosted
+  20261217151829, md5 fcca544d…), after an independent security review (no finding above low; the
+  four lows fixed before the apply).
+
+## Acceptance
+
+| Criterion | Result |
+| --- | --- |
+| A member can connect a supported AI app by following the guide alone | The guide covers switching the AI on, the address and each app's steps; the consent page and its states are tested with fixtures. Not yet proven with a real app: needs the deployed server and the PRE walkthrough. |
+| The guide states which plans allow it, checked on delivery day | Met: Claude and ChatGPT re-checked on their help pages on 17 December 2026. |
+| Super admins see calls per tool and campaign without private content | Met: `mcp_usage` counts only (database tests in public and PRE), the admin panel renders it (e2e). |
+| Directory submissions prepared, not sent | Met: `directory-listing.md`. |
+
+## Checks
+
+- `npm run check`: 231 files, 2177 tests, build passed.
+- `tests/e2e/ai-connections.spec.ts`: 19 passed at 390 and 820 px (axe wcag2a/2aa/21aa, overflow, 44px
+  targets on every screen and both destructive dialogs); account, overlay-back, identity,
+  preferences, admin-ai and quick-switcher specs: 226 passed.
+- `tests/database/mcp-account-ui.test.ts`: 4 passed (public and PRE).
+- Captures: `captures/` (390/820, dark/light, ES/EN for consent).
+- A pre-existing defect found and fixed: opening Settings through `/settings` lost its history entry,
+  so closing any dialog inside Settings closed Settings too.
+
+## Independent UI review
+
+Two rounds of changes, then PASS on 17 December 2026: blockers (destructive confirmations' contrast;
+the guide not saying the AI starts off), highs (light-theme error contrast; focus lost after
+disconnecting and after a decision), mediums and lows all fixed. One low left open: at 390 px the
+"disconnected" notice covers the Settings title and close button until it fades.
+
+## Not verified yet
+
+- Deployed functions and proxy, Supabase OAuth server switched on, a real first connection on PRE
+  with Claude and ChatGPT (including ChatGPT's current Plugins callback address).
+- The live notice with a real realtime signal (fixtures have no realtime).

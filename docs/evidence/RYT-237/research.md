@@ -33,3 +33,16 @@ ships, since both apps change these menus often.
 - Clients that run on the member's device and use a loopback redirect (`http://127.0.0.1:<port>`
   or `http://localhost:<port>`) are allowed. Clients with custom-scheme redirects (for example
   `cursor://`) are not allowed until reviewed and added.
+
+## Re-checked on delivery day (17 December 2026, afternoon)
+
+- Claude: plans are Free, Pro, Max, Ultra, Team and Enterprise; Free is limited to one custom
+  connector. Individual plans add it at claude.ai/customize/connectors ("+ Add" › "Add custom
+  connector"); on Team and Enterprise only Owners and Primary Owners (Enterprise: also a custom role
+  with "Manage access to Libraries") add it under Organization settings › Connectors, then members
+  click "Connect". The server must be public HTTPS on port 443.
+- ChatGPT: the help page now documents the Plugins flow (chatgpt.com/plugins › "+" › "Add custom
+  MCP server", OAuth, "Create as a plugin") and says developer mode is not needed first. Custom MCP
+  servers with full support, write actions included, are stated for Business and Enterprise/Edu on
+  the web; on Business only admins and owners create them. Plus and Pro are not mentioned, so the
+  guide says they are not listed rather than claiming either way.

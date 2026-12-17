@@ -11,6 +11,7 @@ describe('RYT-179 command centre panels', () => {
       'modules',
       'dice',
       'content',
+      'ai',
       'audit',
     ])
   })

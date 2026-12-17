@@ -1,4 +1,5 @@
 import {
+  Bot,
   Coins,
   Dices,
   History,
@@ -20,6 +21,7 @@ export const dmPanelLabels = {
   modules: 'dm.panelModules',
   dice: 'dm.panelDice',
   content: 'dm.panelContent',
+  ai: 'dm.panelAi',
   audit: 'dm.panelAudit',
 } as const satisfies Record<DmPanel, string>
 
@@ -31,6 +33,7 @@ export const dmPanelIcons: Record<DmPanel, LucideIcon> = {
   modules: Shield,
   dice: Dices,
   content: Library,
+  ai: Bot,
   audit: History,
 }
 

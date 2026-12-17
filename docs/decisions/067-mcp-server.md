@@ -243,3 +243,16 @@ were fixed before the production apply. What holds now:
   the kind, flagged as incomplete, and never breaks the list.
 - **Adding to a draft encounter runs at once.** If the DM starts the fight in the same instant,
   the creatures were added as to a draft; nothing else about the fight changes.
+
+## Account screens (RYT-237, 2026-12-17)
+
+- The options page answers were all A (P1–P10); docs/design-system.md "Your AI" describes the
+  screens. The consent page follows the redirect Supabase Auth returns (for approve, deny, or an
+  app that already holds the member's consent); Rytta never builds a return address itself.
+- `mcp_campaign_choices` gives the connection detail the same campaign list as consent, and
+  `mcp_usage` gives super admins calls per tool and campaign with outcomes, counts only
+  (migration 20270201120000).
+- The guide states each app's plans as checked on 17 December 2026 (evidence RYT-237
+  research.md): Claude on every plan (Free with one custom connector; Team and Enterprise added by
+  an owner); ChatGPT on Business, Enterprise and Edu on the web (Plus and Pro not listed).
+- Directory listings are prepared in the RYT-237 evidence and submitted by the owner.

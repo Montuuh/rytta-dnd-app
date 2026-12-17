@@ -147,6 +147,33 @@ describe('what a Player receives', () => {
     expect(view.people[0]!.facts.map((f) => f.status)).toEqual(['dead'])
   })
 
+  it('drops hidden memberships and those naming a hidden person or faction (RYT-238)', () => {
+    const gobta = person({ name: 'Gobta', dm_only: true })
+    const celia = person({ name: 'Celia' })
+    const court = person({ name: 'Court', kind: 'faction' })
+    const membership = (person_id: string, faction_id: string, dm_only = false) => ({
+      id: id(),
+      person_id,
+      faction_id,
+      from_episode: 1,
+      until_episode: null,
+      main: true,
+      dm_only,
+      revision: 1,
+      updated_at: '2026-12-03T10:00:00Z',
+      updated_by: null,
+    })
+    const shown = membership(celia.id, court.id)
+    const view = playerView({
+      dm: true,
+      revision: 0,
+      episodes: [],
+      people: [gobta, celia, court],
+      memberships: [shown, membership(gobta.id, court.id), membership(celia.id, court.id, true)],
+    })
+    expect(view.memberships).toEqual([shown])
+  })
+
   it('drops DM-only and note revisions from the history', () => {
     const revision = (over: Partial<Revision>): Revision => ({
       id: ++n,

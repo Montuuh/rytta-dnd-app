@@ -41,6 +41,9 @@ export type MapView = {
   pick: (personId: string) => void
   radial: (personId: string, at: Point, pointerId?: number) => void
   resizeZone: (zone: Zone, box: { x: number; y: number; width: number; height: number }) => void
+  /** RYT-239: the factions this reader keeps folded, and folding or unfolding one. */
+  folded: Set<string>
+  toggleFold: (factionId: string) => void
 }
 
 export const MapContext = createContext<MapView | null>(null)

@@ -72,5 +72,5 @@ transaction.
 - The conversion on real data (runs with RYT-239 and its migration; before and after counts then).
 - The MCP functions with these changes are not deployed yet; a real AI app reading factions.
 - The browser UI: nothing in the interface uses factions until RYT-239 and RYT-240.
-- UI review: the only interface change is two save-error messages (ES/EN) that no screen can
-  trigger until RYT-239; they are reviewed with RYT-239's interface.
+- UI review: the two save-error messages were reviewed with RYT-239 (PASS, round three); the
+  factionInUse message now also says what to do.

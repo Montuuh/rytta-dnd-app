@@ -89,7 +89,7 @@ export const threadsEn = {
   'threads.thread.untilAfter': 'The end comes after the start.',
 
   'threads.connect.title': 'Connect {{name}} with…',
-  'threads.connect.person': 'Person',
+  'threads.connect.person': 'Person or faction',
   'threads.connect.personPlaceholder': 'Search the cast',
   'threads.connect.kind': 'Kind',
   'threads.connect.create': 'Draw the thread',
@@ -262,4 +262,11 @@ export const threadsEn = {
   'threads.new.plot': 'New plot',
   'threads.new.create': 'Create',
   'threads.new.waiting': 'Create or cancel this to open the plots.',
+  'threads.faction.members_one': '{{count}} member',
+  'threads.faction.members_other': '{{count}} members',
+  'threads.faction.left': 'left in ep. {{episode}}',
+  'threads.faction.later': 'joins in ep. {{episode}}',
+  'threads.faction.fold': 'Fold {{name}}',
+  'threads.faction.folded': 'folded',
+  'threads.faction.mergedOpen': 'Open {{name}}: {{count}} {{kind}} threads',
 }

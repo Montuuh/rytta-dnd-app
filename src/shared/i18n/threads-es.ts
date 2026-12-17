@@ -91,7 +91,7 @@ export const threadsEs: Record<keyof typeof threadsEn, string> = {
   'threads.thread.untilAfter': 'El final va después del inicio.',
 
   'threads.connect.title': 'Unir a {{name}} con…',
-  'threads.connect.person': 'Persona',
+  'threads.connect.person': 'Persona o facción',
   'threads.connect.personPlaceholder': 'Busca en el reparto',
   'threads.connect.kind': 'Tipo',
   'threads.connect.create': 'Trazar el hilo',
@@ -264,4 +264,11 @@ export const threadsEs: Record<keyof typeof threadsEn, string> = {
   'threads.new.plot': 'Trama nueva',
   'threads.new.create': 'Crear',
   'threads.new.waiting': 'Crea o cancela esto para abrir las tramas.',
+  'threads.faction.members_one': '{{count}} miembro',
+  'threads.faction.members_other': '{{count}} miembros',
+  'threads.faction.left': 'salió en el ep. {{episode}}',
+  'threads.faction.later': 'entra en el ep. {{episode}}',
+  'threads.faction.fold': 'Plegar {{name}}',
+  'threads.faction.folded': 'plegada',
+  'threads.faction.mergedOpen': 'Abrir a {{name}}: {{count}} hilos de {{kind}}',
 }

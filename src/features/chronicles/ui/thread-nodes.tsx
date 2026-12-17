@@ -12,9 +12,11 @@ import {
   type Node,
   type NodeProps,
 } from '@xyflow/react'
-import { Flag, Lock } from 'lucide-react'
+import { ActionIcon } from '@mantine/core'
+import { Flag, FoldVertical, LogIn, LogOut, Lock, UnfoldVertical } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { statusAt, type Person } from '../domain/chronicle'
+import type { MemberState } from '../domain/faction-map'
 import { milestoneAt, type Plot, type Sticky, type Thread, type Zone } from '../domain/threads'
 import { Monogram } from './monogram'
 import { monogramSize, useMapView } from './thread-context'
@@ -24,12 +26,24 @@ import { keepShortWords } from './fit-view'
 import { factText } from './words'
 import { ZoneCounts } from './zone-counts'
 
-export type PersonNode = Node<{ person: Person }, 'person'>
+/** `away`: a member of a faction standing in its frame who is not in it at the episode. */
+export type PersonNode = Node<{ person: Person; away?: MemberState }, 'person'>
+/** RYT-239: a faction's banner, or the faction folded into one node with its members' faces. */
+export type FactionNode = Node<
+  { faction: Person; colour: string; count: number; folded: boolean; faces: Person[] },
+  'faction'
+>
+/** The frame around a faction's members when no zone carries its name. */
+export type FrameNode = Node<{ colour: string }, 'frame'>
 export type StickyNode = Node<{ sticky: Sticky }, 'sticky'>
 export type ZoneNode = Node<{ zone: Zone }, 'zone'>
 export type PlotNode = Node<{ plot: Plot }, 'plot'>
-export type MapNode = PersonNode | StickyNode | ZoneNode | PlotNode
-export type ThreadEdge = Edge<{ thread: Thread; lane: number; lanes: number }, 'thread'>
+export type MapNode = PersonNode | StickyNode | ZoneNode | PlotNode | FactionNode | FrameNode
+/** `merged`: a folded faction's threads of one kind with one other end, drawn as this one. */
+export type ThreadEdge = Edge<
+  { thread: Thread; lane: number; lanes: number; merged?: number; other?: string },
+  'thread'
+>
 export type LinkEdge = Edge<Record<string, never>, 'link'>
 export type BundleEdge = Edge<{ count: number; around?: string }, 'bundle'>
 export type Box = { x: number; y: number; width: number; height: number }
@@ -77,9 +91,11 @@ export function PersonNodeView({ data, selected }: NodeProps<PersonNode>) {
   const press = useLongPress((at, pointerId) => view.radial(person.id, at, pointerId))
   // H1 D: a selection, a focus or a search fades everyone it is not about.
   const dimmed = view.highlight !== null && !view.highlight.people.has(person.id)
+  const away = data.away
   return (
     <div
       className="thr-person"
+      data-away={away ? true : undefined}
       data-dead={now?.status === 'dead' || undefined}
       data-dimmed={dimmed || undefined}
       data-ringed={view.ringed.has(person.id) || undefined}
@@ -91,6 +107,11 @@ export function PersonNodeView({ data, selected }: NodeProps<PersonNode>) {
     >
       <div className="thr-person-mark">
         <Monogram person={person} />
+        {away && away.state !== 'in' && (
+          <span className="thr-away-mark" aria-hidden="true">
+            {away.state === 'left' ? <LogOut size={12} /> : <LogIn size={12} />}
+          </span>
+        )}
         <Handle
           type="target"
           id="t"
@@ -132,9 +153,119 @@ export function PersonNodeView({ data, selected }: NodeProps<PersonNode>) {
             {factText(t, now)}
           </span>
         )}
+        {away && (
+          <span className="thr-person-away">
+            {away.state === 'left'
+              ? t('threads.faction.left', { episode: away.until })
+              : away.state === 'later'
+                ? t('threads.faction.later', { episode: away.from })
+                : null}
+          </span>
+        )}
         {fresh && <span className="thr-fresh">{t('threads.changedBy', { name: fresh })}</span>}
       </span>
     </div>
+  )
+}
+
+/**
+ * RYT-239: a faction's banner on the top edge of its frame, where its threads end; folded, the
+ * faction is one node with its members' faces and every thread of theirs merged onto it.
+ */
+export function FactionNodeView({ data, selected }: NodeProps<FactionNode>) {
+  const { t } = useTranslation()
+  const view = useMapView()
+  const { faction, colour, count, folded, faces } = data
+  const press = useLongPress((at, pointerId) => view.radial(faction.id, at, pointerId))
+  const dimmed = view.highlight !== null && !view.highlight.people.has(faction.id)
+  const shown = faces.slice(0, 4)
+  return (
+    <div
+      className="thr-faction"
+      data-folded={folded || undefined}
+      data-dimmed={dimmed || undefined}
+      data-fresh={view.fresh.has(faction.id) || undefined}
+      data-picking={view.picking !== null && view.picking !== faction.id ? true : undefined}
+      data-selected={selected || undefined}
+      style={{ '--thr-faction': colour } as CSSProperties}
+      {...press}
+    >
+      {folded && (
+        <span className="thr-faction-faces" aria-hidden="true">
+          {shown.map((person) => (
+            <span key={person.id} className="thr-faction-face">
+              <Monogram person={person} />
+            </span>
+          ))}
+          {faces.length > shown.length && (
+            <span className="thr-faction-more">+{faces.length - shown.length}</span>
+          )}
+        </span>
+      )}
+      <span className="thr-faction-pennant">
+        <span className="thr-faction-flag" style={{ color: inkOn(colour) } as CSSProperties}>
+          <span className="thr-faction-name user-copy">
+            {faction.dm_only && <Lock size={12} aria-label={t('chronicles.dmOnly')} />}
+            {faction.name}
+          </span>
+          <span className="thr-faction-count">{t('threads.faction.members', { count })}</span>
+          <Handle
+            type="target"
+            id="t"
+            position={Position.Top}
+            className="thr-anchor"
+            isConnectableStart={false}
+          />
+          <Handle
+            type="source"
+            id="a"
+            position={Position.Top}
+            className="thr-anchor"
+            isConnectable={false}
+          />
+          {!view.phone && (
+            <Handle
+              type="source"
+              id="knob"
+              position={Position.Right}
+              className="thr-knob"
+              isConnectableEnd={false}
+              title={t('threads.dropOnPerson')}
+            />
+          )}
+        </span>
+        <ActionIcon
+          variant="subtle"
+          color="gray"
+          size={44}
+          className="thr-faction-fold nodrag nopan"
+          aria-label={t('threads.faction.fold', { name: faction.name })}
+          aria-pressed={folded}
+          onClick={(event) => {
+            event.stopPropagation()
+            view.toggleFold(faction.id)
+          }}
+          onKeyDown={(event) => event.stopPropagation()}
+        >
+          {folded ? <UnfoldVertical size={18} /> : <FoldVertical size={18} />}
+        </ActionIcon>
+      </span>
+    </div>
+  )
+}
+
+/** Dark ink on a light faction colour, light ink on a dark one. */
+function inkOn(colour: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16) / 255)
+  const lin = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+  const light = 0.2126 * lin(r!) + 0.7152 * lin(g!) + 0.0722 * lin(b!)
+  return light > 0.18 ? '#1d140c' : '#fbf6ec'
+}
+
+/** The line around a faction's members, in the faction's colour, when no zone carries its name. */
+export function FrameNodeView({ data }: NodeProps<FrameNode>) {
+  return (
+    <div className="thr-faction-frame" style={{ '--thr-faction': data.colour } as CSSProperties} />
   )
 }
 
@@ -327,7 +458,19 @@ export function ThreadEdgeView({ id, source, target, data, selected }: EdgeProps
       />
     )
   const marker = `thr-arrow-${id}`
-  const words = motiveText(t, thread)
+  const merged = data.merged && data.merged > 1 ? data.merged : 0
+  // The count stands near the folded faction, inside its emptied frame, not among other people.
+  const home = data.other === source ? to : from
+  const away = data.other === source ? from : to
+  const length = Math.hypot(away.x - home.x, away.y - home.y) || 1
+  // Just clear of the folded node, never past the middle of the line.
+  const reach = Math.min(length * 0.45, home.r * 2 + 40) / length
+  const count = {
+    x: home.x + (away.x - home.x) * reach,
+    y: home.y + (away.y - home.y) * reach,
+  }
+  // A merged line speaks for several threads: no one motive stands for them all.
+  const words = merged ? '' : motiveText(t, thread)
   const compact = zoom < 0.3
   return (
     <>
@@ -367,6 +510,22 @@ export function ThreadEdgeView({ id, source, target, data, selected }: EdgeProps
         markerStart={active && kind.arrow === 'both' ? `url(#${marker})` : undefined}
         interactionWidth={36}
       />
+      {merged > 0 && !active && (
+        <EdgeLabelRenderer>
+          <span
+            className="thr-merged"
+            aria-hidden="true"
+            style={
+              {
+                transform: `translate(-50%, -50%) translate(${count.x}px, ${count.y}px)`,
+                '--thr-kind': kind.colour,
+              } as CSSProperties
+            }
+          >
+            ×{merged}
+          </span>
+        </EdgeLabelRenderer>
+      )}
       {active && (
         <EdgeLabelRenderer>
           <button
@@ -376,16 +535,28 @@ export function ThreadEdgeView({ id, source, target, data, selected }: EdgeProps
             data-unsure={unsure || undefined}
             data-compact={compact || undefined}
             data-fresh={fresh ? true : undefined}
-            aria-label={t('threads.list.open', {
-              label: [kind.name, words].filter(Boolean).join(': '),
-            })}
+            aria-label={
+              merged && data.other
+                ? t('threads.faction.mergedOpen', {
+                    count: merged,
+                    kind: kind.name,
+                    name: view.people.get(data.other)?.name ?? '',
+                  })
+                : t('threads.list.open', {
+                    label: [kind.name, words].filter(Boolean).join(': '),
+                  })
+            }
             style={
               {
-                transform: `translate(-50%, -50%) translate(${mid.x}px, ${mid.y}px)${compact ? '' : ' scale(var(--thr-lift, 1))'}`,
+                transform: `translate(-50%, -50%) translate(${(merged ? count : mid).x}px, ${(merged ? count : mid).y}px)${compact ? '' : ' scale(var(--thr-lift, 1))'}`,
                 '--thr-kind': kind.colour,
               } as CSSProperties
             }
-            onClick={() => view.open({ kind: 'thread', id: thread.id })}
+            onClick={() =>
+              view.open(
+                data.other ? { kind: 'person', id: data.other } : { kind: 'thread', id: thread.id },
+              )
+            }
           >
             {unsure && (
               <span className="thr-doubt" aria-hidden="true">
@@ -393,6 +564,7 @@ export function ThreadEdgeView({ id, source, target, data, selected }: EdgeProps
               </span>
             )}
             <KindMark kind={kind} size={14} />
+            {merged > 0 && <span className="thr-label-text">×{merged}</span>}
             {!compact && words && <span className="thr-label-text user-copy">{words}</span>}
             {!compact && fresh && <span className="thr-label-by">{fresh}</span>}
           </button>

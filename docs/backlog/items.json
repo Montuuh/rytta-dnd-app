@@ -7262,7 +7262,7 @@
       "title": "Hilos with factions: a frame with a banner, faction threads, membership over episodes and folding",
       "priority": "P2",
       "owner": "fullstack",
-      "status": "planned",
+      "status": "review",
       "dependsOn": ["RYT-238"],
       "sources": [
         "Owner, 17 December 2026: \"Veo muchos personajes, muchos nodos que se unen de una misma manera con otros personajes. Por ejemplo, suele pasar con los personajes del grupo, que si están aliados con uno personaje externo, pues ese personaje externo tiene 7 hilos iguales. Lo que me gustaría hacer es que haya alguna especie de nodos por facción, o que haya agrupaciones por facción, o que haya hilos que vayan desde una facción [...] que no haya 2 hilos para iguales.\"",
@@ -7281,7 +7281,7 @@
         "Captures at 390 px and tablet in both themes",
         "UI review PASS"
       ],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-239/validation.md"]
     },
     {
       "id": "RYT-240",

@@ -227,7 +227,7 @@ export const chroniclesEs: Record<keyof typeof chroniclesEn, string> = {
   'chronicles.saveError.inUse': 'Un capítulo, una foto o un hecho aún nombran este episodio.',
   'chronicles.saveError.episodeTaken': 'Ya hay un episodio con ese número.',
   'chronicles.saveError.factionInUse':
-    'Una facción con miembros sigue siendo facción, y un miembro de una facción sigue siendo persona.',
+    'Una facción con miembros no puede ser persona, ni un miembro facción. Quita antes sus pertenencias.',
   'chronicles.saveError.overlaps': 'Ya pertenece a esa facción en esos episodios.',
   'chronicles.saveError.pen': 'Alguien está escribiendo ese capítulo. Prueba cuando termine.',
   'chronicles.episodes.open': 'Episodios; ahora tras el ep. {{number}}',

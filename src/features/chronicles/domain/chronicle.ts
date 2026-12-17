@@ -285,6 +285,11 @@ export function latestEpisode(chronicle: Chronicle) {
       latest = Math.max(latest, fact.from_episode)
       if (fact.until_episode !== null) latest = Math.max(latest, fact.until_episode)
     }
+  // RYT-239: joining or leaving a faction is part of the story's time too.
+  for (const membership of chronicle.memberships) {
+    latest = Math.max(latest, membership.from_episode)
+    if (membership.until_episode !== null) latest = Math.max(latest, membership.until_episode)
+  }
   return Math.min(latest, 999)
 }
 
@@ -328,9 +333,14 @@ export function groupCast(people: Person[], by: 'place' | 'faction', none: strin
 
 /** What a Player receives, for the DM previewing as a Player: no DM-only rows, no note. */
 export function playerView(chronicle: Chronicle): Chronicle {
+  const hidden = new Set(chronicle.people.filter((p) => p.dm_only).map((p) => p.id))
   return {
     ...chronicle,
     dm: false,
+    // RYT-238: a hidden membership, or one naming a hidden person or faction, stays with the DM.
+    memberships: chronicle.memberships.filter(
+      (m) => !m.dm_only && !hidden.has(m.person_id) && !hidden.has(m.faction_id),
+    ),
     people: chronicle.people
       .filter((person) => !person.dm_only)
       .map((person) => ({

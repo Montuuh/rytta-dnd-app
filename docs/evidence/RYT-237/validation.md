@@ -53,6 +53,26 @@ the guide not saying the AI starts off), highs (light-theme error contrast; focu
 disconnecting and after a decision), mediums and lows all fixed. One low left open: at 390 px the
 "disconnected" notice covers the Settings title and close button until it fades.
 
+## Deployment, 17 December 2026
+
+- `ai` (v10) and `ai-pre` (v16) redeployed first, so the functions Rytta pays for refuse AI app
+  tokens before any can be issued; `mcp-pre` deployed and answering (401 with its resource
+  metadata; the metadata names Supabase Auth).
+- Supabase OAuth server switched on with the consent path `/oauth/consent` and dynamic registration
+  (the owner accepted Supabase's warning); Auth publishes its authorization-server metadata.
+- PRE walkthrough: a test MCP client registered itself and started an authorization, but Supabase
+  Auth answers the consent page's requests only from the Site URL's origin (`https://rytta.app`):
+  from `localhost` it replies "unauthorized request origin", the authorization stays unbound and
+  Rytta reports it unavailable (as designed). A real connection therefore needs the consent page
+  live on rytta.app, which records connections in production; `mcp-pre` cannot complete an OAuth
+  connection with a production Site URL.
+- Production: `mcp` deployed and the `rytta-mcp-proxy` Worker serves `https://mcp.rytta.app` (custom
+  domain); a request without a token gets 401 pointing at
+  `https://mcp.rytta.app/.well-known/oauth-protected-resource`, whose resource is
+  `https://mcp.rytta.app` and whose authorization server is Supabase Auth.
+- Still to run once the web app with the consent page is released: a first real connection with
+  Claude and with ChatGPT against `https://mcp.rytta.app`, in a campaign whose DM switched the AI on.
+
 ## Not verified yet
 
 - Deployed functions and proxy, Supabase OAuth server switched on, a real first connection on PRE

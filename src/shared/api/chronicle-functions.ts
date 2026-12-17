@@ -107,6 +107,12 @@ export type ChronicleFunctions = {
     Args: { target_campaign: string; target_thread: string; expected_revision: number }
     Returns: Json
   }
+  // RYT-238 (20270202120000_chronicle_factions): memberships of factions.
+  save_chronicle_membership: { Args: Element & { target_membership: string }; Returns: Json }
+  delete_chronicle_membership: {
+    Args: { target_campaign: string; target_membership: string; expected_revision: number }
+    Returns: Json
+  }
   save_chronicle_sticky: { Args: Element & { target_sticky: string }; Returns: Json }
   delete_chronicle_sticky: {
     Args: { target_campaign: string; target_sticky: string; expected_revision: number }

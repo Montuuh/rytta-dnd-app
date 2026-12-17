@@ -26,9 +26,14 @@ export const factSchema = z.object({
 })
 export type Fact = z.infer<typeof factSchema>
 
+export const personKinds = ['person', 'faction'] as const
+export type PersonKind = (typeof personKinds)[number]
+
 export const personSchema = z.object({
   id: z.uuid(),
   name: z.string(),
+  /** RYT-238: a faction is a cast entry that people belong to (ADR 068). */
+  kind: z.enum(personKinds).default('person'),
   aliases: z.array(z.string()),
   role: z.string(),
   /** RYT-219: who they are, in a few sentences. */
@@ -70,11 +75,32 @@ export const episodeSchema = z.object({
 })
 export type Episode = z.infer<typeof episodeSchema>
 
+/** RYT-238: a person belongs to a faction from one episode until, not including, another. */
+export const membershipSchema = z.object({
+  id: z.uuid(),
+  person_id: z.uuid(),
+  faction_id: z.uuid(),
+  from_episode: z.number().int(),
+  until_episode: z.number().int().nullable(),
+  /** The faction that decides where the person is placed; at most one per person. */
+  main: z.boolean(),
+  dm_only: z.boolean(),
+  revision: z.number().int(),
+  updated_at: z.string(),
+  updated_by: authorSchema,
+})
+export type Membership = z.infer<typeof membershipSchema>
+export type MembershipDraft = Pick<
+  Membership,
+  'person_id' | 'faction_id' | 'from_episode' | 'until_episode' | 'main' | 'dm_only'
+>
+
 export const chronicleSchema = z.object({
   dm: z.boolean(),
   revision: z.number().int(),
   episodes: z.array(episodeSchema),
   people: z.array(personSchema),
+  memberships: z.array(membershipSchema).default([]),
 })
 export type Chronicle = z.infer<typeof chronicleSchema>
 
@@ -112,6 +138,7 @@ export const noteLimit = 4000
 export type PersonDraft = Pick<
   Person,
   | 'name'
+  | 'kind'
   | 'aliases'
   | 'role'
   | 'description'
@@ -207,6 +234,7 @@ export const episodeInUse = (chronicle: Chronicle, uses: EpisodeUses, number: nu
 
 export const personDraft = (person: Person): PersonDraft => ({
   name: person.name,
+  kind: person.kind,
   aliases: person.aliases,
   role: person.role,
   description: person.description,
@@ -221,6 +249,7 @@ export const personDraft = (person: Person): PersonDraft => ({
 
 export const newPerson = (name: string, extra: Partial<PersonDraft> = {}): PersonDraft => ({
   name,
+  kind: 'person',
   aliases: [],
   role: '',
   description: '',
@@ -397,12 +426,16 @@ export type ChronicleErrorCode =
   | 'inUse'
   | 'episodeTaken'
   | 'pen'
+  | 'factionInUse'
+  | 'overlaps'
   | 'unavailable'
 export function chronicleError(message: string): ChronicleErrorCode {
   if (/Forbidden|permission denied/i.test(message)) return 'forbidden'
   if (/Episode in use/i.test(message)) return 'inUse'
   if (/Episode taken/i.test(message)) return 'episodeTaken'
   if (/Pen taken/i.test(message)) return 'pen'
+  if (/Faction in use/i.test(message)) return 'factionInUse'
+  if (/Membership overlaps/i.test(message)) return 'overlaps'
   if (/Album taken/i.test(message)) return 'taken'
   if (/^Removed$/.test(message)) return 'removed'
   if (/Stale revision/i.test(message)) return 'stale'

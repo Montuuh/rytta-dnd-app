@@ -7235,18 +7235,18 @@
       "title": "Factions in the cast: faction entries, memberships with episodes and threads that reach a whole faction",
       "priority": "P2",
       "owner": "fullstack",
-      "status": "planned",
+      "status": "review",
       "dependsOn": ["RYT-213", "RYT-214"],
       "sources": [
         "Owner, 17 December 2026: \"Veo muchos personajes, muchos nodos que se unen de una misma manera con otros personajes. Por ejemplo, suele pasar con los personajes del grupo, que si están aliados con uno personaje externo, pues ese personaje externo tiene 7 hilos iguales. Lo que me gustaría hacer es que haya alguna especie de nodos por facción, o que haya agrupaciones por facción, o que haya hilos que vayan desde una facción [...] que no haya 2 hilos para iguales.\"",
         "Options page \"Hilos por facción\" answered 17 December 2026 with production Astyr data (24 of 78 threads are three bundles of eight): P1 B, P2 A, P3 A, P4 A, P5 A, P6 A, P7 A, P8 A, P9 A, P10 A, P11 A. ADR 068 (docs/decisions/068-chronicle-factions.md)."
       ],
-      "scope": "ADR 068 decisions 1, 2, 3, 4, 7 (migration half) and 8. chronicle_people.kind (person or faction); public.chronicle_memberships (person, faction, join episode, leave episode, main, DM only, revision, authors) with save, delete and restore RPCs, history in private.chronicle_revisions and limits per campaign; threads, notes and plot threads accept a faction at either end; get_chronicles and get_chronicle_map return factions and the memberships the caller may see. The migration turns every non-empty faction text into a faction entry per campaign and a main membership from the person's first episode (or 1), keeping the text column. A pure domain function computes inherited threads per episode with the own-thread exception. MCP chronicle tools read factions and memberships; save_person's faction argument adds a main membership by name. Applied in PRE, then production.",
+      "scope": "ADR 068 decisions 1, 2, 3, 4, 7 (migration half) and 8. chronicle_people.kind (person or faction); public.chronicle_memberships (person, faction, join episode, leave episode, main, DM only, revision, authors) with save, delete and restore RPCs, history in private.chronicle_revisions and limits per campaign; threads, notes and plot threads accept a faction at either end; get_chronicles and get_chronicle_map return factions and the memberships the caller may see. A maintenance function turns every non-empty faction text into a faction entry per campaign and a main membership from the person's first episode (or 1), keeping the text column. A pure domain function computes inherited threads per episode with the own-thread exception. The migration that runs the conversion for every campaign ships with RYT-239, so the web in production never shows faction entries as people before it can draw them. MCP chronicle tools read kinds and memberships and create faction entries; writing memberships from an AI app is a later ticket. Applied in PRE, then production.",
       "acceptance": [
         "A DM and a Player create a faction, add members with join and leave episodes, and draw a thread from a person to the faction; reloading shows the same data.",
         "The inherited-thread function gives, for the Astyr bundles, exactly the 24 threads stored today (episodes included) and keeps Serrano's own thread with Conga instead of the inherited one.",
         "A Player never receives a DM-only faction, membership or faction thread, nor an inherited thread that reveals one.",
-        "After the migration every person with a faction text is a member of a faction of that name in their campaign, and nothing else changed."
+        "The conversion function makes every person with a faction text a member of a faction of that name in their campaign, turns an entry named like its own faction text into that faction, changes nothing else and changes nothing when run again."
       ],
       "validation": [
         "npm run check",
@@ -7254,7 +7254,7 @@
         "Unit tests of the inherited-thread function against the Astyr fixture",
         "PRE apply and production migration with before and after counts"
       ],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-238/validation.md"]
     },
     {
       "id": "RYT-239",
@@ -7267,7 +7267,7 @@
         "Owner, 17 December 2026: \"Veo muchos personajes, muchos nodos que se unen de una misma manera con otros personajes. Por ejemplo, suele pasar con los personajes del grupo, que si están aliados con uno personaje externo, pues ese personaje externo tiene 7 hilos iguales. Lo que me gustaría hacer es que haya alguna especie de nodos por facción, o que haya agrupaciones por facción, o que haya hilos que vayan desde una facción [...] que no haya 2 hilos para iguales.\"",
         "Options page \"Hilos por facción\" answered 17 December 2026 with production Astyr data (24 of 78 threads are three bundles of eight): P1 B, P2 A, P3 A, P4 A, P5 A, P6 A, P7 A, P8 A, P9 A, P10 A, P11 A. ADR 068 (docs/decisions/068-chronicle-factions.md)."
       ],
-      "scope": "ADR 068 decision 5. On the map a faction is a frame around its members active in the selected episode with a banner where faction threads end; a zone with the faction's name that holds its members is the frame. Former and future members are dimmed with \"left in N\" or \"joins in N\". Connect with…, the + handle and long press reach factions. A banner menu folds the faction into one node with stacked faces; threads between its members and the outside merge per other end and kind with a count; folding is remembered per reader. Rearrange places factions like zones and Fit includes banners. The episode slider and the list view follow memberships. Tablet, desktop and phone.",
+      "scope": "ADR 068 decision 5. On the map a faction is a frame around its members active in the selected episode with a banner where faction threads end; a zone with the faction's name that holds its members is the frame. Former and future members are dimmed with \"left in N\" or \"joins in N\". Connect with…, the + handle and long press reach factions. A banner menu folds the faction into one node with stacked faces; threads between its members and the outside merge per other end and kind with a count; folding is remembered per reader. Rearrange places factions like zones and Fit includes banners. The episode slider and the list view follow memberships. Tablet, desktop and phone. Ships the migration that runs private.chronicle_convert_faction_texts for every campaign, applied to production with the release.",
       "acceptance": [
         "In Astyr after conversion, El grupo shows one banner with three faction threads (Evran, Conga, Gobta) instead of 24 lines, and stepping episodes 3, 5, 6 and 9 shows exactly who each thread reaches.",
         "Folding El grupo leaves one node with merged threads and counts; unfolding restores the map; nothing is written.",

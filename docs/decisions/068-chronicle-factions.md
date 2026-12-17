@@ -20,7 +20,8 @@ P1 B, P2 A, P3 A, P4 A, P5 A, P6 A, P7 A, P8 A, P9 A, P10 A, P11 A.
 ## Decision
 
 1. **A faction is a cast entry.** `chronicle_people.kind` is `person` or `faction`. A faction has a
-   name, colour, portrait, description, history, DM-only flag and archive like a person, and every
+   name, portrait, description, history, DM-only flag and archive like a person (its colour comes
+   from a zone of the same name or from its name, as faction colours do today), and every
    existing element that names a person (threads, notes, plot threads, mentions) can name a faction.
    Threads keep their two ends, so a thread can join a person and a faction or two factions (P9 A).
 2. **Membership has episodes.** `chronicle_memberships` holds a person, a faction, the episode they
@@ -42,9 +43,10 @@ P1 B, P2 A, P3 A, P4 A, P5 A, P6 A, P7 A, P8 A, P9 A, P10 A, P11 A.
    end and kind with a count (P3 A). Folding is a view saved per reader, not data.
 6. **People see what reaches them through their factions (P6 A).** The person card and the phone
    list a person's own threads and inherited ones, marked "by <faction>", which opens the faction.
-7. **Converting is proposed, never silent (P7 A, P11 A).** The database migration turns each
+7. **Converting is proposed, never silent (P7 A, P11 A).** A database migration turns each
    person's faction text into a faction entry and a main membership from the person's first episode
-   (or 1). Rytta then finds bundles: threads identical in other end, kind, motive, certainty and
+   (or 1). It runs with the release that draws factions, so the web before it never shows faction
+   entries as people. Rytta then finds bundles: threads identical in other end, kind, motive, certainty and
    DM-only flag to every member of a faction, whose episodes match the memberships. It proposes
    replacing each bundle with one faction thread, shows the before and after counts and the
    deduced memberships, keeps the differing threads as exceptions, and applies the conversion as one
@@ -59,8 +61,10 @@ P1 B, P2 A, P3 A, P4 A, P5 A, P6 A, P7 A, P8 A, P9 A, P10 A, P11 A.
 
 - The faction text field is no longer written by the app. It stays in the table, filled, for one
   release as a fallback and is dropped by a later migration.
-- MCP chronicle tools (ADR 067) read and write factions and memberships; `save_person` keeps a
-  `faction` argument that adds a main membership by name.
+- MCP chronicle tools (ADR 067) read factions and memberships, create and edit faction entries
+  (`save_person` with `kind`) and draw threads to factions (`save_thread`). Writing memberships from
+  an AI app needs a new kind of change waiting for approval and is left for a later ticket; the
+  `faction` argument of `save_person` still writes the old text.
 - Reparto lists factions in their own group with their members and timelines.
 - Non-goals: nested factions (a faction inside a faction), automatic membership from zones, and
   rewriting threads already stored when a membership changes.

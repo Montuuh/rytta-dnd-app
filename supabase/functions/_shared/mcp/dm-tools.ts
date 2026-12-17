@@ -479,7 +479,7 @@ export const creationTools: ToolDefinition[] = [
     toolset: 'story',
     write: false,
     description:
-      "The campaign's chronicle as the DM reads it: episodes and the cast of people (person_id, revision, name, role, faction, place, dm_only).",
+      "The campaign's chronicle as the DM reads it: episodes, the cast (person_id, revision, name, kind: a person or a faction, role, place, dm_only) and who belongs to which faction and from which episode until which (memberships). A thread to a faction holds for each of its members while they belong to it.",
     input: z.object({ campaign_id: campaignId }),
     run: async (context, args) => {
       const chronicles = await context.db.rpc('get_chronicles', { target_campaign: campaign(args) })
@@ -492,12 +492,23 @@ export const creationTools: ToolDefinition[] = [
           person_id: p.id,
           revision: p.revision,
           name: p.name,
+          kind: p.kind === 'faction' ? 'faction' : 'person',
           role: p.role,
           faction: p.faction,
           place: p.place,
           dm_only: p.dm_only,
           ...(text(p.description) ? { description: text(p.description).slice(0, 300) } : {}),
         })),
+        memberships: isRecord(chronicles)
+          ? list(chronicles.memberships).map((m) => ({
+              person_id: m.person_id,
+              faction_id: m.faction_id,
+              from_episode: m.from_episode,
+              until_episode: m.until_episode ?? null,
+              main: m.main === true,
+              dm_only: m.dm_only === true,
+            }))
+          : [],
       }
     },
   },
@@ -533,12 +544,13 @@ export const creationTools: ToolDefinition[] = [
     write: true,
     sensitive: true,
     description:
-      "Creates a person of the chronicle's cast, DM-only unless said otherwise, or updates one (person_id and revision from chronicle_cast; fields not given keep their value). Showing a person to Players, hiding one, or changing one they see waits for the DM's approval in Rytta.",
+      "Creates a person or a faction of the chronicle's cast (kind), DM-only unless said otherwise, or updates one (person_id and revision from chronicle_cast; fields not given keep their value). Showing one to Players, hiding one, or changing one they see waits for the DM's approval in Rytta.",
     input: z.object({
       campaign_id: campaignId,
       person_id: z.string().uuid().optional(),
       revision: z.number().int().min(0).optional(),
       name: z.string().min(1).max(80).optional(),
+      kind: z.enum(['person', 'faction']).optional(),
       aliases: z.array(z.string().min(1).max(60)).max(8).optional(),
       role: z.string().max(120).optional(),
       description: z.string().max(600).optional(),
@@ -558,6 +570,7 @@ export const creationTools: ToolDefinition[] = [
       const wasVisible = updating && stored.dm_only === false
       const payload = {
         name: pick(args, 'name', stored.name),
+        kind: pick(args, 'kind', stored.kind === 'faction' ? 'faction' : 'person'),
         aliases: pick(args, 'aliases', Array.isArray(stored.aliases) ? stored.aliases : []),
         role: pick(args, 'role', text(stored.role)),
         description: pick(args, 'description', text(stored.description)),
@@ -598,7 +611,7 @@ export const creationTools: ToolDefinition[] = [
     write: true,
     sensitive: true,
     description:
-      "Creates a thread between two people of the cast (kind_id from thread_kinds), from an episode on. A thread not marked dm_only may be seen by Players, so it waits for the DM's approval in Rytta.",
+      "Creates a thread between two entries of the cast, people or factions (kind_id from thread_kinds), from an episode on; a thread to a faction holds for each of its members. A thread not marked dm_only may be seen by Players, so it waits for the DM's approval in Rytta.",
     input: z.object({
       campaign_id: campaignId,
       from_person: z.string().uuid(),

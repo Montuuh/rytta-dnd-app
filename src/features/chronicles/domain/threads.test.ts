@@ -27,6 +27,7 @@ const raul = { id: id(), name: 'Raúl' }
 const person = (over: Partial<Person>): Person => ({
   id: id(),
   name: 'Celia',
+  kind: 'person',
   aliases: [],
   role: '',
   description: '',
@@ -128,7 +129,13 @@ describe('playerMap', () => {
         },
       ],
     })
-    const seen = playerMap(map, { dm: true, revision: 1, episodes: [], people: [gobta, celia] })
+    const seen = playerMap(map, {
+      dm: true,
+      revision: 1,
+      episodes: [],
+      people: [gobta, celia],
+      memberships: [],
+    })
     expect(seen.dm).toBe(false)
     expect(seen.threads.map((t) => t.id)).toEqual([open.id])
     expect(seen.positions.map((p) => p.person_id)).toEqual([celia.id])

@@ -150,8 +150,8 @@ describe('foreign keys to auth.users', () => {
     // RYT-218 adds opened_by and closed_by on chronicle_sessions and created_by on
     // chronicle_session_notes.
     // RYT-234 adds mcp_pending_signals.user_id (cascade).
-    expect(bySchema('public')).toBe(63)
-    expect(bySchema('pre')).toBe(63)
+    expect(bySchema('public')).toBe(65)
+    expect(bySchema('pre')).toBe(65)
     expect(
       keys
         .filter((k) => k.action === 'c')

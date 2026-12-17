@@ -6,11 +6,13 @@ import {
   chronicleSchema,
   episodeSchema,
   factSchema,
+  membershipSchema,
   personSchema,
   revisionSchema,
   type EpisodeDraft,
   type FactDraft,
   type GroupField,
+  type MembershipDraft,
   type PersonDraft,
 } from '../domain/chronicle'
 
@@ -106,6 +108,36 @@ export async function deleteFact(campaignId: string, factId: string, revision: n
   ).rpc('delete_chronicle_fact', {
     target_campaign: uuid(campaignId),
     target_fact: uuid(factId),
+    expected_revision: revision,
+  })
+  if (error) throw fail(error.message)
+}
+
+/** RYT-238: creates or edits who belongs to a faction and when. */
+export async function saveMembership(
+  campaignId: string,
+  membershipId: string,
+  revision: number | null,
+  draft: MembershipDraft,
+) {
+  const { data, error } = await (
+    await client()
+  ).rpc('save_chronicle_membership', {
+    target_campaign: uuid(campaignId),
+    target_membership: uuid(membershipId),
+    expected_revision: revision,
+    payload: draft,
+  })
+  if (error) throw fail(error.message)
+  return membershipSchema.parse(data)
+}
+
+export async function deleteMembership(campaignId: string, membershipId: string, revision: number) {
+  const { error } = await (
+    await client()
+  ).rpc('delete_chronicle_membership', {
+    target_campaign: uuid(campaignId),
+    target_membership: uuid(membershipId),
     expected_revision: revision,
   })
   if (error) throw fail(error.message)

@@ -41,6 +41,7 @@ const fact = (over: Partial<Fact>): Fact => ({
 const person = (over: Partial<Person>): Person => ({
   id: id(),
   name: 'Celia',
+  kind: 'person',
   aliases: [],
   role: '',
   description: '',
@@ -114,6 +115,7 @@ describe('the cast list', () => {
     const chronicle: Chronicle = {
       dm: false,
       revision: 0,
+      memberships: [],
       episodes: [],
       people: [person({ facts: [fact({ from_episode: 4, until_episode: 7 })] })],
     }
@@ -127,6 +129,7 @@ describe('what a Player receives', () => {
     const chronicle: Chronicle = {
       dm: true,
       revision: 0,
+      memberships: [],
       episodes: [],
       people: [
         person({ name: 'Gobta', dm_only: true }),
@@ -204,6 +207,7 @@ describe('editing in place', () => {
     const chronicle: Chronicle = {
       dm: true,
       revision: 0,
+      memberships: [],
       episodes: [],
       people: [
         person({ facts: [fact({ from_episode: 3, until_episode: 5 })] }),
@@ -216,7 +220,13 @@ describe('editing in place', () => {
     expect(episodeNamed(chronicle, 4)).toBe(false)
   })
   it('keeps an episode the Book, the album or the map names, as the server does', () => {
-    const chronicle: Chronicle = { dm: true, revision: 0, episodes: [], people: [] }
+    const chronicle: Chronicle = {
+      dm: true,
+      revision: 0,
+      episodes: [],
+      people: [],
+      memberships: [],
+    }
     const none = { chapters: [], pictures: [], threads: [], plots: [] }
     expect(episodeInUse(chronicle, none, 2)).toBe(false)
     expect(episodeInUse(chronicle, { ...none, chapters: [{ episode: 2 }] }, 2)).toBe(true)

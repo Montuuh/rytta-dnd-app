@@ -224,6 +224,9 @@ export const chroniclesEn = {
   'chronicles.quick.moreLabel': 'More about the milestone',
   'chronicles.saveError.inUse': 'A chapter, a picture or a fact still names this episode.',
   'chronicles.saveError.episodeTaken': 'There is already an episode with that number.',
+  'chronicles.saveError.factionInUse':
+    'A faction with members stays a faction, and a member of a faction stays a person.',
+  'chronicles.saveError.overlaps': 'They already belong to that faction in those episodes.',
   'chronicles.saveError.pen': 'Someone is writing that chapter. Try again when they finish.',
   'chronicles.episodes.open': 'Episodes; now after ep. {{number}}',
   'chronicles.episodes.title': 'Episodes',

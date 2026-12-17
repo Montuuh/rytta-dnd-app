@@ -84,7 +84,7 @@ describe('public to pre bulk refresh', () => {
     // Map arrangements add private.chronicle_arrangements.
     // RYT-233 adds five private tables of the MCP server; RYT-234 its pending changes and their
     // signal; RYT-235 the table of pending kinds.
-    expect(report.rows[0]!.result.tables).toHaveLength(119)
+    expect(report.rows[0]!.result.tables).toHaveLength(120)
     expect((await db.query("select to_regnamespace('pre') ns")).rows).toEqual([{ ns: null }])
     await db.exec('commit')
   })

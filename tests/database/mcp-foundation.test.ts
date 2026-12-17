@@ -17,6 +17,15 @@ const claude = randomUUID()
 const evil = randomUUID()
 const desktop = randomUUID()
 const twoFaced = randomUUID()
+const gemini = randomUUID()
+const geminiFaker = randomUUID()
+const geminiId = 'user_bound_custom-mcp-52daa21ec0e98956d5f21956'
+// Google's Connected Apps Platform registers these six redirect URIs in one request.
+const geminiCallbacks = ['', '-sandbox', '-test'].flatMap((host) =>
+  ['r', 'a'].map(
+    (path) => `https://oauth-redirect${host}.googleusercontent.com/${path}/${geminiId}`,
+  ),
+)
 const claudeCallback = 'https://claude.ai/api/mcp/auth_callback'
 
 /** A session of Rytta itself. */
@@ -178,8 +187,18 @@ beforeAll(async () => {
     `insert into auth.oauth_clients(id,client_name,redirect_uris) values
       ($1,'Claude',$5),($2,'Claude','https://evil.example/cb'),
       ($3,'Desktop app','http://127.0.0.1:33418/callback'),
-      ($4,'Claude',$5 || ',https://evil.example/cb')`,
-    [claude, evil, desktop, twoFaced, claudeCallback],
+      ($4,'Claude',$5 || ',https://evil.example/cb'),
+      ($6,'Gemini',$7),($8,'Gemini',$7 || ',https://oauth-redirect.googleusercontent.com.evil.example/r/x')`,
+    [
+      claude,
+      evil,
+      desktop,
+      twoFaced,
+      claudeCallback,
+      gemini,
+      geminiCallbacks.join(','),
+      geminiFaker,
+    ],
   )
   await db.query('insert into mcp.server_keys(hash) values ($1)', [
     createHash('sha256').update(serverKey).digest('hex'),
@@ -454,6 +473,23 @@ describe.each(schemas)('%s: consent and connections', (schema) => {
       [claude, 'https://chatgpt.com/connector/oauth/../../x'],
       // An allowed callback on a client that also registered its own address.
       [twoFaced, claudeCallback],
+      [geminiFaker, geminiCallbacks[0]!],
+      [gemini, 'https://oauth-redirect.googleusercontent.com/r/../x'],
+      // The same hosts serve other Google account linking under ids their developers choose.
+      [gemini, 'https://oauth-redirect.googleusercontent.com/r/my-home-action'],
+      [gemini, 'https://oauth-redirect.googleusercontent.com/r/user_bound_other-' + geminiId],
+      [gemini, 'https://user@oauth-redirect.googleusercontent.com/r/' + geminiId],
+      [gemini, 'https://OAUTH-REDIRECT.googleusercontent.com/r/' + geminiId],
+      [gemini, 'https://oauth-redirect.googleusercontent.com/r/' + geminiId + '/'],
+      [gemini, 'https://oauth-redirect.googleusercontent.com/r/' + geminiId + '#x'],
+      [gemini, 'https://oauth-redirect.googleusercontent.com/r/%2e%2e'],
+      [gemini, 'https://oauth-redirect.googleusercontent.com/r/a.b'],
+      [gemini, 'https://oauth-redirect.googleusercontent.com/x/' + geminiId],
+      [gemini, 'https://oauth-redirect.googleusercontent.com/r/' + geminiId + '?next=x'],
+      [gemini, 'https://oauth-redirect.googleusercontent.com:444/r/' + geminiId],
+      [gemini, 'http://oauth-redirect.googleusercontent.com/r/' + geminiId],
+      [gemini, 'https://oauth-redirect-prod.googleusercontent.com/r/' + geminiId],
+      [gemini, 'https://evil.example/oauth-redirect.googleusercontent.com/r/' + geminiId],
     ] as const) {
       const id = await authorization(client, t.dm, { redirect })
       await asUser(t.dm)
@@ -464,6 +500,12 @@ describe.each(schemas)('%s: consent and connections', (schema) => {
         [id, [t.c], ['bestiary']],
         /Client not allowed/,
       )
+    }
+    for (const redirect of geminiCallbacks) {
+      const google = await authorization(gemini, t.dm, { redirect })
+      await asUser(t.dm)
+      const read = (await scalar(`select ${schema}.mcp_authorization($1) result`, [google])) as Json
+      expect(read, redirect).toMatchObject({ allowed: true, origin_label: 'Gemini' })
     }
     for (const redirect of [
       'http://127.0.0.1:33418/callback',

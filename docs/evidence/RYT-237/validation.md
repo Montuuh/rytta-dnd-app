@@ -95,3 +95,26 @@ disconnecting and after a decision), mediums and lows all fixed. One low left op
 
 - A real connection with ChatGPT (including its current Plugins callback address).
 - The live notice with a real realtime signal (fixtures have no realtime).
+
+## Guide rework (17 December 2026, evening)
+
+Owner: "Rework guías de mcp, revisar hoy en día como crear y vincular un custom mcp [...] crea
+pestañas para ver en claude, chatgpt y gemini como crear custom mcps, añadiendo capturas de pantalla
+tambien." Answer: tabs Claude, ChatGPT, Gemini and Others.
+
+- `connect-guide-page.tsx`: each tab opens with who can use it, then numbered steps; captures of
+  the app (`public/guides/connect/*.webp`) sit under the step they show and open larger in the
+  picture window. Rytta's own permission screen (`rytta-consent-es/en.webp`, from the fixture
+  consent page in the member's language) closes the sequence for every app. What was checked in
+  each app is in `research.md` ("Checked in the apps themselves").
+- Gemini: `20270208120000_mcp_gemini_redirects.sql` allows Google's six redirect URIs. PGlite: the
+  six are allowed with the label Gemini (public and pre); a client that adds a lookalike host is
+  refused, as are `..`, dots, another first path segment, a query, a port, http, another
+  oauth-redirect host and the host inside a path.
+- e2e (`ai-connections.spec.ts`, 820 and 390): the ChatGPT tab shows its plans, a capture loads at
+  its natural width, opens in the picture window, closes on Escape and gives focus back; the Gemini
+  tab says US only; the permission section is present.
+- Not verified: a Gemini connection end to end (outside the US); the Claude add dialog capture.
+- UI review rounds (`docs/evidence/ui-review/ryt-243/review.md`, shared with RYT-243): the in-chat
+  captures blur every connector and plugin but Rytta; the tab row scrolls inside the page at 150%
+  text (asserted at 390 and 820); capture frames keep their size and shape when a file fails.

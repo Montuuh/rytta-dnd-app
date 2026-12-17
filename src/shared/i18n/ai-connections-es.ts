@@ -364,25 +364,52 @@ export const aiConnectionsEs = {
   'aiGuide.claude': 'Claude',
   'aiGuide.chatgpt': 'ChatGPT',
   'aiGuide.others': 'Otras',
-  'aiGuide.claudeStep1':
-    'En Claude, abre Conectores (en Personalizar o en Ajustes, según la versión).',
-  'aiGuide.claudeStep2':
-    'Pulsa «Añadir» y «Añadir conector personalizado», ponle un nombre y pega la dirección.',
-  'aiGuide.claudeStep3': 'Se abre Rytta: elige campañas y permite.',
-  'aiGuide.claudePlan':
-    'Free (un conector), Pro, Max, Ultra, Team y Enterprise. En Team y Enterprise lo añade antes un propietario de la organización; luego cada miembro pulsa «Conectar».',
-  'aiGuide.chatgptStep1': 'En chatgpt.com, abre Plugins y pulsa «+».',
-  'aiGuide.chatgptStep2':
-    'Elige «Añadir servidor MCP personalizado», ponle un nombre, pega la dirección y elige OAuth para iniciar sesión.',
-  'aiGuide.chatgptStep3': 'Crea el plugin y conéctalo: se abre Rytta, elige campañas y permite.',
-  'aiGuide.chatgptPlan':
-    'Business, Enterprise y Edu, solo en la web. Lo crea un administrador o propietario del espacio; luego cada miembro lo conecta. Plus y Pro no aparecen en la ayuda oficial.',
   'aiGuide.othersStep1': 'Busca en tu app dónde se añade un servidor MCP remoto.',
   'aiGuide.othersStep2':
     'Pega la dirección. No hace falta id ni secreto: Rytta los crea al conectar.',
-  'aiGuide.othersStep3': 'Se abre Rytta: elige campañas y permite.',
+  'aiGuide.othersStep3': 'Se abre Rytta para que des permiso.',
   'aiGuide.othersPlan':
     'Rytta acepta apps web conocidas y apps de escritorio que vuelven a tu propio equipo. Si tu app no está, Rytta te lo dirá al conectar.',
+  'aiGuide.gemini': 'Gemini',
+  'aiGuide.claudePlan':
+    'Free (un conector), Pro, Max, Ultra, Team y Enterprise. En Team y Enterprise lo añade antes un propietario de la organización; luego cada miembro pulsa «Conectar».',
+  'aiGuide.claudeStep1':
+    'En claude.ai abre Personalizar › Conectores y pulsa «+ Añadir» › «Añadir conector personalizado». En Team y Enterprise está en Ajustes de la organización › Conectores.',
+  'aiGuide.claudeStep2':
+    'Pega la dirección y pulsa «Continuar». Deja el nombre que propone y el inicio de sesión en OAuth, y pulsa «Añadir».',
+  'aiGuide.claudeStep3': 'Pulsa «Conectar»: se abre Rytta para que des permiso.',
+  'aiGuide.claudeStep4': 'En un chat, abre «+» › Plugins › Conectores y deja Rytta activado.',
+  'aiGuide.claudeShot4':
+    'Menú «+» de un chat de Claude con la lista de conectores y Rytta activado.',
+  'aiGuide.chatgptPlan':
+    'En la web, con Plus, Pro, Business, Enterprise o Edu. En Business, Enterprise y Edu lo añade un administrador del espacio. Si no ves «Añadir servidor MCP personalizado», tu plan o tu espacio no lo tienen.',
+  'aiGuide.chatgptStep1':
+    'En chatgpt.com abre Plugins en la barra lateral y pulsa «Añadir» › «Añadir servidor MCP personalizado».',
+  'aiGuide.chatgptShot1':
+    'Página Plugins de ChatGPT con el menú Añadir abierto en «Añadir servidor MCP personalizado».',
+  'aiGuide.chatgptStep2':
+    'Escribe Rytta como nombre, pega la dirección en Conexión y deja la autenticación en OAuth. Marca «Entiendo y quiero continuar» y pulsa «Crear como plugin».',
+  'aiGuide.chatgptShot2':
+    'Formulario de ChatGPT con el nombre Rytta, la dirección del conector y la autenticación OAuth.',
+  'aiGuide.chatgptStep3': 'Se abre Rytta para que des permiso.',
+  'aiGuide.chatgptStep4': 'En un chat, pulsa «+» y elige Rytta.',
+  'aiGuide.chatgptShot4': 'Menú «+» de un chat de ChatGPT con Rytta en la lista de plugins.',
+  'aiGuide.geminiPlan':
+    'Por ahora solo en EE. UU., en inglés, con una cuenta personal de Google, mayor de 18 años y el historial activado. En el resto de países Gemini aún no muestra la opción.',
+  'aiGuide.geminiStep1':
+    'En gemini.google.com abre Personalizar › Conectores y pulsa «+ Personalizado». Si no aparece, como en esta captura hecha desde España, tu cuenta aún no lo tiene.',
+  'aiGuide.geminiShot1':
+    'Página Conectores de Gemini en una cuenta de España, sin el botón Personalizado.',
+  'aiGuide.geminiStep2':
+    'Pega la dirección y pulsa «Siguiente». Deja vacíos el ID y el secreto del cliente: Rytta los crea al conectar.',
+  'aiGuide.geminiStep3': 'Se abre Rytta para que des permiso.',
+  'aiGuide.geminiStep4': 'En un chat, escribe @ y elige Rytta.',
+  'aiGuide.consentTitle': 'Rytta te pide permiso',
+  'aiGuide.consentBody':
+    'Marca las campañas y lo que podrá hacer, y pulsa «Permitir». Puedes cambiarlo después en Ajustes.',
+  'aiGuide.consentShot':
+    'Pantalla de permiso de Rytta: la app que se conecta, las campañas que puedes marcar y su papel.',
+  'aiGuide.zoom': 'Ampliar captura: {{alt}}',
   'aiGuide.checked': 'Comprobado el {{date}}. Las apps cambian estos menús a menudo.',
   'aiGuide.afterTitle': 'Después de conectar',
   'aiGuide.afterApprove':

@@ -5,7 +5,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { etlCommand, withExposureSql } from '../../scripts/lib/pre-etl.mts'
 
 // RYT-225: the party sheets the Oracle reads, without the private parts of a build; since
-// 20270126120000 every stack also says what the item is (equipment and tools).
+// 20270126120000 every stack also says what the item is (equipment and tools); since
+// 20270206120000 a Player reads only the basics of a teammate's sheet (owner, 17 December 2026).
 const migration = '20270112130000_oracle_party_sheets.sql'
 const db = new PGlite()
 type Json = Record<string, unknown>
@@ -13,6 +14,7 @@ type Sheet = {
   id: string
   name: string
   level: number
+  basic?: boolean
   build: Json & { spells: Json[] }
   vitals: Json | null
   inventory: (Json & { item: string; quantity: number; equipped: string | null })[]
@@ -55,6 +57,13 @@ const build = {
   removed: ['tracker:x'],
   layout: { hidden: ['notes'] },
   origin: 'full',
+  subclass: 'Abjurer',
+  speciesKey: 'elf',
+  speciesLabel: 'Elf',
+  baseAbilities: { str: 8, dex: 14, con: 12, int: 16, wis: 10, cha: 10 },
+  bonuses: { int: 2 },
+  saves: { int: true },
+  features: [{ name: 'Arcane Ward', description: 'A ward of magic.' }],
   spells: [
     {
       id: 's1',
@@ -176,13 +185,14 @@ afterAll(() => db.close())
 
 describe('get_party_sheets', () => {
   it.each(schemas)(
-    '%s: a Player reads every assigned sheet without the private fields',
+    '%s: a Player reads their own sheet in full, without the private fields',
     async (schema) => {
       const t = await table(schema)
-      await asUser(t.player)
+      await asUser(t.peer)
       const sheets = await t.sheets()
       expect(sheets.map((s) => s.name)).toEqual(['Arin', 'Bea'])
       const bea = sheets.find((s) => s.name === 'Bea')!
+      expect(bea).not.toHaveProperty('basic')
       expect(bea.level).toBe(3)
       expect(bea.build).toMatchObject({ classKey: 'wizard', appearance: 'Tall, grey cloak' })
       for (const key of ['notes', 'removed', 'layout', 'origin'])
@@ -218,12 +228,133 @@ describe('get_party_sheets', () => {
     },
   )
 
-  it.each(schemas)('%s: the DM reads the same party, never the free characters', async (schema) => {
-    const t = await table(schema)
-    await asUser(t.dm)
-    const sheets = await t.sheets()
-    expect(sheets.map((s) => s.id).sort()).toEqual([t.arin, t.bea].sort())
-  })
+  it.each(schemas)(
+    "%s: a Player reads only the basics of a teammate's sheet, and live health if shared",
+    async (schema) => {
+      const t = await table(schema)
+      // Her player stops sharing live health (characters share it by default).
+      await asSystem()
+      await db.query(`update ${schema}.characters set shares_live = false where id = $1`, [t.bea])
+      await asUser(t.player)
+      const sheets = await t.sheets()
+      expect(sheets.map((s) => s.name)).toEqual(['Arin', 'Bea'])
+      expect(sheets.find((s) => s.name === 'Arin')).not.toHaveProperty('basic')
+      const bea = sheets.find((s) => s.name === 'Bea')!
+      expect(Object.keys(bea).sort()).toEqual(
+        [
+          'armor_class',
+          'basic',
+          'build',
+          'id',
+          'level',
+          'max_hp',
+          'name',
+          'status',
+          'vitals',
+        ].sort(),
+      )
+      expect(bea).toMatchObject({
+        basic: true,
+        level: 3,
+        max_hp: 20,
+        armor_class: expect.any(Number),
+      })
+      expect(bea.build).toEqual({
+        classKey: 'wizard',
+        classLabel: 'Wizard',
+        subclass: 'Abjurer',
+        speciesKey: 'elf',
+        speciesLabel: 'Elf',
+        baseAbilities: build.baseAbilities,
+        bonuses: build.bonuses,
+      })
+      // Not shared: none of her live health reaches a teammate.
+      expect(bea.vitals).toBeNull()
+      for (const word of [
+        'Frost',
+        'Rope',
+        'Shield',
+        'Arcane',
+        'Tall',
+        'Secretly',
+        'coven',
+        'Stolen',
+      ])
+        expect(JSON.stringify(bea)).not.toContain(word)
+      // Once she shares it, a teammate reads her hit points and conditions, as in the app.
+      await asSystem()
+      await db.query(`update ${schema}.characters set shares_live = true where id = $1`, [t.bea])
+      await asUser(t.player)
+      const shared = (await t.sheets()).find((s) => s.name === 'Bea')!
+      expect(shared.basic).toBe(true)
+      expect(shared.vitals).toEqual({
+        current_hp: expect.any(Number),
+        temp_hp: expect.any(Number),
+        conditions: [],
+        concentration: null,
+      })
+      expect(shared).not.toHaveProperty('inventory')
+    },
+  )
+
+  it.each(schemas)(
+    '%s: the DM reads the same party in full, never the free characters',
+    async (schema) => {
+      const t = await table(schema)
+      await asUser(t.dm)
+      const sheets = await t.sheets()
+      expect(sheets.map((s) => s.id).sort()).toEqual([t.arin, t.bea].sort())
+      for (const sheet of sheets) expect(sheet).not.toHaveProperty('basic')
+      expect(sheets.find((s) => s.name === 'Bea')!.inventory.map((s) => s.item)).toEqual([
+        'Frost Dagger',
+        'Rope',
+        "Thieves' Tools",
+      ])
+    },
+  )
+
+  it.each(schemas)(
+    '%s: admin access reads in full while open; a malformed build reaches no teammate',
+    async (schema) => {
+      const t = await table(schema)
+      const admin = await user('admin')
+      await asSystem()
+      await db.query(
+        `insert into ${schema === 'pre' ? 'pre_private' : 'private'}.super_admins(user_id) values ($1)`,
+        [admin],
+      )
+      await asUser(admin)
+      await expect(t.sheets()).rejects.toThrow('Forbidden')
+      await db.query(`select ${schema}.admin_enter_campaign($1)`, [t.c])
+      const sheets = await t.sheets()
+      for (const sheet of sheets) expect(sheet).not.toHaveProperty('basic')
+      expect(sheets.find((s) => s.name === 'Bea')!.inventory).toHaveLength(3)
+      await db.query(`select ${schema}.admin_exit_campaign($1)`, [t.c])
+      await expect(t.sheets()).rejects.toThrow('Forbidden')
+      // Odd values in a build (objects or lists for text, extra keys, text for bonuses) stay out.
+      await asSystem()
+      await db.query(
+        `update ${schema}.character_sheets set build = build || $2::jsonb where character_id = $1`,
+        [
+          t.bea,
+          JSON.stringify({
+            subclass: { secret: 'Hidden plan' },
+            classLabel: ['Wizard', 'Hidden plan'],
+            baseAbilities: { str: 8, luck: 18 },
+            bonuses: 'Hidden plan',
+          }),
+        ],
+      )
+      await asUser(t.player)
+      const bea = (await t.sheets()).find((s) => s.name === 'Bea')!
+      expect(bea.build).toEqual({
+        classKey: 'wizard',
+        speciesKey: 'elf',
+        speciesLabel: 'Elf',
+        baseAbilities: { str: 8 },
+      })
+    },
+  )
 
   it.each(schemas)(
     '%s: anon, outsiders, other DMs and former members are refused',

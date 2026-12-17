@@ -423,16 +423,13 @@ describe('Oracle campaign tools as the asker sees them (RYT-199)', () => {
           {
             id: 'mate',
             name: 'Bera',
+            // A teammate: the function sends only the basic sheet (owner, 17 December 2026).
+            basic: true,
             level: 3,
             max_hp: 24,
             armor_class: 18,
-            build: {
-              classLabel: 'Clériga',
-              spells: [{ name: 'Bendición', level: 1, prepared: true, concentration: true }],
-              features: [],
-            },
-            vitals: null,
-            inventory: [],
+            build: { classLabel: 'Clériga', baseAbilities: { wis: 16 }, bonuses: { wis: 1 } },
+            vitals: { current_hp: 20, temp_hp: 0, conditions: [], concentration: 'Bendición' },
           },
         ]
       if (name === 'list_quests')
@@ -511,7 +508,7 @@ describe('Oracle campaign tools as the asker sees them (RYT-199)', () => {
     ])
   })
 
-  it('reads the party sheets, teammates included, with totals and short features (RYT-225)', async () => {
+  it('reads the own sheet in full and a teammate only basic, with totals and short features (RYT-225)', async () => {
     const all = JSON.parse(await runTool(scope, 'party_sheets', {}))
     expect(all.characters.map((c: { name: string }) => c.name)).toEqual(['Arin', 'Bera'])
     expect(all.characters[0]).toMatchObject({
@@ -540,9 +537,20 @@ describe('Oracle campaign tools as the asker sees them (RYT-199)', () => {
       },
     ])
     expect(all.characters[0].features[0].text).toHaveLength(161)
-    expect(all.characters[1].spells).toEqual([
-      { name: 'Bendición', level: 1, prepared: true, concentration: true },
-    ])
+    expect(all.characters[1]).toEqual({
+      name: 'Bera',
+      basic: true,
+      level: 3,
+      class: 'Clériga',
+      subclass: null,
+      species: null,
+      abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 17, cha: 10 },
+      max_hp: 24,
+      armor_class: 18,
+      hp: '20/24',
+      conditions: [],
+      concentration: 'Bendición',
+    })
     const one = JSON.parse(await runTool(scope, 'party_sheets', { name: 'arin' }))
     expect(one.characters).toHaveLength(1)
     expect(one.characters[0].features[0].text).toHaveLength(400)

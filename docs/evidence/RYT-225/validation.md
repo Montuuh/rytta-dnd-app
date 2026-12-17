@@ -59,3 +59,22 @@ Hosted rollout (LF content, md5 of the stored statement `2021236cc717057f2b391a0
 | --- | --- | --- | --- |
 | staging | `20261215145256` | match | anon and outsider refused (42501); a member reads 4 sheets with the new keys; rolled back |
 | production (PROD and PRE) | `20261215145331` | match | `public` and `pre` functions updated, `pre` remapped, anon cannot execute either; outsider refused; a member reads 3 stacks, all with category and none with notes; rolled back |
+
+## 17 December 2026: a teammate's sheet is basic
+
+- Found: a Player's AI app connected through the MCP server (RYT-234) read a teammate's inventory
+  with `party_sheets`, which the MCP server shares with the Oracle. In the app a Player reads only
+  their own sheets, vitals and items (RLS); P11 A had let the Oracle read every full sheet.
+- Owner's decision (quoted in the ticket): the asker's own characters in full; of each teammate
+  only the basics (stats, level, hit points, armor class).
+- Migration `supabase/migrations/20270206120000_party_sheets_teammates_basic.sql`: the DM (and
+  admin access) and a character's owner read the full sheet as before; anyone else reads a sheet
+  marked `basic: true` with name, status, level, class, subclass, species, ability scores,
+  maximum hit points and armor class, and current hit points, conditions and concentration only
+  when that player shares them live (as `get_party_overview` shows them in the app). No
+  inventory, spells, features, saves, skills, resources, appearance or prose.
+- Oracle and MCP: `sheetForOracle` renders a basic sheet as such; the Oracle prompt and both tool
+  descriptions say a teammate's sheet is basic.
+- Tests: `tests/database/oracle-party-sheets.test.ts` 8/8 (`public` and `pre`: own full, teammate
+  basic with and without live sharing, DM full, denials); `tests/functions/ai-forge.test.ts` and
+  the other function tests 67/67.

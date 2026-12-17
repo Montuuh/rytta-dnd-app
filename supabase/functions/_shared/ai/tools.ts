@@ -132,7 +132,7 @@ const definitions: Record<
   },
   party_sheets: {
     description:
-      "The sheets of the party's characters in play, the asker's teammates included: class, subclass, species, level, ability scores, saves, skills, spells, features, resources, hit points, armor class, conditions and inventory: equipment and tools with category, rarity, equipped slot and game properties (damage, armor class, range, bonuses). Name one character to read its features and item descriptions in full; without a name every sheet comes with short feature texts and only magic items carry a short description.",
+      "The sheets of the party's characters in play. The asker's own characters (every character for the DM) come in full: class, subclass, species, level, ability scores, saves, skills, spells, features, resources, hit points, armor class, conditions and inventory with category, rarity, equipped slot and game properties. A teammate's sheet is basic (basic: true): class, subclass, species, level, ability scores, maximum hit points and armor class, plus current hit points and conditions only when their player shares them; never their inventory, spells or features. Name one character to read its features and item descriptions in full; without a name every full sheet comes with short feature texts and only magic items carry a short description.",
     input_schema: {
       type: 'object',
       properties: {
@@ -655,6 +655,7 @@ export function sheetForOracle(
   const abilities = Object.fromEntries(
     abilityNames.map((key) => [key, (num(base[key]) ?? 10) + (num(bonuses[key]) ?? 0)]),
   )
+  if (row.basic === true) return basicSheet(row, build, abilities)
   const cut = (value: unknown) => {
     const body = text(value)
     return body.length > featureChars ? `${body.slice(0, featureChars)}…` : body
@@ -705,6 +706,36 @@ export function sheetForOracle(
       reset: tracker.reset,
     })),
     inventory: list(row.inventory).map((stack) => itemForOracle(stack, language, detail)),
+  }
+}
+
+/**
+ * A teammate's sheet as a Player may read it (owner, 17 December 2026): who they are, their
+ * scores, maximum hit points and armor class; live health only when their player shares it.
+ */
+function basicSheet(
+  row: Record<string, unknown>,
+  build: Record<string, unknown>,
+  abilities: Record<string, number>,
+) {
+  const vitals = isRecord(row.vitals) ? row.vitals : null
+  return {
+    name: row.name,
+    basic: true,
+    level: row.level,
+    class: text(build.classLabel) || text(build.classKey) || null,
+    subclass: text(build.subclass) || null,
+    species: text(build.speciesLabel) || text(build.speciesKey) || null,
+    abilities,
+    max_hp: row.max_hp,
+    armor_class: row.armor_class,
+    ...(vitals
+      ? {
+          hp: `${vitals.current_hp}/${row.max_hp}${num(vitals.temp_hp) ? ` (+${vitals.temp_hp})` : ''}`,
+          conditions: vitals.conditions,
+          concentration: vitals.concentration ?? undefined,
+        }
+      : {}),
   }
 }
 

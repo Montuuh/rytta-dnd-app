@@ -92,7 +92,7 @@ export const coreTools: ToolDefinition[] = [
     toolset: 'core',
     write: false,
     description:
-      "The sheets of the party's characters in play: class, subclass, species, level, abilities, saves, skills, spells, features, resources, hit points and armor class where shared, and inventory. Name one character to read its features and items in full.",
+      "The sheets of the party's characters in play. The member's own characters (every character for a DM) in full: class, subclass, species, level, abilities, saves, skills, spells, features, resources, hit points, armor class and inventory. A teammate's sheet is basic (basic: true): class, subclass, species, level, abilities, maximum hit points and armor class, and current hit points and conditions only when their player shares them. Name one character to read its features and items in full.",
     input: z.object({
       campaign_id: campaignId,
       name: z.string().max(60).optional().describe('Words of one character name.'),

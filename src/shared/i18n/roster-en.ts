@@ -15,7 +15,7 @@ export const rosterEn = {
   'roster.sheetOf': 'Sheet of {{name}}',
   'roster.continueSheetOf': 'Finish the sheet of {{name}}',
   'roster.newSlot': 'New character',
-  'roster.newSlotLabel': 'Create a character (slot {{slot}} of {{limit}})',
+  'roster.newSlotLabel': 'New character (slot {{slot}} of {{limit}})',
   'roster.full': 'All four slots are taken. Archive a character to free one.',
   'roster.switching': 'Switching to {{name}}…',
   'roster.switched': 'You now play {{name}}.',

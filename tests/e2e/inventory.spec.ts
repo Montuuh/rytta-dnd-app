@@ -130,6 +130,17 @@ test('equipping through the card and the paper doll updates AC and attacks', asy
   await capture(page, info.outputPath('doll-equipped.png'))
 })
 
+test('RYT-244 a satchel whose items are all equipped says so', async ({ page }, info) => {
+  const fixture = await identityFixture(page, { inventory: true, sheet: 'complete' })
+  const worn = fixture.inventory.stacks.filter((stack) => stack.equipped_slot)
+  fixture.inventory.stacks.splice(0, fixture.inventory.stacks.length, ...worn)
+  await page.goto(url)
+  await expect(page.getByText('La mochila está vacía.')).toBeVisible()
+  await expect(page.getByText('Lo que llevas está equipado: míralo en Equipo.')).toBeVisible()
+  await expect(page.getByText('Aún no llevas nada', { exact: false })).toHaveCount(0)
+  await audit(page, info.outputPath('satchel-equipped.png'))
+})
+
 test('hold-to-use needs a sustained press; a tap does nothing', async ({ page }) => {
   await identityFixture(page, { player: true, sheet: 'complete', inventory: true })
   await page.goto(url)

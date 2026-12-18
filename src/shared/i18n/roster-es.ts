@@ -16,7 +16,7 @@ export const rosterEs = {
   'roster.sheetOf': 'Ficha de {{name}}',
   'roster.continueSheetOf': 'Terminar la ficha de {{name}}',
   'roster.newSlot': 'Nuevo personaje',
-  'roster.newSlotLabel': 'Crear un personaje (hueco {{slot}} de {{limit}})',
+  'roster.newSlotLabel': 'Nuevo personaje (hueco {{slot}} de {{limit}})',
   'roster.full': 'Los cuatro huecos están ocupados. Archiva un personaje para liberar uno.',
   'roster.switching': 'Cambiando a {{name}}…',
   'roster.switched': 'Ahora juegas con {{name}}.',

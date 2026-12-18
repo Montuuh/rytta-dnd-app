@@ -96,6 +96,8 @@ export const storeEn = {
   'loot.quantityEach': 'Quantity for each recipient',
   'loot.deliver_one': 'Deliver {{count}} item',
   'loot.deliver_other': 'Deliver {{count}} items',
+  'loot.deliverWithGold_one': 'Deliver {{count}} item and the gold',
+  'loot.deliverWithGold_other': 'Deliver {{count}} items and the gold',
   'loot.deliveredLine': 'Loot delivered. {{summary}}',
   'items.review.acceptNow': 'Accept and give to {{name}}',
   'items.review.needsName': 'The proposal has no name. Review it before accepting.',

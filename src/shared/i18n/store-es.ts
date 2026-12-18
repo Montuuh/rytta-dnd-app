@@ -100,6 +100,8 @@ export const storeEs = {
   'loot.quantityEach': 'Cantidad por destinatario',
   'loot.deliver_one': 'Entregar {{count}} objeto',
   'loot.deliver_other': 'Entregar {{count}} objetos',
+  'loot.deliverWithGold_one': 'Entregar {{count}} objeto y el oro',
+  'loot.deliverWithGold_other': 'Entregar {{count}} objetos y el oro',
   'loot.deliveredLine': 'Botín entregado. {{summary}}',
   'items.review.acceptNow': 'Aceptar y dar a {{name}}',
   'items.review.needsName': 'A la propuesta le falta el nombre. Revísala antes de aceptarla.',

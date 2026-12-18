@@ -83,6 +83,7 @@ export const inventoryEn = {
   'inventory.add': 'Add item',
   'inventory.empty': 'The satchel is empty.',
   'inventory.emptyHelp': 'You carry nothing yet. Add your first item or buy one at an open shop.',
+  'inventory.emptyEquipped': 'What you carry is equipped: see it under Equipment.',
   'inventory.emptyView': 'This satchel holds no items yet.',
   'inventory.noMatches': 'Nothing matches this filter.',
   'inventory.tileLabel': '{{name}}, quantity {{quantity}}, {{rarity}}',

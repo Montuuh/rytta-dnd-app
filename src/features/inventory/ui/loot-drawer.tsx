@@ -653,7 +653,7 @@ export function LootDrawer({
                         value: formatGp(gold?.amount ?? 0, i18n.language),
                       }),
                     })
-                  : t('loot.deliver', { count: units })}
+                  : t(goldReady ? 'loot.deliverWithGold' : 'loot.deliver', { count: units })}
             </Button>
           </div>
         </div>

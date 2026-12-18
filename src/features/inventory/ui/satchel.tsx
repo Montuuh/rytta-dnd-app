@@ -281,7 +281,11 @@ export function Satchel({
             ) : undefined
           }
         >
-          {canAdd ? t('inventory.emptyHelp') : t('inventory.emptyView')}
+          {stacks.some((stack) => stack.equipped_slot)
+            ? t('inventory.emptyEquipped')
+            : canAdd
+              ? t('inventory.emptyHelp')
+              : t('inventory.emptyView')}
         </EmptyPanel>
       )}
       {loose.length > 0 && visible.length === 0 && (

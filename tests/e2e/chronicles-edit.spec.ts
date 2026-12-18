@@ -266,7 +266,7 @@ test('E1 a chapter whose episode has no row gets one, and a pick turns the Book 
   await page.goto(`${chronicles}/book?c=${firstChapterId}`)
   await mapServer({ dm: true }).install(page)
   // A double tap makes the episode once.
-  await page.getByRole('button', { name: 'Poner la fecha del ep. 7' }).dblclick()
+  await page.getByRole('button', { name: 'Sin fecha: poner la fecha del ep. 7' }).dblclick()
   const saves = () => server.calls.filter((c) => c.method === 'save_chronicle_episode')
   await expect
     .poll(() => saves().at(-1)?.body)

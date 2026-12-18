@@ -56,7 +56,7 @@ export function PeekSheet({
       closeOnClickOutside={false}
       closeOnEscape={closeOnEscape}
       withCloseButton={false}
-      aria-label={label}
+      attributes={{ content: { 'aria-label': label } }}
       classNames={{ content: 'thr-sheet', body: 'thr-sheet-body' }}
       data-full={full || undefined}
     >

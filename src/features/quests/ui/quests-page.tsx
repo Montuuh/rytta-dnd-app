@@ -182,11 +182,12 @@ function Journal({ dmView }: { dmView: boolean }) {
         <div className="quests-layout" data-detail={detail && !phone ? true : undefined}>
           <QuestList quests={list.quests} dm={dm} selected={selected} onSelect={(id) => go(id)} />
           {!phone &&
-            (detail ?? (
-              <Paper p="lg" className="quest-panel quest-placeholder">
-                <Text c="dimmed">{t(dm ? 'quests.pickDm' : 'quests.pick')}</Text>
-              </Paper>
-            ))}
+            (detail ??
+              (list.quests.length > 0 && (
+                <Paper p="lg" className="quest-panel quest-placeholder">
+                  <Text c="dimmed">{t(dm ? 'quests.pickDm' : 'quests.pick')}</Text>
+                </Paper>
+              )))}
         </div>
       )}
       {phone && (

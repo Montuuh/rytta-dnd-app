@@ -404,6 +404,20 @@ test('RYT-211 the gold line of the loot drawer delivers gold with or without ite
   })
 })
 
+test('RYT-244 the loot button names the gold it delivers with the items', async ({ page }) => {
+  await identityFixture(page, { inventory: true, sheet: 'complete' })
+  await goldServer().install(page)
+  await page.goto(`${home}/items`)
+  await page.getByRole('button', { name: 'Repartir botín', exact: true }).click()
+  const loot = page.getByRole('dialog', { name: 'Repartir botín' })
+  await loot.getByRole('button', { name: /Poción de curación/ }).click()
+  const deliver = loot.getByRole('button', { name: /^Entregar/ })
+  await expect(deliver).toHaveText('Entregar 1 objeto')
+  await loot.getByRole('button', { name: 'Añadir oro' }).click()
+  await loot.getByRole('textbox', { name: 'Oro para cada receptor (po)' }).fill('40')
+  await expect(deliver).toHaveText('Entregar 1 objeto y el oro')
+})
+
 test('RYT-211 the gold editor takes an optional reason and sends it with the gold only', async ({
   page,
 }) => {

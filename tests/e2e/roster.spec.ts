@@ -85,7 +85,7 @@ test('a Player creates characters up to the limit of four', async ({ page }, inf
   await expect(group.getByRole('radio', { name: 'Arin' })).toBeChecked()
   await axeAndTargets(page)
   await evidence(page, info.project.name, 'roster')
-  await page.getByRole('button', { name: 'Crear un personaje (hueco 4 de 4)' }).click()
+  await page.getByRole('button', { name: 'Nuevo personaje (hueco 4 de 4)' }).click()
   await page.getByRole('dialog').getByLabel('Nombre del personaje').fill('Dax')
   await page.getByRole('dialog').getByRole('button', { name: 'Crear y hacer la ficha' }).click()
   await expect(page).toHaveURL(/\/create$/)
@@ -237,9 +237,7 @@ test('archiving frees a slot; restoring needs one', async ({ page }, info) => {
   await dialog.getByRole('button', { name: 'Archivar' }).click()
   await expect(page.getByText('Bram está archivado. Queda un hueco libre.')).toBeVisible()
   await expect(group.getByRole('radio')).toHaveCount(3)
-  await expect(
-    page.getByRole('button', { name: 'Crear un personaje (hueco 4 de 4)' }),
-  ).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Nuevo personaje (hueco 4 de 4)' })).toBeVisible()
   // Now Old fits back in the free slot and returns in reserve.
   await expect(restoreOld).toBeEnabled()
   await restoreOld.click()
@@ -320,7 +318,7 @@ test('English light roster', async ({ page }, info) => {
   await expect(page.getByRole('heading', { level: 1, name: 'My characters' })).toBeVisible()
   await expect(page.getByRole('radio', { name: 'Arin' })).toBeChecked()
   await expect(page.getByText('In reserve')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Create a character (slot 3 of 4)' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'New character (slot 3 of 4)' })).toBeVisible()
   await axeAndTargets(page)
   await evidence(page, info.project.name, 'roster-en-light')
 })

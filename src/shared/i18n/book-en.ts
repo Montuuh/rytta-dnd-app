@@ -240,6 +240,6 @@ export const bookEn = {
   'book.world.created': '{{name}} is in the cast.',
   'book.world.seeCard': 'See their card',
   'book.date.change': 'Change the date ({{date}})',
-  'book.date.add': 'Set the date of ep. {{episode}}',
+  'book.date.add': 'No date: set the date of ep. {{episode}}',
   'book.date.none': 'No date',
 }

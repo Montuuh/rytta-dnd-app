@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-17",
+  "updatedAt": "2026-12-18",
   "items": [
     {
       "id": "RYT-000",
@@ -7394,6 +7394,27 @@
         "production migration with md5 check"
       ],
       "evidence": ["docs/evidence/RYT-243/validation.md"]
+    },
+    {
+      "id": "RYT-244",
+      "title": "UX audit of every flow for DM and Players: findings recorded, and the defects that need no design decision fixed",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "review",
+      "dependsOn": [],
+      "sources": [
+        "Owner, 18 December 2026: \"quiero que hagas un análisis y una auditoría de todo el flow y de toda la aplicación [...] lo que sea difícil pues habrá que anotarlo y habrá que rehacerlo\"."
+      ],
+      "scope": "Walk the real flow in PRE as DM and Player (campaign, invitation, character, modules, creature, encounter, items, loot), capture every screen at 390, 820 and 1440 with accessibility analysis, compare with reference tools and record findings by severity with proposals for reworks and new modules. Fix what needs no design decision: accessible names that lack the visible words, the unnamed phone sheet of Hilos, and three wrong texts. Non-goals: the reworks themselves (invitation by link, module presets, starting kit, storeroom at creation, notices to Players), which wait for the owner's answers and their own tickets.",
+      "acceptance": [
+        "Findings are recorded with severity, place and proposal, and the owner has the decisions to take.",
+        "The new-character slot and an undated chapter carry their visible words in the accessible name.",
+        "The phone sheet of Hilos is a named dialog.",
+        "An empty quest journal shows one message; a satchel whose items are all equipped says so; the loot button names the gold it delivers with the items.",
+        "npm run check, the affected e2e specs and a UI review."
+      ],
+      "validation": ["npm run check", "e2e at 820 and 390", "UI review"],
+      "evidence": ["docs/evidence/RYT-244/validation.md"]
     }
   ]
 }

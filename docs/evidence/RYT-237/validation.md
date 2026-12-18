@@ -123,3 +123,9 @@ tambien." Answer: tabs Claude, ChatGPT, Gemini and Others.
   same in `private` and `pre_private` and equal to the file's (`9a47d8ef…`);
   `mcp_redirect_label` gives Gemini for a sandbox `/a/user_bound_custom-mcp-…` address and nothing
   for `oauth-redirectXgoogleusercontent.com`.
+- Claude captures from the owner (18 December 2026): Plugins › Add › Add custom connector and the
+  server address window in steps 1 and 2 (the account's plugin rows blurred); step 3 shows Rytta's
+  own permission screen in the member's language, once, instead of after the tabs. UI review
+  rounds 4 and 5 (`docs/evidence/ui-review/ryt-243/review.md`): CHANGES_REQUIRED for a repeated,
+  English permission screen in step 3, fixed, then PASS. Open note: at 390 the Claude window
+  capture needs the picture window to be read.

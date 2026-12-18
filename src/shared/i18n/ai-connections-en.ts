@@ -369,15 +369,12 @@ export const aiConnectionsEn = {
   'aiGuide.gemini': 'Gemini',
   'aiGuide.claudePlan':
     'Free (one connector), Pro, Max, Ultra, Team and Enterprise. On Team and Enterprise an organization owner adds it first; then each member taps “Connect”.',
-  'aiGuide.claudeStep1':
-    'On claude.ai, open Plugins and tap “Add” › “Add custom connector”. On Team and Enterprise an owner does it under Organization settings › Connectors.',
+  'aiGuide.claudeStep1': 'On claude.ai, open Plugins and tap “Add” › “Add custom connector”.',
   'aiGuide.claudeStep2':
     'Paste the address under “Server URL” and tap “Continue”. Keep the suggested name and OAuth sign-in, then tap “Add”.',
   'aiGuide.claudeStep3': 'Tap “Connect”: Rytta opens to ask for your permission.',
   'aiGuide.claudeShot1': 'Claude’s Plugins page with the Add menu open on “Add custom connector”.',
   'aiGuide.claudeShot2': 'Claude’s “Add custom connector” window with Rytta’s address.',
-  'aiGuide.claudeShot3':
-    'Rytta asks Claude for permission: the app connecting and the campaigns you can tick.',
   'aiGuide.claudeStep4': 'In a chat, open “+” › Plugins › Connectors and leave Rytta switched on.',
   'aiGuide.claudeShot4':
     'The “+” menu of a Claude chat with the connector list and Rytta switched on.',

@@ -31,11 +31,11 @@ const apps: { app: 'claude' | 'chatgpt' | 'gemini' | 'others'; steps: Step[] }[]
       },
       {
         text: 'aiGuide.claudeStep2',
-        shot: { name: 'claude-form', alt: 'aiGuide.claudeShot2', width: 720, height: 432 },
+        shot: { name: 'claude-form', alt: 'aiGuide.claudeShot2', width: 720, height: 180 },
       },
       {
         text: 'aiGuide.claudeStep3',
-        shot: { name: 'claude-consent', alt: 'aiGuide.claudeShot3', width: 440, height: 372 },
+        shot: { name: 'rytta-consent', alt: 'aiGuide.consentShot', width: 346, height: 427 },
       },
       {
         text: 'aiGuide.claudeStep4',
@@ -85,7 +85,9 @@ const apps: { app: 'claude' | 'chatgpt' | 'gemini' | 'others'; steps: Step[] }[]
 
 /** A capture that opens larger in the picture window. */
 function Shot({ name, alt, width, height }: NonNullable<Step['shot']>) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  // Rytta's own screen is captured in both languages; other apps' captures are as they show.
+  if (name === 'rytta-consent') name = `${name}-${i18n.language.startsWith('en') ? 'en' : 'es'}`
   const text = t(alt)
   return (
     <ViewerButton
@@ -185,12 +187,6 @@ export function ConnectGuidePage() {
           {t('aiGuide.consentTitle')}
         </h2>
         <p className="ai-guide-text">{t('aiGuide.consentBody')}</p>
-        <Shot
-          name={i18n.language.startsWith('en') ? 'rytta-consent-en' : 'rytta-consent-es'}
-          alt="aiGuide.consentShot"
-          width={346}
-          height={427}
-        />
       </section>
       <Text className="ai-consent-help">{t('aiGuide.checked', { date })}</Text>
 

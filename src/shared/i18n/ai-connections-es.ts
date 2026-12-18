@@ -374,7 +374,7 @@ export const aiConnectionsEs = {
   'aiGuide.claudePlan':
     'Free (un conector), Pro, Max, Ultra, Team y Enterprise. En Team y Enterprise lo añade antes un propietario de la organización; luego cada miembro pulsa «Conectar».',
   'aiGuide.claudeStep1':
-    'En claude.ai abre Plugins y pulsa «Añadir» › «Añadir conector personalizado». En Team y Enterprise lo hace un propietario en Ajustes de la organización › Conectores.',
+    'En claude.ai abre Plugins y pulsa «Añadir» › «Añadir conector personalizado».',
   'aiGuide.claudeStep2':
     'Pega la dirección en «URL del servidor» y pulsa «Continuar». Deja el nombre que propone y el inicio de sesión con OAuth, y pulsa «Añadir».',
   'aiGuide.claudeStep3': 'Pulsa «Conectar»: se abre Rytta para que des permiso.',
@@ -382,8 +382,6 @@ export const aiConnectionsEs = {
     'Página Plugins de Claude con el menú Añadir abierto en «Añadir conector personalizado».',
   'aiGuide.claudeShot2':
     'Ventana «Añadir conector personalizado» de Claude con la dirección de Rytta.',
-  'aiGuide.claudeShot3':
-    'Rytta pide permiso a Claude: la app que se conecta y las campañas que puedes marcar.',
   'aiGuide.claudeStep4': 'En un chat, abre «+» › Plugins › Conectores y deja Rytta activado.',
   'aiGuide.claudeShot4':
     'Menú «+» de un chat de Claude con la lista de conectores y Rytta activado.',

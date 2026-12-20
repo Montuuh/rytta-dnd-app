@@ -7425,15 +7425,23 @@
       "dependsOn": ["RYT-244"],
       "sources": [
         "Owner's answers on the audit, 20 December 2026 (docs/evidence/RYT-244/validation.md, section \"Owner's answers\"): P1, a link, a QR and a table code; email stays as an alternative. P11, \"from zero to playing\" first, P1 to P4 in one delivery. Each design is discussed with him in detail before it is built.",
-        "Options page of 20 December 2026, questions I1 to I8 (invitation): the owner's answers are pending."
+        "Options page of 20 December 2026, questions I1 to I8 (invitation).",
+        "Owner's answers, 20 December 2026: one invite screen with QR, code and share link; a table display view; a confirmation screen on arrival; a code row in My campaigns; a 7-day code; the DM approves each entry (not the recommended option); a six-character code in two groups; email stays and improves."
       ],
-      "scope": "Let the DM bring people to the table with a join link, a QR and a short table code, keeping email invitations as an alternative; the member lands inside the campaign on the next pending step. Today campaign_invitations are email-bound (ADR 003: no automatic email, 7 days, matched against the verified email), accepted through respond_campaign_invitation, with quotas in private.quota_invitations (30 seats per campaign, 20 invitations per inviter per hour), no realtime (60 s poll), no /join route and no QR drawing; the return-to after sign-in works only with Google sign-in, so email sign-up loses the deep link, and after accepting the member stays on the hub. Needs: a table and security-definer RPCs for the join code (own expiry, revocation, attempt limit, seat cap; new members are always Players and a DM is never demoted; account deletion and export cover the new rows), a new ADR amending ADR 003, the deep link surviving email sign-up, a /join route and a QR. Open design points wait for the owner's answers on the options page (I1 to I8): the DM's invite screen, a table display view, what the Player sees on arrival, where a code is typed, code lifetime, whether the DM approves each entry, code format and what happens to email invitations. Non-goals: automatic email sending, changes to roles beyond Player entry.",
+      "scope": "Let the DM bring people to the table with a join link, a QR and a short table code, keeping email invitations as an alternative; the member lands inside the campaign on the next pending step. Today campaign_invitations are email-bound (ADR 003: no automatic email, 7 days, matched against the verified email), accepted through respond_campaign_invitation, with quotas in private.quota_invitations (30 seats per campaign, 20 invitations per inviter per hour), no realtime (60 s poll), no /join route and no QR drawing; the return-to after sign-in works only with Google sign-in, so email sign-up loses the deep link, and after accepting the member stays on the hub. Needs: a table and security-definer RPCs for the join code (own expiry, revocation, attempt limit, seat cap; new members are always Players and a DM is never demoted; account deletion and export cover the new rows), a new ADR amending ADR 003, the deep link surviving email sign-up, a /join route and a QR. Decided (docs/evidence/RYT-245/design.md): the DM's \"Invitar a la mesa\" is one screen with the QR, the code, a share-link button, a copy-code button, a row to show the table view and a row to invite by email; a full-screen table view for a tablet or TV with a very large QR, the address, the code and a live list of who is in; the Player who opens the link sees a confirmation screen and, after joining, lands at \"Crea tu personaje\"; a typed code goes through a \"Unirse con un código\" row in \"Mis campañas\" with six boxes; the code lives 7 days and renewing it invalidates the previous one; the DM approves each entry (the Player waits, the DM accepts or rejects, nobody enters before); the code has six characters in two groups from an alphabet without look-alikes; email invitations stay, with several addresses at once, errors inside the app and the table link in the copied text. The technical plan is not agreed yet. Non-goals: automatic email sending, changes to roles beyond Player entry.",
       "acceptance": [
-        "The owner's answers I1 to I8 are recorded in the ticket before the design is built.",
+        "The owner's answers I1 to I8 are recorded in docs/evidence/RYT-245/design.md before the design is built.",
         "A DM shows a join link, a QR and a table code; a signed-in person who opens or enters any of them joins as a Player and lands inside the campaign on the next pending step.",
+        "\"Invitar a la mesa\" is one screen: QR, large code, \"Compartir enlace\", \"Copiar código\", a row for the table view, a row for email and \"Caduca el <date> · Renovar\".",
+        "The table view fills the screen with \"Únete a <campaign>\", a very large QR, rytta.app/unirse and the code, lists who has joined and who is entering live, and closes with one tap.",
+        "Opening the link shows the campaign cover and name, \"Te invita <DM>\", who is in, \"Unirme a la mesa\" and \"Ahora no\"; after joining the Player is at \"Crea tu personaje\".",
+        "\"Unirse con un código\" in \"Mis campañas\" opens a sheet with six boxes and \"Unirme\".",
+        "The code lasts 7 days; renewing or changing it stops the previous one.",
+        "A joining Player sees \"Esperando a que <DM> te deje pasar\"; the DM sees \"<name> quiere unirse\" with Aceptar and Rechazar; nobody is a member before acceptance.",
+        "The code has six characters shown in two groups (e.g. K7M 2QX) from an alphabet without look-alike characters.",
+        "Email invitations still work as an alternative: several addresses at once, errors shown inside the app, and the copied text carries the table link.",
         "The deep link survives email sign-up as well as Google sign-in.",
         "Codes expire, can be revoked and limit attempts; the seat cap holds; a DM is never demoted by joining.",
-        "Email invitations still work as an alternative, with the behaviour the owner chose.",
         "Account deletion and export cover the new rows; an ADR amends ADR 003.",
         "Denial tests for anon, outsider, Player and cross-campaign DM on the new RPCs.",
         "390/820 captures, keyboard flow, 44px targets, a design critique and a UI review."
@@ -7445,7 +7453,7 @@
         "Design critique and UI review",
         "production migration with md5 check"
       ],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-245/design.md"]
     },
     {
       "id": "RYT-246",
@@ -7457,14 +7465,20 @@
       "sources": [
         "Owner's answers on the audit, 20 December 2026 (docs/evidence/RYT-244/validation.md, section \"Owner's answers\"): P2, all Player modules on with three presets at creation. P4, the basic set enters the storeroom by itself, with Undo. P11, \"from zero to playing\" first.",
         "RYT-244 finding F-005 (a new campaign is not ready to play).",
-        "Options page of 20 December 2026, questions C1 to C8 (campaign creation): the owner's answers are pending."
+        "Options page of 20 December 2026, questions C1 to C8 (campaign creation).",
+        "Owner's answers, 20 December 2026: a two-step full-screen creation on a phone; three preset cards; Essential is Party, Inventory and Combat; presets plus switches grouped by moment in settings; the basic set enters with both a create-screen switch and a first-visit line with Undo (not the recommended option); the DM lands on the command centre with a \"Prepara tu mesa\" list card."
       ],
-      "scope": "Make a new campaign playable at once. Today campaigns.player_modules defaults to ['party'] (ADR 012: Players see only what the DM activated) and set_campaign_modules writes the whole array; the modules row of the DM's Pending block never shows on a new campaign because one implemented module already counts as chosen; create_campaign_with_content creates no item definitions; the Equipo basico preset (common items of the enabled packs without treasure or quest items, 200 with the default packs) is brought by the client through import_basic_items (DM only, 1 to 500 items, idempotent by request id, Undo archives); ADR 060 says nothing reaches the storeroom in bulk by default; e2e pins 1 of 8 modules and the empty storeroom; after creating, the DM stays on the hub. Decided: all Player modules on by default with three presets at creation (full table, essential, custom); the basic set enters by itself at creation with Undo; after creating, the DM is inside the campaign. Needs: a migration for the module default in both create paths, client defaults, ADRs amending 012 and 060, the bring-in at creation (server side or a second idempotent client call, to decide), e2e updates and denial tests where SQL changes. Open design points wait for the owner's answers on the options page (C1 to C8): the shape of the create screen on a phone, the presets widget, what essential holds, the settings panel, how the DM learns the storeroom was filled, what enters, where the DM lands and the form of the prepare your table list. Non-goals: notices to Players, the command centre strip.",
+      "scope": "Make a new campaign playable at once. Today campaigns.player_modules defaults to ['party'] (ADR 012: Players see only what the DM activated) and set_campaign_modules writes the whole array; the modules row of the DM's Pending block never shows on a new campaign because one implemented module already counts as chosen; create_campaign_with_content creates no item definitions; the Equipo basico preset (common items of the enabled packs without treasure or quest items, 200 with the default packs) is brought by the client through import_basic_items (DM only, 1 to 500 items, idempotent by request id, Undo archives); ADR 060 says nothing reaches the storeroom in bulk by default; e2e pins 1 of 8 modules and the empty storeroom; after creating, the DM stays on the hub. Decided: all Player modules on by default with three presets at creation (full table, essential, custom); the basic set enters by itself at creation with Undo; after creating, the DM is inside the campaign. Needs: a migration for the module default in both create paths, client defaults, ADRs amending 012 and 060, the bring-in at creation (server side or a second idempotent client call, to decide), e2e updates and denial tests where SQL changes. Decided in detail (docs/evidence/RYT-246/design.md): creation on a phone is full screen in two steps with a fixed footer (\"Nombre\": name, optional description, one of the eight painted covers; \"Tu mesa\": presets, a quiet \"Contenido\" row, the storeroom line); the presets are three radio cards, \"Mesa completa\", \"Esencial\" (Grupo, Inventario, Combate) and \"A medida\"; Settings › Módulos activos repeats the presets as a segmented control above eight switches grouped as \"En la mesa\", \"Entre sesiones\" and \"Consulta\", with a \"Ver como jugador\" row; a create-screen switch \"Empezar con el equipo básico · 200 objetos\" is on by default and the first time the DM opens the storeroom a line says what entered, with \"Deshacer\"; what enters is today's \"Equipo básico\" preset; the DM lands on the command centre with a \"Prepara tu mesa\" list card that replaces \"Pendiente\" while the campaign is new. The technical plan is not agreed yet. Non-goals: notices to Players, the command centre strip.",
       "acceptance": [
-        "The owner's answers C1 to C8 are recorded in the ticket before the design is built.",
-        "Creating a campaign offers the three presets and enables the modules of the chosen preset; the default is the full table.",
-        "The basic item set is in the storeroom right after creation, the DM is told, and Undo archives it; repeating the request adds nothing.",
-        "After creating, the DM lands inside the campaign on a list to prepare the table.",
+        "The owner's answers C1 to C8 are recorded in docs/evidence/RYT-246/design.md before the design is built.",
+        "Creating a campaign on a phone is full screen in two steps with a fixed footer (\"Atrás\", filled \"Crear campaña\"): \"Nombre\" with name, optional description and one of eight covers, then \"Tu mesa\".",
+        "Creating a campaign offers three radio cards, \"Mesa completa\" (eight modules), \"Esencial\" (Grupo, Inventario, Combate) and \"A medida\" (opens the eight switches in place); the default is the full table.",
+        "Settings › Módulos activos shows the same presets as a segmented control and the eight switches grouped \"En la mesa\", \"Entre sesiones\" and \"Consulta\", plus a quiet \"Ver como jugador\" row.",
+        "\"Empezar con el equipo básico · 200 objetos\" is a switch on by default in the create screen; with it on, the basic item set is in the storeroom right after creation; repeating the request adds nothing.",
+        "The first time the DM opens the storeroom a line says \"Han entrado 200 objetos básicos de tus paquetes\" with \"Deshacer\", stays until closed, and Undo archives the set.",
+        "What enters is the \"Equipo básico\" preset: common items of the chosen packs, no treasure or quest items.",
+        "After creating, the DM lands inside the campaign on the command centre with \"Prepara tu mesa\" on top.",
+        "\"Prepara tu mesa\" is a list card (\"2 de 5\") that replaces \"Pendiente\" while the campaign is new; lines tick themselves and link to where each is done; the next one is the only filled action; done lines stay struck quietly; \"Ocultar\" hides it for good.",
         "Existing campaigns keep their modules and storeroom untouched.",
         "ADRs amend 012 and 060; e2e no longer pins 1 of 8 modules or the empty storeroom.",
         "Denial tests for anon, outsider, Player and cross-campaign DM on changed RPCs.",
@@ -7477,7 +7491,7 @@
         "Design critique and UI review",
         "production migration with md5 check"
       ],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-246/design.md"]
     },
     {
       "id": "RYT-247",
@@ -7489,14 +7503,20 @@
       "sources": [
         "Owner's answers on the audit, 20 December 2026 (docs/evidence/RYT-244/validation.md, section \"Owner's answers\"): P3, starting equipment, gold and spells set automatically, plus a list of what is left on the sheet. P11, \"from zero to playing\" first.",
         "RYT-244 findings F-013 and F-014 (a quick character is not ready to play).",
-        "Options page of 20 December 2026, questions S1 to S9 (quick sheet): the owner's answers are pending. Depends on RYT-246 because a Player can only take items that exist in the storeroom."
+        "Options page of 20 December 2026, questions S1 to S9 (quick sheet). Depends on RYT-246 because a Player can only take items that exist in the storeroom.",
+        "Owner's answers, 20 December 2026: a fourth step \"Equipo y conjuros\" with three editable rows; Rytta sets the equipment, swappable for gold; granted automatically once per character with a journal entry the DM can undo; suggested spells marked by class; a \"Te falta\" list card under the name and hit points counting only what blocks play; the sheet ready at the end; main weapon and armour equipped; the same step in the full wizard. All as recommended."
       ],
-      "scope": "Make a quick character ready to play. Today quick mode asks class, species and name and writes build, level 1, hit points and Armour Class through save_character_sheet as complete; it makes no inventory, gold or spell call; no starting equipment or starting gold data exists for classes or backgrounds; there are no suggested spell lists and level 1 cantrip counts are not computed; gold writes are DM only (ADR 013); grant_item and take_pack_item need the item in the storeroom; the name is asked twice. Decided: starting equipment, gold and suggested spells are set automatically and stay editable; a list shows what is left on the sheet until it is complete. Needs: starting equipment and gold from the SRD 5.2 for the twelve classes and their backgrounds, suggested spells per class, a transactional once-per-character RPC that grants the kit and gold with a journal entry and Undo for the DM, an ADR amending ADR 013, denial tests, the what is left list computed from the sheet, and the name asked once. Open design points wait for the owner's answers on the options page (S1 to S9): where equipment is decided in quick mode, equipment or gold, who approves, how spells are chosen, the form of the list and what counts as missing, what the Player sees at the end, equipped or in the satchel, and whether the full wizard gets the same step. Non-goals: levelling beyond 1, non-SRD class kits.",
+      "scope": "Make a quick character ready to play. Today quick mode asks class, species and name and writes build, level 1, hit points and Armour Class through save_character_sheet as complete; it makes no inventory, gold or spell call; no starting equipment or starting gold data exists for classes or backgrounds; there are no suggested spell lists and level 1 cantrip counts are not computed; gold writes are DM only (ADR 013); grant_item and take_pack_item need the item in the storeroom; the name is asked twice. Decided: starting equipment, gold and suggested spells are set automatically and stay editable; a list shows what is left on the sheet until it is complete. Needs: starting equipment and gold from the SRD 5.2 for the twelve classes and their backgrounds, suggested spells per class, a transactional once-per-character RPC that grants the kit and gold with a journal entry and Undo for the DM, an ADR amending ADR 013, denial tests, the what is left list computed from the sheet, and the name asked once. Decided in detail (docs/evidence/RYT-247/design.md): quick creation gets a fourth and last step \"Equipo y conjuros\", a review with three editable rows (\"Equipo\", \"Oro\", \"Conjuros\"); Rytta sets the equipment and the Player may swap it for the equivalent gold; kit and gold are granted automatically once per character, written as \"Equipo inicial\" in the Bitácora and the gold journal, and the DM can undo it; Rytta marks the suggested cantrips and spells of the class and the Player may swap them; a \"Te falta\" list card sits under the name and hit points and counts only what blocks play; at the end the Player sees the ready sheet; the main weapon and armour arrive equipped and the rest goes to the satchel; the full wizard gets the same step. The technical plan is not agreed yet. Non-goals: levelling beyond 1, non-SRD class kits.",
       "acceptance": [
-        "The owner's answers S1 to S9 are recorded in the ticket before the design is built.",
+        "The owner's answers S1 to S9 are recorded in docs/evidence/RYT-247/design.md before the design is built.",
+        "Quick creation has a fourth and last step \"Equipo y conjuros\" with rows \"Equipo\", \"Oro\" and \"Conjuros\", each with \"Cambiar\", a footer \"Atrás\" and filled \"Crear ficha\"; the full wizard has the same step.",
         "A quick character of any of the twelve classes ends with its starting equipment, gold and suggested spells, all editable.",
-        "The kit and gold are granted once per character by one transactional, idempotent RPC with a journal entry the DM can undo; Players cannot grant gold outside it.",
-        "The sheet shows a list of what is left until it is complete, computed from the sheet; the name is asked once.",
+        "The Player may swap the equipment for the equivalent gold before creating; the class's suggested cantrips and spells come marked, with counters, and \"Cambiar\" opens the class list.",
+        "The kit and gold are granted once per character by one transactional, idempotent RPC, automatically at creation, with an \"Equipo inicial\" entry in the Bitácora and the gold journal that the DM can undo; Players cannot grant gold outside it.",
+        "The main weapon and the armour arrive equipped; the rest goes to the satchel.",
+        "A \"Te falta\" list card sits right under the name and hit points; each line links to its fix and leaves when done; the card leaves when empty.",
+        "\"Te falta\" counts only what blocks play: spells to choose, no weapon equipped, origin not completed, level up pending.",
+        "At the end of creation the Player sees the sheet with one quiet line on top (\"<name> está listo\" or \"Te falta 1 cosa\"); the name is asked once.",
         "An ADR amends ADR 013.",
         "Denial tests for anon, outsider, Player and cross-campaign DM on the new RPC.",
         "390/820 captures, keyboard flow, 44px targets, a design critique and a UI review."
@@ -7508,7 +7528,7 @@
         "Design critique and UI review",
         "production migration with md5 check"
       ],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-247/design.md"]
     }
   ]
 }

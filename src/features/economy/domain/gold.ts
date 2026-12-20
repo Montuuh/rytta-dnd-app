@@ -20,6 +20,8 @@ export const movementKinds = [
   'undo',
   'opening',
   'unattributed',
+  // RYT-247: a character's starting kit (read with list_gold_movements' with_starting).
+  'starting',
 ] as const
 export type MovementKind = (typeof movementKinds)[number]
 

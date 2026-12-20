@@ -94,6 +94,8 @@ export type CharacterFunctions = {
       party_level: number | null
       dice_mode: string
       roll_visibility: string
+      // RYT-246 (20270211120000): null for campaigns created before it.
+      cover: string | null
     }[]
   }
   save_character_sheet: {
@@ -255,5 +257,20 @@ export type CharacterFunctions = {
       // RYT-130: complete sheet below the party level (20261130120000).
       below_party_level: boolean
     }[]
+  }
+  // RYT-247 (20270214120000): the starting kit, once per character, read from the base pack.
+  // Previews return { class, background }, each null or { options }; claims never carry items or
+  // gold: choice is { class_option, background_option, picks?: { class?, background? } }.
+  preview_starting_kit: {
+    Args: { target_campaign: string; class_key: string | null; background_key: string | null }
+    Returns: Json
+  }
+  claim_starting_kit: {
+    Args: { target_campaign: string; target_character: string; choice: Json; request_id: string }
+    Returns: Json
+  }
+  undo_starting_kit: {
+    Args: { target_campaign: string; target_character: string; request_id: string }
+    Returns: Json
   }
 }

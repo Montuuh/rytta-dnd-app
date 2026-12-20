@@ -100,6 +100,7 @@ export async function listGoldMovements(
       target_character: options.character ? z.uuid().parse(options.character) : null,
       before_at: options.before,
       max_rows: movementPageSize,
+      with_starting: true,
     })
     .abortSignal(signal)
   if (error) return fail(error)

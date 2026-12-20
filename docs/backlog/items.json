@@ -7453,7 +7453,7 @@
         "Design critique and UI review",
         "production migration with md5 check"
       ],
-      "evidence": ["docs/evidence/RYT-245/design.md"]
+      "evidence": ["docs/evidence/RYT-245/design.md", "docs/evidence/RYT-245/validation.md"]
     },
     {
       "id": "RYT-246",
@@ -7491,7 +7491,7 @@
         "Design critique and UI review",
         "production migration with md5 check"
       ],
-      "evidence": ["docs/evidence/RYT-246/design.md"]
+      "evidence": ["docs/evidence/RYT-246/design.md", "docs/evidence/RYT-246/validation.md"]
     },
     {
       "id": "RYT-247",
@@ -7528,7 +7528,7 @@
         "Design critique and UI review",
         "production migration with md5 check"
       ],
-      "evidence": ["docs/evidence/RYT-247/design.md"]
+      "evidence": ["docs/evidence/RYT-247/design.md", "docs/evidence/RYT-247/validation.md"]
     }
   ]
 }

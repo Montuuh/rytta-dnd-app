@@ -84,7 +84,11 @@ describe('public to pre bulk refresh', () => {
     // Map arrangements add private.chronicle_arrangements.
     // RYT-233 adds five private tables of the MCP server; RYT-234 its pending changes and their
     // signal; RYT-235 the table of pending kinds.
-    expect(report.rows[0]!.result.tables).toHaveLength(120)
+    // RYT-246 adds campaign_starts and private.campaign_create_requests.
+    // RYT-245 adds join_request_signals and private.campaign_join_codes, campaign_join_requests
+    // and join_code_attempts.
+    // RYT-247 adds starting_kits.
+    expect(report.rows[0]!.result.tables).toHaveLength(127)
     expect((await db.query("select to_regnamespace('pre') ns")).rows).toEqual([{ ns: null }])
     await db.exec('commit')
   })
@@ -246,6 +250,61 @@ describe('public to pre bulk refresh', () => {
     await asUser(player)
     expect((await db.query('select * from pre.characters')).rows).toHaveLength(0)
     expect((await db.query('select * from public.characters')).rows).toHaveLength(1)
+    await db.exec('reset role')
+  })
+  it('creates the join tables in PRE without their production rows', async () => {
+    // RYT-245: a production table code must not work in PRE, and PRE keeps its own attempts.
+    await asUser(dm)
+    const code = (
+      await db.query<{ code: string }>('select code from public.ensure_campaign_join_code($1)', [
+        campaign,
+      ])
+    ).rows[0]!.code
+    await asUser(outsider)
+    await db.query('select public.preview_campaign_join($1)', [
+      code.startsWith('2') ? '333333' : '222222',
+    ])
+    await db.query('select public.request_campaign_join($1)', [code])
+    await db.exec('reset role')
+    const joinTables = [
+      ['private', 'campaign_join_codes'],
+      ['private', 'campaign_join_requests'],
+      ['private', 'join_code_attempts'],
+      ['public', 'join_request_signals'],
+    ]
+    const count = async (table: string) =>
+      Number((await db.query<{ n: number }>(`select count(*)::int n from ${table}`)).rows[0]!.n)
+    for (const [schema, table] of joinTables)
+      expect(await count(`${schema}.${table}`), table).toBeGreaterThan(0)
+    await db.exec('begin isolation level repeatable read')
+    const report = (
+      await db.query<{
+        result: { tables: { source: string; rows: number; schemaOnly: boolean }[] }
+      }>('select pre_admin.refresh(true,false) result')
+    ).rows[0]!.result
+    await db.exec('commit')
+    expect(
+      report.tables
+        .filter((t) => t.schemaOnly)
+        .map((t) => t.source)
+        .sort(),
+    ).toEqual(joinTables.map(([schema, table]) => `${schema}.${table}`))
+    for (const [schema, table] of joinTables)
+      expect(await count(`${schema === 'public' ? 'pre' : 'pre_private'}.${table}`), table).toBe(0)
+    // Every other table is still copied with its rows.
+    expect(await count('pre.campaigns')).toBe(await count('public.campaigns'))
+    await asUser(outsider)
+    expect(
+      (await db.query<{ r: { status: string } }>('select pre.preview_campaign_join($1) r', [code]))
+        .rows[0]!.r.status,
+    ).toBe('unknown')
+    await expect(db.query('select * from pre_admin.etl_schema_only')).rejects.toThrow(
+      /permission denied/,
+    )
+    await db.exec('reset role;set role service_role')
+    await expect(db.query('select * from pre_admin.etl_schema_only')).rejects.toThrow(
+      /permission denied/,
+    )
     await db.exec('reset role')
   })
 })

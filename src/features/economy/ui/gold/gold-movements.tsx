@@ -44,7 +44,8 @@ const foldable = (entry: Entry) => {
     !row.undone &&
     row.kind !== 'undo' &&
     row.kind !== 'opening' &&
-    row.kind !== 'unattributed'
+    row.kind !== 'unattributed' &&
+    row.kind !== 'starting'
   )
 }
 const sameRun = (a: Entry, b: Entry) =>

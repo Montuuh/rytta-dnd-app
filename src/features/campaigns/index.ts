@@ -73,3 +73,41 @@ export { AuditTimeline } from './ui/audit-timeline'
 export { campaignModules } from './ui/module-catalog'
 export { useCampaignShell } from './ui/use-campaign-shell'
 export { forgetCampaignShells, rememberCampaignShell } from './domain/campaign-shell'
+// RYT-245: joining a table by link, QR or code.
+export {
+  joinCodeQuery,
+  joinPreviewQuery,
+  joinRequestsQuery,
+  myJoinRequestsQuery,
+  useJoinAction,
+  useJoinSignals,
+} from './join-api'
+export type { JoinAction, JoinActionResult } from './join-api'
+export {
+  formatJoinCode,
+  isJoinCode,
+  JOIN_ALPHABET,
+  JOIN_CODE_LENGTH,
+  normalizeJoinCode,
+} from './domain/join-code'
+export { joinLink, joinRoute } from './domain/join-link'
+export {
+  joinChannelKey,
+  JoinError,
+  joinReason,
+  joinRequestState,
+  joinRequestStatuses,
+  joinStatuses,
+} from './domain/join-status'
+export type {
+  CampaignJoinRequest,
+  JoinCode,
+  JoinDecision,
+  JoinPreview,
+  JoinReason,
+  JoinRequestResult,
+  JoinRequestStatus,
+  JoinScope,
+  JoinStatus,
+  MyJoinRequest,
+} from './domain/join-status'

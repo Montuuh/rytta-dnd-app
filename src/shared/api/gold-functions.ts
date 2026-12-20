@@ -22,6 +22,8 @@ export type GoldFunctions = {
       target_character?: string | null
       before_at?: string | null
       max_rows?: number
+      // RYT-247 (20270214120000): without it a 'starting' row reads 'manual'.
+      with_starting?: boolean
     }
     Returns: Json
   }

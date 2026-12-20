@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { goldPayload, planGold, splitEvenly, type GoldDraft, type Person } from './gold'
+import {
+  goldPayload,
+  movementPageSchema,
+  planGold,
+  splitEvenly,
+  type GoldDraft,
+  type Person,
+} from './gold'
 
 const people: Person[] = [
   { id: 'b', name: 'Bera', gold: 100 },
@@ -86,5 +93,30 @@ describe('RYT-211 planning a movement', () => {
       lines: [{ character_id: 'a', amount: 10 }],
       reason: 'Quest',
     })
+  })
+})
+
+describe('RYT-247 reading the journal', () => {
+  it('parses a starting kit row', () => {
+    const page = movementPageSchema.parse({
+      movements: [
+        {
+          id: 'm1',
+          character_id: 'a',
+          character_name: 'Arin',
+          delta: 19,
+          balance_after: 19,
+          kind: 'starting',
+          reason: 'Guerrero · Soldado',
+          group_id: 'k1',
+          reverses_group: null,
+          reconstructed: false,
+          created_at: '2027-02-14T12:00:00Z',
+          undone: false,
+        },
+      ],
+      next_before: null,
+    })
+    expect(page.movements[0]!.kind).toBe('starting')
   })
 })

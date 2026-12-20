@@ -448,7 +448,48 @@
           "abilities": ["int", "wis", "cha"],
           "skills": ["insight", "religion"],
           "feat": "magic-initiate",
-          "featList": "cleric"
+          "featList": "cleric",
+          "start": {
+            "options": [
+              {
+                "id": "A",
+                "gold": 8,
+                "items": [
+                  {
+                    "id": "calligraphersSupplies",
+                    "ref": "calligraphersSupplies",
+                    "qty": 1
+                  },
+                  {
+                    "id": "book",
+                    "ref": "book",
+                    "qty": 1
+                  },
+                  {
+                    "id": "holySymbol",
+                    "choose": ["holySymbolAmulet", "holySymbolEmblem", "holySymbolReliquary"],
+                    "default": "holySymbolAmulet",
+                    "qty": 1
+                  },
+                  {
+                    "id": "parchment",
+                    "ref": "parchment",
+                    "qty": 10
+                  },
+                  {
+                    "id": "robe",
+                    "ref": "robe",
+                    "qty": 1
+                  }
+                ]
+              },
+              {
+                "id": "B",
+                "gold": 50,
+                "items": []
+              }
+            ]
+          }
         }
       }
     },
@@ -460,7 +501,47 @@
         "index": {
           "abilities": ["dex", "con", "int"],
           "skills": ["sleightOfHand", "stealth"],
-          "feat": "alert"
+          "feat": "alert",
+          "start": {
+            "options": [
+              {
+                "id": "A",
+                "gold": 16,
+                "items": [
+                  {
+                    "id": "dagger",
+                    "ref": "dagger",
+                    "qty": 2
+                  },
+                  {
+                    "id": "thievesTools",
+                    "ref": "thievesTools",
+                    "qty": 1
+                  },
+                  {
+                    "id": "crowbar",
+                    "ref": "crowbar",
+                    "qty": 1
+                  },
+                  {
+                    "id": "pouch",
+                    "ref": "pouch",
+                    "qty": 2
+                  },
+                  {
+                    "id": "travelersClothes",
+                    "ref": "travelersClothes",
+                    "qty": 1
+                  }
+                ]
+              },
+              {
+                "id": "B",
+                "gold": 50,
+                "items": []
+              }
+            ]
+          }
         }
       }
     },
@@ -473,7 +554,47 @@
           "abilities": ["con", "int", "wis"],
           "skills": ["arcana", "history"],
           "feat": "magic-initiate",
-          "featList": "wizard"
+          "featList": "wizard",
+          "start": {
+            "options": [
+              {
+                "id": "A",
+                "gold": 8,
+                "items": [
+                  {
+                    "id": "quarterstaff",
+                    "ref": "quarterstaff",
+                    "qty": 1
+                  },
+                  {
+                    "id": "calligraphersSupplies",
+                    "ref": "calligraphersSupplies",
+                    "qty": 1
+                  },
+                  {
+                    "id": "book",
+                    "ref": "book",
+                    "qty": 1
+                  },
+                  {
+                    "id": "parchment",
+                    "ref": "parchment",
+                    "qty": 8
+                  },
+                  {
+                    "id": "robe",
+                    "ref": "robe",
+                    "qty": 1
+                  }
+                ]
+              },
+              {
+                "id": "B",
+                "gold": 50,
+                "items": []
+              }
+            ]
+          }
         }
       }
     },
@@ -485,7 +606,63 @@
         "index": {
           "abilities": ["str", "dex", "con"],
           "skills": ["athletics", "intimidation"],
-          "feat": "savage-attacker"
+          "feat": "savage-attacker",
+          "start": {
+            "options": [
+              {
+                "id": "A",
+                "gold": 14,
+                "items": [
+                  {
+                    "id": "spear",
+                    "ref": "spear",
+                    "qty": 1
+                  },
+                  {
+                    "id": "shortbow",
+                    "ref": "shortbow",
+                    "qty": 1
+                  },
+                  {
+                    "id": "arrows",
+                    "ref": "arrows",
+                    "qty": 20
+                  },
+                  {
+                    "id": "gamingSet",
+                    "choose": [
+                      "gamingSetDice",
+                      "gamingSetDragonchess",
+                      "gamingSetPlayingCards",
+                      "gamingSetThreeDragonAnte"
+                    ],
+                    "default": "gamingSetDice",
+                    "qty": 1
+                  },
+                  {
+                    "id": "healersKit",
+                    "ref": "healersKit",
+                    "qty": 1
+                  },
+                  {
+                    "id": "quiver",
+                    "ref": "quiver",
+                    "qty": 1
+                  },
+                  {
+                    "id": "travelersClothes",
+                    "ref": "travelersClothes",
+                    "qty": 1
+                  }
+                ]
+              },
+              {
+                "id": "B",
+                "gold": 50,
+                "items": []
+              }
+            ]
+          }
         }
       }
     }

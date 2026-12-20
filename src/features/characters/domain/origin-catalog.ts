@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { Build } from './sheet'
 import { abilityKeys, skillKeys, type Ability, type Skill } from './srd'
+import { backgroundKitFields, type KitStart } from './starting-kit'
 
 /**
  * RYT-171: species, backgrounds and feats come from the campaign's packs (ADR 051, owner choices
@@ -38,6 +39,8 @@ export type BackgroundDef = PackInfo & {
   /** The origin feat it grants (its reference), and the spell list it uses, if any. */
   feat: string | null
   featList: string | null
+  /** RYT-247: starting equipment. */
+  start?: KitStart
 }
 export type FeatDef = PackInfo & {
   key: string
@@ -93,6 +96,7 @@ export const backgroundIndexSchema = z.object({
     .refine((list) => new Set(list).size === list.length),
   feat: reference.nullable().default(null),
   featList: reference.nullable().default(null),
+  ...backgroundKitFields,
 })
 /** A feat entry's index fields. */
 export const featIndexSchema = z.object({

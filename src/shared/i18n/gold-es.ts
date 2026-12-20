@@ -136,6 +136,7 @@ export const goldEs = {
   'gold.kindPlural.charge': 'cobros',
   'gold.kindPlural.loot': 'botines',
   'gold.kind.unattributed': 'Otro',
+  'gold.kind.starting': 'Equipo inicial',
 
   'gold.loot.add': 'Añadir oro',
   'gold.loot.title': 'Oro',

@@ -134,6 +134,7 @@ export const goldEn = {
   'gold.kindPlural.charge': 'charges',
   'gold.kindPlural.loot': 'loot hand-outs',
   'gold.kind.unattributed': 'Other',
+  'gold.kind.starting': 'Starting equipment',
 
   'gold.loot.add': 'Add gold',
   'gold.loot.title': 'Gold',

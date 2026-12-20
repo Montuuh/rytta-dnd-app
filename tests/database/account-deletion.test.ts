@@ -150,8 +150,9 @@ describe('foreign keys to auth.users', () => {
     // RYT-218 adds opened_by and closed_by on chronicle_sessions and created_by on
     // chronicle_session_notes.
     // RYT-234 adds mcp_pending_signals.user_id (cascade).
-    expect(bySchema('public')).toBe(65)
-    expect(bySchema('pre')).toBe(65)
+    // RYT-247 adds owner_id, granted_by and undone_by on starting_kits (set null).
+    expect(bySchema('public')).toBe(68)
+    expect(bySchema('pre')).toBe(68)
     expect(
       keys
         .filter((k) => k.action === 'c')
@@ -171,10 +172,15 @@ describe('foreign keys to auth.users', () => {
       'pre_private.admin_favourites',
       // RYT-196: AI refusal counts leave with the account (no cost, no text).
       'pre_private.ai_refusals',
+      // RYT-246: campaign creation requests leave with the account.
+      'pre_private.campaign_create_requests',
+      // RYT-245: join requests and code attempts leave with the account.
+      'pre_private.campaign_join_requests',
       'pre_private.campaign_requests',
       // RYT-216: the chapters someone wrote stop naming them.
       'pre_private.chronicle_chapter_authors',
       'pre_private.content_editors',
+      'pre_private.join_code_attempts',
       // RYT-233: AI connections and their action log leave with the account.
       'pre_private.mcp_actions',
       'pre_private.mcp_connections',
@@ -184,9 +190,12 @@ describe('foreign keys to auth.users', () => {
       'private.admin_campaign_access',
       'private.admin_favourites',
       'private.ai_refusals',
+      'private.campaign_create_requests',
+      'private.campaign_join_requests',
       'private.campaign_requests',
       'private.chronicle_chapter_authors',
       'private.content_editors',
+      'private.join_code_attempts',
       'private.mcp_actions',
       'private.mcp_connections',
       'private.mcp_pending',

@@ -11,6 +11,16 @@ The owner answered an options page with phone mockups on 20 December 2026. Decis
 - I7. Six characters in two groups, from an alphabet without look-alike characters, for example `K7M 2QX`.
 - I8. Email invitations stay as an alternative and improve: several addresses at once, the error shown inside the app (not the browser's bubble), and the copied text carries the table link.
 
-## Open
+## Plan decisions
 
-The technical plan is being written and has not been agreed yet.
+20 December 2026: the owner accepted the recommended option for every point of the technical plan.
+
+- J1. After a refusal that account cannot ask again until the code is renewed.
+- J2. Someone who already holds a pending email invitation joins at once with the code.
+- J3. A request without an answer waits 48 hours.
+- J4. Waiting requests take no seat; the cap of 30 is checked when the DM accepts.
+- J5. "Aceptar a todos" exists only on the table view.
+- J6. Whoever holds the code sees the campaign, the DM's name and up to five member names, no emails.
+- J7. No switch to turn the code off: renewing it cancels the previous one.
+- M1. The three tickets are built at once by layers, database and data first, screens after; integrated in the order RYT-246, RYT-245, RYT-247.
+- M2. PRE and production migrations are applied within each delivery, with the md5 check.

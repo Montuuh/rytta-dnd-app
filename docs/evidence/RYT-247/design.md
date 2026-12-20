@@ -12,6 +12,15 @@ The owner answered an options page with phone mockups on 20 December 2026. Decis
 - S8. The main weapon and the armour arrive equipped; the rest goes to the satchel.
 - S9. The same step of equipment, gold and suggested spells also enters the full wizard.
 
-## Open
+## Plan decisions
 
-The technical plan is being written and has not been agreed yet.
+20 December 2026: the owner accepted the recommended option for every point of the technical plan.
+
+- L1. Every campaign moves to the SRD version that carries the kits, without the DM's review.
+- L2. A kit item missing from the storeroom enters it when the character is created; items the DM archived or hid are skipped and shown to the Player before creating.
+- L3. At most four starting kits per Player and campaign, counting deleted and archived characters; after that only the DM grants.
+- L4. Starting equipment cannot be sold.
+- L5. Undo after spending takes back what is left and reports the rest.
+- L6. After an undo only the DM can grant the kit again.
+- L7. Existing characters receive a kit only if they have no item and no gold movement.
+- M1, M2. As recorded in RYT-245: built by layers with the other two tickets; PRE and production migrations within the delivery.

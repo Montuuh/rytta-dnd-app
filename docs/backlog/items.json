@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-18",
+  "updatedAt": "2026-12-20",
   "items": [
     {
       "id": "RYT-000",
@@ -7415,6 +7415,100 @@
       ],
       "validation": ["npm run check", "e2e at 820 and 390", "UI review"],
       "evidence": ["docs/evidence/RYT-244/validation.md"]
+    },
+    {
+      "id": "RYT-245",
+      "title": "Join a table by link, QR or table code; email stays as an alternative",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "planned",
+      "dependsOn": ["RYT-244"],
+      "sources": [
+        "Owner's answers on the audit, 20 December 2026 (docs/evidence/RYT-244/validation.md, section \"Owner's answers\"): P1, a link, a QR and a table code; email stays as an alternative. P11, \"from zero to playing\" first, P1 to P4 in one delivery. Each design is discussed with him in detail before it is built.",
+        "Options page of 20 December 2026, questions I1 to I8 (invitation): the owner's answers are pending."
+      ],
+      "scope": "Let the DM bring people to the table with a join link, a QR and a short table code, keeping email invitations as an alternative; the member lands inside the campaign on the next pending step. Today campaign_invitations are email-bound (ADR 003: no automatic email, 7 days, matched against the verified email), accepted through respond_campaign_invitation, with quotas in private.quota_invitations (30 seats per campaign, 20 invitations per inviter per hour), no realtime (60 s poll), no /join route and no QR drawing; the return-to after sign-in works only with Google sign-in, so email sign-up loses the deep link, and after accepting the member stays on the hub. Needs: a table and security-definer RPCs for the join code (own expiry, revocation, attempt limit, seat cap; new members are always Players and a DM is never demoted; account deletion and export cover the new rows), a new ADR amending ADR 003, the deep link surviving email sign-up, a /join route and a QR. Open design points wait for the owner's answers on the options page (I1 to I8): the DM's invite screen, a table display view, what the Player sees on arrival, where a code is typed, code lifetime, whether the DM approves each entry, code format and what happens to email invitations. Non-goals: automatic email sending, changes to roles beyond Player entry.",
+      "acceptance": [
+        "The owner's answers I1 to I8 are recorded in the ticket before the design is built.",
+        "A DM shows a join link, a QR and a table code; a signed-in person who opens or enters any of them joins as a Player and lands inside the campaign on the next pending step.",
+        "The deep link survives email sign-up as well as Google sign-in.",
+        "Codes expire, can be revoked and limit attempts; the seat cap holds; a DM is never demoted by joining.",
+        "Email invitations still work as an alternative, with the behaviour the owner chose.",
+        "Account deletion and export cover the new rows; an ADR amends ADR 003.",
+        "Denial tests for anon, outsider, Player and cross-campaign DM on the new RPCs.",
+        "390/820 captures, keyboard flow, 44px targets, a design critique and a UI review."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "e2e at 820 and 390",
+        "Design critique and UI review",
+        "production migration with md5 check"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "RYT-246",
+      "title": "A new campaign is ready to play: Player modules on with presets at creation, the basic item set in the storeroom, and the DM lands on a list to prepare the table",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "planned",
+      "dependsOn": ["RYT-244"],
+      "sources": [
+        "Owner's answers on the audit, 20 December 2026 (docs/evidence/RYT-244/validation.md, section \"Owner's answers\"): P2, all Player modules on with three presets at creation. P4, the basic set enters the storeroom by itself, with Undo. P11, \"from zero to playing\" first.",
+        "RYT-244 finding F-005 (a new campaign is not ready to play).",
+        "Options page of 20 December 2026, questions C1 to C8 (campaign creation): the owner's answers are pending."
+      ],
+      "scope": "Make a new campaign playable at once. Today campaigns.player_modules defaults to ['party'] (ADR 012: Players see only what the DM activated) and set_campaign_modules writes the whole array; the modules row of the DM's Pending block never shows on a new campaign because one implemented module already counts as chosen; create_campaign_with_content creates no item definitions; the Equipo basico preset (common items of the enabled packs without treasure or quest items, 200 with the default packs) is brought by the client through import_basic_items (DM only, 1 to 500 items, idempotent by request id, Undo archives); ADR 060 says nothing reaches the storeroom in bulk by default; e2e pins 1 of 8 modules and the empty storeroom; after creating, the DM stays on the hub. Decided: all Player modules on by default with three presets at creation (full table, essential, custom); the basic set enters by itself at creation with Undo; after creating, the DM is inside the campaign. Needs: a migration for the module default in both create paths, client defaults, ADRs amending 012 and 060, the bring-in at creation (server side or a second idempotent client call, to decide), e2e updates and denial tests where SQL changes. Open design points wait for the owner's answers on the options page (C1 to C8): the shape of the create screen on a phone, the presets widget, what essential holds, the settings panel, how the DM learns the storeroom was filled, what enters, where the DM lands and the form of the prepare your table list. Non-goals: notices to Players, the command centre strip.",
+      "acceptance": [
+        "The owner's answers C1 to C8 are recorded in the ticket before the design is built.",
+        "Creating a campaign offers the three presets and enables the modules of the chosen preset; the default is the full table.",
+        "The basic item set is in the storeroom right after creation, the DM is told, and Undo archives it; repeating the request adds nothing.",
+        "After creating, the DM lands inside the campaign on a list to prepare the table.",
+        "Existing campaigns keep their modules and storeroom untouched.",
+        "ADRs amend 012 and 060; e2e no longer pins 1 of 8 modules or the empty storeroom.",
+        "Denial tests for anon, outsider, Player and cross-campaign DM on changed RPCs.",
+        "390/820 captures, keyboard flow, 44px targets, a design critique and a UI review."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "e2e at 820 and 390",
+        "Design critique and UI review",
+        "production migration with md5 check"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "RYT-247",
+      "title": "A quick character is ready to play: starting equipment, gold and suggested spells, and a list of what is left on the sheet",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "planned",
+      "dependsOn": ["RYT-244", "RYT-246"],
+      "sources": [
+        "Owner's answers on the audit, 20 December 2026 (docs/evidence/RYT-244/validation.md, section \"Owner's answers\"): P3, starting equipment, gold and spells set automatically, plus a list of what is left on the sheet. P11, \"from zero to playing\" first.",
+        "RYT-244 findings F-013 and F-014 (a quick character is not ready to play).",
+        "Options page of 20 December 2026, questions S1 to S9 (quick sheet): the owner's answers are pending. Depends on RYT-246 because a Player can only take items that exist in the storeroom."
+      ],
+      "scope": "Make a quick character ready to play. Today quick mode asks class, species and name and writes build, level 1, hit points and Armour Class through save_character_sheet as complete; it makes no inventory, gold or spell call; no starting equipment or starting gold data exists for classes or backgrounds; there are no suggested spell lists and level 1 cantrip counts are not computed; gold writes are DM only (ADR 013); grant_item and take_pack_item need the item in the storeroom; the name is asked twice. Decided: starting equipment, gold and suggested spells are set automatically and stay editable; a list shows what is left on the sheet until it is complete. Needs: starting equipment and gold from the SRD 5.2 for the twelve classes and their backgrounds, suggested spells per class, a transactional once-per-character RPC that grants the kit and gold with a journal entry and Undo for the DM, an ADR amending ADR 013, denial tests, the what is left list computed from the sheet, and the name asked once. Open design points wait for the owner's answers on the options page (S1 to S9): where equipment is decided in quick mode, equipment or gold, who approves, how spells are chosen, the form of the list and what counts as missing, what the Player sees at the end, equipped or in the satchel, and whether the full wizard gets the same step. Non-goals: levelling beyond 1, non-SRD class kits.",
+      "acceptance": [
+        "The owner's answers S1 to S9 are recorded in the ticket before the design is built.",
+        "A quick character of any of the twelve classes ends with its starting equipment, gold and suggested spells, all editable.",
+        "The kit and gold are granted once per character by one transactional, idempotent RPC with a journal entry the DM can undo; Players cannot grant gold outside it.",
+        "The sheet shows a list of what is left until it is complete, computed from the sheet; the name is asked once.",
+        "An ADR amends ADR 013.",
+        "Denial tests for anon, outsider, Player and cross-campaign DM on the new RPC.",
+        "390/820 captures, keyboard flow, 44px targets, a design critique and a UI review."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "e2e at 820 and 390",
+        "Design critique and UI review",
+        "production migration with md5 check"
+      ],
+      "evidence": []
     }
   ]
 }

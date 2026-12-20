@@ -139,3 +139,23 @@ name in both languages and axe reports nothing on it. Findings left open, none b
 Not checked in a browser: the undated chapter's button (code and its updated e2e only), the
 satchel in the DM's Player view, the empty journal on parchment.
 
+## Owner's answers
+
+20 December 2026, on the decisions of the report. He added that each is iterative: every design or
+plan is discussed with him in detail before it is built.
+
+- P1 Invitation: a link, a QR and a table code; email stays as an alternative.
+- P2 Modules of a new campaign: all on, with three presets at creation.
+- P3 Quick sheet: starting equipment, gold and spells set automatically, plus a list of what is
+  left on the sheet.
+- P4 Storeroom at creation: the basic set enters by itself, with Undo.
+- P5 Notices to Players: a tray of what arrived, a brief notice and a mark on the bar.
+- P6 Command centre: a strip of what is going on now and a list to prepare the table, tiles below.
+- P7 Glossary: out of the bar and into the search; the licence goes to the foot.
+- P8 Crónicas: a cover with three first steps and a simple mode of one summary per session.
+- P9 New modules wanted in the plan: next session and attendance, party loot, show to the table,
+  DM screen, notices on the phone.
+- P10 New art: painted in the owner's ChatGPT from his browser by the delivery, approved by him in
+  the image queue.
+- P11 Order: "from zero to playing" first (P1 to P4 in one delivery).
+

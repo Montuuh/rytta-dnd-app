@@ -7759,6 +7759,69 @@
       ],
       "validation": ["npm run check", "e2e at 820 and 390", "UI review"],
       "evidence": []
+    },
+    {
+      "id": "RYT-257",
+      "title": "One search for the whole table: rules and everything you can already see in the campaign, with the glossary opening on its categories",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "planned",
+      "dependsOn": ["RYT-244"],
+      "sources": [
+        "Owner's answers on the audit, 20 December 2026 (docs/evidence/RYT-244/validation.md): P7 for the glossary, P8 for Crónicas.",
+        "Options page answered on 21 December 2026; decisions in the ticket's design.md."
+      ],
+      "scope": "Audit finding F-026 and decision P7. Players have no search at all: the quick switcher is the DM's and finds panels and actions only, so reading a rule in the middle of a fight means leaving it. The glossary page opens empty and the SRD licence fills a phone's first screen. Build one search for Players and the DM in the header of every campaign screen, over what each may already see, that opens a rule in the sheet the underlined terms already use. The glossary stays a module and a page: it opens on its categories and folds its licence to one line at the foot.",
+      "acceptance": [
+        "The owner's answers G1 to G8 are recorded in docs/evidence/RYT-257/design.md before the design is built, and the technical plan's decisions before the build starts.",
+        "A magnifier in the header of every campaign screen opens the search for Players and the DM; the DM keeps the panels, actions and shortcuts of today's quick switcher in it.",
+        "It finds rules in Spanish and English with accents and small mistakes forgiven, and what the reader may already see in the campaign. For every kind a test proves that something hidden from a Player gives no result, no count and no notice.",
+        "The best match reads without a further touch; the rest comes in groups by kind of three, each with a way to see all.",
+        "A rule opens in the reference sheet over the current screen and the way back leads to the results; closing returns to the screen and the control it was opened from.",
+        "Before typing it offers the reader's active conditions, the actions on their turn and their last searches.",
+        "The glossary stays in the navigation and in the module switches with today's meaning; with it off a Player still finds the official rules and never a house rule.",
+        "The glossary page opens on its categories with their counts; the full attribution is on that page, folded to one line at the foot.",
+        "Works at 390, 820 and 1280 in both themes and both languages, at 150% text, with keyboard only; 44 px targets."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests where the database changes",
+        "e2e at 820 and 390",
+        "Design critique and UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-257/design.md"]
+    },
+    {
+      "id": "RYT-258",
+      "title": "Crónicas opens on a cover with the last summary and grows with the table: one summary per episode is enough",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "planned",
+      "dependsOn": ["RYT-244"],
+      "sources": [
+        "Owner's answers on the audit, 20 December 2026 (docs/evidence/RYT-244/validation.md): P7 for the glossary, P8 for Crónicas.",
+        "Options page answered on 21 December 2026; decisions in the ticket's design.md."
+      ],
+      "scope": "Audit finding F-030 and decision P8. Crónicas opens on an empty cast with \"Tras el ep. 1\" and two buttons that do not say where to start, and shows its four places from the first day. The story of a session is kept in two places: the session journal keeps one recap per campaign, overwritten at each close, and the Libro keeps chapters. Build a cover with the last summary and the earlier episodes, three first steps on an empty one, places that appear as they are used, and one home for each session's summary. A campaign that already has a chronicle keeps everything in sight.",
+      "acceptance": [
+        "The owner's answers H1 to H9 are recorded in docs/evidence/RYT-258/design.md before the design is built, and the technical plan's decisions before the build starts.",
+        "Crónicas opens on the cover for the DM and Players; existing links to the cast, threads, album and book keep working.",
+        "An empty cover shows the three first steps to the whole table; each ticks itself when anyone does it, and they leave when done.",
+        "In a new campaign only the cover shows; a place appears when it has something or when someone opens it, and stays.",
+        "A campaign with an existing chronicle shows every place as before; a test with nine episodes proves nothing is hidden, moved or rewritten.",
+        "Closing a session writes the summary to that episode; a later close does not overwrite it; existing recaps are kept. DM-only notes, the next scene and the pending reward never reach a Player.",
+        "Anyone who may write in Crónicas can write or correct a summary from a phone in one box with three optional prompts, a title and a picture; two people writing at once never lose text silently.",
+        "Episodes are written out as \"Episodio 3\"; the selector shows from the second episode on.",
+        "Grupo shows \"La última vez\" at the top only when there is a summary, and it opens the cover.",
+        "Works at 390, 820 and 1280 in both themes and both languages, at 150% text, with keyboard only; 44 px targets."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests where the database changes",
+        "e2e at 820 and 390",
+        "Design critique and UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-258/design.md"]
     }
   ]
 }

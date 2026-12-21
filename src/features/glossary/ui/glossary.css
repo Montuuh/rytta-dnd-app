@@ -298,6 +298,9 @@
   width: fit-content;
   font-weight: 600;
 }
+.gl-back + .page-head {
+  margin-top: -12px;
+}
 .gl-entry {
   max-width: 70ch;
 }
@@ -539,10 +542,46 @@
   font-size: var(--fs-meta);
 }
 .gl-license {
-  margin: 32px 0 0;
-  max-width: 90ch;
+  margin-top: 12px;
   color: var(--app-muted);
   font-size: 0.8125rem;
+}
+.gl-license-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding-inline: 4px;
+  color: inherit;
+  font-size: inherit;
+}
+.gl-license-line:hover {
+  color: var(--app-text);
+}
+.gl-license-line svg {
+  flex: none;
+  transition: rotate 200ms;
+}
+.gl-license-line[aria-expanded='true'] svg {
+  rotate: 180deg;
+}
+@media (min-width: 48em) {
+  .gl-license-line {
+    width: fit-content;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gl-license-line svg {
+    transition: none;
+  }
+}
+.gl-license-text {
+  margin: 0;
+  padding: 0 4px 12px;
+  max-width: 90ch;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
@@ -577,23 +616,61 @@
   text-decoration: underline dotted var(--app-accent);
   text-underline-offset: 0.22em;
 }
-/* Landing: the search is the way in; recents, when there are any, stand in its place. */
-.gl-landing {
-  max-width: 60ch;
-  padding: 16px 0 8px;
-}
-.gl-landing-title {
+/* Landing: the contents page of the dictionary, one ruled line per category. */
+.gl-cats {
+  display: grid;
   margin: 0;
-  font-family: Georgia, Cambria, serif;
-  font-size: var(--fs-h1);
-  font-weight: 400;
-  color: var(--app-text);
+  padding: 0;
+  list-style: none;
 }
-.gl-landing h2 {
-  margin: 0 0 4px;
-  font-size: var(--fs-meta);
-  font-weight: 600;
+.gl-cat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  align-items: baseline;
+  column-gap: 12px;
+  height: 100%;
+  min-height: 60px;
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--app-border);
+  color: var(--app-text);
+  text-decoration: none;
+}
+.gl-cat:hover {
+  background: var(--app-hover);
+}
+/* The index column scrolls on wide screens and would clip an outer ring. */
+.gl-cat:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: -3px;
+}
+.gl-cat-name {
+  font-family: Georgia, Cambria, serif;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.gl-cat-count {
   color: var(--app-muted);
+  font-size: var(--fs-meta);
+  font-variant-numeric: tabular-nums;
+}
+.gl-cat-examples {
+  grid-column: 1 / -1;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  line-height: 1.4;
+}
+@media (min-width: 48em) and (max-width: 61.99em) {
+  .gl-cats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 32px;
+  }
 }
 .gl-empty {
   padding: 24px 8px;

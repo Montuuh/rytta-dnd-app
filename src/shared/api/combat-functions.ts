@@ -22,7 +22,8 @@ export type CombatFunctions = {
     private_note: string
     next_scene: string
     pending_reward: string
-    shared_recap: string
+    /** RYT-258: null leaves the stored recap alone; '' removes it. */
+    shared_recap: string | null
   }>
   list_encounters: Call<object>
   get_combat_state: Call<{ target_encounter: string | null; as_table: boolean }>

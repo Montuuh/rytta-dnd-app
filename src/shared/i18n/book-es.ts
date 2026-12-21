@@ -242,6 +242,6 @@ export const bookEs: Record<keyof typeof bookEn, string> = {
   'book.world.created': '{{name}} está en el reparto.',
   'book.world.seeCard': 'Ver la ficha',
   'book.date.change': 'Cambiar la fecha ({{date}})',
-  'book.date.add': 'Sin fecha: poner la fecha del ep. {{episode}}',
+  'book.date.add': 'Sin fecha: poner la fecha del episodio {{episode}}',
   'book.date.none': 'Sin fecha',
 }

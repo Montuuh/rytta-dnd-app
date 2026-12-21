@@ -240,15 +240,15 @@ test('RYT-239 the party is a banner on its zone, and each episode shows who is i
   await expect(banner(page)).toBeVisible()
   await expect(banner(page)).toContainText('6 miembros')
   // Episode 10: Leovigildo and R0B3R left in 9; Lilia and Vera are in.
-  await expect(person(page, 'Leovigildo')).toContainText('salió en el ep. 9')
-  await expect(person(page, 'R0B3R')).toContainText('salió en el ep. 9')
+  await expect(person(page, 'Leovigildo')).toContainText('salió en el episodio 9')
+  await expect(person(page, 'R0B3R')).toContainText('salió en el episodio 9')
   await expect(person(page, 'Lilia').locator('.thr-person-away')).toHaveCount(0)
   await capture(page, info.outputPath('factions-ep10-es.png'))
   // Episode 8: Lilia and Vera join in 9.
   await back(page).click()
   await back(page).click()
   await expect(page.locator('.chr-stepper-value')).toContainText('8')
-  await expect(person(page, 'Lilia')).toContainText('entra en el ep. 9')
+  await expect(person(page, 'Lilia')).toContainText('entra en el episodio 9')
   await expect(person(page, 'Leovigildo').locator('.thr-person-away')).toHaveCount(0)
 
   // The banner opens the faction, and its threads take their colour and words.
@@ -326,7 +326,7 @@ for (const [language, theme] of [
     await open(page, { language, theme })
     await expect(banner(page)).toBeVisible()
     await expect(person(page, 'Leovigildo')).toContainText(
-      language === 'es' ? 'salió en el ep. 9' : 'left in ep. 9',
+      language === 'es' ? 'salió en el episodio 9' : 'left in episode 9',
     )
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await expectTouchTargets(
@@ -378,9 +378,13 @@ test("RYT-240 Vakkrak's card lists what reaches him by El grupo, which opens the
   await by.first().click()
   const faction = page.getByRole('article', { name: 'El grupo' })
   await expect(faction.locator('.chr-member')).toHaveCount(8)
-  await expect(faction.getByText('6 en el ep. 10')).toBeVisible()
-  await expect(faction.locator('.chr-member', { hasText: 'Leovigildo' })).toContainText('ep. 1–8')
-  await expect(faction.locator('.chr-member', { hasText: 'Bío' })).toContainText('desde el ep. 6')
+  await expect(faction.getByText('6 en el episodio 10')).toBeVisible()
+  await expect(faction.locator('.chr-member', { hasText: 'Leovigildo' })).toContainText(
+    'episodios 1 a 8',
+  )
+  await expect(faction.locator('.chr-member', { hasText: 'Bío' })).toContainText(
+    'desde el episodio 6',
+  )
   await capture(page, info.outputPath('faction-members-es.png'))
 })
 
@@ -412,9 +416,9 @@ test('RYT-240 the assistant turns the three bundles into faction threads, undone
   await expect(dialog.getByText('7 hilos → 1')).toBeVisible()
   await expect(dialog.getByText('Serrano McQuinn conserva el suyo')).toBeVisible()
   const members = dialog.locator('.thr-convert-members')
-  await expect(members).toContainText('Bío entra en el ep. 6')
-  await expect(members).toContainText('Lilia y Vera Sinhierro entran en el ep. 9')
-  await expect(members).toContainText('Leovigildo y R0B3R salen en el ep. 9')
+  await expect(members).toContainText('Bío entra en el episodio 6')
+  await expect(members).toContainText('Lilia y Vera Sinhierro entran en el episodio 9')
+  await expect(members).toContainText('Leovigildo y R0B3R salen en el episodio 9')
   const convert = dialog.getByRole('button', {
     name: `Convertir · ${before} → ${before - 20} hilos`,
   })
@@ -477,7 +481,7 @@ test('RYT-240 the assistant and the members read well in English on parchment', 
   const dialog = page.getByRole('dialog', { name: 'Repeated threads' })
   await expect(dialog.getByText('Serrano McQuinn keeps their own')).toBeVisible()
   await expect(dialog.locator('.thr-convert-members')).toContainText(
-    'Leovigildo and R0B3R leave in ep. 9',
+    'Leovigildo and R0B3R leave in episode 9',
   )
   const axe = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
@@ -490,7 +494,7 @@ test('RYT-240 the assistant and the members read well in English on parchment', 
   const members = page.locator('.chr-members')
   await expect(members.locator('.chr-member')).toHaveCount(8)
   // Not converted yet: the memberships from the faction text have no end.
-  await expect(members).toContainText('8 in ep. 10')
+  await expect(members).toContainText('8 in episode 10')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await expectTouchTargets(members, 'button:visible')
   const cardAxe = await new AxeBuilder({ page })

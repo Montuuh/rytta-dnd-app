@@ -60,7 +60,7 @@ export const legalEn = {
   'legal.privacy.local.l1': 'your sign-in session token, so you stay signed in;',
   'legal.privacy.local.l2': 'your language, theme and weight unit;',
   'legal.privacy.local.l3':
-    'interface conveniences, such as list or grid views, recent glossary entries, favourite creatures and the last tabletop view;',
+    'interface conveniences, such as list or grid views, recent glossary entries, your last searches (deleted when you sign out), favourite creatures and the last tabletop view;',
   'legal.privacy.local.l4':
     "the app's own files, so it opens without a connection; they contain none of your data.",
   'legal.privacy.local.p2':

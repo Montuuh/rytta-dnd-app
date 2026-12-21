@@ -486,6 +486,7 @@ html[data-mantine-color-scheme='light'] .chr-book-drawer {
   max-width: 42ch;
   font: italic 400 1rem/1.55 var(--book-font);
   color: var(--ink-soft);
+  white-space: pre-line;
 }
 .chr-book-rule {
   width: 64px;

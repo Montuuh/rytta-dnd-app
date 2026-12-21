@@ -275,9 +275,14 @@ test('RYT-218 the session close drafts one chapter from the chosen notes', async
   await page.getByRole('button', { name: 'Omitir' }).click()
   await page.getByRole('button', { name: 'Omitir' }).click()
   await page.getByRole('button', { name: 'Siguiente' }).click()
-  await expect(page.getByRole('heading', { name: 'Capítulo' })).toBeFocused()
+  await expect(page.getByRole('heading', { name: 'Episodio 10' })).toBeFocused()
   await expect(page.getByRole('textbox', { name: 'Episodio' })).toHaveValue('10')
-  await page.getByLabel('Título del capítulo').fill('La isla de los faros')
+  await page.getByRole('textbox', { name: 'Título' }).fill('La isla de los faros')
+  // RYT-258 (T7): the box starts with the shared notes; the DM's own one is not among them.
+  const box = page.getByRole('textbox', { name: 'Resumen para la mesa' })
+  await expect(box).toHaveValue(/nos esperaba en el muelle[^]*El barco del contrabandista/)
+  await expect(box).not.toHaveValue(/mintió/)
+  await box.fill('Llegamos a la isla con niebla.')
   await expect(page.getByText('pasa como nota del DM')).toBeVisible()
   await page.getByRole('checkbox', { name: /barco del contrabandista/ }).uncheck()
   await expect(page.getByText('Sin capítulo, las notas siguen abiertas')).toBeVisible()
@@ -286,7 +291,7 @@ test('RYT-218 the session close drafts one chapter from the chosen notes', async
   await expect(quill(page)).toBeHidden()
   await audit(page)
   await capture(page, info.outputPath('live-close-chapter.png'))
-  await page.getByRole('button', { name: 'Cerrar y crear el borrador' }).click()
+  await page.getByRole('button', { name: 'Guardar y cerrar' }).click()
   await expect(page.getByText('Sesión cerrada')).toBeVisible()
   const close = live.calls.filter((c) => c.method === 'close_chronicle_session')
   expect(close).toHaveLength(1)
@@ -294,10 +299,12 @@ test('RYT-218 the session close drafts one chapter from the chosen notes', async
     episode: 10,
     title: 'La isla de los faros',
     skip: [liveNoteIds.ship],
+    summary: 'Llegamos a la isla con niebla.',
+    summary_revision: null,
   })
   expect(book.chapters().filter((c) => c.title === 'La isla de los faros')).toHaveLength(1)
 
-  await page.getByRole('link', { name: 'Abrir el borrador' }).click()
+  await page.getByRole('link', { name: 'Ver el episodio 10' }).click()
   const article = page.locator('article.chr-book-page')
   await expect(article.getByRole('heading', { level: 2 })).toHaveText('La isla de los faros')
   await expect(article).toContainText('nos esperaba en el muelle')

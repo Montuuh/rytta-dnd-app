@@ -5,7 +5,7 @@ import { expectTouchTargets, limitMatrix } from './fixtures/audit.ts'
 import { combatServer } from './fixtures/combat.ts'
 import { economyServer } from './fixtures/economy.ts'
 
-// RYT-210: the reward sheet. It opens from the quick switcher (`?do=reward`), the loot drawer and
+// RYT-210: the reward sheet. It opens from the campaign search (`?do=reward`), the loot drawer and
 // the end of a fight; it suggests a range from the gap to the next level, rolls the same mean with
 // Rytta dice, names the magic still due and shows where each purse lands. The campaign is invented
 // test data (fixtures/economy.ts); the arithmetic is unit-tested in src/features/economy/domain.
@@ -56,13 +56,18 @@ const sheet = (page: Page, es = true) => page.getByRole('dialog', { name: title(
 async function openFromSwitcher(page: Page, es: boolean) {
   await page.goto(home)
   await expect(
-    page.locator('header').getByRole('button', { name: es ? 'Buscar panel o acción' : /Find/ }),
+    page
+      .locator('header')
+      .getByRole('button', { name: es ? 'Buscar en la campaña' : 'Search the campaign' }),
   ).toBeVisible()
   await page.keyboard.press('Control+k')
   await page
-    .getByRole('combobox', { name: es ? 'Buscar panel o acción' : 'Find a panel or action' })
+    .getByRole('combobox', { name: es ? 'Buscar en la campaña' : 'Search the campaign' })
     .fill(es ? 'recompensa' : 'reward')
-  await page.getByRole('option', { name: title(es) }).click()
+  await page
+    .getByRole('option', { name: title(es) })
+    .first()
+    .click()
 }
 
 for (const [language, theme] of [
@@ -71,7 +76,7 @@ for (const [language, theme] of [
   ['es', 'parchment'],
   ['en', 'parchment'],
 ] as const) {
-  test(`RYT-210 the DM opens the reward from the switcher, sees the range and rolls the dice (${language}, ${theme})`, async ({
+  test(`RYT-210 the DM opens the reward from the search, sees the range and rolls the dice (${language}, ${theme})`, async ({
     page,
   }, info) => {
     limitMatrix(
@@ -166,7 +171,7 @@ for (const [language, theme] of [
     // Keyboard: Escape closes the sheet and the page stays.
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
-    // The switcher dialog is gone too: focus lands on the page, not on a vanished control.
+    // The search is gone too: focus lands on the page, not on a vanished control.
     expect(await page.evaluate(() => document.activeElement?.tagName !== 'BODY')).toBe(true)
   })
 }

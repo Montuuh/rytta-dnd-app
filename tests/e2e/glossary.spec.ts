@@ -75,16 +75,17 @@ test('keyboard search finds a condition in either language and shows its quick f
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto(glossaryUrl)
   await expect(page.getByRole('heading', { level: 1, name: 'Glosario' })).toBeVisible()
-  // It opens on the search, not on 838 rows: the tabs and a prompt are all there is until asked.
-  const tabs = page.getByRole('tablist', { name: 'Categorías' })
-  await expect(tabs).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Busca una regla' })).toBeVisible()
+  // It opens on its categories, not on 838 rows; the tabs would repeat them.
+  const categories = page.getByRole('navigation', { name: 'Categorías' })
+  await expect(categories.getByRole('link')).toHaveCount(6)
+  await expect(page.getByRole('tablist')).toHaveCount(0)
   await expect(page.locator('.gl-row')).toHaveCount(0)
-  await expect(page.getByText('838 entradas')).toHaveCount(0)
-  // A category with nothing in it is not offered (homebrew, with none written).
-  await expect(tabs.getByRole('tab', { name: /Homebrew/ })).toHaveCount(0)
   await evidence(page, info.project.name, 'landing')
-  await page.getByRole('tab', { name: /^Todo/ }).click()
+  await categories.getByRole('link', { name: /^Estados/ }).click()
+  const tabs = page.getByRole('tablist', { name: 'Categorías' })
+  // Inside a category, one with nothing in it is not offered (house rules, with none written).
+  await expect(tabs.getByRole('tab', { name: /De la casa/ })).toHaveCount(0)
+  await tabs.getByRole('tab', { name: /^Todo/ }).click()
   await expect(page.getByText('838 entradas')).toBeVisible()
   await evidence(page, info.project.name, 'index')
   await page.locator('body').press('/')
@@ -141,14 +142,14 @@ test('keyboard search finds a condition in either language and shows its quick f
   expect(errors).toEqual([])
 })
 
-test('the landing lists the entries read lately, and the search takes focus only with a pointer', async ({
+test('the search takes focus only with a pointer, and wide screens keep the entries read lately', async ({
   page,
 }) => {
   await identityFixture(page, { player: true, modules: ['party', 'glossary'], sheet: 'complete' })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto(glossaryUrl)
   const search = page.getByRole('searchbox', { name: 'Buscar en el glosario' })
-  await expect(page.getByRole('heading', { name: 'Busca una regla' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Categorías' })).toBeVisible()
   const finePointer = await page.evaluate(
     () => matchMedia('(hover: hover) and (pointer: fine)').matches,
   )
@@ -157,13 +158,14 @@ test('the landing lists the entries read lately, and the search takes focus only
   await page.goto(`${glossaryUrl}/condition.grappled`)
   await expect(page.getByRole('heading', { name: 'Agarrado', exact: true })).toBeVisible()
   await page.goto(glossaryUrl)
-  // Recents stand in for the prompt; no list of every entry, no result count.
+  // Recents sit in the reader column, which phones and portrait tablets do not have.
+  await expect(page.getByRole('navigation', { name: 'Categorías' })).toBeVisible()
   const recent = page.getByRole('region', { name: 'Consultadas hace poco' })
-  await expect(recent.getByRole('link', { name: 'Agarrado' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Busca una regla' })).toHaveCount(0)
+  if (narrow(page)) await expect(recent).toHaveCount(0)
+  else await expect(recent.getByRole('link', { name: 'Agarrado' })).toBeVisible()
   await expect(page.locator('.gl-row')).toHaveCount(0)
-  // A category, then "Todo", opens the list; clearing the search returns to the landing.
-  await page.getByRole('tab', { name: /Conjuros/ }).click()
+  // A category, then "Todo", opens the list.
+  await page.getByRole('link', { name: /^Conjuros/ }).click()
   await expect(page.getByText('339 entradas')).toBeVisible()
   await page.getByRole('tab', { name: /^Todo/ }).click()
   await expect(page.getByText('838 entradas')).toBeVisible()
@@ -269,7 +271,8 @@ test('a Player creates, edits and deletes campaign homebrew; house rules join SR
     .click()
   await expect(page).not.toHaveURL(/homebrew\./)
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await page.getByRole('tab', { name: /Homebrew/ }).click()
+  // Phones and tablets came through "Todas las entradas" and return to that list, not the landing.
+  await page.getByRole(narrow(page) ? 'tab' : 'link', { name: /^De la casa/ }).click()
   await expect(page.getByRole('link', { name: /Descanso duro/ })).toBeVisible()
   await expect(page.getByRole('link', { name: /Mano Hundida/ })).toHaveCount(0)
 })
@@ -576,12 +579,12 @@ test('deleting homebrew asks first, names the entry and removes it from the glos
   await page.getByRole('searchbox').fill('descanso duro')
   await expect(page.getByRole('link', { name: /Descanso duro/ })).toHaveCount(0)
   await page.getByRole('searchbox').press('Escape')
-  // The last homebrew entry is gone: its tab leaves with it, and "Nueva entrada" stays the way in.
-  await page.getByRole('tab', { name: /Todo/ }).click()
-  await expect(page.getByRole('tab', { name: /Homebrew/ })).toHaveCount(0)
+  // The last homebrew entry is gone: its category stays, without a count, for whoever may write.
+  const house = page.getByRole('link', { name: /^De la casa/ })
+  await expect(house).toHaveText('De la casa')
   await expect(page.getByRole('button', { name: 'Nueva entrada' })).toBeVisible()
-  await page.goto(`${glossaryUrl}?cat=homebrew`)
-  await expect(page.getByText('Aún no hay homebrew')).toBeVisible()
+  await house.click()
+  await expect(page.getByText('Aún no hay nada de la casa')).toBeVisible()
   await page.goto(`${glossaryUrl}/rule.long-rest`)
   await expect(page.getByRole('heading', { name: 'Descanso largo', exact: true })).toBeVisible()
   await expect(page.getByRole('complementary', { name: 'Regla de la casa' })).toHaveCount(0)
@@ -869,4 +872,99 @@ test('RYT-174 the source line follows the entry origin in the base pack', async 
   // Any other entry of the pack still cites the SRD alone.
   await page.goto(`${glossaryUrl}/rule.short-rest`)
   await expect(page.locator('.gl-source').last()).toHaveText(/^SRD 5\.2\.1, página \d+$/)
+})
+
+test('RYT-257 the categories lead to their lists, and back to the category left', async ({
+  page,
+}) => {
+  await identityFixture(page, { modules: ['party', 'glossary'], homebrew: true })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(glossaryUrl)
+  const categories = page.getByRole('navigation', { name: 'Categorías' })
+  await expect(categories.getByRole('link')).toHaveText([
+    /^Estados15.*Agarrado, Derribado, Envenenado…$/,
+    /^Acciones12.*Atacar, Esquivar, Destrabarse…$/,
+    /^Reglas.*Cobertura, Descanso corto, Concentración…$/,
+    /^Conjuros339.*Bola de fuego, Escudo, Luz…$/,
+    /^Rasgos de clase288.*Furia, Ataque furtivo, Tomar aliento…$/,
+    /^De la casa1.*Descanso duro$/,
+  ])
+  await expect(page.getByRole('button', { name: 'Nueva entrada' })).toBeVisible()
+  await audit(page)
+  await expectTouchTargets(page, '.gl-cat:visible, .gl-license-line:visible')
+
+  const actions = categories.getByRole('link', { name: /^Acciones/ })
+  await actions.click()
+  await expect(page).toHaveURL(/glossary\?cat=action$/)
+  await expect(page.getByText('12 entradas')).toBeVisible()
+  await expect(page.locator('.gl-row')).toHaveCount(12)
+  const tab = page.getByRole('tab', { name: /^Acciones/ })
+  await expect(tab).toHaveAttribute('aria-selected', 'true')
+  await expect(tab).toBeFocused()
+  await audit(page)
+  // The browser's Back and the page's own link both return to the category that was open.
+  await page.goBack()
+  await expect(actions).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(tab).toBeFocused()
+  // Another tab chosen meanwhile replaces the entry, so one step still leads back.
+  await page.getByRole('tab', { name: /^De la casa/ }).click()
+  await expect(page.getByRole('link', { name: /^Descanso duro/ })).toBeVisible()
+  await page.getByRole('link', { name: 'Categorías', exact: true }).click()
+  await expect(page).toHaveURL(/glossary$/)
+  await expect(categories.getByRole('link', { name: /^De la casa/ })).toBeFocused()
+  // A category opened from its address has no landing behind it: the link still leads there.
+  await page.goto(`${glossaryUrl}?cat=spell`)
+  await page.getByRole('link', { name: 'Categorías', exact: true }).click()
+  await expect(categories).toBeVisible()
+  // Typing leaves the categories and clearing brings them back, without moving focus.
+  const search = page.getByRole('searchbox', { name: 'Buscar en el glosario' })
+  await search.pressSequentially('luz', { delay: 20 })
+  await expect(categories).toHaveCount(0)
+  await expect(page.locator('.gl-row').first()).toBeVisible()
+  await search.press('Escape')
+  await expect(categories).toBeVisible()
+  await expect(search).toBeFocused()
+})
+
+test('RYT-257 the licence is one line at the foot that unfolds the attribution in place', async ({
+  page,
+}) => {
+  await identityFixture(page, { player: true, modules: ['party', 'glossary'] })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(glossaryUrl)
+  const line = page.getByRole('button', { name: 'Reglas del SRD 5.2.1 y 5.1 · CC BY 4.0' })
+  const text = page.locator('.gl-license-text')
+  await expect(line).toHaveAttribute('aria-expanded', 'false')
+  // Folded, the whole attribution is still on the page (ADR 025).
+  await expect(text).toBeHidden()
+  await expect(text).toContainText('SRD 5.2.1')
+  await expect(text).toContainText('https://creativecommons.org/licenses/by/4.0/legalcode')
+  await expect(text).toContainText('SRD 5.1')
+  expect((await line.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  await line.focus()
+  await page.keyboard.press('Enter')
+  await expect(line).toHaveAttribute('aria-expanded', 'true')
+  await expect(line).toBeFocused()
+  await expect(text).toBeVisible()
+  const region = await line.getAttribute('aria-controls')
+  await expect(page.locator(`[id="${region}"]`)).toContainText('Wizards of the Coast LLC')
+  await expect(page).toHaveURL(/glossary$/)
+  await audit(page)
+  await page.keyboard.press('Space')
+  await expect(line).toHaveAttribute('aria-expanded', 'false')
+  await expect(text).toBeHidden()
+})
+
+test('RYT-257 the categories and the licence hold at 150% text in English', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('rytta-language', 'en'))
+  await identityFixture(page, { modules: ['party', 'glossary'], homebrew: true })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(glossaryUrl)
+  await page.addStyleTag({ content: 'html { font-size: 150% }' })
+  const categories = page.getByRole('navigation', { name: 'Categories' })
+  await expect(categories.getByRole('link', { name: /^House rules/ })).toBeVisible()
+  await page.getByRole('button', { name: 'SRD 5.2.1 and 5.1 rules · CC BY 4.0' }).click()
+  await expect(page.locator('.gl-license-text')).toBeVisible()
+  await audit(page)
 })

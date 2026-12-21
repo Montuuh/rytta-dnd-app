@@ -1,0 +1,97 @@
+/* RYT-258 (H9): "La última vez" over the characters of Grupo. One line, whatever its length: the
+   room it keeps while it loads is the room it takes. */
+.last-time {
+  --last-time-h: 4rem;
+}
+.last-time[data-room] {
+  min-height: var(--last-time-h);
+}
+/* Nothing to show and no room kept: the page's gap goes too. */
+.last-time:not([data-room]):empty {
+  display: none;
+}
+.last-time-card {
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  height: var(--last-time-h);
+  padding-right: 14px;
+  overflow: hidden;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  background: var(--app-surface);
+  color: var(--app-text);
+  text-decoration: none;
+}
+.last-time-card > svg {
+  color: var(--app-accent);
+}
+@media (hover: hover) {
+  .last-time-card:hover {
+    background: var(--app-raised);
+  }
+}
+.last-time-card:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+}
+.last-time-art {
+  height: 100%;
+  overflow: hidden;
+  background: var(--app-raised);
+}
+.last-time-art > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.last-time-words {
+  display: grid;
+  min-width: 0;
+  line-height: 1.3;
+}
+.last-time-words i {
+  color: var(--app-muted);
+  font:
+    italic 400 0.875rem/1.3 Georgia,
+    Cambria,
+    serif;
+}
+.last-time-words span {
+  overflow: hidden;
+  font-size: 0.9375rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The page that reads it whole when Crónicas is off (T3) */
+.last-summary {
+  display: grid;
+  gap: 10px;
+  max-width: 44rem;
+}
+.last-summary h2 {
+  margin: 0;
+  font:
+    600 1.6rem/1.2 'Literata Variable',
+    Georgia,
+    Cambria,
+    serif;
+  overflow-wrap: anywhere;
+}
+.last-summary-where {
+  margin: 0;
+  color: var(--app-muted);
+}
+.last-summary-text {
+  margin: 0;
+  font:
+    400 1.0625rem/1.62 'Literata Variable',
+    Georgia,
+    Cambria,
+    serif;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

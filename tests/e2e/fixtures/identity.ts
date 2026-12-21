@@ -448,6 +448,19 @@ function rulePart(body: Record<string, unknown>) {
   return { version: 1, bodies: Object.fromEntries(rows.map((row) => [row.id, bodies[row.id]])) }
 }
 
+/**
+ * RYT-258: holds every RPC answer (or only the named ones) for `ms`, to see what moves while a slow
+ * connection answers. Call it after the fixtures are installed; each call adds its own wait.
+ */
+export async function slowRpcs(page: Page, ms: number, only?: readonly string[]) {
+  await page.route('**/rest/v1/rpc/*', async (route) => {
+    const method = new URL(route.request().url()).pathname.split('/').at(-1)!
+    if (!only || only.includes(method)) await new Promise((done) => setTimeout(done, ms))
+    // A page that closed meanwhile has nothing left to answer.
+    await route.fallback().catch(() => undefined)
+  })
+}
+
 export async function identityFixture(
   page: Page,
   options: {
@@ -1282,9 +1295,13 @@ export async function identityFixture(
         nextScene: '',
         pendingReward: '',
         sharedRecap: '',
+        hasSummary: false,
         revision: 0,
       })
     if (method === 'get_shared_session_recap') return respond('')
+    // RYT-258: Grupo asks for "La última vez"; nothing is told unless a spec says so
+    // (fixtures/chronicles-cover.ts).
+    if (method === 'get_last_summary') return respond(null)
     // RYT-233 to RYT-237: a member with no AI app connected and nothing waiting for approval.
     // Specs about the AI connections install their own server (fixtures/ai-connections.ts).
     if (method === 'mcp_my_connections' || method === 'mcp_my_pending') return respond([])

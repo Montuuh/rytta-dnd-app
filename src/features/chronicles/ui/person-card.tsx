@@ -369,9 +369,7 @@ export function PersonCard({
         })}
         onClick={composeStatus}
       >
-        <span className="chr-now-when">
-          {t('chronicles.episode.afterLong', { number: episode })}
-        </span>
+        <span className="chr-now-when">{t('chronicles.episode.after', { number: episode })}</span>
         <span className={`chr-now-status user-copy` + (now ? '' : ' is-none')}>
           {now ? factText(t, now) : t('chronicles.noStatus')}
         </span>

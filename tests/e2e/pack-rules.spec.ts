@@ -141,7 +141,9 @@ test('RYT-197 an entry of another pack cites that pack and not the SRD', async (
       await expect(page.locator('.gl-license')).toHaveCount(0)
     await page.goto(`./campaign/${campaignId}/glossary/rule.long-rest`)
     await expect(page.locator('.gl-source').last()).toHaveText(/^SRD 5\.2\.1, página \d+$/)
-    await expect(page.locator('.gl-license')).toBeVisible()
+    // The attribution is folded to its line; the full text is on the page.
+    await expect(page.getByRole('button', { name: /^Reglas del SRD 5\.2\.1/ })).toBeVisible()
+    await expect(page.locator('.gl-license-text')).toContainText('Wizards of the Coast LLC')
     await audit(page)
   } finally {
     rulePackState.tarot = false

@@ -1,9 +1,9 @@
 /**
  * What the app keeps on this device for whoever is signed in: unsent live notes and their
- * pictures, and local chapter drafts. Signing out on a shared device takes it all away; an
+ * pictures, and local chapter and summary drafts. Signing out on a shared device takes it all away; an
  * expired session keeps it, so nothing typed offline is lost before it is sent.
  */
-const localPrefixes = ['rytta:live-notes:', 'rytta.book.draft.']
+const localPrefixes = ['rytta:live-notes:', 'rytta.book.draft.', 'rytta.book.summary.']
 const databases = ['rytta-live-notes']
 
 function ourKeys() {

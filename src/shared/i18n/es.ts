@@ -31,6 +31,7 @@ import { aiForgeEs } from './ai-forge-es'
 import { aiOracleEs } from './ai-oracle-es'
 import { questsEs } from './quests-es'
 import { chroniclesEs } from './chronicles-es'
+import { coverEs } from './cover-es'
 import { threadsEs } from './threads-es'
 import { bookEs } from './book-es'
 import { liveEs } from './live-es'
@@ -52,6 +53,7 @@ import { activationEs } from './activation-es'
 import { startEs } from './start-es'
 import { centreEs } from './centre-es'
 import { newsEs } from './news-es'
+import { searchEs } from './search-es'
 
 import { sessionEs } from './session-es'
 
@@ -61,6 +63,7 @@ export const es = {
   ...startEs,
   ...centreEs,
   ...newsEs,
+  ...searchEs,
   ...legalEs,
   ...adminEs,
   ...adminAiEs,
@@ -70,6 +73,7 @@ export const es = {
   ...aiOracleEs,
   ...questsEs,
   ...chroniclesEs,
+  ...coverEs,
   ...threadsEs,
   ...bookEs,
   ...liveEs,

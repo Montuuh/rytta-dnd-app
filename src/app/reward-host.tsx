@@ -15,7 +15,7 @@ import { openerOf } from '@/shared/ui/opener'
 
 /**
  * RYT-210: the DM's reward sheet, available on every campaign page. The loot drawer and the end of
- * combat ask for it through `RewardContext` and the quick switcher through `?do=reward`, so none of
+ * combat ask for it through `RewardContext` and the campaign search through `?do=reward`, so none of
  * those places imports the economy. `campaignId` is null unless the reader is the campaign DM.
  */
 export function RewardHost({
@@ -55,7 +55,7 @@ function RewardLayer({ campaignId, children }: { campaignId: string | null; chil
     )
   }, [asked, setParams])
   // The sheet unmounts on close, so Mantine cannot return focus: the host does, to the control that
-  // opened it, or to the page when that control is gone (the quick switcher closes behind it).
+  // opened it, or to the page when that control is gone (the campaign search closes behind it).
   const opener = useRef<HTMLElement | null>(null)
   const tools = useMemo(
     () =>

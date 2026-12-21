@@ -4,10 +4,18 @@ import { usePhone } from '@/shared/ui/use-viewport'
 import { ArrowUpRight, ChevronLeft } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
+import { afterOverlayEntriesSettle, useBackToClose } from '@/shared/ui/use-back-to-close'
+import type { SheetOrigin } from '../domain/sheet-stack'
 import { useGlossary } from './glossary-context'
 import { EntryArticle } from './entry-article'
+
+/** One history entry for a definition open over another, so system Back undoes only that step. */
+function HistoryStep({ onBack }: { onBack: () => void }) {
+  useBackToClose(true, onBack)
+  return null
+}
 
 /**
  * The in-place definition: a bottom sheet on phones and a side sheet from 48em. Mantine's
@@ -15,18 +23,23 @@ import { EntryArticle } from './entry-article'
  * item card underneath can still be settling on a slow device). The drawer title
  * is the entry's headword (it names the dialog); terms inside a definition push onto a small
  * history with a back control, and every move through that history focuses the headword.
+ * Opened over another overlay (`origin`), the first back row returns to it with its state as it
+ * was; the close button closes both.
  */
 export function ReferenceSheet({
   stack,
+  origin,
   onBack,
   onClose,
 }: {
-  stack: string[]
+  stack: readonly string[]
+  origin: SheetOrigin | null
   onBack: () => void
   onClose: () => void
 }) {
   const { t } = useTranslation()
   const glossary = useGlossary()
+  const navigate = useNavigate()
   const wide = !usePhone()
   const heading = useRef<HTMLSpanElement>(null)
   const statusRef = useRef<HTMLDivElement>(null)
@@ -53,7 +66,15 @@ export function ReferenceSheet({
   }, [stack.length])
 
   const open = stack.length > 0
+  const backLabel = previous ? t('glossary.backTo', { name: previous.name }) : origin?.label
+  const page = id && glossary?.pagePath ? `${glossary.pagePath}/${encodeURIComponent(id)}` : null
   const opener = useRef<HTMLElement | null>(null)
+  const closeBoth = () => {
+    // The overlay below leaves too and gives focus back itself.
+    opener.current = null
+    onClose()
+    origin?.closeAll()
+  }
   useEffect(() => {
     if (open) {
       const active = document.activeElement
@@ -89,12 +110,26 @@ export function ReferenceSheet({
           {entry?.name ?? t('module.glossary')}
         </span>
       }
-      closeButtonProps={{ 'aria-label': t('glossary.close'), size: 44 }}
+      closeButtonProps={{
+        'aria-label': t('glossary.close'),
+        size: 44,
+        // Runs after `onClose`.
+        onClick: origin ? closeBoth : undefined,
+      }}
     >
-      {previous && (
-        <button type="button" className="gl-sheet-back" onClick={onBack}>
+      {origin && stack.slice(1).map((_, at) => <HistoryStep key={at} onBack={onBack} />)}
+      {backLabel && (
+        <button
+          type="button"
+          className="gl-sheet-back"
+          onClick={() => {
+            // The step back can take this row with it: the headword holds focus meanwhile.
+            heading.current?.focus()
+            onBack()
+          }}
+        >
           <ChevronLeft size={18} aria-hidden="true" />
-          {t('glossary.backTo', { name: previous.name })}
+          {backLabel}
         </button>
       )}
       {!entry && glossary?.catalog ? (
@@ -135,11 +170,18 @@ export function ReferenceSheet({
               hideHeadword
               compact
             />
-            {glossary?.pagePath && (
+            {page && (
               <Anchor
                 component={Link}
-                to={`${glossary.pagePath}/${encodeURIComponent(entry.id)}`}
-                onClick={onClose}
+                to={page}
+                onClick={(event) => {
+                  if (!origin) return onClose()
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                  // Both overlays give their history entries back before the page takes its own.
+                  event.preventDefault()
+                  closeBoth()
+                  void afterOverlayEntriesSettle().then(() => navigate(page))
+                }}
                 className="gl-open-page"
               >
                 {t('glossary.open')}

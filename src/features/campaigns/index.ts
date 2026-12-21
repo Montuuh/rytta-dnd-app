@@ -122,6 +122,7 @@ export {
   useUndoStarterItems,
 } from './api'
 export { campaignCovers } from './domain/campaign'
+export { campaignPainting } from './ui/campaign-painting'
 export type { CampaignCover, ChosenContent, CreateCampaignInput } from './domain/campaign'
 export {
   CampaignStartError,

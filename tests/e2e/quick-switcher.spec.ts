@@ -4,8 +4,9 @@ import { campaignId, identityFixture } from './fixtures/identity.ts'
 import { combatServer } from './fixtures/combat.ts'
 import { expectTouchTargets, placeholderRoom } from './fixtures/audit.ts'
 
-// RYT-179: the DM's quick switcher (Ctrl+K, "/", the header control) and the deep-link actions
-// (`?do=new`, `?do=loot`) that the pages consume once.
+// RYT-179: the DM's places and actions by keyboard (Ctrl+K, "/", the header control) and the
+// deep-link actions (`?do=new`, `?do=loot`) that the pages consume once. Since RYT-257 they are
+// part of the campaign search (table-search.spec.ts), which every reader has.
 const home = `./campaign/${campaignId}`
 const membersUrl = `${home}/members`
 const base = `/campaign/${campaignId}`
@@ -21,10 +22,10 @@ async function dmPage(page: Page, options: Parameters<typeof identityFixture>[1]
   })
 }
 
-const switcher = (page: Page) => page.getByRole('dialog', { name: 'Ir a' })
-const field = (page: Page) => page.getByRole('combobox', { name: 'Buscar panel o acción' })
+const switcher = (page: Page) => page.getByRole('dialog', { name: 'Buscar en la campaña' })
+const field = (page: Page) => switcher(page).getByRole('combobox', { name: 'Buscar en la campaña' })
 const trigger = (page: Page) =>
-  page.locator('header').getByRole('button', { name: 'Buscar panel o acción' })
+  page.locator('header').getByRole('button', { name: 'Buscar en la campaña' })
 const route = (page: Page) => {
   const url = new URL(page.url())
   return url.pathname + url.search
@@ -130,20 +131,20 @@ test('filters both groups ignoring case and accents, and announces the active op
   // RYT-232: the party level is no longer a panel; its action stays. RYT-233 adds External AI.
   await expect(options).toHaveCount(16)
 
-  await input.fill('botin')
-  await expect(options).toHaveCount(1)
-  await expect(options.first()).toHaveText('Repartir botín')
-  await expect(switcher(page).getByRole('group', { name: 'Acciones' })).toBeVisible()
-  await expect(switcher(page).getByRole('group', { name: 'Paneles' })).toHaveCount(0)
-
-  await input.fill('ALMACEN')
-  await expect(options).toHaveText(['Almacén de objetos', 'Nuevo objeto'])
-  await input.fill('nivel')
-  await expect(options).toHaveText(['Fijar nivel del grupo'])
+  // A place or an action typed by name answers first, before a rule that only mentions it.
+  for (const [query, label, kind] of [
+    ['botin', 'Repartir botín', 'Acción'],
+    ['ALMACEN', 'Almacén de objetos', 'Panel'],
+    ['nivel', 'Fijar nivel del grupo', 'Acción'],
+  ] as const) {
+    await input.fill(query)
+    await expect(options.first()).toContainText(label)
+    await expect(options.first()).toContainText(kind)
+  }
 
   await input.fill('zzzz')
   await expect(options).toHaveCount(0)
-  await expect(switcher(page).locator('.switcher-empty')).toContainText('Nada coincide con «zzzz»')
+  await expect(switcher(page).locator('.sx-none')).toContainText('Nada coincide con «zzzz»')
   await expect(input).toHaveAttribute('aria-expanded', 'false')
   await expect(input).not.toHaveAttribute('aria-activedescendant', /./)
 
@@ -187,7 +188,7 @@ test('Enter runs the active entry: the right address, the switcher closed', asyn
   for (const [query, label, expected] of destinations) {
     await openByKeyboard(page)
     await field(page).fill(query)
-    await expect(switcher(page).getByRole('option').first()).toHaveText(label)
+    await expect(switcher(page).getByRole('option').first()).toContainText(label)
     await page.keyboard.press('Enter')
     await expect(switcher(page)).toHaveCount(0)
     await expect.poll(() => page.url()).toMatch(expected)
@@ -207,7 +208,7 @@ test('Enter runs the active entry: the right address, the switcher closed', asyn
     ['Nueva criatura', /\/members\?panel=bestiary(&do=new)?$/],
   ] as const) {
     await openByKeyboard(page)
-    await switcher(page).getByRole('option', { name: label, exact: true }).click()
+    await switcher(page).getByRole('option', { name: label }).click()
     await expect(switcher(page)).toHaveCount(0)
     await expect.poll(() => page.url()).toMatch(expected)
     if (label === 'Invitar jugador') {
@@ -219,19 +220,21 @@ test('Enter runs the active entry: the right address, the switcher closed', asyn
   }
 })
 
-test('a Player and the DM in Player view get no control and no shortcut', async ({ page }) => {
+test('a Player has the same control and shortcuts, without the DM’s places', async ({ page }) => {
   await dmPage(page, { player: true })
   await page.goto(home)
-  await expect(page.locator('.header-campaign-name')).toBeVisible()
-  await expect(trigger(page)).toHaveCount(0)
-  await page.keyboard.press('Control+k')
+  await expect(trigger(page)).toBeVisible()
   await page.locator('body').click({ position: { x: 2, y: 400 } })
   await page.keyboard.press('/')
+  await expect(field(page)).toBeFocused()
+  await expect(switcher(page).getByRole('group', { name: 'Paneles' })).toHaveCount(0)
+  await field(page).fill('bestiario')
+  await expect(switcher(page).getByRole('group', { name: 'Ir a' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
   await expect(switcher(page)).toHaveCount(0)
-  await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
-test('the DM in Player view loses the control and the shortcuts, and gets them back', async ({
+test('the DM in Player view keeps the search, loses the places and gets them back', async ({
   page,
 }) => {
   await dmPage(page, { party: false, linkedPlayer: true })
@@ -239,15 +242,16 @@ test('the DM in Player view loses the control and the shortcuts, and gets them b
   await expect(trigger(page)).toBeVisible()
   await page.getByRole('switch', { name: 'Vista jugador', exact: true }).click()
   await expect(page.getByText('Viendo como jugador · Arin')).toBeVisible()
-  await expect(trigger(page)).toHaveCount(0)
-  await page.locator('body').click({ position: { x: 2, y: 400 } })
-  await page.keyboard.press('Control+k')
-  await page.keyboard.press('/')
+  await openByKeyboard(page)
+  await expect(field(page)).toBeFocused()
+  await page.waitForTimeout(500)
+  await expect(switcher(page).getByRole('group', { name: 'Paneles' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
   await expect(switcher(page)).toHaveCount(0)
   await page.getByRole('switch', { name: 'Vista jugador', exact: true }).click()
-  await expect(trigger(page)).toBeVisible()
+  await expect(page.getByText('Viendo como jugador · Arin')).toHaveCount(0)
   await openByKeyboard(page)
-  await expect(switcher(page)).toBeVisible()
+  await expect(switcher(page).getByRole('group', { name: 'Paneles' })).toBeVisible()
 })
 
 test('?do=new opens the item editor once and the parameter leaves the address', async ({
@@ -305,6 +309,7 @@ test('the switcher takes the DM to an action that opens its dialog', async ({ pa
   await page.goto(home)
   await openByKeyboard(page)
   await field(page).fill('repartir')
+  await expect(switcher(page).getByRole('option').first()).toContainText('Repartir botín')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('searchbox', { name: 'Buscar objeto para añadir' })).toBeVisible()
   await expect.poll(() => page.url()).not.toContain('do=')
@@ -382,15 +387,16 @@ test('the same switcher works in English', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('rytta-language', 'en'))
   await dmPage(page)
   await page.goto(home)
-  await page.getByRole('button', { name: 'Find a panel or action' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Go to' })
+  await page.getByRole('button', { name: 'Search the campaign' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Search the campaign' })
   await expect(dialog).toBeVisible()
-  await dialog.getByRole('combobox', { name: 'Find a panel or action' }).fill('loot')
-  await expect(dialog.getByRole('option')).toHaveText(['Distribute loot'])
+  await expect(dialog.getByRole('group', { name: 'Panels' })).toBeVisible()
+  await dialog.getByRole('combobox', { name: 'Search the campaign' }).fill('loot')
+  await expect(dialog.getByRole('option').first()).toContainText('Distribute loot')
   await dialog.getByRole('combobox').fill('party level')
-  await expect(dialog.getByRole('option')).toHaveText(['Set party level'])
-  await dialog.getByRole('combobox').fill('nothing-here')
-  await expect(dialog.locator('.switcher-empty')).toContainText('Nothing matches “nothing-here”')
+  await expect(dialog.getByRole('option').first()).toContainText('Set party level')
+  await dialog.getByRole('combobox').fill('zzzz')
+  await expect(dialog.locator('.sx-none')).toContainText('Nothing matches “zzzz”')
 })
 
 test('keys typed right after Ctrl+K are not lost', async ({ page }) => {
@@ -402,9 +408,7 @@ test('keys typed right after Ctrl+K are not lost', async ({ page }) => {
   await page.keyboard.type('nivel')
   await expect(field(page)).toHaveValue('nivel')
   await expect(field(page)).toBeFocused()
-  await expect(
-    switcher(page).getByRole('option', { name: 'Fijar nivel del grupo', exact: true }),
-  ).toBeVisible()
+  await expect(switcher(page).getByRole('option').first()).toContainText('Fijar nivel del grupo')
   await page.keyboard.press('Escape')
   await expect(switcher(page)).toHaveCount(0)
   await page.keyboard.press('/')
@@ -419,7 +423,7 @@ test('a key pressed on the close button activates it and is not typed into the q
   await page.goto(home)
   await openByKeyboard(page)
   await expect(field(page)).toBeFocused()
-  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Tab')
   await expect(switcher(page).getByRole('button', { name: 'Cerrar búsqueda' })).toBeFocused()
   await page.keyboard.press('Space')
   await expect(switcher(page)).toHaveCount(0)
@@ -427,7 +431,7 @@ test('a key pressed on the close button activates it and is not typed into the q
   await expect(field(page)).toHaveValue('')
 })
 
-test('at 390x667 and 150% text the list fits the screen and its group label stays while it scrolls', async ({
+test('at 390x667 and 150% text the list fits the screen and scrolls to its end', async ({
   page,
 }, info) => {
   test.skip(info.project.name !== 'identity-mobile', 'phone geometry')
@@ -453,22 +457,16 @@ test('at 390x667 and 150% text the list fits the screen and its group label stay
   expect(room.placeholder.length).toBeGreaterThan(3)
   expect(room.text).toBeLessThanOrEqual(room.room)
   // The accessible name stays the full question.
-  await expect(field(page)).toHaveAttribute('aria-label', 'Buscar panel o acción')
-  const list = dialog.getByRole('listbox')
-  const listBox = (await list.boundingBox())!
-  expect(listBox.y + listBox.height).toBeLessThanOrEqual(667)
-  await list.evaluate((node) => {
-    node.scrollTop = node.scrollHeight
-  })
-  // The label of the group now under the top edge is stuck there.
-  const labels = dialog.locator('.switcher-group-label')
-  const stuck = await labels.evaluateAll((nodes, top) => {
-    return nodes.filter((node) => {
-      const rect = node.getBoundingClientRect()
-      return rect.top >= top - 1 && rect.top <= top + 4
-    }).length
-  }, listBox.y)
-  expect(stuck).toBe(1)
+  await expect(field(page)).toHaveAttribute('aria-label', 'Buscar en la campaña')
+  const last = dialog.getByRole('option').last()
+  await expect(last).toBeVisible()
+  await page.keyboard.press('End')
+  await expect(last).toHaveAttribute('aria-selected', 'true')
+  const list = (await dialog.locator('.sx-scroll').boundingBox())!
+  const row = (await last.boundingBox())!
+  expect(list.y + list.height).toBeLessThanOrEqual(667)
+  expect(row.y).toBeGreaterThanOrEqual(list.y)
+  expect(row.y + row.height).toBeLessThanOrEqual(list.y + list.height + 1)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 

@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useRef, useState, type ReactNode } from 'react'
 import {
   ActionIcon,
   Alert,
@@ -57,7 +57,8 @@ const fields = ['gold', 'water_units', 'rations', 'exhaustion'] as const
 type Editor = { kind: 'create' } | { kind: 'resources'; character: Character }
 type PartyEditor = Editor | { kind: 'assignment'; character: Character }
 
-export function CharacterParty() {
+/** `lead`: what the campaign puts over the characters (RYT-258, "La última vez"). */
+export function CharacterParty({ lead }: { lead?: ReactNode }) {
   const { t } = useTranslation()
   const { state } = useAuth()
   const campaign = useCampaign()
@@ -173,6 +174,7 @@ export function CharacterParty() {
           </Text>
         )}
       </PageHead>
+      {lead}
       <PullToRefresh onRefresh={refresh} />
       <StaleLine queries={[query, overview, summaries, members, dmRoster]} />
       {/* RYT-247: a Player's new character received its starting kit; the DM can undo it here. */}

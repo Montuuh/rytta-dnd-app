@@ -108,3 +108,5 @@ export type { DefinitionDraft } from './domain/item'
 export { StartingKitUndo } from './ui/starting-kit-undo'
 export { startingKitStatusQuery } from './api'
 export type { KitStatus } from './domain/starting-kit'
+// RYT-257: the campaign search lists a satchel as its page does.
+export { groupKey, stackName } from './domain/copy'

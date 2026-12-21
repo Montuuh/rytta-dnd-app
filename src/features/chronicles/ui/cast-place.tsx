@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   ActionIcon,
   Button,
@@ -9,7 +9,7 @@ import {
   TextInput,
   Title,
 } from '@mantine/core'
-import { BookOpen, ChevronDown, ChevronRight, Lock, Plus, Search, Users } from 'lucide-react'
+import { ChevronDown, ChevronRight, Lock, Plus, Search, Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from '@/shared/ui/kit/empty'
@@ -27,15 +27,14 @@ import {
   type Person,
 } from '../domain/chronicle'
 import { factionsOf, groupByFaction, isFaction, membersAt } from '../domain/factions'
-import { useChronicleWrites } from '../api'
 import { GroupMenu } from './cast-groups'
 import { useMissingLink } from './missing-link'
-import { useSaveFailed } from './feedback'
 import { EpisodeStepper } from './episode-stepper'
 import { Monogram } from './monogram'
 import { NewPerson } from './new-person'
 import { PersonCard } from './person-card'
 import { SheetHold, useSheetHolds } from './sheet-hold'
+import { withoutParam } from './without-param'
 import { factText } from './words'
 
 type Grouping = GroupField
@@ -58,12 +57,14 @@ export function CastPlace({
   const [query, setQuery] = useState('')
   const [grouping, setGrouping] = useState<Grouping>('place')
   const [showArchived, setShowArchived] = useState(false)
-  const [creating, setCreating] = useState<string | null>(null)
+  // RYT-258: the first steps and "+" on the cover open New person here.
+  const [creating, setCreating] = useState<string | null>(() => (params.has('new') ? '' : null))
+  useEffect(() => {
+    if (params.has('new')) setParams((now) => withoutParam(now, 'new'), { replace: true })
+  }, [params, setParams])
   // The phone's card closes to make room for New person: the place it starts in is kept here.
   const [presetFrom, setPresetFrom] = useState<Person | null>(null)
   const selectedId = params.get('person')
-  const writes = useChronicleWrites()
-  const failed = useSaveFailed()
   const sheet = useSheetHolds()
   const selected = chronicle.people.find((person) => person.id === selectedId) ?? null
   useMissingLink('person', selectedId !== null && !selected, t('chronicles.link.person'))
@@ -89,18 +90,6 @@ export function CastPlace({
       : chronicle.people.find(
           (p) => p.id === factionsOf(chronicle.memberships, person.id)[0]?.faction_id,
         )
-  const firstEpisode = async () => {
-    try {
-      await writes.episode.mutateAsync({
-        id: crypto.randomUUID(),
-        revision: null,
-        draft: { number: 1, title: '', played_on: null },
-      })
-    } catch (error) {
-      failed(error)
-    }
-  }
-
   const matches = chronicle.people
     .map((person) => ({ person, match: matchPerson(person, query) }))
     .filter((entry) => entry.match !== null)
@@ -212,7 +201,7 @@ export function CastPlace({
             value={query}
             onChange={(event) => setQuery(event.currentTarget.value)}
           />
-          {phone && (
+          {phone ? (
             <ActionIcon
               size={44}
               aria-label={t('chronicles.newPerson')}
@@ -220,8 +209,17 @@ export function CastPlace({
             >
               <Plus size={20} aria-hidden="true" />
             </ActionIcon>
+          ) : (
+            <Button
+              className="chr-new"
+              leftSection={<Plus size={18} aria-hidden="true" />}
+              onClick={() => setCreating(query.trim())}
+            >
+              {t('chronicles.newPerson')}
+            </Button>
           )}
         </div>
+        <EpisodeStepper episode={episode} latest={latest} onChange={onEpisode} whole />
         <SegmentedControl
           aria-label={t('chronicles.groupBy')}
           value={grouping}
@@ -231,16 +229,6 @@ export function CastPlace({
             { value: 'faction', label: t('chronicles.group.faction') },
           ]}
         />
-        <EpisodeStepper episode={episode} latest={latest} onChange={onEpisode} />
-        {!phone && (
-          <Button
-            className="chr-new"
-            leftSection={<Plus size={18} aria-hidden="true" />}
-            onClick={() => setCreating(query.trim())}
-          >
-            {t('chronicles.newPerson')}
-          </Button>
-        )}
       </div>
 
       <div className="chr-layout" data-detail={card && !phone ? true : undefined}>
@@ -261,16 +249,6 @@ export function CastPlace({
                 >
                   {t('chronicles.newPerson')}
                 </Button>
-                {chronicle.episodes.length === 0 && (
-                  <Button
-                    variant="default"
-                    leftSection={<BookOpen size={18} aria-hidden="true" />}
-                    loading={writes.episode.isPending}
-                    onClick={() => void firstEpisode()}
-                  >
-                    {t('chronicles.firstEpisode')}
-                  </Button>
-                )}
               </EmptyContent>
             </Empty>
           ) : active.length === 0 && archived.length === 0 ? (

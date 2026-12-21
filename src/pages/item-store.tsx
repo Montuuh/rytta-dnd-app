@@ -381,6 +381,38 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
     remember(orderKey, JSON.stringify(next))
   }
   const all = useMemo(() => (query.data ?? []).filter((item) => !item.archived), [query.data])
+  // RYT-257: `?item=` opens one item. The address drops it first and the sheet opens after, so Back
+  // closes the sheet (never opens it again) and the same link works twice.
+  const askedItem = params.get('item')
+  const [wanted, setWanted] = useState<string | null>(null)
+  if (askedItem && askedItem !== wanted) setWanted(askedItem)
+  useEffect(() => {
+    if (!askedItem) return
+    trigger.current = null
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current)
+        next.delete('item')
+        next.delete('view')
+        return next
+      },
+      { replace: true },
+    )
+  }, [askedItem, setParams])
+  if (wanted && !askedItem && query.data) {
+    const found = all.some((item) => item.id === wanted)
+    if (found || !query.isFetching) {
+      setWanted(null)
+      if (found) setSheetId(wanted)
+      else
+        setNoticeState((last) => ({
+          text: t('items.change.gone'),
+          tone: 'warn',
+          // Between two of the counter's numbers: never the serial of another message.
+          serial: (last?.serial ?? 0) + 0.5,
+        }))
+    }
+  }
   // RYT-223: pack items brought in before pictures were copied still show the pack's by key.
   const packPictures = useContext(PackImagesContext).item
   const copyPictures = useCopyPackPictures(campaignId)

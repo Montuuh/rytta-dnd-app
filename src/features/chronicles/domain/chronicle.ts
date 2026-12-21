@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { playerShelf, shelfSchema, type Held } from './shelf'
 
 export const personShapes = ['circle', 'square', 'diamond', 'hexagon'] as const
 export const statusValues = ['alive', 'dead', 'missing', 'other'] as const
@@ -101,6 +102,8 @@ export const chronicleSchema = z.object({
   episodes: z.array(episodeSchema),
   people: z.array(personSchema),
   memberships: z.array(membershipSchema).default([]),
+  /** RYT-258: the places and first steps; null in an answer from before the cover. */
+  shelf: shelfSchema.nullable().default(null),
 })
 export type Chronicle = z.infer<typeof chronicleSchema>
 
@@ -331,12 +334,20 @@ export function groupCast(people: Person[], by: 'place' | 'faction', none: strin
     }))
 }
 
-/** What a Player receives, for the DM previewing as a Player: no DM-only rows, no note. */
-export function playerView(chronicle: Chronicle): Chronicle {
+/**
+ * What a Player receives, for the DM previewing as a Player: no DM-only rows, no note, and no place
+ * that only DM-only things fill. The album and the map are other answers: `held` counts them.
+ */
+export function playerView(
+  chronicle: Chronicle,
+  held: { album?: Held; threads?: Held } = {},
+): Chronicle {
   const hidden = new Set(chronicle.people.filter((p) => p.dm_only).map((p) => p.id))
+  const cast = { all: chronicle.people.length, seen: chronicle.people.length - hidden.size }
   return {
     ...chronicle,
     dm: false,
+    shelf: chronicle.shelf && playerShelf(chronicle.shelf, { ...held, cast }),
     // RYT-238: a hidden membership, or one naming a hidden person or faction, stays with the DM.
     memberships: chronicle.memberships.filter(
       (m) => !m.dm_only && !hidden.has(m.person_id) && !hidden.has(m.faction_id),

@@ -114,7 +114,7 @@ export function GoldHost({
   const close = () => {
     const back = opener.current
     // A control that left the page (a paid promise's row) hands focus to its list's own rule.
-    // A sheet opened by address (the quick switcher's ?do=give) had no opener: the page takes it.
+    // A sheet opened by address (the campaign search's ?do=give) had no opener: the page takes it.
     focusWhenReady(
       () => (back ? (back.isConnected ? back : null) : document.getElementById('main-content')),
       { preventScroll: true },

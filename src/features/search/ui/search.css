@@ -1,0 +1,465 @@
+/* RYT-257: the search reads as a page of the field journal: what each thing is stands in the
+ * margin, in italics, and the thing itself on the page, right of a ruled line. */
+.sx-content {
+  background: var(--app-surface);
+  overflow: hidden;
+}
+.sx-content[data-phone] {
+  border-radius: 16px 16px 0 0;
+  border-top: 1px solid color-mix(in srgb, var(--app-accent) 40%, var(--app-border));
+}
+.sx-content:not([data-phone]) {
+  border-left: 1px solid color-mix(in srgb, var(--app-accent) 40%, var(--app-border));
+}
+.sx-body {
+  --sx-pad: 14px;
+  --sx-margin: 4.5rem;
+  --sx-gap: 12px;
+  height: 100%;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---- the field ----------------------------------------------------------------------------- */
+.sx-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px 4px var(--sx-pad);
+  background: var(--app-raised);
+  border-bottom: 1px solid var(--app-border);
+}
+.sx-head:focus-within {
+  box-shadow: inset 0 -2px 0 var(--app-focus);
+}
+.sx-field {
+  flex: 1;
+  min-width: 0;
+}
+.sx-field input {
+  min-height: 48px;
+  padding-left: 32px;
+  font-size: max(1rem, 16px);
+  color: var(--app-text);
+  text-overflow: ellipsis;
+}
+/* The bar is the field's own surface; the light themes paint every input white otherwise. */
+.sx-body .sx-head .sx-field input:not(:disabled) {
+  background: transparent;
+}
+.sx-field input::placeholder {
+  color: var(--app-muted);
+  opacity: 1;
+}
+.sx-field [data-position='left'] {
+  justify-content: flex-start;
+  color: var(--app-muted);
+}
+/* On phones the field sits beside the keyboard; it stays first in the page's order. */
+[data-phone] .sx-head {
+  order: 3;
+  border-top: 1px solid var(--app-border);
+  border-bottom: 0;
+  padding-bottom: max(4px, env(safe-area-inset-bottom));
+}
+[data-phone] .sx-head:focus-within {
+  box-shadow: inset 0 2px 0 var(--app-focus);
+}
+
+/* ---- the page ------------------------------------------------------------------------------ */
+.sx-scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  container-type: inline-size;
+  scroll-padding-block: 8px;
+}
+.sx-scroll:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: -3px;
+}
+.sx-list {
+  position: relative;
+}
+.sx-margin {
+  font-family: Georgia, Cambria, serif;
+  font-style: italic;
+  font-size: var(--fs-meta);
+  line-height: 1.3;
+  color: var(--app-muted);
+  text-align: right;
+  overflow-wrap: break-word;
+}
+.sx-block,
+.sx-option[data-readable='true']:not([data-type='condition']) {
+  display: grid;
+  grid-template-columns: var(--sx-margin) minmax(0, 1fr);
+  column-gap: calc(var(--sx-gap) * 2);
+}
+.sx-block {
+  padding-left: var(--sx-pad);
+}
+.sx-block > .sx-margin {
+  padding-top: 13px;
+}
+.sx-list > * + * {
+  border-top: 1px solid var(--app-border);
+}
+/* The ruled line between the margin and the page. */
+.sx-list::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset-block: 0;
+  left: calc(var(--sx-pad) + var(--sx-margin) + var(--sx-gap));
+  width: 1px;
+  background: color-mix(in srgb, var(--danger) 50%, transparent);
+  pointer-events: none;
+}
+
+.sx-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px var(--sx-pad) 6px 0;
+  color: var(--app-text);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.sx-page > .sx-option {
+  margin-left: calc(var(--sx-gap) * -1);
+  padding-left: var(--sx-gap);
+}
+.sx-page > .sx-option + .sx-option {
+  border-top: 1px solid color-mix(in srgb, var(--app-border) 55%, transparent);
+}
+.sx-option:active {
+  background: var(--app-select-tint);
+}
+/* The picked row: ink and a rail, never a fill. A touch screen shows it once the arrows are used:
+   until then it would read as a choice nobody made. */
+@media (hover: hover) {
+  .sx-option[data-active] {
+    background: var(--app-select-tint);
+    box-shadow: var(--select-rail);
+  }
+}
+[data-keys] .sx-option[data-active] {
+  background: var(--app-select-tint);
+  box-shadow: var(--select-rail);
+}
+.sx-option > svg {
+  flex: none;
+  color: var(--app-muted);
+}
+
+/* ---- a readable answer --------------------------------------------------------------------- */
+.sx-option[data-readable='true'] {
+  align-items: baseline;
+  padding: 12px var(--sx-pad);
+}
+.sx-option[data-type='condition'][data-readable='true'] {
+  display: block;
+  padding-left: var(--sx-gap);
+}
+/* A label of two lines stands beside the answer and does not push it down. */
+.sx-kind {
+  height: 0;
+}
+.sx-option[data-readable='true']:not([data-type='condition']) > :not(.sx-kind, .sx-answer) {
+  grid-column: 2;
+}
+.sx-headword {
+  display: block;
+  font-family: Georgia, Cambria, serif;
+  font-size: var(--fs-h2);
+  font-weight: 650;
+  line-height: 1.2;
+}
+.sx-answer {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+}
+.sx-text,
+.sx-fact {
+  margin: 0;
+  line-height: 1.45;
+}
+.sx-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow: hidden;
+}
+.sx-fact {
+  display: grid;
+  grid-template-columns: var(--sx-margin) minmax(0, 1fr);
+  column-gap: calc(var(--sx-gap) * 2);
+}
+.sx-fact .sx-margin {
+  color: var(--app-accent-secondary);
+  padding-top: 0.1em;
+}
+.sx-fact > :last-child {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+.sx-answer > .sx-text,
+.sx-answer > .sx-loading {
+  margin-left: calc(var(--sx-margin) + var(--sx-gap) * 2);
+}
+[data-type='condition'] .sx-answer > * {
+  margin-left: 0;
+}
+/* The text was still on its way when this was drawn: the room of the longest answer is kept, and
+   what comes fits in it (four lines, and three facts of one). */
+.sx-answer[data-reserved] {
+  min-height: calc(4 * 1.45em);
+  align-content: start;
+}
+.sx-answer[data-reserved][data-facts] {
+  min-height: calc(7 * 1.45em + 18px);
+}
+.sx-answer[data-reserved] .sx-fact > * {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---- a row --------------------------------------------------------------------------------- */
+.sx-lines {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.sx-name {
+  font-weight: 600;
+  line-height: 1.3;
+}
+.sx-hit {
+  text-decoration: underline;
+  text-decoration-color: var(--app-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.sx-gloss {
+  display: flex;
+  align-items: baseline;
+  column-gap: 8px;
+  min-width: 0;
+  font-size: var(--fs-meta);
+  line-height: 1.35;
+  color: var(--app-muted);
+}
+.sx-gloss-text {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sx-mark {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--fs-meta);
+  color: var(--app-muted);
+}
+.sx-mark[data-mark='hidden'] {
+  color: var(--warn);
+}
+.sx-gloss > .sx-mark:not(:last-child)::after {
+  content: '·';
+  margin-left: 3px;
+}
+.sx-lead {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  color: var(--app-accent-secondary);
+}
+.sx-lead[data-face] {
+  border-radius: 50%;
+  border: 1px solid var(--app-border);
+  background: var(--app-raised);
+  font-family: Georgia, Cambria, serif;
+  font-size: 0.875rem;
+  color: var(--app-text);
+}
+.sx-option:is([data-type='more'], [data-type='all-actions']) {
+  gap: 4px;
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--app-accent);
+}
+.sx-option:is([data-type='more'], [data-type='all-actions']) > svg {
+  color: inherit;
+}
+
+/* The actions of a turn, two by two. */
+[data-part='actions'] .sx-page {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  column-gap: 12px;
+}
+[data-part='actions'] .sx-page > .sx-option {
+  min-height: 44px;
+  border-top: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--app-border) 55%, transparent);
+}
+[data-part='actions'] .sx-page > [data-type='all-actions'] {
+  grid-column: 1 / -1;
+  border-bottom: 0;
+}
+[data-part='recent'] .sx-option {
+  min-height: 44px;
+}
+.sx-clear {
+  color: var(--app-accent);
+  margin-left: calc(var(--sx-pad) + var(--sx-margin) + var(--sx-gap) + 1px);
+  padding-inline: 11px;
+}
+/* First on the page, the button shares the line of the first search. */
+.sx-clear[data-first] {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  right: 0;
+  margin: 0;
+}
+.sx-list > [data-part='recent']:first-child .sx-option:first-child {
+  padding-right: 6.5rem;
+}
+
+/* ---- what is missing, and the ways out ------------------------------------------------------ */
+.sx-loading {
+  display: grid;
+  gap: 0.6em;
+  padding-top: 0.3em;
+}
+.sx-loading > * {
+  height: 0.85em;
+}
+.sx-loading > :last-child {
+  width: 60%;
+}
+.sx-waiting {
+  gap: 20px;
+  padding: 18px var(--sx-pad) 0 calc(var(--sx-pad) + var(--sx-margin) + var(--sx-gap) * 2);
+}
+.sx-note,
+.sx-none {
+  margin: 0;
+  padding: 10px var(--sx-pad);
+  color: var(--app-muted);
+}
+.sx-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: var(--fs-meta);
+}
+.sx-note .mantine-Button-root {
+  margin-right: -10px;
+  padding-inline: 10px;
+  color: var(--app-accent);
+}
+.sx-list + .sx-note {
+  border-top: 1px solid var(--app-border);
+}
+.sx-none {
+  color: var(--app-text);
+}
+.sx-foot-row {
+  flex: none;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px var(--sx-pad);
+  border: 0;
+  border-top: 1px solid var(--app-border);
+  background: none;
+  color: var(--app-accent);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.sx-foot-row > svg {
+  flex: none;
+}
+.sx-foot-row > svg:last-child {
+  margin-left: auto;
+}
+.sx-foot-row:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: -3px;
+}
+@media (hover: hover) {
+  .sx-foot-row:hover {
+    background: var(--app-select-tint);
+  }
+}
+
+/* Large text on a phone: the margin would take half the line, so the labels go above. */
+@container (max-width: 20rem) {
+  .sx-list::before {
+    display: none;
+  }
+  .sx-margin {
+    text-align: left;
+  }
+  .sx-block,
+  .sx-option[data-readable='true']:not([data-type='condition']),
+  .sx-fact {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sx-option[data-readable='true']:not([data-type='condition']) > :not(.sx-kind, .sx-answer) {
+    grid-column: 1;
+  }
+  .sx-block > .sx-margin {
+    padding-top: 10px;
+  }
+  .sx-kind {
+    height: auto;
+  }
+  .sx-answer > .sx-text,
+  .sx-answer > .sx-loading {
+    margin-left: 0;
+  }
+  .sx-answer[data-reserved][data-facts] {
+    min-height: calc(10 * 1.45em + 18px);
+  }
+  .sx-page > .sx-option {
+    margin-left: calc(var(--sx-pad) * -1);
+    padding-left: var(--sx-pad);
+  }
+  .sx-gloss {
+    flex-wrap: wrap;
+  }
+  .sx-clear {
+    margin-left: 0;
+  }
+  .sx-waiting {
+    padding-left: var(--sx-pad);
+  }
+}

@@ -49,13 +49,13 @@ export const threadMapScope = (userId: string, campaignId: string) =>
   [...chroniclesScope(userId, campaignId), 'map'] as const
 
 /** RYT-214: the map of threads, refreshed live while Crónicas is open. */
-export function useThreadMap() {
+export function useThreadMap(enabled = true) {
   const { campaign, userId, open } = useChronicleAccess()
   const { i18n } = useTranslation()
   return useQuery({
     queryKey: threadMapScope(userId, campaign.id),
     queryFn: ({ signal }) => getThreadMap(campaign.id, i18n.language, signal),
-    enabled: open,
+    enabled: open && enabled,
     // DM-only changes move no signal, so the DM's other device polls as the cast does.
     refetchInterval: () =>
       campaign.role === 'dm'

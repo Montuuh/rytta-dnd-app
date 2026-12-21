@@ -263,4 +263,9 @@ export type ChronicleFunctions = {
     }
     Returns: Json
   }
+  // RYT-258 (20270222120000_chronicle_cover): the cover. close_chronicle_session's payload also takes
+  // summary, summary_revision and share (20270223120000_session_summary_in_the_episode).
+  get_last_summary: { Args: { target_campaign: string }; Returns: Json }
+  open_chronicle_place: { Args: { target_campaign: string; place: string }; Returns: Json }
+  write_chronicle_summary: { Args: Element & { target_chapter: string }; Returns: Json }
 }

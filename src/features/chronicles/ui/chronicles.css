@@ -1,10 +1,26 @@
 /* RYT-213: Crónicas and its cast. The life line is the one strong element: an amber rail with the
    episode as its spine, cut where the chosen moment of the story ends. */
+/* Five places fit a phone; with larger text the row scrolls inside itself. */
 .chr-places {
   margin-top: -8px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.chr-places.is-waiting {
+  min-height: 45px;
 }
 .chr-places a {
   text-decoration: none;
+  white-space: nowrap;
+}
+.chr-places a:focus-visible {
+  outline-offset: -3px;
+}
+@media (max-width: 47.99em) {
+  .chr-places a {
+    padding-inline: 8px;
+  }
 }
 
 /* Faction colours: pastel marks with dark ink, readable in Hearth and Parchment. */
@@ -75,6 +91,12 @@ html[data-mantine-color-scheme='light'] .chr-mono {
 .chr-search {
   flex: 1 1 auto;
 }
+/* RYT-258 H8: up to a laptop the whole sentence shares its row with the grouping alone. */
+@media (max-width: 74.99em) {
+  .chr-toolbar:has(.is-whole) > .chr-toolbar-find {
+    flex-basis: 100%;
+  }
+}
 .chr-search input {
   min-height: 44px;
 }
@@ -129,6 +151,13 @@ html[data-mantine-color-scheme='light'] .chr-mono {
     white-space: normal;
     text-wrap: balance;
     line-height: 1.15;
+  }
+  /* RYT-258 H8: the whole sentence takes a row of its own, above the grouping. */
+  .chr-stepper.is-whole {
+    flex-basis: 100%;
+  }
+  .chr-stepper.is-whole + .mantine-SegmentedControl-root {
+    flex: 1 1 100%;
   }
 }
 
@@ -464,7 +493,7 @@ html[data-mantine-color-scheme='light'] .chr-mono {
 .chr-fact {
   position: relative;
   display: grid;
-  grid-template-columns: 4.2em minmax(0, 1fr) auto;
+  grid-template-columns: 6.4em minmax(0, 1fr) auto;
   gap: 10px;
   align-items: start;
   padding: 8px 0 8px 12px;
@@ -1332,24 +1361,35 @@ html:has(.chr-viewer) {
   container-type: inline-size;
 }
 .chr-fact.is-new {
-  grid-template-columns: 4.2em minmax(0, 1fr) auto auto;
+  grid-template-columns: 6.4em minmax(0, 1fr) auto auto;
   align-items: center;
   padding-block: 4px;
+}
+/* RYT-258 H8: «Episodio 12» is a word, not a chip. Beside a wide card's text it keeps a column; in
+   the others it goes above, and the text keeps the width. */
+@container (max-width: 34em) {
+  .chr-fact:not(.is-editing) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 2px;
+  }
+  .chr-fact-ep {
+    grid-column: 1 / -1;
+  }
+  .chr-fact.is-new {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .chr-life .chr-fact.is-new::before {
+    top: 11px;
+    translate: none;
+  }
 }
 /* A narrow card or large text: «More» goes under the field, which keeps the whole width. */
 @container (max-width: 19em) {
   .chr-fact.is-new {
-    grid-template-columns: 4.2em auto auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr);
   }
   .chr-fact.is-new .chr-quick {
-    grid-column: 2 / -1;
-  }
-  /* The dot stays on the field's line. */
-  .chr-life .chr-fact.is-new::before {
-    top: 26px;
-  }
-  .chr-fact.is-new .chr-quick-secret {
-    grid-column: 2;
+    grid-column: 1 / -1;
   }
   .chr-fact.is-new .chr-quick-more {
     justify-self: start;

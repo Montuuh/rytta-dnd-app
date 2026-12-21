@@ -1,6 +1,5 @@
 import {
   createContext,
-  useCallback,
   useContext,
   useEffect,
   useRef,
@@ -27,7 +26,6 @@ import {
   Library,
   LogOut,
   Menu as MenuIcon,
-  Search,
   Settings,
   ShieldCheck,
   UserRound,
@@ -60,13 +58,21 @@ import { RestBanner, RestProvider } from '@/features/rest'
 import { useContentEditor } from '@/features/content-library'
 import { AdminBanner, useAdminStatus } from '@/features/admin'
 import { NewsBell, newsServedOn, useNewsDots } from '@/features/news'
+import { forgetGlossaryRecents } from '@/features/glossary'
+import {
+  forgetSearches,
+  openSearch,
+  SearchCatcher,
+  SearchTrigger,
+  useSearchStore,
+} from '@/features/search'
 import { ConnectionStatus, ConnectionStrip } from './connection'
 import { useConnection } from './use-connection'
 import { ConnectionContext } from '@/shared/lib/connection-context'
+import { isTableDisplay } from '@/shared/lib/table-display'
 import { SettingsPanel } from '@/pages/settings-panel'
-import { DmQuickSwitcher } from './dm-switcher'
 import { RewardHost } from './reward-host'
-import { useSwitcherShortcuts } from './use-switcher-shortcuts'
+import { useSearchShortcuts } from './use-search-shortcuts'
 
 /**
  * RYT-179: the DM entry is current on the campaign index and on the Members page, where the
@@ -342,6 +348,13 @@ function BrandLink({
   )
 }
 
+/** What the device keeps of each account: all of it goes, or all but the account signed in. */
+function forgetKept(keep?: string) {
+  forgetCampaignShells(keep)
+  forgetSearches(keep)
+  forgetGlossaryRecents(keep)
+}
+
 export function Layout() {
   const { t } = useTranslation()
   const { state } = useAuth()
@@ -430,22 +443,11 @@ export function Layout() {
       ? members.data.filter((member) => member.role === 'player')
       : []
   const entries = useNavEntries(campaign, playerPreview, fromShell)
-  // RYT-179: the quick switcher is the DM's, never in Player view or on a kept campaign shell.
-  const switcherOn = live && !!state.user && campaign?.role === 'dm' && !playerPreview && !fromShell
-  const [switcherShown, { open: showSwitcher, close: hideSwitcher }] = useDisclosure(false)
-  const switcherOpened = switcherShown && switcherOn
-  const stopSwitcherEscape = useRef(() => {})
-  useEffect(() => () => stopSwitcherEscape.current(), [])
-  const openSwitcher = useCallback(() => {
-    stopSwitcherEscape.current()
-    showSwitcher()
-    // Escape in the frame the dialog opens reaches no listener yet: close it from the page.
-    stopSwitcherEscape.current = closeOnEscapeWhileOpening(hideSwitcher)
-  }, [showSwitcher, hideSwitcher])
-  useEffect(() => {
-    if (!switcherOn) hideSwitcher()
-  }, [switcherOn, hideSwitcher])
-  useSwitcherShortcuts(switcherOn, switcherOpened, openSwitcher)
+  // The DM's own tools: never in Player view or on a kept campaign shell.
+  const dmTools = live && !!state.user && campaign?.role === 'dm' && !playerPreview && !fromShell
+  // RYT-257: one search for everybody, on every campaign screen but the fight the table shares.
+  const searchOn = live && !!state.user && !!campaign && !fromShell && !isTableDisplay(pathname)
+  useSearchShortcuts(searchOn, useSearchStore().shell.open, openSearch)
   // One destination needs no bar: the header already names the page and links home.
   const showNav = (!live || !!campaign) && entries.length > 1
   const mainRef = useRef<HTMLElement>(null)
@@ -465,13 +467,13 @@ export function Layout() {
     }
   }, [pathname, closeSettings])
   // RYT-160: signed out (also a session that expired while the app was closed), no campaign shell
-  // stays on the device; signed in, only this account's.
+  // stays on the device, nor the last searches (RYT-257); signed in, only this account's.
   const signedInId = state.user?.id
   useEffect(() => {
     // A start without signal can end signed out (`connection`): the session is still on the device,
     // so its campaigns stay too.
-    if (state.status === 'signed-out' && state.issue !== 'connection') forgetCampaignShells()
-    else if (signedInId) forgetCampaignShells(signedInId)
+    if (state.status === 'signed-out' && state.issue !== 'connection') forgetKept()
+    else if (signedInId) forgetKept(signedInId)
   }, [state.status, state.issue, signedInId])
   // Signing out (account deletion) leaves nothing to set up behind the landing.
   const wasSignedIn = useRef(false)
@@ -601,23 +603,10 @@ export function Layout() {
                   }
                 />
                 <div className="header-actions">
+                  {searchOn && <SearchTrigger />}
                   {/* RYT-254: a Player's news; it shows only where the news layer serves them. */}
                   {live && campaign?.role === 'player' && !playerPreview && (
                     <NewsBell campaignId={campaign.id} />
-                  )}
-                  {switcherOn && (
-                    <Button
-                      variant="subtle"
-                      className="account-button profile-trigger-btn switcher-trigger"
-                      leftSection={<Search size={18} aria-hidden="true" />}
-                      aria-label={t('switcher.open')}
-                      aria-haspopup="dialog"
-                      aria-expanded={switcherOpened}
-                      aria-keyshortcuts="Control+K Meta+K"
-                      onClick={openSwitcher}
-                    >
-                      <span className="profile-label">{t('switcher.openShort')}</span>
-                    </Button>
                   )}
                   {campaign?.role === 'dm' && !fromShell && (
                     <Popover
@@ -850,7 +839,7 @@ export function Layout() {
             <main id="main-content" ref={mainRef} tabIndex={-1}>
               <ConnectionContext.Provider value={connection.phase}>
                 <SettingsDrawerContext.Provider value={settings.open}>
-                  <RewardHost campaignId={switcherOn && campaign ? campaign.id : null}>
+                  <RewardHost campaignId={dmTools && campaign ? campaign.id : null}>
                     <Outlet key={state.user?.id ?? 'guest'} />
                   </RewardHost>
                 </SettingsDrawerContext.Provider>
@@ -858,16 +847,7 @@ export function Layout() {
             </main>
           </div>
           {showNav && <BottomNavigation entries={entries} />}
-          {switcherOn && campaign && (
-            <DmQuickSwitcher
-              campaignId={campaign.id}
-              opened={switcherOpened}
-              onClose={() => {
-                stopSwitcherEscape.current()
-                hideSwitcher()
-              }}
-            />
-          )}
+          {searchOn && <SearchCatcher />}
           <Drawer
             opened={settingsOpened}
             onClose={settings.close}

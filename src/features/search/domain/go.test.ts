@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest'
+import { es } from '@/shared/i18n/es'
+import { goDocs, type GoInput } from './go'
+import { rankSearch } from './rank'
+import { exploreRoute, searchRoute } from './routes'
+
+const go = (over: Partial<GoInput> = {}) =>
+  goDocs({
+    role: 'dm',
+    campaignId: 'c1',
+    modules: ['party', 'inventory', 'glossary'],
+    pathname: '/campaign/c1/shops',
+    search: '?shop=s1',
+    t: (key) => es[key],
+    ...over,
+  })
+
+describe('RYT-257 "Ir a"', () => {
+  it('gives the DM the ten places and six actions of the quick switcher', () => {
+    expect(go().map((doc) => [doc.id, doc.name, doc.source.to])).toEqual([
+      ['panel-home', 'Inicio', '/campaign/c1'],
+      ['panel-bestiary', 'Bestiario', '/campaign/c1/members?panel=bestiary'],
+      ['panel-items', 'Almacén de objetos', '/campaign/c1/members?panel=items'],
+      ['panel-members', 'Miembros', '/campaign/c1/members'],
+      ['panel-treasury', 'Tesorería', '/campaign/c1/members?panel=treasury'],
+      ['panel-modules', 'Módulos activos', '/campaign/c1/members?panel=modules'],
+      ['panel-dice', 'Dados', '/campaign/c1/members?panel=dice'],
+      ['panel-content', 'Contenido', '/campaign/c1/members?panel=content'],
+      ['panel-ai', 'IA externa', '/campaign/c1/members?panel=ai'],
+      ['panel-audit', 'Auditoría', '/campaign/c1/members?panel=audit'],
+      ['action-invite', 'Invitar jugador', '/campaign/c1/members?do=invite'],
+      ['action-loot', 'Repartir botín', '/campaign/c1/members?panel=items&do=loot'],
+      ['action-reward', 'Recompensa', '/campaign/c1/shops?shop=s1&do=reward'],
+      ['action-newCreature', 'Nueva criatura', '/campaign/c1/members?panel=bestiary&do=new'],
+      ['action-newItem', 'Nuevo objeto', '/campaign/c1/members?panel=items&do=new'],
+      ['action-setLevel', 'Fijar nivel del grupo', '/campaign/c1/party?level=set'],
+    ])
+  })
+
+  it('finds them by name, by their hidden words, and by a word of each', () => {
+    const best = (query: string) => rankSearch(go(), query, { role: 'dm' }).best?.id
+    expect(best('bestiario')).toBe('panel-bestiary')
+    expect(best('monstruos')).toBe('panel-bestiary')
+    expect(best('nueva monstruo')).toBe('action-newCreature')
+    expect(best('nivel')).toBe('action-setLevel')
+    expect(best('botin')).toBe('action-loot')
+  })
+
+  it('gives a Player the screens they have open and nothing of the DM (S5)', () => {
+    const screens = go({ role: 'player' })
+    expect(screens.map((doc) => [doc.name, doc.source.to, doc.source.place])).toEqual([
+      ['Grupo', '/campaign/c1/party', 'screen'],
+      ['Inventario', '/campaign/c1/inventory', 'screen'],
+      ['Glosario', '/campaign/c1/glossary', 'screen'],
+    ])
+    expect(go({ role: 'player', modules: [] })).toEqual([])
+  })
+})
+
+describe('RYT-257 where a result leads', () => {
+  it('opens a rule over the results and everything else on its page', () => {
+    const to = (source: Parameters<typeof searchRoute>[1]) => searchRoute('c1', source)
+    expect(to({ kind: 'rule', entry: {} as never })).toBeNull()
+    expect(to({ kind: 'house', entry: {} as never, homebrew: {} as never })).toBeNull()
+    expect(
+      to({
+        kind: 'item',
+        itemId: 'i1',
+        characterId: 'p1',
+        description: '',
+        quantity: 1,
+        equipped: false,
+      }),
+    ).toBe('/campaign/c1/inventory?character=p1&item=i1')
+    expect(to({ kind: 'creature', key: 'srd:goblin', ac: 1, hp: 1, cr: null })).toBe(
+      '/campaign/c1/members?panel=bestiary&creature=srd%3Agoblin',
+    )
+    expect(to({ kind: 'store', definitionId: 'd1', description: '', rarity: 'common' })).toBe(
+      '/campaign/c1/members?panel=items&item=d1',
+    )
+    expect(to({ kind: 'quest', questId: 'q1', status: 'active', next: null })).toBe(
+      '/campaign/c1/quests?quest=q1',
+    )
+    expect(to({ kind: 'person', personId: 'n1', faction: false, role: '', place: '' })).toBe(
+      '/campaign/c1/chronicles/cast?person=n1',
+    )
+    expect(to({ kind: 'shop', shopId: 's1', sold: null })).toBe('/campaign/c1/shops?shop=s1')
+    expect(to({ kind: 'shop', shopId: 's1', sold: { listingId: 'l1', shop: '', price: 1 } })).toBe(
+      '/campaign/c1/shops?shop=s1&listing=l1',
+    )
+    const character = { kind: 'character', characterId: 'p1', className: '' } as const
+    expect(to({ ...character, sheet: true })).toBe('/campaign/c1/party/p1')
+    expect(to({ ...character, sheet: false })).toBe('/campaign/c1/party')
+    expect(to(go()[0]!.source)).toBe('/campaign/c1')
+  })
+
+  it('carries what was typed to the glossary page, only for who has it', () => {
+    expect(exploreRoute('/campaign/c1/glossary', ' muro de fuego ')).toBe(
+      '/campaign/c1/glossary?q=muro+de+fuego',
+    )
+    expect(exploreRoute('/campaign/c1/glossary', ' ')).toBe('/campaign/c1/glossary')
+    expect(exploreRoute(null, 'muro')).toBeNull()
+  })
+})

@@ -64,7 +64,7 @@ export const legalEs: Record<keyof typeof legalEn, string> = {
   'legal.privacy.local.l1': 'el token de tu sesión, para que sigas dentro;',
   'legal.privacy.local.l2': 'tu idioma, tu tema y tu unidad de peso;',
   'legal.privacy.local.l3':
-    'comodidades de la interfaz, como las vistas de lista o cuadrícula, las entradas recientes del glosario, las criaturas favoritas y la última vista de mesa;',
+    'comodidades de la interfaz, como las vistas de lista o cuadrícula, las entradas recientes del glosario, tus últimas búsquedas (que se borran al cerrar sesión), las criaturas favoritas y la última vista de mesa;',
   'legal.privacy.local.l4':
     'los archivos de la propia aplicación, para que abra sin conexión; no contienen datos tuyos.',
   'legal.privacy.local.p2':

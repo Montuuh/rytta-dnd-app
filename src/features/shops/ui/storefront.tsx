@@ -157,6 +157,32 @@ export function Storefront() {
       },
       { replace: true },
     )
+  // RYT-257: `?listing=` opens one thing this shop sells. The address drops it first and the drawer
+  // opens after, so Back closes the drawer (never opens it again) and the same link works twice.
+  const askedListing = params.get('listing')
+  const [wanted, setWanted] = useState<string | null>(null)
+  if (askedListing && askedListing !== wanted) setWanted(askedListing)
+  useEffect(() => {
+    if (!askedListing) return
+    opener.current = null
+    setParams(
+      (prior) => {
+        const next = new URLSearchParams(prior)
+        next.delete('listing')
+        next.delete('tab')
+        return next
+      },
+      { replace: true },
+    )
+  }, [askedListing, setParams])
+  if (wanted && !askedListing && front.data) {
+    const sold = shop?.listings.some((l) => l.id === wanted)
+    if (sold || !front.isFetching) {
+      setWanted(null)
+      if (sold) setDetailId(wanted)
+      else setNotice({ text: t('items.change.gone') })
+    }
+  }
   const setLines = stored.setCart
   // Sets one line to an exact quantity (0 removes it); the stepper on the listing card uses it.
   const setQuantity = (listingId: string, quantity: number) => {
@@ -543,7 +569,12 @@ export function Storefront() {
             inventoryHref={`/campaign/${campaign.id}/inventory`}
             onClose={() => {
               setDetailId(null)
-              requestAnimationFrame(() => opener.current?.isConnected && opener.current.focus())
+              requestAnimationFrame(() =>
+                (opener.current?.isConnected
+                  ? opener.current
+                  : document.getElementById('main-content')
+                )?.focus(),
+              )
             }}
             onAdd={(quantity) => detail && add(detail.id, quantity)}
           />

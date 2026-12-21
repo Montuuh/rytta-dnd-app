@@ -4184,14 +4184,6 @@ html[data-mantine-color-scheme='light'] .order-counter {
   line-clamp: 2;
   max-width: 100%;
 }
-/* Phones keep the name on one line beside the emblem. */
-@media (max-width: 36em) {
-  .header-campaign-name {
-    display: block;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-}
 @media (max-width: 47.99em) {
   .page-head {
     gap: 10px;
@@ -4224,6 +4216,27 @@ html[data-mantine-color-scheme='light'] .order-counter {
      its full accessible name and a tooltip, and its input grows to a 44px hit area. */
   .preview-switch {
     padding: 0 6px;
+  }
+  /* These controls hold a glyph and no text: at large text the name gets the room, not them.
+     Mantine writes the sizes in rem on the element itself, hence !important. */
+  .header-actions .mantine-ActionIcon-root {
+    --ai-size: 44px !important;
+  }
+  /* The news count grows with the text and the bell does not: it moves out by what it grew, so the
+     bell stays in sight, and a tap on it still opens the news. */
+  .header-actions .mantine-Indicator-indicator {
+    pointer-events: none;
+    translate: calc(1rem - 16px) calc(16px - 1rem);
+  }
+  .preview-switch .mantine-Switch-root {
+    --switch-width: 46px !important;
+    --switch-height: 24px !important;
+    --switch-thumb-size: 18px !important;
+  }
+  /* A third line before a long name is cut; the header grows only for the names that need it. */
+  .header-campaign-name {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
   }
   .preview-switch .mantine-Switch-label {
     display: none;

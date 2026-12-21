@@ -101,6 +101,22 @@ describe('createBackStack', () => {
     expect(drawer).toHaveBeenCalledOnce()
   })
 
+  it.each([
+    ['from the bottom up', [0, 1, 2]],
+    ['from the top down', [2, 1, 0]],
+  ])('gives back every entry of overlays closed in one commit, %s', async (_order, order) => {
+    // The search, a definition over it and a term opened inside: the close button ends all three.
+    const browser = fakeBrowser()
+    const stack = createBackStack(browser.win)
+    const close = vi.fn()
+    const releases = [0, 1, 2].map(() => stack.register(close))
+    expect(browser.depth).toBe(3)
+    for (const at of order) releases[at]!()
+    await stack.idle()
+    expect(browser.depth).toBe(0)
+    expect(close).not.toHaveBeenCalled()
+  })
+
   it('does not pop a new overlay opened right after another closed', async () => {
     const browser = fakeBrowser()
     const stack = createBackStack(browser.win)

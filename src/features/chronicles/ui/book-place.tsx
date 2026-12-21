@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Alert, Button, Group, Loader, Spoiler, Stack, Text, VisuallyHidden } from '@mantine/core'
+import { Alert, Button, Group, Loader, Spoiler, Stack, Text } from '@mantine/core'
 import { useReducedMotion } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
 import { Flag, GitBranchPlus, History, ListOrdered, RefreshCw, X } from 'lucide-react'
@@ -46,8 +46,10 @@ import { useChapterNotes, useNotesShown } from './book-note-rows'
 import { WorldChangesList, WorldDialogs, type WorldAction } from './book-world'
 import { useFactUndo, useFulfil } from './use-world-writes'
 import { useBookWorld } from './use-book-world'
+import { useTick } from './use-tick'
 import { BookBody, BookCompare, type BookContext } from './book-render'
 import { useBookFailed, useUndoNotice } from './feedback'
+import { PenAsked, PenNotice } from './pen-notice'
 import { PersonCard } from './person-card'
 import { PictureImage } from './picture-thumb'
 import { RedactButton } from './redact-button'
@@ -237,16 +239,6 @@ export function BookPlace({
       )}
     </div>
   )
-}
-
-function useTick(active: boolean) {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    if (!active) return
-    const id = window.setInterval(() => setNow(Date.now()), 1000)
-    return () => window.clearInterval(id)
-  }, [active])
-  return now
 }
 
 function ChapterView({
@@ -521,33 +513,15 @@ function ChapterView({
                   />
                 )}
                 {pen.askedBy ? (
-                  <div className="chr-book-pen" role="status">
-                    <span className="chr-book-pen-who user-copy">
-                      {t('book.askedYou', { name: authorName(t, pen.askedBy) })}
-                    </span>
-                    <span className="chr-book-pen-actions">
-                      <Button
-                        variant="default"
-                        size="compact-md"
-                        mih={44}
-                        onClick={async () => {
-                          if (!(await flush())) return
-                          leaving.current = true
-                          await act('release')
-                        }}
-                      >
-                        {t('book.give')}
-                      </Button>
-                      <Button
-                        variant="subtle"
-                        size="compact-md"
-                        mih={44}
-                        onClick={() => void act('keep')}
-                      >
-                        {t('book.keep')}
-                      </Button>
-                    </span>
-                  </div>
+                  <PenAsked
+                    by={pen.askedBy}
+                    onGive={async () => {
+                      if (!(await flush())) return
+                      leaving.current = true
+                      await act('release')
+                    }}
+                    onKeep={() => void act('keep')}
+                  />
                 ) : null}
               </>
             )}
@@ -940,70 +914,6 @@ function ReadPage({
         </>
       )}
     </article>
-  )
-}
-
-/** Someone else holds the pen (L6 A): ask for the turn, or take it after two minutes. */
-function PenNotice({
-  id,
-  pen,
-  chapter,
-  dm,
-  writer,
-  onTake,
-  onAsk,
-}: {
-  id: string
-  pen: PenState
-  chapter: Chapter
-  dm: boolean
-  writer: string
-  onTake: () => void
-  onAsk: () => void
-}) {
-  const { t } = useTranslation()
-  const seconds = Math.ceil(pen.takeIn / 1000)
-  const wait = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
-  const free = pen.idle || (pen.asked && pen.takeIn === 0)
-  const line = pen.asked
-    ? pen.takeIn > 0
-      ? t('book.askedWait', { time: wait })
-      : t('book.askedReady')
-    : chapter.request
-      ? t('book.otherAsked', { name: authorName(t, chapter.request.by) })
-      : null
-  const who = t(pen.idle ? 'book.writingIdle' : 'book.writing', { name: writer })
-  // The live region says what changed; the clock ticks outside it so it is not read every second.
-  const spoken = [
-    who,
-    pen.asked
-      ? t(pen.takeIn > 0 ? 'book.askedPending' : 'book.askedReady')
-      : chapter.request
-        ? t('book.otherAsked', { name: authorName(t, chapter.request.by) })
-        : null,
-  ]
-    .filter(Boolean)
-    .join('. ')
-  return (
-    <div className="chr-book-pen" id={id} tabIndex={-1}>
-      <VisuallyHidden role="status">{spoken}</VisuallyHidden>
-      <span className="chr-book-pen-who user-copy" aria-hidden="true">
-        {who}
-        {line && <small>{line}</small>}
-      </span>
-      <span className="chr-book-pen-actions">
-        {!pen.asked && !pen.idle && (
-          <Button variant="default" size="compact-md" mih={44} onClick={onAsk}>
-            {t('book.ask')}
-          </Button>
-        )}
-        {(free || dm) && (
-          <Button variant="default" size="compact-md" mih={44} onClick={onTake}>
-            {t('book.takeNow')}
-          </Button>
-        )}
-      </span>
-    </div>
   )
 }
 

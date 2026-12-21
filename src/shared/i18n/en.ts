@@ -30,6 +30,7 @@ import { aiForgeEn } from './ai-forge-en'
 import { aiOracleEn } from './ai-oracle-en'
 import { questsEn } from './quests-en'
 import { chroniclesEn } from './chronicles-en'
+import { coverEn } from './cover-en'
 import { threadsEn } from './threads-en'
 import { bookEn } from './book-en'
 import { liveEn } from './live-en'
@@ -51,6 +52,7 @@ import { activationEn } from './activation-en'
 import { startEn } from './start-en'
 import { centreEn } from './centre-en'
 import { newsEn } from './news-en'
+import { searchEn } from './search-en'
 import { sessionEn } from './session-en'
 
 export const en = {
@@ -59,6 +61,7 @@ export const en = {
   ...startEn,
   ...centreEn,
   ...newsEn,
+  ...searchEn,
   ...legalEn,
   ...adminEn,
   ...adminAiEn,
@@ -68,6 +71,7 @@ export const en = {
   ...aiOracleEn,
   ...questsEn,
   ...chroniclesEn,
+  ...coverEn,
   ...threadsEn,
   ...bookEn,
   ...liveEn,

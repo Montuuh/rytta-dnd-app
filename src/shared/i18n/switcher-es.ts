@@ -1,18 +1,7 @@
 import type { switcherEn } from './switcher-en'
 
-/** RYT-179: the DM's quick switcher (panels and actions of the command centre). */
+/** RYT-179: the names and words of the DM's places and actions in the campaign search. */
 export const switcherEs = {
-  'switcher.open': 'Buscar panel o acción',
-  'switcher.openShort': 'Buscar',
-  'switcher.title': 'Ir a',
-  'switcher.close': 'Cerrar búsqueda',
-  'switcher.search': 'Buscar panel o acción',
-  'switcher.placeholder': 'Panel o acción',
-  'switcher.panels': 'Paneles',
-  'switcher.actions': 'Acciones',
-  'switcher.none': 'Nada coincide con «{{query}}». Prueba otra palabra.',
-  'switcher.found_one': '{{count}} resultado',
-  'switcher.found_other': '{{count}} resultados',
   'switcher.setLevel': 'Fijar nivel del grupo',
   'switcher.kw.home': 'inicio centro de mando principal',
   'switcher.kw.bestiary': 'monstruos criaturas enemigos bestias',

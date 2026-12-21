@@ -10,6 +10,7 @@ import {
   sessionNotesSchema,
   type LiveNotePayload,
 } from '../domain/live'
+import { shareKey } from '../domain/summary'
 
 /** RYT-218: the open session's live notes and the chapter draft they become. */
 
@@ -89,6 +90,12 @@ export type CloseDraft = {
   title: string
   played_on: string | null
   skip: string[]
+  /** RYT-258: the summary for the table; left out, a summary already written in the episode stays. */
+  summary?: string
+  /** The revision of the episode's chapter the DM read; if it moved, the close answers `stale`. */
+  summary_revision?: number | null
+  /** The box "Los jugadores lo leen…" (T3), only while it is on screen: see `shareKey`. */
+  share?: boolean
 }
 
 /** Closes the session into one chapter draft; a retried close answers the same chapter. */
@@ -96,7 +103,7 @@ export async function closeSession(
   campaignId: string,
   sessionId: string,
   chapterId: string,
-  draft: CloseDraft,
+  { share, ...draft }: CloseDraft,
 ) {
   const { data, error } = await (
     await client()
@@ -104,7 +111,7 @@ export async function closeSession(
     target_campaign: uuid(campaignId),
     target_session: uuid(sessionId),
     target_chapter: uuid(chapterId),
-    payload: draft,
+    payload: { ...draft, ...shareKey(share) },
   })
   if (error) throw fail(error.message)
   return z.object({ session: liveSessionSchema, chapter: chapterSchema.nullable() }).parse(data)

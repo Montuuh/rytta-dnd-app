@@ -259,7 +259,7 @@ html[lang^='en'] .live-log li {
   grid-template-columns: 64px minmax(0, 1fr) auto;
 }
 html[lang^='en'] .live-pick {
-  grid-template-columns: 64px minmax(0, 1fr);
+  grid-template-columns: 4.25rem minmax(0, 1fr);
 }
 .live-entry {
   min-width: 0;
@@ -382,15 +382,12 @@ html[lang^='en'] .live-pick {
 }
 
 /* The Chapter step of the session close */
-.live-step-fields {
-  display: grid;
-  grid-template-columns: 120px minmax(0, 1fr);
-  gap: 12px;
+.live-step-episode {
+  max-width: 120px;
 }
-@media (max-width: 30em) {
-  .live-step-fields {
-    grid-template-columns: 1fr;
-  }
+.live-step-told {
+  display: grid;
+  gap: 8px;
 }
 .live-picklist {
   list-style: none;
@@ -408,7 +405,7 @@ html[lang^='en'] .live-pick {
 }
 .live-pick {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
+  grid-template-columns: 3rem minmax(0, 1fr);
   gap: 8px;
 }
 .live-pick time {

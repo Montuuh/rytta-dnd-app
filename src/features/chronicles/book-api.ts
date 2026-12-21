@@ -51,12 +51,12 @@ const live = (campaignId: string, dm = false) => ({
 })
 
 /** RYT-216: the book's index, live while Crónicas is open. */
-export function useBook() {
+export function useBook(enabled = true) {
   const { campaign, userId, open } = useChronicleAccess()
   return useQuery({
     queryKey: bookScope(userId, campaign.id),
     queryFn: ({ signal }) => getBook(campaign.id, signal),
-    enabled: open,
+    enabled: open && enabled,
     ...live(campaign.id, campaign.role === 'dm'),
   })
 }

@@ -132,6 +132,7 @@ describe('playerMap', () => {
     const seen = playerMap(map, {
       dm: true,
       revision: 1,
+      shelf: null,
       episodes: [],
       people: [gobta, celia],
       memberships: [],

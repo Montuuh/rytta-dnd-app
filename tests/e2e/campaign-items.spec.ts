@@ -564,7 +564,7 @@ test('RYT-181 search ranks starts before word starts, ignores accents, Enter ope
   await page.goto(`./campaign/${campaignId}/members?panel=items`)
   await expect(page.locator('.store-row').first()).toBeVisible()
   const search = page.getByRole('searchbox', { name: 'Buscar objetos' })
-  // "/" outside a field goes to the item search, not to the quick switcher.
+  // "/" outside a field goes to the item search, not to the campaign search.
   await page.locator('main').click({ position: { x: 5, y: 5 } })
   await page.keyboard.press('/')
   await expect(search).toBeFocused()

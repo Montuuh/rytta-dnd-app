@@ -313,7 +313,7 @@ function MainCard({
           </p>
         )}
         {main.hasRecap && (
-          <Link to={`${base}/session`} className="dm-now-link">
+          <Link to={`${base}/chronicles`} className="dm-now-link">
             {t('centre.now.readRecap')}
             <ChevronRight size={16} aria-hidden="true" />
           </Link>

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActionIcon,
   Alert,
@@ -52,6 +52,7 @@ import { rollLabel } from './words'
 import { useSaveFailed } from './feedback'
 import { PictureImage } from './picture-thumb'
 import { PictureViewer } from './picture-viewer'
+import { withoutParam } from './without-param'
 
 /** RYT-009: the album place. */
 export function AlbumPlace({ chronicle }: { chronicle: Chronicle }) {
@@ -146,6 +147,15 @@ function AlbumBody({ chronicle, album }: { chronicle: Chronicle; album: Album })
     else next.delete('picture')
     setParams(next, { replace: true })
   }
+  // RYT-258: the first steps and "+" on the cover come here to add: the picker opens when the browser
+  // still counts their touch, and the button takes the focus either way.
+  const adding = params.has('add')
+  useEffect(() => {
+    if (!adding) return
+    setParams((now) => withoutParam(now, 'add'), { replace: true })
+    addRef.current?.focus()
+    if (navigator.userActivation?.isActive) input.current?.click()
+  }, [adding, setParams])
   const viewerList = shown.some((p) => p.id === openId) ? shown : pictures
   const viewerIndex = viewerList.findIndex((p) => p.id === openId)
   useMissingLink('picture', openId !== null && viewerIndex < 0, t('chronicles.link.picture'))

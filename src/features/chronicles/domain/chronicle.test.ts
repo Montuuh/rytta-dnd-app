@@ -115,6 +115,7 @@ describe('the cast list', () => {
     const chronicle: Chronicle = {
       dm: false,
       revision: 0,
+      shelf: null,
       memberships: [],
       episodes: [],
       people: [person({ facts: [fact({ from_episode: 4, until_episode: 7 })] })],
@@ -129,6 +130,7 @@ describe('what a Player receives', () => {
     const chronicle: Chronicle = {
       dm: true,
       revision: 0,
+      shelf: null,
       memberships: [],
       episodes: [],
       people: [
@@ -167,6 +169,7 @@ describe('what a Player receives', () => {
     const view = playerView({
       dm: true,
       revision: 0,
+      shelf: null,
       episodes: [],
       people: [gobta, celia, court],
       memberships: [shown, membership(gobta.id, court.id), membership(celia.id, court.id, true)],
@@ -234,6 +237,7 @@ describe('editing in place', () => {
     const chronicle: Chronicle = {
       dm: true,
       revision: 0,
+      shelf: null,
       memberships: [],
       episodes: [],
       people: [
@@ -250,6 +254,7 @@ describe('editing in place', () => {
     const chronicle: Chronicle = {
       dm: true,
       revision: 0,
+      shelf: null,
       episodes: [],
       people: [],
       memberships: [],

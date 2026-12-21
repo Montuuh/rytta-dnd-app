@@ -30,7 +30,6 @@ import { SupervisedCampaigns, useAdminStatus } from '@/features/admin'
 import { config } from '@/shared/lib/config'
 import { campaignsQuery, invitationsQuery, membersQuery, useCampaignAction } from '../api'
 import {
-  campaignCovers,
   leaveBlock,
   leftCampaignState,
   MembershipError,
@@ -45,18 +44,8 @@ import { LeaveCampaignDialog, LeaveCampaignItem } from './leave'
 import { CreateCampaignDialog } from './create-campaign'
 import { JoinCodeRow } from './join/join-code-sheet'
 import { WaitingRequests } from './join/waiting-card'
+import { derivedCovers, storedCover } from './campaign-painting'
 import './hub.css'
-
-const covers = [
-  'forest',
-  'mountains',
-  'coast',
-  'desert',
-  'underdark',
-  'frost',
-  'swamp',
-  'city',
-] as const
 
 /** A cover per campaign, stable for a given id; neighbours in the grid never share one. */
 function coversFor(campaigns: readonly Campaign[]) {
@@ -64,18 +53,14 @@ function coversFor(campaigns: readonly Campaign[]) {
   for (const [position, campaign] of campaigns.entries()) {
     let index = pickByKey(
       campaign.id,
-      covers.map((_, at) => at),
+      derivedCovers.map((_, at) => at),
     )
     // A two-column grid puts the previous two entries next to this one.
-    while (picked.slice(-2).includes(index)) index = (index + 1) % covers.length
+    while (picked.slice(-2).includes(index)) index = (index + 1) % derivedCovers.length
     picked[position] = index
   }
-  return picked.map((index) => covers[index]!)
+  return picked.map((index) => derivedCovers[index]!)
 }
-
-/** RYT-246: the cover chosen at creation; campaigns created before it get a derived one. */
-const storedCover = (campaign: Campaign) =>
-  campaignCovers.find((cover) => cover === campaign.cover) ?? null
 
 /** "Expires today" or tomorrow when it is near, the date otherwise. */
 function expiryText(iso: string, t: TFunction, language: string) {

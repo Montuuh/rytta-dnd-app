@@ -28,14 +28,6 @@ export async function loadContinuity(campaignId: string, signal: AbortSignal) {
   if (error) throw new Error(combatErrorCode(error.message))
   return continuitySchema.parse(data)
 }
-export async function loadSharedRecap(campaignId: string, signal: AbortSignal) {
-  const db = await combatClient()
-  const { data, error } = await db
-    .rpc('get_shared_session_recap', { target_campaign: campaignId })
-    .abortSignal(signal)
-  if (error) throw new Error(combatErrorCode(error.message))
-  return z.string().max(2000).parse(data)
-}
 export async function savePlan(campaignId: string, input: EncounterPlanInput, requestId: string) {
   const db = await combatClient()
   const { error } = await db.rpc('save_encounter_plan', {

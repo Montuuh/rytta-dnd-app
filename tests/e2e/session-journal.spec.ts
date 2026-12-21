@@ -1,10 +1,19 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { identityFixture, campaignId } from './fixtures/identity.ts'
 import { capture, expectTouchTargets } from './fixtures/audit.ts'
 import { goldServer } from './fixtures/gold.ts'
+import { coverCampaign } from './fixtures/chronicles-cover.ts'
+import { liveServer } from './fixtures/chronicles-live.ts'
 
-test('RYT-145 the DM can skip combat, grant loot, and carry private and published notes across sessions', async ({
+/** The close ends in the episode (RYT-258): a campaign with a chronicle nobody has begun. */
+async function chronicle(page: Page) {
+  const server = await coverCampaign(page, { campaign: 'new', dm: true })
+  await liveServer({ dm: true, book: server.book }).install(page)
+  return server
+}
+
+test('RYT-145 the DM can skip combat, grant loot, and carry private notes and the table’s summary across sessions', async ({
   page,
   browser,
 }, info) => {
@@ -20,17 +29,20 @@ test('RYT-145 the DM can skip combat, grant loot, and carry private and publishe
   await identityFixture(page, { inventory: true, party: true })
   // RYT-211: the pending reward is a promise now; the journal keeps them.
   await goldServer().install(page)
+  const server = await chronicle(page)
   await page.route('**/rpc/list_encounters', (r) => r.fulfill({ json: [] }))
   await page.route('**/rpc/get_session_continuity', (r) => r.fulfill({ json: saved }))
   await page.route('**/rpc/save_session_continuity', (r) => {
     const payload = r.request().postDataJSON()
     expect(payload.expected_revision).toBe(saved.revision)
+    // RYT-258: the journal shares no recap any more; null leaves an older one alone.
+    expect(payload.shared_recap).toBeNull()
     saved = {
       lastEncounter: null,
       privateNote: payload.private_note,
       nextScene: payload.next_scene,
       pendingReward: payload.pending_reward,
-      sharedRecap: payload.shared_recap,
+      sharedRecap: saved.sharedRecap,
       revision: saved.revision + 1,
     }
     return r.fulfill({ json: { revision: saved.revision } })
@@ -56,57 +68,54 @@ test('RYT-145 the DM can skip combat, grant loot, and carry private and publishe
   await page.getByRole('button', { name: 'Siguiente' }).click()
   await page.getByLabel('Cabo suelto privado').fill('El cuervo es un espía')
   await page.getByLabel('Próxima escena').fill('El molino')
-  await expect(page.getByRole('textbox', { name: 'Resumen para los jugadores' })).toBeHidden()
-  await page.getByLabel('Compartir un resumen con los jugadores').check()
-  await page.getByRole('textbox', { name: 'Resumen para los jugadores' }).fill('Llegasteis al río')
+  await page.getByRole('button', { name: 'Siguiente' }).click()
+  await expect(page.getByRole('heading', { name: 'Episodio 1' })).toBeFocused()
+  await page.getByRole('textbox', { name: 'Resumen para la mesa' }).fill('Llegasteis al río')
   expect(
     (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze())
       .violations,
   ).toEqual([])
   await expectTouchTargets(page, 'main button:visible')
   await capture(page, info.outputPath('session-wizard.png'))
-  await page.getByRole('button', { name: 'Guardar y cerrar sesión' }).click()
-  await expect(page.getByRole('status')).toHaveText('Sesión cerrada')
+  await page.getByRole('button', { name: 'Guardar y cerrar' }).click()
+  await expect(page.getByText('Sesión cerrada')).toBeVisible()
   await page.reload()
-  for (const value of [
-    'El molino',
-    'El cuervo es un espía',
-    'Dos monedas para Bea',
-    'Llegasteis al río',
-  ])
+  for (const value of ['El molino', 'El cuervo es un espía', 'Dos monedas para Bea'])
     await expect(page.getByText(value, { exact: true })).toBeVisible()
   const other = await browser.newContext({ baseURL: info.project.use.baseURL })
   try {
     const player = await other.newPage()
-    await identityFixture(player, { player: true })
+    await identityFixture(player, { player: true, modules: ['party', 'chronicles'] })
+    await server.install(player)
     let dmReads = 0
     player.on('request', (req) => {
       if (req.url().includes('/rpc/get_session_continuity')) dmReads++
     })
-    await player.route('**/rpc/get_shared_session_recap', (r) =>
-      r.fulfill({ json: saved.sharedRecap }),
-    )
     await player.goto(url)
     await expect(player.getByText('Llegasteis al río')).toBeVisible()
     await expect(player.getByText('El cuervo es un espía')).toHaveCount(0)
+    await expect(player.getByText('El molino')).toHaveCount(0)
     expect(dmReads).toBe(0)
     await page.getByRole('button', { name: 'Cerrar sesión de juego', exact: true }).click()
     await page.getByRole('button', { name: 'Omitir', exact: true }).click()
     await page.getByRole('button', { name: 'Omitir', exact: true }).click()
+    // A changed step can no longer be skipped, only gone on from.
     await page.getByLabel('Cabo suelto privado').fill('Borrador que se omite')
-    await expect(page.getByRole('button', { name: 'Omitir y cerrar' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Omitir', exact: true })).toHaveCount(0)
     await page.getByLabel('Cabo suelto privado').fill('El cuervo es un espía')
-    await page.getByRole('button', { name: 'Omitir y cerrar' }).click()
+    await page.getByRole('button', { name: 'Omitir', exact: true }).click()
+    // The same night: the episode already told, as it was told, and nothing is written again.
+    await expect(page.getByRole('textbox', { name: 'Resumen para la mesa' })).toHaveValue(
+      'Llegasteis al río',
+    )
+    const writes = () =>
+      server.book.calls.filter((c) => c.method === 'write_chronicle_summary').length
+    expect(writes()).toBe(1)
+    await page.getByRole('button', { name: 'Guardar y cerrar' }).click()
     await expect(page.getByText('El cuervo es un espía', { exact: true })).toBeVisible()
-    await expect(page.getByText('Llegasteis al río', { exact: true })).toBeVisible()
-    await page.getByRole('button', { name: 'Cerrar sesión de juego', exact: true }).click()
-    await page.getByRole('button', { name: 'Siguiente' }).click()
-    await page.getByRole('button', { name: 'Siguiente' }).click()
-    await page.getByLabel('Compartir un resumen con los jugadores').uncheck()
-    await page.getByRole('button', { name: 'Guardar y cerrar sesión' }).click()
-    await expect(page.getByRole('status')).toHaveText('Sesión cerrada')
+    expect(writes()).toBe(1)
     await player.reload()
-    await expect(player.getByText('Todavía no se ha compartido un resumen.')).toBeVisible()
+    await expect(player.getByText('Llegasteis al río')).toBeVisible()
     expect(dmReads).toBe(0)
   } finally {
     await other.close()
@@ -125,6 +134,7 @@ test('RYT-145 a stale close keeps the DM draft and offers the current saved vers
     revision: 1,
   }
   await identityFixture(page)
+  await chronicle(page)
   await page.route('**/rpc/list_encounters', (r) => r.fulfill({ json: [] }))
   await page.route('**/rpc/get_session_continuity', (r) => r.fulfill({ json: server }))
   await page.route('**/rpc/save_session_continuity', (r) => {
@@ -136,8 +146,14 @@ test('RYT-145 a stale close keeps the DM draft and offers the current saved vers
   await page.getByRole('button', { name: 'Siguiente' }).click()
   await page.getByRole('button', { name: 'Siguiente' }).click()
   await page.getByLabel('Cabo suelto privado').fill('Cambio desde el móvil')
-  await page.getByRole('button', { name: 'Guardar y cerrar sesión' }).click()
+  await page.getByRole('button', { name: 'Siguiente' }).click()
+  await page.getByRole('textbox', { name: 'Resumen para la mesa' }).fill('Llegasteis al río')
+  await page.getByRole('button', { name: 'Guardar y cerrar' }).click()
   await expect(page.getByRole('alert')).toContainText('Tus cambios siguen aquí')
+  await expect(page.getByRole('textbox', { name: 'Resumen para la mesa' })).toHaveValue(
+    'Llegasteis al río',
+  )
+  await page.getByRole('button', { name: 'Atrás' }).click()
   await expect(page.getByLabel('Cabo suelto privado')).toHaveValue('Cambio desde el móvil')
   await page
     .getByRole('button', { name: 'Descartar mi borrador y cargar la sesión guardada' })
@@ -148,8 +164,18 @@ test('RYT-145 a stale close keeps the DM draft and offers the current saved vers
 })
 test('RYT-145 the DM can read the published recap in player preview', async ({ page }) => {
   await identityFixture(page, { party: true, modules: ['party', 'combat'] })
-  await page.route('**/rpc/get_shared_session_recap', (r) =>
-    r.fulfill({ json: 'Resumen publicado' }),
+  await page.route('**/rpc/get_last_summary', (r) =>
+    r.fulfill({
+      json: {
+        source: 'recap',
+        episode: null,
+        title: '',
+        summary: 'Resumen publicado',
+        played_on: null,
+        at: null,
+        author: null,
+      },
+    }),
   )
   await page.goto(`./campaign/${campaignId}/members`)
   await page.getByRole('switch', { name: 'Vista jugador', exact: true }).click()
@@ -164,7 +190,9 @@ test('RYT-145 the DM can read the published recap in player preview', async ({ p
   page.on('request', (r) => {
     if (r.url().includes('/rpc/get_session_continuity')) dmReads++
   })
-  await page.getByRole('link', { name: 'Resumen para los jugadores' }).click()
+  // Crónicas is off for Players here, so the card opens the page that reads it (T3).
+  await page.getByRole('link', { name: 'La última vez' }).click()
+  await expect(page.getByRole('heading', { name: 'La última vez' })).toBeVisible()
   await expect(page.getByText('Resumen publicado')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Diario de sesión' })).toBeHidden()
   expect(dmReads).toBe(0)
@@ -173,6 +201,7 @@ test('RYT-145 a failed save can be retried with the same request and private not
   page,
 }) => {
   await identityFixture(page)
+  await chronicle(page)
   await page.route('**/rpc/list_encounters', (r) => r.fulfill({ json: [] }))
   let attempt: string | undefined
   await page.route('**/rpc/save_session_continuity', (r) => {
@@ -189,8 +218,9 @@ test('RYT-145 a failed save can be retried with the same request and private not
   await page.getByRole('button', { name: 'Siguiente' }).click()
   await page.getByRole('button', { name: 'Siguiente' }).click()
   await page.getByLabel('Cabo suelto privado').fill('Llave oculta')
-  await page.getByRole('button', { name: 'Guardar y cerrar sesión' }).click()
-  await expect(page.getByLabel('Cabo suelto privado')).toHaveValue('Llave oculta')
-  await page.getByRole('button', { name: 'Reintentar guardado' }).click()
-  await expect(page.getByRole('status')).toHaveText('Sesión cerrada')
+  await page.getByRole('button', { name: 'Siguiente' }).click()
+  await page.getByRole('button', { name: 'Guardar y cerrar' }).click()
+  await expect(page.getByRole('alert')).toContainText('Tus cambios siguen aquí')
+  await page.getByRole('button', { name: 'Guardar y cerrar' }).click()
+  await expect(page.getByText('Sesión cerrada')).toBeVisible()
 })

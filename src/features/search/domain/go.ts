@@ -1,0 +1,126 @@
+import {
+  Coins,
+  Gift,
+  LayoutDashboard,
+  Plus,
+  TrendingUp,
+  UserPlus,
+  type LucideIcon,
+} from 'lucide-react'
+import {
+  campaignModules,
+  dmPanelIcons,
+  dmPanelLabels,
+  dmPanels,
+  dmPlaceHref,
+  partyLevelHref,
+  type DmPanel,
+  type DmPlace,
+} from '@/features/campaigns'
+import type { SearchEntryOf, SearchRole } from './types'
+
+/** The actions a DM repeats: the panel that runs each one and the `?do=` it consumes once. */
+const actions = [
+  { id: 'invite', label: 'members.invite', icon: UserPlus, place: 'members', run: 'invite' },
+  { id: 'loot', label: 'loot.open', icon: Gift, place: 'items', run: 'loot' },
+  { id: 'newCreature', label: 'bestiary.new', icon: Plus, place: 'bestiary', run: 'new' },
+  { id: 'newItem', label: 'catalogue.create', icon: Plus, place: 'items', run: 'new' },
+] as const satisfies readonly {
+  id: string
+  label: string
+  icon: LucideIcon
+  place: DmPanel
+  run: string
+}[]
+
+const places: readonly DmPlace[] = ['home', ...dmPanels]
+type ModuleEntry = (typeof campaignModules)[number]
+type ActionId = (typeof actions)[number]['id'] | 'reward' | 'setLevel'
+
+/** The names of the places and actions, and the words that find them without being shown. */
+export type GoKey =
+  | 'dm.home'
+  | (typeof dmPanelLabels)[DmPanel]
+  | (typeof actions)[number]['label']
+  | 'switcher.reward'
+  | 'switcher.setLevel'
+  | `switcher.kw.${DmPlace | ActionId}`
+  | ModuleEntry['label']
+  | `search.kw.${ModuleEntry['key']}`
+
+export type GoInput = {
+  role: SearchRole
+  campaignId: string
+  /** The modules open to Players. */
+  modules: readonly string[]
+  /** Where the reader is: a reward opens over that screen. */
+  pathname: string
+  search: string
+  t: (key: GoKey) => string
+}
+
+/**
+ * "Ir a": the command centre's panels and actions for the DM; for a Player, and the DM in Player
+ * view, the screens they have open.
+ */
+export function goDocs(input: GoInput): SearchEntryOf<'go'>[] {
+  const { campaignId, t } = input
+  const doc = (
+    id: string,
+    label: GoKey,
+    words: GoKey,
+    source: Omit<SearchEntryOf<'go'>['source'], 'kind'>,
+  ): SearchEntryOf<'go'> => ({
+    id,
+    kind: 'go',
+    name: t(label),
+    also: [],
+    words: t(words),
+    text: '',
+    source: { kind: 'go', ...source },
+  })
+
+  if (input.role === 'player')
+    return campaignModules
+      .filter(({ key, implemented }) => implemented && input.modules.includes(key))
+      .map(({ key, path, label, icon }) =>
+        doc(`screen-${key}`, label, `search.kw.${key}`, {
+          to: `/campaign/${campaignId}${path}`,
+          icon,
+          place: 'screen',
+        }),
+      )
+
+  const panels = places.map((place) =>
+    doc(
+      `panel-${place}`,
+      place === 'home' ? 'dm.home' : dmPanelLabels[place],
+      `switcher.kw.${place}`,
+      {
+        to: dmPlaceHref(campaignId, place),
+        icon: place === 'home' ? LayoutDashboard : dmPanelIcons[place],
+        place: 'panel',
+      },
+    ),
+  )
+  const [invite, loot, ...creations] = actions.map(({ id, label, icon, place, run }) =>
+    doc(`action-${id}`, label, `switcher.kw.${id}`, {
+      to: dmPlaceHref(campaignId, place, run),
+      icon,
+      place: 'action',
+    }),
+  )
+  const asked = new URLSearchParams(input.search)
+  asked.set('do', 'reward')
+  const reward = doc('action-reward', 'switcher.reward', 'switcher.kw.reward', {
+    to: `${input.pathname}?${asked.toString()}`,
+    icon: Coins,
+    place: 'action',
+  })
+  const setLevel = doc('action-setLevel', 'switcher.setLevel', 'switcher.kw.setLevel', {
+    to: partyLevelHref(campaignId, true),
+    icon: TrendingUp,
+    place: 'action',
+  })
+  return [...panels, invite!, loot!, reward, ...creations, setLevel]
+}

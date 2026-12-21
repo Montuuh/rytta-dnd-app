@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { campaignId, identityFixture } from './fixtures/identity.ts'
 import { realtimeFixture } from './fixtures/realtime.ts'
+import { searchTable } from './fixtures/table-search.ts'
 
 /**
  * RYT-114: request volume of an idle tab. The Supabase contract fixture answers every call, the
@@ -188,4 +189,46 @@ test('RYT-254 the hub reads the news counts of every campaign once', async ({ pa
   await page.waitForTimeout(500)
   expect(requests.snapshot().news ?? 0).toBe(1)
   expect(bodies).toEqual([{ target_campaign: null }])
+})
+
+/** RYT-257: what the search reads and the inventory screen does not. */
+const searchReads = [
+  'rpc/get_party_overview',
+  'rpc/list_quests',
+  'rpc/get_chronicles',
+  'rpc/get_storefront',
+  'rpc/get_combat_state',
+]
+test('RYT-257 the closed search asks for nothing, and open it reads once and never polls', async ({
+  page,
+}, info) => {
+  test.setTimeout(120_000)
+  await realtimeFixture(page)
+  await searchTable(page)
+  await page.clock.install()
+  const requests = counter(page)
+  await page.goto(inventoryUrl)
+  await expect(page.getByRole('button', { name: /Poción de curación/ }).first()).toBeVisible()
+  // The part of the search is fetched while the page rests; its data waits for the reader.
+  await idle(page, 60_000)
+  const closed = requests.raw()
+  for (const call of searchReads) expect(closed[call] ?? 0, `${call}, closed`).toBe(0)
+
+  await page.getByRole('button', { name: 'Buscar en la campaña' }).click()
+  await expect(page.getByRole('combobox', { name: 'Buscar en la campaña' })).toBeFocused()
+  await page.keyboard.type('faro')
+  await expect(page.getByRole('option').first()).toBeVisible()
+  await idle(page, 5_000)
+  const opened = requests.raw()
+  for (const call of searchReads) expect(opened[call] ?? 0, `${call}, opened`).toBe(1)
+  const cost = Object.fromEntries(
+    Object.entries(opened)
+      .map(([call, count]) => [call, count - (closed[call] ?? 0)] as const)
+      .filter(([, count]) => count > 0),
+  )
+  await info.attach('search-opened', { body: JSON.stringify(cost, null, 2) })
+  console.log('player opens the search', JSON.stringify(cost))
+  await idle(page, minutes * 60_000)
+  const later = requests.raw()
+  for (const call of searchReads) expect(later[call] ?? 0, `${call}, left open`).toBe(1)
 })

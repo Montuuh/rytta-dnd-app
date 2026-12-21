@@ -25,7 +25,7 @@ import { useHoldSheet } from './sheet-hold'
 const holdsAt = (m: Membership, episode: number) =>
   m.from_episode <= episode && (m.until_episode === null || episode < m.until_episode)
 
-/** "desde el ep. 6", "ep. 1–8" or "solo en el ep. 3": the episodes a membership covers. */
+/** "desde el episodio 6", "episodios 1 a 8" or "solo en el episodio 3": the episodes a membership covers. */
 function useSpanText() {
   const { t } = useTranslation()
   return (m: Pick<Membership, 'from_episode' | 'until_episode'>) =>

@@ -89,7 +89,8 @@ describe('public to pre bulk refresh', () => {
     // and join_code_attempts.
     // RYT-247 adds starting_kits.
     // RYT-254 adds news_signals and private.player_news, player_news_reads and news_settings.
-    expect(report.rows[0]!.result.tables).toHaveLength(131)
+    // RYT-258 adds private.chronicle_places.
+    expect(report.rows[0]!.result.tables).toHaveLength(132)
     expect((await db.query("select to_regnamespace('pre') ns")).rows).toEqual([{ ns: null }])
     await db.exec('commit')
   })

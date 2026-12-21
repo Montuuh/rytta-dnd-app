@@ -22,6 +22,7 @@ type Fact = {
 type Person = {
   id: string
   name: string
+  kind?: 'person' | 'faction'
   aliases: string[]
   role: string
   description: string
@@ -58,7 +59,7 @@ export const andyId = '70000000-0000-4000-8000-000000000003'
 export const gobtaId = '70000000-0000-4000-8000-000000000006'
 export const maraId = '70000000-0000-4000-8000-000000000007'
 
-const person = (id: string, name: string, over: Partial<Person> = {}): Person => ({
+export const person = (id: string, name: string, over: Partial<Person> = {}): Person => ({
   id,
   name,
   aliases: [],
@@ -79,7 +80,7 @@ const person = (id: string, name: string, over: Partial<Person> = {}): Person =>
   ...over,
 })
 let factSeq = 0
-const fact = (person_id: string, over: Partial<Fact>): Fact => ({
+export const fact = (person_id: string, over: Partial<Fact>): Fact => ({
   id: `71000000-0000-4000-8000-${String(++factSeq).padStart(12, '0')}`,
   person_id,
   kind: 'status',
@@ -226,7 +227,7 @@ export const mapId = '73000000-0000-4000-8000-000000000003'
 export const dungeonId = '73000000-0000-4000-8000-000000000004'
 export const andyPictureId = '73000000-0000-4000-8000-000000000005'
 const campaign = '20000000-0000-4000-8000-000000000001'
-const picture = (id: string, over: Partial<Picture>): Picture => ({
+export const picture = (id: string, over: Partial<Picture>): Picture => ({
   id,
   episode: 9,
   caption: '',
@@ -313,23 +314,58 @@ const svgFor = (name: string, width: number, height: number) => {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="${fill}"/><circle cx="${width * 0.7}" cy="${height * 0.35}" r="${Math.min(width, height) * 0.16}" fill="#e8c46a" opacity=".8"/><path d="M0 ${height * 0.8} L${width * 0.35} ${height * 0.5} L${width * 0.6} ${height * 0.72} L${width} ${height * 0.45} V${height} H0Z" fill="#160f09" opacity=".55"/></svg>`
 }
 
+type Episode = {
+  id: string
+  number: number
+  title: string
+  played_on: string | null
+  revision: number
+}
+type Place = 'book' | 'threads' | 'album' | 'cast'
+type ToldChapter = {
+  id: string
+  episode: number | null
+  summary: string
+  written: boolean
+  author: Author
+  created_at: string
+}
+
 export function chronicleServer(
-  options: { dm?: boolean; stale?: boolean; album?: boolean; uploadFails?: number } = {},
+  options: {
+    dm?: boolean
+    stale?: boolean
+    album?: boolean
+    uploadFails?: number
+    /** RYT-258: another campaign instead of the sample; what is left out is empty. */
+    campaign?: {
+      people?: Person[]
+      facts?: Fact[]
+      pictures?: Picture[]
+      episodes?: Episode[]
+    }
+    /**
+     * RYT-258: `existing` had a chronicle before the cover, so every place shows; `grows` starts
+     * with what it holds; `missing` is an answer from before the cover.
+     */
+    shelf?: 'existing' | 'grows' | 'missing'
+    /** RYT-258: what the book and the map hold, for the shelf (fixtures/chronicles-cover.ts). */
+    book?: () => ToldChapter[]
+    threads?: () => number
+  } = {},
 ) {
   const dm = options.dm ?? false
   const me = dm ? dmAuthor : pina
   const calls: { method: string; body: Json }[] = []
-  let { people, facts } = sample()
+  let { people, facts } = options.campaign
+    ? { people: options.campaign.people ?? [], facts: options.campaign.facts ?? [] }
+    : sample()
   const sampleAlbum = albumSample()
-  let pictures: Picture[] = options.album ? sampleAlbum.pictures : []
+  let pictures: Picture[] =
+    options.campaign?.pictures ?? (options.album ? sampleAlbum.pictures : [])
   let albums = options.album ? sampleAlbum.albums : []
-  let episodes: {
-    id: string
-    number: number
-    title: string
-    played_on: string | null
-    revision: number
-  }[] = options.album ? sampleAlbum.episodes : []
+  let episodes: Episode[] =
+    options.campaign?.episodes ?? (options.album ? sampleAlbum.episodes : [])
   const portraits = new Map<string, string>(options.album ? [[andyId, andyPictureId]] : [])
   const uploads: string[] = []
   let failUploads = options.uploadFails ?? 0
@@ -384,6 +420,47 @@ export function chronicleServer(
       .sort((a, b) => a.from_episode - b.from_episode),
   })
   const now = () => new Date().toISOString()
+
+  // RYT-258: the places a campaign has grown, as private.chronicle_shelf answers them. A place that
+  // Players have seen something in stays after its last element goes.
+  const existing = (options.shelf ?? 'existing') === 'existing'
+  const order: Place[] = ['book', 'threads', 'album', 'cast']
+  const record = new Map<Place, 'opened' | 'used'>()
+  const holds = (place: Place, asDm: boolean) =>
+    place === 'book'
+      ? (options.book?.() ?? []).some((c) => c.written)
+      : place === 'threads'
+        ? (options.threads?.() ?? 0) > 0
+        : place === 'album'
+          ? pictures.some((x) => asDm || !x.dm_only)
+          : people.some((p) => asDm || !p.dm_only)
+  const grow = () => {
+    for (const place of order) if (holds(place, false)) record.set(place, 'used')
+  }
+  const shelfJson = () => {
+    grow()
+    if (existing) return { places: order, existing: true, steps: null }
+    const told = (options.book?.() ?? []).filter((c) => c.written || c.summary !== '')
+    const first = <T extends { created_at: string }>(list: T[]) =>
+      [...list].sort((a, b) => a.created_at.localeCompare(b.created_at))[0]
+    const teller = first(told)
+    const met = people.find((p) => p.kind !== 'faction' && !p.dm_only)
+    const photo = first(pictures.filter((x) => !x.dm_only))
+    const gone = (place: Place) =>
+      record.get(place) === 'used' && !holds(place, false) ? { by: null, at: null } : null
+    const steps = {
+      told: teller ? { by: teller.author, at: teller.created_at } : null,
+      met: met ? { by: met.updated_by, at: met.updated_at } : gone('cast'),
+      photo: photo ? { by: photo.created_by, at: photo.created_at } : gone('album'),
+    }
+    const over =
+      new Set(told.map((c) => c.episode ?? c.id)).size >= 2 || Object.values(steps).every(Boolean)
+    return {
+      places: order.filter((place) => record.has(place) || holds(place, dm)),
+      existing: false,
+      steps: over ? null : steps,
+    }
+  }
   const savePerson = (id: string, payload: Json) => {
     const current = people.find((p) => p.id === id)
     const saved: Person = {
@@ -427,6 +504,23 @@ export function chronicleServer(
       facts = facts.filter((f) => f.id !== id)
     },
     pictures: () => pictures,
+    episodes: () => episodes,
+    /** RYT-258: a purged picture, or a person gone for good: their place stays. */
+    drop(id: string) {
+      grow()
+      people = people.filter((p) => p.id !== id)
+      pictures = pictures.filter((x) => x.id !== id)
+    },
+    /** RYT-258: a chapter names its episode: the row appears, or takes the chapter's title. */
+    nameEpisode(number: number, title: string, playedOn: string | null) {
+      const current = episodes.find((e) => e.number === number)
+      episodes = [
+        ...episodes.filter((e) => e !== current),
+        current
+          ? { ...current, title }
+          : { id: crypto.randomUUID(), number, title, played_on: playedOn, revision: 1 },
+      ].sort((a, b) => a.number - b.number)
+    },
     uploads: () => uploads,
     async install(page: Page) {
       await page.route('https://rytta-test.supabase.co/storage/v1/object/**', async (route) => {
@@ -561,7 +655,7 @@ export function chronicleServer(
         },
       )
       await page.route(
-        /\/rest\/v1\/rpc\/(get_chronicles|save_chronicle_episode|delete_chronicle_episode|rename_chronicle_group|save_chronicle_person|archive_chronicle_person|save_chronicle_note|save_chronicle_fact|delete_chronicle_fact|list_chronicle_person_history|restore_chronicle_revision)$/,
+        /\/rest\/v1\/rpc\/(get_chronicles|open_chronicle_place|save_chronicle_episode|delete_chronicle_episode|rename_chronicle_group|save_chronicle_person|archive_chronicle_person|save_chronicle_note|save_chronicle_fact|delete_chronicle_fact|list_chronicle_person_history|restore_chronicle_revision)$/,
         async (route) => {
           const method = new URL(route.request().url()).pathname.split('/').at(-1)!
           let body: Json = {}
@@ -579,7 +673,14 @@ export function chronicleServer(
               revision: revisions.length,
               episodes,
               people: people.filter(visible).map(personJson),
+              ...(options.shelf === 'missing' ? {} : { shelf: shelfJson() }),
             })
+          if (method === 'open_chronicle_place') {
+            const place = body.place as Place
+            if (!order.includes(place)) return respond({ message: 'Invalid request' }, 400)
+            if (!record.has(place)) record.set(place, 'opened')
+            return respond(shelfJson())
+          }
           if (options.stale && method !== 'list_chronicle_person_history')
             return respond({ message: 'Stale revision' }, 400)
           if (method === 'save_chronicle_episode') {

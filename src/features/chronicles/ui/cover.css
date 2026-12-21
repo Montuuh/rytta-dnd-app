@@ -1,0 +1,561 @@
+/* RYT-258: the cover of the table's own book. The painting is its front, the summary its first page
+   and the episodes hang from one thread; red belongs to the drop cap alone, as in the Libro. */
+.cov-front,
+.cov-body,
+.cov-episode {
+  --book-font: 'Literata Variable', Georgia, Cambria, serif;
+  --ink-soft: var(--app-muted);
+  --cov-cap: #cf5b49;
+  --cov-line: color-mix(in srgb, var(--app-accent) 60%, var(--app-bg));
+}
+html[data-mantine-color-scheme='light'] .cov-body,
+html[data-mantine-color-scheme='light'] .cov-episode {
+  --cov-cap: #9e3b2c;
+}
+
+/* The front: a fixed band, so the painting may be late or lost without moving the page. */
+.cov-front {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  min-height: 176px;
+  padding: 14px 16px;
+  overflow: hidden;
+  border-radius: 12px 12px 0 0;
+  background: #241a12;
+  isolation: isolate;
+}
+.cov-front > img {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+}
+/* Cream on a dark scrim in every theme, whatever the painting shows behind the words. */
+.cov-front::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(to top, rgb(20 15 11 / 0.86), rgb(20 15 11 / 0.5) 45%, rgb(20 15 11 / 0) 85%),
+    radial-gradient(90% 120% at 0% 100%, rgb(20 15 11 / 0.55), rgb(20 15 11 / 0) 75%);
+}
+.cov-front-words {
+  flex: 1;
+  min-width: 0;
+  color: #fff6e2;
+}
+.cov-front-words h1 {
+  margin: 0;
+  font-size: clamp(2.1rem, 1.7rem + 2vw, 3rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+.cov-front-words p {
+  min-height: 1.35em;
+  margin: 6px 0 0;
+  font: italic 400 0.9rem/1.35 var(--book-font);
+  color: #ecdcc0;
+  /* One line however many wrote, so the names never lift the title when they arrive. */
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mantine-ActionIcon-root.cov-add {
+  flex: none;
+  border-color: rgb(255 246 226 / 0.55);
+  background: rgb(20 15 11 / 0.72);
+  color: #fff6e2;
+}
+.mantine-ActionIcon-root.cov-add:hover {
+  background: rgb(20 15 11 / 0.9);
+}
+.cov-front :focus-visible {
+  outline-color: #f6c478;
+}
+.cov-front + .chr-places {
+  margin-top: calc(var(--mantine-spacing-lg) * -1);
+}
+
+/* The two pages. One column on the phone; from a tablet on, an open book with its spine. */
+.cov-body {
+  display: grid;
+  gap: 16px;
+}
+.cov-spread {
+  display: grid;
+  gap: 24px;
+  max-width: 40rem;
+}
+.cov-page {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 18px;
+}
+
+/* La última vez */
+.cov-last {
+  display: grid;
+}
+.cov-last-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+  min-height: 44px;
+}
+.cov-last-head h2 {
+  margin: 0;
+  font: italic 400 1.1rem/1.3 var(--book-font);
+  color: var(--app-accent);
+}
+.cov-last-when {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9em;
+  font-size: var(--fs-meta);
+  color: var(--app-muted);
+}
+.cov-last-when .chr-book-date {
+  position: relative;
+}
+.cov-last-when .chr-book-date::before {
+  content: '·';
+  position: absolute;
+  left: -0.6em;
+}
+.cov-last h3 {
+  margin: 0;
+  font: 600 clamp(1.45rem, 1.3rem + 0.7vw, 1.85rem) / 1.15 var(--mantine-font-family-headings);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.cov-last h3 a,
+.cov-entry a {
+  color: inherit;
+  text-decoration: none;
+}
+.cov-last h3 a {
+  display: inline-block;
+  padding-block: 9px;
+}
+.cov-last h3 a:hover,
+.cov-entry a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+.cov-prose {
+  display: flow-root;
+  margin: 0;
+  max-width: 62ch;
+  font: 400 1.0625rem/1.62 var(--book-font);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.cov-prose::first-letter {
+  float: left;
+  margin: 0.05em 0.09em 0 0;
+  font: 600 3.35em/0.78 var(--mantine-font-family-headings);
+  color: var(--cov-cap);
+}
+.cov-prose.is-folded {
+  max-height: calc(8 * 1.62em);
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, #000 70%, transparent);
+}
+.cov-by {
+  margin: 10px 0 0;
+  font: italic 400 0.9rem/1.45 var(--book-font);
+  color: var(--app-muted);
+}
+.cov-quiet {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--app-accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.cov-quiet:hover {
+  text-decoration: underline;
+}
+
+/* A picture's box is there before the picture, and stays when the file is lost. */
+.cov-plate,
+.cov-thumb {
+  display: block;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--app-raised);
+}
+.cov-plate {
+  aspect-ratio: 5 / 2;
+  margin: 4px 0 14px;
+}
+.cov-thumb {
+  flex: none;
+  width: 60px;
+  height: 56px;
+}
+.cov-plate > *,
+.cov-thumb > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cov-plate svg,
+.cov-thumb svg {
+  display: none;
+}
+
+/* The thread: one line and a knot for each episode */
+.cov-thread {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cov-entry,
+.cov-step {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 8px 0 12px;
+}
+.cov-entry::before,
+.cov-step::before {
+  content: '';
+  position: absolute;
+  left: 15px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--cov-line);
+}
+/* The thread starts at the first knot and ends at the last. */
+.cov-thread > :first-child::before {
+  top: 24px;
+}
+.cov-thread > :last-child::before {
+  bottom: auto;
+  height: 24px;
+}
+.cov-thread > :only-child::before {
+  display: none;
+}
+.cov-knot {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-top: 4px;
+  border: 1.5px solid var(--app-accent);
+  border-radius: 50%;
+  background: var(--app-bg);
+  color: var(--app-accent);
+  font: 600 0.9rem/1 var(--mantine-font-family-headings);
+  font-variant-numeric: tabular-nums;
+}
+.cov-entry-words {
+  flex: 1;
+  min-width: 0;
+}
+.cov-entry-words > a,
+.cov-entry-words > button {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  font: 500 1.0625rem/1.25 var(--mantine-font-family-headings);
+  overflow-wrap: anywhere;
+}
+/* The whole row takes the touch, 44px at least; the words stay a link of their own. */
+.cov-entry-words > a::after,
+.cov-entry-words > button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.cov-entry-words > p {
+  margin: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font: 400 0.9375rem/1.5 var(--book-font);
+  color: var(--app-muted);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.cov-entry-words > p.is-open {
+  display: block;
+}
+.cov-entry.is-title {
+  min-height: 44px;
+  padding-block: 2px;
+}
+.cov-entry.is-title:first-child::before {
+  top: 18px;
+}
+.cov-entry.is-title:last-child::before {
+  height: 18px;
+}
+.cov-entry.is-untold .cov-knot {
+  border-style: dashed;
+  border-color: var(--app-muted);
+  color: var(--app-muted);
+}
+.cov-part h3 {
+  margin: 0;
+  padding: 10px 0 4px;
+  border-top: 1px solid var(--app-border);
+  font: italic 400 1rem/1.3 var(--book-font);
+  color: var(--app-muted);
+}
+.cov-page > .cov-part:first-of-type > h3 {
+  border-top: 0;
+  padding-top: 0;
+}
+.cov-more {
+  justify-self: start;
+  min-height: 44px;
+}
+
+/* The first steps: the same thread before it holds episodes. On a cover with nothing told, the next
+   one is the filled action. */
+.cov-step {
+  align-items: center;
+  min-height: 60px;
+  padding: 6px 0;
+}
+.cov-steps > :first-child::before {
+  top: 50%;
+}
+.cov-steps > :last-child::before {
+  bottom: 50%;
+  height: auto;
+}
+.cov-step .cov-knot {
+  margin: 0;
+  border-color: var(--app-muted);
+}
+.cov-step[data-state='done'] .cov-knot {
+  border-color: var(--app-accent);
+  background: var(--app-accent);
+  color: var(--app-on-accent);
+}
+.cov-step-words {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+  min-height: 48px;
+  align-content: center;
+  color: inherit;
+  text-decoration: none;
+}
+.cov-step-words > span {
+  font-weight: 600;
+}
+.cov-step-words > small {
+  grid-column: 1;
+  font-size: var(--fs-meta);
+  color: var(--app-muted);
+}
+.cov-step-words > svg {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  color: var(--app-muted);
+}
+.cov-step[data-state='done'] .cov-step-words > span {
+  font-weight: 500;
+  color: var(--app-muted);
+}
+.cov-step[data-lead] .cov-step-words {
+  padding: 6px 12px 6px 14px;
+  border-radius: 8px;
+  background: var(--app-accent);
+}
+.cov-step[data-lead] .cov-step-words > * {
+  color: var(--app-on-accent);
+}
+.cov-step[data-lead] .cov-knot {
+  border-color: var(--app-accent);
+}
+
+/* "+" */
+.cov-add-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cov-add-list li + li {
+  border-top: 1px solid var(--app-border);
+}
+.cov-add-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 2px;
+  border: 0;
+  background: none;
+  color: var(--app-text);
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+.cov-add-row > span {
+  flex: 1;
+  min-width: 0;
+}
+.cov-add-row > svg:first-child {
+  color: var(--app-accent);
+}
+.cov-add-row > svg:last-child {
+  color: var(--app-muted);
+}
+.cov-add-row small,
+.cov-add-item small {
+  display: block;
+  font-size: var(--fs-meta);
+  font-weight: 400;
+  color: var(--app-muted);
+}
+.cov-add-item {
+  min-height: 52px;
+}
+
+/* One episode's page */
+.cov-episode {
+  display: grid;
+  gap: 12px;
+  max-width: 44rem;
+}
+.cov-episode-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cov-episode-bar > a:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  color: var(--app-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+.cov-episode-bar .mantine-Button-root {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.cov-episode article {
+  display: grid;
+}
+.cov-episode header {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 10px 0 14px;
+  text-align: center;
+}
+.cov-episode header p {
+  margin: 0;
+  font: italic 400 1rem/1.3 var(--book-font);
+  color: var(--app-muted);
+}
+.cov-episode header h1 {
+  max-width: 20ch;
+  font-size: clamp(1.7rem, 1.5rem + 1vw, 2.2rem);
+  font-weight: 600;
+  line-height: 1.15;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.cov-episode header .chr-book-date {
+  font-size: var(--fs-meta);
+  color: var(--app-muted);
+}
+
+/* While it loads */
+.cov-loading {
+  gap: 14px;
+}
+.cov-loading-line {
+  width: 60%;
+  height: 24px;
+  margin-top: 10px;
+}
+.cov-loading-title {
+  width: 80%;
+  height: 32px;
+}
+.cov-loading-text {
+  height: 190px;
+}
+.cov-loading-row {
+  height: 68px;
+}
+
+@media (max-width: 47.99em) {
+  /* To the edges of the screen, right under the header. */
+  .cov-front {
+    min-height: 128px;
+    /* The page's own padding, which does not grow with the text. */
+    margin: -16px -16px 0;
+    border-radius: 0;
+  }
+  .cov-body {
+    margin-top: -8px;
+  }
+}
+@media (min-width: 48em) {
+  .cov-front {
+    padding: 20px 28px;
+  }
+  .cov-spread.is-open {
+    max-width: none;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    gap: 0;
+  }
+  .cov-spread.is-open > .cov-page:first-child {
+    padding-right: 28px;
+  }
+  .cov-spread.is-open > .cov-page + .cov-page {
+    padding-left: 28px;
+    border-left: 1px solid var(--app-border);
+    background: linear-gradient(
+      to right,
+      color-mix(in srgb, var(--app-text) 7%, transparent),
+      transparent 24px
+    );
+  }
+  .cov-prose {
+    font-size: 1.125rem;
+  }
+}

@@ -2251,27 +2251,53 @@ test('RYT-180 the settings panels keep a readable measure from 48em and name the
   }
 })
 
-test('at 150% text the campaign name reads whole beside the header actions', async ({
-  page,
-}, info) => {
-  test.skip(info.project.name.endsWith('mobile'), 'Phones keep the name on one line.')
-  await identityFixture(page)
+/** Whether the campaign name is cut, and how the header holds it and its controls. */
+const headerFit = (page: Page) =>
+  page.locator('.header-campaign-name').evaluate((copy) => {
+    const brand = copy.closest('.brand-bar')!.getBoundingClientRect()
+    const bar = document.querySelector('.header-actions')!
+    const actions = bar.getBoundingClientRect()
+    const header = document.querySelector('.app-header')!.getBoundingClientRect()
+    const controls = [...bar.querySelectorAll('button, .preview-switch')].map((control) =>
+      control.getBoundingClientRect(),
+    )
+    return {
+      cut: copy.scrollHeight > copy.clientHeight + 1 || copy.scrollWidth > copy.clientWidth + 1,
+      row: actions.top < brand.bottom && brand.top < actions.bottom,
+      small: controls.filter((box) => box.width < 44 || box.height < 44).length,
+      coversPage: document.querySelector('main')!.getBoundingClientRect().top < header.bottom - 1,
+      sideways: document.documentElement.scrollWidth > innerWidth,
+    }
+  })
+const headerHolds = { row: true, small: 0, coversPage: false, sideways: false }
+
+test('at 150% text the campaign name reads whole beside the header actions', async ({ page }) => {
+  // R37-M3: the name is not cut. R38-M1: the actions stay on its row, so the page keeps its
+  // height; a long name takes more lines instead, on phones too (RYT-257).
+  const campaignName = 'Crónicas de la Puerta de Sal 2'
+  await identityFixture(page, { campaignName })
   await page.goto(`./campaign/${campaignId}/members`)
-  const name = page.locator('.header-campaign-name')
-  await expect(name).toHaveText('The Sunken Coast')
+  await expect(page.locator('.header-campaign-name')).toHaveText(campaignName)
   for (const size of ['100%', '150%']) {
     await page.evaluate((to) => (document.documentElement.style.fontSize = to), size)
-    // R37-M3: the name is not cut. R38-M1: the actions stay on its row, so the page keeps its
-    // height; a long name takes a second line instead.
-    expect(
-      await name.evaluate((copy) => {
-        const brand = copy.closest('.brand-bar')!.getBoundingClientRect()
-        const actions = document.querySelector('.header-actions')!.getBoundingClientRect()
-        return {
-          cut: copy.scrollHeight > copy.clientHeight + 1 || copy.scrollWidth > copy.clientWidth + 1,
-          row: actions.top < brand.bottom && brand.top < actions.bottom,
-        }
-      }),
-    ).toEqual({ cut: false, row: true })
+    expect(await headerFit(page), size).toEqual({ cut: false, ...headerHolds })
+  }
+})
+
+test('RYT-257 a longer name keeps the header in place at 360px and stays whole in its link', async ({
+  page,
+}, info) => {
+  test.skip(!info.project.name.endsWith('mobile'), 'Phones have the least room for the name.')
+  const campaignName = 'Campaña de la Puerta de Sal y las mareas'
+  await page.setViewportSize({ width: 360, height: 740 })
+  await identityFixture(page, { campaignName })
+  await page.goto(`./campaign/${campaignId}/members`)
+  const name = page.locator('.header-campaign-name')
+  await expect(name).toHaveText(campaignName)
+  await expect(name).toHaveAttribute('title', campaignName)
+  await expect(page.locator('.brand-campaign')).toHaveAccessibleName(new RegExp(campaignName))
+  for (const size of ['100%', '150%']) {
+    await page.evaluate((to) => (document.documentElement.style.fontSize = to), size)
+    expect(await headerFit(page), size).toMatchObject(headerHolds)
   }
 })

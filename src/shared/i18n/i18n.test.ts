@@ -13,6 +13,12 @@ describe('localization contract', () => {
         expect(value).not.toBe(key)
       }
   })
+  it('writes "episodio" and "episode" whole, never "ep." (RYT-258, H8)', () => {
+    for (const catalog of [es, en])
+      expect(Object.entries(catalog).filter(([, value]) => /\beps?\.(\s|$)/i.test(value))).toEqual(
+        [],
+      )
+  })
   it('uses Spanish for absent or unsupported preferences', () => {
     for (const value of [null, '', 'fr', 'es']) expect(normalizeLanguage(value)).toBe('es')
     expect(normalizeLanguage('en')).toBe('en')

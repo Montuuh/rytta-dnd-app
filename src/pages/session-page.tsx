@@ -1,9 +1,8 @@
-import { Suspense, useEffect, useRef, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { Suspense, useLayoutEffect, useRef, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Alert,
   Button,
-  Checkbox,
   Group,
   NativeSelect,
   Paper,
@@ -23,11 +22,17 @@ import {
   encounterPlanQuery,
   type SessionContinuity,
   sessionContinuityQuery,
-  sharedRecapQuery,
   useSaveSessionContinuity,
 } from '@/features/combat'
-import { SessionChapterStep, useLiveTools, type ChapterStepDraft } from '@/features/chronicles'
+import {
+  chroniclesScope,
+  LastSummaryPage,
+  SessionChapterStep,
+  type ChapterStepDraft,
+  type ClosedEpisode,
+} from '@/features/chronicles'
 import { LootDrawer, catalogueQuery } from '@/features/inventory'
+import { Modal } from '@/shared/ui/overlays'
 import { PageHead } from '@/shared/ui/page-head'
 import { usePromiseTools } from '@/shared/ui/promise-context'
 import './session-page.css'
@@ -40,32 +45,7 @@ function useContinuity() {
 
 export function SessionPage() {
   const campaign = useCampaign()
-  return campaign.role === 'dm' ? <DmJournal key={campaign.id} /> : <PlayerRecap />
-}
-
-function PlayerRecap() {
-  const campaign = useCampaign()
-  const { state } = useAuth()
-  const { t } = useTranslation()
-  const recap = useQuery(sharedRecapQuery(state.user!.id, campaign.id))
-  return (
-    <Stack>
-      <PageHead title={t('session.playerTitle')} />
-      <QueryFeedback
-        pending={recap.isPending}
-        error={recap.isError}
-        cause={recap.error}
-        retry={() => void recap.refetch()}
-      />
-      {recap.isSuccess && (
-        <Paper p="lg">
-          <Text className="user-copy" style={{ whiteSpace: 'pre-wrap' }}>
-            {recap.data || t('session.noRecap')}
-          </Text>
-        </Paper>
-      )}
-    </Stack>
-  )
+  return campaign.role === 'dm' ? <DmJournal key={campaign.id} /> : <LastSummaryPage />
 }
 
 function DmJournal() {
@@ -76,11 +56,18 @@ function DmJournal() {
   const [params, setParams] = useSearchParams()
   const journalHeading = useRef<HTMLHeadingElement>(null)
   const [closed, setClosed] = useState(false)
-  // RYT-218: the chapter draft the close made, to open from the journal.
-  const [drafted, setDrafted] = useState<string | null>(null)
+  // The episode the close told, to open from the journal.
+  const [told, setTold] = useState<ClosedEpisode>(null)
   const [reloadKey, setReloadKey] = useState(0)
   const encounterId = params.get('encounter')
   const editing = params.has('close') || Boolean(encounterId)
+  // Back from the close: the journal takes the keyboard in the same frame its buttons leave.
+  const returning = useRef(false)
+  useLayoutEffect(() => {
+    if (editing || !returning.current) return
+    returning.current = false
+    journalHeading.current?.focus()
+  }, [editing])
   const enter = () => {
     setClosed(false)
     setParams({ close: '1' })
@@ -95,11 +82,11 @@ function DmJournal() {
           const result = await saved.refetch()
           if (result.isSuccess) setReloadKey((value) => value + 1)
         }}
-        onExit={(completed, chapter) => {
+        onExit={(completed, episode) => {
           setClosed(completed)
-          setDrafted(chapter ?? null)
+          setTold(episode ?? null)
+          returning.current = true
           setParams({}, { replace: true })
-          requestAnimationFrame(() => journalHeading.current?.focus())
         }}
       />
     )
@@ -107,13 +94,9 @@ function DmJournal() {
     <Stack>
       <PageHead title={t('session.journal')} headingRef={journalHeading} />
       {closed && <Text role="status">{t('session.closed')}</Text>}
-      {closed && drafted && (
-        <Button
-          component={Link}
-          w="fit-content"
-          to={`/campaign/${campaign.id}/chronicles/book?c=${drafted}`}
-        >
-          {t('session.openDraft')}
+      {closed && told && (
+        <Button component={Link} w="fit-content" to={told.href}>
+          {t('session.openEpisode', { number: told.episode })}
         </Button>
       )}
       <QueryFeedback
@@ -151,18 +134,14 @@ function DmJournal() {
                 )}
                 <JournalField label={t('session.scene')} value={saved.data.nextScene} />
                 <JournalField label={t('session.note')} value={saved.data.privateNote} />
-                <JournalField label={t('session.recap')} value={saved.data.sharedRecap} />
+                <OldRecap saved={saved.data} />
               </Stack>
             </Paper>
           ) : (
             <Text>{t('session.empty')}</Text>
           )}
-          {/* After a close with a draft, the draft is the next step and this one steps back. */}
-          <Button
-            w="fit-content"
-            variant={closed && drafted ? 'default' : 'filled'}
-            onClick={enter}
-          >
+          {/* After a close that told the episode, reading it is next and this one steps back. */}
+          <Button w="fit-content" variant={closed && told ? 'default' : 'filled'} onClick={enter}>
             {t('session.close')}
           </Button>
         </>
@@ -183,6 +162,75 @@ function JournalField({ label, value }: { label: string; value: string }) {
         </Text>
       </div>
     )
+  )
+}
+
+/**
+ * RYT-258 (T1): the recap written before summaries lived in the episodes. The journal keeps it
+ * whole and never writes it again; the DM may take it back.
+ */
+function OldRecap({ saved }: { saved: SessionContinuity }) {
+  const { t } = useTranslation()
+  const campaign = useCampaign()
+  const { state } = useAuth()
+  const cache = useQueryClient()
+  const save = useSaveSessionContinuity(campaign.id)
+  const [asking, setAsking] = useState(false)
+  if (!saved.sharedRecap) return null
+  const remove = () =>
+    save.mutate(
+      {
+        encounterId: saved.lastEncounter?.id ?? null,
+        pendingReward: saved.pendingReward,
+        privateNote: saved.privateNote,
+        nextScene: saved.nextScene,
+        sharedRecap: '',
+        revision: saved.revision,
+      },
+      {
+        onSuccess: () => {
+          setAsking(false)
+          void cache.invalidateQueries({ queryKey: chroniclesScope(state.user!.id, campaign.id) })
+        },
+      },
+    )
+  return (
+    <div>
+      <JournalField label={t('session.recap')} value={saved.sharedRecap} />
+      <Button variant="subtle" color="gray" px={0} mih={44} onClick={() => setAsking(true)}>
+        {t('session.removeRecap')}
+      </Button>
+      <Modal
+        opened={asking}
+        onClose={() => setAsking(false)}
+        title={t('session.removeRecapTitle')}
+        closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
+        centered
+      >
+        <Stack gap="md">
+          <Text>{t('session.removeRecapBody')}</Text>
+          {save.isError && (
+            <Alert color="red" role="alert">
+              {t('session.error')}
+            </Alert>
+          )}
+          <Group justify="flex-end" gap="sm">
+            <Button variant="default" mih={44} data-autofocus onClick={() => setAsking(false)}>
+              {t('action.cancel')}
+            </Button>
+            <Button
+              variant="light"
+              color="red"
+              mih={44}
+              aria-disabled={save.isPending || undefined}
+              onClick={() => !save.isPending && remove()}
+            >
+              {t('session.removeRecap')}
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
+    </div>
   )
 }
 
@@ -262,17 +310,13 @@ function CloseSession({
   saved: SessionContinuity
   requestedEncounter: string | null
   onReload: () => Promise<void>
-  onExit: (completed: boolean, chapter?: string) => void
+  onExit: (completed: boolean, told?: ClosedEpisode) => void
 }) {
   const { t } = useTranslation()
-  // RYT-218 (S8 A): with an open chronicle session the close gains a fourth step, Chapter.
-  const liveTools = useLiveTools()
-  const liveSession = liveTools?.dm ? (liveTools.live.data?.session ?? null) : null
-  const steps = liveSession ? 4 : 3
+  // RYT-258 (H5): the close always ends in the episode, where its summary lives.
   const [chapter, setChapter] = useState<ChapterStepDraft | null>(null)
-  const [chapterId] = useState(() => crypto.randomUUID())
-  const closing = liveTools?.close
   const campaign = useCampaign()
+  const cache = useQueryClient()
   const { state } = useAuth()
   const save = useSaveSessionContinuity(campaign.id)
   const promises = usePromiseTools()
@@ -282,195 +326,163 @@ function CloseSession({
   const [pendingReward, setReward] = useState(base.pendingReward)
   const [privateNote, setNote] = useState(base.privateNote)
   const [nextScene, setScene] = useState(base.nextScene)
-  const [sharedRecap, setRecap] = useState(base.sharedRecap)
-  const [sharing, setSharing] = useState(Boolean(base.sharedRecap))
   const [giving, setGiving] = useState(false)
   const [delivered, setDelivered] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
   const list = useQuery({ ...encountersQuery(state.user!.id, campaign.id), enabled: step === 0 })
   const catalogue = useQuery({ ...catalogueQuery(state.user!.id, campaign.id), enabled: giving })
-  useEffect(() => {
+  // In the same frame, so the keyboard is never on nothing while a step replaces another.
+  useLayoutEffect(() => {
     heading.current?.focus()
-  }, [])
+  }, [step])
   const initialEncounter = requestedEncounter ?? base.lastEncounter?.id ?? ''
   const unchanged = [
     encounterId === initialEncounter,
     pendingReward === base.pendingReward && !delivered,
-    privateNote === base.privateNote &&
-      nextScene === base.nextScene &&
-      sharedRecap === base.sharedRecap &&
-      sharing === Boolean(base.sharedRecap),
-    true,
+    privateNote === base.privateNote && nextScene === base.nextScene,
   ][step]
-  const last = step === steps - 1
+  const last = step === 3
   const stale = save.error?.message === 'stale'
-  const go = (next: number) => {
-    if (next === 3 && liveSession && !chapter)
-      setChapter({ episode: liveSession.episode, title: '', skip: [] })
-    setStep(next)
-    requestAnimationFrame(() => heading.current?.focus())
-  }
   const continuity = {
     encounterId: encounterId || null,
     pendingReward: pendingReward.trim(),
     privateNote: privateNote.trim(),
     nextScene: nextScene.trim(),
-    sharedRecap: sharing ? sharedRecap.trim() : '',
+    sharedRecap: null,
     revision: base.revision,
   }
-  // The journal saves first; a retried chapter close answers the same draft (S8 A).
+  // The journal saves first, once, so a failed episode never costs the DM their notes.
   const [journalSaved, setJournalSaved] = useState(false)
-  const finish = () => {
-    if (journalSaved) return draft()
-    save.mutate(continuity, {
-      onSuccess: () => {
-        setJournalSaved(true)
-        if (step === 3 && liveSession && chapter) draft()
-        else onExit(true)
-      },
-    })
+  const saveJournal = async () => {
+    if (journalSaved) return true
+    try {
+      await save.mutateAsync(continuity)
+      setJournalSaved(true)
+      return true
+    } catch {
+      return false
+    }
   }
-  const draft = () => {
-    if (!closing || !liveSession || !chapter) return onExit(true)
-    closing.mutate(
-      {
-        sessionId: liveSession.id,
-        chapterId,
-        draft: {
-          episode: chapter.episode,
-          title: chapter.title.trim(),
-          played_on: new Intl.DateTimeFormat('en-CA').format(new Date()),
-          skip: chapter.skip,
-        },
-      },
-      { onSuccess: (closed) => onExit(true, closed.chapter?.id ?? chapterId) },
-    )
-  }
-  const busy = save.isPending || Boolean(closing?.isPending)
-  const titles = [
-    'session.combat',
-    'session.rewards',
-    'session.prepare',
-    'session.chapter',
-  ] as const
+  const titles = ['session.combat', 'session.rewards', 'session.prepare'] as const
   return (
     <Stack maw={760} className="session-closing">
-      <PageHead eyebrow={t('session.close')} title={t(titles[step]!)} headingRef={heading} />
+      <PageHead
+        eyebrow={t('session.close')}
+        title={
+          step < 3
+            ? t(titles[step]!)
+            : chapter
+              ? t('cover.episode', { number: chapter.episode })
+              : t('session.chapter')
+        }
+        headingRef={heading}
+      />
       <Text size="sm" c="dimmed">
-        {t(steps === 4 ? 'session.progressFour' : 'session.progress', { current: step + 1 })}
+        {t('session.progress', { current: step + 1 })}
       </Text>
-      <Paper p="md">
-        <Stack>
-          {step === 0 && (
-            <>
-              <QueryFeedback
-                pending={list.isPending}
-                error={list.isError}
-                cause={list.error}
-                retry={() => void list.refetch()}
-              />
-              <NativeSelect
-                label={t('session.encounter')}
-                value={encounterId}
-                onChange={(e) => setEncounter(e.currentTarget.value)}
-                data={[
-                  { value: '', label: t('session.none') },
-                  ...(list.data ?? []).map((e) => ({ value: e.id, label: e.name })),
-                ]}
-              />
-              {encounterId && <EncounterReview id={encounterId} />}
-            </>
-          )}
-          {step === 1 && (
-            <>
-              {encounterId && (
-                <PlannedReward id={encounterId} pending={pendingReward} onAdd={setReward} />
-              )}
-              {promises ? (
-                <promises.SessionPromises
-                  campaignId={campaign.id}
-                  encounterId={encounterId || null}
-                />
-              ) : (
-                <Textarea
-                  label={t('session.pending')}
-                  maxLength={2000}
-                  value={pendingReward}
-                  onChange={(e) => setReward(e.currentTarget.value)}
-                  autosize
-                  minRows={2}
-                />
-              )}
-              <Button variant="light" w="fit-content" onClick={() => setGiving(true)}>
-                {t('session.distribute')}
-              </Button>
-              {delivered && <Text role="status">{t('session.delivered')}</Text>}
-              {giving && (
+      {!last && (
+        <Paper p="md">
+          <Stack>
+            {step === 0 && (
+              <>
                 <QueryFeedback
-                  pending={catalogue.isPending}
-                  error={catalogue.isError}
-                  cause={catalogue.error}
-                  retry={() => void catalogue.refetch()}
+                  pending={list.isPending}
+                  error={list.isError}
+                  cause={list.error}
+                  retry={() => void list.refetch()}
                 />
-              )}
-              {giving && catalogue.data && (
-                <LootDrawer
-                  campaignId={campaign.id}
-                  items={catalogue.data.filter((item) => !item.archived)}
-                  onClose={() => setGiving(false)}
-                  onDelivered={() => setDelivered(true)}
+                <NativeSelect
+                  label={t('session.encounter')}
+                  value={encounterId}
+                  onChange={(e) => setEncounter(e.currentTarget.value)}
+                  data={[
+                    { value: '', label: t('session.none') },
+                    ...(list.data ?? []).map((e) => ({ value: e.id, label: e.name })),
+                  ]}
                 />
-              )}
-            </>
-          )}
-          {step === 2 && (
-            <>
-              <Textarea
-                label={t('session.note')}
-                description={t('session.private')}
-                maxLength={2000}
-                autosize
-                minRows={3}
-                value={privateNote}
-                onChange={(e) => setNote(e.currentTarget.value)}
-              />
-              <Textarea
-                label={t('session.scene')}
-                maxLength={2000}
-                value={nextScene}
-                onChange={(e) => setScene(e.currentTarget.value)}
-                autosize
-                minRows={1}
-              />
-              <Checkbox
-                label={t('session.share')}
-                checked={sharing}
-                onChange={(e) => setSharing(e.currentTarget.checked)}
-              />
-              {sharing && (
+                {encounterId && <EncounterReview id={encounterId} />}
+              </>
+            )}
+            {step === 1 && (
+              <>
+                {encounterId && (
+                  <PlannedReward id={encounterId} pending={pendingReward} onAdd={setReward} />
+                )}
+                {promises ? (
+                  <promises.SessionPromises
+                    campaignId={campaign.id}
+                    encounterId={encounterId || null}
+                  />
+                ) : (
+                  <Textarea
+                    label={t('session.pending')}
+                    maxLength={2000}
+                    value={pendingReward}
+                    onChange={(e) => setReward(e.currentTarget.value)}
+                    autosize
+                    minRows={2}
+                  />
+                )}
+                <Button variant="light" w="fit-content" onClick={() => setGiving(true)}>
+                  {t('session.distribute')}
+                </Button>
+                {delivered && <Text role="status">{t('session.delivered')}</Text>}
+                {giving && (
+                  <QueryFeedback
+                    pending={catalogue.isPending}
+                    error={catalogue.isError}
+                    cause={catalogue.error}
+                    retry={() => void catalogue.refetch()}
+                  />
+                )}
+                {giving && catalogue.data && (
+                  <LootDrawer
+                    campaignId={campaign.id}
+                    items={catalogue.data.filter((item) => !item.archived)}
+                    onClose={() => setGiving(false)}
+                    onDelivered={() => setDelivered(true)}
+                  />
+                )}
+              </>
+            )}
+            {step === 2 && (
+              <>
                 <Textarea
-                  label={t('session.recap')}
-                  description={t('session.audience')}
+                  label={t('session.note')}
+                  description={t('session.private')}
                   maxLength={2000}
-                  value={sharedRecap}
-                  onChange={(e) => setRecap(e.currentTarget.value)}
                   autosize
-                  minRows={2}
+                  minRows={3}
+                  value={privateNote}
+                  onChange={(e) => setNote(e.currentTarget.value)}
                 />
-              )}
-            </>
-          )}
-          {step === 3 && chapter && (
-            <Suspense fallback={null}>
-              <SessionChapterStep draft={chapter} onDraft={setChapter} />
-            </Suspense>
-          )}
-        </Stack>
-      </Paper>
-      {closing?.isError && (
-        <Alert color="red" role="alert">
-          {t('session.chapterError')}
-        </Alert>
+                <Textarea
+                  label={t('session.scene')}
+                  maxLength={2000}
+                  value={nextScene}
+                  onChange={(e) => setScene(e.currentTarget.value)}
+                  autosize
+                  minRows={1}
+                />
+              </>
+            )}
+          </Stack>
+        </Paper>
+      )}
+      {last && (
+        <Suspense fallback={null}>
+          <SessionChapterStep
+            draft={chapter}
+            onDraft={setChapter}
+            saveJournal={saveJournal}
+            // The journal is saved with what the earlier steps said: it is not edited after that.
+            onBack={journalSaved ? undefined : () => setStep(2)}
+            onDone={(told) => {
+              void cache.invalidateQueries(sessionContinuityQuery(state.user!.id, campaign.id))
+              onExit(true, told)
+            }}
+          />
+        </Suspense>
       )}
       {save.isError && (
         <Alert color="red" role="alert">
@@ -482,53 +494,25 @@ function CloseSession({
           )}
         </Alert>
       )}
-      <Group className="session-actions">
-        <Button
-          variant="subtle"
-          disabled={busy}
-          onClick={() => (step === 0 ? onExit(false) : go(step - 1))}
-        >
-          {t('session.back')}
-        </Button>
-        {unchanged && (
-          <Button
-            variant="default"
-            disabled={busy}
-            onClick={() => {
-              // The Chapter step's skip closes the journal and leaves the notes' session open.
-              if (step === 3) {
-                if (journalSaved) onExit(true)
-                else save.mutate(continuity, { onSuccess: () => onExit(true) })
-              } else if (last) finish()
-              else {
-                if (step === 0) setEncounter(base.lastEncounter?.id ?? '')
-                go(step + 1)
-              }
-            }}
-          >
-            {t(
-              step === 3
-                ? 'session.closeWithoutChapter'
-                : last
-                  ? 'session.skipClose'
-                  : 'session.skip',
-            )}
+      {!last && (
+        <Group className="session-actions">
+          <Button variant="subtle" onClick={() => (step === 0 ? onExit(false) : setStep(step - 1))}>
+            {t('session.back')}
           </Button>
-        )}
-        <Button loading={busy} onClick={() => (last ? finish() : go(step + 1))}>
-          {t(
-            last
-              ? save.isError && !stale
-                ? 'session.retry'
-                : closing?.isError
-                  ? 'session.retryDraft'
-                  : step === 3
-                    ? 'session.finishDraft'
-                    : 'session.finish'
-              : 'session.next',
+          {unchanged && (
+            <Button
+              variant="default"
+              onClick={() => {
+                if (step === 0) setEncounter(base.lastEncounter?.id ?? '')
+                setStep(step + 1)
+              }}
+            >
+              {t('session.skip')}
+            </Button>
           )}
-        </Button>
-      </Group>
+          <Button onClick={() => setStep(step + 1)}>{t('session.next')}</Button>
+        </Group>
+      )}
     </Stack>
   )
 }

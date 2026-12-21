@@ -156,7 +156,8 @@ async function world(page: Page, state: World = {}) {
       privateNote: '',
       nextScene: state.thread ? 'Bajan a la cripta del faro' : '',
       pendingReward: state.thread ? '120 po' : '',
-      sharedRecap: state.thread ? 'La tormenta los dejó en el muelle.' : '',
+      sharedRecap: '',
+      hasSummary: Boolean(state.thread),
       revision: state.thread ? 2 : 0,
     })
   })
@@ -396,7 +397,7 @@ test.describe('Ahora', () => {
     await expect(card).toContainText('Recompensa pendiente: 120 po')
     await expect(card.getByRole('link', { name: 'Leer el resumen' })).toHaveAttribute(
       'href',
-      /\/session$/,
+      /\/chronicles$/,
     )
     await expect(page.getByRole('region', { name: 'El grupo' })).toBeVisible()
     expect(await filledControls(page)).toEqual(['Empezar sesión'])

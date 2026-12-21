@@ -4,7 +4,6 @@ import { useAuth } from '@/features/auth'
 import { liveChannelUp, livePollInterval } from '@/shared/lib/live-poll'
 import { albumScope } from './album-api'
 import { chroniclesScope, useChronicleAccess } from './api'
-import { bookScope } from './book-api'
 import { addPicture, uploadPictureFiles } from './data/album-repository'
 import {
   dropPicture,
@@ -73,6 +72,20 @@ export function useSessionNotes(chapterId: string | null) {
     enabled: open && chapterId !== null,
     retry: 1,
   })
+}
+
+/** Whether a session's close made this chapter: another close never writes in it (T4). */
+export function useMadeByClose() {
+  const { campaign, userId } = useChronicleAccess()
+  const cache = useQueryClient()
+  return async (chapterId: string) => {
+    const { session } = await cache.fetchQuery({
+      queryKey: sessionNotesKey(userId, campaign.id, chapterId),
+      queryFn: ({ signal }) => getSessionNotes(campaign.id, chapterId, signal),
+      retry: 1,
+    })
+    return session !== null
+  }
 }
 
 export type SentNote = { queued: QueuedNote; note: LiveNote | null; fresh: boolean }
@@ -294,12 +307,9 @@ export function useCloseSession() {
       if (!navigator.onLine) throw new Error('unavailable')
       return closeSession(campaign.id, input.sessionId, input.chapterId, input.draft)
     },
-    onSettled: () => {
-      void cache.invalidateQueries({ queryKey: liveScope(userId, campaign.id) })
-      void cache.invalidateQueries({ queryKey: bookScope(userId, campaign.id) })
-      void cache.invalidateQueries({ queryKey: chroniclesScope(userId, campaign.id), exact: true })
-      void cache.invalidateQueries({ queryKey: albumScope(userId, campaign.id) })
-    },
+    // The episode, its summary, "La última vez", the album's roll and the notes all move at once.
+    onSettled: () =>
+      void cache.invalidateQueries({ queryKey: chroniclesScope(userId, campaign.id) }),
   })
 }
 

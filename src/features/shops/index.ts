@@ -5,3 +5,6 @@ export { CatalogueShopPicker } from './ui/catalogue-shop-picker'
 // this module only when it sends one.
 export { changeShop } from './data/repository'
 export { ShopError, type ShopAction } from './domain/shops'
+// RYT-257: the campaign search finds shops and what they sell.
+export { shopAdminQuery, storefrontQuery } from './api'
+export type { ShopAdmin, Storefront } from './domain/shops'

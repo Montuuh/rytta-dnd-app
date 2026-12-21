@@ -229,7 +229,7 @@ function DmHome() {
         : {
             nextScene: continuity.data.nextScene,
             pendingReward: continuity.data.pendingReward,
-            hasRecap: continuity.data.sharedRecap.trim() !== '',
+            hasRecap: continuity.data.hasSummary ?? continuity.data.sharedRecap.trim() !== '',
           },
     prepShowing: prep !== null,
     rest: restRow ? { id: restRow.id, kind: restRow.kind, requester: restRow.requester } : null,

@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 
 /**
- * The list a settled row leaves: when it collapses with focus inside, focus goes to the next
- * row's first action, else the previous row's, else `fallback`.
+ * The list a settled row leaves: when it collapses with focus inside, focus goes to the next row,
+ * else the previous one, else `fallback` (a heading), never to an action.
  */
 export function useSettleFocus(keys: readonly string[], fallback: () => HTMLElement | null) {
   const focused = useRef<string | null>(null)
@@ -28,8 +28,10 @@ export function useSettleFocus(keys: readonly string[], fallback: () => HTMLElem
       .reverse()
       .find((other) => keys.includes(other))
     const target = after ?? prior
+    // The next row itself (a request settled in place), or its link: never one of its actions.
     const first = (row: string) =>
-      document.querySelector<HTMLElement>(`[data-row="${row}"] a, [data-row="${row}"] button`)
+      document.querySelector<HTMLElement>(`[data-row="${row}"][tabindex]`) ??
+      document.querySelector<HTMLElement>(`[data-row="${row}"] a`)
     focusWhenReady(() => (target ? first(target) : latestFallback.current()), { from: null })
   }, [keys])
   return {

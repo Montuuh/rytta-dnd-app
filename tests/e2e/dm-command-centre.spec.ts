@@ -118,18 +118,22 @@ async function world(page: Page, state: World = {}) {
     created_at: new Date(Date.now() - (5 - at) * 60_000).toISOString(),
     decided_at: null,
   }))
+  const openedAt = sessionOpened()
+  // Read at every call, so a spec can open the session while the page is open.
   const live = {
-    session: state.session
-      ? {
-          id: '7b000000-0000-4000-8000-0000000000aa',
-          episode: 4,
-          opened_at: sessionOpened(),
-          opened_by: null,
-          closed_at: null,
-          closed_by: null,
-          chapter_id: null,
-        }
-      : null,
+    get session() {
+      return state.session
+        ? {
+            id: '7b000000-0000-4000-8000-0000000000aa',
+            episode: 4,
+            opened_at: openedAt,
+            opened_by: null,
+            closed_at: null,
+            closed_by: null,
+            chapter_id: null,
+          }
+        : null
+    },
   }
   await page.route('**/rest/v1/rpc/list_encounters', async (route) => {
     await slow()
@@ -163,23 +167,24 @@ async function world(page: Page, state: World = {}) {
       dm: true,
       next_episode: live.session ? 5 : 4,
       session: live.session ?? server.session(),
-      notes: live.session
-        ? [
-            {
-              id: '7c000000-0000-4000-8000-0000000000a1',
-              session_id: live.session.id,
-              kind: 'text',
-              body: 'Arin rompe el sello de la cripta',
-              person_id: null,
-              fact_id: null,
-              picture: null,
-              dm_only: false,
-              noted_at: new Date(Date.now() - 5 * 60_000).toISOString(),
-              created_by: null,
-              created_at: new Date(Date.now() - 5 * 60_000).toISOString(),
-            },
-          ]
-        : [],
+      notes:
+        live.session !== null
+          ? [
+              {
+                id: '7c000000-0000-4000-8000-0000000000a1',
+                session_id: live.session!.id,
+                kind: 'text',
+                body: 'Arin rompe el sello de la cripta',
+                person_id: null,
+                fact_id: null,
+                picture: null,
+                dm_only: false,
+                noted_at: new Date(Date.now() - 5 * 60_000).toISOString(),
+                created_by: null,
+                created_at: new Date(Date.now() - 5 * 60_000).toISOString(),
+              },
+            ]
+          : [],
     })
   })
   await page.route('**/rest/v1/rpc/list_campaign_join_requests', async (route) => {
@@ -319,7 +324,7 @@ test.describe('Ahora', () => {
     const lines = now(page).locator('.dm-now-lines > li')
     await expect(lines).toHaveCount(3)
     await expect(lines.nth(0)).toContainText('Sesión abierta')
-    await expect(lines.nth(0)).toContainText('Abierta hace 1 h 20')
+    await expect(lines.nth(0)).toContainText('Desde hace 1 h 20')
     await expect(lines.nth(1)).toContainText('1 encuentro más en marcha')
     await expect(lines.nth(1).getByRole('link', { name: 'Abrir el combate' })).toBeVisible()
     await expect(lines.nth(2)).toContainText('Descanso corto')
@@ -351,7 +356,7 @@ test.describe('Ahora', () => {
     const card = now(page)
     await expect(card).toContainText('Sesión abierta')
     await expect(card).toContainText('1 h 20')
-    await expect(card).toContainText('Abierta hace 1 h 20')
+    await expect(card).toContainText('Desde hace 1 h 20')
     await expect(card).toContainText('Arin rompe el sello de la cripta')
     await expect(card).toContainText('Bajan a la cripta del faro')
     await expect(card.getByRole('link', { name: 'Cerrar sesión' })).toHaveAttribute(
@@ -400,7 +405,9 @@ test.describe('Ahora', () => {
     await axeClean(page)
     await card.getByRole('button', { name: 'Empezar sesión' }).click()
     await expect(card).toContainText('Sesión abierta')
-    await expect(card.getByRole('button', { name: 'Añadir nota' })).toBeFocused()
+    await expect(card).toContainText('Desde hace')
+    // The button acted on is gone: the heading takes focus, never the new Añadir nota.
+    await expect(page.getByRole('heading', { name: 'Ahora' })).toBeFocused()
     expect(server.calls.filter((call) => call.method === 'open_chronicle_session')).toHaveLength(1)
   })
 
@@ -468,7 +475,11 @@ test.describe('Te esperan', () => {
     ).toHaveCount(1)
     await page.clock.runFor(3_000)
     await undo.click()
-    await expect(list.getByRole('button', { name: 'Aceptar' })).toBeFocused()
+    // The request itself takes focus, not its Aceptar: one more Enter does nothing.
+    await expect(list.locator('[data-row^="join:"]')).toBeFocused()
+    await page.keyboard.press('Enter')
+    await page.clock.runFor(10_000)
+    await expect(list.getByRole('button', { name: 'Aceptar' })).toBeVisible()
     await page.clock.runFor(10_000)
     expect(decided).toEqual([])
   })
@@ -486,8 +497,8 @@ test.describe('Te esperan', () => {
     await expect.poll(() => decided.length).toBe(1)
     expect(decided[0]).toMatchObject({ join_request_id: joinId, accept: true })
     await expect(list.getByText('Oriol')).toHaveCount(0)
-    // The next row's first action takes focus, never the page.
-    await expect(list.getByRole('button', { name: 'Conceder' })).toBeFocused()
+    // The next row takes focus: never the page, never one of its actions.
+    await expect(list.locator('[data-row^="rest:"]')).toBeFocused()
     await page.clock.runFor(10_000)
     expect(decided).toHaveLength(1)
   })
@@ -803,7 +814,7 @@ test.describe('slow answers and warm caches', () => {
     await start.focus()
     await record(page)
     await page.keyboard.press('Enter')
-    await expect(now(page).getByRole('button', { name: 'Añadir nota' })).toBeFocused({
+    await expect(page.getByRole('heading', { name: 'Ahora' })).toBeFocused({
       timeout: 10_000,
     })
     const seen = await frames(page)
@@ -811,6 +822,31 @@ test.describe('slow answers and warm caches', () => {
     // The calm states keep one height: opening the session moves nothing under the thumb.
     const tops = seen.map((frame) => frame.party).filter((top): top is number => top !== null)
     expect(tops.length).toBeGreaterThan(0)
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(2)
+  })
+
+  test('a session opening while the page is open moves nothing under the thumb', async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name === 'identity-desktop', 'phone and tablet; 1280 in its own case')
+    const { state } = await world(page, { thread: true, rest: false })
+    await page.goto(home)
+    await expect(
+      page.getByRole('region', { name: 'El grupo' }).locator('.party-glance-link').first(),
+    ).toBeVisible()
+    const before = await now(page).locator('.dm-now-card').boundingBox()
+    const refresh = page.getByRole('button', { name: 'Actualizar', exact: true })
+    await refresh.focus()
+    await record(page)
+    state.session = true
+    await page.keyboard.press('Enter')
+    await expect(now(page)).toContainText('Arin rompe el sello de la cripta')
+    await page.waitForTimeout(300)
+    const after = await now(page).locator('.dm-now-card').boundingBox()
+    expect(Math.abs(after!.height - before!.height)).toBeLessThanOrEqual(2)
+    const tops = (await frames(page))
+      .map((frame) => frame.party)
+      .filter((top): top is number => top !== null)
     expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(2)
   })
 
@@ -966,7 +1002,50 @@ test('a request that was no longer pending leaves, says so, and focus moves on',
   await expect.poll(() => decided.length).toBe(1)
   await expect(page.getByRole('status').filter({ hasText: 'Ya estaba resuelto' })).toHaveCount(1)
   await expect(list.getByText('Oriol quiere unirse')).toHaveCount(0)
-  await expect(list.getByRole('button', { name: 'Aceptar' })).toBeFocused()
+  await expect(list.locator('[data-row^="join:"]')).toBeFocused()
+})
+
+test('when the last waiting row leaves, focus goes to the Ahora heading, never to an action', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'identity-desktop', 'phone and tablet')
+  const { decided } = await world(page, { thread: true, joins: 1 })
+  await page.clock.install()
+  await page.goto(home)
+  await waiting(page).getByRole('button', { name: 'Aceptar' }).click()
+  await page.clock.runFor(5_500)
+  await expect.poll(() => decided.length).toBe(1)
+  await expect(waiting(page)).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Ahora' })).toBeFocused()
+  // One more Enter starts nothing.
+  await page.keyboard.press('Enter')
+  await expect(now(page)).toContainText('La última vez')
+})
+
+test('a failed decision retried: when its row leaves, focus goes to a heading', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'identity-mobile', 'phone only')
+  const { decided, joins } = await world(page, { thread: true, joins: 1 })
+  let fail = true
+  await page.route('**/rest/v1/rpc/decide_campaign_join', (route) => {
+    decided.push(route.request().postDataJSON() as Json)
+    if (fail) return json(route, { message: 'unavailable' }, 500)
+    joins[0]!.status = 'accepted'
+    return json(route, { status: 'accepted', campaign_id: campaignId, user_id: joins[0]!.user_id })
+  })
+  await page.clock.install()
+  await page.goto(home)
+  await waiting(page).getByRole('button', { name: 'Aceptar' }).click()
+  await page.clock.runFor(5_500)
+  const retry = waiting(page).getByRole('button', { name: 'Reintentar' })
+  await expect(retry).toBeVisible()
+  fail = false
+  await retry.focus()
+  await page.keyboard.press('Enter')
+  await expect.poll(() => decided.length).toBe(2)
+  await expect(page.getByRole('heading', { name: /^(Ahora|Te esperan)$/ })).toBeFocused()
+  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('H2')
 })
 
 test('the muted meta text reads at 4.5:1 or more on Parchment and Hearth', async ({

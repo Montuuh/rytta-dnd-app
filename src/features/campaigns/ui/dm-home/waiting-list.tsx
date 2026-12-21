@@ -70,7 +70,8 @@ export function WaitingRowView({
           data-undo=""
           onClick={() => {
             handlers.undo(row.key)
-            focusWhenReady(`${rowSelector} [data-accept]`)
+            // The request itself takes focus, not its Aceptar: one more Enter must not act.
+            focusWhenReady(rowSelector)
           }}
         >
           {t('centre.waiting.undo')}
@@ -81,7 +82,7 @@ export function WaitingRowView({
 
   const failure = entry?.phase === 'failed' ? entry.reason : null
   return (
-    <li className="dm-wait" data-row={row.key} data-thin={thin || undefined}>
+    <li className="dm-wait" data-row={row.key} data-thin={thin || undefined} tabIndex={-1}>
       <span className="dm-wait-icon" aria-hidden="true">
         <Icon size={16} />
       </span>

@@ -27,6 +27,7 @@ export function NowCard({
   retry,
   first,
   renderSettle,
+  headingId,
 }: {
   view: DmNowView
   campaignId: string
@@ -39,14 +40,16 @@ export function NowCard({
   onAddNote: () => void
   retry: { fight: () => void; session: () => void; thread: () => void }
   first: FirstSession
+  /** The "Ahora" heading (focusable with tabIndex -1): where focus goes when the card changes. */
+  headingId: string
   /** A rest line, settled in place like a "Te esperan" row. */
   renderSettle: (line: Extract<DmNowLine, { kind: 'rest' }>) => ReactNode
 }) {
   const { t } = useTranslation()
   const base = `/campaign/${campaignId}`
   // When the card changes state under the DM's focus (Empezar sesión becomes the open session),
-  // its new action takes focus before the frame is painted, never the page. Only a change of
-  // state with focus already inside moves it: loading the page never does.
+  // the "Ahora" heading takes focus before the frame is painted: never the page, and never the
+  // new state's action (one more Enter must not act). Loading the page never moves focus.
   const stack = useRef<HTMLDivElement>(null)
   const focusInside = useRef(false)
   const shownKind = useRef(view.main.kind)
@@ -56,8 +59,8 @@ export function NowCard({
     const active = document.activeElement
     if (!changed || !focusInside.current) return
     if (active && active !== document.body && active.isConnected) return
-    stack.current?.querySelector<HTMLElement>('[data-now-action]')?.focus()
-  }, [view.main.kind])
+    document.getElementById(headingId)?.focus()
+  }, [view.main.kind, headingId])
   return (
     <div
       className="dm-now-stack"

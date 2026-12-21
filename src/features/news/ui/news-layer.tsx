@@ -13,6 +13,7 @@ import { useConnectionPhase } from '@/shared/lib/connection-context'
 import {
   useMarkCardShown,
   useMarkNewsSeen,
+  useMarkOnLeave,
   useModuleSeenOnVisit,
   useNewsList,
   useNewsSignals,
@@ -22,7 +23,7 @@ import { lootCardWanted, pickLootCard, type LootCard } from '../domain/card'
 import { dismissNotice, foldArrivals, initialNotice, newsNoticeId } from '../domain/fold'
 import { moduleOfPath, newsServedOn } from '../domain/route'
 import { noticeLines } from '../domain/text'
-import { markToSend } from '../domain/tray'
+import { markOnEnd } from '../domain/tray'
 import { LootCardDialog } from './loot-card'
 import { NewsTray } from './news-tray'
 import { moveFocus } from './move-focus'
@@ -68,7 +69,6 @@ function PlayerNews({ campaignId }: { campaignId: string }) {
   const online = phase !== 'offline'
   const tray = useNewsTray()
   const trayOpen = tray.view.open
-  useEffect(() => newsTray.host(campaignId), [campaignId])
   useNewsSignals(online)
   const summary = useNewsSummary(campaignId, online)
   const module = moduleOfPath(pathname)
@@ -179,11 +179,12 @@ function PlayerNews({ campaignId }: { campaignId: string }) {
   const leaving = useRef(false)
 
   const markSeen = useMarkNewsSeen()
+  const markOnLeave = useMarkOnLeave()
   const closeTray = () => {
     const { opener, view } = newsTray.get()
     // N7: closing marks what this opening showed, both pages and what arrived while it was open
     // (the server marks by time, so marking earlier would hide the next page's new rows).
-    const until = view.read && online && rows ? markToSend(rows, null) : null
+    const until = online ? markOnEnd(view, rows) : null
     if (until) markSeen.mutate({ campaignId, shownUntil: until })
     newsTray.close()
     if (leaving.current) {
@@ -193,6 +194,33 @@ function PlayerNews({ campaignId }: { campaignId: string }) {
     }
     moveFocus({ type: 'tray-closed' }, { opener, leaving: '.nw-tray' })
   }
+
+  // The page hidden (reload, app switched or killed) or this layer leaving with the tray open:
+  // what it showed is marked too, kept on the device until delivered.
+  const leave = useRef(() => {})
+  useEffect(() => {
+    leave.current = () => {
+      const until = markOnEnd(newsTray.get().view, rows)
+      if (!until) return
+      newsTray.sent(until)
+      markOnLeave(campaignId, until)
+    }
+  })
+  useEffect(() => {
+    const hidden = () => {
+      if (document.visibilityState === 'hidden') leave.current()
+    }
+    const away = () => leave.current()
+    document.addEventListener('visibilitychange', hidden)
+    window.addEventListener('pagehide', away)
+    return () => {
+      document.removeEventListener('visibilitychange', hidden)
+      window.removeEventListener('pagehide', away)
+      away()
+    }
+  }, [])
+  // Registered after the listeners: on leaving, their cleanup marks before the tray is reset.
+  useEffect(() => newsTray.host(campaignId), [campaignId])
 
   return (
     <>

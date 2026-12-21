@@ -133,7 +133,7 @@
 .dm-now-card[data-state='thread'],
 .dm-now-card[data-state='session'],
 .dm-now-card[data-state='first'] {
-  min-block-size: 14.5rem;
+  min-block-size: 16.5rem;
   align-content: start;
 }
 
@@ -372,6 +372,15 @@
   from {
     opacity: 0.4;
   }
+}
+
+.dm-wait[tabindex='-1']:focus {
+  outline: none;
+}
+
+.dm-wait[tabindex='-1']:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: -3px;
 }
 
 .dm-wait-link {

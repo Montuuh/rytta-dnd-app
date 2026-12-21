@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Group, Modal, Text } from '@mantine/core'
+import { Button, Modal, Text } from '@mantine/core'
 import { useReducedMotion } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
@@ -116,7 +116,7 @@ export function LootCardDialog({
               {card.more > 0 && (
                 <Text className="nw-loot-more">{t('news.card.more', { count: card.more })}</Text>
               )}
-              <Group className="nw-loot-actions" grow wrap="nowrap">
+              <div className="nw-loot-actions">
                 <Button
                   variant="default"
                   size="md"
@@ -129,7 +129,7 @@ export function LootCardDialog({
                 <Button size="md" data-autofocus onClick={() => onDone(card, false)}>
                   {t('news.card.keep')}
                 </Button>
-              </Group>
+              </div>
             </>
           )}
         </Modal.Body>

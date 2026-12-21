@@ -17,21 +17,27 @@ export type TrayState = {
   read: boolean
   /** Rows presented as new in this opening, in the order they were first seen unseen. */
   newIds: readonly string[]
+  /** The newest point this opening already marked seen (when the page was hidden). */
+  sent: string | null
 }
-export const closedTray: TrayState = { open: false, read: false, newIds: [] }
+export const closedTray: TrayState = { open: false, read: false, newIds: [], sent: null }
 
 export type TrayEvent =
   | { type: 'open' }
   /** A read made during this opening: every loaded page, flattened. */
   | { type: 'read'; rows: readonly NewsRow[] }
   | { type: 'close' }
+  /** A mark up to `until` was sent while the tray stays open (the page was hidden). */
+  | { type: 'sent'; until: string }
 
 const counts = (row: NewsRow) => !row.seen && !row.undone
 
 export function trayReducer(state: TrayState, event: TrayEvent): TrayState {
   switch (event.type) {
     case 'open':
-      return { open: true, read: false, newIds: [] }
+      return { open: true, read: false, newIds: [], sent: null }
+    case 'sent':
+      return state.open ? { ...state, sent: event.until } : state
     case 'close':
       return closedTray
     case 'read': {
@@ -45,7 +51,7 @@ export function trayReducer(state: TrayState, event: TrayEvent): TrayState {
         .map((row) => row.id)
       const newIds = [...kept, ...added]
       if (state.read && newIds.length === state.newIds.length && added.length === 0) return state
-      return { open: true, read: true, newIds }
+      return { ...state, read: true, newIds }
     }
   }
 }
@@ -69,6 +75,13 @@ export function markToSend(rows: readonly NewsRow[], alreadySent: string | null)
   return until
 }
 
+/**
+ * What to mark when this opening ends: closing, the page hidden (reload, app switched or killed)
+ * or the layer leaving. Only an opening that has read its rows marks, and never twice the same.
+ */
+export const markOnEnd = (state: TrayState, rows: readonly NewsRow[] | undefined) =>
+  state.open && state.read && rows ? markToSend(rows, state.sent) : null
+
 /** Where focus goes after a Player's action on the news screens. */
 export type FocusAction =
   | { type: 'tray-closed' }
@@ -82,8 +95,6 @@ export type FocusTarget =
   | { kind: 'main' }
   | { kind: 'row'; id: string }
   | { kind: 'end' }
-  /** The page changes: the layout's route effect focuses its main content. */
-  | { kind: 'route' }
 
 /**
  * The first target that exists wins, so focus never rests on the page: the control that opened
@@ -106,7 +117,9 @@ export function focusAfter(
       return present.bell ? { kind: 'bell' } : { kind: 'main' }
     case 'row-opened':
     case 'card-viewed':
-      return { kind: 'route' }
+      // The page changes inside the same main region: focus it before the overlay goes, so it
+      // never rests on the page while the route changes.
+      return { kind: 'main' }
     case 'more-loaded':
       return action.firstNewRow ? { kind: 'row', id: action.firstNewRow } : { kind: 'end' }
   }

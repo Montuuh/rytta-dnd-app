@@ -29,11 +29,8 @@ export function moveFocus(
         return element(`[data-news-row="${CSS.escape(target.id)}"] a`)
       case 'end':
         return element('.nw-end')
-      case 'route':
-        return null
     }
   }
-  if (target.kind === 'route') return
   resolve()?.focus({ preventScroll: target.kind !== 'row' })
   focusWhenReady(resolve, leaving ? { leaving } : {})
 }

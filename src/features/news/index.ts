@@ -8,6 +8,7 @@ export {
   useMarkCardShown,
   useMarkModuleSeen,
   useMarkNewsSeen,
+  useMarkOnLeave,
   useModuleSeenOnVisit,
   useNewsDots,
   useNewsList,

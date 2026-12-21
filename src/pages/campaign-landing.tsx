@@ -349,9 +349,9 @@ function DmHome() {
   const focus = useSettleFocus(
     [...drawnLines, ...drawn].map((row) => row.key),
     () =>
-      document.getElementById('dm-home-waiting') ??
-      document.querySelector<HTMLElement>('[data-now-action]') ??
-      document.getElementById('dm-home-table'),
+      // When the thing acted on leaves, focus goes to a heading or the next row, never to
+      // another action: one more Enter must not start a session by accident.
+      document.getElementById('dm-home-waiting') ?? document.getElementById('dm-home-now'),
   )
   const arrivalRows = [...drawnLines, ...drawn].map((row) => ({
     key: row.key,
@@ -372,7 +372,7 @@ function DmHome() {
         {
           onSuccess: () => {
             startRequest.current = null
-            focusWhenReady('[data-now-action="add-note"]')
+            focusWhenReady('#dm-home-now')
           },
         },
       )
@@ -495,7 +495,7 @@ function DmHome() {
         <div className="dm-home-grid">
           <div className="dm-home-main">
             <section aria-labelledby="dm-home-now" className="dm-home-block">
-              <h2 id="dm-home-now" className="dm-home-title">
+              <h2 id="dm-home-now" className="dm-home-title" tabIndex={-1}>
                 {t('centre.now.title')}
               </h2>
               <NowCard
@@ -518,6 +518,7 @@ function DmHome() {
                   thread: () => void continuity.refetch(),
                 }}
                 first={first}
+                headingId="dm-home-now"
                 renderSettle={(line) => {
                   const row = drawnLines.find(
                     (candidate) => candidate.key === `rest:${line.rest.id}`,

@@ -13,6 +13,7 @@ import { useAuth } from '@/features/auth'
 import { config } from '@/shared/lib/config'
 import { liveChannelUp, livePollInterval } from '@/shared/lib/live-poll'
 import type { NewsRepository } from './data/repository'
+import { dropPendingMark, pendingMarks, savePendingMark } from './data/pending-mark'
 import { flattenPages } from './domain/group'
 import {
   emptySummary,
@@ -74,6 +75,18 @@ const markingFor = (userId: string) => {
   )
 }
 
+async function flushPendingMarks(repo: NewsRepository, userId: string, campaignId: string | null) {
+  for (const mark of pendingMarks(userId)) {
+    if (campaignId !== null && mark.campaignId !== campaignId) continue
+    try {
+      await repo.markSeen(mark.campaignId, mark.until)
+      dropPendingMark(userId, mark)
+    } catch {
+      // Kept for the next read.
+    }
+  }
+}
+
 /** 20 s while the live channel is down, 60 s while it carries the signals (Q8). */
 const summaryPollMs = (userId: string) =>
   livePollInterval(liveChannelUp(newsChannelKey(userId)), 20_000)
@@ -86,7 +99,11 @@ export const newsSummaryQuery = (userId: string, campaignId: string | null) =>
   queryOptions({
     queryKey: newsSummaryKey(userId, campaignId),
     queryFn: async ({ signal, client, queryKey }) => {
-      const fetched = await (await repository()).summary(campaignId, signal)
+      const repo = await repository()
+      // A mark left when the page was hidden with the tray open goes first, so what was on
+      // screen then is not counted again.
+      await flushPendingMarks(repo, userId, campaignId)
+      const fetched = await repo.summary(campaignId, signal)
       const complete =
         campaignId === null || fetched.some((entry) => entry.campaign_id === campaignId)
           ? fetched
@@ -340,4 +357,23 @@ export function useNewsSignals(enabled = true) {
 export function useNewsDots(campaignId: string | undefined, player: boolean, offline = false) {
   const summary = useNewsSummary(campaignId, player && !offline)
   return player ? (summary.data?.modules ?? []) : []
+}
+
+/**
+ * Marks what an opening of the tray showed when it ends without closing (the page hidden, the
+ * layer leaving): kept on the device first, sent now, forgotten once delivered.
+ */
+export function useMarkOnLeave() {
+  const { state } = useAuth()
+  const userId = state.user?.id
+  const mark = useMarkNewsSeen()
+  const { mutate } = mark
+  return (campaignId: string, until: string) => {
+    if (!userId) return
+    savePendingMark(userId, { campaignId, until })
+    mutate(
+      { campaignId, shownUntil: until },
+      { onSuccess: () => dropPendingMark(userId, { campaignId, until }) },
+    )
+  }
 }

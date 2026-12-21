@@ -4,6 +4,7 @@ import {
   closedTray,
   focusAfter,
   isNewInTray,
+  markOnEnd,
   markToSend,
   trayReducer,
   type TrayState,
@@ -78,6 +79,27 @@ describe('one opening of the tray', () => {
   })
 })
 
+describe('when an opening ends', () => {
+  const a = row('gold_changed', { updated_at: at(1) })
+  const b = row('quest_revealed', { updated_at: at(3) })
+  it('marks what it read, on close or when the page is hidden, never twice', () => {
+    const read = trayReducer(opened, { type: 'read', rows: [b, a] })
+    expect(markOnEnd(read, [b, a])).toBe(at(3))
+    const sent = trayReducer(read, { type: 'sent', until: at(3) })
+    expect(markOnEnd(sent, [b, a])).toBeNull()
+    const later = row('item_received', { updated_at: at(5) })
+    const grown = trayReducer(sent, { type: 'read', rows: [later, b, a] })
+    expect(grown.newIds).toEqual([b.id, a.id, later.id])
+    expect(markOnEnd(grown, [later, b, a])).toBe(at(5))
+  })
+  it('marks nothing before its own read, when closed or without rows', () => {
+    expect(markOnEnd(opened, [a])).toBeNull()
+    expect(markOnEnd(closedTray, [a])).toBeNull()
+    expect(markOnEnd(trayReducer(opened, { type: 'read', rows: [a] }), undefined)).toBeNull()
+    expect(trayReducer(closedTray, { type: 'sent', until: at(1) })).toBe(closedTray)
+  })
+})
+
 describe('where focus goes', () => {
   const all = { opener: true, bell: true }
   it('returns to the opener, else the bell, else the main content when the tray closes', () => {
@@ -95,9 +117,9 @@ describe('where focus goes', () => {
       kind: 'main',
     })
   })
-  it('lets the new page take focus when a row or "Ver" leads elsewhere', () => {
-    expect(focusAfter({ type: 'row-opened' }, all)).toEqual({ kind: 'route' })
-    expect(focusAfter({ type: 'card-viewed' }, all)).toEqual({ kind: 'route' })
+  it('focuses the main region before a row or "Ver" changes the page', () => {
+    expect(focusAfter({ type: 'row-opened' }, all)).toEqual({ kind: 'main' })
+    expect(focusAfter({ type: 'card-viewed' }, all)).toEqual({ kind: 'main' })
   })
   it('lands on the first row of the page "Ver más" brought, or the end line', () => {
     expect(focusAfter({ type: 'more-loaded', firstNewRow: 'x' }, all)).toEqual({

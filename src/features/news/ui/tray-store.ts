@@ -43,6 +43,11 @@ export const newsTray = {
   close() {
     if (state.view.open) set({ view: trayReducer(state.view, { type: 'close' }) })
   },
+  /** A mark was sent while the tray stays open (the page was hidden). */
+  sent(until: string) {
+    const view = trayReducer(state.view, { type: 'sent', until })
+    if (view !== state.view) set({ view })
+  },
   /** A read made during this opening (every loaded page). */
   read(rows: readonly NewsRow[]) {
     const view = trayReducer(state.view, { type: 'read', rows })

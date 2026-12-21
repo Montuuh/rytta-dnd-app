@@ -16,7 +16,7 @@ export const centreEs = {
   'centre.now.sessionOpen': 'Sesión abierta',
   'centre.now.elapsedMinutes': '{{minutes}} min',
   'centre.now.elapsedHours': '{{hours}} h {{minutes}}',
-  'centre.now.elapsedLabel': 'Abierta hace {{time}}',
+  'centre.now.elapsedLabel': 'Desde hace {{time}}',
   'centre.now.lastNote': 'Última nota',
   'centre.now.addNote': 'Añadir nota',
   'centre.now.closeSession': 'Cerrar sesión',

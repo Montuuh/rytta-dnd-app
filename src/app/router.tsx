@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router'
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useNavigate } from 'react-router'
 import { lazy, Suspense, useEffect } from 'react'
 import { LoadingScreen } from '@/shared/ui/loading-screen'
 import { Layout, SettingsRoute } from './layout'
@@ -102,11 +102,21 @@ const AiPendingLayer = lazy(() =>
   import('@/features/ai-connections').then((module) => ({ default: module.AiPendingLayer })),
 )
 // RYT-254: a Player's news (counts, the notice, the tray the header bell opens, the loot card).
+// News is an adornment: when its chunk cannot load (offline before the shell is cached), the
+// campaign and the hub must still open, so the layer falls back to its children and the mark to nothing.
+const PassThrough = () => <Outlet />
 const NewsLayer = lazy(() =>
-  import('@/features/news').then((module) => ({ default: module.NewsLayer })),
+  import('@/features/news').then(
+    (module) => ({ default: module.NewsLayer }),
+    () => ({ default: PassThrough }),
+  ),
 )
+const NoMark = (_props: { campaignId: string }) => null
 const HubNewsMark = lazy(() =>
-  import('@/features/news').then((module) => ({ default: module.HubNewsMark })),
+  import('@/features/news').then(
+    (module) => ({ default: module.HubNewsMark }),
+    () => ({ default: NoMark }),
+  ),
 )
 /** RYT-254 (N11): under a Player's campaign in the hub, its news; one summary read serves all. */
 const hubNewsMark: CampaignMark = (campaign) =>

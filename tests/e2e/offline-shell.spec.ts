@@ -294,7 +294,7 @@ const screens = [
       await identityFixture(page, { modules: ['party', 'quests'] })
       await questServer({ dm: true }).install(page)
     },
-    shows: (page: Page) => page.getByRole('button', { name: /The cult’s new moon/ }),
+    shows: (page: Page) => page.locator('.quest-entry').filter({ hasText: 'The cult’s new moon' }),
   },
 ] as const
 

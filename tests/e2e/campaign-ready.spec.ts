@@ -919,7 +919,7 @@ test('RYT-255 a campaign from before gets the card from what it has', async ({ p
     new RegExp(`/campaign/${campaignId}/members\\?panel=modules$`),
   )
   await expect(card.getByRole('link', { name: /^Invita a tus jugadores$/ })).toBeVisible()
-  expect(await filledInMain(page)).toEqual(['Lo que ven tus jugadores'])
+  expect(await filledInMain(page)).toEqual(['Elige lo que ven tus jugadores'])
   // The landing no longer reads the start record; the facts come in get_dm_home.
   expect(f.calls.some((call) => call.method === 'get_campaign_start')).toBe(false)
 })

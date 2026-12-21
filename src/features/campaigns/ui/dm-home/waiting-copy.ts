@@ -189,6 +189,16 @@ export function waitingCopy(
   }
 }
 
-/** A row is drawn unless its decision has gone through: then it collapses. */
-export const drawnRows = (rows: readonly WaitingRow[], held: HeldState) =>
-  rows.filter((row) => held[row.key]?.phase !== 'done')
+/**
+ * A row is drawn while it waits, while its decision is held (with Deshacer) and when sending it
+ * failed (with Reintentar). Once the decision is sent the row leaves, and a request that was no
+ * longer pending ("gone") leaves too: the result is said in the live region instead.
+ */
+export function drawnRows(rows: readonly WaitingRow[], held: HeldState) {
+  return rows.filter((row) => {
+    const entry = held[row.key]
+    if (!entry) return true
+    if (entry.phase === 'held') return true
+    return entry.phase === 'failed' && entry.reason !== 'gone'
+  })
+}

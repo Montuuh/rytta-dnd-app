@@ -56,7 +56,7 @@ export {
 export type { NewsKey, NewsLines, NewsText, NewsTextOptions } from './domain/text'
 export { lootCardWanted, pickLootCard } from './domain/card'
 export type { LootCard, LootCardContext } from './domain/card'
-export { moduleOfPath } from './domain/route'
+export { moduleOfPath, newsServedOn } from './domain/route'
 export { noticeLines, rowTime, trayEnd } from './domain/text'
 // Screens: the bell goes in the campaign header, the hub mark under a campaign's name; the layer
 // is mounted in the campaign route stack.

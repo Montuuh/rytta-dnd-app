@@ -3,16 +3,16 @@ import { UnstyledButton } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { useQuery } from '@tanstack/react-query'
 import { Bell } from 'lucide-react'
-import { Outlet, useLocation, useMatch } from 'react-router'
+import { Outlet, useLocation } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { useCampaign, useCampaignView, useIsRealDm } from '@/features/campaigns'
 import { encountersQuery, isLive } from '@/features/combat'
 import { config } from '@/shared/lib/config'
 import { useConnectionPhase } from '@/shared/lib/connection-context'
-import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import {
   useMarkCardShown,
+  useMarkNewsSeen,
   useModuleSeenOnVisit,
   useNewsList,
   useNewsSignals,
@@ -20,11 +20,13 @@ import {
 } from '../api'
 import { lootCardWanted, pickLootCard, type LootCard } from '../domain/card'
 import { dismissNotice, foldArrivals, initialNotice, newsNoticeId } from '../domain/fold'
-import { moduleOfPath } from '../domain/route'
+import { moduleOfPath, newsServedOn } from '../domain/route'
 import { noticeLines } from '../domain/text'
+import { markToSend } from '../domain/tray'
 import { LootCardDialog } from './loot-card'
 import { NewsTray } from './news-tray'
-import { bellSelector, newsTray, useNewsTray } from './tray-store'
+import { moveFocus } from './move-focus'
+import { newsTray, useNewsTray } from './tray-store'
 import { useNewsText } from './use-news-text'
 import './news.css'
 
@@ -52,8 +54,8 @@ function PlayerGate() {
   const campaign = useCampaign()
   const realDm = useIsRealDm()
   const { playerPreview } = useCampaignView()
-  const table = useMatch('/campaign/:campaignId/combat/:encounterId/table')
-  if (realDm || playerPreview || table) return null
+  const { pathname } = useLocation()
+  if (realDm || playerPreview || !newsServedOn(pathname)) return null
   return <PlayerNews key={campaign.id} campaignId={campaign.id} />
 }
 
@@ -65,6 +67,7 @@ function PlayerNews({ campaignId }: { campaignId: string }) {
   const phase = useConnectionPhase()
   const online = phase !== 'offline'
   const tray = useNewsTray()
+  const trayOpen = tray.view.open
   useEffect(() => newsTray.host(campaignId), [campaignId])
   useNewsSignals(online)
   const summary = useNewsSummary(campaignId, online)
@@ -97,7 +100,7 @@ function PlayerNews({ campaignId }: { campaignId: string }) {
   useEffect(() => {
     if (!rows || since === null) return
     const start = notice.current.since === null ? { ...notice.current, since } : notice.current
-    const result = foldArrivals(start, rows, { trayOpen: tray.open })
+    const result = foldArrivals(start, rows, { trayOpen })
     notice.current = result.state
     if (!result.notice) return
     const folded = result.state.arrivals
@@ -148,15 +151,15 @@ function PlayerNews({ campaignId }: { campaignId: string }) {
     setAnnounce('')
     window.clearTimeout(speaking.current)
     speaking.current = window.setTimeout(() => setAnnounce(spoken), 150)
-  }, [rows, since, tray.open, campaignId, options, say, t])
+  }, [rows, since, trayOpen, campaignId, options, say, t])
 
   // Opening the tray takes the notice's place.
   useEffect(() => {
-    if (!tray.open || !shown.current) return
+    if (!trayOpen || !shown.current) return
     notifications.hide(newsNoticeId(campaignId))
     shown.current = false
     notice.current = dismissNotice(notice.current)
-  }, [tray.open, campaignId])
+  }, [trayOpen, campaignId])
   useEffect(
     () => () => {
       notifications.hide(newsNoticeId(campaignId))
@@ -166,7 +169,7 @@ function PlayerNews({ campaignId }: { campaignId: string }) {
 
   const [closed, setClosed] = useState<ReadonlySet<string>>(() => new Set(cardsDone))
   const card: LootCard | null =
-    wantCard && !tray.open && rows
+    wantCard && !trayOpen && rows
       ? pickLootCard(
           rows.filter((row) => !closed.has(row.id)),
           appStartedAt,
@@ -175,21 +178,20 @@ function PlayerNews({ campaignId }: { campaignId: string }) {
   const markCard = useMarkCardShown()
   const leaving = useRef(false)
 
+  const markSeen = useMarkNewsSeen()
   const closeTray = () => {
-    const opener = newsTray.get().opener
+    const { opener, view } = newsTray.get()
+    // N7: closing marks what this opening showed, both pages and what arrived while it was open
+    // (the server marks by time, so marking earlier would hide the next page's new rows).
+    const until = view.read && online && rows ? markToSend(rows, null) : null
+    if (until) markSeen.mutate({ campaignId, shownUntil: until })
     newsTray.close()
     if (leaving.current) {
-      // A row led elsewhere: the layout's route effect puts focus on the new page.
       leaving.current = false
+      moveFocus({ type: 'row-opened' })
       return
     }
-    const target = () =>
-      (opener?.isConnected ? opener : null) ??
-      document.querySelector<HTMLElement>(bellSelector) ??
-      document.querySelector<HTMLElement>('main')
-    // Focus moves before the sheet unmounts, so it never rests on the page in between.
-    target()?.focus({ preventScroll: true })
-    focusWhenReady(target, { leaving: '.nw-tray' })
+    moveFocus({ type: 'tray-closed' }, { opener, leaving: '.nw-tray' })
   }
 
   return (
@@ -199,7 +201,7 @@ function PlayerNews({ campaignId }: { campaignId: string }) {
       </div>
       <NewsTray
         campaignId={campaignId}
-        opened={tray.open}
+        opened={trayOpen}
         onClose={closeTray}
         onLeave={() => {
           leaving.current = true
@@ -209,10 +211,11 @@ function PlayerNews({ campaignId }: { campaignId: string }) {
       <LootCardDialog
         card={card}
         campaignId={campaignId}
-        onDone={(done) => {
+        onDone={(done, viewing) => {
           for (const id of done.ids) cardsDone.add(id)
           setClosed(new Set(cardsDone))
           if (online) markCard.mutate({ campaignId, ids: done.ids })
+          moveFocus({ type: viewing ? 'card-viewed' : 'card-kept' }, { leaving: '.nw-loot' })
         }}
       />
     </>

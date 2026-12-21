@@ -94,7 +94,8 @@ export function NowCard({
                     <PenLine size={16} />
                   </span>
                   <span className="dm-line-text">
-                    <span className="dm-line-title">{`${t('centre.now.sessionOpen')} · ${time.short}`}</span>
+                    <span className="dm-line-title">{t('centre.now.sessionOpen')}</span>
+                    <span className="dm-line-meta tabular">{time.label}</span>
                   </span>
                   <Button variant="subtle" className="dm-line-action" onClick={onAddNote}>
                     {t('centre.now.addNote')}

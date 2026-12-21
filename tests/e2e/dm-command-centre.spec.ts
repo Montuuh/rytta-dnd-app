@@ -203,7 +203,26 @@ async function world(page: Page, state: World = {}) {
     })
   })
   if (state.rest) fixture.openRest('short', { user: peerId, character: beaId })
-  return { fixture, server, decided, joins }
+  return { fixture, server, decided, joins, state }
+}
+
+/** Every thin line shows its whole text: nothing the DM needs is cut (time, votes). */
+async function clippedText(page: Page, selector: string) {
+  return page
+    .locator(selector)
+    .evaluateAll((items) =>
+      items.flatMap((item) =>
+        [
+          ...item.querySelectorAll<HTMLElement>(
+            '.dm-line-title, .dm-line-meta, .dm-wait-title, .dm-wait-meta',
+          ),
+        ]
+          .filter(
+            (el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1,
+          )
+          .map((el) => el.textContent),
+      ),
+    )
 }
 
 /** The one filled accent control of the page (more than one breaks the rule of the view). */
@@ -299,7 +318,8 @@ test.describe('Ahora', () => {
     await page.goto(home)
     const lines = now(page).locator('.dm-now-lines > li')
     await expect(lines).toHaveCount(3)
-    await expect(lines.nth(0)).toContainText('Sesión abierta · 1 h 20')
+    await expect(lines.nth(0)).toContainText('Sesión abierta')
+    await expect(lines.nth(0)).toContainText('Abierta hace 1 h 20')
     await expect(lines.nth(1)).toContainText('1 encuentro más en marcha')
     await expect(lines.nth(1).getByRole('link', { name: 'Abrir el combate' })).toBeVisible()
     await expect(lines.nth(2)).toContainText('Descanso corto')
@@ -307,14 +327,14 @@ test.describe('Ahora', () => {
     await expect(waiting(page).getByText('Oriol quiere unirse')).toBeVisible()
     await expect(waiting(page).getByText('Nuria quiere unirse')).toBeVisible()
     await expect(page.getByText('Oriol quiere unirse')).toHaveCount(1)
-    // One line of text each, the lines apart from each other.
+    await expect(lines.nth(2)).toContainText('Lo pide Bea · 0 de 3 a favor')
+    // The lines are apart from each other and none cuts its text.
     const boxes = await lines.evaluateAll((items) =>
       items.map((item) => item.getBoundingClientRect()),
     )
     for (let at = 1; at < boxes.length; at++)
       expect(boxes[at]!.top - boxes[at - 1]!.bottom).toBeGreaterThanOrEqual(4)
-    for (const title of await lines.locator('.dm-line-title, .dm-wait-title').all())
-      expect(await title.evaluate((el) => getComputedStyle(el).whiteSpace)).toBe('nowrap')
+    expect(await clippedText(page, '.dm-now-lines > li')).toEqual([])
     // The banner yields to the row on the landing.
     await expect(page.locator('.rest-banner')).toHaveCount(0)
     expect(await filledControls(page)).toEqual(['Continuar'])
@@ -338,6 +358,13 @@ test.describe('Ahora', () => {
       'href',
       /\/session\?close=1$/,
     )
+    // On a phone the two actions stack full width: no label breaks inside half a button.
+    if (width(page) < 768) {
+      const add = await card.getByRole('button', { name: 'Añadir nota' }).boundingBox()
+      const close = await card.getByRole('link', { name: 'Cerrar sesión' }).boundingBox()
+      expect(close!.y).toBeGreaterThan(add!.y + add!.height - 1)
+      expect(Math.abs(close!.width - add!.width)).toBeLessThanOrEqual(1)
+    }
     // A join request has one home: Te esperan, never a line under the card.
     await expect(card.getByText('Oriol quiere unirse')).toHaveCount(0)
     await expect(waiting(page).getByText('Oriol quiere unirse')).toBeVisible()
@@ -398,11 +425,10 @@ test.describe('Ahora', () => {
     const prep = page.getByRole('region', { name: 'Prepara tu mesa' })
     await expect(prep).toBeVisible()
     // One filled action on the page, in the strong object: the next step of the list.
-    expect(await filledControls(page)).toEqual(['Lo que ven tus jugadores'])
-    await expect(card.getByRole('link', { name: 'Lo que ven tus jugadores' })).toHaveAttribute(
-      'href',
-      /members\?panel=modules$/,
-    )
+    expect(await filledControls(page)).toEqual(['Elige lo que ven tus jugadores'])
+    await expect(
+      card.getByRole('link', { name: 'Elige lo que ven tus jugadores' }),
+    ).toHaveAttribute('href', /members\?panel=modules$/)
     await expect(card.getByRole('button', { name: 'Empezar sesión' })).toBeVisible()
     await axeClean(page)
   })
@@ -589,8 +615,9 @@ test.describe('the landing as a whole', () => {
       .locator('.dm-big-tile')
       .evaluateAll((tiles) => tiles.map((tile) => getComputedStyle(tile).backgroundColor))
     expect(new Set(grounds)).toEqual(new Set(['rgba(0, 0, 0, 0)']))
-    // The pending count is said once, in Te esperan; the storeroom row carries no tag.
+    // The pending count is said once, in Te esperan: no tag on the storeroom row nor the side list.
     await expect(page.locator('.dm-small-value')).toHaveCount(0)
+    await expect(page.locator('.dm-side-nav .dm-nav-count')).toHaveCount(0)
   })
 
   test('Ajustes de la campaña opens the seven with their values; Escape gives focus back', async ({
@@ -682,6 +709,9 @@ test.describe('the landing as a whole', () => {
     await expect(now(page)).toContainText('Emboscada en el muelle')
     await expect(page.locator('.party-glance-link').first()).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    // The rest line keeps its votes whole at 150%.
+    await expect(now(page).locator('.dm-now-lines')).toContainText('0 de 3 a favor')
+    expect(await clippedText(page, '.dm-now-lines > li')).toEqual([])
     // No bar label is cut: it shrinks to its slot.
     const cut = await page
       .locator('.bottom-nav-label')
@@ -709,7 +739,7 @@ test.describe('slow answers and warm caches', () => {
   async function record(page: Page) {
     await page.evaluate(() => {
       const w = window as unknown as {
-        frames_: { text: string; focus: string; party: number | null }[]
+        frames_: { text: string; focus: string; party: number | null; glances: number }[]
       }
       w.frames_ = []
       const tick = () => {
@@ -720,6 +750,7 @@ test.describe('slow answers and warm caches', () => {
           text: card?.textContent ?? '',
           focus: active === document.body ? 'body' : (active?.tagName ?? 'none'),
           party: party ? party.getBoundingClientRect().top + window.scrollY : null,
+          glances: document.querySelectorAll('.party-glance').length,
         })
         requestAnimationFrame(tick)
       }
@@ -729,8 +760,11 @@ test.describe('slow answers and warm caches', () => {
   const frames = (page: Page) =>
     page.evaluate(
       () =>
-        (window as unknown as { frames_: { text: string; focus: string; party: number | null }[] })
-          .frames_,
+        (
+          window as unknown as {
+            frames_: { text: string; focus: string; party: number | null; glances: number }[]
+          }
+        ).frames_,
     )
 
   test('every read 1.5 s late: a skeleton holds Ahora, the party row never jumps', async ({
@@ -774,8 +808,33 @@ test.describe('slow answers and warm caches', () => {
     })
     const seen = await frames(page)
     expect(seen.filter((frame) => frame.focus === 'body')).toEqual([])
+    // The calm states keep one height: opening the session moves nothing under the thumb.
     const tops = seen.map((frame) => frame.party).filter((top): top is number => top !== null)
     expect(tops.length).toBeGreaterThan(0)
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(2)
+  })
+
+  test('a fight starting while the page is open: the party is in one place in every frame', async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name === 'identity-desktop', 'phone and tablet')
+    const { state } = await world(page, { thread: true })
+    await page.goto(home)
+    await expect(
+      page.getByRole('region', { name: 'El grupo' }).locator('.party-glance-link').first(),
+    ).toBeVisible()
+    const refresh = page.getByRole('button', { name: 'Actualizar', exact: true })
+    await refresh.focus()
+    await record(page)
+    state.fight = true
+    await page.keyboard.press('Enter')
+    await expect(now(page)).toContainText('Turno de Bea')
+    await page.waitForTimeout(300)
+    const seen = await frames(page)
+    // The standalone row leaves in the frame the card takes the party: never both, never neither.
+    expect(seen.filter((frame) => frame.glances !== 1)).toEqual([])
+    // The DM's focus stays on Actualizar through the change.
+    expect(seen.filter((frame) => frame.focus === 'body')).toEqual([])
   })
 
   test('back from the encounter, Ahora is drawn from the warm cache without a skeleton', async ({
@@ -841,6 +900,75 @@ test('request rate of the idle landing', async ({ page }, info) => {
   expect(total / 3).toBeLessThan(26.3)
 })
 
+test.describe('a large party in a fight at 390', () => {
+  for (const size of [5, 7, 9])
+    test(`${size} characters: nothing leaves the screen, the party scrolls in its row`, async ({
+      page,
+    }, info) => {
+      test.skip(info.project.name !== 'identity-mobile', '390 only')
+      await world(page, { fight: true })
+      await page.route('**/rest/v1/rpc/get_party_overview', (route) => json(route, partyOf(size)))
+      await page.goto(home)
+      await expect(page.locator('.party-glance-link')).toHaveCount(size)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      )
+      const continuar = await now(page).getByRole('link', { name: 'Continuar' }).boundingBox()
+      expect(continuar!.x).toBeGreaterThanOrEqual(0)
+      expect(continuar!.x + continuar!.width).toBeLessThanOrEqual(390)
+      const round = await now(page).getByText('Ronda 3').boundingBox()
+      expect(round!.x + round!.width).toBeLessThanOrEqual(390)
+      const row = page.locator('.dm-now-card .party-glance-row')
+      expect(await row.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
+    })
+})
+
+test('on the landing an arriving request is one row: no notice, one announcement, one fill', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'identity-mobile', 'phone only')
+  const { joins } = await world(page, { thread: true })
+  await page.goto(home)
+  await expect(now(page)).toContainText('La última vez')
+  await page.waitForTimeout(500)
+  joins.push({
+    id: 'a0000000-0000-4000-8000-000000000009',
+    user_id: '10000000-0000-4000-8000-000000000099',
+    display_name: 'Marta',
+    email: 'marta@example.com',
+    status: 'pending',
+    created_at: new Date().toISOString(),
+    decided_at: null,
+  })
+  await page.getByRole('button', { name: 'Actualizar', exact: true }).click()
+  await expect(waiting(page).getByText('Marta quiere unirse')).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'Marta quiere unirse' })).toHaveCount(1, {
+    timeout: 8_000,
+  })
+  await expect(page.locator('.mantine-Notification-root')).toHaveCount(0)
+  expect(await filledControls(page)).toEqual(['Empezar sesión'])
+})
+
+test('a request that was no longer pending leaves, says so, and focus moves on', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'identity-desktop', 'phone and tablet')
+  const { decided } = await world(page, { thread: true, joins: 2 })
+  await page.route('**/rest/v1/rpc/decide_campaign_join', (route) => {
+    decided.push(route.request().postDataJSON() as Json)
+    return json(route, { message: 'Request unavailable' }, 400)
+  })
+  await page.clock.install()
+  await page.goto(home)
+  const list = waiting(page)
+  await list.getByRole('button', { name: 'Aceptar' }).first().click()
+  await page.clock.runFor(5_500)
+  await expect.poll(() => decided.length).toBe(1)
+  await expect(page.getByRole('status').filter({ hasText: 'Ya estaba resuelto' })).toHaveCount(1)
+  await expect(list.getByText('Oriol quiere unirse')).toHaveCount(0)
+  await expect(list.getByRole('button', { name: 'Aceptar' })).toBeFocused()
+})
+
 test('the muted meta text reads at 4.5:1 or more on Parchment and Hearth', async ({
   page,
 }, info) => {
@@ -883,8 +1011,8 @@ test('the muted meta text reads at 4.5:1 or more on Parchment and Hearth', async
   }
 })
 
-/** Seven characters with long names: the row scrolls sideways, names ellipsize. */
-const seven = [
+/** Party members with long names; the row scrolls sideways, names ellipsize. */
+const longNames = [
   'Bruna Hierrofundido',
   'Sael de los Juncos Altos',
   'Ilse Vandermeer',
@@ -892,25 +1020,29 @@ const seven = [
   'Oriol Castellmar',
   'Nuria Sombraluna',
   'Pau de la Torre Negra',
-].map((name, at) => ({
-  id: `4a000000-0000-4000-8000-00000000000${at + 1}`,
-  name,
-  is_own: false,
-  is_assigned: true,
-  shares_live: true,
-  sheet_status: 'complete',
-  class_key: 'fighter',
-  class_label: 'Guerrero',
-  level: 3,
-  current_hp: [18, 9, 14, 31, 4, 22, 0][at],
-  max_hp: [24, 27, 14, 31, 20, 22, 18][at],
-  temp_hp: 0,
-  armor_class: 15,
-  exhaustion: 0,
-  conditions: [[], ['poisoned'], [], [], ['prone', 'frightened', 'restrained'], [], []][at],
-  concentration: at === 2 ? 'Bendición' : null,
-  below_party_level: false,
-}))
+  'Mireia Alcarràs',
+  'Gael Pedraforca',
+]
+const partyOf = (size: number) =>
+  longNames.slice(0, size).map((name, at) => ({
+    id: `4a000000-0000-4000-8000-00000000000${at + 1}`,
+    name,
+    is_own: false,
+    is_assigned: true,
+    shares_live: true,
+    sheet_status: 'complete',
+    class_key: 'fighter',
+    class_label: 'Guerrero',
+    level: 3,
+    current_hp: [18, 9, 14, 31, 4, 22, 0, 12, 7][at],
+    max_hp: [24, 27, 14, 31, 20, 22, 18, 12, 21][at],
+    temp_hp: 0,
+    armor_class: 15,
+    exhaustion: 0,
+    conditions: at === 1 ? ['poisoned'] : at === 4 ? ['prone', 'frightened', 'restrained'] : [],
+    concentration: at === 2 ? 'Bendición' : null,
+    below_party_level: false,
+  }))
 
 test.describe('evidence in both schemes', () => {
   const states: [string, World, (page: Page) => Promise<void>][] = [
@@ -989,7 +1121,7 @@ test.describe('evidence in both schemes', () => {
       await page.emulateMedia({ reducedMotion: 'reduce' })
       await page.addInitScript((value) => localStorage.setItem('rytta-theme', value), theme)
       await world(page, { thread: true })
-      await page.route('**/rest/v1/rpc/get_party_overview', (route) => json(route, seven))
+      await page.route('**/rest/v1/rpc/get_party_overview', (route) => json(route, partyOf(7)))
       await page.goto(home)
       await expect(page.locator('.party-glance-link')).toHaveCount(7)
       await shoot(page, `party-seven-${theme}`, width(page))

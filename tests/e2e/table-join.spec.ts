@@ -573,8 +573,8 @@ test('RYT-245 DM: a request arrives live wherever the DM is, stays on the home a
   page,
 }, info) => {
   const { server, realtime } = await dmSetup(page)
-  // On the command centre's home: a notice with both answers, under the header.
-  await page.goto(`./campaign/${campaignId}`)
+  // On any campaign screen but the landing: a notice with both answers, under the header.
+  await page.goto(`./campaign/${campaignId}/party`)
   await listening(realtime)
   server.ask(luciaId)
   const notice = page
@@ -593,23 +593,15 @@ test('RYT-245 DM: a request arrives live wherever the DM is, stays on the home a
       buttons.map((button) => Math.round(button.getBoundingClientRect().top)),
     )
   expect(new Set(answers).size).toBe(1)
-  // RYT-255: a notice missed in time stays as a row of Te esperan, answered in place.
-  const row = page
-    .getByRole('region', { name: 'Te esperan' })
-    .getByRole('listitem')
-    .filter({ hasText: 'Lucía quiere unirse' })
-  await expect(row.getByRole('button', { name: 'Aceptar' })).toBeVisible()
-  await expect(row.getByRole('button', { name: 'Rechazar a Lucía' })).toBeVisible()
   await dmAudit(page, info, 'dm-request-notice')
   // The answer keeps focus on the notice, on its outcome; closing it returns focus where the DM was.
-  const membersRow = page.getByRole('button', { name: 'Ajustes de la campaña' })
+  const membersRow = page.locator('main a:visible, main button:visible').first()
   await membersRow.focus()
   await notice.getByRole('button', { name: 'Aceptar a Lucía' }).click()
   const outcome = page.locator('.join-toast-outcome', { hasText: 'Lucía ya está en la mesa.' })
   await expect(outcome).toBeVisible()
   await expect(outcome).toBeFocused()
   expect(server.admitted().map((person) => person.display_name)).toEqual(['Lucía'])
-  await expect(row).toHaveCount(0)
   await page
     .locator('.mantine-Notification-root')
     .filter({ has: outcome })
@@ -630,6 +622,18 @@ test('RYT-245 DM: a request arrives live wherever the DM is, stays on the home a
     ['top-left', '16px'],
     ['top-right', '16px'],
   ])
+
+  // RYT-255: on the landing "Te esperan" is the one place: a row answered in place, no notice.
+  await page.goto(`./campaign/${campaignId}`)
+  await listening(realtime)
+  server.ask(ivanId)
+  const row = page
+    .getByRole('region', { name: 'Te esperan' })
+    .getByRole('listitem')
+    .filter({ hasText: 'Iván quiere unirse' })
+  await expect(row.getByRole('button', { name: 'Aceptar' })).toBeVisible()
+  await expect(row.getByRole('button', { name: 'Rechazar a Iván' })).toBeVisible()
+  await expect(page.locator('.mantine-Notification-root')).toHaveCount(0)
 
   // In Members the request is a card above the list; it survives a reload.
   await page.goto(membersUrl)
@@ -872,8 +876,8 @@ test('RYT-245 DM: 150% text at 390, English and the light Parchment theme', asyn
     if (!tablet) await page.addStyleTag({ content: 'html { font-size: 150% }' })
   }
   const suffix = tablet ? 'en-light' : '150-light'
-  // The notice on the home.
-  await page.goto(`./campaign/${campaignId}`)
+  // The notice on a campaign screen (the landing answers requests in its own list).
+  await page.goto(`./campaign/${campaignId}/party`)
   await large()
   await listening(realtime)
   server.ask(luciaId)
@@ -930,7 +934,8 @@ test('RYT-245 DM: at 150% text a long name wraps in the notice and nothing is cu
   page,
 }, info) => {
   const { server, realtime } = await dmSetup(page)
-  await page.goto(`./campaign/${campaignId}`)
+  // Any campaign screen but the landing, which answers requests in its own list (RYT-255).
+  await page.goto(`./campaign/${campaignId}/party`)
   await page.addStyleTag({ content: 'html { font-size: 150% }' })
   await listening(realtime)
   server.ask(longId)

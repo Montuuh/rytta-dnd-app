@@ -222,9 +222,11 @@ function useHeaderBottom() {
   return bottom
 }
 
-/** Pages where the requests are already on screen, or where a notice would show to the table. */
+/** Pages where the requests are already on screen, or where a notice would show to the table.
+ * RYT-255: the DM's landing answers them in "Te esperan", with its five seconds to undo. */
 const quietHere = (pathname: string, search: string) => {
   if (/\/(?:invite-table|tabletop-table)$/.test(pathname)) return true
+  if (/\/campaign\/[^/]+\/?$/.test(pathname)) return true
   if (!pathname.endsWith('/members')) return false
   const panel = new URLSearchParams(search).get('panel')
   return panel === null || panel === 'members'

@@ -1,21 +1,24 @@
 import { useSyncExternalStore } from 'react'
+import type { NewsRow } from '../domain/news'
+import { closedTray, trayReducer, type TrayState } from '../domain/tray'
 
 /**
  * The tray lives in the campaign's route layer, the bell in the app header above it: a small
  * store connects them across the two trees. The layer registers the campaign it serves (only for
- * a Player); the bell shows only for that campaign and opens the layer's tray.
+ * a Player); the bell shows only for that campaign, opens the layer's tray and counts from the
+ * same state the rows are drawn from (`domain/tray.ts`).
  */
-type TrayState = {
+type StoreState = {
   /** The campaign whose layer is mounted for a Player; null otherwise. */
   host: string | null
-  open: boolean
   /** The control that opened the tray; focus goes back to it, or to the bell. */
   opener: HTMLElement | null
+  view: TrayState
 }
 
-let state: TrayState = { host: null, open: false, opener: null }
+let state: StoreState = { host: null, opener: null, view: closedTray }
 const listeners = new Set<() => void>()
-const set = (next: Partial<TrayState>) => {
+const set = (next: Partial<StoreState>) => {
   state = { ...state, ...next }
   for (const listener of listeners) listener()
 }
@@ -28,16 +31,22 @@ export const newsTray = {
   },
   /** The layer of `campaignId` is mounted for a Player; returns the unregister. */
   host(campaignId: string) {
-    set({ host: campaignId, open: false, opener: null })
+    set({ host: campaignId, opener: null, view: closedTray })
     return () => {
-      if (state.host === campaignId) set({ host: null, open: false, opener: null })
+      if (state.host === campaignId) set({ host: null, opener: null, view: closedTray })
     }
   },
   open(opener: HTMLElement | null = null) {
-    if (state.host) set({ open: true, opener })
+    if (state.host && !state.view.open)
+      set({ opener, view: trayReducer(state.view, { type: 'open' }) })
   },
   close() {
-    if (state.open) set({ open: false })
+    if (state.view.open) set({ view: trayReducer(state.view, { type: 'close' }) })
+  },
+  /** A read made during this opening (every loaded page). */
+  read(rows: readonly NewsRow[]) {
+    const view = trayReducer(state.view, { type: 'read', rows })
+    if (view !== state.view) set({ view })
   },
 }
 

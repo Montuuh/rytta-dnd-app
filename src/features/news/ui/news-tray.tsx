@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { Alert, Button, Text } from '@mantine/core'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { Alert, Button, Loader, Text } from '@mantine/core'
 import { useReducedMotion } from '@mantine/hooks'
 import { Bell } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -8,8 +8,11 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/
 import { Skeleton } from '@/shared/ui/kit/skeleton'
 import { Drawer } from '@/shared/ui/overlays'
 import { usePhone } from '@/shared/ui/use-viewport'
-import { useMarkNewsSeen, useNewsList } from '../api'
-import { groupNews, shownUntil } from '../domain/group'
+import { useNewsList } from '../api'
+import { groupNews } from '../domain/group'
+import { isNewInTray } from '../domain/tray'
+import { moveFocus } from './move-focus'
+import { newsTray, useNewsTray } from './tray-store'
 import { groupHeading, trayEnd } from '../domain/text'
 import { NewsRowLink } from './news-row'
 import { useNewsText } from './use-news-text'
@@ -64,34 +67,31 @@ function TrayList({ campaignId, onLeave }: { campaignId: string; onLeave: () => 
   const phase = useConnectionPhase()
   const offline = phase === 'offline'
   const list = useNewsList(campaignId, !offline)
-  const mark = useMarkNewsSeen()
   const rows = list.data?.rows
   // A warm cache may still call rows unseen that the last opening marked: wait for this
   // opening's own read before taking the marks or sending one.
   const fresh = list.isFetchedAfterMount && !list.isFetching ? rows : undefined
-  // Taken once per opening, from the first list it shows: later reads say "seen" for them.
-  const [unseen, setUnseen] = useState<ReadonlySet<string> | null>(null)
-  const marked = useRef(false)
+  // The "new" marks and the bell's count come from one state (domain/tray.ts).
+  const { view } = useNewsTray()
   const [now] = useState(() => Date.now())
-  const end = useRef<HTMLParagraphElement>(null)
-  const more = useRef<HTMLButtonElement>(null)
-  const { mutate } = mark
-  if (fresh && unseen === null)
-    setUnseen(new Set(fresh.filter((row) => !row.seen && !row.undone).map((row) => row.id)))
-  useEffect(() => {
-    if (!fresh || marked.current || offline) return
-    marked.current = true
-    const until = shownUntil(fresh)
-    if (until && fresh.some((row) => !row.seen && !row.undone))
-      mutate({ campaignId, shownUntil: until })
-  }, [fresh, offline, campaignId, mutate])
+  // Before paint, so the bell and the rows never disagree for a frame.
+  useLayoutEffect(() => {
+    if (fresh) newsTray.read(fresh)
+  }, [fresh])
 
-  const showMore = async () => {
-    await list.fetchNextPage()
-    // The button goes once the last page is in: focus stays on the list's end, not the page.
-    requestAnimationFrame(() => {
-      if (!more.current?.isConnected) end.current?.focus()
-    })
+  // Busy, never disabled: the button keeps focus while the next page loads. Focus moves in the
+  // same commit that brings the page (and may remove the button), before anything is painted.
+  const asked = useRef<number | null>(null)
+  const pages = list.data?.pages
+  useLayoutEffect(() => {
+    if (asked.current === null || !pages || pages.length <= asked.current) return
+    asked.current = null
+    moveFocus({ type: 'more-loaded', firstNewRow: pages.at(-1)?.rows[0]?.id ?? null })
+  }, [pages])
+  const showMore = () => {
+    if (list.isFetchingNextPage) return
+    asked.current = pages?.length ?? 0
+    void list.fetchNextPage()
   }
 
   if (list.isPending && !rows)
@@ -150,7 +150,7 @@ function TrayList({ campaignId, onLeave }: { campaignId: string; onLeave: () => 
                     key={row.id}
                     row={row}
                     campaignId={campaignId}
-                    unseen={unseen?.has(row.id) ?? false}
+                    unseen={isNewInTray(view, row.id)}
                     now={now}
                     showCharacter={characters.size > 1}
                     onOpen={onLeave}
@@ -163,17 +163,20 @@ function TrayList({ campaignId, onLeave }: { campaignId: string; onLeave: () => 
       </div>
       {list.hasNextPage ? (
         <Button
-          ref={more}
           variant="default"
           fullWidth
           className="nw-more"
-          loading={list.isFetchingNextPage}
-          onClick={() => void showMore()}
+          aria-busy={list.isFetchingNextPage || undefined}
+          data-busy={list.isFetchingNextPage || undefined}
+          leftSection={
+            list.isFetchingNextPage ? <Loader size={16} aria-hidden="true" /> : undefined
+          }
+          onClick={showMore}
         >
           {t('news.tray.more')}
         </Button>
       ) : (
-        <p ref={end} tabIndex={-1} className="nw-end">
+        <p tabIndex={-1} className="nw-end">
           {say(trayEnd(now, language))}
         </p>
       )}

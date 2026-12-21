@@ -13,7 +13,15 @@ import { realtimeFixture } from './fixtures/realtime.ts'
 const evidence = 'docs/evidence/ui-review/ryt-254'
 const minutes = (n: number) => n * 60_000
 
-type Frame = { at: number; count: number | null; focus: string; pressed: boolean }
+type Frame = {
+  at: number
+  count: number | null
+  focus: string
+  pressed: boolean
+  /** Rows on screen in the tray, and how many carry the "new" mark. */
+  rows: number
+  newRows: number
+}
 declare global {
   interface Window {
     newsFrames: Frame[]
@@ -52,6 +60,8 @@ async function recordFrames(page: Page) {
             ? 'body'
             : `${active.tagName.toLowerCase()}.${active.className}`.slice(0, 80),
         pressed,
+        rows: document.querySelectorAll('.nw-tray [data-news-row]').length,
+        newRows: document.querySelectorAll('.nw-tray [data-news-row][data-new]').length,
       })
       requestAnimationFrame(tick)
     }
@@ -90,6 +100,14 @@ async function expectSteadyFrames(page: Page, { focus = true } = {}) {
       frames.filter((frame) => frame.pressed && frame.focus === 'body').length,
       'focus fell to the page after a press',
     ).toBe(0)
+}
+
+/** While the tray shows rows, the bell counts exactly the rows it marks as new, every frame. */
+async function expectBellMatchesRows(page: Page) {
+  const frames = await page.evaluate(() => window.newsFrames)
+  const open = frames.filter((frame) => frame.rows > 0 && frame.count !== null)
+  expect(open.length).toBeGreaterThan(0)
+  expect(open.filter((frame) => frame.count !== frame.newRows)).toEqual([])
 }
 
 async function audit(page: Page) {
@@ -179,12 +197,10 @@ test('RYT-254 the bell opens the tray, grouped by day and session; opening marks
   await expect(sheet.getByRole('link', { name: /Koka te ha dado Espada larga \+1/ })).toBeVisible()
   await expect(sheet.getByRole('link', { name: /Nueva misión: El pozo seco/ })).toBeVisible()
   await expect(sheet.getByRole('link', { name: /El grupo sube a nivel 4/ })).toBeVisible()
-  // The tray marks up to what it showed, once; the "new" marks stay for this opening.
-  await expect.poll(() => news.count('mark_news_seen')).toBe(1)
-  const sent = news.calls.find((call) => call.method === 'mark_news_seen')!.body
-  expect(sent.shown_until).toBe(news.rows.find((row) => row.kind === 'quest_revealed')!.updated_at)
-  await expect(bell(page)).toHaveAccessibleName('Novedades')
+  // While open, the rows it shows as new and the bell agree; closing marks them seen.
   await expect(sheet.locator('[data-new]')).toHaveCount(4)
+  await expect(bell(page)).toHaveAccessibleName('Novedades, 4 sin ver')
+  expect(news.count('mark_news_seen')).toBe(0)
   // Phone: a sheet from the bottom; tablet: a panel on the right.
   const box = (await page.locator('.nw-tray').boundingBox())!
   const viewport = page.viewportSize()!
@@ -198,6 +214,12 @@ test('RYT-254 the bell opens the tray, grouped by day and session; opening marks
   await expect(tray(page)).toBeHidden()
   await expect(bell(page)).toBeFocused()
   await expect(bell(page)).toHaveAttribute('aria-expanded', 'false')
+  // One mark, up to the newest row it showed.
+  await expect.poll(() => news.count('mark_news_seen')).toBe(1)
+  const sent = news.calls.find((call) => call.method === 'mark_news_seen')!.body
+  expect(sent.shown_until).toBe(news.rows.find((row) => row.kind === 'quest_revealed')!.updated_at)
+  await expect(bell(page)).toHaveAccessibleName('Novedades')
+  await expectBellMatchesRows(page)
   await expectSteadyFrames(page)
 })
 
@@ -230,9 +252,10 @@ test('RYT-254 arrivals during the session fold into one notice; "Ver" opens the 
   await notice.getByRole('button', { name: 'Ver' }).click()
   await expect(tray(page)).toBeVisible()
   await expect(notice).toHaveCount(0)
-  await expect(bell(page)).toHaveAccessibleName('Novedades')
+  await expect(bell(page)).toHaveAccessibleName('Novedades, 4 sin ver')
   await page.keyboard.press('Escape')
   await expect(tray(page)).toBeHidden()
+  await expect(bell(page)).toHaveAccessibleName('Novedades')
   // The notice's button is gone: focus lands on the bell.
   await expect(bell(page)).toBeFocused()
   // The same arrival again, once that notice is gone, is announced again.
@@ -294,8 +317,23 @@ for (const theme of ['default', 'parchment'])
     await expect(card.getByRole('button', { name: 'Guardar en la mochila' })).toBeFocused()
     await audit(page)
     await shot(page, info, `loot-card-${theme}`)
-    await card.getByRole('button', { name: 'Guardar en la mochila' }).click()
+    // The scrim shows the page behind: only the card itself is drawn as a card.
+    expect(
+      await page.evaluate(() => {
+        const inner = document.querySelector('.mantine-Modal-inner')!
+        const style = getComputedStyle(inner)
+        return {
+          cards: document.querySelectorAll('.nw-loot').length,
+          background: style.backgroundColor,
+          border: style.borderTopWidth,
+        }
+      }),
+    ).toEqual({ cards: 1, background: 'rgba(0, 0, 0, 0)', border: '0px' })
+    await page.keyboard.press('Enter')
     await expect(card).toBeHidden()
+    // It opened by itself: focus goes to the bell, never to the page.
+    await expect(bell(page)).toBeFocused()
+    await expectSteadyFrames(page)
     await expect.poll(() => news.count('mark_news_card_shown')).toBe(1)
     expect(
       news.calls.find((call) => call.method === 'mark_news_card_shown')!.body.news_ids,
@@ -361,15 +399,18 @@ test('RYT-254 slow answers and warm caches: one mark, no stale count, a usable t
   await bell(page).click()
   await expect(tray(page).getByRole('status', { name: 'Cargando…' })).toBeVisible()
   await shot(page, info, 'tray-loading')
-  // Closing and opening again while the first read is on its way sends one mark, not two.
+  // Closed before its read came back: that opening marks nothing.
   await page.keyboard.press('Escape')
   await bell(page).click()
   await expect(tray(page).getByRole('link', { name: /Nueva misión/ })).toBeVisible()
+  await expect(bell(page)).toHaveAccessibleName('Novedades, 2 sin ver')
+  expect(news.count('mark_news_seen')).toBe(0)
+  await page.keyboard.press('Escape')
+  await expect(bell(page)).toBeFocused()
+  // The mark answers 2 s later; the count clears at once and stays cleared.
   await expect(bell(page)).toHaveAccessibleName('Novedades')
   await page.waitForTimeout(2500)
   expect(news.count('mark_news_seen')).toBe(1)
-  await page.keyboard.press('Escape')
-  await expect(bell(page)).toBeFocused()
   news.delay(0)
   // Leave for another module and come back: the cleared count stays cleared.
   await page.getByRole('link', { name: 'Inventario' }).first().click()
@@ -551,3 +592,120 @@ for (const theme of ['default', 'parchment'])
     await reason.scrollIntoViewIfNeeded()
     await shot(page, info, `dm-gold-reason-${theme}`)
   })
+
+test('RYT-254 Escape closes the loot card and focus goes to the bell', async ({ page }) => {
+  await asPlayer(page, (news) => news.arrive('item_received', { ago: minutes(5) }, true))
+  const card = page.getByRole('dialog', { name: /Koka te da/ })
+  await expect(card).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(card).toBeHidden()
+  await expect(bell(page)).toBeFocused()
+  await expectSteadyFrames(page)
+})
+
+test('RYT-254 what arrives while the tray is open shows as new and the bell counts the same rows', async ({
+  page,
+}) => {
+  const { news } = await asPlayer(page, (news) => {
+    news.arrive('gold_changed', { ago: minutes(2) }, true)
+    news.arrive('quest_revealed', { ago: minutes(1) }, true)
+  })
+  await bell(page).click()
+  await expect(tray(page).locator('[data-new]')).toHaveCount(2)
+  await expect(bell(page)).toHaveAccessibleName('Novedades, 2 sin ver')
+  await arrive(page, () => news.arrive('shop_opened'))
+  await expect(tray(page).locator('[data-new]')).toHaveCount(3)
+  await expect(bell(page)).toHaveAccessibleName('Novedades, 3 sin ver')
+  // Shown, so marked when it closes: one mark covers what arrived too.
+  await page.keyboard.press('Escape')
+  await expect.poll(() => news.count('mark_news_seen')).toBe(1)
+  await expect(bell(page)).toHaveAccessibleName('Novedades')
+  await expectBellMatchesRows(page)
+  await expectSteadyFrames(page)
+})
+
+test('RYT-254 "Ver más" keeps focus while it loads and lands on the first new row', async ({
+  page,
+}) => {
+  const { news } = await asPlayer(page, (news) => {
+    for (let n = 0; n < 57; n += 1) news.arrive('gold_changed', { ago: minutes(200 - n) }, true)
+  })
+  await bell(page).click()
+  const more = tray(page).getByRole('button', { name: 'Ver más' })
+  await expect(more).toBeVisible()
+  news.delay(1500, 'list_my_news')
+  await more.focus()
+  await page.keyboard.press('Enter')
+  await expect(more).toHaveAttribute('aria-busy', 'true')
+  await expect(more).toBeFocused()
+  // The first row of the new page takes focus; its unseen rows are new too.
+  await expect(tray(page).locator('[data-news-row] a').nth(50)).toBeFocused()
+  await expect(tray(page).locator('[data-news-row][data-new]')).toHaveCount(57)
+  await expect(bell(page)).toHaveAccessibleName('Novedades, 57 sin ver')
+  await expectBellMatchesRows(page)
+  await expectSteadyFrames(page)
+})
+
+test('RYT-254 at 150% text the notice keeps a long name readable and "Ver" inside it', async ({
+  page,
+}, info) => {
+  const { news } = await asPlayer(page)
+  await page.addStyleTag({ content: 'html { font-size: 150% }' })
+  await bell(page).focus()
+  const name = 'Espada larga de las profundidades del faro apagado, forjada +1'
+  expect(name.length).toBeGreaterThanOrEqual(60)
+  await arrive(page, () =>
+    news.arrive('item_received', {
+      ...shownCard,
+      payload: {
+        items: [
+          {
+            event_id: 'e0000000-0000-4000-8000-000000000031',
+            item_id: 'e0000000-0000-4000-8000-000000000032',
+            definition_id: 'e0000000-0000-4000-8000-000000000033',
+            name,
+            quantity: 1,
+          },
+        ],
+      },
+    }),
+  )
+  const notice = page.locator('.nw-notice')
+  const view = notice.getByRole('button', { name: 'Ver' })
+  await expect(view).toBeVisible()
+  await page.waitForTimeout(400)
+  const placed = await view.evaluate((button) => {
+    const box = button.getBoundingClientRect()
+    const frame = button.closest('.nw-notice')!.getBoundingClientRect()
+    const title = button.closest('.nw-notice')!.querySelector('.mantine-Notification-title')!
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+    return {
+      inside: box.top >= frame.top && box.bottom <= frame.bottom + 0.5,
+      pressable: !!hit && button.contains(hit),
+      titleShown: title.getBoundingClientRect().top >= frame.top - 0.5,
+    }
+  })
+  expect(placed).toEqual({ inside: true, pressable: true, titleShown: true })
+  // On a phone the notice sits under the header: the bell stays in sight.
+  if (page.viewportSize()!.width < 768) {
+    const bellBox = (await bell(page).boundingBox())!
+    const noticeBox = (await notice.boundingBox())!
+    expect(noticeBox.y).toBeGreaterThanOrEqual(bellBox.y + bellBox.height)
+  }
+  await shot(page, info, 'notice-150-long')
+  await view.click()
+  await expect(tray(page)).toBeVisible()
+})
+
+test('RYT-254 the table display of a fight shows neither the bell nor the bar dots', async ({
+  page,
+}) => {
+  await asPlayer(page, (news) => news.arrive('quest_revealed', { ago: minutes(1) }, true), {
+    modules: ['party', 'quests'],
+  })
+  await expect(page.getByRole('link', { name: /Misiones · novedades/ }).first()).toBeVisible()
+  await page.goto(`./campaign/${campaignId}/combat/e0000000-0000-4000-8000-000000000041/table`)
+  await page.waitForTimeout(800)
+  await expect(bell(page)).toHaveCount(0)
+  await expect(page.getByRole('link', { name: /· novedades/ })).toHaveCount(0)
+})

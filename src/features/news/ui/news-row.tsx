@@ -88,7 +88,12 @@ export function NewsRowLink({
       row.character_name && { text: t('news.tray.forCharacter', { name: row.character_name }) },
   ].filter((part): part is { text: string; strong?: boolean } => !!part)
   return (
-    <li className="nw-entry" data-new={unseen || undefined} data-undone={lines.undone || undefined}>
+    <li
+      className="nw-entry"
+      data-news-row={row.id}
+      data-new={unseen || undefined}
+      data-undone={lines.undone || undefined}
+    >
       <Item className="nw-row" render={<Link to={newsRoute(campaignId, row)} onClick={onOpen} />}>
         <ItemMedia className="nw-chip" data-family={newsFamily(row)} aria-hidden="true">
           {picture ? (

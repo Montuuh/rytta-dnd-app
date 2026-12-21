@@ -233,7 +233,7 @@ export function newsLines(row: NewsRow, options: NewsTextOptions): NewsLines {
 }
 
 const timeOf = (at: Date, language: string, timeZone?: string) =>
-  new Intl.DateTimeFormat(language, { hour: '2-digit', minute: '2-digit', timeZone }).format(at)
+  new Intl.DateTimeFormat(language, { hour: 'numeric', minute: '2-digit', timeZone }).format(at)
 const dateOf = (at: Date, language: string, timeZone?: string) =>
   new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short', timeZone })
     .format(at)

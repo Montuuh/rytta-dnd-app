@@ -57,10 +57,15 @@ export function LootCardDialog({
       centered
       size="sm"
       transitionProps={reduce ? { duration: 0 } : { transition: 'pop' }}
+      // Focus is placed by the layer: it opened by itself, so there is nothing to return to.
+      returnFocus={false}
+      // Through classNames: a className on Modal.Content would also style Mantine's full-screen
+      // inner wrapper and hide the page behind the scrim.
+      classNames={{ content: 'nw-loot', body: 'nw-loot-body' }}
     >
       <Modal.Overlay />
-      <Modal.Content className="nw-loot">
-        <Modal.Body className="nw-loot-body">
+      <Modal.Content>
+        <Modal.Body>
           {card && row && first && (
             <>
               <div

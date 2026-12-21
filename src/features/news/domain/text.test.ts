@@ -185,7 +185,7 @@ describe('news copy', () => {
   it('says when loot arrived', () => {
     const now = Date.parse('2026-12-15T22:00:00Z')
     expect(say(newsWhen('2026-12-15T20:42:00Z', now, 'es', 'UTC'))).toBe('hoy, 20:42')
-    expect(say(newsWhen('2026-12-14T09:05:00Z', now, 'es', 'UTC'))).toBe('ayer, 09:05')
+    expect(say(newsWhen('2026-12-14T09:05:00Z', now, 'es', 'UTC'))).toBe('ayer, 9:05')
   })
 
   it('labels the bell, caps its count and counts the hub', () => {
@@ -247,5 +247,11 @@ describe('news copy', () => {
     ])
     expect(part.undone).toBe(false)
     expect(newsLines(row('item_received', { undone: true }), es).note).toBeNull()
+  })
+
+  it('writes English times without a leading zero', () => {
+    const now = Date.parse('2026-12-15T22:00:00Z')
+    expect(rowTime('2026-12-15T18:34:00Z', now, 'en', 'UTC')).toBe('6:34 PM')
+    expect(rowTime('2026-12-15T18:34:00Z', now, 'es', 'UTC')).toBe('18:34')
   })
 })

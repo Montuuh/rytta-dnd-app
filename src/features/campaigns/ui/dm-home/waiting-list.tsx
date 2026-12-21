@@ -52,9 +52,9 @@ export function WaitingRowView({
     focusWhenReady(`${rowSelector} [data-undo]`)
   }
 
-  if (entry && entry.phase !== 'failed') {
+  // Held: the result at once, with Deshacer for the five seconds. Once sent the row is not drawn.
+  if (entry?.phase === 'held') {
     const done = settle.done(accepted(entry.decision))
-    const sending = entry.phase !== 'held'
     return (
       <li className="dm-wait" data-row={row.key} data-thin={thin || undefined} data-settled="">
         <span className="dm-wait-icon" data-settled="" aria-hidden="true">
@@ -68,9 +68,7 @@ export function WaitingRowView({
           variant="subtle"
           className="dm-wait-undo"
           data-undo=""
-          aria-disabled={sending || undefined}
           onClick={() => {
-            if (sending) return
             handlers.undo(row.key)
             focusWhenReady(`${rowSelector} [data-accept]`)
           }}
@@ -91,21 +89,18 @@ export function WaitingRowView({
         <span className="dm-wait-title user-copy">{copy.title}</span>
         {failure ? (
           <span className="dm-wait-meta dm-wait-failure" role="alert">
-            {t(failure === 'gone' ? 'centre.waiting.gone' : 'centre.waiting.failed')}
+            {t('centre.waiting.failed')}
           </span>
         ) : (
           copy.meta && <span className="dm-wait-meta user-copy">{copy.meta}</span>
         )}
       </span>
-      {failure === 'gone' ? null : failure ? (
+      {failure ? (
         <Button
           variant="outline"
           className="dm-wait-accept"
           data-accept=""
-          onClick={() => {
-            handlers.retry(row.key)
-            focusWhenReady(`${rowSelector} [data-undo]`)
-          }}
+          onClick={() => handlers.retry(row.key)}
         >
           {t('common.retry')}
         </Button>

@@ -52,10 +52,11 @@ export function DmCenterShell({
     ...sentInvitationsQuery(state.user!.id, campaign.id),
     enabled: pendingInvitations === undefined,
   })
-  const counts: Counts = {
-    members: pendingInvitations ?? invitations.data?.length ?? 0,
-    items: pendingProposals,
-  }
+  // RYT-255: on the landing "Te esperan" says what is pending; the side list does not repeat it.
+  const counts: Counts =
+    current === 'home'
+      ? { members: 0, items: 0 }
+      : { members: pendingInvitations ?? invitations.data?.length ?? 0, items: pendingProposals }
   const [sheetOpen, setSheetOpen] = useState(false)
   const switcher = useRef<HTMLButtonElement>(null)
   // An Escape pressed in the same frame as the switcher opens the sheet closes it too.

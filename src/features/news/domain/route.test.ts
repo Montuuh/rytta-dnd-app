@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { newsKinds } from './news'
-import { moduleOfPath, newsRoute } from './route'
+import { moduleOfPath, newsRoute, newsServedOn } from './route'
 import { campaignId, characterId, id, row } from './test-rows'
 
 const base = `/campaign/${campaignId}`
@@ -60,5 +60,11 @@ describe('where a row leads', () => {
     expect(moduleOfPath(`${base}/party/${characterId}`)).toBe('party')
     expect(moduleOfPath(`${base}/combat`)).toBeNull()
     expect(moduleOfPath('/')).toBeNull()
+  })
+
+  it('serves news everywhere in a campaign but the table display of a fight', () => {
+    expect(newsServedOn(`${base}/party`)).toBe(true)
+    expect(newsServedOn(`${base}/combat/${characterId}`)).toBe(true)
+    expect(newsServedOn(`${base}/combat/${characterId}/table`)).toBe(false)
   })
 })

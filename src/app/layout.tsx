@@ -59,7 +59,7 @@ import { RecoveryDialog, UsernameDialog, useAuth, useSignOut, useUsername } from
 import { RestBanner, RestProvider } from '@/features/rest'
 import { useContentEditor } from '@/features/content-library'
 import { AdminBanner, useAdminStatus } from '@/features/admin'
-import { NewsBell, useNewsDots } from '@/features/news'
+import { NewsBell, newsServedOn, useNewsDots } from '@/features/news'
 import { ConnectionStatus, ConnectionStrip } from './connection'
 import { useConnection } from './use-connection'
 import { ConnectionContext } from '@/shared/lib/connection-context'
@@ -133,7 +133,7 @@ function useNavEntries(
   // RYT-254 (N5): a dot where news reached the Player; a kept shell draws the last count read.
   const newsModules: readonly string[] = useNewsDots(
     campaign?.id,
-    live && campaign?.role === 'player' && !playerPreview,
+    live && campaign?.role === 'player' && !playerPreview && newsServedOn(pathname),
     fromShell,
   )
   if (!live)

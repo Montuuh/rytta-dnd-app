@@ -130,8 +130,8 @@ describe('decisions', () => {
     ).toBe(null)
   })
 
-  it('a decision that went through collapses its row; held and failed ones stay', () => {
-    const rows: WaitingRow[] = ['a', 'b', 'c'].map((id) => ({
+  it('a decision on its way or through leaves; held and failed ones stay; gone ones leave', () => {
+    const rows: WaitingRow[] = ['a', 'b', 'c', 'd', 'e'].map((id) => ({
       key: `join:${id}`,
       kind: 'join',
       settle: 'place',
@@ -144,6 +144,8 @@ describe('decisions', () => {
       'join:a': { phase: 'done', decision },
       'join:b': { phase: 'held', decision, until: 0 },
       'join:c': { phase: 'failed', decision, reason: 'offline' },
+      'join:d': { phase: 'sending', decision },
+      'join:e': { phase: 'failed', decision, reason: 'gone' },
     })
     expect(drawn.map((row) => row.key)).toEqual(['join:b', 'join:c'])
   })

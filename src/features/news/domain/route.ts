@@ -62,3 +62,9 @@ export function moduleOfPath(pathname: string): NewsModule | null {
       return null
   }
 }
+
+/**
+ * Whether a campaign screen shows a Player's news (bell, dots, notice, card). The table display
+ * of a fight is for everyone at the table: none of it there, bell and dots alike.
+ */
+export const newsServedOn = (pathname: string) => !/\/combat\/[^/]+\/table\/?$/.test(pathname)

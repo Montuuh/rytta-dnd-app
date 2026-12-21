@@ -5,6 +5,7 @@ import { useConnectionPhase } from '@/shared/lib/connection-context'
 import { openerOf } from '@/shared/ui/opener'
 import { useNewsSummary } from '../api'
 import { bellCount, bellLabel } from '../domain/text'
+import { bellUnseen } from '../domain/tray'
 import { newsTray, useNewsTray } from './tray-store'
 import './news.css'
 
@@ -20,7 +21,8 @@ export function NewsBell({ campaignId }: { campaignId: string | undefined }) {
   const hosted = !!campaignId && tray.host === campaignId
   const summary = useNewsSummary(campaignId, hosted && phase !== 'offline')
   if (!hosted) return null
-  const unseen = summary.data?.unseen ?? 0
+  // While the tray is open the bell counts the rows it shows as new; else the server's count.
+  const unseen = bellUnseen(tray.view, summary.data?.unseen ?? 0)
   const label = bellLabel(unseen)
   return (
     <Indicator
@@ -42,8 +44,8 @@ export function NewsBell({ campaignId }: { campaignId: string | undefined }) {
         data-count={unseen}
         aria-label={t(label.key, label.params)}
         aria-haspopup="dialog"
-        aria-expanded={tray.open}
-        onClick={() => (tray.open ? newsTray.close() : newsTray.open(openerOf()))}
+        aria-expanded={tray.view.open}
+        onClick={() => (tray.view.open ? newsTray.close() : newsTray.open(openerOf()))}
       >
         <Bell size={22} strokeWidth={1.8} aria-hidden="true" />
       </ActionIcon>

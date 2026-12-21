@@ -288,8 +288,16 @@ function DmHome() {
     // Gold, stock and inventories move with an order, as the shop screens refresh them.
     await cache.invalidateQueries({ queryKey: ['private', userId, 'campaign', campaign.id] })
   }
-  const held = useHeldCommits({ send, reason: failureOf })
   const [result, setResult] = useState('')
+  const held = useHeldCommits({
+    send,
+    reason: (error) => {
+      const failure = failureOf(error)
+      // A request that was no longer pending leaves the list; the live region says so.
+      if (failure === 'gone') setResult(t('centre.waiting.gone'))
+      return failure
+    },
+  })
   const handlers: SettleHandlers = {
     held: held.state,
     settle: held.settle,
@@ -419,7 +427,7 @@ function DmHome() {
           ].join(' · ')
         : '',
     prep: nextPrep
-      ? { label: t(`start.prep.${nextPrep.key}`), href: prepHref[nextPrep.key] }
+      ? { label: t(`centre.now.prep.${nextPrep.key}`), href: prepHref[nextPrep.key] }
       : null,
   }
   const visibleModules = (campaign.player_modules ?? ['party']).filter((key) =>
@@ -454,6 +462,7 @@ function DmHome() {
       onRefresh={() => {
         queries.forEach((query) => void query.refetch())
         if (live) void combat.refetch()
+        void tools?.live.refetch()
       }}
       fetching={queries.some((query) => query.isFetching)}
       updatedAt={Math.max(...queries.map((query) => query.dataUpdatedAt))}

@@ -300,15 +300,44 @@
   border: 1px solid color-mix(in srgb, var(--app-accent) 55%, var(--app-border));
   background: var(--app-raised);
 }
+/* At any text size the notice stays whole: two lines of title, two of summary, and "Ver"
+ * inside the box (beside the text when it fits, under it when it does not). The full text is
+ * in the tray and in the polite announcement. */
+.nw-notice .mantine-Notification-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
 .nw-notice-body {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  justify-content: flex-end;
+  column-gap: 8px;
 }
 .nw-notice-text {
-  flex: 1;
+  flex: 1 1 12rem;
   min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
   color: var(--app-muted);
+}
+/* Phones: under the header, so the bell and its count stay in sight and reachable. */
+@media (max-width: 47.99em) {
+  .nw-notice {
+    margin-top: 60px;
+  }
+  /* The bell right above says what this is; its width goes to the title. */
+  .nw-notice .mantine-Notification-icon {
+    display: none;
+  }
 }
 .nw-notice-action {
   flex: none;

@@ -30,6 +30,7 @@ import {
 import { isFinalKitError, type KitClaimChoice } from './domain/kit-review'
 import type { Character, CharacterAction, Resources } from './domain/character'
 import { newRequestId } from '@/shared/lib/request-id'
+import { inventoryQuery, startingKitStatusQuery } from '@/features/inventory'
 import type { SheetAction } from './domain/sheet'
 /**
  * Characters in play: each Player's active character plus the DM's unassigned ones (RYT-044).
@@ -426,16 +427,43 @@ export function useStartingKitPreview(
   })
 }
 
+/** Mutation key of the claim, so a screen can tell a claim for its character is on its way. */
+export const startingKitClaimKey = (campaignId: string) =>
+  ['starting-kit-claim', campaignId] as const
+
+/**
+ * RYT-247: a kit given or taken back moves the character's items, equipment, armour class, gold
+ * and kit status. Those reads are fetched again (also when no screen shows them yet, so a sheet
+ * that opens next never starts from the old ones) before the claim or the undo resolves; the rest
+ * of the campaign is marked stale.
+ */
+export async function refreshAfterKit(
+  cache: ReturnType<typeof useQueryClient>,
+  userId: string,
+  campaignId: string,
+  characterId: string,
+) {
+  await Promise.all(
+    [
+      inventoryQuery(userId, campaignId, characterId).queryKey,
+      startingKitStatusQuery(userId, campaignId, characterId).queryKey,
+      sheetQuery(userId, campaignId, characterId).queryKey,
+    ].map((queryKey) => cache.invalidateQueries({ queryKey, refetchType: 'all' })),
+  )
+  await cache.invalidateQueries({ queryKey: ['private', userId, 'campaign', campaignId] })
+}
+
 /**
  * RYT-247: claims a character's starting kit. The caller keeps one request id per choice, so a
  * double tap or a retry after a lost reply never grants twice (the server replays the first
- * answer). Errors carry a `KitErrorReason`. Success refreshes the campaign: inventory, gold, AC.
+ * answer). Errors carry a `KitErrorReason`. It resolves once the character's reads are fresh.
  */
 export function useClaimStartingKit(campaignId: string) {
   const { state, controller } = useAuth()
   const userId = state.user?.id
   const cache = useQueryClient()
   return useMutation({
+    mutationKey: startingKitClaimKey(campaignId),
     retry: false,
     networkMode: 'always',
     mutationFn: async (input: {
@@ -447,9 +475,9 @@ export function useClaimStartingKit(campaignId: string) {
         throw new Error('unavailable')
       return claimStartingKit(campaignId, input.characterId, input.choice, input.requestId)
     },
-    onSuccess: () => {
+    onSuccess: async (_kit, input) => {
       if (controller?.getSnapshot().user?.id === userId)
-        void cache.invalidateQueries({ queryKey: ['private', userId, 'campaign', campaignId] })
+        await refreshAfterKit(cache, userId!, campaignId, input.characterId)
     },
   })
 }

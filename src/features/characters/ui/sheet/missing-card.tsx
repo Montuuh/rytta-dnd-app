@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Alert, Button, Group } from '@mantine/core'
+import { Alert, Button, Group, Loader } from '@mantine/core'
 import { Check, ChevronRight, Circle, Backpack } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -12,7 +12,8 @@ import type { MissingItem } from '../../domain/missing'
 import { KitEquipmentSheet } from '../creation/kit-sheets'
 import { StartingKitRows } from '../creation/starting-kit-step'
 import { useGold, useKitReview } from '../creation/use-kit-review'
-import { kitTrouble, retryOffered, type Created, type SheetKit } from './use-sheet-kit'
+import type { SheetKit } from './use-sheet-kit'
+import type { KitLine } from '../../domain/kit-line'
 import './missing-card.css'
 
 type Actions = {
@@ -128,80 +129,131 @@ const reasonKey = (reason: KitErrorReason) =>
       : ('sheet.kit.error.retry' as const)
 
 /**
- * RYT-247 (S7 A): one quiet line under the name. When the kit did not arrive it says why and, if
- * asking again can help, offers that; this shows on every visit until it is settled. Otherwise,
- * once after creating (or after a claim from the sheet): "<name> está listo" with the gold it
- * brought (and that it goes slowed by its load, when it does), or how many things are left, as a
- * button that takes the reader to the "Te falta" card.
+ * RYT-247 (S7 A): the one line under the name, drawn from `kitLineState` and nothing else: why
+ * the kit did not arrive (with "Pedirlo otra vez" when asking again can help, busy while it asks),
+ * that the character is ready (with its gold and its load), or how many things are left (a button
+ * to the "Te falta" card).
  */
 export function QuietLine({
   name,
-  created,
-  missing,
-  kit,
-  burdened,
+  line,
+  busy,
+  burdenHref,
+  onRetry,
   onMissing,
 }: {
   name: string
-  /** What the creation left in the router state; null on any later visit. */
-  created: Created
-  missing: number
-  kit: SheetKit
-  /** Load slows the character: where its load meter is, or null where the reader cannot go. */
-  burdened: { href: string | null } | null
+  line: KitLine
+  /** The reader's claim is on its way (the retry button shows it). */
+  busy: boolean
+  /** Where the load meter is, or null where the reader cannot go. */
+  burdenHref: string | null
+  onRetry: (reason: KitErrorReason) => void
   onMissing: () => void
 }) {
   const { t } = useTranslation()
   const gold = useGold()
-  const trouble = kitTrouble(kit, created)
-  if (trouble)
+  if (line.kind === 'trouble')
     return (
       <div tabIndex={-1} className="quiet-line" data-tone="warn" role="status">
         <Backpack size={18} aria-hidden="true" className="quiet-line-icon" />
-        <span className="quiet-line-text">{t(reasonKey(trouble))}</span>
-        {retryOffered(kit, created) && (
+        <span className="quiet-line-text">{t(reasonKey(line.reason))}</span>
+        {line.retry && (
+          // Never disabled while it asks (that would drop focus): busy, with a loading label.
           <Button
             variant="default"
             className="quiet-line-action"
-            loading={kit.busy}
-            onClick={() => void kit.retry()}
+            aria-busy={line.retry === 'busy' || undefined}
+            aria-disabled={line.retry === 'busy' || undefined}
+            leftSection={
+              line.retry === 'busy' ? <Loader size={16} aria-hidden="true" /> : undefined
+            }
+            onClick={() => {
+              if (line.retry === 'offer' && !busy) onRetry(line.reason)
+            }}
           >
-            {t('sheet.kit.retry')}
+            {t(line.retry === 'busy' ? 'sheet.kit.retrying' : 'sheet.kit.retry')}
           </Button>
         )}
       </div>
     )
-  const outcome = kit.outcome
-  const arrived = outcome && 'kit' in outcome ? outcome.kit.gold : null
-  if (!created && arrived === null) return null
-  if (missing > 0)
+  if (line.kind === 'missing')
     return (
       <p className="quiet-line" role="status">
         <Backpack size={18} aria-hidden="true" className="quiet-line-icon" />
         <button type="button" className="quiet-line-link" onClick={onMissing}>
-          {t('sheet.readyMissing', { count: missing })}
+          {t('sheet.readyMissing', { count: line.count })}
         </button>
       </p>
     )
-  const coins = arrived ?? created?.gold ?? null
+  if (line.kind === 'ready')
+    return (
+      <p tabIndex={-1} className="quiet-line" data-tone="ok" role="status">
+        <Check size={18} aria-hidden="true" className="quiet-line-icon" />
+        <strong className="user-copy">{t('sheet.ready', { name })}</strong>
+        {line.gold ? (
+          <span className="quiet-line-meta">
+            {t('sheet.readyGold', { amount: gold.amount(line.gold) })}
+          </span>
+        ) : null}
+        {line.encumbered &&
+          (burdenHref ? (
+            <Link to={burdenHref} className="quiet-line-burden">
+              {t('sheet.readyBurdened')}
+            </Link>
+          ) : (
+            <span className="quiet-line-burden">{t('sheet.readyBurdened')}</span>
+          ))}
+      </p>
+    )
+  // `nothing`, `reserved` (the slot holds the height) and `unchanged` (resolved by the sheet).
+  return null
+}
+
+/** The tallest lines the slot may have to hold, drawn invisibly to give it their height. */
+const ghostLines: KitLine[] = [
+  { kind: 'trouble', reason: 'unavailable', retry: 'offer', focus: null },
+  { kind: 'trouble', reason: 'limit', retry: null, focus: null },
+  { kind: 'trouble', reason: 'notNew', retry: null, focus: null },
+  { kind: 'ready', gold: 999.99, encumbered: true, focus: false },
+  { kind: 'missing', count: 9, focus: false },
+]
+
+/**
+ * The place of the line under the name. Once a line can come in this visit it holds, in one grid
+ * cell, the line shown now and invisible copies of every line that may replace it, so the cell is
+ * as tall as the tallest of them at the current text size and nothing under it moves when the
+ * line changes. The copies are hidden from assistive technology, inert and carry no ids. Without
+ * a line to come it takes no room.
+ */
+export function QuietSlot({
+  reserve,
+  name,
+  burdenHref,
+  children,
+}: {
+  reserve: boolean
+  name: string
+  burdenHref: string | null
+  children: ReactNode
+}) {
   return (
-    <p tabIndex={-1} className="quiet-line" data-tone="ok" role="status">
-      <Check size={18} aria-hidden="true" className="quiet-line-icon" />
-      <strong className="user-copy">{t('sheet.ready', { name })}</strong>
-      {coins ? (
-        <span className="quiet-line-meta">
-          {t('sheet.readyGold', { amount: gold.amount(coins) })}
-        </span>
-      ) : null}
-      {burdened &&
-        (burdened.href ? (
-          <Link to={burdened.href} className="quiet-line-burden">
-            {t('sheet.readyBurdened')}
-          </Link>
-        ) : (
-          <span className="quiet-line-burden">{t('sheet.readyBurdened')}</span>
+    <div className="quiet-slot" data-reserve={reserve || undefined}>
+      <div className="quiet-now">{children}</div>
+      {reserve &&
+        ghostLines.map((line) => (
+          <div key={JSON.stringify(line)} className="quiet-ghost" aria-hidden="true" inert>
+            <QuietLine
+              name={name}
+              line={line}
+              busy={false}
+              burdenHref={burdenHref}
+              onRetry={() => undefined}
+              onMissing={() => undefined}
+            />
+          </div>
         ))}
-    </p>
+    </div>
   )
 }
 
@@ -263,15 +315,17 @@ export function KitClaimSheet({
         <Button variant="default" onClick={leave}>
           {t('action.cancel')}
         </Button>
+        {/* Busy while the claim is on its way, never disabled, so focus stays on it. */}
         <Button
-          loading={kit.busy}
-          aria-disabled={!choice || undefined}
+          aria-busy={kit.busy || undefined}
+          aria-disabled={!choice || kit.busy || undefined}
+          leftSection={kit.busy ? <Loader size={16} aria-hidden="true" /> : undefined}
           onClick={() => {
             if (!choice || kit.busy) return
             void kit.claimNew(choice).then((granted) => granted && leave())
           }}
         >
-          {t('sheet.kit.claim')}
+          {t(kit.busy ? 'sheet.kit.retrying' : 'sheet.kit.claim')}
         </Button>
       </Group>
     </div>

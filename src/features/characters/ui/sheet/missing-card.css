@@ -78,8 +78,42 @@
   font-size: var(--fs-meta);
 }
 
+/* The line's place: the line shown now and invisible copies of the lines that may replace it
+   share one grid cell, so the cell keeps the tallest one's height at any text size. */
+.quiet-slot {
+  padding-top: 6px;
+}
+.quiet-slot:not([data-reserve]):has(.quiet-now:empty) {
+  display: none;
+}
+.quiet-slot[data-reserve] {
+  display: grid;
+  align-items: start;
+}
+.quiet-slot[data-reserve] > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.quiet-ghost {
+  visibility: hidden;
+}
+.quiet-slot .quiet-line {
+  margin: 0;
+}
+/* The trouble text keeps a readable measure: when the row lacks room the button moves under it. */
+.quiet-line[data-tone='warn'] {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.quiet-line[data-tone='warn'] .quiet-line-text {
+  flex: 1 1 14em;
+}
+.quiet-line[data-tone='warn'] .quiet-line-action {
+  flex: none;
+}
 /* S7: one quiet line under the name, on the portrait plate (whose text ignores the pointer). */
 .quiet-line {
+  min-height: 44px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

@@ -121,3 +121,9 @@ text; the border of empty inputs has low contrast on Parchment across the applic
 - Live delivery and the whole journey with two real sessions on the hosted database.
 - Scanning the QR with a phone; a real screen reader; Safari on iOS.
 - The waiting card on "Mis campañas" does not name the DM (`my_join_requests` does not return it).
+
+## Real sessions (21 December 2026)
+
+- Checked with two real test accounts on the hosted test schema on 21 December 2026: the invite screen, the
+  preview by usernames, a request reaching the DM in under five seconds, and the Player moving by itself from
+  waiting to the campaign on Aceptar. The table display on a second device and scanning the QR remain unverified.

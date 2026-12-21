@@ -560,8 +560,15 @@ export function useStartingKitUndo(campaignId: string) {
       if (!current()) throw new Error('unavailable')
       return undoStartingKit(campaignId, input.characterId, input.requestId)
     },
-    onSettled: async (_data, error) => {
+    onSettled: async (_data, error, input) => {
       if (!current() || (error && error.message === 'unavailable')) return
+      // The character's items and kit status are read again even where no screen shows them yet.
+      await Promise.all(
+        [
+          inventoryQuery(userId!, campaignId, input.characterId).queryKey,
+          startingKitStatusQuery(userId!, campaignId, input.characterId).queryKey,
+        ].map((queryKey) => cache.invalidateQueries({ queryKey, refetchType: 'all' })),
+      )
       await cache.invalidateQueries({ queryKey: ['private', userId, 'campaign', campaignId] })
     },
   })

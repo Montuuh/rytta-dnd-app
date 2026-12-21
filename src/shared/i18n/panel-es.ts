@@ -357,6 +357,7 @@ export const panelEs = {
   'sheet.kit.reviewTitle': 'Equipo inicial de {{name}}',
   'sheet.kit.claim': 'Recibir el equipo',
   'sheet.kit.retry': 'Pedirlo otra vez',
+  'sheet.kit.retrying': 'Pidiéndolo…',
   'sheet.kit.error.retry': 'El equipo inicial no llegó. No se cambió nada.',
   'sheet.kit.error.granted': 'Este personaje ya recibió su equipo inicial.',
   'sheet.kit.error.notNew':

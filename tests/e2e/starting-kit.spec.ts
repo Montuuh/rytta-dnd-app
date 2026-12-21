@@ -503,7 +503,9 @@ test.describe('the full wizard', () => {
 test.describe('the sheet after the kit', () => {
   const card = (page: Page) => page.getByRole('region', { name: 'Te falta' })
   /** The one quiet line under the name (ready, what is left, or the kit's trouble). */
-  const quiet = (page: Page) => page.locator('.panel-hero .sheet-plate-identity .quiet-line')
+  // The line shown now (the slot also holds invisible copies of the lines that may replace it).
+  const quiet = (page: Page) =>
+    page.locator('.panel-hero .sheet-plate-identity .quiet-now .quiet-line')
   /** It sits in the first screen, above a phone's tab bar. */
   async function inFirstScreen(page: Page, info: TestInfo) {
     const box = await quiet(page).boundingBox()
@@ -1054,6 +1056,504 @@ test.describe('the sheet after the kit', () => {
     startingKitState.spent = { gold: 6, refs: ['dagger'] }
     await page.reload()
   }
+
+  /** The real order of a session: the party and the inventory are read first, so their queries
+   * are warm (and the inventory of the new character is cached empty) before the kit arrives. The
+   * claim answers after a pause, as over a real network. */
+  async function warmCaches(page: Page) {
+    // Over a real network the claim takes a while, and so does each read of the inventory: the
+    // sheet opens (the creation leaves once the sheet is saved) before the kit has arrived.
+    const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+    await page.route('**/rest/v1/rpc/claim_starting_kit', async (route) => {
+      await pause(900)
+      await route.fallback()
+    })
+    await page.route('**/rest/v1/inventory_items?*', async (route) => {
+      await pause(700)
+      await route.fallback()
+    })
+    await page.goto(`./campaign/${campaignId}/party`)
+    await expect(page.getByRole('heading', { level: 1, name: 'Grupo' })).toBeVisible()
+    await page.goto(`./campaign/${campaignId}/inventory`)
+    await expect(page.getByRole('heading', { level: 1, name: 'Inventario' })).toBeVisible()
+    await expect(page.locator('.inventory-page')).toBeVisible()
+    await page.goto(`./campaign/${campaignId}/party`)
+  }
+  /** Every text the line under the name and the "Te falta" card show from now on, in order. */
+  async function watchLines(page: Page) {
+    await page.evaluate(() => {
+      const seen: string[] = []
+      ;(window as unknown as { kitLines: string[] }).kitLines = seen
+      const note = () => {
+        const line = document.querySelector('.panel-hero .quiet-now .quiet-line')?.textContent ?? ''
+        const card = [...document.querySelectorAll('.missing-card .missing-line')]
+          .map((item) => item.textContent ?? '')
+          .join(' | ')
+        const now = `${line} || ${card}`
+        if (seen.at(-1) !== now) seen.push(now)
+      }
+      new MutationObserver(note).observe(document.body, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+      })
+    })
+  }
+  const seenLines = (page: Page) =>
+    page.evaluate(() => (window as unknown as { kitLines: string[] }).kitLines)
+  /** From now on, every frame: the page position of the first stat tile (the AC/initiative row)
+   * and what holds focus. `stopWatch` ends it and returns what was seen. */
+  async function watchFrames(page: Page) {
+    await page.evaluate(() => {
+      const frames: { top: number | null; active: string }[] = []
+      const box = window as unknown as { kitFrames: typeof frames; kitWatch: boolean }
+      box.kitFrames = frames
+      box.kitWatch = true
+      const tick = () => {
+        const tile = document.querySelector('.panel-hero .sheet-vitals')
+        const active = document.activeElement
+        frames.push({
+          top: tile ? Math.round(tile.getBoundingClientRect().top + window.scrollY) : null,
+          active:
+            active === document.body || !active
+              ? 'body'
+              : `${active.tagName}:${active.textContent?.trim().slice(0, 30) ?? ''}`,
+        })
+        if (box.kitWatch) requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    })
+  }
+  const stopWatch = (page: Page) =>
+    page.evaluate(() => {
+      const box = window as unknown as {
+        kitFrames: { top: number | null; active: string }[]
+        kitWatch: boolean
+      }
+      box.kitWatch = false
+      return box.kitFrames
+    })
+  /** How far the first stat tile moved over the frames in which it was on the page. */
+  const drift = (frames: { top: number | null }[]) => {
+    const tops = frames.map((frame) => frame.top).filter((top): top is number => top !== null)
+    return tops.length ? Math.max(...tops) - Math.min(...tops) : 0
+  }
+  /** What the sheet shows of a Ranger's kit, read without any reload. */
+  async function expectRangerKit(page: Page) {
+    await expect(page.getByRole('button', { name: /Clase de Armadura 15/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: /Velocidad 20 pies/ })).toBeVisible()
+    await expect(page.locator('.panel-tile').filter({ hasText: 'Ataques' })).toContainText(
+      'Cimitarra +5',
+    )
+    await expect(card(page)).toHaveCount(0)
+  }
+
+  test('RYT-247 with warm caches, the new Ranger arrives with its kit on the sheet, no reload', async ({
+    page,
+  }) => {
+    await identityFixture(page, { player: true, modules: ['party', 'inventory'] })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await warmCaches(page)
+    await page.getByRole('button', { name: 'Terminar ficha' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Empezar' }).click()
+    await page
+      .getByRole('radiogroup', { name: 'Clase' })
+      .getByText('Explorador', { exact: true })
+      .click()
+    await page.getByRole('button', { name: 'Siguiente' }).click()
+    await page
+      .getByRole('radiogroup', { name: 'Especie' })
+      .getByText('Humano', { exact: true })
+      .click()
+    await page.getByRole('button', { name: 'Siguiente' }).click()
+    await page.getByRole('button', { name: 'Siguiente' }).click()
+    await expect(heading(page)).toHaveText('Equipo y conjuros')
+    await watchLines(page)
+    await watchFrames(page)
+    await create(page)
+    await expect(quiet(page)).toContainText(/Arin está listo\s*21 po en la mochila\s*va cargado/)
+    // The line's place was held while the kit came: nothing under it moved when it arrived.
+    expect(drift(await stopWatch(page))).toBeLessThanOrEqual(2)
+    await expectRangerKit(page)
+    // Never, on the way, a line from the sheet as it was before the kit: no "missing", no failed
+    // kit, no weapon to equip.
+    const seen = await seenLines(page)
+    expect(
+      seen.filter((text) => /Te falta|no llegó|Equipar un arma|Recibir el equipo/.test(text)),
+    ).toEqual([])
+  })
+
+  test('RYT-247 with warm caches, asking again keeps the button, busy and focused, and nothing moves', async ({
+    page,
+  }) => {
+    startingKitState.failClaims = 1
+    await identityFixture(page, { player: true, modules: ['party', 'inventory'] })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await warmCaches(page)
+    await page.getByRole('button', { name: 'Terminar ficha' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Empezar' }).click()
+    await page
+      .getByRole('radiogroup', { name: 'Clase' })
+      .getByText('Explorador', { exact: true })
+      .click()
+    await page.getByRole('button', { name: 'Siguiente' }).click()
+    await page
+      .getByRole('radiogroup', { name: 'Especie' })
+      .getByText('Humano', { exact: true })
+      .click()
+    await page.getByRole('button', { name: 'Siguiente' }).click()
+    await page.getByRole('button', { name: 'Siguiente' }).click()
+    await create(page)
+    const retry = quiet(page).getByRole('button', { name: 'Pedirlo otra vez' })
+    await expect(retry).toBeVisible()
+    await retry.focus()
+    await watchFrames(page)
+    await page.keyboard.press('Enter')
+    // While it asks: the same button, still focused, says it is asking; the line's text stays.
+    const busy = quiet(page).getByRole('button', { name: 'Pidiéndolo…' })
+    await expect(busy).toHaveAttribute('aria-busy', 'true')
+    await expect(busy).toBeFocused()
+    await expect(quiet(page)).toContainText('El equipo inicial no llegó.')
+    await expect(quiet(page)).toContainText(/Arin está listo\s*21 po en la mochila/)
+    await expect(quiet(page)).toBeFocused()
+    const frames = await stopWatch(page)
+    // Focus never fell to the page on the way, and the stat tiles never moved.
+    expect(frames.filter((frame) => frame.active === 'body')).toEqual([])
+    expect(drift(frames)).toBeLessThanOrEqual(2)
+    await expectRangerKit(page)
+  })
+
+  test('RYT-247 with warm caches, a kit claimed from the list shows on the sheet, no reload', async ({
+    page,
+  }) => {
+    startingKitState.purses = { [characterId]: 0 }
+    await identityFixture(page, {
+      player: true,
+      sheet: 'complete',
+      modules: ['party', 'inventory'],
+    })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await warmCaches(page)
+    await page.goto(`./campaign/${campaignId}/party/${characterId}`)
+    await card(page).getByRole('button', { name: 'Recibir el equipo inicial' }).click()
+    const review = page.getByRole('dialog', { name: 'Equipo inicial de Arin' })
+    await watchLines(page)
+    await review.getByRole('button', { name: 'Recibir el equipo' }).click()
+    await expect(review).toBeHidden()
+    await expect(quiet(page).getByRole('button', { name: /^Te faltan? \d cosas?$/ })).toBeVisible()
+    // On the way, the kit line never comes back and no weapon line appears from old reads.
+    const seen = await seenLines(page)
+    const after = seen.slice(seen.findIndex((text) => /Te faltan? \d/.test(text)))
+    expect(after.filter((text) => /Equipar un arma|Recibir el equipo|no llegó/.test(text))).toEqual(
+      [],
+    )
+    // The bard's daggers are in hand: the attack line follows, and the kit line left.
+    await expect(page.locator('.panel-tile').filter({ hasText: 'Ataques' })).toContainText('Daga')
+    await expect(page.getByRole('button', { name: 'Recibir el equipo inicial' })).toHaveCount(0)
+    await expect(quiet(page).getByRole('button', { name: /^Te faltan? \d cosas?$/ })).toBeVisible()
+  })
+
+  // ---------------------------------------------------------------------------------------------
+  // The line under the name, path by path, with slow answers (claim 2 s, inventory 1.2 s, kit
+  // status 1 s, sheet 0.8 s) and warm caches: on every frame its text, the focused element and
+  // the first stat tile's top. Each path may show only the texts the line model allows, in order.
+  // ---------------------------------------------------------------------------------------------
+  const READY = /^Arin está listo21 po en la mochila(va cargado)?$/
+  const FAILED = 'El equipo inicial no llegó. No se cambió nada.Pedirlo otra vez'
+  const ASKING = 'El equipo inicial no llegó. No se cambió nada.Pidiéndolo…'
+  async function slowSession(page: Page) {
+    const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+    const slow = async (pattern: string, ms: number) =>
+      page.route(pattern, async (route) => {
+        await pause(ms)
+        await route.fallback()
+      })
+    await slow('**/rest/v1/rpc/claim_starting_kit', 2000)
+    await slow('**/rest/v1/inventory_items?*', 1200)
+    await slow('**/rest/v1/rpc/starting_kit_status', 1000)
+    await slow('**/rest/v1/character_sheets?*', 800)
+    await page.goto(`./campaign/${campaignId}/party`)
+    await expect(page.getByRole('heading', { level: 1, name: 'Grupo' })).toBeVisible()
+    await page.goto(`./campaign/${campaignId}/inventory`)
+    await expect(page.locator('.inventory-page')).toBeVisible()
+  }
+  /** From now on, on every frame: the line's text (null without a sheet), the focused element and
+   * the first stat tile's page position. */
+  async function recordLine(page: Page) {
+    await page.evaluate(() => {
+      type Frame = { line: string | null; active: string; top: number | null }
+      const frames: Frame[] = []
+      const box = window as unknown as { lineFrames: Frame[]; lineWatch: boolean }
+      box.lineFrames = frames
+      box.lineWatch = true
+      const tick = () => {
+        const slot = document.querySelector('.panel-hero .quiet-slot')
+        const tile = document.querySelector('.panel-hero .sheet-vitals')
+        const active = document.activeElement
+        frames.push({
+          line: slot ? (slot.querySelector('.quiet-now')?.textContent ?? '').trim() : null,
+          active:
+            !active || active === document.body
+              ? 'body'
+              : `${active.tagName}:${(active.textContent ?? '').trim().slice(0, 40)}`,
+          top: tile ? Math.round(tile.getBoundingClientRect().top + window.scrollY) : null,
+        })
+        if (box.lineWatch) requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    })
+  }
+  async function stopLine(page: Page) {
+    const frames = await page.evaluate(() => {
+      const box = window as unknown as {
+        lineFrames: { line: string | null; active: string; top: number | null }[]
+        lineWatch: boolean
+      }
+      box.lineWatch = false
+      return box.lineFrames
+    })
+    const sheet = frames.filter((frame) => frame.line !== null)
+    const texts = sheet
+      .map((frame) => frame.line!)
+      .filter((text, index, all) => index === 0 || text !== all[index - 1])
+    return { frames: sheet, texts, drift: drift(sheet) }
+  }
+  /** The texts seen match the allowed ones, in order (each may be a pattern). */
+  const expectTexts = (texts: string[], allowed: (string | RegExp)[]) => {
+    expect(texts.length, texts.join(' → ')).toBe(allowed.length)
+    allowed.forEach((want, index) =>
+      typeof want === 'string'
+        ? expect(texts[index]).toBe(want)
+        : expect(texts[index]).toMatch(want),
+    )
+  }
+  /** The quick Ranger to step 4 and "Crear ficha", in a slow session. */
+  async function createRangerSlowly(page: Page, textSize = '100%') {
+    await identityFixture(page, { player: true, modules: ['party', 'inventory'] })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await slowSession(page)
+    await page.goto(`./campaign/${campaignId}/party`)
+    await page.addStyleTag({ content: `html { font-size: ${textSize} }` })
+    await page.getByRole('button', { name: 'Terminar ficha' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Empezar' }).click()
+    await page
+      .getByRole('radiogroup', { name: 'Clase' })
+      .getByText('Explorador', { exact: true })
+      .click()
+    await page.getByRole('button', { name: 'Siguiente' }).click()
+    await page
+      .getByRole('radiogroup', { name: 'Especie' })
+      .getByText('Humano', { exact: true })
+      .click()
+    await page.getByRole('button', { name: 'Siguiente' }).click()
+    await page.getByRole('button', { name: 'Siguiente' }).click()
+    await expect(heading(page)).toHaveText('Equipo y conjuros')
+    await recordLine(page)
+    await page.getByRole('button', { name: 'Crear ficha' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Arin' })).toBeVisible({
+      timeout: 20_000,
+    })
+  }
+
+  test.describe('the line under the name, with slow answers', () => {
+    test.describe.configure({ timeout: 120_000 })
+
+    test('RYT-247 arrival from creation, kit arrives: an empty place, then ready', async ({
+      page,
+    }) => {
+      await createRangerSlowly(page)
+      await expect(quiet(page)).toHaveText(READY, { timeout: 20_000 })
+      await expect(quiet(page)).toBeFocused()
+      const seen = await stopLine(page)
+      expectTexts(seen.texts, ['', READY])
+      expect(seen.drift).toBeLessThanOrEqual(2)
+    })
+
+    test('RYT-247 arrival from creation, kit fails: an empty place, then the trouble line', async ({
+      page,
+    }) => {
+      startingKitState.failClaims = 1
+      await createRangerSlowly(page)
+      await expect(quiet(page)).toHaveText(FAILED, { timeout: 20_000 })
+      await expect(quiet(page)).toBeFocused()
+      const seen = await stopLine(page)
+      expectTexts(seen.texts, ['', FAILED])
+      expect(seen.drift).toBeLessThanOrEqual(2)
+    })
+
+    for (const outcome of ['succeeds', 'fails again'] as const)
+      test(`RYT-247 asking again ${outcome}: the button stays, busy and focused`, async ({
+        page,
+      }) => {
+        startingKitState.failClaims = outcome === 'succeeds' ? 1 : 2
+        await createRangerSlowly(page)
+        const retry = quiet(page).getByRole('button', { name: 'Pedirlo otra vez' })
+        await expect(retry).toBeVisible({ timeout: 20_000 })
+        await stopLine(page)
+        await retry.focus()
+        await recordLine(page)
+        await page.keyboard.press('Enter')
+        if (outcome === 'succeeds') {
+          await expect(quiet(page)).toHaveText(READY, { timeout: 20_000 })
+          await expect(quiet(page)).toBeFocused()
+        } else {
+          await expect(quiet(page)).toHaveText(ASKING)
+          await expect(quiet(page)).toHaveText(FAILED, { timeout: 20_000 })
+          await expect(retry).toBeFocused()
+        }
+        const seen = await stopLine(page)
+        // The first frame may already show the button asking.
+        const texts = seen.texts[0] === FAILED ? seen.texts.slice(1) : seen.texts
+        expectTexts(texts, [ASKING, outcome === 'succeeds' ? READY : FAILED])
+        expect(seen.frames.filter((frame) => frame.active === 'body')).toEqual([])
+        expect(seen.drift).toBeLessThanOrEqual(2)
+      })
+
+    for (const outcome of ['succeeds', 'fails'] as const)
+      test(`RYT-247 a claim from the list that ${outcome}: the line waits, the button asks`, async ({
+        page,
+      }) => {
+        startingKitState.purses = { [characterId]: 0 }
+        if (outcome === 'fails') startingKitState.failClaims = 1
+        await identityFixture(page, {
+          player: true,
+          sheet: 'complete',
+          modules: ['party', 'inventory'],
+        })
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        await slowSession(page)
+        await page.goto(`./campaign/${campaignId}/party/${characterId}`)
+        const kitLine = card(page).getByRole('button', { name: 'Recibir el equipo inicial' })
+        await expect(kitLine).toBeVisible({ timeout: 20_000 })
+        await kitLine.click()
+        const review = page.getByRole('dialog', { name: 'Equipo inicial de Arin' })
+        const claimButton = review.getByRole('button', { name: 'Recibir el equipo' })
+        await expect(claimButton).toBeVisible({ timeout: 20_000 })
+        await claimButton.focus()
+        await recordLine(page)
+        await page.keyboard.press('Enter')
+        // The pressed button asks, busy and focused; the line under the name does not change.
+        const asking = review.getByRole('button', { name: 'Pidiéndolo…' })
+        await expect(asking).toHaveAttribute('aria-busy', 'true')
+        await expect(asking).toBeFocused()
+        if (outcome === 'succeeds') {
+          await expect(review).toBeHidden({ timeout: 20_000 })
+          await expect(quiet(page)).toHaveText(/^Te faltan \d cosas$/, { timeout: 20_000 })
+          await expect(quiet(page).getByRole('button')).toBeFocused()
+        } else {
+          await expect(review.getByRole('alert')).toContainText('El equipo inicial no llegó', {
+            timeout: 20_000,
+          })
+          await expect(claimButton).toBeFocused()
+          // While the sheet is open it alone says so; closed, the line behind takes it over.
+          await expect(quiet(page)).toHaveCount(0)
+          await page.keyboard.press('Escape')
+          await expect(review).toBeHidden()
+          await expect(quiet(page)).toHaveText(FAILED)
+          await expect(quiet(page).getByRole('button', { name: 'Pedirlo otra vez' })).toBeFocused()
+        }
+        const seen = await stopLine(page)
+        expectTexts(seen.texts, ['', outcome === 'succeeds' ? /^Te faltan \d cosas$/ : FAILED])
+        expect(seen.frames.filter((frame) => frame.active === 'body')).toEqual([])
+        expect(seen.drift).toBeLessThanOrEqual(2)
+      })
+
+    test('RYT-247 at 150% text: failure, asking again and success keep a readable line and still tiles', async ({
+      page,
+    }, info) => {
+      startingKitState.failClaims = 1
+      await createRangerSlowly(page, '150%')
+      const line = quiet(page)
+      await expect(line).toHaveText(FAILED, { timeout: 20_000 })
+      // The text keeps a readable measure: at least twelve average characters per line.
+      const measure = await line.locator('.quiet-line-text').evaluate((text) => {
+        const size = parseFloat(getComputedStyle(text).fontSize)
+        return text.getBoundingClientRect().width / (size * 0.5)
+      })
+      expect(measure).toBeGreaterThanOrEqual(12)
+      const retry = line.getByRole('button', { name: 'Pedirlo otra vez' })
+      const box = await retry.boundingBox()
+      expect(box!.height).toBeGreaterThanOrEqual(44)
+      expect(box!.width).toBeGreaterThanOrEqual(44)
+      // Nothing is cut and nothing runs out of the page.
+      expect(
+        await line.evaluate(
+          (node) =>
+            node.scrollWidth <= node.clientWidth + 1 &&
+            node.getBoundingClientRect().right <= document.documentElement.clientWidth,
+        ),
+      ).toBe(true)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      )
+      const axe = async () =>
+        expect(
+          (
+            await new AxeBuilder({ page })
+              .include('.panel-hero .quiet-slot')
+              .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+              .analyze()
+          ).violations,
+        ).toEqual([])
+      await axe()
+      await capture(page, info, 'trouble-150', 'default', page.locator('.panel-hero'))
+      // Tab never lands on an invisible copy of a line.
+      await page.locator('#sheet-name').focus()
+      for (let step = 0; step < 12; step++) {
+        await page.keyboard.press('Tab')
+        expect(await page.evaluate(() => !!document.activeElement?.closest('.quiet-ghost'))).toBe(
+          false,
+        )
+      }
+      await retry.focus()
+      await page.keyboard.press('Enter')
+      await expect(line.getByRole('button', { name: 'Pidiéndolo…' })).toBeFocused()
+      await axe()
+      await expect(line).toHaveText(READY, { timeout: 20_000 })
+      await axe()
+      // Arrival, failure, asking again and success: the first stat tile never moved.
+      const seen = await stopLine(page)
+      expect(seen.drift).toBeLessThanOrEqual(2)
+      expect(seen.texts.filter((text) => text !== '')).toEqual([FAILED, ASKING, seen.texts.at(-1)])
+      expect(seen.texts.at(-1)).toMatch(READY)
+    })
+
+    test('RYT-247 a later visit with a failure kept: the trouble line, in its held place', async ({
+      page,
+    }) => {
+      startingKitState.failClaims = 1
+      await createRangerSlowly(page)
+      await expect(quiet(page)).toHaveText(FAILED, { timeout: 20_000 })
+      await stopLine(page)
+      await page.reload()
+      await expect(page.getByRole('heading', { level: 1, name: 'Arin' })).toBeVisible({
+        timeout: 20_000,
+      })
+      await recordLine(page)
+      await expect(quiet(page)).toHaveText(FAILED, { timeout: 20_000 })
+      const seen = await stopLine(page)
+      expect(seen.texts.filter((text) => text !== '')).toEqual([FAILED])
+      expect(seen.drift).toBeLessThanOrEqual(2)
+    })
+  })
+
+  test('RYT-247 with warm caches, the DM undo empties the inventory and the purse, no reload', async ({
+    page,
+  }) => {
+    await dmWithKit(page, 'default', `./campaign/${campaignId}/inventory?character=${characterId}`)
+    await expect(page.locator('.inventory-page')).toContainText('Daga')
+    await page.locator('.view-switch').getByText('Bitácora').click()
+    const kitLine = page.locator('.ledger-entry.kind-kit').filter({ hasText: 'equipo inicial' })
+    await kitLine.getByRole('button', { name: 'Deshacer el equipo inicial de Arin' }).click()
+    await kitLine.getByRole('button', { name: 'Quitar el equipo inicial' }).click()
+    await expect(kitLine.locator('.kit-undo-outcome')).toBeVisible()
+    await page.locator('.view-switch').getByText('Mochila').click()
+    await expect(page.locator('.inventory-page')).not.toContainText('Laúd')
+    await page.goto(`./campaign/${campaignId}/party/${characterId}`)
+    await expect(page.locator('.panel-tile').filter({ hasText: 'Ataques' })).not.toContainText(
+      'Daga',
+    )
+  })
 
   for (const theme of ['default', 'parchment'])
     test(`RYT-247 the DM undoes a spent kit from the gold journal, once (${theme})`, async ({

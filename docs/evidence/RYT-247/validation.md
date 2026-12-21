@@ -152,3 +152,36 @@ character wizard's shared word, where the options page said "Atrás".
   ranger and soldier returned gold 7 or 150 and 14 or 50 with the items' names, and `starting_kit_status`
   answered `none`. `claim_starting_kit` was not called on the hosted database.
 
+## Real sessions on the hosted test schema (21 December 2026)
+
+With two test accounts, a DM and a Player, each on its own local server against PRE:
+
+- The DM created a campaign in two steps: the count read 205 items, he landed inside on "Prepara tu mesa
+  2 de 5", and the Player later saw the eight modules.
+- The invite screen showed the QR and a code. The Player opened the link, saw the campaign and the DM by
+  their Rytta usernames, and asked to join. The request reached the DM's member list in under five seconds;
+  on Aceptar the Player's waiting page moved by itself to "Crea tu personaje" inside the campaign.
+- A quick Ranger: step 4 showed the kit with its names, 21 gp and the two suggested spells, and the server
+  granted the kit (15 items, the scimitar and the studded leather equipped), read back from the database.
+- That run found a defect the fixture tests had missed: after the claim the sheet kept the state from before
+  the kit ("Te falta 1 cosa · Equipar un arma", Armour Class 13) until a manual reload. The claim now refetches
+  the character's inventory, kit status and sheet before it resolves, and a new e2e reproduces the sequence
+  with warm caches and slow answers. Repeated for real with a second character, a quick Cleric: on arrival,
+  without reload, "está listo · 15 po en la mochila · va cargado", Armour Class 16, the mace under Ataques.
+
+Not done with real sessions: the DM's undo, the table display on a second device, scanning the QR.
+
+## The line under the name, after the real run
+
+Fixing the stale sheet broke other paths twice (the retry lost its button; a claim from the list showed the
+failure text while it was on its way), so what the line shows now comes from one pure function,
+`kitLineState`, by the origin of the claim (creation, list, retry) and its phase, with a unit test per row and
+an e2e per path that records the text, the focused element and the first stat tile's position on every frame.
+The slot of the line sizes itself to the tallest line that can replace it at the current text size, so the
+sheet does not jump, also at 150% text.
+
+UI review after these changes: three more rounds (the retry, the claim from the list, the large-text layout),
+then PASS on source digest `f9c8f6a01edc7ae67978b93984faebc5013a7768f76f848c9e549acaf6b298d7`, checked in a
+browser at 390 and 820, at normal size and 150%, in both themes, with slow answers and warm caches. Left open,
+not blocking: the speed row "30−10" moves the tiles once by about 20 px when the load applies.
+

@@ -350,6 +350,7 @@ export const panelEn = {
   'sheet.kit.reviewTitle': 'Starting equipment for {{name}}',
   'sheet.kit.claim': 'Get the equipment',
   'sheet.kit.retry': 'Ask again',
+  'sheet.kit.retrying': 'Asking…',
   'sheet.kit.error.retry': 'The starting equipment did not arrive. Nothing changed.',
   'sheet.kit.error.granted': 'This character already got its starting equipment.',
   'sheet.kit.error.notNew':

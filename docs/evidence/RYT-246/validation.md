@@ -104,3 +104,9 @@ at 150% the segmented control breaks "A medida" in two lines.
 
 - Creating a campaign against the hosted database with a real session.
 - The preparation card with a real Player joining; a real screen reader; Safari on iOS.
+
+## Real sessions (21 December 2026)
+
+- Checked with a real test account on the hosted test schema on 21 December 2026: a campaign created in two
+  steps with the count of 205 items, landing inside on the preparation list at 2 of 5, and the eight modules
+  visible to a Player who joined.

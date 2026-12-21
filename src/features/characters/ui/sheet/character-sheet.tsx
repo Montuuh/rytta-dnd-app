@@ -1,5 +1,5 @@
 import { slotsLeft } from '../../domain/sorcery'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   ActionIcon,
   Alert,
@@ -89,8 +89,9 @@ import { missingItems } from '../../domain/missing'
 import { useClassCatalog } from '../class-catalog'
 import { CreationChooser } from '../creation/chooser'
 import type { CreatedState } from '../creation/use-create-sheet'
-import { KitClaimSheet, MissingCard, QuietLine } from './missing-card'
-import { retryOffered, useSheetKit } from './use-sheet-kit'
+import { KitClaimSheet, MissingCard, QuietLine, QuietSlot } from './missing-card'
+import { kitLineInput, useSheetKit } from './use-sheet-kit'
+import { kitLineState, type KitLine } from '../../domain/kit-line'
 import { useGold } from '../creation/use-kit-review'
 import { LevelUpPrompt } from '../level-up/level-up-prompt'
 import { LevelUpSheet, type LevelUpSnapshot } from '../level-up/level-up-sheet'
@@ -397,9 +398,15 @@ function SheetPanel({
     key: string
     gold: number | null
     error: CreatedState['kitError']
+    at: number | null
   } | null>(null)
   if (from?.created && created?.key !== location.key)
-    setCreated({ key: location.key, gold: from.kit?.gold ?? null, error: from.kitError ?? null })
+    setCreated({
+      key: location.key,
+      gold: from.kit?.gold ?? null,
+      error: from.kitError ?? null,
+      at: from.kit ? (from.at ?? null) : null,
+    })
   useEffect(() => {
     if (from?.created)
       void navigate(`${location.pathname}${location.search}`, { replace: true, state: null })
@@ -415,54 +422,47 @@ function SheetPanel({
     canEdit,
     ownedHere: character.user_id === null || ownSheet,
   })
+  // RYT-247: after a kit arrives the lines wait for reads newer than the claim (items, equipment,
+  // armour class and kit status), so they never speak from the sheet as it was before the kit.
+  const kitAt = kit.outcome && 'kit' in kit.outcome ? kit.outcome.at : (created?.at ?? null)
+  const freshAfterKit =
+    kitAt === null ||
+    (inventory.dataUpdatedAt >= kitAt && kit.readAt >= kitAt && refresh.updatedAt >= kitAt)
+  const kitFetching = inventory.isFetching || kit.fetching || refresh.fetching
+  // Read once more if they are still older (a read that fails is not retried in a loop: the
+  // stale line says so and the lines wait for the next refresh).
+  const askedAfterKit = useRef<number | null>(null)
+  useEffect(() => {
+    if (freshAfterKit || kitFetching || askedAfterKit.current === kitAt) return
+    askedAfterKit.current = kitAt
+    void inventory.refetch()
+    kit.refetch()
+    refresh.run()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [freshAfterKit, kitFetching, kitAt])
   const settled =
     (classCatalog !== null || !glossary || glossary.indexError || glossary.loadError !== null) &&
     !inventory.isPending &&
-    kit.known
+    kit.known &&
+    !kit.creationInFlight &&
+    freshAfterKit
   const classDef = classDefFor(classCatalog, savedBuild.classKey) ?? null
   const [kitOpen, setKitOpen] = useState(false)
   const gold = useGold()
-  // A claim made from the sheet is said aloud, and focus lands on the quiet line under the name
-  // (or the card, or the name) once the sheet has read the kit back, rather than on the line or
-  // sheet that just went away. Arriving from creation puts focus on that line too.
+  // A claim made from the sheet is said aloud.
   const kitOutcome = kit.outcome
-  const focusAfterClaim = useRef<number | null>(null)
   useEffect(() => {
-    if (!kitOutcome) return
-    if ('kit' in kitOutcome)
-      say(t('sheet.kit.arrived', { amount: gold.amount(kitOutcome.kit.gold) }))
-    focusAfterClaim.current = 'kit' in kitOutcome ? Date.now() : 0
+    if (!kitOutcome || !('kit' in kitOutcome)) return
+    say(t('sheet.kit.arrived', { amount: gold.amount(kitOutcome.kit.gold) }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kitOutcome])
-  const createdKey = created?.key
-  useEffect(() => {
-    if (createdKey) focusAfterClaim.current = 0
-  }, [createdKey])
-  useEffect(() => {
-    const since = focusAfterClaim.current
-    if (since === null) return
-    // A kit that arrived moved the inventory and the status: wait until both are read again.
-    const readBack =
-      settled &&
-      !kit.fetching &&
-      !inventory.isFetching &&
-      kit.readAt >= since &&
-      (inventory.dataUpdatedAt >= since || !inventory.data)
-    if (!readBack) return
-    focusAfterClaim.current = null
-    // In this order of preference, not in document order.
-    requestAnimationFrame(() => {
-      for (const selector of [
-        '.quiet-line[tabindex]',
-        '.quiet-line button',
-        '#missing-card-title',
-        '#sheet-name',
-      ]) {
-        const target = document.querySelector<HTMLElement>(selector)
-        if (target) return target.focus()
-      }
-    })
-  })
+  // RYT-247: the line under the name, from `kitLineState` only. Whether it offers to ask again
+  // does not depend on what is missing, so the card can leave its own kit line out first.
+  const lineSheet = { ready: settled, encumbered: false, missingCount: 0 }
+  const troubleRetry = (() => {
+    const first = kitLineState(kitLineInput(kit, created, lineSheet))
+    return first.kind === 'trouble' && first.retry !== null
+  })()
   // A Player without the inventory module has nowhere to equip: no weapon line for them.
   const inventoryOpen =
     campaign.role === 'dm' || (campaign.player_modules ?? []).includes('inventory')
@@ -481,8 +481,8 @@ function SheetPanel({
                   }),
                 }
               : null,
-          // While the quiet line offers the claim again the card does not offer it a second time.
-          kit: { claimable: kit.claimable && !retryOffered(kit, created) },
+          // While the line under the name offers the claim again the card does not offer it too.
+          kit: { claimable: kit.claimable && !troubleRetry },
           levelUpDue:
             levelUpDue && campaign.party_level !== null ? { level: sheet.level + 1 } : null,
         })
@@ -510,8 +510,8 @@ function SheetPanel({
       lines.find((line) => line.dataset.kind === from.kind) ??
       lines[from.index] ??
       document.querySelector<HTMLElement>('#missing-card-title') ??
-      document.querySelector<HTMLElement>('.quiet-line[tabindex]') ??
-      document.querySelector<HTMLElement>('.quiet-line button') ??
+      document.querySelector<HTMLElement>('.quiet-now .quiet-line[tabindex]') ??
+      document.querySelector<HTMLElement>('.quiet-now .quiet-line button') ??
       document.querySelector<HTMLElement>('#sheet-name')
     target?.focus()
     return true
@@ -828,6 +828,85 @@ function SheetPanel({
   }
   const ac = acBreakdown(build, equipped, shown.level)
   const speed = speedBreakdown(build, shown.level, { equipped, carriedTenths: carried })
+  const lineState = kitLineState(
+    kitLineInput(kit, created, {
+      ready: settled,
+      missingCount: missing.length,
+      encumbered: speed.parts.some((part) => !!part.labelKey && burdenKeys.has(part.labelKey)),
+    }),
+  )
+  // `unchanged` keeps whatever the line showed before the reader pressed.
+  const [lastLine, setLastLine] = useState<KitLine>({ kind: 'nothing' })
+  if (
+    lineState.kind !== 'unchanged' &&
+    !(kitOpen && lineState.kind === 'trouble' && kit.run?.origin === 'list') &&
+    JSON.stringify(lineState) !== JSON.stringify(lastLine)
+  )
+    setLastLine(lineState)
+  // While the claim sheet is open it says why its claim failed; the line behind waits until the
+  // sheet closes, so the failure is never said twice.
+  const sheetOwnsFailure = kitOpen && lineState.kind === 'trouble' && kit.run?.origin === 'list'
+  const shownLine = lineState.kind === 'unchanged' || sheetOwnsFailure ? lastLine : lineState
+  // The line's place, held at one height for the whole visit once a line can come, so nothing
+  // under it moves when it arrives, changes or waits.
+  const lineCanComeNow =
+    canEdit &&
+    !editing &&
+    config.VITE_DATA_MODE === 'supabase' &&
+    (kit.kept || kit.creationInFlight || !!created || kit.claimable || !!kit.run)
+  // Once held in this visit it stays held: the creation forgets its kept claim a moment before
+  // its router state reaches the sheet, and the place must not close in between.
+  const [lineHeld, setLineHeld] = useState(false)
+  if (lineCanComeNow && !lineHeld) setLineHeld(true)
+  const lineCanCome = lineCanComeNow || (lineHeld && canEdit && !editing)
+  // Focus follows the line when it asks to and the control the reader used is gone; a control
+  // the reader holds stays focused. Before paint, so focus never rests on the page in between;
+  // with a dialog open (the claim sheet closing) it waits for the dialog to leave.
+  const lineKey = JSON.stringify(shownLine)
+  const focusedLine = useRef<string | null>(null)
+  const dialogWatch = useRef<MutationObserver | null>(null)
+  useLayoutEffect(() => {
+    if (focusedLine.current === lineKey) return
+    focusedLine.current = lineKey
+    const wants =
+      shownLine.kind === 'ready' || shownLine.kind === 'missing'
+        ? shownLine.focus
+          ? ['.quiet-now .quiet-line[tabindex]', '.quiet-now .quiet-line button']
+          : null
+        : shownLine.kind === 'trouble' && shownLine.focus
+          ? shownLine.focus === 'button'
+            ? ['.quiet-now .quiet-line button', '.quiet-now .quiet-line[tabindex]']
+            : ['.quiet-now .quiet-line[tabindex]']
+          : null
+    if (!wants) return
+    const place = () => {
+      const active = document.activeElement
+      if (
+        active instanceof HTMLElement &&
+        active.isConnected &&
+        active !== document.body &&
+        active.id !== 'main-content' &&
+        active.matches('button, a[href], input, select, textarea, [role="button"]') &&
+        !active.closest('[role="dialog"]')
+      )
+        return
+      for (const selector of [...wants, '#missing-card-title', '#sheet-name']) {
+        const target = document.querySelector<HTMLElement>(selector)
+        if (target) return target.focus()
+      }
+    }
+    dialogWatch.current?.disconnect()
+    if (!document.querySelector('[role="dialog"]')) return place()
+    // The moment the dialog leaves the page, before the next frame is painted.
+    const watch = new MutationObserver(() => {
+      if (document.querySelector('[role="dialog"]')) return
+      watch.disconnect()
+      place()
+    })
+    dialogWatch.current = watch
+    watch.observe(document.body, { childList: true, subtree: true })
+  })
+  useEffect(() => () => dialogWatch.current?.disconnect(), [])
   const init = initiativeBreakdown(build, shown.level)
   const monkLevel = build.classKey === 'monk' ? shown.level : 0
   const attackList = attacks(finalAbilities(build), proficiencyBonus(shown.level), equipped, {
@@ -1099,29 +1178,35 @@ function SheetPanel({
               subtitle={subtitle}
               note={canEdit ? null : absentOwner ? t('sheet.absentReadOnly') : t('sheet.readOnly')}
               ready={
-                canEdit && !editing && settled ? (
-                  <QuietLine
+                canEdit && !editing ? (
+                  <QuietSlot
+                    reserve={lineCanCome}
                     name={character.name}
-                    created={created}
-                    missing={missing.length}
-                    kit={kit}
-                    burdened={
-                      speed.parts.some((part) => part.labelKey && burdenKeys.has(part.labelKey))
-                        ? {
-                            href: inventoryOpen
-                              ? `/campaign/${campaign.id}/inventory?character=${character.id}`
-                              : null,
-                          }
+                    burdenHref={
+                      inventoryOpen
+                        ? `/campaign/${campaign.id}/inventory?character=${character.id}`
                         : null
                     }
-                    onMissing={() => {
-                      const target = document.querySelector<HTMLElement>(
-                        '#missing-card-title, [data-levelup-prompt-cta]',
-                      )
-                      target?.scrollIntoView({ block: 'start' })
-                      target?.focus({ preventScroll: true })
-                    }}
-                  />
+                  >
+                    <QuietLine
+                      name={character.name}
+                      line={shownLine}
+                      busy={kit.busy}
+                      burdenHref={
+                        inventoryOpen
+                          ? `/campaign/${campaign.id}/inventory?character=${character.id}`
+                          : null
+                      }
+                      onRetry={(reason) => void kit.retry(reason)}
+                      onMissing={() => {
+                        const target = document.querySelector<HTMLElement>(
+                          '#missing-card-title, [data-levelup-prompt-cta]',
+                        )
+                        target?.scrollIntoView({ block: 'start' })
+                        target?.focus({ preventScroll: true })
+                      }}
+                    />
+                  </QuietSlot>
                 ) : null
               }
             />
@@ -1144,7 +1229,6 @@ function SheetPanel({
                       onLevelUp: openLevelUp,
                       levelUpLocked: locked,
                       onKit: () => {
-                        if (kit.pending) return void kit.retry()
                         kit.clearOutcome()
                         setKitOpen(true)
                       },
@@ -1283,7 +1367,9 @@ function SheetPanel({
           props={props}
           alert={errorAlert}
         />
-        {kit.claimable && (
+        {/* Kept while open: the reads after the claim say the kit is no longer due before the claim
+            answers, and the sheet must not vanish under the reader's busy button. */}
+        {(kit.claimable || kitOpen) && (
           <KitClaimSheet
             opened={kitOpen}
             onClose={() => setKitOpen(false)}

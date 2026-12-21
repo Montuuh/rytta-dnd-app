@@ -18,7 +18,13 @@ import { forgetPendingKit, rememberPendingKit } from './pending-kit'
  * Router state of the sheet right after creating (RYT-247): the kit that arrived, or why it did
  * not (`kitError`; a reason other than a final one leaves the choice in `usePendingStartingKit`).
  */
-export type CreatedState = { created: true; kit: KitClaim | null; kitError: KitErrorReason | null }
+export type CreatedState = {
+  created: true
+  kit: KitClaim | null
+  kitError: KitErrorReason | null
+  /** When the kit was asked for: the sheet waits for reads newer than this before it speaks. */
+  at?: number
+}
 
 /** What creating claims: the choice, or null when the kits could not be read (the sheet asks
  * later with Rytta's defaults). Creating without a request claims nothing (no kit at all). */
@@ -39,10 +45,11 @@ export function useKitClaim(characterId: string) {
     if (userId) rememberPendingKit(userId, campaign.id, characterId, { choice, requestId })
   }
   const send = async (choice: KitClaimChoice, requestId: string): Promise<CreatedState> => {
+    const at = Date.now()
     try {
       const granted = await claim.mutateAsync({ characterId, choice, requestId })
       if (userId) forgetPendingKit(userId, campaign.id, characterId)
-      return { created: true, kit: granted, kitError: null }
+      return { created: true, kit: granted, kitError: null, at }
     } catch (error) {
       const reason = kitErrorReason(error instanceof Error ? error.message : '')
       if (isFinalKitError(reason) && userId) forgetPendingKit(userId, campaign.id, characterId)

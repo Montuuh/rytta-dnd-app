@@ -170,11 +170,18 @@
 }
 
 .dm-now-link {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  gap: 4px;
+  width: fit-content;
   min-height: 44px;
   color: var(--app-accent);
   font-weight: 600;
+}
+
+.dm-now-fact {
+  margin: 0;
+  color: var(--app-muted);
 }
 
 .dm-now-note {
@@ -228,6 +235,7 @@
 /* Thin lines under the card: what else is live, each with its action. */
 .dm-now-lines {
   display: grid;
+  gap: 6px;
   margin: 0 0 0 14px;
   padding: 0 0 0 8px;
   list-style: none;
@@ -236,10 +244,9 @@
 
 .dm-line {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 10px;
-  min-height: 48px;
+  gap: 10px;
+  min-height: 44px;
 }
 
 .dm-line-icon {
@@ -254,13 +261,17 @@
 }
 
 .dm-line-text {
-  flex: 1 1 5.5rem;
+  flex: 1 1 0;
   min-width: 0;
   display: grid;
 }
 
+/* One line each: the full text stays in the accessible name. */
 .dm-line-title {
   font-weight: 600;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .dm-line-meta {
@@ -269,7 +280,9 @@
 }
 
 .dm-line-action {
+  flex: none;
   min-height: 44px;
+  padding-inline: 8px;
 }
 
 .dm-line-more-link {
@@ -306,8 +319,24 @@
 }
 
 .dm-wait[data-thin] {
-  min-height: 48px;
+  flex-wrap: nowrap;
+  min-height: 44px;
   padding: 0;
+}
+
+.dm-wait[data-thin] .dm-wait-text {
+  flex-basis: 0;
+}
+
+.dm-wait[data-thin] .dm-wait-title,
+.dm-wait[data-thin] .dm-wait-meta {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.dm-wait[data-thin] .dm-wait-accept {
+  padding-inline: 8px;
 }
 
 .dm-wait:has(> .dm-wait-link) {
@@ -469,7 +498,8 @@
   padding: 12px;
   border: 1px solid var(--app-border);
   border-radius: var(--mantine-radius-md);
-  background: var(--app-raised);
+  /* Quieter than "Ahora": no fill, no accent ground. */
+  background: transparent;
   color: var(--app-text);
   text-decoration: none;
 }
@@ -492,8 +522,15 @@
 
 .dm-big-detail {
   font-size: var(--fs-meta);
-  font-weight: 600;
-  color: var(--app-accent);
+  color: var(--app-muted);
+  overflow-wrap: anywhere;
+}
+
+/* From 75em the side list of panels is the one home of these destinations on the landing. */
+@media (min-width: 75em) {
+  .dm-home .dm-in-side-nav {
+    display: none;
+  }
 }
 
 .dm-small {

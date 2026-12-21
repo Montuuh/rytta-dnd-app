@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   dmNow,
-  dmNowLineCap,
   type DmNowEncounter,
   type DmNowInput,
   type DmNowJoin,
@@ -74,14 +73,18 @@ describe('RYT-255 Ahora: one row of the state table each', () => {
     ])
   })
 
-  it('5. a fight, an open session, a rest and two joins: three lines and "y 1 más"', () => {
+  it('5. a fight, an open session, a rest and two joins: the rest is a line, joins wait', () => {
     const view = now({ encounter: fight, session, rest, joins: [lucia, oriol] })
     expect(view.filled).toBe('continue')
-    expect(kinds(view)).toEqual(['session', 'rest', 'join', 'more'])
-    expect(view.lines[2]).toEqual({ kind: 'join', join: oriol, action: 'settle' })
-    expect(view.lines[3]).toEqual({ kind: 'more', count: 1, action: 'to-waiting' })
-    expect(view.waiting).toEqual({ rest: null, joins: [lucia] })
-    expect(view.lines.filter((line) => line.kind !== 'more')).toHaveLength(dmNowLineCap)
+    expect(kinds(view)).toEqual(['session', 'rest'])
+    expect(view.lines[1]).toEqual({ kind: 'rest', rest, action: 'settle' })
+    expect(view.waiting).toEqual({ rest: null, joins: [oriol, lucia] })
+  })
+
+  it('5b. everything of the moment at once is three lines, never more', () => {
+    const view = now({ encounter: fight, session, otherLive: 2, rest, joins: [oriol] })
+    expect(kinds(view)).toEqual(['session', 'other-fight', 'rest'])
+    expect(view.waiting.joins).toEqual([oriol])
   })
 
   it('6. another live encounter is a thin line that opens Combate', () => {
@@ -89,7 +92,7 @@ describe('RYT-255 Ahora: one row of the state table each', () => {
     expect(view.lines).toEqual([{ kind: 'other-fight', count: 1, action: 'open-combat' }])
   })
 
-  it('7. an open session without a fight offers Añadir nota and keeps a join as a line', () => {
+  it('7. an open session without a fight offers Añadir nota; a join waits in Te esperan', () => {
     const view = now({ session, joins: [oriol] })
     expect(view.main).toEqual({
       kind: 'session',
@@ -98,8 +101,14 @@ describe('RYT-255 Ahora: one row of the state table each', () => {
       fightError: false,
     })
     expect(view.filled).toBe('add-note')
-    expect(view.lines).toEqual([{ kind: 'join', join: oriol, action: 'settle' }])
-    expect(view.waiting.joins).toEqual([])
+    expect(view.lines).toEqual([])
+    expect(view.waiting.joins).toEqual([oriol])
+  })
+
+  it('7b. an open session without a fight keeps a rest request as a line', () => {
+    const view = now({ session, rest })
+    expect(view.lines).toEqual([{ kind: 'rest', rest, action: 'settle' }])
+    expect(view.waiting.rest).toBeNull()
   })
 
   it('8. nothing live picks up the thread with Empezar sesión', () => {
@@ -224,13 +233,15 @@ describe('RYT-255 Ahora: properties', () => {
                   joins,
                 })
 
+  it('never puts a join request under Ahora', () => {
+    for (const input of all) expect(kinds(dmNow(input))).not.toContain('join')
+  })
+
   it('shows every rest and join request exactly once, as a line or in Te esperan', () => {
     for (const input of all) {
       const view = dmNow(input)
       const ids = [
-        ...view.lines.flatMap((line) =>
-          line.kind === 'rest' ? [line.rest.id] : line.kind === 'join' ? [line.join.id] : [],
-        ),
+        ...view.lines.flatMap((line) => (line.kind === 'rest' ? [line.rest.id] : [])),
         ...(view.waiting.rest ? [view.waiting.rest.id] : []),
         ...view.waiting.joins.map((join) => join.id),
       ].sort()

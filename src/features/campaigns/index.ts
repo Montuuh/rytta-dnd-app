@@ -149,7 +149,7 @@ export { moduleGroups } from './ui/module-catalog'
 export { TablePrepCard } from './ui/table-prep'
 // RYT-255: the DM command centre: what is going on now and what waits for the DM.
 export { dmHomeQuery } from './api'
-export { dmNow, dmNowLineCap } from './domain/dm-now'
+export { dmNow } from './domain/dm-now'
 export type {
   DmNowCombatant,
   DmNowEncounter,
@@ -189,7 +189,7 @@ export type {
   WaitingRest,
   WaitingRow,
 } from './domain/dm-home'
-export { NowCard, type Elapsed } from './ui/dm-home/now-card'
+export { NowCard, type Elapsed, type FirstSession } from './ui/dm-home/now-card'
 export { WaitingRowView } from './ui/dm-home/waiting-list'
 export {
   drawnRows,

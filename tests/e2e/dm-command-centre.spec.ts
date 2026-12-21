@@ -246,6 +246,8 @@ test.describe('Ahora', () => {
     await page.goto(home)
     const card = now(page)
     await expect(card).toContainText('En combate')
+    // Loading the page never moves focus: the DM has not acted yet.
+    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true)
     await expect(card).toContainText('Ronda 3')
     await expect(card).toContainText('Emboscada en el muelle')
     await expect(card).toContainText('Turno de Bea')
@@ -260,12 +262,13 @@ test.describe('Ahora', () => {
       'aria-current',
       'true',
     )
+    // The life in numbers too, not only the 4 px bar.
+    await expect(card.locator('.party-glance-value').first()).toHaveText(/^\d+\/\d+$/)
     // During a fight the party is inside the card; there is no second row.
     await expect(page.getByRole('region', { name: 'El grupo' })).toHaveCount(0)
     expect(await filledControls(page)).toEqual(['Continuar'])
     await axeClean(page)
     await expectTouchTargets(page, 'main a:visible, main button:visible')
-    await shoot(page, 'now-fight', width(page))
   })
 
   test('a hidden creature acting reads Turno oculto', async ({ page }, info) => {
@@ -288,30 +291,35 @@ test.describe('Ahora', () => {
     expect(await filledControls(page)).toEqual(['Continuar'])
   })
 
-  test('a fight with a session, another fight, a rest and joins: thin lines, capped', async ({
+  test('a fight with a session, another fight and a rest: three quiet lines; joins wait below', async ({
     page,
   }, info) => {
     test.skip(info.project.name === 'identity-desktop', 'phone and tablet')
     await world(page, { fight: true, session: true, otherFight: true, rest: true, joins: 2 })
     await page.goto(home)
     const lines = now(page).locator('.dm-now-lines > li')
-    await expect(lines).toHaveCount(4)
-    await expect(lines.nth(0)).toContainText('Sesión abierta')
+    await expect(lines).toHaveCount(3)
+    await expect(lines.nth(0)).toContainText('Sesión abierta · 1 h 20')
     await expect(lines.nth(1)).toContainText('1 encuentro más en marcha')
+    await expect(lines.nth(1).getByRole('link', { name: 'Abrir el combate' })).toBeVisible()
     await expect(lines.nth(2)).toContainText('Descanso corto')
-    await expect(lines.nth(3)).toContainText('y 2 más')
-    // What overflows waits in Te esperan, each once.
+    // Join requests always wait in Te esperan, each once.
     await expect(waiting(page).getByText('Oriol quiere unirse')).toBeVisible()
     await expect(waiting(page).getByText('Nuria quiere unirse')).toBeVisible()
     await expect(page.getByText('Oriol quiere unirse')).toHaveCount(1)
+    // One line of text each, the lines apart from each other.
+    const boxes = await lines.evaluateAll((items) =>
+      items.map((item) => item.getBoundingClientRect()),
+    )
+    for (let at = 1; at < boxes.length; at++)
+      expect(boxes[at]!.top - boxes[at - 1]!.bottom).toBeGreaterThanOrEqual(4)
+    for (const title of await lines.locator('.dm-line-title, .dm-wait-title').all())
+      expect(await title.evaluate((el) => getComputedStyle(el).whiteSpace)).toBe('nowrap')
     // The banner yields to the row on the landing.
     await expect(page.locator('.rest-banner')).toHaveCount(0)
     expect(await filledControls(page)).toEqual(['Continuar'])
-    await lines.nth(3).getByRole('button', { name: 'y 2 más' }).click()
-    await expect(page.getByRole('heading', { name: 'Te esperan' })).toBeFocused()
     await axeClean(page)
     await expectTouchTargets(page, 'main a:visible, main button:visible')
-    await shoot(page, 'now-fight-lines', width(page))
   })
 
   test('a session open: elapsed time, last note, filled Añadir nota, Cerrar sesión to the close', async ({
@@ -330,9 +338,9 @@ test.describe('Ahora', () => {
       'href',
       /\/session\?close=1$/,
     )
-    // M4: the join is a thin line under the live card, not a row of Te esperan.
-    await expect(card.getByText('Oriol quiere unirse')).toBeVisible()
-    await expect(waiting(page)).toHaveCount(0)
+    // A join request has one home: Te esperan, never a line under the card.
+    await expect(card.getByText('Oriol quiere unirse')).toHaveCount(0)
+    await expect(waiting(page).getByText('Oriol quiere unirse')).toBeVisible()
     expect(await filledControls(page)).toEqual(['Añadir nota'])
     // The floating Note button would repeat the card's action.
     await expect(page.locator('.live-quill')).toHaveCount(0)
@@ -342,7 +350,6 @@ test.describe('Ahora', () => {
     await expect(card.getByRole('button', { name: 'Añadir nota' })).toBeFocused()
     await expect(page.getByRole('region', { name: 'El grupo' })).toBeVisible()
     await axeClean(page)
-    await shoot(page, 'now-session', width(page))
   })
 
   test('the last time: next scene, reward, recap, and Empezar sesión flips the card to open', async ({
@@ -361,15 +368,16 @@ test.describe('Ahora', () => {
     )
     await expect(page.getByRole('region', { name: 'El grupo' })).toBeVisible()
     expect(await filledControls(page)).toEqual(['Empezar sesión'])
+    const recap = await card.getByRole('link', { name: 'Leer el resumen' }).boundingBox()
+    expect(recap!.height).toBeGreaterThanOrEqual(44)
     await axeClean(page)
-    await shoot(page, 'now-thread', width(page))
     await card.getByRole('button', { name: 'Empezar sesión' }).click()
     await expect(card).toContainText('Sesión abierta')
     await expect(card.getByRole('button', { name: 'Añadir nota' })).toBeFocused()
     expect(server.calls.filter((call) => call.method === 'open_chronicle_session')).toHaveLength(1)
   })
 
-  test('a first session: the preparation card holds the filled action, Empezar stays quiet', async ({
+  test('a first session: a line of fact, and the next preparation step is the card action', async ({
     page,
   }) => {
     const { server } = await world(page)
@@ -384,14 +392,19 @@ test.describe('Ahora', () => {
       },
     })
     await page.goto(home)
-    await expect(now(page)).toContainText('Vuestra primera sesión')
+    const card = now(page)
+    await expect(card).toContainText('Tu primera sesión')
+    await expect(card).toContainText('2 personajes · ningún encuentro preparado')
     const prep = page.getByRole('region', { name: 'Prepara tu mesa' })
     await expect(prep).toBeVisible()
-    const filled = await filledControls(page)
-    expect(filled).toHaveLength(1)
-    expect(filled[0]).not.toBe('Empezar sesión')
+    // One filled action on the page, in the strong object: the next step of the list.
+    expect(await filledControls(page)).toEqual(['Lo que ven tus jugadores'])
+    await expect(card.getByRole('link', { name: 'Lo que ven tus jugadores' })).toHaveAttribute(
+      'href',
+      /members\?panel=modules$/,
+    )
+    await expect(card.getByRole('button', { name: 'Empezar sesión' })).toBeVisible()
     await axeClean(page)
-    await shoot(page, 'now-first', width(page))
   })
 
   test('a failed encounter read says so with a retry inside Ahora, and nothing is filled', async ({
@@ -432,7 +445,6 @@ test.describe('Te esperan', () => {
     await expect(list.getByRole('button', { name: 'Aceptar' })).toBeFocused()
     await page.clock.runFor(10_000)
     expect(decided).toEqual([])
-    await shoot(page, 'waiting-join', width(page))
   })
 
   test('accept a join and let the window pass: sent once, the row leaves, focus moves on', async ({
@@ -492,7 +504,6 @@ test.describe('Te esperan', () => {
       /\/shops$/,
     )
     await axeClean(page)
-    await shoot(page, 'waiting-order', width(page))
     await list.getByRole('button', { name: 'Aprobar' }).click()
     await expect(list).toContainText('Pedido aprobado')
     expect(responded).toEqual([])
@@ -559,13 +570,33 @@ test.describe('the landing as a whole', () => {
     expect(side!.x).toBeGreaterThan(main!.x + main!.width - 1)
     await expect(page.locator('[data-slot="next-session"]')).toHaveCount(1)
     const sideNav = page.locator('.dm-side-nav')
-    if (width(page) < 1200) await expect(sideNav).toBeHidden()
-    else await expect(sideNav).toBeVisible()
+    const table = page.getByRole('region', { name: 'En la mesa' })
+    const settings = page.getByRole('button', { name: 'Ajustes de la campaña' })
+    if (width(page) < 1200) {
+      await expect(sideNav).toBeHidden()
+      await expect(table.getByRole('link', { name: 'Bestiario' })).toBeVisible()
+      await expect(settings).toBeVisible()
+    } else {
+      // The side list is the one home of the panels: not drawn a second time on the page.
+      await expect(sideNav).toBeVisible()
+      await expect(table.getByRole('link', { name: 'Bestiario' })).toHaveCount(0)
+      await expect(table.getByRole('link', { name: 'Almacén de objetos' })).toHaveCount(0)
+      await expect(settings).toHaveCount(0)
+      await expect(table.getByRole('button', { name: 'Ensayar en solitario' })).toBeVisible()
+    }
+    // The tiles stay quieter than Ahora: no fill of their own.
+    const grounds = await page
+      .locator('.dm-big-tile')
+      .evaluateAll((tiles) => tiles.map((tile) => getComputedStyle(tile).backgroundColor))
+    expect(new Set(grounds)).toEqual(new Set(['rgba(0, 0, 0, 0)']))
+    // The pending count is said once, in Te esperan; the storeroom row carries no tag.
+    await expect(page.locator('.dm-small-value')).toHaveCount(0)
   })
 
   test('Ajustes de la campaña opens the seven with their values; Escape gives focus back', async ({
     page,
-  }) => {
+  }, info) => {
+    test.skip(info.project.name === 'identity-desktop', 'the side list holds them from 1200 px')
     await world(page)
     await page.goto(home)
     const row = page.getByRole('button', { name: 'Ajustes de la campaña' })
@@ -576,7 +607,6 @@ test.describe('the landing as a whole', () => {
     await expect(sheet.getByRole('link', { name: /^Miembros 4 miembros/ })).toBeVisible()
     await expect(sheet.getByRole('link', { name: 'Dados Dados físicos' })).toBeVisible()
     await axeClean(page)
-    await shoot(page, 'settings-sheet', width(page))
     await page.keyboard.press('Escape')
     await expect(sheet).toHaveCount(0)
     await expect(row).toBeFocused()
@@ -650,8 +680,27 @@ test.describe('the landing as a whole', () => {
     await page.goto(home)
     await page.addStyleTag({ content: 'html { font-size: 150% !important; }' })
     await expect(now(page)).toContainText('Emboscada en el muelle')
+    await expect(page.locator('.party-glance-link').first()).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-    await shoot(page, 'text-150', width(page))
+    // No bar label is cut: it shrinks to its slot.
+    const cut = await page
+      .locator('.bottom-nav-label')
+      .evaluateAll((labels) =>
+        labels
+          .filter((label) => label.scrollWidth > label.clientWidth + 1)
+          .map((l) => l.textContent),
+      )
+    expect(cut).toEqual([])
+    // A condition mark sits beside the portrait, never over it.
+    const marks = await page.locator('.party-glance-face').evaluateAll((faces) =>
+      faces.flatMap((face) => {
+        const marks = face.querySelector('.party-glance-marks')
+        if (!marks) return []
+        return [marks.getBoundingClientRect().left - face.getBoundingClientRect().right]
+      }),
+    )
+    expect(marks.length).toBeGreaterThan(0)
+    for (const gap of marks) expect(gap).toBeGreaterThanOrEqual(-3)
   })
 })
 
@@ -792,30 +841,170 @@ test('request rate of the idle landing', async ({ page }, info) => {
   expect(total / 3).toBeLessThan(26.3)
 })
 
+test('the muted meta text reads at 4.5:1 or more on Parchment and Hearth', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'identity-mobile', 'measured once')
+  for (const theme of ['parchment', 'default']) {
+    await page.addInitScript((value) => localStorage.setItem('rytta-theme', value), theme)
+    await world(page, { rest: true })
+    await page.goto(home)
+    const meta = waiting(page).locator('.dm-wait-meta').first()
+    await expect(meta).toContainText('Lo pide')
+    const ratio = await meta.evaluate((el) => {
+      const rgb = (value: string) =>
+        value
+          .match(/[\d.]+/g)!
+          .slice(0, 4)
+          .map(Number)
+      const lum = ([r, g, b]: number[]) => {
+        const c = [r!, g!, b!].map((v) => {
+          const s = v / 255
+          return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+        })
+        return 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!
+      }
+      let node: Element | null = el
+      let ground = [255, 255, 255]
+      while (node) {
+        const bg = rgb(getComputedStyle(node).backgroundColor)
+        if (bg.length < 4 || bg[3]! > 0.9) {
+          ground = bg
+          break
+        }
+        node = node.parentElement
+      }
+      const a = lum(rgb(getComputedStyle(el).color))
+      const b = lum(ground)
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+    })
+    console.log(`META CONTRAST ${theme}`, ratio.toFixed(2))
+    expect(ratio).toBeGreaterThanOrEqual(4.5)
+  }
+})
+
+/** Seven characters with long names: the row scrolls sideways, names ellipsize. */
+const seven = [
+  'Bruna Hierrofundido',
+  'Sael de los Juncos Altos',
+  'Ilse Vandermeer',
+  'Tomás el Viejo Guardián',
+  'Oriol Castellmar',
+  'Nuria Sombraluna',
+  'Pau de la Torre Negra',
+].map((name, at) => ({
+  id: `4a000000-0000-4000-8000-00000000000${at + 1}`,
+  name,
+  is_own: false,
+  is_assigned: true,
+  shares_live: true,
+  sheet_status: 'complete',
+  class_key: 'fighter',
+  class_label: 'Guerrero',
+  level: 3,
+  current_hp: [18, 9, 14, 31, 4, 22, 0][at],
+  max_hp: [24, 27, 14, 31, 20, 22, 18][at],
+  temp_hp: 0,
+  armor_class: 15,
+  exhaustion: 0,
+  conditions: [[], ['poisoned'], [], [], ['prone', 'frightened', 'restrained'], [], []][at],
+  concentration: at === 2 ? 'Bendición' : null,
+  below_party_level: false,
+}))
+
 test.describe('evidence in both schemes', () => {
-  for (const theme of ['default', 'parchment'] as const)
-    test(`captures (${theme})`, async ({ page }) => {
+  const states: [string, World, (page: Page) => Promise<void>][] = [
+    [
+      'fight',
+      { fight: true, session: true, rest: true, joins: 1 },
+      async (page) => {
+        await expect(now(page)).toContainText('Turno de Bea')
+      },
+    ],
+    [
+      'session',
+      { session: true, thread: true, rest: true, joins: 1 },
+      async (page) => {
+        await expect(now(page)).toContainText('Sesión abierta')
+      },
+    ],
+    [
+      'thread',
+      { thread: true, joins: 1 },
+      async (page) => {
+        await expect(now(page)).toContainText('La última vez')
+      },
+    ],
+    [
+      'first',
+      {},
+      async (page) => {
+        await expect(now(page)).toContainText('Tu primera sesión')
+      },
+    ],
+  ]
+  for (const theme of ['default', 'parchment'] as const) {
+    for (const [name, state, ready] of states)
+      test(`capture ${name} (${theme})`, async ({ page }) => {
+        test.skip(!process.env.RYT_EVIDENCE, 'evidence only')
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        await page.addInitScript((value) => localStorage.setItem('rytta-theme', value), theme)
+        const { server } = await world(page, state)
+        if (name === 'first')
+          server.set({
+            prep: {
+              recorded: false,
+              hidden: false,
+              players: 0,
+              storeroom_live: 0,
+              encounters: 0,
+              session_started: false,
+            },
+          })
+        else {
+          server.addOrder(dmHomeOrder())
+          server.set({ proposals_pending: 3, unlinked_players: name === 'thread' ? 1 : 0 })
+        }
+        await page.goto(home)
+        await ready(page)
+        await expect(page.locator('.party-glance-link').first()).toBeVisible()
+        await shoot(page, `${name}-${theme}`, width(page))
+      })
+
+    test(`capture settings sheet (${theme})`, async ({ page }, info) => {
       test.skip(!process.env.RYT_EVIDENCE, 'evidence only')
+      test.skip(info.project.name === 'identity-desktop', 'no sheet from 1200 px')
+      await page.emulateMedia({ reducedMotion: 'reduce' })
       await page.addInitScript((value) => localStorage.setItem('rytta-theme', value), theme)
-      const { server } = await world(page, { fight: true, session: true, rest: true, joins: 1 })
-      server.addOrder(dmHomeOrder())
-      server.set({ proposals_pending: 3 })
+      await world(page, { thread: true })
       await page.goto(home)
-      await expect(now(page)).toContainText('Turno de Bea')
-      await expect(waiting(page)).toContainText('Tomás')
-      await shoot(page, `landing-fight-${theme}`, width(page))
-      await page.unrouteAll({ behavior: 'ignoreErrors' })
+      await page.getByRole('button', { name: 'Ajustes de la campaña' }).click()
+      await expect(page.getByRole('dialog', { name: 'Ajustes de la campaña' })).toBeVisible()
+      await shoot(page, `settings-sheet-${theme}`, width(page))
     })
-  for (const theme of ['default', 'parchment'] as const)
-    test(`captures calm (${theme})`, async ({ page }) => {
+
+    test(`capture seven long names (${theme})`, async ({ page }, info) => {
       test.skip(!process.env.RYT_EVIDENCE, 'evidence only')
+      test.skip(info.project.name !== 'identity-mobile', '390 only')
+      await page.emulateMedia({ reducedMotion: 'reduce' })
       await page.addInitScript((value) => localStorage.setItem('rytta-theme', value), theme)
-      const { server } = await world(page, { thread: true, joins: 1 })
-      server.addOrder(dmHomeOrder())
-      server.set({ proposals_pending: 3, unlinked_players: 1 })
+      await world(page, { thread: true })
+      await page.route('**/rest/v1/rpc/get_party_overview', (route) => json(route, seven))
       await page.goto(home)
-      await expect(now(page)).toContainText('La última vez')
+      await expect(page.locator('.party-glance-link')).toHaveCount(7)
+      await shoot(page, `party-seven-${theme}`, width(page))
+    })
+
+    test(`capture 150% text (${theme})`, async ({ page }, info) => {
+      test.skip(!process.env.RYT_EVIDENCE, 'evidence only')
+      test.skip(info.project.name !== 'identity-mobile', '390 only')
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await page.addInitScript((value) => localStorage.setItem('rytta-theme', value), theme)
+      await world(page, { fight: true, rest: true, joins: 1 })
+      await page.goto(home)
+      await page.addStyleTag({ content: 'html { font-size: 150% !important; }' })
       await expect(page.locator('.party-glance-link').first()).toBeVisible()
-      await shoot(page, `landing-calm-${theme}`, width(page))
+      await shoot(page, `text-150-${theme}`, width(page))
     })
+  }
 })

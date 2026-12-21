@@ -202,7 +202,7 @@ describe('news copy', () => {
     expect(rowTime('2026-12-15T20:42:00Z', now, 'es', 'UTC')).toBe('20:42')
     expect(rowTime('2026-12-14T20:42:00Z', now, 'es', 'UTC')).toBe('14 dic')
     expect(say(trayEnd(now, 'es', 'UTC'))).toBe(
-      'Hasta el 15 nov. Lo anterior sigue en Inventario, Misiones y Crónicas.',
+      'Desde el 15 nov. Lo anterior sigue en Inventario, Misiones y Crónicas.',
     )
     const loot = row('item_received')
     const one = noticeLines({ kind: 'one', row: loot }, es)

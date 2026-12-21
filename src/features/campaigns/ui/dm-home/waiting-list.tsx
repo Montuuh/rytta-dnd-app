@@ -112,7 +112,8 @@ export function WaitingRowView({
       ) : (
         <span className="dm-wait-actions">
           <Button
-            variant="outline"
+            // A thin line under Ahora stays quiet: text buttons, the card keeps the weight.
+            variant={thin ? 'subtle' : 'outline'}
             className="dm-wait-accept"
             data-accept=""
             onClick={() => decide(true)}

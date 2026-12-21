@@ -522,9 +522,7 @@ test('on the home a failed party, waiting or session read says so with a retry i
   await expect(now.getByRole('button', { name: 'Reintentar' })).toBeVisible({ timeout: 20_000 })
   // The shortcuts never wait on a read.
   await expect(
-    page
-      .getByRole('region', { name: 'En la mesa' })
-      .getByRole('link', { name: 'Almacén de objetos' }),
+    page.getByRole('region', { name: 'En la mesa' }).getByRole('link', { name: 'Abrir la mesa' }),
   ).toBeVisible()
   failing = false
   await party.getByRole('button', { name: 'Reintentar' }).click()

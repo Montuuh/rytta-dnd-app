@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
-import { Button, Loader, UnstyledButton } from '@mantine/core'
-import { ChevronRight, PenLine, Swords } from 'lucide-react'
+import { Button, Loader } from '@mantine/core'
+import { ArrowRight, ChevronRight, PenLine, Swords } from 'lucide-react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Skeleton } from '@/shared/ui/kit/skeleton'
@@ -9,6 +9,8 @@ import { QueryFeedback } from '../feedback'
 import './dm-home.css'
 
 export type Elapsed = { short: string; label: string }
+/** A first session: one line of fact, and the next preparation step when it is the filled action. */
+export type FirstSession = { fact: string; prep: { label: string; href: string } | null }
 
 /**
  * RYT-255 (M1–M4): "Ahora", drawn from `dmNow` and nothing else. One card, then thin lines under
@@ -23,8 +25,8 @@ export function NowCard({
   start,
   onAddNote,
   retry,
+  first,
   renderSettle,
-  onMore,
 }: {
   view: DmNowView
   campaignId: string
@@ -36,20 +38,24 @@ export function NowCard({
   start: { run: () => void; pending: boolean; failed: boolean }
   onAddNote: () => void
   retry: { fight: () => void; session: () => void; thread: () => void }
-  /** A rest or join line, settled in place like a "Te esperan" row. */
-  renderSettle: (line: Extract<DmNowLine, { kind: 'rest' | 'join' }>) => ReactNode
-  /** "y N más": takes the DM to "Te esperan". */
-  onMore: () => void
+  first: FirstSession
+  /** A rest line, settled in place like a "Te esperan" row. */
+  renderSettle: (line: Extract<DmNowLine, { kind: 'rest' }>) => ReactNode
 }) {
   const { t } = useTranslation()
   const base = `/campaign/${campaignId}`
   // When the card changes state under the DM's focus (Empezar sesión becomes the open session),
-  // its new action takes focus before the frame is painted, never the page.
+  // its new action takes focus before the frame is painted, never the page. Only a change of
+  // state with focus already inside moves it: loading the page never does.
   const stack = useRef<HTMLDivElement>(null)
   const focusInside = useRef(false)
+  const shownKind = useRef(view.main.kind)
   useLayoutEffect(() => {
+    const changed = shownKind.current !== view.main.kind
+    shownKind.current = view.main.kind
     const active = document.activeElement
-    if (!focusInside.current || (active && active !== document.body && active.isConnected)) return
+    if (!changed || !focusInside.current) return
+    if (active && active !== document.body && active.isConnected) return
     stack.current?.querySelector<HTMLElement>('[data-now-action]')?.focus()
   }, [view.main.kind])
   return (
@@ -74,11 +80,12 @@ export function NowCard({
         start={start}
         onAddNote={onAddNote}
         retry={retry}
+        first={first}
       />
       {view.lines.length > 0 && (
         <ul className="dm-now-lines">
           {view.lines.map((line) => {
-            if (line.kind === 'rest' || line.kind === 'join') return renderSettle(line)
+            if (line.kind === 'rest') return renderSettle(line)
             if (line.kind === 'session') {
               const time = elapsed(line.openedAt)
               return (
@@ -87,8 +94,7 @@ export function NowCard({
                     <PenLine size={16} />
                   </span>
                   <span className="dm-line-text">
-                    <span className="dm-line-title">{t('centre.now.sessionOpen')}</span>
-                    <span className="dm-line-meta tabular">{time.label}</span>
+                    <span className="dm-line-title">{`${t('centre.now.sessionOpen')} · ${time.short}`}</span>
                   </span>
                   <Button variant="subtle" className="dm-line-action" onClick={onAddNote}>
                     {t('centre.now.addNote')}
@@ -96,33 +102,24 @@ export function NowCard({
                 </li>
               )
             }
-            if (line.kind === 'other-fight')
-              return (
-                <li key="other-fight" className="dm-line">
-                  <span className="dm-line-icon" aria-hidden="true">
-                    <Swords size={16} />
-                  </span>
-                  <span className="dm-line-text">
-                    <span className="dm-line-title">
-                      {t('centre.now.otherFight', { count: line.count })}
-                    </span>
-                  </span>
-                  <Button
-                    component={Link}
-                    to={`${base}/combat`}
-                    variant="subtle"
-                    className="dm-line-action"
-                  >
-                    {t('centre.now.openCombat')}
-                  </Button>
-                </li>
-              )
             return (
-              <li key="more" className="dm-line dm-line-more">
-                <UnstyledButton className="dm-line-more-link" onClick={onMore}>
-                  {t('centre.now.more', { count: line.count })}
-                  <ChevronRight size={16} aria-hidden="true" />
-                </UnstyledButton>
+              <li key="other-fight" className="dm-line">
+                <span className="dm-line-icon" aria-hidden="true">
+                  <Swords size={16} />
+                </span>
+                <span className="dm-line-text">
+                  <span className="dm-line-title">
+                    {t('centre.now.otherFight', { count: line.count })}
+                  </span>
+                </span>
+                <Button
+                  component={Link}
+                  to={`${base}/combat`}
+                  variant="subtle"
+                  className="dm-line-action"
+                >
+                  {t('centre.now.openCombat')}
+                </Button>
               </li>
             )
           })}
@@ -152,6 +149,7 @@ function MainCard({
   start,
   onAddNote,
   retry,
+  first,
 }: {
   main: DmNowMain
   filled: DmNowView['filled']
@@ -162,6 +160,7 @@ function MainCard({
   start: { run: () => void; pending: boolean; failed: boolean }
   onAddNote: () => void
   retry: { fight: () => void; session: () => void; thread: () => void }
+  first: FirstSession
 }) {
   const { t } = useTranslation()
   const nameId = useId()
@@ -304,19 +303,16 @@ function MainCard({
       <div className="dm-now-card" data-state="thread">
         <LiveLabel text={t('centre.now.lastTime')} />
         {main.nextScene.trim() !== '' && <p className="dm-now-scene user-copy">{main.nextScene}</p>}
-        {(main.pendingReward.trim() !== '' || main.hasRecap) && (
-          <p className="dm-now-sub">
-            {main.pendingReward.trim() !== '' && (
-              <span className="user-copy">
-                {t('centre.now.pendingReward', { reward: main.pendingReward })}
-              </span>
-            )}
-            {main.hasRecap && (
-              <Link to={`${base}/session`} className="dm-now-link">
-                {t('centre.now.readRecap')}
-              </Link>
-            )}
+        {main.pendingReward.trim() !== '' && (
+          <p className="dm-now-sub user-copy">
+            {t('centre.now.pendingReward', { reward: main.pendingReward })}
           </p>
+        )}
+        {main.hasRecap && (
+          <Link to={`${base}/session`} className="dm-now-link">
+            {t('centre.now.readRecap')}
+            <ChevronRight size={16} aria-hidden="true" />
+          </Link>
         )}
         {startAction}
       </div>
@@ -325,12 +321,30 @@ function MainCard({
   return (
     <div className="dm-now-card" data-state="first">
       <LiveLabel text={t('centre.now.first')} />
+      {first.fact && <p className="dm-now-fact">{first.fact}</p>}
       {main.threadError && (
         <div className="dm-now-trouble">
           <QueryFeedback pending={false} error secondary retry={retry.thread} />
         </div>
       )}
-      {startAction}
+      {/* The next preparation step is the page's one filled action: it sits in the strong object. */}
+      {filled === 'prep' && first.prep ? (
+        <div className="dm-now-actions">
+          <Button
+            component={Link}
+            to={first.prep.href}
+            variant="filled"
+            className="dm-now-action"
+            rightSection={<ArrowRight size={18} aria-hidden="true" />}
+            data-now-action="prep"
+          >
+            {first.prep.label}
+          </Button>
+          {startAction}
+        </div>
+      ) : (
+        startAction
+      )}
     </div>
   )
 }

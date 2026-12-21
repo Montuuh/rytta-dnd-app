@@ -557,27 +557,28 @@ test('RYT-029 RYT-255: the campaign index is the DM home, Inicio current, with n
   await expect(page.getByRole('region', { name: 'Ahora' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Te esperan' })).toHaveCount(0)
   const table = page.getByRole('region', { name: 'En la mesa' })
-  for (const name of [
-    'Abrir la mesa',
-    'Repartir botín',
-    'Diario de sesión',
-    'Bestiario',
-    'Almacén de objetos',
-  ])
+  // From 1200 px the side list of panels is the one home of Bestiario, the storeroom and the
+  // settings (RYT-255): the landing does not draw them a second time.
+  const wide = page.viewportSize()!.width >= 1200
+  for (const name of ['Abrir la mesa', 'Repartir botín', 'Diario de sesión'])
     await expect(table.getByRole('link', { name, exact: true })).toBeVisible()
+  for (const name of ['Bestiario', 'Almacén de objetos'])
+    await expect(table.getByRole('link', { name, exact: true })).toHaveCount(wide ? 0 : 1)
   await expect(table.getByRole('link', { name: 'Repartir botín' })).toHaveAttribute(
     'href',
     /members\?panel=items&do=loot$/,
   )
   await expect(table.getByRole('button', { name: 'Ensayar en solitario' })).toBeVisible()
-  const settings = await openSettings(page)
-  await expect(settings.getByRole('link', { name: /^Miembros \d+ miembros?$/ })).toBeVisible()
-  // RYT-232: the party level lives in the Party view, not among the settings.
-  await expect(settings.getByRole('link', { name: /^Nivel del grupo/ })).toHaveCount(0)
-  await expect(settings.getByRole('link', { name: 'Módulos activos 1 visible' })).toBeVisible()
-  await expect(settings.getByRole('link', { name: 'Dados Dados físicos' })).toBeVisible()
-  await page.keyboard.press('Escape')
-  await expect(settings).toHaveCount(0)
+  if (!wide) {
+    const settings = await openSettings(page)
+    await expect(settings.getByRole('link', { name: /^Miembros \d+ miembros?$/ })).toBeVisible()
+    // RYT-232: the party level lives in the Party view, not among the settings.
+    await expect(settings.getByRole('link', { name: /^Nivel del grupo/ })).toHaveCount(0)
+    await expect(settings.getByRole('link', { name: 'Módulos activos 1 visible' })).toBeVisible()
+    await expect(settings.getByRole('link', { name: 'Dados Dados físicos' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(settings).toHaveCount(0)
+  } else await expect(page.getByRole('button', { name: 'Ajustes de la campaña' })).toHaveCount(0)
   // The home has no panel bar; the side list of panels comes back from 1200 px only (R6).
   if (phone(page))
     await expect(page.getByRole('button', { name: /cambiar de panel/ })).toHaveCount(0)
@@ -672,6 +673,7 @@ test('RYT-255 a live encounter leads the home and every panel is two taps from a
   await expectTouchTargets(page, 'main a:visible, main button:visible')
   await capture(page, info.outputPath('home-live.png'))
 
+  const wide = page.viewportSize()!.width >= 1200
   for (const [name, panel, inSettings] of [
     ['Almacén de objetos', 'items', false],
     ['Bestiario', 'bestiary', false],
@@ -682,7 +684,12 @@ test('RYT-255 a live encounter leads the home and every panel is two taps from a
   ] as const) {
     await openInApp(page, `campaign/${campaignId}/party`)
     await mainNav.getByRole('link', { name: 'Inicio' }).click()
-    const scope = inSettings ? await openSettings(page) : page.locator('.dm-home')
+    // From 1200 px every panel is in the side list beside the landing.
+    const scope = wide
+      ? page.locator('.dm-side-nav')
+      : inSettings
+        ? await openSettings(page)
+        : page.locator('.dm-home')
     await scope.getByRole('link', { name: new RegExp(`^${name}`) }).click()
     await expect(page).toHaveURL(
       panel === 'members' ? /\/members$/ : new RegExp(`/members\\?panel=${panel}$`),

@@ -4397,6 +4397,13 @@ html[data-mantine-color-scheme='light'] .order-counter {
   text-overflow: ellipsis;
   -webkit-line-clamp: unset;
 }
+/* RYT-255: at large text a label shrinks to its slot instead of being cut ("Combate" at 150%). */
+.bottom-nav-item {
+  container-type: inline-size;
+}
+.bottom-nav-label {
+  font-size: min(1em, 18cqi);
+}
 @media (max-width: 47.99em) {
   /* Title and refresh share the first row; the lede and primary action follow. */
   .page-head {

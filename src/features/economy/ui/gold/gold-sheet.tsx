@@ -37,6 +37,7 @@ import { formatGold } from '../format'
 import { GoldPeople } from './gold-people'
 import { useUndoNotice } from './use-undo-notice'
 import './gold.css'
+import { ReasonAudience } from '@/shared/ui/reason-audience'
 
 /**
  * Give gold and Charge gold (RYT-211) are one sheet with two directions, so the two never drift
@@ -323,12 +324,12 @@ export function GoldSheet({
             <>
               {t(give ? 'gold.reason.giveHint' : 'gold.reason.chargeHint')}
               {selected.length > 0 && (
-                <span className="gd-reason-seen">
+                <ReasonAudience>
                   {t('economy.reasonSeen', {
                     count: selected.length,
                     name: people.find((person) => person.id === selected[0])?.name ?? '',
                   })}
-                </span>
+                </ReasonAudience>
               )}
             </>
           }

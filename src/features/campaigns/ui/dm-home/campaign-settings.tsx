@@ -62,7 +62,8 @@ export function CampaignSettingsBlock({
     count: Math.max(0, labels.length - named),
   })
   return (
-    <section aria-labelledby="dm-home-settings" className="dm-home-block">
+    // From 75em the side list of panels holds the seven: this row is not drawn there.
+    <section aria-labelledby="dm-home-settings" className="dm-home-block dm-in-side-nav">
       <h2 id="dm-home-settings" className="visually-hidden">
         {t('centre.settings.title')}
       </h2>

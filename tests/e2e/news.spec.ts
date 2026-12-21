@@ -18,6 +18,7 @@ declare global {
   interface Window {
     newsFrames: Frame[]
     newsArrivals: number[]
+    newsSpoken: string[]
   }
 }
 
@@ -26,6 +27,16 @@ async function recordFrames(page: Page) {
   await page.addInitScript(() => {
     window.newsFrames = []
     window.newsArrivals = []
+    // Every text the polite region takes, to prove a repeat is spoken again.
+    window.newsSpoken = []
+    new MutationObserver(() => {
+      for (const region of document.querySelectorAll('[aria-live="polite"]')) {
+        const text = region.textContent ?? ''
+        if (text.startsWith('Novedades:') && window.newsSpoken.at(-1) !== text)
+          window.newsSpoken.push(text)
+        if (text === '' && window.newsSpoken.at(-1) !== '') window.newsSpoken.push('')
+      }
+    }).observe(document, { subtree: true, childList: true, characterData: true })
     let pressed = false
     const press = () => (pressed = true)
     document.addEventListener('keydown', press, true)
@@ -152,10 +163,13 @@ test('RYT-254 the bell opens the tray, grouped by day and session; opening marks
     news.arrive('quest_revealed', { ago: minutes(1) }, true)
   })
   await expect(bell(page)).toHaveAccessibleName('Novedades, 4 sin ver')
+  const before = (await bell(page).boundingBox())!
   await bell(page).focus()
   await page.keyboard.press('Enter')
   await expect(tray(page)).toBeVisible()
   await expect(bell(page)).toHaveAttribute('aria-expanded', 'true')
+  // Opening the tray does not move the header.
+  expect((await bell(page).boundingBox())!.x).toBe(before.x)
   const sheet = tray(page)
   await expect(sheet.getByRole('heading', { level: 3, name: 'Hoy' })).toBeVisible()
   await expect(sheet.getByRole('heading', { level: 3, name: /^Sesión del / })).toBeVisible()
@@ -221,60 +235,76 @@ test('RYT-254 arrivals during the session fold into one notice; "Ver" opens the 
   await expect(tray(page)).toBeHidden()
   // The notice's button is gone: focus lands on the bell.
   await expect(bell(page)).toBeFocused()
+  // The same arrival again, once that notice is gone, is announced again.
+  await arrive(page, () => news.arrive('item_received', shownCard))
+  await expect(notice).toContainText('Koka te ha dado Espada larga +1')
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.newsSpoken.filter((text) => text.includes('Koka te ha dado Espada larga +1')),
+      ),
+    )
+    .toHaveLength(2)
   await expectSteadyFrames(page)
 })
 
-test('RYT-254 loot that came while the app was closed shows its card once', async ({
-  page,
-}, info) => {
-  const { news } = await asPlayer(page, (news) => {
-    news.arrive(
-      'item_received',
-      {
-        ago: minutes(5),
-        payload: {
-          items: [
-            {
-              event_id: 'e0000000-0000-4000-8000-000000000001',
-              item_id: 'e0000000-0000-4000-8000-000000000002',
-              definition_id: 'e0000000-0000-4000-8000-000000000003',
-              name: 'Espada larga +1',
-              quantity: 1,
+for (const theme of ['default', 'parchment'])
+  test(`RYT-254 loot that came while the app was closed shows its card once (${theme})`, async ({
+    page,
+  }, info) => {
+    const { news } = await asPlayer(
+      page,
+      (news) => {
+        news.arrive(
+          'item_received',
+          {
+            ago: minutes(5),
+            payload: {
+              items: [
+                {
+                  event_id: 'e0000000-0000-4000-8000-000000000001',
+                  item_id: 'e0000000-0000-4000-8000-000000000002',
+                  definition_id: 'e0000000-0000-4000-8000-000000000003',
+                  name: 'Espada larga +1',
+                  quantity: 1,
+                },
+                {
+                  event_id: 'e0000000-0000-4000-8000-000000000004',
+                  item_id: 'e0000000-0000-4000-8000-000000000005',
+                  definition_id: 'e0000000-0000-4000-8000-000000000006',
+                  name: 'Poción de curación',
+                  quantity: 2,
+                },
+              ],
+              more: 1,
+              gold: { delta: 50, reason: 'Botín del ogro' },
             },
-            {
-              event_id: 'e0000000-0000-4000-8000-000000000004',
-              item_id: 'e0000000-0000-4000-8000-000000000005',
-              definition_id: 'e0000000-0000-4000-8000-000000000006',
-              name: 'Poción de curación',
-              quantity: 2,
-            },
-          ],
-          more: 1,
-          gold: { delta: 50, reason: 'Botín del ogro' },
-        },
+          },
+          true,
+        )
       },
-      true,
+      { theme },
     )
+    // Named by who gives it and what it is.
+    const card = page.getByRole('dialog', { name: 'Koka te da Espada larga +1' })
+    await expect(card).toBeVisible()
+    await expect(card).toContainText('Koka te da')
+    await expect(card).toContainText('+50 po · Botín del ogro')
+    await expect(card).toContainText('y 2 cosas más')
+    await expect(card.getByRole('button', { name: 'Guardar en la mochila' })).toBeFocused()
+    await audit(page)
+    await shot(page, info, `loot-card-${theme}`)
+    await card.getByRole('button', { name: 'Guardar en la mochila' }).click()
+    await expect(card).toBeHidden()
+    await expect.poll(() => news.count('mark_news_card_shown')).toBe(1)
+    expect(
+      news.calls.find((call) => call.method === 'mark_news_card_shown')!.body.news_ids,
+    ).toEqual([news.rows[0]!.id])
+    await page.reload()
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(bell(page)).toHaveAccessibleName('Novedades')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
   })
-  const card = page.getByRole('dialog', { name: 'Espada larga +1' })
-  await expect(card).toBeVisible()
-  await expect(card).toContainText('Koka te da')
-  await expect(card).toContainText('+50 po · Botín del ogro')
-  await expect(card).toContainText('y 2 cosas más')
-  await expect(card.getByRole('button', { name: 'Guardar en la mochila' })).toBeFocused()
-  await audit(page)
-  await shot(page, info, 'loot-card')
-  await card.getByRole('button', { name: 'Guardar en la mochila' }).click()
-  await expect(card).toBeHidden()
-  await expect.poll(() => news.count('mark_news_card_shown')).toBe(1)
-  expect(news.calls.find((call) => call.method === 'mark_news_card_shown')!.body.news_ids).toEqual([
-    news.rows[0]!.id,
-  ])
-  await page.reload()
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-  await expect(bell(page)).toHaveAccessibleName('Novedades')
-  await expect(page.getByRole('dialog')).toHaveCount(0)
-})
 
 test('RYT-254 touching a row opens the item in the inventory and closes the tray', async ({
   page,
@@ -359,10 +389,19 @@ test('RYT-254 slow answers and warm caches: one mark, no stale count, a usable t
 test('RYT-254 the tray is empty at first, reads at 150% text and in the light theme', async ({
   page,
 }, info) => {
-  await asPlayer(page, () => {}, { theme: 'parchment' })
+  // Written before the release moment: the server's gate keeps it out of the tray.
+  await asPlayer(
+    page,
+    (news) => {
+      news.arrive('gold_changed', { ago: minutes(5) }, true)
+      news.release()
+    },
+    { theme: 'parchment' },
+  )
+  await expect(bell(page)).toHaveAccessibleName('Novedades')
   await page.addStyleTag({ content: 'html { font-size: 150% }' })
   await bell(page).click()
-  await expect(tray(page).getByText('Aquí verás lo que te llegue')).toBeVisible()
+  await expect(tray(page).getByText('Nada nuevo')).toBeVisible()
   await audit(page)
   await shot(page, info, 'tray-empty-parchment')
   await page.keyboard.press('Escape')
@@ -391,6 +430,24 @@ test('RYT-254 at 150% text in English the rows keep their two lines', async ({ p
   await expect(sheet.getByRole('link', { name: /Your proposal «Amuleto»/ })).toContainText(
     'Accepted · «Once per session»',
   )
+  // Nothing is clipped: the balance and the DM's note read whole, and at this size the time
+  // sits under the title instead of squeezing it.
+  const rows = await sheet.locator('.nw-row').evaluateAll((rows) =>
+    rows.map((row) => {
+      const detail = row.querySelector<HTMLElement>('.nw-detail')!
+      const title = row.querySelector<HTMLElement>('.nw-title')!.getBoundingClientRect()
+      const time = row.querySelector<HTMLElement>('.nw-time')!.getBoundingClientRect()
+      return {
+        clipped:
+          detail.scrollHeight > detail.clientHeight + 1 ||
+          detail.scrollWidth > detail.clientWidth + 1,
+        timeBelow: time.top >= title.bottom - 1,
+      }
+    }),
+  )
+  expect(rows.map((row) => row.clipped)).toEqual([false, false])
+  // The phone sheet is narrow at this size; the tablet panel keeps the time beside the title.
+  if (page.viewportSize()!.width < 768) expect(rows.every((row) => row.timeBelow)).toBe(true)
   await audit(page)
   await shot(page, info, 'tray-en-150')
 })
@@ -447,41 +504,50 @@ for (const theme of ['default', 'parchment'])
     await expectSteadyFrames(page, { focus: false })
   })
 
-test('RYT-254 the hub marks the campaign with news, from one read', async ({ page }, info) => {
-  const counted: unknown[] = []
-  page.on('request', (request) => {
-    if (request.url().endsWith('/rpc/news_summary')) counted.push(request.postDataJSON())
-  })
-  await asPlayer(
+for (const theme of ['default', 'parchment'])
+  test(`RYT-254 the hub marks the campaign with news, from one read (${theme})`, async ({
     page,
-    (news) => {
-      news.arrive('gold_changed', { ago: minutes(2) }, true)
-      news.arrive('item_received', { ago: minutes(1), ...shownCard }, true)
-      news.arrive('quest_revealed', { ago: minutes(1) }, true)
-    },
-    { path: '' },
-  )
-  const mark = page.locator('[data-news-hub]')
-  await expect(mark).toHaveText('3 novedades')
-  await expect(bell(page)).toHaveCount(0)
-  expect(counted).toEqual([{ target_campaign: null }])
-  await audit(page)
-  await shot(page, info, 'hub-mark')
-})
+  }, info) => {
+    const counted: unknown[] = []
+    page.on('request', (request) => {
+      if (request.url().endsWith('/rpc/news_summary')) counted.push(request.postDataJSON())
+    })
+    await asPlayer(
+      page,
+      (news) => {
+        news.arrive('gold_changed', { ago: minutes(2) }, true)
+        news.arrive('item_received', { ago: minutes(1), ...shownCard }, true)
+        news.arrive('quest_revealed', { ago: minutes(1) }, true)
+      },
+      { path: '', theme },
+    )
+    const mark = page.locator('[data-news-hub]')
+    await expect(mark).toHaveText('3 novedades')
+    await mark.scrollIntoViewIfNeeded()
+    await expect(bell(page)).toHaveCount(0)
+    expect(counted).toEqual([{ target_campaign: null }])
+    await audit(page)
+    await shot(page, info, `hub-mark-${theme}`)
+  })
 
-test('RYT-254 a DM gold form says who will read the reason', async ({ page }, info) => {
-  await identityFixture(page, { modules: ['party'], party: true })
-  await goldServer().install(page)
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto(`./campaign/${campaignId}?do=give`)
-  const dialog = page.getByRole('dialog', { name: 'Dar oro' })
-  await expect(dialog).toBeVisible()
-  const reason = dialog.getByRole('textbox', { name: /^Por qué/ })
-  await expect(reason).toHaveAccessibleDescription(/Lo verán los jugadores/)
-  await dialog.getByRole('checkbox', { name: /Tomás/ }).uncheck()
-  await dialog.getByRole('checkbox', { name: /Bera/ }).uncheck()
-  await expect(reason).toHaveAccessibleDescription(/Lo verá Arin/)
-  // The DM has no bell: the news are the Players'.
-  await expect(bell(page)).toHaveCount(0)
-  await shot(page, info, 'dm-gold-reason')
-})
+for (const theme of ['default', 'parchment'])
+  test(`RYT-254 a DM gold form says who will read the reason (${theme})`, async ({
+    page,
+  }, info) => {
+    await page.addInitScript((theme) => localStorage.setItem('rytta-theme', theme), theme)
+    await identityFixture(page, { modules: ['party'], party: true })
+    await goldServer().install(page)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto(`./campaign/${campaignId}?do=give`)
+    const dialog = page.getByRole('dialog', { name: 'Dar oro' })
+    await expect(dialog).toBeVisible()
+    const reason = dialog.getByRole('textbox', { name: /^Por qué/ })
+    await expect(reason).toHaveAccessibleDescription(/Lo verán los jugadores/)
+    await dialog.getByRole('checkbox', { name: /Tomás/ }).uncheck()
+    await dialog.getByRole('checkbox', { name: /Bera/ }).uncheck()
+    await expect(reason).toHaveAccessibleDescription(/Lo verá Arin/)
+    // The DM has no bell: the news are the Players'.
+    await expect(bell(page)).toHaveCount(0)
+    await reason.scrollIntoViewIfNeeded()
+    await shot(page, info, `dm-gold-reason-${theme}`)
+  })

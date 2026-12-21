@@ -56,6 +56,7 @@ import { HpMeter } from './hp-meter'
 import { CreationChooser } from './creation/chooser'
 import './party.css'
 import { useBackToClose } from '@/shared/ui/use-back-to-close'
+import { ReasonAudience } from '@/shared/ui/reason-audience'
 
 const exhaustionLevels = 6
 const ledgerFields = [
@@ -947,7 +948,11 @@ function GoldEditor({ character, onClose }: { character: Character; onClose: () 
           <TextInput
             label={t('gold.reason.optionalLabel')}
             // RYT-254 (Q2): the character's Player reads this reason in their news.
-            description={t('economy.reasonSeen', { count: 1, name: character.name })}
+            description={
+              <ReasonAudience>
+                {t('economy.reasonSeen', { count: 1, name: character.name })}
+              </ReasonAudience>
+            }
             inputWrapperOrder={['label', 'input', 'description', 'error']}
             maxLength={200}
             value={reason}

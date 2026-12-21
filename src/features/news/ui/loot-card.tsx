@@ -1,10 +1,12 @@
 import { useState } from 'react'
-import { Button, Group, Text } from '@mantine/core'
+import { Button, Group, Modal, Text } from '@mantine/core'
 import { useReducedMotion } from '@mantine/hooks'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { ItemIcon } from '@/features/inventory'
-import { Modal } from '@/shared/ui/overlays'
+import { useAuth } from '@/features/auth'
+import { inventoryQuery, ItemIcon } from '@/features/inventory'
+import { ModalRoot } from '@/shared/ui/overlays'
 import type { LootCard } from '../domain/card'
 import { deliveryLeft } from '../domain/news'
 import { newsRoute } from '../domain/route'
@@ -37,66 +39,96 @@ export function LootCardDialog({
   const quantity = first && Math.abs(first.quantity) > 1 ? ` ×${Math.abs(first.quantity)}` : ''
   const actor = row?.actor_name?.trim() || null
   const gold = left?.gold
+  const { state } = useAuth()
+  const picture = row?.subject?.picture_path ?? null
+  // Without a painting the item's own kind (its category painting or glyph) stands in; the
+  // character's satchel already knows it, and it is read only while the card is up.
+  const satchel = useQuery({
+    ...inventoryQuery(state.user?.id ?? '', campaignId, row?.character_id ?? ''),
+    enabled: !!card && !picture && !!row?.character_id && !!state.user,
+  })
+  const definition = first?.definition_id
+    ? satchel.data?.definitions.find((entry) => entry.id === first.definition_id)
+    : undefined
   return (
-    <Modal
+    <ModalRoot
       opened={!!card}
       onClose={() => card && onDone(card, false)}
       centered
-      withCloseButton={false}
       size="sm"
       transitionProps={reduce ? { duration: 0 } : { transition: 'pop' }}
-      attributes={{ content: { 'aria-label': first ? first.name : t('news.card.label') } }}
-      classNames={{ content: 'nw-loot', body: 'nw-loot-body' }}
     >
-      {card && row && first && (
-        <>
-          <div className="nw-loot-art">
-            <ItemIcon
-              icon=""
-              imagePath={row.subject?.picture_path ?? null}
-              size={160}
-              frame="nw-loot-frame"
-            />
-          </div>
-          <p className="nw-loot-from">
-            {actor ? t('news.card.from', { actor }) : t('news.card.fromSomeone')}
-          </p>
-          <h2 id="nw-loot-name" className="nw-loot-name user-copy">
-            {first.name}
-            {quantity}
-          </h2>
-          <Text className="nw-loot-meta">
-            {t('news.card.when', { when: say(newsWhen(row.created_at, now, language)) })}
-          </Text>
-          {gold && (
-            <Text className="nw-loot-gold tabular user-copy">
-              {gold.reason?.trim()
-                ? t('news.gold.reason', {
-                    amount: signedGold(gold.delta, language),
-                    reason: gold.reason.trim(),
-                  })
-                : t('news.gold.amount', { amount: signedGold(gold.delta, language) })}
-            </Text>
+      <Modal.Overlay />
+      <Modal.Content className="nw-loot">
+        <Modal.Body className="nw-loot-body">
+          {card && row && first && (
+            <>
+              <div
+                className="nw-loot-art"
+                data-painted={picture || definition?.image_path ? '' : undefined}
+              >
+                {picture ? (
+                  <ItemIcon icon="" imagePath={picture} size={160} frame="nw-loot-frame" />
+                ) : (
+                  <ItemIcon
+                    icon={definition?.icon ?? 'sword'}
+                    imagePath={definition?.image_path ?? null}
+                    category={definition?.category}
+                    basicKey={definition?.basic_key ?? null}
+                    size={96}
+                    frame="nw-loot-plate"
+                  />
+                )}
+              </div>
+              {/* The dialog's name: who gives it and what it is. */}
+              <Modal.Title className="nw-loot-title">
+                <span className="nw-loot-from">
+                  {actor && (
+                    <span className="nw-face" aria-hidden="true">
+                      {actor.slice(0, 1).toUpperCase()}
+                    </span>
+                  )}
+                  {actor ? t('news.card.from', { actor }) : t('news.card.fromSomeone')}
+                </span>{' '}
+                <span className="nw-loot-name user-copy">
+                  {first.name}
+                  {quantity}
+                </span>
+              </Modal.Title>
+              <Text className="nw-loot-meta">
+                {t('news.card.when', { when: say(newsWhen(row.created_at, now, language)) })}
+              </Text>
+              {gold && (
+                <Text className="nw-loot-gold tabular user-copy">
+                  {gold.reason?.trim()
+                    ? t('news.gold.reason', {
+                        amount: signedGold(gold.delta, language),
+                        reason: gold.reason.trim(),
+                      })
+                    : t('news.gold.amount', { amount: signedGold(gold.delta, language) })}
+                </Text>
+              )}
+              {card.more > 0 && (
+                <Text className="nw-loot-more">{t('news.card.more', { count: card.more })}</Text>
+              )}
+              <Group className="nw-loot-actions" grow wrap="nowrap">
+                <Button
+                  variant="default"
+                  size="md"
+                  component={Link}
+                  to={newsRoute(campaignId, row)}
+                  onClick={() => onDone(card, true)}
+                >
+                  {t('news.card.view')}
+                </Button>
+                <Button size="md" data-autofocus onClick={() => onDone(card, false)}>
+                  {t('news.card.keep')}
+                </Button>
+              </Group>
+            </>
           )}
-          {card.more > 0 && (
-            <Text className="nw-loot-more">{t('news.card.more', { count: card.more })}</Text>
-          )}
-          <Group className="nw-loot-actions" grow wrap="nowrap">
-            <Button
-              variant="default"
-              size="md"
-              component={Link}
-              to={newsRoute(campaignId, row)}
-              onClick={() => onDone(card, true)}
-            >
-              {t('news.card.view')}
-            </Button>
-            <Button size="md" data-autofocus onClick={() => onDone(card, false)}>
-              {t('news.card.keep')}
-            </Button>
-          </Group>
-        </>
-      )}
-    </Modal>
+        </Modal.Body>
+      </Modal.Content>
+    </ModalRoot>
   )
 }

@@ -51,6 +51,7 @@ import { DmPlate, HeroPlate, TeammateCard, type ResourceError } from './party-pl
 import { PlayerAssignmentEditor } from './player-assignment'
 import { ArchiveDialog, FirstCharacter, RosterLink } from './roster'
 import { useBackToClose } from '@/shared/ui/use-back-to-close'
+import { ReasonAudience } from '@/shared/ui/reason-audience'
 
 const fields = ['gold', 'water_units', 'rations', 'exhaustion'] as const
 type Editor = { kind: 'create' } | { kind: 'resources'; character: Character }
@@ -544,7 +545,11 @@ function CharacterEditor({
             <TextInput
               label={t('gold.reason.goldLabel')}
               // RYT-254 (Q2): the character's Player reads this reason in their news.
-              description={t('economy.reasonSeen', { count: 1, name: editor.character.name })}
+              description={
+                <ReasonAudience>
+                  {t('economy.reasonSeen', { count: 1, name: editor.character.name })}
+                </ReasonAudience>
+              }
               inputWrapperOrder={['label', 'input', 'description', 'error']}
               maxLength={200}
               value={goldReason}

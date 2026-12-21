@@ -8,8 +8,9 @@
  * - `session`: the open chronicle session. `off` when there is no live layer (demo mode).
  * - `thread`: what the last session record left (next scene, reward, a shared recap).
  * - `prepShowing`: "Prepara tu mesa" is on the page.
- * - `rest`, `joins`: a rest request and the join requests. While something is live they are thin
- *   lines under the card; otherwise they wait in "Te esperan". Each appears exactly once.
+ * - `rest`, `joins`: a rest request and the join requests. A rest belongs to the moment: during a
+ *   fight or an open session it is a thin line under the card, otherwise it waits in "Te esperan".
+ *   Join requests (like orders and proposals) always wait in "Te esperan". Each appears once.
  */
 export type DmNowCombatant = { name: string; hidden: boolean }
 export type DmNowEncounter = {
@@ -72,9 +73,6 @@ export type DmNowLine =
   | { kind: 'session'; openedAt: string; action: 'add-note' }
   | { kind: 'other-fight'; count: number; action: 'open-combat' }
   | { kind: 'rest'; rest: DmNowRest; action: 'settle' }
-  | { kind: 'join'; join: DmNowJoin; action: 'settle' }
-  /** "y N más": links to "Te esperan", where the overflow waits. */
-  | { kind: 'more'; count: number; action: 'to-waiting' }
 
 export type DmNowFilled = 'continue' | 'add-note' | 'start' | 'prep'
 
@@ -86,9 +84,6 @@ export type DmNowView = {
   /** The rest and join requests "Te esperan" renders, because they are not lines here. */
   waiting: { rest: DmNowRest | null; joins: DmNowJoin[] }
 }
-
-/** Thin lines shown before "y N más". */
-export const dmNowLineCap = 3
 
 const byAge = (a: DmNowJoin, b: DmNowJoin) =>
   a.at === b.at ? a.id.localeCompare(b.id) : a.at.localeCompare(b.at)
@@ -110,28 +105,15 @@ function startOf(session: DmNowInput['session']): DmNowStart {
 const hasThread = (thread: DmNowThread) =>
   thread.nextScene.trim() !== '' || thread.pendingReward.trim() !== '' || thread.hasRecap
 
-/** The thin lines of a live card, capped, and what overflows into "Te esperan". */
+/** The thin lines of a live card: only what belongs to the moment (at most three). */
 function liveLines(input: DmNowInput, sessionLine: DmNowSession | null) {
-  const joins = [...input.joins].sort(byAge)
-  const items: Exclude<DmNowLine, { kind: 'more' }>[] = []
+  const lines: DmNowLine[] = []
   if (sessionLine)
-    items.push({ kind: 'session', openedAt: sessionLine.openedAt, action: 'add-note' })
+    lines.push({ kind: 'session', openedAt: sessionLine.openedAt, action: 'add-note' })
   if (input.otherLive > 0)
-    items.push({ kind: 'other-fight', count: input.otherLive, action: 'open-combat' })
-  if (input.rest) items.push({ kind: 'rest', rest: input.rest, action: 'settle' })
-  for (const join of joins) items.push({ kind: 'join', join, action: 'settle' })
-  if (items.length <= dmNowLineCap)
-    return { lines: items as DmNowLine[], waiting: { rest: null, joins: [] } }
-  const shown = items.slice(0, dmNowLineCap)
-  const over = items.slice(dmNowLineCap)
-  const lines: DmNowLine[] = [...shown, { kind: 'more', count: over.length, action: 'to-waiting' }]
-  return {
-    lines,
-    waiting: {
-      rest: over.find((line) => line.kind === 'rest')?.rest ?? null,
-      joins: over.flatMap((line) => (line.kind === 'join' ? [line.join] : [])),
-    },
-  }
+    lines.push({ kind: 'other-fight', count: input.otherLive, action: 'open-combat' })
+  if (input.rest) lines.push({ kind: 'rest', rest: input.rest, action: 'settle' })
+  return { lines, waiting: { rest: null, joins: [...input.joins].sort(byAge) } }
 }
 
 const calm = (input: DmNowInput) => ({

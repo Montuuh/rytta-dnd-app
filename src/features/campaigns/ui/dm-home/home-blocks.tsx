@@ -63,20 +63,16 @@ export function HomeRow({
  */
 export function HomeShortcuts({
   campaignId,
-  journalResume,
-  proposals,
+  lastSession,
   onRehearse,
 }: {
   campaignId: string
-  /** The journal has a record to pick up. */
-  journalResume: boolean
-  /** Item proposals waiting: said on the storeroom row. */
-  proposals: number
+  /** What the last session record names (its encounter), shown on the journal tile. */
+  lastSession: string | null
   onRehearse: (from: HTMLElement) => void
 }) {
   const { t } = useTranslation()
   const base = `/campaign/${campaignId}`
-  const proposalsId = useId()
   const big: { to: string; icon: LucideIcon; label: string; detail?: string }[] = [
     { to: `${base}/tabletop`, icon: TableMap, label: t('centre.shortcuts.table') },
     {
@@ -88,7 +84,7 @@ export function HomeShortcuts({
       to: `${base}/session`,
       icon: BookOpen,
       label: t('centre.shortcuts.journal'),
-      detail: journalResume ? t('centre.shortcuts.resume') : undefined,
+      detail: lastSession ? t('centre.shortcuts.last', { what: lastSession }) : undefined,
     },
   ]
   const Bestiary = dmPanelIcons.bestiary
@@ -104,32 +100,24 @@ export function HomeShortcuts({
             <Link to={to} className="dm-big-tile">
               <Icon size={22} aria-hidden="true" className="dm-big-icon" />
               <span className="dm-big-label">{label}</span>
-              {detail && <span className="dm-big-detail">{detail}</span>}
+              {detail && <span className="dm-big-detail user-copy">{detail}</span>}
             </Link>
           </li>
         ))}
       </ul>
       <ul className="dm-small">
-        <li>
+        {/* From 75em the side list of panels is the one home of Bestiario and the storeroom. */}
+        <li className="dm-in-side-nav">
           <Link to={dmPlaceHref(campaignId, 'bestiary')} className="dm-small-row">
             <Bestiary size={18} aria-hidden="true" className="dm-small-icon" />
             <span className="dm-small-label">{t('centre.shortcuts.bestiary')}</span>
             <ChevronRight size={16} aria-hidden="true" className="dm-small-chevron" />
           </Link>
         </li>
-        <li>
-          <Link
-            to={dmPlaceHref(campaignId, 'items')}
-            className="dm-small-row"
-            aria-describedby={proposals ? proposalsId : undefined}
-          >
+        <li className="dm-in-side-nav">
+          <Link to={dmPlaceHref(campaignId, 'items')} className="dm-small-row">
             <Items size={18} aria-hidden="true" className="dm-small-icon" />
             <span className="dm-small-label">{t('centre.shortcuts.storeroom')}</span>
-            {proposals > 0 && (
-              <span className="dm-small-value" id={proposalsId}>
-                {t('centre.waiting.proposals', { count: proposals })}
-              </span>
-            )}
             <ChevronRight size={16} aria-hidden="true" className="dm-small-chevron" />
           </Link>
         </li>

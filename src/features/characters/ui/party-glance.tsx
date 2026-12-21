@@ -21,7 +21,8 @@ const skeletonFaces = 4
 /**
  * RYT-255 (M5): the party at a glance on the DM's landing. Each character is one link to their
  * sheet with the portrait, a life line and marks for conditions and concentration. `compact` sits
- * inside the "Ahora" encounter card; `standalone` is its own block and adds the hit points.
+ * inside the "Ahora" encounter card with smaller portraits; `standalone` is its own block. Both
+ * show the hit points under the name.
  * Draws nothing when no character has an owner.
  */
 export function PartyGlance({
@@ -147,7 +148,6 @@ export function PartyGlanceRow({
                   {t('centre.party.draftMark')}
                 </span>
               ) : (
-                variant === 'standalone' &&
                 face.life && (
                   <span className="party-glance-value" aria-hidden="true">
                     {face.life.current}/{face.life.max}

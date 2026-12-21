@@ -36,7 +36,8 @@ export function NewsBell({ campaignId }: { campaignId: string | undefined }) {
       <ActionIcon
         variant="subtle"
         size={44}
-        className="nw-bell"
+        // The header's own button look (the profile and settings triggers beside it).
+        className="profile-trigger-btn nw-bell"
         data-news-bell=""
         data-count={unseen}
         aria-label={t(label.key, label.params)}

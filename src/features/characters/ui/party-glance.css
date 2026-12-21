@@ -23,7 +23,7 @@
   overscroll-behavior-x: contain;
 }
 .party-glance-item {
-  flex: 0 0 var(--glance-item);
+  flex: 0 0 max(var(--glance-item), calc(var(--glance-face) + 2.5rem));
   min-width: 0;
   scroll-snap-align: start;
 }
@@ -70,11 +70,13 @@
   background: var(--app-raised);
 }
 
+/* The marks sit beside the portrait's circle, never over the face, at any text size. */
 .party-glance-marks {
   position: absolute;
-  top: -4px;
-  right: -8px;
+  top: -2px;
+  left: calc(100% - 2px);
   display: flex;
+  flex-direction: column;
   gap: 1px;
 }
 .party-glance-mark {

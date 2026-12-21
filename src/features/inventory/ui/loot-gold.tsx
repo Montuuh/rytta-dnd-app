@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { emptyLootGold, type LootGoldDraft } from '../domain/loot-gold'
 import { GpInput } from './amount-fields'
 import './loot-gold.css'
+import { ReasonAudience } from '@/shared/ui/reason-audience'
 
 /**
  * One gold line beside the item lines, so one reward hands out both. Closed it is a single quiet
@@ -107,12 +108,14 @@ export function LootGold({
         label={t('gold.loot.reason')}
         // RYT-254 (Q2): each recipient reads this reason in their news.
         description={
-          value.recipients.length > 0
-            ? t('economy.reasonSeen', {
+          value.recipients.length > 0 ? (
+            <ReasonAudience>
+              {t('economy.reasonSeen', {
                 count: value.recipients.length,
                 name: characters.find((ch) => ch.id === value.recipients[0])?.name ?? '',
-              })
-            : undefined
+              })}
+            </ReasonAudience>
+          ) : undefined
         }
         inputWrapperOrder={['label', 'input', 'description', 'error']}
         maxLength={200}

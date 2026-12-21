@@ -34,6 +34,7 @@ import {
   type DmNowEncounter,
   type DmNowInput,
   type DmPanel,
+  type FirstSession,
   type HeldDecision,
   type HeldFailure,
   type SettingRow,
@@ -314,8 +315,6 @@ function DmHome() {
     belowPartyLevel: partyBelow(party.data) ?? 0,
   })
   const lineRows: WaitingRow[] = view.lines.flatMap((line): WaitingRow[] => {
-    if (line.kind === 'join')
-      return [{ key: `join:${line.join.id}`, kind: 'join', settle: 'place', ...line.join }]
     if (line.kind === 'rest' && restRow) {
       const { kind, ...restOf } = restRow
       return [
@@ -406,6 +405,23 @@ function DmHome() {
     encounter: combatHref,
     session: draft ? `${combatHref}/${draft.id}` : combatHref,
   }
+  // A first session: the party and the encounters ready, and the next preparation step as the
+  // card's filled action when it is the page's one.
+  const nextPrep = prep?.find((line) => line.state === 'next') ?? null
+  const first: FirstSession = {
+    fact:
+      party.isSuccess && facts
+        ? [
+            t('centre.now.characters', {
+              count: party.data.filter((member) => member.is_assigned).length,
+            }),
+            t('centre.now.encounters', { count: facts.prep.encounters }),
+          ].join(' · ')
+        : '',
+    prep: nextPrep
+      ? { label: t(`start.prep.${nextPrep.key}`), href: prepHref[nextPrep.key] }
+      : null,
+  }
   const visibleModules = (campaign.player_modules ?? ['party']).filter((key) =>
     implementedModuleKeys.has(key),
   ).length
@@ -492,15 +508,13 @@ function DmHome() {
                   session: () => void tools?.live.refetch(),
                   thread: () => void continuity.refetch(),
                 }}
+                first={first}
                 renderSettle={(line) => {
-                  const row = lineRows.find(
-                    (candidate) =>
-                      candidate.key ===
-                      (line.kind === 'join' ? `join:${line.join.id}` : `rest:${line.rest.id}`),
+                  const row = drawnLines.find(
+                    (candidate) => candidate.key === `rest:${line.rest.id}`,
                   )
-                  return row && drawnLines.includes(row) ? settleRow(row, true) : null
+                  return row ? settleRow(row, true) : null
                 }}
-                onMore={() => focusWhenReady(() => document.getElementById('dm-home-waiting'))}
               />
             </section>
 
@@ -541,12 +555,15 @@ function DmHome() {
           </div>
 
           <div className="dm-home-side">
+            {/* The next-session module takes this place when it ships. */}
+            <div data-slot="next-session" className="dm-home-next" hidden />
             {prep && (
               <TablePrepCard
                 lines={prep}
                 hrefOf={(key) => prepHref[key]}
                 pendingInvitations={facts?.invitations_pending ?? 0}
-                quiet={view.filled !== 'prep'}
+                // Its next step is the card's filled action; the list never fills a second one.
+                quiet
                 onHidden={() =>
                   focusWhenReady(() =>
                     document.getElementById('dm-home-prep')
@@ -559,16 +576,13 @@ function DmHome() {
             )}
             <HomeShortcuts
               campaignId={campaign.id}
-              journalResume={(continuity.data?.revision ?? 0) > 0}
-              proposals={facts?.proposals_pending ?? 0}
+              lastSession={continuity.data?.lastEncounter?.name ?? null}
               onRehearse={(from) => {
                 rehearsalFrom.current = from
                 setRehearsing(true)
               }}
             />
             <CampaignSettingsBlock campaignId={campaign.id} rows={settingRows} />
-            {/* The next-session module takes this place when it ships. */}
-            <div data-slot="next-session" className="dm-home-next" hidden />
           </div>
         </div>
         <p className="visually-hidden" role="status" aria-live="polite">

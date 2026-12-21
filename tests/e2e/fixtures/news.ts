@@ -255,9 +255,12 @@ export function newsServer(options: NewsServerOptions) {
     'level_available',
     'rest_resolved',
   ]
+  /** The server's release gate: rows written before it are never shown (empty until then). */
+  let releasedAt = 0
   const visible = () =>
     rows
       .filter((row) => Date.parse(row.created_at) > Date.now() - 30 * day)
+      .filter((row) => Date.parse(row.created_at) >= releasedAt)
       .sort(
         (a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at) || b.id.localeCompare(a.id),
       )
@@ -382,6 +385,10 @@ export function newsServer(options: NewsServerOptions) {
         if (row.seen_at === null && Date.parse(row.updated_at) <= Date.parse(until))
           row.seen_at = iso(Date.now())
       signal()
+    },
+    /** Moves the release gate: what was written before `at` is no longer shown. */
+    release(at = iso(Date.now())) {
+      releasedAt = Date.parse(at)
     },
     /** Answers `method` (or every news RPC with '*') `ms` later; 0 removes the delay. */
     delay(ms: number, method = '*') {

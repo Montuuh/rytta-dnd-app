@@ -1,0 +1,12 @@
+/* RYT-254 (Q2): who reads a gold reason, on its own line under the field. */
+.reason-seen {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-weight: 400;
+  color: var(--app-muted);
+}
+.reason-seen svg {
+  flex: none;
+}

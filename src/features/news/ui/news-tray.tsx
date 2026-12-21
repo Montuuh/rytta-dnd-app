@@ -47,7 +47,7 @@ export function NewsTray({
       closeButtonProps={{ 'aria-label': t('news.tray.close'), size: 44 }}
       transitionProps={reduce ? { duration: 0 } : undefined}
       classNames={{
-        content: 'nw-tray',
+        content: phone ? 'nw-tray nw-tray-sheet' : 'nw-tray',
         header: 'nw-tray-head',
         title: 'nw-tray-title',
         body: 'nw-tray-body',

@@ -84,6 +84,8 @@ function PlayerNews({ campaignId }: { campaignId: string }) {
   const notice = useRef(initialNotice)
   const shown = useRef(false)
   const [announce, setAnnounce] = useState('')
+  const speaking = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(speaking.current), [])
   const latest = summary.data?.latest_at ?? null
   const [since, setSince] = useState<string | null>(null)
   if (summary.data && since === null) setSince(latest ?? new Date(0).toISOString())
@@ -141,7 +143,11 @@ function PlayerNews({ campaignId }: { campaignId: string }) {
     if (shown.current) notifications.update(content)
     else notifications.show(content)
     shown.current = true
-    setAnnounce(t('news.notice.announce', { text: message ? `${title}. ${message}` : title }))
+    // Emptied first, so a second identical arrival is announced again.
+    const spoken = t('news.notice.announce', { text: message ? `${title}. ${message}` : title })
+    setAnnounce('')
+    window.clearTimeout(speaking.current)
+    speaking.current = window.setTimeout(() => setAnnounce(spoken), 150)
   }, [rows, since, tray.open, campaignId, options, say, t])
 
   // Opening the tray takes the notice's place.

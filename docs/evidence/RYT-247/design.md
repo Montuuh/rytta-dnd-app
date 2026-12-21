@@ -24,3 +24,10 @@ The owner answered an options page with phone mockups on 20 December 2026. Decis
 - L6. After an undo only the DM can grant the kit again.
 - L7. Existing characters receive a kit only if they have no item and no gold movement.
 - M1, M2. As recorded in RYT-245: built by layers with the other two tickets; PRE and production migrations within the delivery.
+
+## Later answer
+
+21 December 2026. Two production campaigns were still at version 4 of the SRD in the classes category, so
+moving them to the version with kits also gives them what version 5 added. Asked whether to move only the
+campaigns already at version 6 or all of them, the owner answered: "Mover todas".
+

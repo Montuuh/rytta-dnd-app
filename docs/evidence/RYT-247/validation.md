@@ -122,10 +122,33 @@ character wizard's shared word, where the options page said "Atrás".
 
 ### Not verified
 
-- The hosted pack does not carry the kits yet: the SRD needs a new version with the class and
-  background entries of this delivery, and the campaigns' pins moved. Until then the claim answers that
-  there is no starting kit outside the tests.
 - An open question for the owner: starting equipment leaves low-Strength characters encumbered (a quick
   Ranger drops from 30 to 20 feet) because carried weight always applies; the line reads "está listo · va
   cargado" meanwhile.
 - A claim against the hosted database with real sessions, and parallel claims.
+
+## Hosted pack and follow-up migration (21 December 2026)
+
+- `20270215120000_starting_kit_names.sql` (23847 bytes, md5 `e7cfd2bd6014068793692ddedfd89cc6`) applied to the
+  production project, PROD and PRE in one apply, from the committed LF content sent in checked parts, after a
+  run that rolled itself back. The stored statement has the same md5 and length, read back afterwards. The four
+  functions are security definer with `search_path` pinned and no anon execute, the guard helper has no
+  authenticated execute, and `starting_kit_status` was refused as anon and as a signed-in outsider in both
+  schemas.
+- The base SRD pack now carries the kits. The 16 hosted entries (12 classes, 4 backgrounds) were first
+  compared with the fixtures: only the new fields differed, 16 of 16 by hash. In PRE first and then in
+  production: a dry run of the library's import answered 12 and 4 updated with none added or refused; after
+  the import the 16 stored drafts matched the files by hash; the pack was published from version 6 to 7, with
+  12 class and 4 background rows at version 7 and nothing else.
+- Baseline: version 6 had only published the pack's cover and the baseline had stayed at 5. It moved to 7 in a
+  transaction that rolls back unless every entry of the pack then reads as base; all 1737 do.
+- Pins. Publishing moved by itself the pins of the categories version 7 does not change. The `classes` pins
+  were moved by owner SQL limited to that category (the per-campaign update would also have moved item pins
+  that their DMs keep at version 3): 4 campaigns in PRE and 3 in production, all now at 7. The owner chose on
+  21 December 2026 to move every production campaign ("Mover todas"), so the two that were at version 4 also
+  received the 56 class features that version 5 added. No other category's pin and no enabled flag was touched.
+- Read back afterwards: pack version 7 and baseline 7 in both schemas, 16 entries with a kit in each, no
+  scratch schema left. As a member of a campaign, in a block that rolled back, `preview_starting_kit` for
+  ranger and soldier returned gold 7 or 150 and 14 or 50 with the items' names, and `starting_kit_status`
+  answered `none`. `claim_starting_kit` was not called on the hosted database.
+

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-20",
+  "updatedAt": "2026-12-21",
   "items": [
     {
       "id": "RYT-000",
@@ -7498,7 +7498,7 @@
       "title": "A quick character is ready to play: starting equipment, gold and suggested spells, and a list of what is left on the sheet",
       "priority": "P1",
       "owner": "fullstack",
-      "status": "in_progress",
+      "status": "review",
       "dependsOn": ["RYT-244", "RYT-246"],
       "sources": [
         "Owner's answers on the audit, 20 December 2026 (docs/evidence/RYT-244/validation.md, section \"Owner's answers\"): P3, starting equipment, gold and spells set automatically, plus a list of what is left on the sheet. P11, \"from zero to playing\" first.",
@@ -7529,6 +7529,152 @@
         "production migration with md5 check"
       ],
       "evidence": ["docs/evidence/RYT-247/design.md", "docs/evidence/RYT-247/validation.md"]
+    },
+    {
+      "id": "RYT-248",
+      "title": "Pack items whose reference starts with a digit can enter the storeroom",
+      "priority": "P2",
+      "owner": "backend",
+      "status": "planned",
+      "dependsOn": ["RYT-246"],
+      "sources": [
+        "RYT-246 validation record (docs/evidence/RYT-246/validation.md, Found on the way)."
+      ],
+      "scope": "item_definitions_basic_key_check requires a key that starts with a letter, so take_pack_item, the storeroom's pack list and the basic set at creation skip or refuse a pack item whose reference starts with a digit. Decide the key rule (prefix the key, or relax the check), write the migration, and cover the denial and regression cases. Non-goals: changing item content or the basic set's contents.",
+      "acceptance": [
+        "The key rule is decided and recorded (ADR or migration comment) before the migration is written.",
+        "Every pack item, including those whose reference starts with a digit, can be taken into the storeroom with take_pack_item, appears in the storeroom's pack list and enters with the basic set at creation.",
+        "Existing item definitions keep their keys or are migrated without losing references; the migration is applied to PRE first and then reviewed for production.",
+        "Denial tests for anon, outsider, player and cross-campaign DM still pass; a regression test covers a digit-first reference."
+      ],
+      "validation": [
+        "SQL tests including denial and regression cases",
+        "npm run check",
+        "hosted migration history compared before applying"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "RYT-249",
+      "title": "Switch and input contrast across the application: one switch style and an input border that meets 3:1",
+      "priority": "P2",
+      "owner": "frontend",
+      "status": "planned",
+      "dependsOn": ["RYT-246"],
+      "sources": [
+        "RYT-246 gave the module switches a shared style with the thumb at 6:1 or more against its track in both themes.",
+        "UI reviews of RYT-245 and RYT-246: the other switches keep a white thumb on the accent at about 2:1, and on Parchment the border of empty inputs has low contrast."
+      ],
+      "scope": "The application's other switches (the header's Player view, the content switches, \"En vivo\" on the party plates) keep a white thumb on the accent at about 2:1, and on Parchment the border of empty inputs has low contrast. Apply one switch style across the application and an input border that meets 3:1 everywhere, checked in both themes. Non-goals: redesigning the controls' layout.",
+      "acceptance": [
+        "Every switch uses the one shared style, with the thumb at 6:1 or more against its track in both themes.",
+        "The border of an empty input meets 3:1 against its surface in Parchment and in the dark theme, on every screen with inputs.",
+        "390px and tablet, both themes, keyboard, axe clean; independent UI review PASS on the current source."
+      ],
+      "validation": [
+        "contrast measurements in both themes",
+        "npm run check",
+        "npm run test:e2e",
+        "independent UI review PASS"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "RYT-250",
+      "title": "The loot drawer's gold title stays readable at large text",
+      "priority": "P3",
+      "owner": "frontend",
+      "status": "planned",
+      "dependsOn": ["RYT-244"],
+      "sources": [
+        "RYT-244 UI review, finding F-042 (docs/evidence/RYT-244/validation.md): at 390 px with 150% text the \"Oro\" title of the gold line in the loot drawer is squeezed to one letter per line."
+      ],
+      "scope": "Fix the layout of the gold line in the loot drawer so its title keeps a readable width at 390 px with 150% text. Non-goals: other drawer content.",
+      "acceptance": [
+        "At 390 px with 150% text the \"Oro\" title of the gold line reads on one line, in both languages and themes.",
+        "Nothing overflows sideways; keyboard flow is unchanged; axe clean; independent UI review PASS on the current source."
+      ],
+      "validation": [
+        "browser capture at 390 px and 150% text",
+        "npm run check",
+        "npm run test:e2e",
+        "independent UI review PASS"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "RYT-251",
+      "title": "Change a campaign's cover after creation",
+      "priority": "P3",
+      "owner": "fullstack",
+      "status": "planned",
+      "dependsOn": ["RYT-246"],
+      "sources": [
+        "RYT-246 stores a cover chosen at creation; Settings has no way to change it (owner's decision K7: a separate ticket)."
+      ],
+      "scope": "Let the DM change the campaign's cover from Settings, choosing among the painted covers, with the authorization enforced in the database. New UI: options page and the design flow first. Non-goals: uploading custom pictures.",
+      "acceptance": [
+        "The DM can change the cover in Settings and the new cover shows wherever the campaign is listed.",
+        "Only the campaign's DM can change it; denial tests for anon, outsider, player and cross-campaign DM.",
+        "390px and tablet, both themes, keyboard, axe clean; independent UI review PASS on the current source."
+      ],
+      "validation": [
+        "SQL tests including denial cases",
+        "npm run check",
+        "npm run test:e2e",
+        "independent UI review PASS"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "RYT-252",
+      "title": "Starting equipment and carried weight: a character with the starting kit is not encumbered from the first minute",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "planned",
+      "dependsOn": ["RYT-247"],
+      "sources": [
+        "RYT-247 validation record: with the starting kit a low-Strength character is encumbered from the first minute (a quick Ranger drops from 30 to 20 feet)."
+      ],
+      "scope": "Carried weight always applies and adventuring packs enter with their full weight, so a low-Strength character with the RYT-247 starting kit is encumbered at once, while the sheet says \"está listo · va cargado\". The owner has not decided among: leave it with the notice, make packs weigh nothing until opened, or warn before creating. Scope: the decision and its implementation. Non-goals: changing the encumbrance rules for later play.",
+      "acceptance": [
+        "The owner chose one of: leave it with the notice, packs weigh nothing until opened, or warn before creating; the choice is recorded before implementation.",
+        "A quick Ranger with the starting kit keeps its speed, or the chosen notice or warning explains the drop before the character is created.",
+        "Sheet wording matches the chosen behaviour in both languages.",
+        "390px and tablet, both themes, keyboard, axe clean; independent UI review PASS on the current source."
+      ],
+      "validation": [
+        "unit and SQL tests for the chosen rule",
+        "npm run check",
+        "npm run test:e2e",
+        "independent UI review PASS"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "RYT-253",
+      "title": "Small leftovers of joining a table: the DM's name, wider code boxes and the campaign on the sign-in page",
+      "priority": "P3",
+      "owner": "fullstack",
+      "status": "planned",
+      "dependsOn": ["RYT-245"],
+      "sources": [
+        "RYT-245 validation record (docs/evidence/RYT-245/validation.md, left open and Not verified)."
+      ],
+      "scope": "Three small points: the waiting card on \"Mis campañas\" does not name the DM because my_join_requests does not return it; the code boxes are 43 px wide on /unirse at 390 px with 150% text; arriving from a join link while signed out, the sign-in page does not name the campaign. Non-goals: changing the join flow.",
+      "acceptance": [
+        "The waiting card names the DM; my_join_requests returns it without exposing private fields; denial tests still pass.",
+        "The code boxes on /unirse are at least 44 px wide at 390 px with 150% text.",
+        "Arriving from a join link while signed out, the sign-in page names the campaign without leaking private data.",
+        "390px and tablet, both themes, keyboard, axe clean; independent UI review PASS on the current source."
+      ],
+      "validation": [
+        "SQL tests including denial cases",
+        "npm run check",
+        "npm run test:e2e",
+        "independent UI review PASS"
+      ],
+      "evidence": []
     }
   ]
 }

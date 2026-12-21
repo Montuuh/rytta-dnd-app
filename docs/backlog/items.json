@@ -7675,6 +7675,73 @@
         "independent UI review PASS"
       ],
       "evidence": []
+    },
+    {
+      "id": "RYT-254",
+      "title": "Novedades: a Player sees what arrived, with a tray behind a bell, a brief notice and a mark on the bar",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "planned",
+      "dependsOn": ["RYT-244"],
+      "sources": [
+        "Owner's answers on the audit, 20 December 2026 (docs/evidence/RYT-244/validation.md): P5 for notices to Players, P6 for the command centre.",
+        "Options page answered on 21 December 2026 with every recommended option; decisions in the ticket's design.md."
+      ],
+      "scope": "Audit finding F-031: a Player gets no notice or mark when loot or gold arrives. Today no record exists of quests revealed, shops opened, chronicles revealed, party level or past rests, the gold journal is DM-only so gold reaches a Player without its reason, the navigation dot exists only for quests, and a Player lands on Grupo with no place for a tray. Build a per-Player record of what others did for or to them outside combat, written by the server with each event; a bell with a count in the header of every campaign screen that opens the tray (sheet on phones, side panel on tablets); a brief notice while the app is open that folds several arrivals into one; a one-time card with the item's picture when loot arrives; dots on the bar entries where something happened; and a mark on the campaign in the hub. Notices with the app closed belong to a later module and are out of scope.",
+      "acceptance": [
+        "The owner's answers N1 to N12 are recorded in docs/evidence/RYT-254/design.md before the design is built, and the technical plan's decisions before the build starts.",
+        "A Player's tray lists, newest first and grouped by day, for the last 30 days: items and loot received, gold given or taken with the amount, who and the DM's reason, trades ended, decisions on their item and edit proposals and shop orders, quests revealed or changed, shops opened, chronicle entries revealed, a level up available, rests granted or refused, and a starting kit undone. Hit points and conditions changed in combat do not enter.",
+        "Rows are written only by the server in the transaction of the event; the browser cannot write or alter them. A row never carries DM-only fields. Anon, an outsider, another Player of the campaign, a DM of another campaign and the campaign's own DM cannot read a Player's tray or its seen state; database tests prove each refusal.",
+        "An idempotent replay of a grant, a gold movement or a trade writes no second row, and undoing one leaves the tray truthful.",
+        "The bell shows the count of unseen rows on every campaign screen; opening the tray marks what it shows as seen; a bar entry's dot clears when its module is visited; touching a row goes to the thing and closes the tray.",
+        "While the app is open a new arrival shows a brief notice with \"Ver\" within seconds, several at once fold into one, and it is announced politely to assistive technology.",
+        "The first time the app is opened after loot arrives a card shows the item with its picture once, with \"Ver\" and one filled action; afterwards it is a row.",
+        "The hub marks a campaign that has unseen novedades.",
+        "Works at 390 and 820 in both themes and both languages, at 150% text, with keyboard, Escape and focus returned to the bell; 44 px targets.",
+        "Checked with slow answers and warm caches in e2e and once with real sessions on the test schema."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "e2e at 820 and 390",
+        "Design critique and UI review",
+        "production migration with md5 check"
+      ],
+      "evidence": ["docs/evidence/RYT-254/design.md"]
+    },
+    {
+      "id": "RYT-255",
+      "title": "The DM command centre shows what is going on now: the encounter or the session, the party at a glance, what waits settled in place, and shortcuts by moment",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "planned",
+      "dependsOn": ["RYT-244"],
+      "sources": [
+        "Owner's answers on the audit, 20 December 2026 (docs/evidence/RYT-244/validation.md): P5 for notices to Players, P6 for the command centre.",
+        "Options page answered on 21 December 2026 with every recommended option; decisions in the ticket's design.md."
+      ],
+      "scope": "Audit finding F-038: the DM command centre is a menu of equal tiles and does not show what is going on now. Today \"Ahora\" appears only during an encounter with its name, round and a button; \"Pendiente\" is rows that lead elsewhere; six equal tiles and seven campaign rows follow; \"Prepara tu mesa\" never shows for campaigns older than it; and the phone landing has no bottom bar. Rebuild the landing: \"Ahora\" as the one strong object (a live encounter with round, whose turn and the party's life; an open session with its time and last note; or the thread of the last session with \"Empezar sesión\"), the party at a glance under it, \"Te esperan\" where what can be settled in place is settled in place, three large table shortcuts with the rest as a list, campaign settings folded into one row, two columns on tablets and desktop with a place kept for the next-session module, and the bottom bar on the phone. A session date and attendance are a later module.",
+      "acceptance": [
+        "The owner's answers M1 to M11 are recorded in docs/evidence/RYT-255/design.md before the design is built, and the technical plan's decisions before the build starts.",
+        "With a live encounter \"Ahora\" shows its name, the round, whose turn it is and each party member with a life line and conditions, with the only filled action \"Continuar\".",
+        "With nothing live \"Ahora\" shows the next scene and pending reward of the last session record with filled \"Empezar sesión\"; with a session open it shows \"Sesión abierta\" with the elapsed time, the last note, \"Añadir nota\" and \"Cerrar sesión\".",
+        "What \"Ahora\" shows and the order of the lines under it come from one pure function with a unit test per state; several live things show as one main card and thin lines, each with its action.",
+        "The party row shows under \"Ahora\" at all times; touching a member opens the sheet.",
+        "\"Te esperan\" settles a join request, a shop order and a rest request in place with the existing server operations, offers undo where the operation allows it, links for the rest, and is not drawn when empty. Arrivals are announced politely and focus stays sensible after a row is settled.",
+        "Three large shortcuts (Abrir la mesa, Repartir botín, Diario de sesión) and a compact list (Bestiario, Almacén, Ensayar en solitario); the seven campaign settings open from one row.",
+        "\"Prepara tu mesa\" also shows for campaigns created before it existed, worked out from what the campaign has, and can be hidden.",
+        "Two columns from 820 with a place kept for the next-session module; on a phone the bottom bar shows on the landing with \"Inicio\" first.",
+        "The landing does not multiply server requests: its cost per minute is measured and recorded against today's.",
+        "Works at 390, 820 and 1280 in both themes and both languages, at 150% text, with keyboard; one filled action per view; 44 px targets. Checked with slow answers in e2e and once with real sessions on the test schema."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "e2e at 820 and 390",
+        "Design critique and UI review",
+        "production migration with md5 check"
+      ],
+      "evidence": ["docs/evidence/RYT-255/design.md"]
     }
   ]
 }

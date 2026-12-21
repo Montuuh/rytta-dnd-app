@@ -38,7 +38,14 @@ it. The test schema is already open (since 17:27 UTC on 21 December 2026).
 - e2e on private configurations at 390 and 820: `news.spec.ts` 28 passed. Identity, campaign-ready,
   table-join, quick-switcher and rest: 299 passed at 390 and 820 and 84 at 1280, with one sign-in test
   failing only because it expects the standard port. Network budget: 8 passed.
-- Not run: the full e2e suite on the standard configuration after this work.
+- Full e2e suite on the standard configuration, 21 December 2026. First run on commit `c7064dee`: 2705 passed, 429
+  skipped, 33 failed; repeated alone, 30 passed, two were the RYT-161 offline check of quests (its locator had matched
+  two buttons since RYT-243; the test now finds the quest by its entry) and one was a real, intermittent defect of
+  RYT-254: losing the connection right after the campaign list opened took the whole application to its error page,
+  because the lazily loaded news part failed to load. Fixed in `4ba84f49`: news is optional, and the list and the
+  campaign open without it; the check that found it passed 40 of 40. Second run on `4ba84f49`: 2718 passed, 429
+  skipped, 20 failed; repeated alone, 19 passed and one fails as it did before this work
+  (`chronicles-factions.spec.ts` "RYT-239 folding the party" at 820).
 
 ## Security review
 
@@ -86,11 +93,13 @@ item's stats on the loot card left out.
 
 ## UI review
 
-Three rounds on 21 December 2026, each rendered by the reviewer in a browser at 390 and 820, both themes, both languages, at 150% text, with keyboard and touch, slow answers and warm caches.
+Four rounds on 21 December 2026, each rendered by the reviewer in a browser at 390 and 820, both themes, both languages, at 150% text, with keyboard and touch, slow answers and warm caches.
 
 - Round 1, changes required: the loot card covered the whole page; focus was lost after closing the card and on "Ver más"; a notice at large text cut its title and pushed "Ver" out of reach; an arrival with the tray open showed as read while the bell counted it; rows of the second page never showed as new.
 - Round 2, changes required: on phones the bell did not answer while a notice showed; "Ver" on the loot card was cut at 150% text; a reload with the tray open marked nothing as seen.
 - Round 3, PASS on source digest `428fd069e40e49069f7dc99bb4db39fb98e489f177d3e9e61fb2c80c814a4091`. Left open, not blocking: at 820 the notice covers half of the tab bar for eight seconds.
+
+- Round 4, after the fix of the lost connection, PASS on source digest `58da186819655aa7b2c8121b6cbf9c478e2ce2fbe412e746b820c7b726518236`: with the news part refused, the list and the campaign open without an error page or a gap. Left open, not blocking: in that case the bell stays away until a reload (RYT-256).
 
 After round 1 what the bell counts, which rows are new and where focus goes come from one pure function with a test per case.
 
@@ -100,6 +109,5 @@ After round 1 what the bell counts, which rows are new and where focus goes come
 - A second device.
 - A real screen reader.
 - iOS Safari.
-- The full e2e suite on the standard configuration.
 - Hosted realtime delivery of the news signal.
 - Real concurrency of the observers.

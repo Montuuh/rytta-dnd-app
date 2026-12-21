@@ -7751,10 +7751,11 @@
       "status": "planned",
       "dependsOn": ["RYT-254", "RYT-255"],
       "sources": ["UI review reports of RYT-254 and RYT-255, 21 December 2026."],
-      "scope": "Two points the UI reviews of RYT-254 and RYT-255 left open without blocking. On the DM landing, with a very long next scene and last note the main card grows and the party row moves down 46 to 67 px when a session opens. At 820 px the notice of an arrival covers half of the tab bar for eight seconds.",
+      "scope": "Two points the UI reviews of RYT-254 and RYT-255 left open without blocking. On the DM landing, with a very long next scene and last note the main card grows and the party row moves down 46 to 67 px when a session opens. At 820 px the notice of an arrival covers half of the tab bar for eight seconds. The news part of the application is loaded lazily in the router although the header already brings it in: when that request fails the bell stays away and the bar dots stay lit until a reload.",
       "acceptance": [
         "Scene and last note are limited to two lines on the main card, with the full text reachable; the party row moves at most 2 px when a session opens at 390 and 820 with long texts.",
         "At 820 px a notice does not cover the tab bar, or the bar stays usable under it.",
+        "News loads with the application, so a lost connection after opening it cannot leave the bell out or the dots lit.",
         "UI review passes."
       ],
       "validation": ["npm run check", "e2e at 820 and 390", "UI review"],

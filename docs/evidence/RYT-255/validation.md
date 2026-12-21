@@ -26,7 +26,14 @@ Decisions: [design.md](design.md) and [ADR 073](../../decisions/073-the-dm-landi
   campaign-ready, table-join, quick-switcher and rest: 299 passed at 390 and 820 and 84 at 1280, with
   one sign-in test failing only because it expects the standard port. Network budget: 8 passed.
 - Requests per minute on the landing, counted over 60 seconds: 26.3 before, 18.3 after.
-- Not run: the full e2e suite on the standard configuration after this work.
+- Full e2e suite on the standard configuration, 21 December 2026. First run on commit `c7064dee`: 2705 passed, 429
+  skipped, 33 failed; repeated alone, 30 passed, two were the RYT-161 offline check of quests (its locator had matched
+  two buttons since RYT-243; the test now finds the quest by its entry) and one was a real, intermittent defect of
+  RYT-254: losing the connection right after the campaign list opened took the whole application to its error page,
+  because the lazily loaded news part failed to load. Fixed in `4ba84f49`: news is optional, and the list and the
+  campaign open without it; the check that found it passed 40 of 40. Second run on `4ba84f49`: 2718 passed, 429
+  skipped, 20 failed; repeated alone, 19 passed and one fails as it did before this work
+  (`chronicles-factions.spec.ts` "RYT-239 folding the party" at 820).
 
 ## Security review
 
@@ -65,6 +72,5 @@ The reviewer confirmed that "Ahora" is the one strong object and the page no lon
 - A fight watched from a second device.
 - A real screen reader.
 - iOS Safari.
-- The full e2e suite on the standard configuration.
 - Hosted realtime delivery of the news signal.
 - Real concurrency of the observers.

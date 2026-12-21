@@ -51,7 +51,13 @@ Left on purpose: "Ensayar en solitario" stays on the wide landing.
 
 ## UI review
 
-Pending at the time of writing.
+Three rounds on 21 December 2026, each rendered by the reviewer in a browser at 390, 820 and 1280, both themes, both languages, at 150% text, with keyboard, slow answers and warm caches.
+
+- Round 1, changes required: with five or more characters in a fight the page overflowed sideways on a phone and "Continuar" ended off screen; a request to join also raised the older notice, whose "Aceptar" sent at once without the five seconds; the thin lines cut the session time and the rest votes, and a test asserted the defect.
+- Round 2, PASS, with three minor points closed afterwards: focus landing on "Empezar sesión" when the last waiting row left, a repeated word on the open-session line, and the party row moving when a session opened.
+- Round 3, PASS on source digest `428fd069e40e49069f7dc99bb4db39fb98e489f177d3e9e61fb2c80c814a4091`. Left open, not blocking: with a very long scene and last note the card grows and the party row moves down when a session opens (RYT-256).
+
+The reviewer confirmed that "Ahora" is the one strong object and the page no longer reads as a menu of equal tiles.
 
 ## Not verified
 

@@ -28,3 +28,10 @@ The owner answered an options page with phone and tablet mockups on 21 December 
 - M9 revises K1 of RYT-246 (existing campaigns are not touched): the preparation list is worked out for older campaigns from what they have, and nothing is written until the DM hides it.
 - M11 corrected: the bottom bar already shows on the phone landing; the change is the entry "Inicio" first.
 - E1, E2. Built by layers at the same time as RYT-254; test schema and production migrations within the delivery.
+
+## As built
+
+- M1, M5. When a fight starts the party moves into the "Ahora" card, so the standalone party row leaves in that change by design; between the calm states it holds its place.
+- Requests to join, shop orders and proposals always wait in "Te esperan"; under "Ahora" only the session line during a fight, another live encounter and a rest request appear, at most three.
+- Above 1200 px, with the side list visible, the landing does not repeat its destinations: Bestiario, Almacén and the settings row are not drawn; "Ensayar en solitario" stays because the side list has no entry for it.
+- When the thing the DM acted on leaves, focus goes to the next row or to the heading "Ahora", never to another action.

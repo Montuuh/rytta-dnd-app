@@ -31,3 +31,8 @@ The owner answered an options page with phone and tablet mockups on 21 December 
 - Q7. "Revealed in Crónicas" is a person the DM makes visible and a chapter the DM adds.
 - Q8. The bell updates live, with a check every 20 seconds when the live channel fails.
 - E1. Built by layers at the same time as RYT-255.
+
+## As built
+
+- N7. The tray marks what it showed as seen when it closes, not when it opens, as the approved mockup reads ("on closing, the bell goes to zero"). While it is open the bell counts exactly the rows shown as new, arrivals included. Marking at opening also marked rows of pages not yet loaded. A reload or a hidden page with the tray open marks what was shown.
+- The primary action of the loot card keeps the approved label "Guardar en la mochila".

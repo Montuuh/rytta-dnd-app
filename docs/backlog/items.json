@@ -7681,7 +7681,7 @@
       "title": "Novedades: a Player sees what arrived, with a tray behind a bell, a brief notice and a mark on the bar",
       "priority": "P1",
       "owner": "fullstack",
-      "status": "in_progress",
+      "status": "review",
       "dependsOn": ["RYT-244"],
       "sources": [
         "Owner's answers on the audit, 20 December 2026 (docs/evidence/RYT-244/validation.md): P5 for notices to Players, P6 for the command centre.",
@@ -7707,14 +7707,14 @@
         "Design critique and UI review",
         "production migration with md5 check"
       ],
-      "evidence": ["docs/evidence/RYT-254/design.md"]
+      "evidence": ["docs/evidence/RYT-254/design.md", "docs/evidence/RYT-254/validation.md"]
     },
     {
       "id": "RYT-255",
       "title": "The DM command centre shows what is going on now: the encounter or the session, the party at a glance, what waits settled in place, and shortcuts by moment",
       "priority": "P1",
       "owner": "fullstack",
-      "status": "in_progress",
+      "status": "review",
       "dependsOn": ["RYT-244"],
       "sources": [
         "Owner's answers on the audit, 20 December 2026 (docs/evidence/RYT-244/validation.md): P5 for notices to Players, P6 for the command centre.",
@@ -7741,7 +7741,24 @@
         "Design critique and UI review",
         "production migration with md5 check"
       ],
-      "evidence": ["docs/evidence/RYT-255/design.md"]
+      "evidence": ["docs/evidence/RYT-255/design.md", "docs/evidence/RYT-255/validation.md"]
+    },
+    {
+      "id": "RYT-256",
+      "title": "Leftovers of the notices tray and the DM landing: a long scene moves the party row, the notice over the tab bar on tablets",
+      "priority": "P3",
+      "owner": "fullstack",
+      "status": "planned",
+      "dependsOn": ["RYT-254", "RYT-255"],
+      "sources": ["UI review reports of RYT-254 and RYT-255, 21 December 2026."],
+      "scope": "Two points the UI reviews of RYT-254 and RYT-255 left open without blocking. On the DM landing, with a very long next scene and last note the main card grows and the party row moves down 46 to 67 px when a session opens. At 820 px the notice of an arrival covers half of the tab bar for eight seconds.",
+      "acceptance": [
+        "Scene and last note are limited to two lines on the main card, with the full text reachable; the party row moves at most 2 px when a session opens at 390 and 820 with long texts.",
+        "At 820 px a notice does not cover the tab bar, or the bar stays usable under it.",
+        "UI review passes."
+      ],
+      "validation": ["npm run check", "e2e at 820 and 390", "UI review"],
+      "evidence": []
     }
   ]
 }

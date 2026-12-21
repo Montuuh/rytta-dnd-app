@@ -86,7 +86,13 @@ item's stats on the loot card left out.
 
 ## UI review
 
-Pending at the time of writing.
+Three rounds on 21 December 2026, each rendered by the reviewer in a browser at 390 and 820, both themes, both languages, at 150% text, with keyboard and touch, slow answers and warm caches.
+
+- Round 1, changes required: the loot card covered the whole page; focus was lost after closing the card and on "Ver más"; a notice at large text cut its title and pushed "Ver" out of reach; an arrival with the tray open showed as read while the bell counted it; rows of the second page never showed as new.
+- Round 2, changes required: on phones the bell did not answer while a notice showed; "Ver" on the loot card was cut at 150% text; a reload with the tray open marked nothing as seen.
+- Round 3, PASS on source digest `428fd069e40e49069f7dc99bb4db39fb98e489f177d3e9e61fb2c80c814a4091`. Left open, not blocking: at 820 the notice covers half of the tab bar for eight seconds.
+
+After round 1 what the bell counts, which rows are new and where focus goes come from one pure function with a test per case.
 
 ## Not verified
 

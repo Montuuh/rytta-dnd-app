@@ -18,6 +18,9 @@ const families: Record<string, RegExp> = {
   rest: /^rpc\/get_rest_state$/,
   combat: /^rpc\/get_combat_state$|^encounters/,
   glossary: /glossary/,
+  // RYT-254: a Player's news counts (the tray reads only when opened or when something arrives).
+  news: /^rpc\/news_summary$/,
+  newsList: /^rpc\/(list_my_news|mark_news)/,
 }
 
 function counter(page: Page) {
@@ -100,6 +103,11 @@ test('RYT-114 a Player tab idle for five minutes with realtime up stays inside t
   expect(counts.combat ?? 0).toBe(0)
   expect(counts.glossary ?? 0).toBe(0)
   expect(requests.snapshot().glossary ?? 0).toBe(0)
+  // News: the count read on entry, and again when its channel subscribes (anything sent before
+  // it was up), then the minute safety poll.
+  expect(loaded.news ?? 0).toBeLessThanOrEqual(2)
+  expect(counts.news ?? 0).toBeLessThanOrEqual(6)
+  expect(requests.snapshot().newsList ?? 0).toBe(0)
   // Pictures are signed in one batch for the whole satchel and not again within the hour.
   expect(requests.snapshot()['sign:item-images'] ?? 0).toBe(1)
   expect(counts['sign:item-images'] ?? 0).toBe(0)
@@ -138,6 +146,9 @@ test('RYT-114 trades and rest return to the fast poll as soon as realtime goes d
   // Campaigns have no realtime channel: the minute cadence does not depend on it.
   expect(down.campaigns ?? 0).toBeLessThanOrEqual(3)
   expect(down.glossary ?? 0).toBe(0)
+  // RYT-254 (Q8): the news counts fall back to a 20 s check while the channel is down.
+  expect(connected.news ?? 0).toBeLessThanOrEqual(3)
+  expect(down.news ?? 0).toBeGreaterThanOrEqual(5)
 })
 
 test('RYT-114 a DM tab idle for five minutes reads members once a minute', async ({
@@ -161,4 +172,20 @@ test('RYT-114 a DM tab idle for five minutes reads members once a minute', async
   expect(counts.members ?? 0).toBeLessThanOrEqual(6)
   expect(counts.campaigns ?? 0).toBeLessThanOrEqual(6)
   expect(counts.glossary ?? 0).toBe(0)
+  // The DM has no tray: nothing of the news is read.
+  expect((requests.snapshot().news ?? 0) + (requests.snapshot().newsList ?? 0)).toBe(0)
+})
+
+test('RYT-254 the hub reads the news counts of every campaign once', async ({ page }) => {
+  await identityFixture(page, { player: true })
+  const requests = counter(page)
+  const bodies: unknown[] = []
+  page.on('request', (request) => {
+    if (request.url().endsWith('/rpc/news_summary')) bodies.push(request.postDataJSON())
+  })
+  await page.goto('./')
+  await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible()
+  await page.waitForTimeout(500)
+  expect(requests.snapshot().news ?? 0).toBe(1)
+  expect(bodies).toEqual([{ target_campaign: null }])
 })

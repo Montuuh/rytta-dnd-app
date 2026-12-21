@@ -47,7 +47,7 @@ export type {
 } from './domain/settings'
 export { partyBelow, partySuggested } from './domain/party-level'
 export { PartyLevelControl } from './ui/party-level'
-export { CampaignHub } from './ui/hub'
+export { CampaignHub, type CampaignMark } from './ui/hub'
 export { LeaveCampaignDialog, LeaveCampaignItem } from './ui/leave'
 export { CampaignBoundary } from './ui/campaign-boundary'
 export { keepsStaleData, showsData } from './ui/load-cause'
@@ -147,3 +147,57 @@ export {
 export type { TablePrepInput, TablePrepKey, TablePrepLine } from './domain/table-prep'
 export { moduleGroups } from './ui/module-catalog'
 export { TablePrepCard } from './ui/table-prep'
+// RYT-255: the DM command centre: what is going on now and what waits for the DM.
+export { dmHomeQuery } from './api'
+export { dmNow, dmNowLineCap } from './domain/dm-now'
+export type {
+  DmNowCombatant,
+  DmNowEncounter,
+  DmNowFilled,
+  DmNowInput,
+  DmNowJoin,
+  DmNowLine,
+  DmNowMain,
+  DmNowRest,
+  DmNowSession,
+  DmNowStart,
+  DmNowThread,
+  DmNowTurn,
+  DmNowView,
+} from './domain/dm-now'
+export {
+  createHeldCommits,
+  dmHomeSchema,
+  heldCommitMs,
+  heldReducer,
+  newlySending,
+  nextDue,
+  waitingKinds,
+  waitingRows,
+} from './domain/dm-home'
+export type {
+  DmHome,
+  DmHomeOrder,
+  DmHomePrep,
+  HeldAction,
+  HeldDecision,
+  HeldEntry,
+  HeldFailure,
+  HeldState,
+  WaitingInput,
+  WaitingKind,
+  WaitingRest,
+  WaitingRow,
+} from './domain/dm-home'
+export { NowCard, type Elapsed } from './ui/dm-home/now-card'
+export { WaitingRowView } from './ui/dm-home/waiting-list'
+export {
+  drawnRows,
+  waitingCopy,
+  type SettleHandlers,
+  type WaitingHrefs,
+} from './ui/dm-home/waiting-copy'
+export { useArrivals, useSettleFocus } from './ui/dm-home/waiting-hooks'
+export { useHeldCommits } from './ui/dm-home/use-held-commits'
+export { HomeShortcuts } from './ui/dm-home/home-blocks'
+export { CampaignSettingsBlock, type SettingRow } from './ui/dm-home/campaign-settings'

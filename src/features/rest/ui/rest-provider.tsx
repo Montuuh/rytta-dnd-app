@@ -55,7 +55,11 @@ export function RestProvider({
       if (back?.isConnected) back.focus()
     })
   }
-  const value = useMemo(() => ({ campaignId, state, openPanel }), [campaignId, state, openPanel])
+  const [bannerSuppressed, suppressBanner] = useState(false)
+  const value = useMemo(
+    () => ({ campaignId, state, openPanel, suppressBanner, bannerSuppressed }),
+    [campaignId, state, openPanel, bannerSuppressed],
+  )
   return (
     <RestPanelContext.Provider value={value}>
       {children}

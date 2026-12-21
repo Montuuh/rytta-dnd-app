@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ActionIcon,
   Alert,
@@ -198,7 +198,10 @@ function RespondError({ error, retry }: { error: Error | null; retry: () => void
   )
 }
 
-export function CampaignHub() {
+/** A line under a campaign's name, given by the app (RYT-254: the Player's news mark). */
+export type CampaignMark = (campaign: Campaign) => ReactNode
+
+export function CampaignHub({ campaignMark }: { campaignMark?: CampaignMark } = {}) {
   const { t, i18n } = useTranslation()
   const { state } = useAuth()
   const signOut = useSignOut()
@@ -445,6 +448,7 @@ export function CampaignHub() {
               campaign={campaign}
               cover={storedCover(campaign) ?? coverList[position]!}
               userId={user.id}
+              mark={campaignMark?.(campaign)}
               onLeave={(trigger) => setLeaving({ campaign, trigger })}
             />
           ))}
@@ -532,11 +536,13 @@ function CampaignCard({
   campaign,
   cover,
   userId,
+  mark,
   onLeave,
 }: {
   campaign: Campaign
   cover: string
   userId: string
+  mark?: ReactNode
   onLeave: (trigger: HTMLElement) => void
 }) {
   const { t, i18n } = useTranslation()
@@ -570,6 +576,7 @@ function CampaignCard({
           <Title order={2} className="user-copy">
             {campaign.name}
           </Title>
+          {mark}
           <Text component="span" fw={600} size="sm">
             {t(`campaign.role.${campaign.role}`)}
           </Text>

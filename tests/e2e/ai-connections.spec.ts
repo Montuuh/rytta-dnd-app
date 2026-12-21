@@ -261,9 +261,18 @@ test('RYT-234 the DM reviews what their AI asked for, with Rytta’s numbers, an
   await page.goto(`./campaign/${campaignId}`)
   const strip = page.getByRole('region', { name: 'Cambios de tu IA' })
   await expect(strip).toContainText('3 cambios de tu IA esperan tu aprobación')
-  await expect(page.locator('.dm-row').filter({ hasText: 'IA externa' })).toContainText('Solo DM')
   await audit(page, '#main-content')
   await capture(page, info.outputPath('dm-home-strip.png'))
+  // RYT-255: the AI access is one of the campaign settings, in their sheet.
+  const settings = page.getByRole('button', { name: 'Ajustes de la campaña' })
+  await settings.click()
+  await expect(
+    page.getByRole('dialog', { name: 'Ajustes de la campaña' }).locator('.dm-row').filter({
+      hasText: 'IA externa',
+    }),
+  ).toContainText('Solo DM')
+  await page.keyboard.press('Escape')
+  await expect(settings).toBeFocused()
   await strip.getByRole('button', { name: 'Revisar' }).click()
   const drawer = page.getByRole('dialog', { name: 'Cambios de tu IA' })
   await expect(drawer).toBeVisible()

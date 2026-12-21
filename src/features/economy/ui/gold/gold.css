@@ -500,3 +500,9 @@ details[open] > summary .gd-chev {
     transition: transform 0.2s;
   }
 }
+/* RYT-254 (Q2): who reads the reason, on its own line under the examples. */
+.gd-reason-seen {
+  display: block;
+  margin-top: 2px;
+  font-weight: 600;
+}

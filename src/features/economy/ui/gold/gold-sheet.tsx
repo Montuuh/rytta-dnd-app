@@ -318,7 +318,21 @@ export function GoldSheet({
         />
         <TextInput
           label={t('gold.reason.label')}
-          description={t(give ? 'gold.reason.giveHint' : 'gold.reason.chargeHint')}
+          // RYT-254 (Q2): whoever gets or pays the gold reads this reason in their news.
+          description={
+            <>
+              {t(give ? 'gold.reason.giveHint' : 'gold.reason.chargeHint')}
+              {selected.length > 0 && (
+                <span className="gd-reason-seen">
+                  {t('economy.reasonSeen', {
+                    count: selected.length,
+                    name: people.find((person) => person.id === selected[0])?.name ?? '',
+                  })}
+                </span>
+              )}
+            </>
+          }
+          inputWrapperOrder={['label', 'input', 'description', 'error']}
           maxLength={reasonLimit}
           required
           value={reason}

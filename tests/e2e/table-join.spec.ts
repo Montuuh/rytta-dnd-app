@@ -593,20 +593,16 @@ test('RYT-245 DM: a request arrives live wherever the DM is, stays on the home a
       buttons.map((button) => Math.round(button.getBoundingClientRect().top)),
     )
   expect(new Set(answers).size).toBe(1)
-  // A notice missed in time stays as a row of Pendiente and on the Miembros row.
-  const row = page.getByRole('region', { name: 'Pendiente' }).getByRole('link', {
-    name: 'Quieren unirse',
-  })
-  await expect(row).toHaveAccessibleDescription('1 quiere unirse')
-  await expect(row).toHaveAttribute('href', new RegExp(`/campaign/${campaignId}/members$`))
-  await expect(
-    page.getByRole('region', { name: 'Campaña' }).getByRole('link', { name: /^Miembros/ }),
-  ).toHaveAccessibleDescription('2 miembros · 1 quiere unirse')
+  // RYT-255: a notice missed in time stays as a row of Te esperan, answered in place.
+  const row = page
+    .getByRole('region', { name: 'Te esperan' })
+    .getByRole('listitem')
+    .filter({ hasText: 'Lucía quiere unirse' })
+  await expect(row.getByRole('button', { name: 'Aceptar' })).toBeVisible()
+  await expect(row.getByRole('button', { name: 'Rechazar a Lucía' })).toBeVisible()
   await dmAudit(page, info, 'dm-request-notice')
   // The answer keeps focus on the notice, on its outcome; closing it returns focus where the DM was.
-  const membersRow = page
-    .getByRole('region', { name: 'Campaña' })
-    .getByRole('link', { name: /^Miembros/ })
+  const membersRow = page.getByRole('button', { name: 'Ajustes de la campaña' })
   await membersRow.focus()
   await notice.getByRole('button', { name: 'Aceptar a Lucía' }).click()
   const outcome = page.locator('.join-toast-outcome', { hasText: 'Lucía ya está en la mesa.' })

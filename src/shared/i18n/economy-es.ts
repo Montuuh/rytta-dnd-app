@@ -283,4 +283,7 @@ export const economyEs = {
     'Dales un valor desde el almacén: sin él, las tiendas no pueden fijar la reventa.',
   'economy.ruler.aria_one': 'Regla de precios con las bandas de cada rareza y {{count}} objeto',
   'economy.ruler.aria_other': 'Regla de precios con las bandas de cada rareza y {{count}} objetos',
+  // RYT-254 (Q2): the Player reads the reason the DM types for their gold.
+  'economy.reasonSeen_one': 'Lo verá {{name}}',
+  'economy.reasonSeen_other': 'Lo verán los jugadores',
 } as const

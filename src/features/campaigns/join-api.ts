@@ -185,6 +185,10 @@ export function useJoinAction() {
                   queryKey: [...campaignScope(userId, campaignId), 'members'],
                 })
               : undefined,
+            // RYT-255: the landing's prep facts and unlinked Players follow a decision.
+            cache.invalidateQueries({
+              queryKey: [...campaignScope(userId, campaignId), 'dm-home'],
+            }),
           ])
           return
         }

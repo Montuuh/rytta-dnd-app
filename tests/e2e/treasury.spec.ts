@@ -61,14 +61,11 @@ for (const [language, theme] of [
     const server = economyServer()
     await server.install(page)
     await page.goto(home)
-    // The home row counts the money machine and the contradiction, not the notes.
-    const row = page.getByRole('link', {
-      name: es ? /Dinero que no cuadra/ : /Money that does not add up/,
-    })
+    // RYT-255: Te esperan counts the money machine and the contradiction, not the notes.
+    const row = page
+      .getByRole('region', { name: es ? 'Te esperan' : 'Waiting for you' })
+      .getByRole('link', { name: es ? '2 avisos de Tesorería' : '2 Treasury alerts' })
     await expect(row).toBeVisible()
-    await expect(row).toHaveAccessibleDescription(
-      es ? /2 hallazgos de dinero por revisar/ : /2 money findings to review/,
-    )
     await row.click()
     await expect(page).toHaveURL(/panel=treasury/)
     const treasury = region(page, es)
@@ -355,9 +352,13 @@ test('RYT-208 an empty campaign invites the DM to act', async ({ page }, info) =
   await economyServer({ empty: true }).install(page)
   await page.goto(home)
   await expect(page.getByRole('link', { name: /Dinero que no cuadra/ })).toHaveCount(0)
-  // Nothing pending: the Treasury is still one tap away in the Campaign list.
+  // Nothing pending: the Treasury is still in the campaign settings.
+  await expect(page.getByRole('region', { name: 'Te esperan' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Ajustes de la campaña' }).click()
   await expect(
-    page.locator('.dm-rows-settings').getByRole('link', { name: /Tesorería/ }),
+    page
+      .getByRole('dialog', { name: 'Ajustes de la campaña' })
+      .getByRole('link', { name: /Tesorería/ }),
   ).toBeVisible()
   await page.goto(panel)
   const treasury = region(page)
@@ -375,8 +376,8 @@ test('RYT-208 a failing snapshot hides the home row and offers a retry in the pa
   const server = economyServer({ failing: true })
   await server.install(page)
   await page.goto(home)
-  await expect(page.getByRole('heading', { name: 'Pendiente' })).toHaveCount(0)
-  await expect(page.getByRole('link', { name: /Dinero que no cuadra/ })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'En la mesa' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Te esperan' })).toHaveCount(0)
   await page.goto(panel)
   const alert = region(page).getByRole('alert')
   await expect(alert).toContainText('No se pudo leer la tesorería')

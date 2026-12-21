@@ -253,7 +253,7 @@ export const identityEn = {
   'dm.rehearsalCreature': 'Goblin',
   'dm.stepTable': 'Open the table',
   // RYT-179: the command centre home and its navigation.
-  'dm.home': 'Summary',
+  'dm.home': 'Home',
   'dm.backHome': 'Command Center',
   'dm.switchPanel': 'change panel',
   'dm.groupTable': 'At the table',

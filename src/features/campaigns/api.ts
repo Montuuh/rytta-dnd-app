@@ -78,6 +78,21 @@ export const campaignStartQuery = (userId: string, campaignId: string) =>
     queryFn: async ({ signal }) => (await repository()).start(campaignId, signal),
     ...campaignPoll,
   })
+/**
+ * RYT-255: the DM landing's one aggregate read (shop orders, counts, prep facts). Polled every 30 s
+ * while the tab is visible; the landing's own mutations invalidate it. Rest, join requests, the
+ * live session and combat keep their realtime-backed queries under their own keys.
+ */
+export const dmHomeQuery = (userId: string, campaignId: string) =>
+  queryOptions({
+    queryKey: ['private', userId, 'campaign', campaignId, 'dm-home'],
+    queryFn: async ({ signal }) =>
+      (await import('./data/dm-home-repository')).getDmHome(campaignId, signal),
+    refetchInterval: 30_000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+  })
 /** RYT-246: how many items the basic set brings for a content choice; no polling, it only changes with the choice. */
 export const basicItemsCountQuery = (userId: string, chosen: readonly ChosenContent[]) =>
   queryOptions({
@@ -215,7 +230,11 @@ export function useCampaignStartChange(campaignId: string) {
       if (!userId || controller?.getSnapshot().user?.id !== userId) return
       const { queryKey } = campaignStartQuery(userId, campaignId)
       client.setQueryData(queryKey, start)
-      await client.invalidateQueries({ queryKey })
+      // RYT-255: an older campaign's Ocultar lives in get_dm_home's prep facts.
+      await Promise.all([
+        client.invalidateQueries({ queryKey }),
+        client.invalidateQueries({ queryKey: dmHomeQuery(userId, campaignId).queryKey }),
+      ])
     },
   })
 }

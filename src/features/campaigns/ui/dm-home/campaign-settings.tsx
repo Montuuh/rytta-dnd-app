@@ -1,0 +1,118 @@
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { UnstyledButton } from '@mantine/core'
+import { useMediaQuery } from '@mantine/hooks'
+import { ChevronRight, Settings } from 'lucide-react'
+import { useNavigate } from 'react-router'
+import { useTranslation } from 'react-i18next'
+import { closeOnEscapeWhileOpening } from '@/shared/ui/escape-while-opening'
+import { focusWhenReady } from '@/shared/ui/focus-when-ready'
+import { Drawer } from '@/shared/ui/overlays'
+import { afterOverlayEntriesSettle } from '@/shared/ui/use-back-to-close'
+import { dmPlaceHref, type DmPanel } from '../../domain/dm-panels'
+import { dmPanelIcons, dmPanelLabels } from '../dm-panel-meta'
+import { HomeRow } from './home-blocks'
+import './dm-home.css'
+
+export type SettingRow = {
+  panel: DmPanel
+  value?: ReactNode
+  count?: number
+  description?: string
+}
+
+/** How many panels the row names before "y N más". */
+const named = 3
+
+/**
+ * RYT-255 (M8): the campaign's settings folded into one row that opens them in a sheet: from the
+ * bottom on a phone, from the right from 48em. Each keeps its current value.
+ */
+export function CampaignSettingsBlock({
+  campaignId,
+  rows,
+}: {
+  campaignId: string
+  rows: readonly SettingRow[]
+}) {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const wide = useMediaQuery('(min-width: 48em)')
+  const [open, setOpen] = useState(false)
+  const opener = useRef<HTMLButtonElement>(null)
+  const stopEarlyEscape = useRef<() => void>(() => {})
+  useEffect(() => () => stopEarlyEscape.current(), [])
+  const close = () => {
+    setOpen(false)
+    stopEarlyEscape.current()
+    focusWhenReady(() => opener.current)
+  }
+  // A choice closes the sheet first and then navigates, so its history entry is given back
+  // before the panel's address lands.
+  const choose = (event: MouseEvent<HTMLAnchorElement>, panel: DmPanel) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return
+    event.preventDefault()
+    setOpen(false)
+    stopEarlyEscape.current()
+    void afterOverlayEntriesSettle().then(() => navigate(dmPlaceHref(campaignId, panel)))
+  }
+  const labels = rows.map((row) => t(dmPanelLabels[row.panel]))
+  const summary = t('centre.settings.summary', {
+    names: labels.slice(0, named).join(', '),
+    count: Math.max(0, labels.length - named),
+  })
+  return (
+    <section aria-labelledby="dm-home-settings" className="dm-home-block">
+      <h2 id="dm-home-settings" className="visually-hidden">
+        {t('centre.settings.title')}
+      </h2>
+      <UnstyledButton
+        ref={opener}
+        className="dm-settings-row"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-describedby="dm-home-settings-summary"
+        onClick={() => {
+          setOpen(true)
+          stopEarlyEscape.current()
+          stopEarlyEscape.current = closeOnEscapeWhileOpening(close)
+        }}
+      >
+        <Settings size={20} aria-hidden="true" className="dm-settings-icon" />
+        <span className="dm-settings-text">
+          <span className="dm-settings-title">{t('centre.settings.title')}</span>
+          <span className="dm-settings-meta" id="dm-home-settings-summary">
+            {summary}
+          </span>
+        </span>
+        <ChevronRight size={18} aria-hidden="true" className="dm-row-chevron" />
+      </UnstyledButton>
+      <Drawer
+        opened={open}
+        onClose={close}
+        position={wide ? 'right' : 'bottom'}
+        size={wide ? '24rem' : 'auto'}
+        title={t('centre.settings.title')}
+        className="dm-settings-sheet"
+        data-position={wide ? 'right' : 'bottom'}
+        returnFocus={false}
+        closeButtonProps={{ 'aria-label': t('panel.close'), size: 44 }}
+      >
+        <ul className="dm-rows dm-rows-settings">
+          {rows.map(({ panel, value, count, description }) => (
+            <HomeRow
+              key={panel}
+              to={dmPlaceHref(campaignId, panel)}
+              onClick={(event) => choose(event, panel)}
+              icon={dmPanelIcons[panel]}
+              label={t(dmPanelLabels[panel])}
+              value={value}
+              count={count}
+              description={description}
+            />
+          ))}
+        </ul>
+      </Drawer>
+    </section>
+  )
+}

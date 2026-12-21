@@ -1,50 +1,65 @@
-import { lazy, Suspense, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import {
-  BookOpen,
-  ChevronRight,
-  Gift,
-  Hourglass,
-  Link2,
-  Map as TableMap,
-  PackageCheck,
-  Play,
-  Shield,
-  TrendingUp,
-  UserPlus,
-  type LucideIcon,
-} from 'lucide-react'
-import { Link, Navigate } from 'react-router'
-import { Button, UnstyledButton } from '@mantine/core'
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Navigate } from 'react-router'
+import { Button } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import {
-  campaignStartQuery,
+  CampaignSettingsBlock,
   DmCenterShell,
-  QueryFeedback,
-  showsTablePrep,
-  TablePrepCard,
-  tablePrepLines,
+  HomeShortcuts,
+  JoinError,
+  NowCard,
   SoloRehearsal,
-  dmPanelIcons,
-  dmPanelLabels,
+  TablePrepCard,
+  WaitingRowView,
+  dmHomeQuery,
+  dmNow,
   dmPlaceHref,
-  partyLevelHref,
-  firstSessionSteps,
+  drawnRows,
   implementedModuleKeys,
   membersQuery,
   partyBelow,
-  sentInvitationsQuery,
+  partyLevelHref,
+  showsTablePrep,
+  tablePrepLines,
+  useArrivals,
   useCampaign,
   useCampaignView,
+  useHeldCommits,
+  useJoinAction,
   useOpenJoinRequests,
+  useSettleFocus,
+  waitingCopy,
+  waitingRows,
+  type DmNowEncounter,
+  type DmNowInput,
   type DmPanel,
+  type HeldDecision,
+  type HeldFailure,
+  type SettingRow,
+  type SettleHandlers,
   type TablePrepKey,
+  type WaitingHrefs,
+  type WaitingRest,
+  type WaitingRow,
 } from '@/features/campaigns'
 import { useAuth } from '@/features/auth'
-import { characterRosterQuery, partyOverviewQuery } from '@/features/characters'
+import { PartyGlance, partyOverviewQuery } from '@/features/characters'
+import { useLiveTools } from '@/features/chronicles'
+import {
+  combatStateQuery,
+  encountersQuery,
+  isLive,
+  sessionContinuityQuery,
+  turnOrder,
+  useCombatRealtime,
+  type Combatant,
+} from '@/features/combat'
 import { useTreasuryAlerts } from '@/features/economy'
-import { encountersQuery, isLive, sessionContinuityQuery } from '@/features/combat'
-import { proposalsQuery, usePendingProposalCount } from '@/features/inventory'
+import { useRestAction, useRestPanel } from '@/features/rest'
+import type { ShopAction } from '@/features/shops'
+import { config } from '@/shared/lib/config'
+import { newRequestId } from '@/shared/lib/request-id'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { RefreshControl } from '@/shared/ui/refresh-control'
 import './campaign-landing.css'
@@ -66,201 +81,342 @@ export function CampaignLanding() {
   return <DmHome />
 }
 
+/** The clock "Sesión abierta · 1 h 20" reads: it moves once a minute, never per second. */
+function useMinuteClock() {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 60_000)
+    return () => window.clearInterval(id)
+  }, [])
+  return now
+}
+
+const shownName = (combatant: Combatant) => combatant.public_name ?? combatant.name
+
+/** Whose turn it is and the next two who act, as the table screen names them (R4). */
+function turnOf(combatants: readonly Combatant[] | undefined) {
+  if (!combatants) return { turn: null, after: [] }
+  const order = turnOrder(combatants)
+  const at = order.findIndex((combatant) => combatant.is_active)
+  if (at < 0) return { turn: null, after: [] }
+  const active = order[at]!
+  const after = [...order.slice(at + 1), ...order.slice(0, at)]
+    .filter((combatant) => !combatant.defeated && !combatant.hidden)
+    .slice(0, 2)
+    .map((combatant) => ({ name: shownName(combatant), hidden: false }))
+  return { turn: { name: shownName(active), hidden: active.hidden === true }, after }
+}
+
+function failureOf(error: unknown): HeldFailure {
+  if (!navigator.onLine) return 'offline'
+  if (error instanceof JoinError)
+    return error.reason === 'request-unavailable'
+      ? 'gone'
+      : error.reason === 'offline'
+        ? 'offline'
+        : 'unavailable'
+  // A rest or an order another DM settled first.
+  const message = error instanceof Error ? error.message : ''
+  return message === 'closed' || message === 'invalid_state' ? 'gone' : 'unavailable'
+}
+
 /**
- * RYT-179: the DM's first screen, inside the command centre frame with Summary current. Four
- * blocks in order: the live encounter, the pending work, the session tools and the campaign
- * settings with their current value. A block with nothing to show is not rendered; a failed
- * query shows its feedback with a retry inside its own block only.
+ * RYT-255: the DM's first screen. Left (or first on a phone): "Ahora", the party and "Te
+ * esperan"; right: "Prepara tu mesa", the shortcuts and the campaign settings, with a place kept
+ * for the next session. What "Ahora" shows is decided by `dmNow` alone.
  */
 function DmHome() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const campaign = useCampaign()
   const { state } = useAuth()
   const userId = state.user!.id
+  const cache = useQueryClient()
+  const now = useMinuteClock()
+
   const encounters = useQuery(encountersQuery(userId, campaign.id))
-  const members = useQuery(membersQuery(userId, campaign.id))
-  const invitations = useQuery(sentInvitationsQuery(userId, campaign.id))
-  const roster = useQuery(characterRosterQuery(userId, campaign.id))
-  const party = useQuery(partyOverviewQuery(userId, campaign.id))
-  const session = useQuery(sessionContinuityQuery(userId, campaign.id))
-  const proposals = usePendingProposalCount(campaign.id, true)
-  // The same query as the count: shared by key, read here for its failure.
-  const proposalList = useQuery(proposalsQuery(userId, campaign.id, null))
-  // RYT-246: the start record of a campaign created ready to play (null for older ones).
-  const start = useQuery(campaignStartQuery(userId, campaign.id))
-  // RYT-245: who asks to join with the table code; a missed notice stays here as a row.
+  const liveEncounters = (encounters.data ?? []).filter((encounter) => isLive(encounter.status))
+  const live = liveEncounters[0] ?? null
+  // The key the encounter page reads, so "Continuar" opens on a warm cache.
+  const combat = useQuery({
+    ...combatStateQuery(userId, campaign.id, live?.id ?? null),
+    enabled: live !== null,
+  })
+  useCombatRealtime(campaign.id, live !== null)
+  const continuity = useQuery(sessionContinuityQuery(userId, campaign.id))
+  const home = useQuery(dmHomeQuery(userId, campaign.id))
   const joinRequests = useOpenJoinRequests(campaign.id, true)
+  const party = useQuery(partyOverviewQuery(userId, campaign.id))
+  const treasury = useTreasuryAlerts(campaign.id, home.isSuccess)
+  const { state: restState, suppressBanner } = useRestPanel()
+  const tools = useLiveTools()
+  const demo = config.VITE_DATA_MODE !== 'supabase'
+
+  // The rest request is a row or a line here: the banner would say it twice.
+  useEffect(() => {
+    suppressBanner(true)
+    return () => suppressBanner(false)
+  }, [suppressBanner])
+
   const asking = joinRequests.data?.length ?? 0
-  // The blocks above the tools arrive together: the board is drawn once they have answered, so
-  // nothing moves under the thumb after the first paint.
-  const settling = [encounters, members, invitations, roster, start].some(
-    (query) => query.isPending,
-  )
-  // RYT-208: the Treasury's money machines and contradictions, read after the rest has settled.
-  const treasury = useTreasuryAlerts(campaign.id, !settling)
-  const [rehearsing, setRehearsing] = useState(false)
-  const rehearsalTile = useRef<HTMLElement | null>(null)
-  const live = encounters.data?.find((encounter) => isLive(encounter.status))
-  const below = partyBelow(party.data) ?? 0
-  const visibleModules = (campaign.player_modules ?? ['party']).filter((key) =>
-    implementedModuleKeys.has(key),
-  ).length
-  const steps =
-    members.isSuccess && invitations.isSuccess && roster.isSuccess
-      ? firstSessionSteps({
-          members: members.data,
-          pendingInvitations: invitations.data.length,
-          roster: roster.data,
-          modules: campaign.player_modules ?? ['party'],
-          implemented: implementedModuleKeys,
-        })
+  const facts = home.data ?? null
+  const prepLines = facts
+    ? tablePrepLines({
+        start: null,
+        prep: facts.prep,
+        modules: campaign.player_modules ?? ['party'],
+        members: [],
+        pendingInvitations: facts.invitations_pending,
+        joinRequests: asking,
+        encounters: facts.prep.encounters,
+      })
+    : null
+  const prep = prepLines && facts && showsTablePrep(null, prepLines, facts.prep) ? prepLines : null
+
+  const openRest = restState?.status === 'open' ? restState : null
+  const restRow: WaitingRest | null = openRest
+    ? (() => {
+        const voters = openRest.participants.filter((person) => person.can_rest !== false)
+        return {
+          id: openRest.id,
+          kind: openRest.kind,
+          requester: openRest.requester_name,
+          yes: voters.filter((person) => person.vote === 'yes').length,
+          voters: voters.length,
+          at: openRest.created_at,
+        }
+      })()
+    : null
+
+  const liveData = tools?.live.data
+  const openSession = liveData?.session && !liveData.session.closed_at ? liveData.session : null
+  const lastNote =
+    [...(liveData?.notes ?? [])]
+      .filter((note) => note.body.trim() !== '')
+      .sort((a, b) => b.noted_at.localeCompare(a.noted_at))[0]?.body ?? null
+  const { turn, after } = turnOf(combat.data?.combatants)
+  const encounterInput: DmNowEncounter | null =
+    live && (live.status === 'initiative' || live.status === 'active')
+      ? {
+          id: live.id,
+          name: live.name,
+          status: live.status,
+          round: live.round,
+          turn: combat.data ? turn : null,
+          after: combat.data ? after : [],
+        }
       : null
+  const input: DmNowInput = {
+    encounter: encounters.isPending
+      ? 'loading'
+      : encounters.isError && !encounters.data
+        ? 'error'
+        : encounterInput,
+    otherLive: Math.max(0, liveEncounters.length - 1),
+    session: demo
+      ? 'off'
+      : !tools || tools.live.isPending
+        ? 'loading'
+        : tools.live.isError && !liveData
+          ? 'error'
+          : openSession
+            ? { openedAt: openSession.opened_at, lastNote }
+            : null,
+    thread: continuity.isPending
+      ? 'loading'
+      : continuity.isError && !continuity.data
+        ? 'error'
+        : {
+            nextScene: continuity.data.nextScene,
+            pendingReward: continuity.data.pendingReward,
+            hasRecap: continuity.data.sharedRecap.trim() !== '',
+          },
+    prepShowing: prep !== null,
+    rest: restRow ? { id: restRow.id, kind: restRow.kind, requester: restRow.requester } : null,
+    joins: (joinRequests.data ?? []).map((request) => ({
+      id: request.id,
+      name: request.display_name,
+      at: request.created_at,
+    })),
+  }
+  const view = dmNow(input)
+
+  // The floating Note button would repeat "Añadir nota" while the session is on the card.
+  const hideNoteButton = tools?.hideButton
+  const sessionShown =
+    view.main.kind === 'session' || view.lines.some((line) => line.kind === 'session')
+  useEffect(() => {
+    if (!hideNoteButton) return
+    hideNoteButton(sessionShown)
+    return () => hideNoteButton(false)
+  }, [hideNoteButton, sessionShown])
+
+  // Held decisions (R2): shown at once, sent when the five seconds pass.
+  const join = useJoinAction()
+  const rest = useRestAction(campaign.id)
+  const requestIds = useRef(new Map<string, string>())
+  const send = async (key: string, decision: HeldDecision) => {
+    const id = key.slice(key.indexOf(':') + 1)
+    if (decision.kind === 'join') {
+      await join.mutateAsync({
+        kind: 'decide',
+        campaignId: campaign.id,
+        requestId: id,
+        accept: decision.accept,
+      })
+      await cache.invalidateQueries({ queryKey: dmHomeQuery(userId, campaign.id).queryKey })
+      return
+    }
+    if (decision.kind === 'rest') {
+      await rest.mutateAsync({ kind: decision.grant ? 'now' : 'cancel', requestId: id })
+      return
+    }
+    if (!navigator.onLine) throw new Error('unavailable')
+    // The same request id for every attempt of one decision: a retry is never a second order.
+    const requestId = requestIds.current.get(key) ?? newRequestId()
+    requestIds.current.set(key, requestId)
+    const action: ShopAction = {
+      kind: 'respond',
+      orderId: id,
+      decision: decision.approve ? 'approve' : 'reject',
+      prices: [],
+      note: '',
+      requestId,
+    }
+    const { changeShop } = await import('@/features/shops')
+    await changeShop(campaign.id, action)
+    // Gold, stock and inventories move with an order, as the shop screens refresh them.
+    await cache.invalidateQueries({ queryKey: ['private', userId, 'campaign', campaign.id] })
+  }
+  const held = useHeldCommits({ send, reason: failureOf })
+  const [result, setResult] = useState('')
+  const handlers: SettleHandlers = {
+    held: held.state,
+    settle: held.settle,
+    undo: held.undo,
+    retry: held.retry,
+    announce: setResult,
+  }
+
   const href = (panel: DmPanel, action?: string) => dmPlaceHref(campaign.id, panel, action)
-  // RYT-246 (C8 A, K4): "Prepara tu mesa" while the campaign is new, not hidden and not complete.
-  const prepLines =
-    start.isSuccess && members.isSuccess && invitations.isSuccess && encounters.isSuccess
-      ? tablePrepLines({
-          start: start.data,
-          modules: campaign.player_modules ?? ['party'],
-          members: members.data,
-          pendingInvitations: invitations.data.length,
-          joinRequests: asking,
-          encounters: encounters.data.length,
+  const hrefs: WaitingHrefs = {
+    shops: `/campaign/${campaign.id}/shops`,
+    items: href('items'),
+    invitations: href('members', 'sent'),
+    treasury: href('treasury'),
+    below: partyLevelHref(campaign.id),
+    members: href('members'),
+  }
+  const rows = waitingRows({
+    joins: view.waiting.joins,
+    rest: view.waiting.rest ? restRow : null,
+    home: facts,
+    treasury: treasury.ready ? treasury.count : null,
+    belowPartyLevel: partyBelow(party.data) ?? 0,
+  })
+  const lineRows: WaitingRow[] = view.lines.flatMap((line): WaitingRow[] => {
+    if (line.kind === 'join')
+      return [{ key: `join:${line.join.id}`, kind: 'join', settle: 'place', ...line.join }]
+    if (line.kind === 'rest' && restRow) {
+      const { kind, ...restOf } = restRow
+      return [
+        { key: `rest:${restOf.id}`, kind: 'rest', settle: 'place', restKind: kind, ...restOf },
+      ]
+    }
+    return []
+  })
+  const drawn = drawnRows(rows, held.state)
+  const drawnLines = drawnRows(lineRows, held.state)
+  const copyOf = (row: WaitingRow) => waitingCopy(row, t, i18n.language, hrefs, now)
+
+  // What the server still lists: a decision that went through is forgotten once it is gone.
+  const presentKeys = [
+    ...input.joins.map((request) => `join:${request.id}`),
+    ...(restRow ? [`rest:${restRow.id}`] : []),
+    ...(facts?.orders ?? []).map((order) => `order:${order.id}`),
+  ].join('|')
+  const prune = held.prune
+  useEffect(() => {
+    prune(presentKeys ? presentKeys.split('|') : [])
+  }, [presentKeys, prune])
+
+  const focus = useSettleFocus(
+    [...drawnLines, ...drawn].map((row) => row.key),
+    () =>
+      document.getElementById('dm-home-waiting') ??
+      document.querySelector<HTMLElement>('[data-now-action]') ??
+      document.getElementById('dm-home-table'),
+  )
+  const arrivalRows = [...drawnLines, ...drawn].map((row) => ({
+    key: row.key,
+    title: copyOf(row).title,
+  }))
+  const arrived = useArrivals(
+    arrivalRows,
+    !home.isPending && !joinRequests.isPending && restState !== undefined,
+  )
+
+  const startRequest = useRef<string | null>(null)
+  const start = {
+    run: () => {
+      if (!tools) return
+      startRequest.current ??= newRequestId()
+      tools.start.mutate(
+        { requestId: startRequest.current },
+        {
+          onSuccess: () => {
+            startRequest.current = null
+            focusWhenReady('[data-now-action="add-note"]')
+          },
+        },
+      )
+    },
+    pending: tools?.start.isPending ?? false,
+    failed: tools?.start.isError ?? false,
+  }
+  const offset = liveData ? Date.parse(liveData.now) - (tools?.live.dataUpdatedAt ?? 0) : 0
+  const elapsed = (openedAt: string) => {
+    const minutes = Math.max(0, Math.floor((now + offset - Date.parse(openedAt)) / 60_000))
+    const hours = Math.floor(minutes / 60)
+    const short = hours
+      ? t('centre.now.elapsedHours', {
+          hours,
+          minutes: String(minutes % 60).padStart(2, '0'),
         })
-      : null
-  const prep = prepLines && start.data && showsTablePrep(start.data, prepLines) ? prepLines : null
-  const combat = `/campaign/${campaign.id}/combat`
+      : t('centre.now.elapsedMinutes', { minutes })
+    return { short, label: t('centre.now.elapsedLabel', { time: short }) }
+  }
+
+  const activeCharacter =
+    combat.data?.combatants.find((combatant) => combatant.is_active)?.character_id ?? null
+  const showParty =
+    view.main.kind !== 'fight' &&
+    view.main.kind !== 'loading' &&
+    (!party.isSuccess || party.data.some((member) => member.is_assigned))
+  const waitingFailed = home.isError || joinRequests.isError
+
+  const [rehearsing, setRehearsing] = useState(false)
+  const rehearsalFrom = useRef<HTMLElement | null>(null)
+
+  const combatHref = `/campaign/${campaign.id}/combat`
   const draft = encounters.data?.find((encounter) => encounter.status === 'draft')
   const prepHref: Record<TablePrepKey, string> = {
     modules: href('modules'),
     storeroom: href('items'),
     invite: href('members', 'invite'),
-    encounter: combat,
-    session: draft ? `${combat}/${draft.id}` : combat,
+    encounter: combatHref,
+    session: draft ? `${combatHref}/${draft.id}` : combatHref,
   }
-  const queries = [encounters, members, invitations, roster, party, session, start]
-  const refresh = (
-    <RefreshControl
-      onRefresh={() => queries.forEach((query) => void query.refetch())}
-      fetching={queries.some((query) => query.isFetching)}
-      updatedAt={Math.max(...queries.map((query) => query.dataUpdatedAt))}
-    />
-  )
-
-  const pendingRows: ReactNode[] = []
-  if (asking > 0)
-    pendingRows.push(
-      <HomeRow
-        key="join-requests"
-        to={href('members')}
-        icon={UserPlus}
-        label={t('invite.requests.title')}
-        count={asking}
-        description={t('invite.home.asking', { count: asking })}
-      />,
-    )
-  if (invitations.data?.length)
-    pendingRows.push(
-      <HomeRow
-        key="invites"
-        to={href('members', 'sent')}
-        icon={Hourglass}
-        label={t('dm.homeInvites')}
-        count={invitations.data.length}
-        description={t('dm.invitesToAccept', { count: invitations.data.length })}
-      />,
-    )
-  if (proposals)
-    pendingRows.push(
-      <HomeRow
-        key="proposals"
-        to={href('items')}
-        icon={PackageCheck}
-        label={t('dm.homeProposals')}
-        count={proposals}
-        description={t('dm.proposalsToReview', { count: proposals })}
-      />,
-    )
-  // Hidden while it loads and when it fails: a missing row is better than a wrong count.
-  if (treasury.ready && treasury.count > 0)
-    pendingRows.push(
-      <HomeRow
-        key="treasury"
-        to={href('treasury')}
-        icon={dmPanelIcons.treasury}
-        label={t('dm.homeTreasury')}
-        count={treasury.count}
-        description={t('dm.treasuryAlerts', { count: treasury.count })}
-      />,
-    )
-  if (below)
-    pendingRows.push(
-      <HomeRow
-        key="below"
-        to={partyLevelHref(campaign.id)}
-        icon={TrendingUp}
-        label={t('dm.homeBelow')}
-        count={below}
-        description={t('dm.belowLevel', { count: below })}
-      />,
-    )
-  // The first-session steps that are not done yet; a done step is not listed. "Prepara tu mesa"
-  // takes the place of the invite and modules steps while it shows.
-  if (steps && !prep && !steps.joined && !steps.pending && asking === 0)
-    pendingRows.push(
-      <HomeRow
-        key="invite"
-        to={href('members', 'invite')}
-        icon={UserPlus}
-        label={t('dm.homeInviteFirst')}
-      />,
-    )
-  if (steps && !prep && !steps.modules)
-    pendingRows.push(
-      <HomeRow
-        key="modules"
-        to={href('modules')}
-        icon={Shield}
-        label={t('dm.homeChooseModules')}
-      />,
-    )
-  if (steps?.unlinked.length)
-    pendingRows.push(
-      <HomeRow
-        key="link"
-        to={href('members')}
-        icon={Link2}
-        label={t('dm.homeLink')}
-        count={steps.unlinked.length}
-        description={t('dm.unlinkedPlayers', { count: steps.unlinked.length })}
-      />,
-    )
-  // A query that failed says so with a retry, in this block: its row would otherwise just be
-  // missing.
-  const failedPending = [members, invitations, roster, party, proposalList, start].filter(
-    (query) => query.isError,
-  )
-  const pendingFailed = failedPending.length > 0
-
-  const settingRows: {
-    panel: DmPanel
-    value?: ReactNode
-    count?: number
-    description?: string
-  }[] = [
-    {
-      panel: 'members',
-      // RYT-245: while someone asks to join, the row counts them, in the accent like Pendiente.
-      ...(asking > 0 ? { count: asking } : { value: members.data?.length }),
-      description:
-        members.data &&
-        [
-          t('members.count', { count: members.data.length }),
-          asking > 0 ? t('invite.home.asking', { count: asking }) : null,
-        ]
-          .filter(Boolean)
-          .join(' · '),
-    },
+  const visibleModules = (campaign.player_modules ?? ['party']).filter((key) =>
+    implementedModuleKeys.has(key),
+  ).length
+  const settingRows: SettingRow[] = [
+    asking > 0
+      ? {
+          panel: 'members',
+          count: asking,
+          description: t('invite.home.asking', { count: asking }),
+        }
+      : { panel: 'members', value: <MembersValue campaignId={campaign.id} /> },
     { panel: 'treasury' },
     { panel: 'modules', value: t('dm.modulesVisible', { count: visibleModules }) },
     { panel: 'dice', value: t(`diceSettings.mode.${campaign.dice_mode}`) },
@@ -276,160 +432,157 @@ function DmHome() {
     { panel: 'audit' },
   ]
 
+  const queries = [encounters, home, party, continuity, joinRequests]
+  const refresh = (
+    <RefreshControl
+      onRefresh={() => {
+        queries.forEach((query) => void query.refetch())
+        if (live) void combat.refetch()
+      }}
+      fetching={queries.some((query) => query.isFetching)}
+      updatedAt={Math.max(...queries.map((query) => query.dataUpdatedAt))}
+    />
+  )
+
+  const settleRow = (row: WaitingRow, thin: boolean): ReactNode => (
+    <WaitingRowView
+      key={row.key}
+      row={row}
+      copy={copyOf(row)}
+      entry={held.state[row.key]}
+      handlers={handlers}
+      thin={thin}
+    />
+  )
+
   return (
-    <DmCenterShell current="home" pendingProposals={proposals} refresh={refresh}>
-      <div className="dm-home">
+    <DmCenterShell
+      current="home"
+      pendingProposals={facts?.proposals_pending ?? 0}
+      pendingInvitations={facts?.invitations_pending ?? 0}
+      sideNav="wide"
+      refresh={refresh}
+    >
+      <div className="dm-home" onFocus={focus.onFocus}>
         <Suspense fallback={null}>
           <AiPendingStrip />
         </Suspense>
-        {settling ? (
-          <QueryFeedback pending error={false} retry={() => {}} />
-        ) : (
-          <>
-            {(live || encounters.isError) && (
-              <section aria-labelledby="dm-home-now" className="dm-home-block">
-                <h2 id="dm-home-now" className="dm-home-title">
-                  {t('dm.homeNow')}
-                </h2>
-                {live ? (
-                  <div className="dm-now">
-                    <div className="dm-now-text">
-                      <p className="dm-now-name user-copy" id="dm-home-encounter">
-                        {live.name}
-                      </p>
-                      <p className="dm-now-meta tabular">
-                        {live.status === 'active'
-                          ? t('combat.round', { round: live.round })
-                          : t('combat.status.initiative')}
-                      </p>
-                    </div>
-                    <Button
-                      component={Link}
-                      variant="filled"
-                      to={`/campaign/${campaign.id}/combat/${live.id}`}
-                      aria-describedby="dm-home-encounter"
-                      rightSection={<ChevronRight size={18} aria-hidden="true" />}
-                      className="dm-now-action"
-                    >
-                      {t('dm.resumeEncounter')}
-                    </Button>
-                  </div>
-                ) : (
-                  <QueryFeedback
-                    pending={false}
-                    error
-                    cause={encounters.error}
-                    retry={() => void encounters.refetch()}
+        <div className="dm-home-grid">
+          <div className="dm-home-main">
+            <section aria-labelledby="dm-home-now" className="dm-home-block">
+              <h2 id="dm-home-now" className="dm-home-title">
+                {t('centre.now.title')}
+              </h2>
+              <NowCard
+                view={view}
+                campaignId={campaign.id}
+                scene={continuity.data?.nextScene ?? ''}
+                party={
+                  <PartyGlance
+                    campaignId={campaign.id}
+                    variant="compact"
+                    activeCharacterId={activeCharacter}
                   />
-                )}
+                }
+                elapsed={elapsed}
+                start={start}
+                onAddNote={() => tools?.openSheet()}
+                retry={{
+                  fight: () => void encounters.refetch(),
+                  session: () => void tools?.live.refetch(),
+                  thread: () => void continuity.refetch(),
+                }}
+                renderSettle={(line) => {
+                  const row = lineRows.find(
+                    (candidate) =>
+                      candidate.key ===
+                      (line.kind === 'join' ? `join:${line.join.id}` : `rest:${line.rest.id}`),
+                  )
+                  return row && drawnLines.includes(row) ? settleRow(row, true) : null
+                }}
+                onMore={() => focusWhenReady(() => document.getElementById('dm-home-waiting'))}
+              />
+            </section>
+
+            {showParty && (
+              <section aria-labelledby="dm-home-party" className="dm-home-block">
+                <h2 id="dm-home-party" className="dm-home-title">
+                  {t('centre.party.title')}
+                </h2>
+                <PartyGlance campaignId={campaign.id} labelledBy="dm-home-party" />
               </section>
             )}
 
+            {(drawn.length > 0 || waitingFailed) && (
+              <section aria-labelledby="dm-home-waiting" className="dm-home-block">
+                <h2 id="dm-home-waiting" className="dm-home-title" tabIndex={-1}>
+                  {t('centre.waiting.title')}
+                </h2>
+                {waitingFailed && (
+                  <p className="dm-wait-error" role="alert">
+                    <span>{t('centre.waiting.error')}</span>
+                    <Button
+                      variant="subtle"
+                      className="dm-wait-retry"
+                      onClick={() => {
+                        if (home.isError) void home.refetch()
+                        if (joinRequests.isError) void joinRequests.refetch()
+                      }}
+                    >
+                      {t('common.retry')}
+                    </Button>
+                  </p>
+                )}
+                {drawn.length > 0 && (
+                  <ul className="dm-waits">{drawn.map((row) => settleRow(row, false))}</ul>
+                )}
+              </section>
+            )}
+          </div>
+
+          <div className="dm-home-side">
             {prep && (
               <TablePrepCard
                 lines={prep}
                 hrefOf={(key) => prepHref[key]}
-                pendingInvitations={invitations.data?.length ?? 0}
-                quiet={Boolean(live)}
+                pendingInvitations={facts?.invitations_pending ?? 0}
+                quiet={view.filled !== 'prep'}
                 onHidden={() =>
-                  // Once the card has left: Pendiente, back whole, or else the session tools.
                   focusWhenReady(() =>
                     document.getElementById('dm-home-prep')
                       ? null
-                      : (document.getElementById('dm-home-pending') ??
+                      : (document.getElementById('dm-home-waiting') ??
                         document.getElementById('dm-home-table')),
                   )
                 }
               />
             )}
-
-            {(pendingRows.length > 0 || pendingFailed) && (
-              <section aria-labelledby="dm-home-pending" className="dm-home-block">
-                <h2 id="dm-home-pending" className="dm-home-title" tabIndex={-1}>
-                  {t('dm.homePending')}
-                </h2>
-                {pendingFailed && (
-                  <QueryFeedback
-                    pending={false}
-                    error
-                    cause={failedPending[0]?.error}
-                    retry={() => failedPending.forEach((query) => void query.refetch())}
-                  />
-                )}
-                {pendingRows.length > 0 && <ul className="dm-rows">{pendingRows}</ul>}
-              </section>
-            )}
-
-            <section aria-labelledby="dm-home-table" className="dm-home-block">
-              <h2 id="dm-home-table" className="dm-home-title" tabIndex={-1}>
-                {t('dm.groupTable')}
-              </h2>
-              {session.isError && (
-                <QueryFeedback
-                  pending={false}
-                  error
-                  cause={session.error}
-                  retry={() => void session.refetch()}
-                />
-              )}
-              <ul className="dm-tiles">
-                <HomeTile to={href('bestiary')} icon={dmPanelIcons.bestiary}>
-                  {t(dmPanelLabels.bestiary)}
-                </HomeTile>
-                <HomeTile
-                  to={href('items')}
-                  icon={dmPanelIcons.items}
-                  detail={proposals ? t('dm.proposalsToReview', { count: proposals }) : undefined}
-                >
-                  {t(dmPanelLabels.items)}
-                </HomeTile>
-                <HomeTile to={href('items', 'loot')} icon={Gift}>
-                  {t('loot.open')}
-                </HomeTile>
-                <HomeTile to={`/campaign/${campaign.id}/session`} icon={BookOpen}>
-                  {t(session.data?.revision ? 'session.resume' : 'session.journal')}
-                </HomeTile>
-                <HomeTile to={`/campaign/${campaign.id}/tabletop`} icon={TableMap}>
-                  {t('dm.stepTable')}
-                </HomeTile>
-                <HomeTile
-                  icon={Play}
-                  onClick={(event) => {
-                    rehearsalTile.current = event.currentTarget
-                    setRehearsing(true)
-                  }}
-                >
-                  {t('dm.rehearse')}
-                </HomeTile>
-              </ul>
-            </section>
-
-            <section aria-labelledby="dm-home-campaign" className="dm-home-block">
-              <h2 id="dm-home-campaign" className="dm-home-title">
-                {t('dm.homeCampaign')}
-              </h2>
-              <ul className="dm-rows dm-rows-settings">
-                {settingRows.map(({ panel, value, count, description }) => (
-                  <HomeRow
-                    key={panel}
-                    to={href(panel)}
-                    icon={dmPanelIcons[panel]}
-                    label={t(dmPanelLabels[panel])}
-                    value={value}
-                    count={count}
-                    description={description}
-                  />
-                ))}
-              </ul>
-            </section>
-          </>
-        )}
+            <HomeShortcuts
+              campaignId={campaign.id}
+              journalResume={(continuity.data?.revision ?? 0) > 0}
+              proposals={facts?.proposals_pending ?? 0}
+              onRehearse={(from) => {
+                rehearsalFrom.current = from
+                setRehearsing(true)
+              }}
+            />
+            <CampaignSettingsBlock campaignId={campaign.id} rows={settingRows} />
+            {/* The next-session module takes this place when it ships. */}
+            <div data-slot="next-session" className="dm-home-next" hidden />
+          </div>
+        </div>
+        <p className="visually-hidden" role="status" aria-live="polite">
+          {arrived}
+        </p>
+        <p className="visually-hidden" role="status" aria-live="polite">
+          {result}
+        </p>
       </div>
       {rehearsing && (
         <SoloRehearsal
           close={() => {
             setRehearsing(false)
-            focusWhenReady(() => rehearsalTile.current)
+            focusWhenReady(() => rehearsalFrom.current)
           }}
         />
       )}
@@ -437,81 +590,10 @@ function DmHome() {
   )
 }
 
-/** A ruled row: what to do or where to go, and at the end its count (accent) or current value
- * (muted). A count is read as its sentence through `description`, never as a bare number. */
-function HomeRow({
-  to,
-  icon: Icon,
-  label,
-  count,
-  value,
-  description,
-}: {
-  to: string
-  icon: LucideIcon
-  label: string
-  count?: number
-  value?: ReactNode
-  description?: string
-}) {
-  const id = useId()
-  const shown = count ?? value
-  return (
-    <li>
-      <Link to={to} className="dm-row" aria-describedby={description ? id : undefined}>
-        <Icon size={20} aria-hidden="true" className="dm-row-icon" />
-        <span className="dm-row-label">{label}</span>
-        {shown !== undefined && shown !== null && (
-          <span
-            className={`dm-row-value tabular${count !== undefined ? ' is-count' : ''}`}
-            aria-hidden={description ? true : undefined}
-          >
-            {shown}
-          </span>
-        )}
-        <ChevronRight size={18} aria-hidden="true" className="dm-row-chevron" />
-      </Link>
-      {description && (
-        <span id={id} className="visually-hidden">
-          {description}
-        </span>
-      )}
-    </li>
-  )
-}
-
-/** A session tool: a link, or a button for the one tool that opens a dialog. */
-function HomeTile({
-  to,
-  onClick,
-  icon: Icon,
-  detail,
-  children,
-}: {
-  to?: string
-  onClick?: (event: MouseEvent<HTMLButtonElement>) => void
-  icon: LucideIcon
-  detail?: string
-  children: ReactNode
-}) {
-  const body = (
-    <>
-      <Icon size={22} aria-hidden="true" className="dm-tile-icon" />
-      <span className="dm-tile-label">{children}</span>
-      {detail && <span className="dm-tile-detail">{detail}</span>}
-    </>
-  )
-  return (
-    <li>
-      {to ? (
-        <Link to={to} className="dm-tile">
-          {body}
-        </Link>
-      ) : (
-        <UnstyledButton className="dm-tile" onClick={onClick}>
-          {body}
-        </UnstyledButton>
-      )}
-    </li>
-  )
+/** The members count, read only while the settings sheet is open. */
+function MembersValue({ campaignId }: { campaignId: string }) {
+  const { t } = useTranslation()
+  const { state } = useAuth()
+  const members = useQuery(membersQuery(state.user!.id, campaignId))
+  return members.data ? t('members.count', { count: members.data.length }) : null
 }

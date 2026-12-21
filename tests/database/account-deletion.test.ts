@@ -151,8 +151,9 @@ describe('foreign keys to auth.users', () => {
     // chronicle_session_notes.
     // RYT-234 adds mcp_pending_signals.user_id (cascade).
     // RYT-247 adds owner_id, granted_by and undone_by on starting_kits (set null).
-    expect(bySchema('public')).toBe(68)
-    expect(bySchema('pre')).toBe(68)
+    // RYT-254 adds news_signals.user_id (cascade).
+    expect(bySchema('public')).toBe(69)
+    expect(bySchema('pre')).toBe(69)
     expect(
       keys
         .filter((k) => k.action === 'c')
@@ -162,9 +163,12 @@ describe('foreign keys to auth.users', () => {
       'campaign_members',
       'campaign_rolls',
       'mcp_pending_signals',
+      // RYT-254: a Player's news, module visits and signals leave with the account.
+      'news_signals',
       'pre.campaign_members',
       'pre.campaign_rolls',
       'pre.mcp_pending_signals',
+      'pre.news_signals',
       'pre.profiles',
       // RYT-153: the role, admin accesses and favourites go with the account; campaign requests
       // now reference the account instead of the membership.
@@ -185,6 +189,8 @@ describe('foreign keys to auth.users', () => {
       'pre_private.mcp_actions',
       'pre_private.mcp_connections',
       'pre_private.mcp_pending',
+      'pre_private.player_news',
+      'pre_private.player_news_reads',
       'pre_private.quest_reads',
       'pre_private.super_admins',
       'private.admin_campaign_access',
@@ -199,6 +205,8 @@ describe('foreign keys to auth.users', () => {
       'private.mcp_actions',
       'private.mcp_connections',
       'private.mcp_pending',
+      'private.player_news',
+      'private.player_news_reads',
       'private.quest_reads',
       'private.super_admins',
       'profiles',

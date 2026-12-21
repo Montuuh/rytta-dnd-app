@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { campaignId, identityFixture } from './fixtures/identity.ts'
+import { campaignId, characterId, dmId, identityFixture, playerId } from './fixtures/identity.ts'
+import { newsServer } from './fixtures/news.ts'
 import { capture, expectTouchTargets, limitMatrix } from './fixtures/audit.ts'
 import { lighthouseId, questServer } from './fixtures/quests.ts'
 
@@ -54,6 +55,10 @@ for (const [language, theme] of [
     await identityFixture(page, { player: true, modules: ['party', 'quests'] })
     const server = questServer()
     await server.install(page)
+    // RYT-254: the bar's dot now comes from the Player's news; a changed quest is one of them.
+    const news = newsServer({ campaignId, playerId, dmId, characterId })
+    news.install(page)
+    news.arrive('quest_changed', { ago: 60_000 }, true)
     await page.goto(journal)
     const nav = page.getByRole('navigation', { name: es ? 'Misiones' : 'Quests' })
     await expect(nav.getByRole('heading', { name: es ? /Activas/ : /Active/ })).toBeVisible()
@@ -68,10 +73,17 @@ for (const [language, theme] of [
     const lighthouse = nav.getByRole('button', { name: /^The dark lighthouse/ })
     await expect(lighthouse).toContainText(es ? 'Novedades' : 'Updated')
     await expect(lighthouse).toContainText(es ? '1 de 2' : '1 of 2')
-    // The navigation carries the same news.
+    // Visiting the journal clears the bar's dot for quests (RYT-254, N7).
+    await expect
+      .poll(() =>
+        news.calls
+          .filter((c) => c.method === 'mark_news_module_seen')
+          .map((c) => c.body.target_module),
+      )
+      .toEqual(['quests'])
     await expect(
-      page.getByRole('link', { name: es ? /Misiones · Novedades/ : /Quests · Updated/ }).first(),
-    ).toBeVisible()
+      page.getByRole('link', { name: es ? /Misiones · novedades/ : /Quests · news/ }),
+    ).toHaveCount(0)
     await audit(page)
     await capture(page, info.outputPath(`quests-player-list-${language}-${theme}.png`))
 

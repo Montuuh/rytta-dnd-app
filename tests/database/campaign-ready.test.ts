@@ -560,8 +560,13 @@ describe('the campaign start', () => {
       db.query('select public.update_campaign_start($1, $2)', [id, 'open']),
     ).rejects.toThrow('Invalid request')
     const old = await scalar<string>('select public.create_campaign($1) result', ['Old'])
+    // RYT-255 (M9): hiding the card of a campaign without a start record stores the choice
+    // (tests/database/dm-command-centre.test.ts); its notice still cannot be closed.
+    expect(
+      await scalar('select public.update_campaign_start($1, $2) result', [old, 'hide_prep']),
+    ).toBeNull()
     await expect(
-      db.query('select public.update_campaign_start($1, $2)', [old, 'hide_prep']),
+      db.query('select public.update_campaign_start($1, $2)', [old, 'close_notice']),
     ).rejects.toThrow('Invalid request')
     await expect(
       db.query('select public.undo_starter_items($1, $2)', [old, randomUUID()]),

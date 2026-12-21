@@ -50,6 +50,8 @@ import { joinEs } from './join-es'
 import { inviteEs } from './invite-es'
 import { activationEs } from './activation-es'
 import { startEs } from './start-es'
+import { centreEs } from './centre-es'
+import { newsEs } from './news-es'
 
 import { sessionEs } from './session-es'
 
@@ -57,6 +59,8 @@ export const es = {
   ...sessionEs,
   ...activationEs,
   ...startEs,
+  ...centreEs,
+  ...newsEs,
   ...legalEs,
   ...adminEs,
   ...adminAiEs,

@@ -80,7 +80,19 @@ export function InventoryPage() {
     ...proposalsQuery(userId, campaign.id, characterId),
     enabled: Boolean(characterId && inventory.data) && view === 'satchel',
   })
-  const [card, setCard] = useState<string | null>(null)
+  // RYT-254: a news row opens one item (`item`), also when the satchel is already on screen.
+  const askedItem = params.get('item')
+  const askedCharacter = params.get('character')
+  const [card, setCard] = useState<string | null>(askedItem)
+  const [asked, setAsked] = useState(askedItem)
+  if (askedItem !== asked) {
+    setAsked(askedItem)
+    if (askedItem) {
+      setCard(askedItem)
+      if (askedCharacter) setSelected(askedCharacter)
+      setView('satchel')
+    }
+  }
   const [forge, setForge] = useState<{ definition: ItemDefinition | null } | null>(null)
   const [adding, setAdding] = useState(false)
   const [searching, setSearching] = useState(false)

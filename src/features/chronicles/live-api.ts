@@ -22,6 +22,7 @@ import {
   getLive,
   getSessionNotes,
   liveChannelKey,
+  openSession,
   subscribeLive,
   type CloseDraft,
 } from './data/live-repository'
@@ -299,5 +300,30 @@ export function useCloseSession() {
       void cache.invalidateQueries({ queryKey: chroniclesScope(userId, campaign.id), exact: true })
       void cache.invalidateQueries({ queryKey: albumScope(userId, campaign.id) })
     },
+  })
+}
+
+/**
+ * RYT-255 (M3, R1): "Empezar sesión". The answer is written into the live key, so the landing
+ * flips to "Sesión abierta" without waiting for a refetch; Players learn of it through the signal.
+ * One press carries one request id: a retry never opens a second session.
+ */
+export function useOpenSession() {
+  const { campaign, userId } = useChronicleAccess()
+  const { controller } = useAuth()
+  const cache = useQueryClient()
+  return useMutation({
+    retry: false,
+    networkMode: 'always',
+    mutationFn: async (input: { requestId: string }) => {
+      if (!navigator.onLine) throw new Error('unavailable')
+      if (!userId || controller?.getSnapshot().user?.id !== userId) throw new Error('unavailable')
+      return openSession(campaign.id, input.requestId)
+    },
+    onSuccess: ({ live }) => {
+      if (controller?.getSnapshot().user?.id !== userId) return
+      cache.setQueryData<Live>(liveScope(userId, campaign.id), live)
+    },
+    onSettled: () => void cache.invalidateQueries({ queryKey: liveScope(userId, campaign.id) }),
   })
 }

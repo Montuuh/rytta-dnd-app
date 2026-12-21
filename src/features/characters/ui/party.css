@@ -130,21 +130,8 @@
   font-weight: 600;
   color: var(--water-accent);
 }
-.party-meter {
-  display: flex;
-  height: 8px;
-  border-radius: 999px;
-  overflow: hidden;
-  background: color-mix(in srgb, var(--app-text) 12%, var(--app-bg));
-}
-.party-meter-hp {
-  background: var(--hp-tone);
-}
-.party-meter-temp {
-  background: var(--water-accent);
-}
+/* The HP meter's own rules live in hp-meter.css. */
 @media (prefers-reduced-motion: no-preference) {
-  .party-meter > span,
   .party-mate-band > span {
     transition: width 320ms ease-out;
   }

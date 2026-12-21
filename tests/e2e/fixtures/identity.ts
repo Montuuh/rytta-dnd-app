@@ -6,6 +6,7 @@ import { basicImportMock } from './basic-import.ts'
 import { campaignStartMock } from './campaign-start.ts'
 import { tableJoinRpc } from './table-join.ts'
 import { startingKitRpc } from './starting-kit.ts'
+import { newsMethods, newsRpc } from './news.ts'
 import {
   createDiceStore,
   type DiceMode,
@@ -1258,6 +1259,8 @@ export async function identityFixture(
     calls.push({ method, body })
     const respond = (data: unknown, status = 200) =>
       route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) })
+    if (newsMethods.has(method)) return newsRpc(page, method, body, actor, respond)
+    if (await (await import('./dm-home.ts')).dmHomeRoute(page, route, method, body)) return
     // RYT-245: table codes and join requests (fixtures/table-join.ts).
     const joinReply = tableJoinRpc(page, method, body, actor, campaigns)
     if (joinReply) return respond(joinReply.data, joinReply.status)

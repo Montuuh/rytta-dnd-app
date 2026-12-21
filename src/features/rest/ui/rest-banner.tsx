@@ -21,9 +21,9 @@ const readDismissed = () => {
  */
 export function RestBanner() {
   const { t } = useTranslation()
-  const { state, openPanel } = useRestPanel()
+  const { state, openPanel, bannerSuppressed } = useRestPanel()
   const [dismissed, setDismissed] = useState(readDismissed)
-  if (!state) return null
+  if (!state || bannerSuppressed) return null
   const key = `${state.id}:${state.status}`
   const open = state.status === 'open'
   if (!open && dismissed === key) return null

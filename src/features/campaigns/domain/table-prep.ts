@@ -1,4 +1,5 @@
 import type { CampaignStart } from './campaign-start'
+import type { DmHomePrep } from './dm-home'
 import { presetOf, type ModulePreset } from './module-presets'
 
 /** RYT-246: the five lines of "Prepara tu mesa", in the order a DM does them. */
@@ -18,6 +19,8 @@ export type TablePrepLine = {
 export type TablePrepInput = {
   /** The campaign's start record; null for campaigns created before RYT-246. */
   start: CampaignStart | null
+  /** RYT-255 (M9): the facts get_dm_home reads for every campaign; they take over from `start`. */
+  prep?: DmHomePrep | null
   /** The campaign's Player modules. */
   modules: readonly string[]
   members: readonly { role: string }[]
@@ -30,28 +33,38 @@ export type TablePrepInput = {
 
 /**
  * Where each line stands, from what the server and the lists hold:
- * - modules: done once the start record exists, because the modules were chosen at creation;
+ * - modules: done once the start record exists, because the modules were chosen at creation; for
+ *   an older campaign (M9), when its modules equal a preset or Players see more than Grupo alone;
  * - storeroom: done when it holds any item (archived ones do not count);
- * - invite: a Player member, a pending invitation or a join request;
+ * - invite: a Player member (from the list or the facts), a pending invitation or a join request;
  * - encounter: any encounter exists;
  * - session: the first live note or the first encounter started (`session_started`, K2).
  */
 export function tablePrepLines(input: TablePrepInput): TablePrepLine[] {
-  const { start } = input
+  const facts = input.prep ?? null
+  const start = input.start
   const players = input.members.filter((member) => member.role === 'player').length
+  const preset = presetOf(input.modules)
+  const storeroom = facts ? facts.storeroom_live : (start?.storeroom_live ?? 0)
   const done: Record<TablePrepKey, boolean> = {
-    modules: start !== null,
-    storeroom: (start?.storeroom_live ?? 0) > 0,
-    invite: players > 0 || input.pendingInvitations > 0 || (input.joinRequests ?? 0) > 0,
+    modules: facts
+      ? facts.recorded || preset !== 'custom' || input.modules.some((key) => key !== 'party')
+      : start !== null,
+    storeroom: storeroom > 0,
+    invite:
+      players > 0 ||
+      (facts?.players ?? 0) > 0 ||
+      input.pendingInvitations > 0 ||
+      (input.joinRequests ?? 0) > 0,
     encounter: input.encounters > 0,
-    session: start?.session_started === true,
+    session: facts ? facts.session_started : start?.session_started === true,
   }
   const next = tablePrepKeys.find((key) => !done[key])
   return tablePrepKeys.map((key) => {
     const line: TablePrepLine = { key, state: done[key] ? 'done' : key === next ? 'next' : 'todo' }
-    if (key === 'modules') line.preset = presetOf(input.modules)
-    if (key === 'storeroom') line.count = start?.storeroom_live ?? 0
-    if (key === 'invite') line.count = players
+    if (key === 'modules') line.preset = preset
+    if (key === 'storeroom') line.count = storeroom
+    if (key === 'invite') line.count = facts ? Math.max(players, facts.players) : players
     return line
   })
 }
@@ -67,7 +80,14 @@ export function tablePrepProgress(lines: readonly TablePrepLine[]) {
 }
 
 /** The card shows for a new campaign the DM has not hidden, until the five lines are done (K4);
- * then "Pendiente" comes back. Campaigns without a start record never show it. */
-export function showsTablePrep(start: CampaignStart | null, lines: readonly TablePrepLine[]) {
-  return start !== null && !start.prep_hidden && tablePrepProgress(lines).done < lines.length
+ * then "Pendiente" comes back. Without `prep`, campaigns without a start record never show it;
+ * with it (RYT-255, M9) every campaign does, until hidden or complete. */
+export function showsTablePrep(
+  start: CampaignStart | null,
+  lines: readonly TablePrepLine[],
+  prep?: DmHomePrep | null,
+) {
+  const incomplete = tablePrepProgress(lines).done < lines.length
+  if (prep) return !prep.hidden && incomplete
+  return start !== null && !start.prep_hidden && incomplete
 }

@@ -11,6 +11,7 @@ import {
 } from './fixtures/identity.ts'
 import { capture, expectTouchTargets, focusAcrossFrames, limitMatrix } from './fixtures/audit.ts'
 import { openInApp } from './fixtures/navigate.ts'
+import { dmHomeServer } from './fixtures/dm-home.ts'
 
 /** The sheet a row's `···` opens (RYT-180) and its rows; the confirmation is a dialog of its own. */
 const memberSheet = (page: Page, name: string) => page.getByRole('dialog', { name, exact: true })
@@ -525,33 +526,43 @@ async function expectCurrentPanel(page: Page, name: string) {
     ).toHaveAttribute('aria-current', 'page')
 }
 
-/** Back to the home: the bar's back link on phones, Summary in the side navigation elsewhere. */
+/** Back to the home: the bar's back link on phones, Inicio in the side navigation elsewhere. */
 async function goHome(page: Page) {
-  await page.getByRole('link', { name: /^(Centro de mando|Resumen)$/ }).click()
+  await page
+    .locator('.dm-phone-bar, .dm-side-nav')
+    .getByRole('link', { name: /^(Centro de mando|Inicio)$/ })
+    .click()
   await expect(page).toHaveURL(new RegExp(`/campaign/${campaignId}$`))
 }
 
 const shellControls =
   '.dm-side-nav a:visible, .dm-phone-bar a:visible, .dm-phone-bar button:visible, [role="dialog"] a:visible'
 
-test('RYT-029 RYT-179: the campaign index is the DM home, Summary current, with no empty block', async ({
+/** RYT-255: the seven settings, folded into one row that opens them in a sheet. */
+async function openSettings(page: Page) {
+  await page.getByRole('button', { name: 'Ajustes de la campaña' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Ajustes de la campaña' })
+  await expect(sheet).toBeVisible()
+  return sheet
+}
+
+test('RYT-029 RYT-255: the campaign index is the DM home, Inicio current, with no empty block', async ({
   page,
 }, info) => {
   await identityFixture(page, { linkedPlayer: true })
   await page.goto(homeUrl)
   await expect(page).toHaveURL(new RegExp(`/campaign/${campaignId}$`))
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Centro de mando DM')
-  // No live encounter and nothing pending: neither block is rendered.
-  await expect(page.getByRole('region', { name: 'Campaña' })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Ahora' })).toHaveCount(0)
-  await expect(page.getByRole('region', { name: 'Pendiente' })).toHaveCount(0)
+  // "Ahora" is always there; nothing waits, so "Te esperan" is not drawn.
+  await expect(page.getByRole('region', { name: 'Ahora' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Te esperan' })).toHaveCount(0)
   const table = page.getByRole('region', { name: 'En la mesa' })
   for (const name of [
-    'Bestiario',
-    'Almacén de objetos',
+    'Abrir la mesa',
     'Repartir botín',
     'Diario de sesión',
-    'Abrir la mesa',
+    'Bestiario',
+    'Almacén de objetos',
   ])
     await expect(table.getByRole('link', { name, exact: true })).toBeVisible()
   await expect(table.getByRole('link', { name: 'Repartir botín' })).toHaveAttribute(
@@ -559,20 +570,19 @@ test('RYT-029 RYT-179: the campaign index is the DM home, Summary current, with 
     /members\?panel=items&do=loot$/,
   )
   await expect(table.getByRole('button', { name: 'Ensayar en solitario' })).toBeVisible()
-  const settings = page.getByRole('region', { name: 'Campaña' })
-  await expect(
-    settings.getByRole('link', { name: 'Miembros', exact: true }),
-  ).toHaveAccessibleDescription(/^\d+ miembros?$/)
+  const settings = await openSettings(page)
+  await expect(settings.getByRole('link', { name: /^Miembros \d+ miembros?$/ })).toBeVisible()
   // RYT-232: the party level lives in the Party view, not among the settings.
   await expect(settings.getByRole('link', { name: /^Nivel del grupo/ })).toHaveCount(0)
   await expect(settings.getByRole('link', { name: 'Módulos activos 1 visible' })).toBeVisible()
   await expect(settings.getByRole('link', { name: 'Dados Dados físicos' })).toBeVisible()
-  if (phone(page)) {
-    // The home has no panel bar: its blocks are the way into every panel.
+  await page.keyboard.press('Escape')
+  await expect(settings).toHaveCount(0)
+  // The home has no panel bar; the side list of panels comes back from 1200 px only (R6).
+  if (phone(page))
     await expect(page.getByRole('button', { name: /cambiar de panel/ })).toHaveCount(0)
-  } else {
-    await expectCurrentPanel(page, 'Resumen')
-  }
+  else if (page.viewportSize()!.width >= 1200) await expectCurrentPanel(page, 'Inicio')
+  else await expect(page.locator('.dm-side-nav')).toBeHidden()
   await expect(page.getByRole('button', { name: 'Actualizar', exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Campamento' })).toHaveCount(0)
   await axeClean(page)
@@ -580,17 +590,16 @@ test('RYT-029 RYT-179: the campaign index is the DM home, Summary current, with 
   await capture(page, info.outputPath('landing-dm.png'))
 })
 
-test('RYT-179 the home lists the first-session steps left, rehearses alone and drops a step once done', async ({
+test('RYT-255 a Player without a character waits as a link, rehearsal alone returns focus', async ({
   page,
 }, info) => {
   const fixture = await identityFixture(page, { free: ['Eira'] })
+  const server = dmHomeServer({ unlinked_players: 1 })
+  server.install(page)
   await page.goto(homeUrl)
-  const pending = page.getByRole('region', { name: 'Pendiente' })
-  // Arin has joined and Party is visible: only linking a character is left.
-  await expect(pending.getByRole('link', { name: 'Invitar al primer jugador' })).toHaveCount(0)
-  await expect(pending.getByRole('link', { name: 'Elegir qué ven los jugadores' })).toHaveCount(0)
-  const link = pending.getByRole('link', { name: 'Vincular un personaje a cada jugador' })
-  await expect(link).toHaveAccessibleDescription('1 jugador sin personaje')
+  const waiting = page.getByRole('region', { name: 'Te esperan' })
+  const link = waiting.getByRole('link', { name: '1 jugador sin personaje' })
+  await expect(link).toHaveAttribute('href', /\/members$/)
   await axeClean(page)
   await capture(page, info.outputPath('home-pending.png'))
 
@@ -625,13 +634,14 @@ test('RYT-179 the home lists the first-session steps left, rehearses alone and d
     playerId,
   )
   await capture(page, info.outputPath('preparation-members.png'))
-  // The three steps are done: the block goes.
+  // Linked: nothing waits any more, and the block goes.
+  server.set({ unlinked_players: 0 })
   await goHome(page)
-  await expect(page.getByRole('region', { name: 'Campaña' })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Pendiente' })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'En la mesa' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Te esperan' })).toHaveCount(0)
 })
 
-test('RYT-179 a live encounter leads the home and every panel is two taps from any campaign screen', async ({
+test('RYT-255 a live encounter leads the home and every panel is two taps from any campaign screen', async ({
   page,
 }, info) => {
   await identityFixture(page, { linkedPlayer: true })
@@ -640,9 +650,9 @@ test('RYT-179 a live encounter leads the home and every panel is two taps from a
   )
   const mainNav = page.getByRole('navigation', { name: 'Navegación principal' })
   await page.goto(`./campaign/${campaignId}/party`)
-  await mainNav.getByRole('link', { name: 'Centro de mando DM' }).click()
+  await mainNav.getByRole('link', { name: 'Inicio' }).click()
   const now = page.getByRole('region', { name: 'Ahora' })
-  const resume = now.getByRole('link', { name: 'Continuar encuentro' })
+  const resume = now.getByRole('link', { name: 'Continuar' })
   await expect(resume).toHaveAttribute('href', new RegExp(`/combat/${liveEncounter.id}$`))
   await expect(resume).toHaveAccessibleDescription('The bridge')
   await expect(now).toContainText('Ronda 1')
@@ -657,25 +667,23 @@ test('RYT-179 a live encounter leads the home and every panel is two taps from a
       .filter((el) => el.offsetParent && getComputedStyle(el).backgroundColor === accent)
       .map((el) => el.textContent?.trim())
   })
-  expect(filled).toEqual(['Continuar encuentro'])
+  expect(filled).toEqual(['Continuar'])
   await axeClean(page)
   await expectTouchTargets(page, 'main a:visible, main button:visible')
   await capture(page, info.outputPath('home-live.png'))
 
-  for (const [name, panel] of [
-    ['Almacén de objetos', 'items'],
-    ['Bestiario', 'bestiary'],
-    ['Miembros', 'members'],
-    ['Módulos activos', 'modules'],
-    ['Dados', 'dice'],
-    ['Auditoría', 'audit'],
+  for (const [name, panel, inSettings] of [
+    ['Almacén de objetos', 'items', false],
+    ['Bestiario', 'bestiary', false],
+    ['Miembros', 'members', true],
+    ['Módulos activos', 'modules', true],
+    ['Dados', 'dice', true],
+    ['Auditoría', 'audit', true],
   ] as const) {
     await openInApp(page, `campaign/${campaignId}/party`)
-    await mainNav.getByRole('link', { name: 'Centro de mando DM' }).click()
-    await page
-      .locator('.dm-home')
-      .getByRole('link', { name: new RegExp(`^${name}`) })
-      .click()
+    await mainNav.getByRole('link', { name: 'Inicio' }).click()
+    const scope = inSettings ? await openSettings(page) : page.locator('.dm-home')
+    await scope.getByRole('link', { name: new RegExp(`^${name}`) }).click()
     await expect(page).toHaveURL(
       panel === 'members' ? /\/members$/ : new RegExp(`/members\\?panel=${panel}$`),
     )
@@ -687,6 +695,7 @@ test('RYT-179 old preparation links open the home, which says what waits on the 
   page,
 }) => {
   await identityFixture(page, { twoDms: true })
+  dmHomeServer({ invitations_pending: 1 }).install(page)
   await page.route('**/rest/v1/campaign_invitations?**', (route) =>
     route.fulfill({
       json: [
@@ -700,12 +709,10 @@ test('RYT-179 old preparation links open the home, which says what waits on the 
   )
   await page.goto(`./campaign/${campaignId}/members?panel=prepare`)
   await expect(page).toHaveURL(new RegExp(`/campaign/${campaignId}$`))
-  const pending = page.getByRole('region', { name: 'Pendiente' })
-  const invites = pending.getByRole('link', { name: 'Invitaciones por aceptar' })
-  await expect(invites).toHaveAccessibleDescription('1 invitación por aceptar')
-  // The invitation is out: inviting is not asked again, and no player can get a character yet.
-  await expect(pending.getByRole('link', { name: 'Invitar al primer jugador' })).toHaveCount(0)
-  await expect(pending.getByRole('link', { name: /Vincular/ })).toHaveCount(0)
+  const waiting = page.getByRole('region', { name: 'Te esperan' })
+  const invites = waiting.getByRole('link', { name: '1 invitación sin aceptar' })
+  // The invitation is out: no Player can get a character yet.
+  await expect(waiting.getByRole('link', { name: /sin personaje/ })).toHaveCount(0)
   await invites.click()
   await expect(page.getByText('wait@example.com', { exact: true })).toBeVisible()
   const links = await panelLinks(page)
@@ -714,17 +721,27 @@ test('RYT-179 old preparation links open the home, which says what waits on the 
   ).toHaveAccessibleDescription('1 invitación por aceptar')
 })
 
-test('RYT-179 a new campaign asks for the first player and the modules; the invite opens once', async ({
+test('RYT-255 a new campaign asks for the first player and the modules; the invite opens once', async ({
   page,
 }) => {
   await identityFixture(page, { twoDms: true, modules: [] })
+  dmHomeServer({
+    prep: {
+      recorded: false,
+      hidden: false,
+      players: 0,
+      storeroom_live: 3,
+      encounters: 0,
+      session_started: false,
+    },
+  }).install(page)
   await page.goto(homeUrl)
-  const pending = page.getByRole('region', { name: 'Pendiente' })
-  await expect(pending.getByRole('link', { name: 'Elegir qué ven los jugadores' })).toHaveAttribute(
+  const prep = page.getByRole('region', { name: 'Prepara tu mesa' })
+  await expect(prep.getByRole('link', { name: /^Lo que ven tus jugadores$/ })).toHaveAttribute(
     'href',
     /members\?panel=modules$/,
   )
-  await pending.getByRole('link', { name: 'Invitar al primer jugador' }).click()
+  await prep.getByRole('link', { name: /^Invita a tus jugadores$/ }).click()
   const dialog = page.getByRole('dialog', { name: 'Invitar a la mesa' })
   await expect(dialog).toBeVisible()
   // The action is consumed: the address no longer carries it.
@@ -809,12 +826,9 @@ test('RYT-232 the party level is a strip in the Party view; the old panel link l
 }) => {
   await identityFixture(page, { party: true, sheet: 'complete', partyLevel: 7 })
   await page.goto(homeUrl)
-  const below = page.getByRole('region', { name: 'Pendiente' }).getByRole('link', {
-    name: 'Personajes por debajo del nivel del grupo',
+  const below = page.getByRole('region', { name: 'Te esperan' }).getByRole('link', {
+    name: /^\d+ personajes? por debajo del nivel del grupo$/,
   })
-  await expect(below).toHaveAccessibleDescription(
-    /^\d+ personajes? por debajo del nivel del grupo$/,
-  )
   await below.click()
   await expect(page).toHaveURL(/\/party$/)
   await expect(page.getByRole('region', { name: /Nivel del grupo/ })).toBeVisible()
@@ -913,11 +927,10 @@ test('DM command center manages modules, the item storeroom, audit log and playe
   const f = await identityFixture(page)
   await page.goto(`./campaign/${campaignId}/members`)
   const mainNav = page.getByRole('navigation', { name: 'Navegación principal' })
-  // RYT-027: the DM Command Center comes first; phones show the short "DM" label.
-  await expect(mainNav.getByRole('link').nth(0)).toHaveAccessibleName('Centro de mando DM')
-  // RYT-112: running a session comes next (Combat, then the Table), then the other modules.
-  await expect(mainNav.getByRole('link').nth(1)).toHaveAccessibleName('Combate')
-  await expect(mainNav.getByRole('link', { name: 'Grupo', exact: true })).toBeVisible()
+  // RYT-027, RYT-255: the DM's landing comes first as Inicio; then Party, Combat and the Table.
+  await expect(mainNav.getByRole('link').nth(0)).toHaveAccessibleName('Inicio')
+  await expect(mainNav.getByRole('link').nth(1)).toHaveAccessibleName('Grupo')
+  await expect(mainNav.getByRole('link').nth(2)).toHaveAccessibleName('Combate')
   await expect(mainNav.getByRole('link', { name: 'Campamento' })).toHaveCount(0)
   await expect(mainNav.getByRole('link', { name: /Almacén|Objetos de campaña/ })).toHaveCount(0)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Centro de mando DM')
@@ -1844,6 +1857,7 @@ test('RYT-179 invitations to accept land on their list; another panel starts at 
   page,
 }, info) => {
   await identityFixture(page)
+  dmHomeServer({ invitations_pending: 1 }).install(page)
   await page.route('**/rest/v1/campaign_invitations?**', (route) =>
     route.fulfill({
       json: [
@@ -1856,7 +1870,7 @@ test('RYT-179 invitations to accept land on their list; another panel starts at 
     }),
   )
   await page.goto(`./campaign/${campaignId}`)
-  await page.getByRole('link', { name: /Invitaciones por aceptar/ }).click()
+  await page.getByRole('link', { name: '1 invitación sin aceptar' }).click()
   // The action is consumed: the address is clean and the sent invitations have focus.
   await expect(page).toHaveURL(/\/members$/)
   // The first invitation row's name has the focus (no "Pending invitations" heading any more).

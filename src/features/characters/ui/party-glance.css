@@ -1,0 +1,147 @@
+/* RYT-255 (M5): the party at a glance. One row that never wraps: past what fits it scrolls
+   sideways with snap points, so the ninth face is reached with Tab or a swipe. Tokens only. */
+
+.party-glance {
+  --glance-face: 48px;
+  --glance-item: 4.75rem;
+  min-width: 0;
+}
+.party-glance[data-variant='compact'] {
+  --glance-face: 40px;
+  --glance-item: 4.25rem;
+}
+
+.party-glance-row {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0.25rem 0.125rem;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  overscroll-behavior-x: contain;
+}
+.party-glance-item {
+  flex: 0 0 var(--glance-item);
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.party-glance-link {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.25rem;
+  min-height: 44px;
+  padding: 0.375rem 0.25rem;
+  border-radius: 0.625rem;
+  color: var(--app-text);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.party-glance-link:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 1px;
+}
+@media (hover: hover) {
+  .party-glance-link:hover {
+    background: var(--app-hover);
+  }
+}
+/* The character whose turn it is: the accent ring, never colour alone (aria-current names it). */
+.party-glance-link[data-turn] {
+  background: color-mix(in srgb, var(--app-accent) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--app-accent) 60%, transparent);
+}
+.party-glance-link[data-turn] .portrait-medallion {
+  border-color: var(--app-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--app-accent) 35%, transparent);
+}
+
+.party-glance-face {
+  position: relative;
+  width: var(--glance-face);
+  height: var(--glance-face);
+  border-radius: 50%;
+}
+.party-glance-link[data-skeleton] .party-glance-face,
+.party-glance-link[data-skeleton] .party-glance-bar {
+  background: var(--app-raised);
+}
+
+.party-glance-marks {
+  position: absolute;
+  top: -4px;
+  right: -8px;
+  display: flex;
+  gap: 1px;
+}
+.party-glance-mark {
+  display: grid;
+  place-items: center;
+  min-width: 1rem;
+  height: 1rem;
+  padding: 0 2px;
+  border-radius: 999px;
+  border: 1.5px solid var(--app-surface);
+  background: var(--app-raised);
+  color: var(--app-text);
+  font-size: var(--fs-tag);
+  font-weight: 700;
+  line-height: 1;
+}
+.party-glance-mark[data-kind='condition'] {
+  background: var(--warn);
+  color: var(--app-bg);
+}
+.party-glance-mark[data-kind='concentration'] {
+  background: var(--app-accent-secondary);
+  color: var(--app-bg);
+}
+
+.party-glance .party-glance-bar {
+  width: calc(var(--glance-face) + 0.25rem);
+  height: 4px;
+  border-radius: 2px;
+}
+.party-glance-bar[data-empty] {
+  background: transparent;
+}
+
+/* At any text size the name stays on one line and ellipsizes; the row never grows taller. */
+.party-glance-name,
+.party-glance-value {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  line-height: 1.15;
+}
+.party-glance-name {
+  font-size: var(--fs-meta);
+  font-weight: 600;
+}
+.party-glance-value {
+  font-size: var(--fs-tag);
+  color: var(--app-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.party-glance-trouble {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.party-glance-retry {
+  min-height: 44px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .party-glance-row {
+    scroll-behavior: smooth;
+  }
+}

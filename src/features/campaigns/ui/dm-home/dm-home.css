@@ -1,0 +1,680 @@
+/* RYT-255 DM command centre. "Ahora" is the one strong object: an accent edge and a faint wash
+   while something is live, the plain surface when calm. Rows are ruled lines on one surface;
+   the only filled control is the one dmNow names. Tokens only, both schemes. */
+
+/* ---- Ahora ---------------------------------------------------------------------------- */
+.dm-now-stack {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dm-now-card {
+  container-type: inline-size;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--mantine-radius-lg);
+  background: var(--app-surface);
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--app-accent) 55%, var(--app-border));
+}
+
+.dm-now-card[data-state='fight'],
+.dm-now-card[data-state='session'] {
+  border-color: color-mix(in srgb, var(--app-accent) 55%, var(--app-border));
+  background: radial-gradient(
+    120% 90% at 0% 0%,
+    color-mix(in srgb, var(--app-accent) 12%, var(--app-surface)),
+    var(--app-surface) 70%
+  );
+  box-shadow: inset 3px 0 0 var(--app-accent);
+}
+
+/* Fixed height while it loads: what follows never moves when the card arrives. */
+.dm-now-card[data-state='loading'] {
+  min-height: 9.5rem;
+  align-content: start;
+}
+
+.dm-now-skeleton-line {
+  width: 8rem;
+  height: 0.875rem;
+}
+
+.dm-now-skeleton-title {
+  width: 70%;
+  height: 1.5rem;
+}
+
+.dm-now-skeleton-action {
+  height: 44px;
+  margin-top: 8px;
+}
+
+.dm-now-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--fs-meta);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--app-muted);
+}
+
+.dm-now-card[data-state='fight'] .dm-now-label,
+.dm-now-card[data-state='session'] .dm-now-label {
+  color: var(--app-accent);
+}
+
+.dm-now-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 25%, transparent);
+}
+
+.dm-now-label-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.dm-now-label-value {
+  flex: none;
+  color: var(--app-text);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.dm-now-name {
+  margin: 0;
+  font-family: var(--mantine-font-family-headings);
+  font-size: var(--fs-h2);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+/* One line kept for the turn while the encounter's state is read, so the party does not move. */
+.dm-now-turn {
+  min-height: 1.5em;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.dm-now-turn-now {
+  font-weight: 700;
+  color: var(--app-accent);
+}
+
+.dm-now-turn-after {
+  color: var(--app-muted);
+}
+
+.dm-now-fight {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.dm-now-text {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* On a phone: text, party, Continuar. A wide card puts the party on the right of both. */
+@container (min-width: 34rem) {
+  .dm-now-fight {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'text party' 'action party';
+    align-items: center;
+    column-gap: 20px;
+  }
+
+  .dm-now-fight > .dm-now-text {
+    grid-area: text;
+  }
+
+  .dm-now-fight > .dm-now-party {
+    grid-area: party;
+    max-width: 22rem;
+  }
+
+  .dm-now-fight > .dm-now-action {
+    grid-area: action;
+  }
+}
+
+.dm-now-scene {
+  margin: 0;
+  font-family: var(--mantine-font-family-headings);
+  font-size: var(--fs-h3);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.dm-now-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0;
+  color: var(--app-muted);
+}
+
+.dm-now-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--app-accent);
+  font-weight: 600;
+}
+
+.dm-now-note {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--app-border);
+}
+
+.dm-now-note-icon {
+  flex: none;
+  margin-top: 4px;
+  color: var(--app-muted);
+}
+
+.dm-now-note-label {
+  display: block;
+  font-size: var(--fs-meta);
+  color: var(--app-muted);
+}
+
+.dm-now-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dm-now-actions > * {
+  flex: 1 1 9rem;
+}
+
+.dm-now-action {
+  min-height: 44px;
+}
+
+.dm-now-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  color: var(--app-muted);
+}
+
+.dm-now-retry {
+  min-height: 44px;
+}
+
+/* Thin lines under the card: what else is live, each with its action. */
+.dm-now-lines {
+  display: grid;
+  margin: 0 0 0 14px;
+  padding: 0 0 0 8px;
+  list-style: none;
+  border-left: 2px solid var(--app-border);
+}
+
+.dm-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-height: 48px;
+}
+
+.dm-line-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--app-raised);
+  color: var(--app-accent);
+}
+
+.dm-line-text {
+  flex: 1 1 5.5rem;
+  min-width: 0;
+  display: grid;
+}
+
+.dm-line-title {
+  font-weight: 600;
+}
+
+.dm-line-meta {
+  font-size: var(--fs-meta);
+  color: var(--app-muted);
+}
+
+.dm-line-action {
+  min-height: 44px;
+}
+
+.dm-line-more-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  color: var(--app-accent);
+  font-weight: 600;
+}
+
+/* ---- Te esperan ----------------------------------------------------------------------- */
+.dm-waits {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--app-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--app-surface);
+  overflow: hidden;
+}
+
+.dm-waits > .dm-wait + .dm-wait {
+  border-top: 1px solid var(--app-border);
+}
+
+.dm-wait {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-height: 56px;
+  padding: 6px 6px 6px 12px;
+}
+
+.dm-wait[data-thin] {
+  min-height: 48px;
+  padding: 0;
+}
+
+.dm-wait:has(> .dm-wait-link) {
+  padding: 0;
+}
+
+.dm-wait[data-settled] {
+  background: color-mix(in srgb, var(--app-accent) 7%, transparent);
+}
+
+.dm-wait[data-thin][data-settled] {
+  background: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dm-wait[data-settled] {
+    animation: dm-wait-settle 180ms ease-out;
+  }
+}
+
+@keyframes dm-wait-settle {
+  from {
+    opacity: 0.4;
+  }
+}
+
+.dm-wait-link {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 6px 12px;
+  color: var(--app-text);
+  text-decoration: none;
+}
+
+.dm-wait-link:hover {
+  background: var(--app-hover);
+}
+
+.dm-wait-link:focus-visible {
+  outline-offset: -3px;
+}
+
+.dm-wait-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--app-raised);
+  color: var(--app-accent);
+}
+
+.dm-wait[data-thin] .dm-wait-icon {
+  width: 28px;
+  height: 28px;
+}
+
+.dm-wait-icon[data-settled] {
+  background: color-mix(in srgb, var(--app-accent) 22%, var(--app-surface));
+}
+
+.dm-wait-text {
+  flex: 1 1 5.5rem;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+
+.dm-wait-title {
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.dm-wait[data-settled] .dm-wait-title {
+  font-weight: 500;
+}
+
+.dm-wait-meta {
+  font-size: var(--fs-meta);
+  color: var(--app-muted);
+  overflow-wrap: anywhere;
+}
+
+.dm-wait-failure {
+  color: var(--app-text);
+}
+
+.dm-wait-chevron {
+  flex: none;
+  color: var(--app-muted);
+}
+
+.dm-wait-actions {
+  display: flex;
+  align-items: center;
+  flex: none;
+  margin-inline-start: auto;
+}
+
+.dm-wait-accept,
+.dm-wait-undo {
+  min-height: 44px;
+  flex: none;
+  margin-inline-start: auto;
+}
+
+.dm-wait-actions .dm-wait-accept {
+  margin-inline-start: 0;
+}
+
+.dm-wait-refuse {
+  color: var(--app-muted);
+}
+
+.dm-wait-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  color: var(--app-muted);
+}
+
+.dm-wait-retry {
+  min-height: 44px;
+}
+
+/* ---- Shortcuts ------------------------------------------------------------------------ */
+.dm-big {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Large text or a narrow column: one per row rather than words broken mid-tile. */
+@container dm-side (max-width: 17rem) {
+  .dm-big {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.dm-big li {
+  display: grid;
+}
+
+.dm-big-tile {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-height: 92px;
+  padding: 12px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--app-raised);
+  color: var(--app-text);
+  text-decoration: none;
+}
+
+.dm-big-tile:hover {
+  background: var(--app-hover);
+}
+
+.dm-big-icon {
+  color: var(--app-accent);
+}
+
+.dm-big-label {
+  font-family: var(--mantine-font-family-headings);
+  font-weight: 650;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.dm-big-detail {
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  color: var(--app-accent);
+}
+
+.dm-small {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--app-border);
+}
+
+.dm-small li {
+  border-bottom: 1px solid var(--app-border);
+}
+
+.dm-small-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 4px 4px;
+  color: var(--app-text);
+  text-decoration: none;
+  text-align: start;
+}
+
+.dm-small-row:hover {
+  background: var(--app-hover);
+}
+
+.dm-small-row:focus-visible {
+  outline-offset: -3px;
+}
+
+.dm-small-icon {
+  flex: none;
+  color: var(--app-muted);
+}
+
+.dm-small-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.dm-small-value {
+  flex: none;
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  color: var(--app-accent);
+}
+
+.dm-small-chevron {
+  flex: none;
+  color: var(--app-muted);
+}
+
+/* ---- Ajustes de la campaña ------------------------------------------------------------ */
+.dm-settings-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 12px 8px 14px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--app-surface);
+  color: var(--app-text);
+  text-align: start;
+}
+
+.dm-settings-row:hover {
+  background: var(--app-hover);
+}
+
+.dm-settings-icon {
+  flex: none;
+  color: var(--app-muted);
+}
+
+.dm-settings-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+}
+
+.dm-settings-title {
+  font-weight: 600;
+}
+
+.dm-settings-meta {
+  font-size: var(--fs-meta);
+  color: var(--app-muted);
+}
+
+.dm-settings-sheet[data-position='bottom'] .mantine-Drawer-content {
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  max-height: 86dvh;
+  margin-top: auto;
+  border-radius: 18px 18px 0 0;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.dm-settings-sheet .mantine-Drawer-content,
+.dm-settings-sheet .mantine-Drawer-header {
+  background: var(--app-surface);
+}
+
+.dm-settings-sheet .mantine-Drawer-title {
+  font-family: var(--mantine-font-family-headings);
+  font-size: var(--fs-h3);
+}
+
+.dm-settings-sheet .dm-rows {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+/* ---- Ruled rows (the settings in the sheet) ------------------------------------------- */
+.dm-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--app-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--app-surface);
+  overflow: hidden;
+}
+
+.dm-rows li + li {
+  border-top: 1px solid var(--app-border);
+}
+
+.dm-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 12px 8px 14px;
+  color: var(--app-text);
+  text-decoration: none;
+}
+
+.dm-row:hover {
+  background: var(--app-hover);
+}
+
+.dm-row:focus-visible {
+  outline-offset: -3px;
+}
+
+.dm-row-icon {
+  flex: none;
+  color: var(--app-muted);
+}
+
+.dm-row-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.dm-row-value {
+  flex: none;
+  max-width: 45%;
+  text-align: end;
+  color: var(--app-muted);
+}
+
+.dm-row-value.is-count {
+  font-weight: 700;
+  font-size: var(--fs-h3);
+  color: var(--app-accent);
+}
+
+.dm-row-chevron {
+  flex: none;
+  color: var(--app-muted);
+}

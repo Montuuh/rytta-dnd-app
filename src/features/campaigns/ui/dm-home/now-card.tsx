@@ -1,0 +1,391 @@
+import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { Button, Loader, UnstyledButton } from '@mantine/core'
+import { ChevronRight, PenLine, Swords } from 'lucide-react'
+import { Link } from 'react-router'
+import { useTranslation } from 'react-i18next'
+import { Skeleton } from '@/shared/ui/kit/skeleton'
+import type { DmNowLine, DmNowMain, DmNowView } from '../../domain/dm-now'
+import { QueryFeedback } from '../feedback'
+import './dm-home.css'
+
+export type Elapsed = { short: string; label: string }
+
+/**
+ * RYT-255 (M1–M4): "Ahora", drawn from `dmNow` and nothing else. One card, then thin lines under
+ * it for what else is live. The card's filled action is the one `view.filled` names.
+ */
+export function NowCard({
+  view,
+  campaignId,
+  scene,
+  party,
+  elapsed,
+  start,
+  onAddNote,
+  retry,
+  renderSettle,
+  onMore,
+}: {
+  view: DmNowView
+  campaignId: string
+  /** What the last session record left as the next scene, shown while a session is open. */
+  scene: string
+  /** The compact party row for a fight. */
+  party: ReactNode
+  elapsed: (openedAt: string) => Elapsed
+  start: { run: () => void; pending: boolean; failed: boolean }
+  onAddNote: () => void
+  retry: { fight: () => void; session: () => void; thread: () => void }
+  /** A rest or join line, settled in place like a "Te esperan" row. */
+  renderSettle: (line: Extract<DmNowLine, { kind: 'rest' | 'join' }>) => ReactNode
+  /** "y N más": takes the DM to "Te esperan". */
+  onMore: () => void
+}) {
+  const { t } = useTranslation()
+  const base = `/campaign/${campaignId}`
+  // When the card changes state under the DM's focus (Empezar sesión becomes the open session),
+  // its new action takes focus before the frame is painted, never the page.
+  const stack = useRef<HTMLDivElement>(null)
+  const focusInside = useRef(false)
+  useLayoutEffect(() => {
+    const active = document.activeElement
+    if (!focusInside.current || (active && active !== document.body && active.isConnected)) return
+    stack.current?.querySelector<HTMLElement>('[data-now-action]')?.focus()
+  }, [view.main.kind])
+  return (
+    <div
+      className="dm-now-stack"
+      ref={stack}
+      onFocus={() => {
+        focusInside.current = true
+      }}
+      onBlur={(event) => {
+        if (event.relatedTarget)
+          focusInside.current = stack.current?.contains(event.relatedTarget) ?? false
+      }}
+    >
+      <MainCard
+        main={view.main}
+        filled={view.filled}
+        base={base}
+        scene={scene}
+        party={party}
+        elapsed={elapsed}
+        start={start}
+        onAddNote={onAddNote}
+        retry={retry}
+      />
+      {view.lines.length > 0 && (
+        <ul className="dm-now-lines">
+          {view.lines.map((line) => {
+            if (line.kind === 'rest' || line.kind === 'join') return renderSettle(line)
+            if (line.kind === 'session') {
+              const time = elapsed(line.openedAt)
+              return (
+                <li key="session" className="dm-line">
+                  <span className="dm-line-icon" aria-hidden="true">
+                    <PenLine size={16} />
+                  </span>
+                  <span className="dm-line-text">
+                    <span className="dm-line-title">{t('centre.now.sessionOpen')}</span>
+                    <span className="dm-line-meta tabular">{time.label}</span>
+                  </span>
+                  <Button variant="subtle" className="dm-line-action" onClick={onAddNote}>
+                    {t('centre.now.addNote')}
+                  </Button>
+                </li>
+              )
+            }
+            if (line.kind === 'other-fight')
+              return (
+                <li key="other-fight" className="dm-line">
+                  <span className="dm-line-icon" aria-hidden="true">
+                    <Swords size={16} />
+                  </span>
+                  <span className="dm-line-text">
+                    <span className="dm-line-title">
+                      {t('centre.now.otherFight', { count: line.count })}
+                    </span>
+                  </span>
+                  <Button
+                    component={Link}
+                    to={`${base}/combat`}
+                    variant="subtle"
+                    className="dm-line-action"
+                  >
+                    {t('centre.now.openCombat')}
+                  </Button>
+                </li>
+              )
+            return (
+              <li key="more" className="dm-line dm-line-more">
+                <UnstyledButton className="dm-line-more-link" onClick={onMore}>
+                  {t('centre.now.more', { count: line.count })}
+                  <ChevronRight size={16} aria-hidden="true" />
+                </UnstyledButton>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+function LiveLabel({ text, right }: { text: string; right?: ReactNode }) {
+  return (
+    <p className="dm-now-label">
+      <span className="dm-now-dot" aria-hidden="true" />
+      <span className="dm-now-label-text">{text}</span>
+      {right}
+    </p>
+  )
+}
+
+function MainCard({
+  main,
+  filled,
+  base,
+  scene,
+  party,
+  elapsed,
+  start,
+  onAddNote,
+  retry,
+}: {
+  main: DmNowMain
+  filled: DmNowView['filled']
+  base: string
+  scene: string
+  party: ReactNode
+  elapsed: (openedAt: string) => Elapsed
+  start: { run: () => void; pending: boolean; failed: boolean }
+  onAddNote: () => void
+  retry: { fight: () => void; session: () => void; thread: () => void }
+}) {
+  const { t } = useTranslation()
+  const nameId = useId()
+
+  if (main.kind === 'loading')
+    return (
+      <div className="dm-now-card" data-state="loading" aria-busy="true">
+        <Skeleton className="dm-now-skeleton-line" />
+        <Skeleton className="dm-now-skeleton-title" />
+        <Skeleton className="dm-now-skeleton-action" />
+      </div>
+    )
+
+  if (main.kind === 'error')
+    return (
+      <div className="dm-now-card" data-state="error">
+        <QueryFeedback pending={false} error retry={retry.fight} />
+      </div>
+    )
+
+  if (main.kind === 'fight') {
+    const turn = main.turn
+    return (
+      <div className="dm-now-card" data-state="fight">
+        <div className="dm-now-fight">
+          <div className="dm-now-text">
+            <LiveLabel
+              text={t('centre.now.fight')}
+              right={
+                <span className="dm-now-label-value tabular">
+                  {main.round === null
+                    ? t('centre.now.initiative')
+                    : t('centre.now.round', { round: main.round })}
+                </span>
+              }
+            />
+            <p className="dm-now-name user-copy" id={nameId}>
+              {main.name}
+            </p>
+            {main.round !== null && (
+              <p className="dm-now-turn" data-pending={turn === null || undefined}>
+                {turn && (
+                  <>
+                    <span className="dm-now-turn-now user-copy">
+                      {turn.now === 'hidden'
+                        ? t('centre.now.hiddenTurn')
+                        : turn.now
+                          ? t('centre.now.turn', { name: turn.now.name })
+                          : null}
+                    </span>
+                    {turn.now !== null && turn.after.length > 0 && (
+                      <span className="dm-now-turn-after user-copy">
+                        {` · ${t('centre.now.after', { names: turn.after.join(', ') })}`}
+                      </span>
+                    )}
+                  </>
+                )}
+              </p>
+            )}
+          </div>
+          <div className="dm-now-party">{party}</div>
+          <Button
+            component={Link}
+            to={`${base}/combat/${main.encounterId}`}
+            variant={filled === 'continue' ? 'filled' : 'default'}
+            aria-describedby={nameId}
+            rightSection={<ChevronRight size={18} aria-hidden="true" />}
+            className="dm-now-action"
+            data-now-action="continue"
+          >
+            {t('centre.now.continue')}
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
+  if (main.kind === 'session') {
+    const time = elapsed(main.openedAt)
+    return (
+      <div className="dm-now-card" data-state="session">
+        <LiveLabel
+          text={t('centre.now.sessionOpen')}
+          right={
+            <span className="dm-now-label-value tabular">
+              <span aria-hidden="true">{time.short}</span>
+              <span className="visually-hidden">{time.label}</span>
+            </span>
+          }
+        />
+        {scene.trim() !== '' && <p className="dm-now-scene user-copy">{scene}</p>}
+        {main.lastNote && (
+          <p className="dm-now-note">
+            <PenLine size={14} aria-hidden="true" className="dm-now-note-icon" />
+            <span>
+              <span className="dm-now-note-label">{t('centre.now.lastNote')}</span>
+              <span className="user-copy">{main.lastNote}</span>
+            </span>
+          </p>
+        )}
+        {main.fightError && (
+          <div className="dm-now-trouble">
+            <QueryFeedback pending={false} error secondary retry={retry.fight} />
+          </div>
+        )}
+        <div className="dm-now-actions">
+          <Button
+            variant={filled === 'add-note' ? 'filled' : 'default'}
+            className="dm-now-action"
+            onClick={onAddNote}
+            data-now-action="add-note"
+          >
+            {t('centre.now.addNote')}
+          </Button>
+          <Button
+            component={Link}
+            to={`${base}/session?close=1`}
+            variant="default"
+            className="dm-now-action"
+          >
+            {t('centre.now.closeSession')}
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
+  const startAction = (
+    <StartAction
+      start={main.start}
+      filled={filled === 'start'}
+      base={base}
+      run={start}
+      retry={retry.session}
+    />
+  )
+
+  if (main.kind === 'thread')
+    return (
+      <div className="dm-now-card" data-state="thread">
+        <LiveLabel text={t('centre.now.lastTime')} />
+        {main.nextScene.trim() !== '' && <p className="dm-now-scene user-copy">{main.nextScene}</p>}
+        {(main.pendingReward.trim() !== '' || main.hasRecap) && (
+          <p className="dm-now-sub">
+            {main.pendingReward.trim() !== '' && (
+              <span className="user-copy">
+                {t('centre.now.pendingReward', { reward: main.pendingReward })}
+              </span>
+            )}
+            {main.hasRecap && (
+              <Link to={`${base}/session`} className="dm-now-link">
+                {t('centre.now.readRecap')}
+              </Link>
+            )}
+          </p>
+        )}
+        {startAction}
+      </div>
+    )
+
+  return (
+    <div className="dm-now-card" data-state="first">
+      <LiveLabel text={t('centre.now.first')} />
+      {main.threadError && (
+        <div className="dm-now-trouble">
+          <QueryFeedback pending={false} error secondary retry={retry.thread} />
+        </div>
+      )}
+      {startAction}
+    </div>
+  )
+}
+
+/** "Empezar sesión", or what stands in for it when the session read failed or there is no live
+ * layer (demo): the journal link. */
+function StartAction({
+  start,
+  filled,
+  base,
+  run,
+  retry,
+}: {
+  start: 'offer' | 'retry' | 'hidden'
+  filled: boolean
+  base: string
+  run: { run: () => void; pending: boolean; failed: boolean }
+  retry: () => void
+}) {
+  const { t } = useTranslation()
+  if (start === 'hidden')
+    return (
+      <Button component={Link} to={`${base}/session`} variant="default" className="dm-now-action">
+        {t('centre.now.journal')}
+      </Button>
+    )
+  return (
+    <>
+      {start === 'retry' && (
+        <p className="dm-now-error" role="alert">
+          <span>{t('centre.now.sessionError')}</span>
+          <Button variant="subtle" className="dm-now-retry" onClick={retry}>
+            {t('common.retry')}
+          </Button>
+        </p>
+      )}
+      {run.failed && start === 'offer' && (
+        <p className="dm-now-error" role="alert">
+          {t('centre.now.startError')}
+        </p>
+      )}
+      <Button
+        variant={filled ? 'filled' : 'default'}
+        className="dm-now-action"
+        disabled={start === 'retry'}
+        // Not `loading`: a disabled button drops the DM's focus on the page while it waits.
+        aria-disabled={run.pending || undefined}
+        rightSection={run.pending ? <Loader size={16} aria-hidden="true" /> : undefined}
+        onClick={() => {
+          if (!run.pending) run.run()
+        }}
+        data-now-action="start"
+      >
+        {t('centre.now.startSession')}
+      </Button>
+    </>
+  )
+}

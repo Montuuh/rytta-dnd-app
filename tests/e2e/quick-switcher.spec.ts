@@ -169,7 +169,7 @@ test('filters both groups ignoring case and accents, and announces the active op
 })
 
 const destinations: [string, string, RegExp][] = [
-  ['resumen', 'Resumen', new RegExp(`${base}$`)],
+  ['inicio', 'Inicio', new RegExp(`${base}$`)],
   ['bestiario', 'Bestiario', /\/members\?panel=bestiary$/],
   ['almacen', 'Almacén de objetos', /\/members\?panel=items$/],
   ['miembros', 'Miembros', /\/members$/],
@@ -319,7 +319,7 @@ test('the command centre entry is current on the campaign index and on Members o
   const nav = phone
     ? page.locator('nav.bottom-nav')
     : page.getByRole('navigation', { name: 'Navegación principal' }).first()
-  const dm = nav.getByRole('link', { name: /Centro de mando DM/ })
+  const dm = nav.getByRole('link', { name: 'Inicio', exact: true })
   const current = nav.locator('[aria-current="page"]')
   for (const [path, marked] of [
     ['', true],
@@ -502,26 +502,35 @@ test('the navigation counts say their unit; the full sentence stays as the descr
   await expect(store).toHaveAccessibleDescription('1 propuesta por revisar')
 })
 
-test('on the home a failed party, proposal or session query says so with a retry', async ({
+test('on the home a failed party, waiting or session read says so with a retry in its block', async ({
   page,
 }) => {
   await dmPage(page, { catalogue: true })
   let failing = true
-  for (const rpc of ['get_party_overview', 'list_item_proposals', 'get_session_continuity'])
+  for (const rpc of ['get_party_overview', 'get_dm_home', 'get_session_continuity'])
     await page.route(`**/rest/v1/rpc/${rpc}`, (route) =>
       failing
         ? route.fulfill({ status: 503, json: { message: 'Service unavailable' } })
         : route.fallback(),
     )
   await page.goto(home)
-  const pending = page.getByRole('region', { name: 'Pendiente' })
-  await expect(pending.getByRole('alert')).toBeVisible()
-  const table = page.getByRole('region', { name: 'En la mesa' })
-  await expect(table.getByRole('alert')).toBeVisible()
-  await expect(table.getByRole('link', { name: 'Almacén de objetos' })).toBeVisible()
+  const party = page.getByRole('region', { name: 'El grupo' })
+  const waiting = page.getByRole('region', { name: 'Te esperan' })
+  const now = page.getByRole('region', { name: 'Ahora' })
+  await expect(party.getByRole('alert')).toBeVisible({ timeout: 20_000 })
+  await expect(waiting.getByRole('alert')).toBeVisible({ timeout: 20_000 })
+  await expect(now.getByRole('button', { name: 'Reintentar' })).toBeVisible({ timeout: 20_000 })
+  // The shortcuts never wait on a read.
+  await expect(
+    page
+      .getByRole('region', { name: 'En la mesa' })
+      .getByRole('link', { name: 'Almacén de objetos' }),
+  ).toBeVisible()
   failing = false
-  await pending.getByRole('button', { name: 'Reintentar' }).click()
-  await table.getByRole('button', { name: 'Reintentar' }).click()
-  await expect(pending.getByRole('alert')).toHaveCount(0)
-  await expect(table.getByRole('alert')).toHaveCount(0)
+  await party.getByRole('button', { name: 'Reintentar' }).click()
+  await waiting.getByRole('button', { name: 'Reintentar' }).click()
+  await now.getByRole('button', { name: 'Reintentar' }).click()
+  await expect(party.getByRole('alert')).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Te esperan' }).getByRole('alert')).toHaveCount(0)
+  await expect(now.getByRole('button', { name: 'Reintentar' })).toHaveCount(0)
 })

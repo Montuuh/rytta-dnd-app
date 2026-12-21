@@ -10,7 +10,7 @@ import { Drawer } from '@/shared/ui/overlays'
 import { chroniclesQuery, useChronicleAccess } from '../api'
 import { playerView } from '../domain/chronicle'
 import { liveCode } from '../domain/live'
-import { useCloseSession, useLive, useLiveQueue, type SentNote } from '../live-api'
+import { useCloseSession, useLive, useLiveQueue, useOpenSession, type SentNote } from '../live-api'
 import { LiveContext, type LiveTools } from './live-context'
 import { NoteComposer } from './live-composer'
 import { NoteLog } from './live-log'
@@ -44,6 +44,8 @@ function LiveNotes() {
   const session = live.data?.session ?? null
   const queue = useLiveQueue()
   const close = useCloseSession()
+  const start = useOpenSession()
+  const [buttonHidden, hideButton] = useState(false)
   const waiting = queue.queue.filter((n) => !n.failed).length
   const failed = queue.queue.length - waiting
   const dm = campaign.role === 'dm' && live.data?.dm === true
@@ -91,10 +93,11 @@ function LiveNotes() {
   }, [queue.sent])
 
   const tools = useMemo<LiveTools>(
-    () => ({ live, queue, people, dm, close, openSheet: () => setSheet(true) }),
-    [live, queue, people, dm, close],
+    () => ({ live, queue, people, dm, close, start, hideButton, openSheet: () => setSheet(true) }),
+    [live, queue, people, dm, close, start],
   )
-  const shown = !book && (session !== null || queue.queue.length > 0 || playScreen(pathname))
+  const shown =
+    !book && !buttonHidden && (session !== null || queue.queue.length > 0 || playScreen(pathname))
 
   return (
     <LiveContext.Provider value={tools}>

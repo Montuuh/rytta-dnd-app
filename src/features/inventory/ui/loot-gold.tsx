@@ -105,6 +105,16 @@ export function LootGold({
       </div>
       <TextInput
         label={t('gold.loot.reason')}
+        // RYT-254 (Q2): each recipient reads this reason in their news.
+        description={
+          value.recipients.length > 0
+            ? t('economy.reasonSeen', {
+                count: value.recipients.length,
+                name: characters.find((ch) => ch.id === value.recipients[0])?.name ?? '',
+              })
+            : undefined
+        }
+        inputWrapperOrder={['label', 'input', 'description', 'error']}
         maxLength={200}
         value={value.reason}
         readOnly={disabled}

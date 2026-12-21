@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CampaignStart } from './campaign-start'
+import type { DmHomePrep } from './dm-home'
 import { presetModules } from './module-presets'
 import {
   showsTablePrep,
@@ -118,5 +119,67 @@ describe('RYT-246 Prepara tu mesa', () => {
     )
     expect(tablePrepProgress(finished)).toEqual({ done: 5, total: 5, next: null })
     expect(showsTablePrep(start({ session_started: true }), finished)).toBe(false)
+  })
+})
+
+describe('RYT-255 (M9) Prepara tu mesa for every campaign', () => {
+  const facts = (extra: Partial<DmHomePrep> = {}): DmHomePrep => ({
+    recorded: false,
+    hidden: false,
+    players: 0,
+    storeroom_live: 0,
+    encounters: 0,
+    session_started: false,
+    ...extra,
+  })
+  const older = (prep: DmHomePrep, extra: Partial<TablePrepInput> = {}) =>
+    tablePrepLines(input({ start: null, prep, ...extra }))
+
+  it('works an older campaign out from what it has', () => {
+    const lines = older(facts({ storeroom_live: 12, session_started: true }), {
+      members: [{ role: 'dm' }, { role: 'player' }],
+      encounters: 2,
+    })
+    expect(lines.map((line) => line.state)).toEqual(['done', 'done', 'done', 'done', 'done'])
+    expect(lines[1]?.count).toBe(12)
+  })
+
+  it('ticks the modules line for a preset or more than Grupo, never for Grupo alone', () => {
+    expect(older(facts(), { modules: presetModules('essential') })[0]?.state).toBe('done')
+    expect(older(facts(), { modules: ['party', 'combat'] })[0]?.state).toBe('done')
+    expect(older(facts(), { modules: ['party'] })[0]?.state).toBe('next')
+    expect(older(facts(), { modules: [] })[0]?.state).toBe('next')
+    expect(older(facts({ recorded: true }), { modules: ['party'] })[0]?.state).toBe('done')
+  })
+
+  it('ticks the invite line from the Players the facts count', () => {
+    const lines = older(facts({ players: 3 }), { members: [] })
+    expect(lines[2]).toMatchObject({ state: 'done', count: 3 })
+  })
+
+  it('takes the storeroom and session from the facts, not from a start record', () => {
+    const lines = tablePrepLines(
+      input({ start: start({ storeroom_live: 200, session_started: true }), prep: facts() }),
+    )
+    expect(lines[1]).toMatchObject({ state: 'next', count: 0 })
+    expect(lines[4]?.state).toBe('todo')
+  })
+
+  it('shows the card for an older campaign with a gap until hidden or complete', () => {
+    const gap = older(facts(), { modules: ['party'] })
+    expect(showsTablePrep(null, gap, facts())).toBe(true)
+    expect(showsTablePrep(null, gap, facts({ hidden: true }))).toBe(false)
+    const complete = older(facts({ storeroom_live: 1, session_started: true }), {
+      members: [{ role: 'player' }],
+      encounters: 1,
+    })
+    expect(showsTablePrep(null, complete, facts())).toBe(false)
+  })
+
+  it('lets the facts decide hiding even where a start record says otherwise', () => {
+    const lines = tablePrepLines(input())
+    expect(showsTablePrep(start({ prep_hidden: false }), lines, facts({ hidden: true }))).toBe(
+      false,
+    )
   })
 })

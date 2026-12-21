@@ -14,31 +14,9 @@ import {
   Textarea,
   UnstyledButton,
 } from '@mantine/core'
-import {
-  ArrowDownToLine,
-  BookOpen,
-  Check,
-  CircleSlash,
-  Eclipse,
-  EarOff,
-  EyeOff,
-  FlaskConical,
-  Ghost,
-  Hand,
-  Heart,
-  Lock,
-  Moon,
-  Mountain,
-  Orbit,
-  Plus,
-  SlidersHorizontal,
-  Trash2,
-  WandSparkles,
-  X,
-  Zap,
-  type LucideIcon,
-} from 'lucide-react'
+import { BookOpen, Check, Plus, SlidersHorizontal, Trash2, WandSparkles, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { conditionIcons } from '../condition-icons'
 import { RollHint, RollPoint, checkSpec } from '@/features/dice'
 import {
   GlossaryNameLink,
@@ -708,23 +686,6 @@ function ConcentrationManual({ vitals, commit }: PanelProps) {
       )}
     </div>
   )
-}
-
-const conditionIcons: Record<Condition, LucideIcon> = {
-  blinded: EyeOff,
-  charmed: Heart,
-  deafened: EarOff,
-  frightened: Ghost,
-  grappled: Hand,
-  incapacitated: CircleSlash,
-  invisible: Eclipse,
-  paralyzed: Zap,
-  petrified: Mountain,
-  poisoned: FlaskConical,
-  prone: ArrowDownToLine,
-  restrained: Lock,
-  stunned: Orbit,
-  unconscious: Moon,
 }
 
 /** RYT-112: the 14 conditions as a grid of toggles (icon and name) in a fixed order. The check marks "on" besides the fill. */

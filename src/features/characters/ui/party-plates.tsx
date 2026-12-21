@@ -47,11 +47,12 @@ import { newRequestId } from '@/shared/lib/request-id'
 import { useLongPress } from '@/shared/ui/use-long-press'
 import { useCharacterAction, useResourceAction } from '../api'
 import type { Character } from '../domain/character'
-import { hpTone, teammateLive, type HpTone, type PartyMember } from '../domain/party'
+import { hpTone, teammateLive, type PartyMember } from '../domain/party'
 import { isClassKey } from '../domain/rules'
 import type { Condition } from '../domain/srd'
 import type { SheetSummary } from '../domain/sheet'
 import { useClassEmblemOf } from './class-emblem'
+import { HpMeter } from './hp-meter'
 import { CreationChooser } from './creation/chooser'
 import './party.css'
 import { useBackToClose } from '@/shared/ui/use-back-to-close'
@@ -428,15 +429,6 @@ function Vitals({
       </div>
       <AcSeal value={armorClass} />
     </div>
-  )
-}
-
-function HpMeter({ ratio, tempRatio, tone }: { ratio: number; tempRatio: number; tone: HpTone }) {
-  return (
-    <span className="party-meter" data-tone={tone} aria-hidden="true">
-      <span className="party-meter-hp" style={{ width: `${ratio}%` }} />
-      {tempRatio > 0 && <span className="party-meter-temp" style={{ width: `${tempRatio}%` }} />}
-    </span>
   )
 }
 
@@ -954,6 +946,9 @@ function GoldEditor({ character, onClose }: { character: Character; onClose: () 
           />
           <TextInput
             label={t('gold.reason.optionalLabel')}
+            // RYT-254 (Q2): the character's Player reads this reason in their news.
+            description={t('economy.reasonSeen', { count: 1, name: character.name })}
+            inputWrapperOrder={['label', 'input', 'description', 'error']}
             maxLength={200}
             value={reason}
             readOnly={attempted}

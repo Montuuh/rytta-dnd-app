@@ -68,6 +68,22 @@ export async function deleteLiveNote(campaignId: string, noteId: string) {
   if (error) throw fail(error.message)
 }
 
+/**
+ * RYT-255 (R1): the DM opens a session before its first note. Answers the live object as the DM
+ * reads it; asking again, or while one is open, answers the open session (`opened` false).
+ */
+export async function openSession(campaignId: string, requestId: string) {
+  const { data, error } = await (
+    await client()
+  ).rpc('open_chronicle_session', {
+    target_campaign: uuid(campaignId),
+    request_id: uuid(requestId),
+  })
+  if (error) throw fail(error.message)
+  const { opened, ...live } = liveSchema.extend({ opened: z.boolean() }).parse(data)
+  return { opened, live }
+}
+
 export type CloseDraft = {
   episode: number
   title: string

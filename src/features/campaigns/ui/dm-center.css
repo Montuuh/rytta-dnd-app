@@ -226,6 +226,17 @@
   }
 }
 
+/* RYT-255 (R6): the landing's two columns take the room of the side navigation below 75em. */
+@media (min-width: 48em) and (max-width: 74.99em) {
+  .dm-shell[data-side-nav='wide'] .dm-shell-body {
+    display: block;
+  }
+
+  .dm-shell[data-side-nav='wide'] .dm-side-nav {
+    display: none;
+  }
+}
+
 @media (min-width: 62em) {
   .dm-shell-body {
     grid-template-columns: 15rem minmax(0, 1fr);

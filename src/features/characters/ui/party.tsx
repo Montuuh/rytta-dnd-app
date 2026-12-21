@@ -543,6 +543,9 @@ function CharacterEditor({
           {editor.kind === 'resources' && (
             <TextInput
               label={t('gold.reason.goldLabel')}
+              // RYT-254 (Q2): the character's Player reads this reason in their news.
+              description={t('economy.reasonSeen', { count: 1, name: editor.character.name })}
+              inputWrapperOrder={['label', 'input', 'description', 'error']}
               maxLength={200}
               value={goldReason}
               onChange={(event) => setGoldReason(event.currentTarget.value)}

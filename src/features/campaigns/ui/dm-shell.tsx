@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } f
 import { Link, useNavigate } from 'react-router'
 import { UnstyledButton } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronDown, ChevronLeft, LayoutDashboard } from 'lucide-react'
+import { ChevronDown, ChevronLeft, House } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { closeOnEscapeWhileOpening } from '@/shared/ui/escape-while-opening'
@@ -27,12 +27,19 @@ type Counts = { members: number; items: number }
 export function DmCenterShell({
   current,
   pendingProposals = 0,
+  pendingInvitations,
+  sideNav = 'always',
   refresh,
   children,
 }: {
   current: DmPlace
   /** Item proposals waiting for review, counted by the page (inventory is not a dependency). */
   pendingProposals?: number
+  /** RYT-255: invitations waiting, when the page already reads them (the shell then does not). */
+  pendingInvitations?: number
+  /** RYT-255 (R6): `wide` shows the side navigation from 75em only; the landing needs the room
+   * for its two columns below that. */
+  sideNav?: 'always' | 'wide'
   /** The refresh control, only where it refetches what is on screen. */
   refresh?: ReactNode
   children: ReactNode
@@ -41,8 +48,14 @@ export function DmCenterShell({
   const { state } = useAuth()
   const campaign = useCampaign()
   const navigate = useNavigate()
-  const invitations = useQuery(sentInvitationsQuery(state.user!.id, campaign.id))
-  const counts: Counts = { members: invitations.data?.length ?? 0, items: pendingProposals }
+  const invitations = useQuery({
+    ...sentInvitationsQuery(state.user!.id, campaign.id),
+    enabled: pendingInvitations === undefined,
+  })
+  const counts: Counts = {
+    members: pendingInvitations ?? invitations.data?.length ?? 0,
+    items: pendingProposals,
+  }
   const [sheetOpen, setSheetOpen] = useState(false)
   const switcher = useRef<HTMLButtonElement>(null)
   // An Escape pressed in the same frame as the switcher opens the sheet closes it too.
@@ -97,7 +110,7 @@ export function DmCenterShell({
   const PanelIcon = panel ? dmPanelIcons[panel] : null
 
   return (
-    <div className="dm-shell" data-panel={panel ?? undefined}>
+    <div className="dm-shell" data-panel={panel ?? undefined} data-side-nav={sideNav}>
       <div className="dm-shell-head">
         <PageHead
           title={t('campaign.manage')}
@@ -187,7 +200,7 @@ function DmNavList({
   return (
     <>
       <Link to={dmPlaceHref(campaign.id, 'home')} className="dm-nav-link" {...mark('home')}>
-        <LayoutDashboard size={18} aria-hidden="true" />
+        <House size={18} aria-hidden="true" />
         <span className="dm-nav-label">{t('dm.home')}</span>
       </Link>
       {dmPanelGroups.map((group) => (

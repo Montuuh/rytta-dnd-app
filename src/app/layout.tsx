@@ -22,13 +22,13 @@ import {
 import { useDisclosure } from '@mantine/hooks'
 import {
   Eye,
+  House,
   LayoutGrid,
   Library,
   LogOut,
   Menu as MenuIcon,
   Search,
   Settings,
-  Shield,
   ShieldCheck,
   UserRound,
 } from 'lucide-react'
@@ -59,7 +59,7 @@ import { RecoveryDialog, UsernameDialog, useAuth, useSignOut, useUsername } from
 import { RestBanner, RestProvider } from '@/features/rest'
 import { useContentEditor } from '@/features/content-library'
 import { AdminBanner, useAdminStatus } from '@/features/admin'
-import { useQuestsUnseen } from '@/features/quests'
+import { NewsBell, useNewsDots } from '@/features/news'
 import { ConnectionStatus, ConnectionStrip } from './connection'
 import { useConnection } from './use-connection'
 import { ConnectionContext } from '@/shared/lib/connection-context'
@@ -130,13 +130,11 @@ function useNavEntries(
   const { t } = useTranslation()
   const { pathname } = useLocation()
   const live = config.VITE_DATA_MODE === 'supabase'
-  const questNews = useQuestsUnseen(
+  // RYT-254 (N5): a dot where news reached the Player; a kept shell draws the last count read.
+  const newsModules: readonly string[] = useNewsDots(
     campaign?.id,
-    live &&
-      campaign?.role === 'player' &&
-      !playerPreview &&
-      !fromShell &&
-      (campaign.player_modules ?? []).includes('quests'),
+    live && campaign?.role === 'player' && !playerPreview,
+    fromShell,
   )
   if (!live)
     return modules
@@ -155,29 +153,27 @@ function useNavEntries(
     label: t(label),
     icon,
     key,
-    news: key === 'quests' && questNews,
+    news: newsModules.includes(key),
   }))
-  // Running a session: the DM reaches Combat and the Table in one tap, ahead of the rest.
-  if (effectiveDm) entries.sort((a, b) => sessionRank(a.key) - sessionRank(b.key))
-  // The DM Command Center is the DM's first destination (RYT-027); it also holds the storeroom.
+  // Running a session (RYT-255, M11): Party, Combat and the Table in one tap, ahead of the rest.
+  const dmRank = (key?: string) => (key === 'party' ? -1 : sessionRank(key))
+  if (effectiveDm) entries.sort((a, b) => dmRank(a.key) - dmRank(b.key))
+  // The DM's landing, the command centre, is the first destination (RYT-027, RYT-255 "Inicio").
   if (effectiveDm)
-    entries.unshift({
-      to: prefix,
-      label: t('campaign.manage'),
-      short: t('nav.dmShort'),
-      icon: Shield,
-      dm: true,
-    })
+    entries.unshift({ to: prefix, label: t('centre.nav.home'), icon: House, dm: true })
   return entries
 }
 
-/** A quiet mark on a destination with something new; its name is read with the label. */
-function NewsDot({ news }: { news?: boolean }) {
+/** A quiet mark on a destination with something new; its name is read with the label. "Más"
+ * names the destinations inside it that have news. */
+function NewsDot({ news, inside }: { news?: boolean; inside?: string[] }) {
   const { t } = useTranslation()
   if (!news) return null
   return (
     <span className="nav-news">
-      <VisuallyHidden>{` · ${t('quests.changed')}`}</VisuallyHidden>
+      <VisuallyHidden>
+        {` · ${inside?.length ? t('news.dotInside', { modules: inside.join(', ') }) : t('news.dotHere')}`}
+      </VisuallyHidden>
     </span>
   )
 }
@@ -219,6 +215,7 @@ function BottomNavigation({ entries }: { entries: NavEntry[] }) {
   const overflow = entries.length > bottomSlots
   const primary = overflow ? entries.slice(0, bottomSlots - 1) : entries
   const rest = overflow ? entries.slice(bottomSlots - 1) : []
+  const moreNews = rest.filter((entry) => entry.news).map((entry) => entry.label)
   const moreActive = rest.some(({ to }) => pathname === to || pathname.startsWith(`${to}/`))
   useEffect(close, [pathname, close])
   useBackToClose(opened, close)
@@ -230,7 +227,8 @@ function BottomNavigation({ entries }: { entries: NavEntry[] }) {
             key={to}
             to={to}
             end={dm ? dmEntryEnd(pathname, to) : undefined}
-            aria-label={short ? label : undefined}
+            // A short label is read whole; the dot's words go with it (RYT-254).
+            aria-label={short ? (news ? `${label} · ${t('news.dotHere')}` : label) : undefined}
             className={({ isActive }) =>
               `bottom-nav-item ${dm ? 'is-dm' : ''} ${isActive ? 'active' : ''}`
             }
@@ -246,12 +244,16 @@ function BottomNavigation({ entries }: { entries: NavEntry[] }) {
             className={`bottom-nav-item ${moreActive ? 'active' : ''}`}
             aria-haspopup="dialog"
             aria-expanded={opened}
-            aria-label={t('nav.moreOpen')}
+            aria-label={
+              moreNews.length > 0
+                ? `${t('nav.moreOpen')} · ${t('news.dotInside', { modules: moreNews.join(', ') })}`
+                : t('nav.moreOpen')
+            }
             onClick={open}
           >
             <MenuIcon size={22} aria-hidden="true" />
             <span className="bottom-nav-label">{t('nav.more')}</span>
-            <NewsDot news={rest.some((entry) => entry.news)} />
+            <NewsDot news={moreNews.length > 0} inside={moreNews} />
           </UnstyledButton>
         )}
       </nav>
@@ -599,6 +601,10 @@ export function Layout() {
                   }
                 />
                 <div className="header-actions">
+                  {/* RYT-254: a Player's news; it shows only where the news layer serves them. */}
+                  {live && campaign?.role === 'player' && !playerPreview && (
+                    <NewsBell campaignId={campaign.id} />
+                  )}
                   {switcherOn && (
                     <Button
                       variant="subtle"

@@ -8,6 +8,7 @@ import {
   InviteTablePage,
   JoinPage,
   useCampaign,
+  type CampaignMark,
 } from '@/features/campaigns'
 import { documentTitleKey } from './document-title'
 import { takeReturnTo, useAuth } from '@/features/auth'
@@ -100,6 +101,20 @@ const TabletopTablePage = lazy(() =>
 const AiPendingLayer = lazy(() =>
   import('@/features/ai-connections').then((module) => ({ default: module.AiPendingLayer })),
 )
+// RYT-254: a Player's news (counts, the notice, the tray the header bell opens, the loot card).
+const NewsLayer = lazy(() =>
+  import('@/features/news').then((module) => ({ default: module.NewsLayer })),
+)
+const HubNewsMark = lazy(() =>
+  import('@/features/news').then((module) => ({ default: module.HubNewsMark })),
+)
+/** RYT-254 (N11): under a Player's campaign in the hub, its news; one summary read serves all. */
+const hubNewsMark: CampaignMark = (campaign) =>
+  campaign.role === 'player' ? (
+    <Suspense fallback={null}>
+      <HubNewsMark campaignId={campaign.id} />
+    </Suspense>
+  ) : null
 const AiPendingStrip = lazy(() =>
   import('@/features/ai-connections').then((module) => ({ default: module.AiPendingStrip })),
 )
@@ -191,7 +206,13 @@ export function AppRouter() {
               <>
                 <Route
                   index
-                  element={live ? <CampaignHub /> : <Navigate to="/glossary" replace />}
+                  element={
+                    live ? (
+                      <CampaignHub campaignMark={hubNewsMark} />
+                    ) : (
+                      <Navigate to="/glossary" replace />
+                    )
+                  }
                 />
 
                 {live && (
@@ -200,52 +221,57 @@ export function AppRouter() {
                     element={<CampaignBoundary shellTitle={shellTitle} />}
                   >
                     <Route element={<AiPendingLayer />}>
-                      <Route element={<TradeLayer />}>
-                        <Route element={<CampaignAiLayer />}>
-                          <Route element={<CampaignTreasuryLayer />}>
-                            <Route element={<CampaignGlossaryLayer />}>
-                              <Route element={<ChronicleLiveLayer />}>
-                                <Route index element={<CampaignLanding />} />
-                                <Route
-                                  path="party"
-                                  element={
-                                    <>
-                                      <PlayerAiStrip />
-                                      <CharacterParty />
-                                      <PartyRecapLink />
-                                    </>
-                                  }
-                                />
-                                <Route path="party/roster" element={<CharacterRosterPage />} />
-                                <Route path="party/:characterId" element={<CharacterSheetPage />} />
-                                <Route
-                                  path="party/:characterId/create"
-                                  element={<CharacterCreationPage />}
-                                />
-                                <Route path="members" element={<DmCenterPage />} />
-                                <Route path="session" element={<SessionPage />} />
-                                {/* RYT-027: the storeroom moved into the DM Command Center. */}
-                                <Route path="items" element={<ItemsRedirect />} />
-                                <Route path="inventory" element={<InventoryPage />} />
-                                <Route path="shops" element={<ShopsPage />} />
-                                <Route path="quests" element={<QuestsPage />} />
-                                <Route path="chronicles/*" element={<ChroniclesPage />} />
-                                <Route path="combat" element={<CombatPage />} />
-                                <Route
-                                  path="combat/:encounterId"
-                                  element={
-                                    <CombatEncounterPage projection={TableProjectionButton} />
-                                  }
-                                />
-                                <Route
-                                  path="combat/:encounterId/table"
-                                  element={<CombatTablePage />}
-                                />
-                                <Route path="glossary" element={<GlossaryPage />} />
-                                <Route path="glossary/:entryId" element={<GlossaryPage />} />
-                                <Route path="tabletop" element={<TabletopPage />} />
-                                <Route path="tabletop/:sceneId" element={<TabletopScenePage />} />
-                                <Route path="*" element={<ModulePage />} />
+                      <Route element={<NewsLayer />}>
+                        <Route element={<TradeLayer />}>
+                          <Route element={<CampaignAiLayer />}>
+                            <Route element={<CampaignTreasuryLayer />}>
+                              <Route element={<CampaignGlossaryLayer />}>
+                                <Route element={<ChronicleLiveLayer />}>
+                                  <Route index element={<CampaignLanding />} />
+                                  <Route
+                                    path="party"
+                                    element={
+                                      <>
+                                        <PlayerAiStrip />
+                                        <CharacterParty />
+                                        <PartyRecapLink />
+                                      </>
+                                    }
+                                  />
+                                  <Route path="party/roster" element={<CharacterRosterPage />} />
+                                  <Route
+                                    path="party/:characterId"
+                                    element={<CharacterSheetPage />}
+                                  />
+                                  <Route
+                                    path="party/:characterId/create"
+                                    element={<CharacterCreationPage />}
+                                  />
+                                  <Route path="members" element={<DmCenterPage />} />
+                                  <Route path="session" element={<SessionPage />} />
+                                  {/* RYT-027: the storeroom moved into the DM Command Center. */}
+                                  <Route path="items" element={<ItemsRedirect />} />
+                                  <Route path="inventory" element={<InventoryPage />} />
+                                  <Route path="shops" element={<ShopsPage />} />
+                                  <Route path="quests" element={<QuestsPage />} />
+                                  <Route path="chronicles/*" element={<ChroniclesPage />} />
+                                  <Route path="combat" element={<CombatPage />} />
+                                  <Route
+                                    path="combat/:encounterId"
+                                    element={
+                                      <CombatEncounterPage projection={TableProjectionButton} />
+                                    }
+                                  />
+                                  <Route
+                                    path="combat/:encounterId/table"
+                                    element={<CombatTablePage />}
+                                  />
+                                  <Route path="glossary" element={<GlossaryPage />} />
+                                  <Route path="glossary/:entryId" element={<GlossaryPage />} />
+                                  <Route path="tabletop" element={<TabletopPage />} />
+                                  <Route path="tabletop/:sceneId" element={<TabletopScenePage />} />
+                                  <Route path="*" element={<ModulePage />} />
+                                </Route>
                               </Route>
                             </Route>
                           </Route>

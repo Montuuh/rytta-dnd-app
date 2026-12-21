@@ -590,6 +590,41 @@ for (const theme of ['default', 'parchment'] as const)
 
 type Fixture = Awaited<ReturnType<typeof identityFixture>>
 
+/**
+ * RYT-255 (M9): the landing reads the preparation facts from get_dm_home for every campaign. Here
+ * they come from the start record the campaign-start fixture keeps, as the server works them out;
+ * `players` and `encounters` are what the spec's members and encounters hold.
+ */
+async function prepFacts(page: Page, f: Fixture, facts: { players: number; encounters?: number }) {
+  const state = { encounters: facts.encounters ?? 0 }
+  await page.route('**/rest/v1/rpc/get_dm_home', (route) => {
+    const body = route.request().postDataJSON() as { target_campaign: string }
+    const start = f.campaignStart.startOf(body.target_campaign)
+    const invitations = f.calls.filter(
+      (call) =>
+        call.method === 'invite_campaign_member' || call.method === 'invite_character_player',
+    ).length
+    return route.fulfill({
+      json: {
+        orders: [],
+        orders_pending: 0,
+        proposals_pending: 0,
+        invitations_pending: invitations,
+        unlinked_players: 0,
+        prep: {
+          recorded: start !== null,
+          hidden: start?.prep_hidden ?? false,
+          players: facts.players,
+          storeroom_live: start?.storeroom_live ?? 0,
+          encounters: state.encounters,
+          session_started: start?.session_started ?? false,
+        },
+      },
+    })
+  })
+  return state
+}
+
 /** A campaign created ready to play, straight in the fixture (the create screen has its own tests). */
 function seedCampaign(
   f: Fixture,
@@ -766,6 +801,7 @@ test('RYT-246 Prepara tu mesa at 2 de 5; a line ticks; the next one is the only 
 }) => {
   const f = await identityFixture(page, { twoDms: true })
   const id = seedCampaign(f)
+  await prepFacts(page, f, { players: 0 })
   await page.goto(`./campaign/${id}`)
   const card = prepCard(page)
   await expect(card.getByText('2 de 5', { exact: true })).toBeVisible()
@@ -793,7 +829,7 @@ test('RYT-246 Prepara tu mesa at 2 de 5; a line ticks; the next one is the only 
     new RegExp(`/campaign/${id}/combat$`),
   )
   expect(await filledInMain(page)).toEqual(['Invita a tus jugadores'])
-  // The card replaces the first-session rows of Pendiente.
+  // RYT-255: the card is the first session's filled action; Empezar sesión stays quiet.
   await expect(page.getByRole('link', { name: 'Invitar al primer jugador' })).toHaveCount(0)
   await auditMain(page)
 
@@ -826,29 +862,31 @@ test('RYT-246 Prepara tu mesa at 2 de 5; a line ticks; the next one is the only 
   expect(await filledInMain(page)).toEqual(['Crea tu primer encuentro'])
 })
 
-test('RYT-246 Ocultar hides the card for good and Pendiente comes back whole', async ({ page }) => {
+test('RYT-246 Ocultar hides the card for good; focus goes to what comes next', async ({ page }) => {
   const f = await identityFixture(page, { twoDms: true })
   const id = seedCampaign(f)
+  await prepFacts(page, f, { players: 0 })
   await page.goto(`./campaign/${id}`)
   const card = prepCard(page)
   await expect(card).toBeVisible()
   await card.getByRole('button', { name: 'Ocultar', exact: true }).click()
   await expect(card).toHaveCount(0)
-  await expect(page.getByRole('heading', { name: 'Pendiente', level: 2 })).toBeFocused()
-  await expect(page.getByRole('link', { name: 'Invitar al primer jugador' })).toBeVisible()
+  // Nothing waits for the DM here: the shortcuts are next (RYT-255).
+  await expect(page.getByRole('heading', { name: 'En la mesa', level: 2 })).toBeFocused()
   expect(
     f.calls.filter(
       (call) => call.method === 'update_campaign_start' && call.body.change === 'hide_prep',
     ),
   ).toHaveLength(1)
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Pendiente', level: 2 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'En la mesa', level: 2 })).toBeVisible()
   await expect(prepCard(page)).toHaveCount(0)
 })
 
 test('RYT-246 with the five done the card leaves by itself', async ({ page }) => {
   const f = await identityFixture(page)
   const id = seedCampaign(f)
+  await prepFacts(page, f, { players: 1, encounters: 1 })
   await page.route('**/rest/v1/rpc/list_encounters', (route) =>
     route.fulfill({ json: [encounterRow(draftId, 'draft')] }),
   )
@@ -869,12 +907,21 @@ test('RYT-246 with the five done the card leaves by itself', async ({ page }) =>
   await expect(prepCard(page)).toHaveCount(0)
 })
 
-test('RYT-246 a campaign from before keeps Pendiente as it was', async ({ page }) => {
+test('RYT-255 a campaign from before gets the card from what it has', async ({ page }) => {
   const f = await identityFixture(page, { twoDms: true })
+  await prepFacts(page, f, { players: 0 })
   await page.goto(`./campaign/${campaignId}`)
-  await expect(page.getByRole('link', { name: 'Invitar al primer jugador' })).toBeVisible()
-  await expect(prepCard(page)).toHaveCount(0)
-  expect(f.calls.some((call) => call.method === 'get_campaign_start')).toBe(true)
+  const card = prepCard(page)
+  // No start record: Party alone is not a choice yet, and no Player is at the table.
+  await expect(card.getByText('0 de 5', { exact: true })).toBeVisible()
+  await expect(card.getByRole('link', { name: /^Lo que ven tus jugadores$/ })).toHaveAttribute(
+    'href',
+    new RegExp(`/campaign/${campaignId}/members\\?panel=modules$`),
+  )
+  await expect(card.getByRole('link', { name: /^Invita a tus jugadores$/ })).toBeVisible()
+  expect(await filledInMain(page)).toEqual(['Lo que ven tus jugadores'])
+  // The landing no longer reads the start record; the facts come in get_dm_home.
+  expect(f.calls.some((call) => call.method === 'get_campaign_start')).toBe(false)
 })
 
 test('RYT-246 storeroom notice: stays across reloads, Deshacer archives the basic set', async ({
@@ -926,6 +973,7 @@ test('RYT-246 storeroom notice: closing it is for good; without the basic set th
   const f = await identityFixture(page)
   const id = seedCampaign(f)
   const empty = seedCampaign(f, { basic: false, name: 'Sin equipo' })
+  await prepFacts(page, f, { players: 1 })
   await page.goto(`./campaign/${id}/members?panel=items`)
   const notice = page.getByText(/objetos básicos de tus paquetes/)
   await expect(notice).toBeVisible()
@@ -951,6 +999,7 @@ test('RYT-246 at 150% text the panel, the card and the notice keep their words',
   test.skip(!info.project.name.endsWith('mobile'), '150% text is checked at 390px')
   const f = await identityFixture(page, { twoDms: true })
   const id = seedCampaign(f)
+  await prepFacts(page, f, { players: 0 })
   await page.addInitScript(() => {
     document.addEventListener('DOMContentLoaded', () => {
       document.documentElement.style.fontSize = '150%'
@@ -987,6 +1036,7 @@ for (const theme of ['default', 'parchment'] as const)
     await page.emulateMedia({ reducedMotion: 'reduce' })
     const f = await identityFixture(page, { twoDms: true })
     const id = seedCampaign(f, { modules: ['party', 'inventory', 'shops', 'quests', 'combat'] })
+    const facts = await prepFacts(page, f, { players: 0 })
     // The storeroom lists 200 items: its capture is the first screen only.
     const shot = (label: string, fullPage = true) =>
       page.screenshot({
@@ -1002,6 +1052,7 @@ for (const theme of ['default', 'parchment'] as const)
     await page.route('**/rest/v1/rpc/list_encounters', (route) =>
       route.fulfill({ json: [encounterRow(draftId, 'draft')] }),
     )
+    facts.encounters = 1
     await page.reload()
     await expect(prepCard(page).getByText('3 de 5', { exact: true })).toBeVisible()
     await shot('prep-3')
@@ -1010,6 +1061,6 @@ for (const theme of ['default', 'parchment'] as const)
     await shot('notice', false)
     await page.goto(`./campaign/${id}`)
     await prepCard(page).getByRole('button', { name: 'Ocultar', exact: true }).click()
-    await expect(page.getByRole('heading', { name: 'Pendiente', level: 2 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'En la mesa', level: 2 })).toBeVisible()
     await shot('prep-hidden')
   })

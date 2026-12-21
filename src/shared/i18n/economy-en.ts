@@ -287,4 +287,7 @@ export const economyEn = {
     'Give them a value from the storeroom: without one, shops cannot set a resale price.',
   'economy.ruler.aria_one': 'Price ruler with the band of each rarity and {{count}} item',
   'economy.ruler.aria_other': 'Price ruler with the band of each rarity and {{count}} items',
+  // RYT-254 (Q2): the Player reads the reason the DM types for their gold.
+  'economy.reasonSeen_one': '{{name}} will see it',
+  'economy.reasonSeen_other': 'The players will see it',
 } as const

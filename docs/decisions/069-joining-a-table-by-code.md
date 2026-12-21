@@ -140,3 +140,10 @@ fallback when realtime is not connected, as for trades and combat (ADR 022, ADR 
   an account deletion with recorded attempts; parallel calls; live delivery to a waiting Player and
   to the DM; every journey with real DM and Player sessions.
 - The screens, their end-to-end tests, captures, design critique and UI review are pending.
+
+## Addendum: acceptance is not news (RYT-254, 2026-12-21)
+
+Accepting a join request writes no Player news ([ADR 072](072-player-news-written-by-observers.md)):
+the joining account sees its request change through `join_request_signals` as described above. The DM
+can now accept or refuse from "Te esperan" on the landing, held five seconds before it is sent
+([ADR 073](073-the-dm-landing-shows-what-is-going-on-now.md)).

@@ -113,3 +113,13 @@ it for the full table (K6). The DM can switch either module off at any time.
 - Not checked on the hosted project: any journey as a real DM, parallel calls and the creation
   of a campaign with the 200 items under real load.
 - The screens, their end-to-end tests, captures, design critique and UI review are pending.
+
+## Addendum: the preparation list for older campaigns (RYT-255, 2026-12-21)
+
+Decision K1 (campaigns created before have no row, so they never show the card) is revised by the
+owner's M9: "Prepara tu mesa" also shows for older campaigns, worked out from what they have, read by
+`get_dm_home` ([ADR 073](073-the-dm-landing-shows-what-is-going-on-now.md)). Existing campaigns are
+still not written: nothing is stored until their DM presses "Ocultar", when `hide_prep` inserts a
+`campaign_starts` row with `origin = 'hidden'`. `get_campaign_start` and `undo_starter_items` read only
+`created` rows, so the storeroom notice and the starter undo are unchanged. The card replaces the
+first-session rows the landing had; "Pendiente" itself is gone from the landing.

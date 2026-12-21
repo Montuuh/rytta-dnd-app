@@ -61,3 +61,9 @@ centered popup, both place items and gold, both accept, and the result is record
   on polling until it is re-added.
 - Gold and items move only inside the completion transaction; Players still cannot edit gold.
 - Trades are not undoable from the inventory ledger; a reverse trade is the remedy.
+
+## Addendum: trades reach the tray (RYT-254, 2026-12-21)
+
+An invitation reaches the partner's tray, and a trade completed, declined or cancelled reaches the
+other side's, as Player news ([ADR 072](072-player-news-written-by-observers.md)). The trade's own
+realtime and polling are unchanged.

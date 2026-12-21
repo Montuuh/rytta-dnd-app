@@ -320,6 +320,8 @@ server refuses when the prepared campaign set no longer matches.
   a table code, and as the giver or undoer of a starting kit. Join code attempts and the owner of a
   starting kit are not deleted by the function: they follow the Auth user, so in PRE, where that
   user survives, a deletion resets neither the attempt limits nor the cap of four kits.
+  The account's Player news, module visits and news signals are deleted, and the account is
+  cleared as the actor of other people's news (RYT-254).
 - Auth: production then deletes the Auth user. Through the shared Auth foreign keys this also
   removes or nulls that user's rows in the current PRE copy, an accepted exception to environment
   isolation that can leave a PRE campaign without a DM; retained PRE backups are not touched. When
@@ -854,3 +856,66 @@ Denial tests: `tests/database/starting-kits.test.ts` (anon, outsider, inactive m
 cross-campaign DM and a Player calling undo; replay; a second claim; a tampered pick; a custom pack
 declaring gold; the cap; archived storeroom items; undo after spending and undo twice). To verify on
 the hosted project: parallel claims and the patched functions in the PRE mirror.
+
+## Player news (RYT-254, ADR 072)
+
+What is stored, in `private` (`pre_private` in PRE), with RLS on and no client grant:
+`player_news` (one row per event and recipient Player: kind, module, subject id, actor, a payload
+whitelisted per kind and checked by a trigger, the Player's seen, card and undone marks);
+`player_news_reads` (when the Player last entered each module); and `news_settings` (the release gate,
+one row, no policy, no privilege for any client or for the service role). `public.news_signals` holds
+user, campaign and time only, with no kind or count; a user selects their own rows, the restrictive
+`mcp_first_party` policy applies, and it is in the realtime publication of `public` and `pre`.
+
+Writing: thirteen observer triggers call `private.news_put`, the only writer. Nothing is written
+without an actor, for the actor themselves, or for anyone but an active Player member. A row never
+carries DM-only fields; names of party-wide subjects are resolved at read, and the actor is named by
+Rytta username only, for a member of the campaign; an administrator's change reads as the DM's,
+unnamed. Idempotent replays write nothing; an undo strikes the part undone.
+
+Who can read what, through `list_my_news`, `news_summary`, `mark_news_seen`,
+`mark_news_module_seen` and `mark_news_card_shown`:
+
+| Caller                                            | Result                                                |
+| ------------------------------------------------- | ----------------------------------------------------- |
+| Anon                                              | No execution; no signal rows                          |
+| OAuth token (MCP), with or without the server key | `Forbidden`; the signal policy hides the rows         |
+| Outsider, removed member, DM of another campaign  | `Forbidden`                                           |
+| Super admin through admin access                  | `Forbidden`                                           |
+| Active DM of the campaign                         | No rows, zero counts, marks change nothing            |
+| Active Player                                     | Own rows only, never another Player's rows or signals |
+
+At read a row also needs its module on for Players, its character still the viewer's, and its quest,
+shop, person or chapter still visible; rows older than 30 days are not read.
+
+The release gate: every read (list, counts, dots, loot card, export) ignores rows created before
+`private.news_settings.visible_from`. Production applies closed (`infinity`) and the owner opens it at
+the web release with `update private.news_settings set visible_from = now();`; no RPC opens it. The
+test schema opens at apply and again after each PRE refresh, which never copies production's gate.
+Production and the test schema share one project, so the gate is what keeps rows written before the
+release, and gold reasons typed before the DM's form said the Player reads them, from ever being shown.
+
+Account data: deletion removes the caller's news, visits and signals and clears the caller as actor;
+`export_my_data` has a `news` section with the caller's own rows since the gate opened, without actor
+ids. Retention deletes news after 31 days (keeping at most 300 per Player and campaign) and signals
+after a day.
+
+Denial tests: `tests/database/player-news.test.ts`, `player-news-observers.test.ts` and
+`player-news-account.test.ts` (anon, an OAuth token, outsider, another Player, a DM of another
+campaign, the campaign's own DM and admin access; replays, undo, visibility at read, the gate,
+deletion and export). Not shown by PGlite: real concurrency of the observers and hosted realtime
+delivery.
+
+## DM landing operations (RYT-255, ADR 073)
+
+- `get_dm_home(target_campaign)`: one read for an active DM of the campaign (admin access included):
+  the five oldest pending orders, capped counts and the facts of the preparation card. No Player data
+  beyond what the DM's panels already show.
+- `open_chronicle_session(target_campaign, request_id)`: DM only, under the campaign lock, idempotent by
+  request id (another account under the same id gets `Request mismatch`), one open session per
+  campaign. It bumps no signal; Players see nothing until the first shared note.
+- `update_campaign_start('hide_prep')` now also works for a campaign without a start record and inserts
+  a `hidden` row; `campaign_starts` keeps no client grant.
+
+Anon cannot execute either new function; outsider, inactive member, Player and a DM of another campaign
+get `Forbidden` on all three. Denial tests: `tests/database/dm-command-centre.test.ts`.

@@ -124,6 +124,25 @@ request in the realtime publication, with polling as the fallback. The `/unirse`
 routes carry the link and the QR; a join link survives sign-up. RYT-246 and RYT-247 (ADR 070 and 071)
 add `campaign_starts` and `starting_kits`, which the client reads through RPCs only.
 
+RYT-254 adds the `news` feature (ADR 072): what reached a Player, as a bell with a count in the header of
+every campaign screen, a tray (sheet on phones, side panel on tablets), a short notice that folds
+several arrivals, a one-time loot card, dots on the bar entries and a mark on the hub. Its domain
+(`src/features/news/domain`) holds the row schema, grouping, folding, routes, text and the card choice
+as pure code; the data layer reads `list_my_news` and `news_summary` (one call for every campaign of the
+hub) and marks through three RPCs. Rows are written only by observer triggers on the tables existing
+operations fill; the client never writes them. Signals: `news_signals` joins the secret-free signal tables of the
+realtime publication (such as `encounter_signals`, `quest_signals` and `join_request_signals`), with one
+append-only row per recipient and no kind or count, which makes the client fetch the counts again; a poll every 20 seconds covers a channel that is
+down.
+
+RYT-255 rebuilds the DM landing (ADR 073). `campaigns/domain/dm-now.ts` is the one pure function that
+decides the main card, its lines and the filled action; `dm-home.ts` parses `get_dm_home` and drives the
+held decisions of "Te esperan"; `table-prep.ts` works out the preparation list for every campaign. The
+landing makes one DM-only read, `get_dm_home`, for what has no cheaper source (pending orders, capped
+counts, preparation facts) and reuses the queries the panels already keep (encounters, live session,
+party, rest, join requests). Its cost was measured over 60 seconds: 26.3 requests per minute before,
+18.3 after. `open_chronicle_session` opens a session explicitly.
+
 RYT-043 gives combatants tokens: `get_combat_state` carries each visible combatant's image path
 (the character portrait or the image of the bestiary template an NPC came from, linked by
 `encounter_combatants.template_id`) and a five-value `hp_band`. Creature images live in the private

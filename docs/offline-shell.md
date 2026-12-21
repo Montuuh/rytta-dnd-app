@@ -67,3 +67,7 @@ returns (P3 A).
 - Published realtime tables (same list in `public` and `pre`): `campaign_roll_signals`,
   `encounter_signals`, `rest_requests`, `tabletop_live`, `trades`. RLS decides what each member
   receives (RYT-119 evidence).
+- Player news (RYT-254, ADR 072): offline the bell and the bar dots keep the last count read, a kept
+  campaign shell draws them too, the tray says it is offline and nothing is marked as seen until the
+  connection returns. `news_signals` is in the realtime publication of `public` and `pre`; a poll every
+  20 seconds covers a channel that is down.

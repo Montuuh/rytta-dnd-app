@@ -38,3 +38,11 @@ Player-visible changes. Polling covers a missing channel.
   cascade and `delete_my_account`.
 - Read times of a member who leaves stay until the quest is deleted; they name no content.
 - Players cannot track or annotate quests; that can come later as its own decision.
+
+## Addendum: the bar dot comes from news (RYT-254, 2026-12-21)
+
+The Quests entry's dot on the bar is now drawn from Player news
+([ADR 072](072-player-news-written-by-observers.md)), like the dots of the other modules: a quest
+revealed or changed while published writes a news row, and the dot clears when the Player visits the
+module. The marks inside the journal ("Updated" on a quest, "new" on an objective) and
+`mark_quest_seen` are unchanged.

@@ -201,3 +201,9 @@ and [RYT-005 verification](evidence/RYT-005/validation.md).
     a preparation list (RYT-246).
 86. [ADR 071: starting equipment and gold, once per character](decisions/071-starting-equipment-and-gold.md):
     a server-computed kit from the SRD 5.2.1 with an undo for the DM (RYT-247).
+87. [ADR 072: Player news written by observers](decisions/072-player-news-written-by-observers.md):
+    one record per recipient written by observers on the tables operations already fill, names and
+    visibility resolved at read, the DM blind to a Player's tray, and a release gate (RYT-254).
+88. [ADR 073: the DM landing shows what is going on now](decisions/073-the-dm-landing-shows-what-is-going-on-now.md):
+    one pure function for "Ahora", requests waiting in one place and settled after five seconds, one
+    read for the landing and the preparation list for older campaigns (RYT-255).

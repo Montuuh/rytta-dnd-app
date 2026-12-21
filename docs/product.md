@@ -23,6 +23,16 @@ guides the first session (ADR 070). A quick character gets its class's starting 
 suggested spells once, which the DM can undo (ADR 071). The screens for these three are being
 finished.
 
+A Player sees what others did for or to them outside combat: loot, gold with its amount and the DM's
+reason, trades, decisions on their proposals and orders, quests, shops, chronicles revealed, a level
+up and rests. A bell with a count on every campaign screen opens a tray of the last 30 days; a short
+notice shows new arrivals while the app is open, loot gets a one-time card with its picture, and dots
+mark the bar and the hub. Players see only their own things, and the DM does not see whether they
+saw them (ADR 072). The tray starts empty at release. The DM's landing shows what is going on now: the
+live encounter with whose turn and the party's life, an open session, or the thread of the last one;
+the party at a glance; join requests, orders, proposals and rests waiting in one place, settled in
+place with five seconds to undo; and shortcuts by moment (ADR 073).
+
 Accepted requirement for RYT-003: the DM creates a character before inviting its Player.
 The invitation targets that character; acceptance links it to the Player in the same campaign.
 Initially each Player has at most one assigned character per campaign, and a character has

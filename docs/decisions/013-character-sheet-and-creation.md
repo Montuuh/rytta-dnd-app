@@ -75,3 +75,10 @@ exception exists since [ADR 071](071-starting-equipment-and-gold.md): a starting
 the server from the character's saved class and background, once per character, which puts items
 and gold into the character's inventory and purse. The client never sends items or gold. Every
 other change of a Player's gold stays with the DM.
+
+## Addendum: the recipient reads the gold reason (RYT-254, 2026-12-21)
+
+Gold stays DM-controlled. Since [ADR 072](072-player-news-written-by-observers.md) the Player whose
+purse changes reads the amount, the DM's reason and the balance of each award, charge, loot share and
+manual edit on the sheet of their own gold, from the release on; an undo strikes that row. Reasons
+typed before the release are never shown. The DM's gold forms say so under the reason field ("Lo verá Bruna").

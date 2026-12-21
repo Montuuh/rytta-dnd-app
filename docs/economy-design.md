@@ -378,6 +378,12 @@ The analysis is only as good as the gold history. Phase 2 closes the gap:
 - Phase 2 tables: `gold_movements`, `reward_promises`. Gold moves only inside transactional RPCs.
 - Players never receive the snapshot, the charter, findings or reference prices. Denial tests for
   anon, outsider, Player and a DM of another campaign on every RPC.
+- Gold reasons are visible to the recipient (RYT-254, ADR 072): from the release on, the Player whose
+  purse changes reads the amount, the reason and the balance of each `award`, `charge`, `loot` and
+  `manual` movement on their own character, through Player news; an `undo` strikes that row. Reasons
+  typed before the release are never shown, and no Player reads another character's movements. "Give
+  gold", "Charge gold", the loot gold line and the sheet's gold field say under the reason who will
+  read it.
 - PRE and PROD as usual: tables in `pre`/`pre_private` through the ETL; production migration
   reviewed and applied within the delivery.
 - Tests: one fixture campaign per rule (finding present and absent), the pricing parity test

@@ -7681,7 +7681,7 @@
       "title": "Novedades: a Player sees what arrived, with a tray behind a bell, a brief notice and a mark on the bar",
       "priority": "P1",
       "owner": "fullstack",
-      "status": "planned",
+      "status": "in_progress",
       "dependsOn": ["RYT-244"],
       "sources": [
         "Owner's answers on the audit, 20 December 2026 (docs/evidence/RYT-244/validation.md): P5 for notices to Players, P6 for the command centre.",
@@ -7714,7 +7714,7 @@
       "title": "The DM command centre shows what is going on now: the encounter or the session, the party at a glance, what waits settled in place, and shortcuts by moment",
       "priority": "P1",
       "owner": "fullstack",
-      "status": "planned",
+      "status": "in_progress",
       "dependsOn": ["RYT-244"],
       "sources": [
         "Owner's answers on the audit, 20 December 2026 (docs/evidence/RYT-244/validation.md): P5 for notices to Players, P6 for the command centre.",

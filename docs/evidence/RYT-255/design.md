@@ -13,3 +13,18 @@ The owner answered an options page with phone and tablet mockups on 21 December 
 - M9. "Prepara tu mesa" also for older campaigns, worked out from what they have, with "Ocultar".
 - M10. tablet/desktop in two columns (Ahora, party, Te esperan left; shortcuts and campaign right; a slot kept for "Próxima sesión").
 - M11. on the phone the bottom bar shows on the landing too, with "Inicio" first.
+
+## Plan decisions
+
+21 December 2026: the owner accepted the recommended option for every point of the technical plan.
+
+- R1. "Empezar sesión" opens a session also when Crónicas is off for Players; the notes are the DM's and the chapter is visible to the DM only.
+- R2. Accepting or refusing in place is shown at once with "Deshacer" for 5 seconds; nothing is sent until they pass.
+- R3. "Conceder" a rest from the landing rests now for the whole group, with the votes shown in the row.
+- R4. During an encounter "Ahora" shows what the table screen shows: hidden creatures stay unnamed.
+- R5. "Cerrar sesión" opens the existing session close (journal, then chapter).
+- R6. On the landing the side list of panels is gone below 1200 px; it stays on wider screens and inside every panel.
+- R7. Only shop orders at the listed price settle in place; an order with an offered price opens the ledger.
+- M9 revises K1 of RYT-246 (existing campaigns are not touched): the preparation list is worked out for older campaigns from what they have, and nothing is written until the DM hides it.
+- M11 corrected: the bottom bar already shows on the phone landing; the change is the entry "Inicio" first.
+- E1, E2. Built by layers at the same time as RYT-254; test schema and production migrations within the delivery.

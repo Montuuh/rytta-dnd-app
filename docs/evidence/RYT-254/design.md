@@ -17,3 +17,17 @@ The owner answered an options page with phone and tablet mockups on 21 December 
 - N10. the last 30 days.
 - N11. the hub marks a campaign with novedades (dot and "3 novedades").
 - N12. the DM does not see whether Players saw it.
+
+## Plan decisions
+
+21 December 2026: the owner accepted the recommended option for every point of the technical plan.
+
+- Q1. The tray starts empty and fills from the release on, with a line that says so.
+- Q2. The Player reads every reason the DM types from now on when giving, taking or sharing out gold, also when editing the sheet; the DM's form says "Lo verá Bruna" under the field. Reasons typed before this are not shown.
+- Q3. A Player sees only their own things, not what others received.
+- Q4. When the DM undoes a gift the row stays, struck through, and does not count again.
+- Q5. The DM gets no tray in this ticket; what Players ask of the DM waits in the command centre.
+- Q6. Production migrations are applied within the delivery, after the test schema pass, the security review and the md5 check.
+- Q7. "Revealed in Crónicas" is a person the DM makes visible and a chapter the DM adds.
+- Q8. The bell updates live, with a check every 20 seconds when the live channel fails.
+- E1. Built by layers at the same time as RYT-255.

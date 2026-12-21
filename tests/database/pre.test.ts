@@ -88,8 +88,8 @@ describe('public to pre bulk refresh', () => {
     // RYT-245 adds join_request_signals and private.campaign_join_codes, campaign_join_requests
     // and join_code_attempts.
     // RYT-247 adds starting_kits.
-    // RYT-254 adds news_signals and private.player_news and player_news_reads.
-    expect(report.rows[0]!.result.tables).toHaveLength(130)
+    // RYT-254 adds news_signals and private.player_news, player_news_reads and news_settings.
+    expect(report.rows[0]!.result.tables).toHaveLength(131)
     expect((await db.query("select to_regnamespace('pre') ns")).rows).toEqual([{ ns: null }])
     await db.exec('commit')
   })
@@ -289,7 +289,13 @@ describe('public to pre bulk refresh', () => {
         .filter((t) => t.schemaOnly)
         .map((t) => t.source)
         .sort(),
-    ).toEqual(joinTables.map(([schema, table]) => `${schema}.${table}`))
+    ).toEqual(
+      // RYT-254: PRE keeps its own release gate of player news.
+      [
+        ...joinTables.map(([schema, table]) => `${schema}.${table}`),
+        'private.news_settings',
+      ].sort(),
+    )
     for (const [schema, table] of joinTables)
       expect(await count(`${schema === 'public' ? 'pre' : 'pre_private'}.${table}`), table).toBe(0)
     // Every other table is still copied with its rows.

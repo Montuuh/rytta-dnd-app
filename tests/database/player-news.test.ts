@@ -136,6 +136,8 @@ beforeAll(async () => {
   )
   for (const file of files.filter((f) => f >= migration))
     await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8'))
+  // Production's release gate opens before any data, as at release (PRE opened on apply).
+  await db.exec('update private.news_settings set visible_from = now()')
 
   dm = await user('dm')
   pa = await user('pa')
@@ -458,5 +460,67 @@ describe('reading and marking', () => {
         json({ items: Array.from({ length: 21 }, () => ({})) }),
       ]),
     ).toBe(false)
+  })
+})
+
+describe('release gate', () => {
+  it('only the owner reads or changes it', async () => {
+    const tries: [string, RegExp][] = [
+      ['select * from private.news_settings', /permission denied/],
+      ['update private.news_settings set visible_from = now()', /permission denied/],
+      ['select private.news_visible_from()', /permission denied/],
+      ['select * from pre_private.news_settings', /permission denied/],
+    ]
+    for (const who of [outsider, pa, dm]) {
+      await asUser(who)
+      for (const [sql, error] of tries) await refused(sql, [], error)
+    }
+    await asAnon()
+    for (const [sql, error] of tries) await refused(sql, [], error)
+  })
+
+  it('closed: an empty tray and zero counts although rows exist; opened: only later rows', async () => {
+    await give(arin)
+    await asSystem()
+    await db.exec("update private.news_settings set visible_from = 'infinity'")
+    // While closed, nothing is announced and marking counts nothing.
+    const quiet = await signalCount(pa)
+    await give(arin)
+    expect(await signalCount(pa)).toBe(quiet)
+    await asUser(pa)
+    expect(await scalar('select public.mark_news_seen($1, now()) result', [c])).toBe(0)
+    expect(await signalCount(pa)).toBe(quiet)
+    expect(
+      await scalar<number>(
+        'select count(*)::int result from private.player_news where user_id = $1',
+        [pa],
+      ),
+    ).toBeGreaterThan(0)
+    expect(await list(pa, c, null, 1)).toEqual({ rows: [], next_before: null })
+    expect(await summary(pa)).toEqual([
+      { campaign_id: c, unseen: 0, modules: [], cards: 0, latest_at: null },
+    ])
+    for (const row of await summary(pa, null))
+      expect(row).toMatchObject({ unseen: 0, modules: [], cards: 0, latest_at: null })
+    await asUser(pa)
+    expect((await scalar<{ news: Json[] }>('select public.export_my_data() result')).news).toEqual(
+      [],
+    )
+
+    await asSystem()
+    await db.exec('update private.news_settings set visible_from = now()')
+    expect((await list(pa)).rows).toEqual([])
+    expect((await summary(pa))[0]).toMatchObject({ unseen: 0, cards: 0 })
+    // Rows from before the gate stay out of the marked count after it opens too.
+    await asUser(pa)
+    expect(await scalar('select public.mark_news_seen($1, now()) result', [c])).toBe(0)
+    const granted = await give(arin)
+    const rows = (await list(pa)).rows
+    expect(rows.map((r) => r.subject_id)).toEqual([granted.item_id])
+    expect((await summary(pa))[0]).toMatchObject({ unseen: 1, cards: 1, modules: ['inventory'] })
+    await asUser(pa)
+    expect(
+      (await scalar<{ news: Json[] }>('select public.export_my_data() result')).news,
+    ).toHaveLength(1)
   })
 })

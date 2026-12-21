@@ -73,7 +73,7 @@ async function table(s: string) {
     await asUser(actor)
     await db.query(`select ${s}.grant_item($1,$2,$3,1,$4)`, [c, ch, potion, randomUUID()])
   }
-  return { dm, pa, pb, c, arin: chars[0]!, bea: chars[1]!, give }
+  return { dm, pa, pb, c, arin: chars[0]!, bea: chars[1]!, potion, give }
 }
 async function deleteAccount(s: string, who: string) {
   await asUser(who)
@@ -110,6 +110,8 @@ beforeAll(async () => {
   )
   for (const file of files.filter((f) => f >= migration))
     await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8'))
+  // Production's release gate opens before any data, as at release (PRE opened on apply).
+  await db.exec('update private.news_settings set visible_from = now()')
 }, 300000)
 afterAll(() => db.close())
 
@@ -294,6 +296,14 @@ describe('account data of player news', () => {
     await t.give(t.arin)
     const before = await count('private.player_news')
     await asSystem()
+    const productionGate = await scalar<string>(
+      'select visible_from::text result from private.news_settings',
+    )
+    expect(
+      await scalar<string>(
+        "select (visible_from <> 'infinity')::text result from pre_private.news_settings",
+      ),
+    ).toBe('true')
     await db.exec('begin isolation level repeatable read')
     await db.query('select pre_admin.refresh(true,false)')
     await db.exec('commit')
@@ -307,6 +317,26 @@ describe('account data of player news', () => {
           where n.nspname = 'pre' and g.tgname like 'news_from_%'`,
       ),
     ).toBe(13)
+    // PRE keeps its own gate, opened by the refresh: production's value is not copied, the copied
+    // rows written before it stay hidden, and what happens after it shows.
+    await asSystem()
+    expect(
+      (
+        await db.query<{ n: number; recent: boolean }>(
+          `select count(*)::int n, bool_and(visible_from > now() - interval '1 minute'
+             and visible_from < 'infinity') recent from pre_private.news_settings`,
+        )
+      ).rows,
+    ).toEqual([{ n: 1, recent: true }])
+    expect(
+      await scalar<string>('select visible_from::text result from private.news_settings'),
+    ).toBe(productionGate)
+    await asUser(t.pa)
+    expect(
+      (await scalar<{ rows: Json[] }>('select pre.list_my_news($1) result', [t.c])).rows,
+    ).toHaveLength(0)
+    await asUser(t.dm)
+    await db.query('select pre.grant_item($1,$2,$3,1,$4)', [t.c, t.arin, t.potion, randomUUID()])
     await asUser(t.pa)
     expect(
       (await scalar<{ rows: Json[] }>('select pre.list_my_news($1) result', [t.c])).rows,

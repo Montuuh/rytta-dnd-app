@@ -157,6 +157,8 @@ beforeAll(async () => {
   )
   for (const file of files.filter((f) => f >= migration))
     await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8'))
+  // Production's release gate opens before any data, as at release (PRE opened on apply).
+  await db.exec('update private.news_settings set visible_from = now()')
 
   dm = await user('dm')
   pa = await user('pa')

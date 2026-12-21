@@ -1,3 +1,7 @@
+-- Release step: when the web that tells the DM the Player reads the gold reason is live, the owner
+-- runs `update private.news_settings set visible_from = now();` in production (until then
+-- Players see no news, and nothing written before that moment is ever shown).
+--
 -- RYT-254: what arrived for a Player ("Novedades"): one record per recipient, read and marked only
 -- through RPCs, and a secret-free realtime signal. The observers that write it are in
 -- 20270217120000_player_news_observers.sql; account deletion, export and retention in
@@ -13,6 +17,14 @@
 --     Player's own marks: seen_at (tray opened), card_shown_at (loot card) and undone_at (the grant
 --     or gold behind it was undone; the row stays, struck through). RLS on, no client grants.
 --   - private.player_news_reads: when the Player last entered each module (the bar dot).
+--   - private.news_settings: one row, visible_from (default infinity: closed). Every read (list,
+--     summary counts, dots, cards, export) ignores rows created before it, also after it opens, so
+--     the tray starts empty at release (Q1) and no gold reason typed before the DM's form said the
+--     Player reads it is ever shown. Observers write from the start. Owner only: RLS on, no policy,
+--     no grant; opened by the owner's SQL at release, never by an RPC. Production stays closed on
+--     apply; PRE opens at apply. The PRE refresh creates it without production's row
+--     (pre_admin.etl_schema_only) and, patched in place, leaves PRE's row open from the refresh on;
+--     a missing row reads as closed.
 --   - public.news_signals: realtime only, append-only: (user, campaign, time). No kind, no count.
 --     Select of own rows; restrictive mcp_first_party; pruned after a day. Append-only because one
 --     event may signal several Players in any order: an upsert per user would take row locks in
@@ -120,6 +132,16 @@ revoke all on private.player_news_reads from public, anon, authenticated;
 comment on table private.player_news_reads is
   'RYT-254: when a Player last entered each module of a campaign (bar dots). RPC access only.';
 
+create table if not exists private.news_settings (
+  id boolean primary key default true check (id),
+  visible_from timestamptz not null default 'infinity'
+);
+alter table private.news_settings enable row level security;
+revoke all on private.news_settings from public, anon, authenticated;
+insert into private.news_settings (id) values (true) on conflict (id) do nothing;
+comment on table private.news_settings is
+  'RYT-254: the release gate of player news (one row). Owner only; opened by SQL at release.';
+
 create table if not exists public.news_signals (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -137,6 +159,12 @@ create policy news_signals_read on public.news_signals for select to authenticat
   using (user_id = (select auth.uid()));
 comment on table public.news_signals is
   'RYT-254 realtime signal: something changed in this campaign for this user. No kind or count. Written by definer functions only.';
+
+/** Rows created before this instant are never read; closed (infinity) without a row. */
+create or replace function private.news_visible_from() returns timestamptz
+language sql stable security definer set search_path = '' as $fn$
+  select coalesce((select s.visible_from from private.news_settings s where s.id), 'infinity'::timestamptz);
+$fn$;
 
 /** The module a kind belongs to; null for an unknown kind. */
 create or replace function private.news_module(news_kind text) returns text
@@ -293,6 +321,8 @@ declare
   sent text := coalesce(current_setting('rytta.news_signals', true), '');
 begin
   if recipient is null or target_campaign is null or strpos(sent, key) > 0 then return; end if;
+  -- Nothing reads as news before the release gate opens, so nothing is announced either.
+  if private.news_visible_from() > now() then return; end if;
   -- A campaign being deleted cascades into the observers' clean-up: nothing to signal then.
   if not exists (select 1 from public.campaigns c where c.id = target_campaign) then return; end if;
   insert into public.news_signals (user_id, campaign_id) values (recipient, target_campaign);
@@ -450,7 +480,7 @@ begin
       where n.user_id = recipient and n.campaign_id = target_campaign and n.seen_at is null
         and n.kind = any(family) and n.subject_id is not distinct from subject
         and n.character_id is not distinct from target_character
-        and n.created_at > now() - interval '30 days'
+        and n.created_at > now() - interval '30 days' and n.created_at >= private.news_visible_from()
       order by n.updated_at desc, n.id desc limit 1
       for update;
     if found.id is not null then
@@ -499,6 +529,7 @@ declare
   target uuid;
 begin
   if n.user_id is distinct from viewer or n.created_at <= now() - interval '30 days'
+      or n.created_at < private.news_visible_from()
       or not n.module = any(coalesce(modules, '{}'::text[])) then
     return null; end if;
   if n.character_id is not null then
@@ -616,20 +647,20 @@ begin
   select c.player_modules into modules from public.campaigns c where c.id = target_campaign;
   select min(x.updated_at), count(*) into oldest, n from (select r.updated_at from private.player_news r
       where r.user_id = viewer and r.campaign_id = target_campaign
-        and r.created_at > now() - interval '30 days'
+        and r.created_at > now() - interval '30 days' and r.created_at >= private.news_visible_from()
         and (before_at is null or r.updated_at < before_at)
       order by r.updated_at desc, r.id desc limit max_rows) x;
   return jsonb_build_object(
     'rows', coalesce((select jsonb_agg(v.j order by v.updated_at desc, v.id desc) from (
         select r.updated_at, r.id, private.news_view(r, viewer, modules) j from private.player_news r
          where r.user_id = viewer and r.campaign_id = target_campaign
-           and r.created_at > now() - interval '30 days'
+           and r.created_at > now() - interval '30 days' and r.created_at >= private.news_visible_from()
            and (before_at is null or r.updated_at < before_at)
            and r.updated_at >= oldest) v
       where v.j is not null), '[]'::jsonb),
     'next_before', case when n = max_rows and exists (select 1 from private.player_news r
         where r.user_id = viewer and r.campaign_id = target_campaign
-          and r.created_at > now() - interval '30 days' and r.updated_at < oldest)
+          and r.created_at > now() - interval '30 days' and r.created_at >= private.news_visible_from() and r.updated_at < oldest)
       then oldest end);
 end;
 $fn$;
@@ -668,7 +699,7 @@ begin
           from (select n.module, n.kind, n.seen_at, n.undone_at, n.card_shown_at, n.updated_at
               from private.player_news n
              where n.user_id = viewer and n.campaign_id = m.campaign_id
-               and n.created_at > now() - interval '30 days'
+               and n.created_at > now() - interval '30 days' and n.created_at >= private.news_visible_from()
                and private.news_view(n, viewer, c.player_modules) is not null) v) s on true
      where m.user_id = viewer and m.active and m.role = 'player'
        and (target_campaign is null or m.campaign_id = target_campaign)
@@ -687,7 +718,7 @@ begin
   update private.player_news n set seen_at = now()
     where n.id in (select x.id from private.player_news x
       where x.user_id = viewer and x.campaign_id = target_campaign and x.seen_at is null
-        and x.updated_at <= shown_until
+        and x.updated_at <= shown_until and x.created_at >= private.news_visible_from()
       for update skip locked);
   get diagnostics marked = row_count;
   if marked > 0 then perform private.news_signal(viewer, target_campaign); end if;
@@ -712,7 +743,7 @@ begin
   -- Other devices hear of it only when a dot actually cleared.
   if exists (select 1 from private.player_news n
       where n.user_id = viewer and n.campaign_id = target_campaign and n.module = target_module
-        and n.undone_at is null and n.created_at > now() - interval '30 days'
+        and n.undone_at is null and n.created_at > now() - interval '30 days' and n.created_at >= private.news_visible_from()
         and n.updated_at > coalesce(previous, '-infinity'::timestamptz)) then
     perform private.news_signal(viewer, target_campaign);
   end if;
@@ -739,7 +770,7 @@ begin
 end;
 $fn$;
 
-revoke all on function private.news_module(text), private.news_precedence(text), private.news_personal(text),
+revoke all on function private.news_visible_from(), private.news_module(text), private.news_precedence(text), private.news_personal(text),
   private.news_payload_ok(text, jsonb), private.news_guard(), private.news_signal(uuid, uuid),
   private.news_items(jsonb, jsonb), private.news_gold(jsonb, jsonb),
   private.news_fold(text, jsonb, text, jsonb), private.news_players(uuid),
@@ -774,9 +805,46 @@ begin
       raise exception 'Incomplete PRE prerequisites for player news';
     end if;
     execute pre_admin.remap(ddl);
+    -- PRE opens at apply; running the file again keeps the moment it opened.
+    update pre_private.news_settings set visible_from = now() where visible_from = 'infinity';
   end if;
 end;
 $migration$;
+
+-- The release gate is the owner's alone, also against the service role; the PRE refresh never
+-- copies production's gate over PRE's (owner-only maintenance).
+do $etl$
+begin
+  if exists (select 1 from pg_roles where rolname = 'service_role') then
+    execute 'revoke all on private.news_settings from service_role';
+    if to_regclass('pre_private.news_settings') is not null then
+      execute 'revoke all on pre_private.news_settings from service_role';
+    end if;
+  end if;
+  if to_regclass('pre_admin.etl_schema_only') is null then return; end if;
+  insert into pre_admin.etl_schema_only (source_schema, source_table, reason) values
+    ('private', 'news_settings', 'RYT-254: PRE keeps its own player news release gate')
+    on conflict (source_schema, source_table) do nothing;
+end;
+$etl$;
+
+-- A PRE refresh leaves the gate open from the refresh on: PRE shows only what happens after it.
+-- pre_admin.refresh is patched in place before its final report, as 20270212120000 patched it.
+do $refresh$
+declare
+  def text;
+  anchor constant text := 'return jsonb_build_object(''dryRun'',false';
+  step constant text := 'insert into pre_private.news_settings (id, visible_from) values (true, now()) '
+    'on conflict (id) do update set visible_from = excluded.visible_from;';
+begin
+  if to_regprocedure('pre_admin.refresh(boolean,boolean)') is null then return; end if;
+  def := pg_get_functiondef('pre_admin.refresh(boolean,boolean)'::regprocedure);
+  if strpos(def, 'pre_private.news_settings') > 0 then return; end if;
+  if (length(def) - length(replace(def, anchor, ''))) / length(anchor) <> 1 then
+    raise exception 'pre_admin.refresh changed: one final report expected'; end if;
+  execute replace(def, anchor, step || chr(10) || '  ' || anchor);
+end;
+$refresh$;
 
 -- Realtime follows the secret-free signal, and an OAuth token never reads it (both environments).
 do $realtime$

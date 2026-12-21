@@ -6,7 +6,8 @@
 --     well; in PRE, where the shared Auth user is not deleted, these statements are what removes
 --     them.
 --   - export_my_data gains a 'news' section (capped like the others): the caller's own rows with
---     kind, module, character, payload and dates. Never the actor's id.
+--     kind, module, character, payload and dates, created since the release gate opened
+--     (private.news_visible_from). Never the actor's id.
 --   - prune_stale_rows deletes news older than 31 days (the tray reads 30), keeps the newest 300
 --     per Player and campaign, and deletes signals older than a day. Rows a running operation
 --     holds are skipped and go on the next run.
@@ -66,7 +67,8 @@ begin
           'created_at', n.created_at, 'updated_at', n.updated_at, 'seen_at', n.seen_at,
           'card_shown_at', n.card_shown_at, 'undone_at', n.undone_at) j
         from %1$s.player_news n
-        where n.user_id = viewer order by n.created_at, n.id limit cap + 1) x), '[]'::jsonb),$section$,
+        where n.user_id = viewer and n.created_at >= %1$s.news_visible_from()
+        order by n.created_at, n.id limit cap + 1) x), '[]'::jsonb),$section$,
       priv));
   end loop;
 end;

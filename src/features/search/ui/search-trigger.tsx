@@ -18,6 +18,9 @@ export function SearchTrigger() {
       aria-haspopup="dialog"
       aria-expanded={open}
       aria-keyshortcuts="Control+K Meta+K"
+      onPointerEnter={searchStore.want}
+      onPointerDown={searchStore.want}
+      onFocus={searchStore.want}
       onClick={openSearch}
     >
       <span className="profile-label">{t('search.openShort')}</span>

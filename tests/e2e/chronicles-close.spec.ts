@@ -49,29 +49,32 @@ async function dmPage(page: Page, options: Options = {}) {
     recap: options.recap?.text ?? '',
     fail: false,
   }
-  await page.route('**/rpc/list_encounters', (r) => r.fulfill({ json: [] }))
-  await page.route('**/rpc/get_session_continuity', (r) => {
-    const last = journal.saved.at(-1)
-    return r.fulfill({
-      json: {
-        lastEncounter: null,
-        privateNote: last?.private_note ?? 'El cuervo es un espía',
-        nextScene: last?.next_scene ?? 'La cripta',
-        pendingReward: last?.pending_reward ?? 'Veinte monedas',
-        sharedRecap: journal.recap,
-        hasSummary: server.book.chapters().some((c) => c.summary !== '') || journal.recap !== '',
-        revision: 1 + journal.saved.length,
-      },
+  const installJournal = async (target: Page) => {
+    await target.route('**/rpc/list_encounters', (r) => r.fulfill({ json: [] }))
+    await target.route('**/rpc/get_session_continuity', (r) => {
+      const last = journal.saved.at(-1)
+      return r.fulfill({
+        json: {
+          lastEncounter: null,
+          privateNote: last?.private_note ?? 'El cuervo es un espía',
+          nextScene: last?.next_scene ?? 'La cripta',
+          pendingReward: last?.pending_reward ?? 'Veinte monedas',
+          sharedRecap: journal.recap,
+          hasSummary: server.book.chapters().some((c) => c.summary !== '') || journal.recap !== '',
+          revision: 1 + journal.saved.length,
+        },
+      })
     })
-  })
-  await page.route('**/rpc/save_session_continuity', (r) => {
-    const body = r.request().postDataJSON() as Record<string, unknown>
-    if (journal.fail) return r.fulfill({ status: 500, json: { message: 'Unavailable' } })
-    journal.saved.push(body)
-    if (typeof body.shared_recap === 'string') journal.recap = body.shared_recap
-    return r.fulfill({ json: { revision: 1 + journal.saved.length } })
-  })
-  return { ...server, live, journal }
+    await target.route('**/rpc/save_session_continuity', (r) => {
+      const body = r.request().postDataJSON() as Record<string, unknown>
+      if (journal.fail) return r.fulfill({ status: 500, json: { message: 'Unavailable' } })
+      journal.saved.push(body)
+      if (typeof body.shared_recap === 'string') journal.recap = body.shared_recap
+      return r.fulfill({ json: { revision: 1 + journal.saved.length } })
+    })
+  }
+  await installJournal(page)
+  return { ...server, live, journal, installJournal }
 }
 type Server = Awaited<ReturnType<typeof dmPage>>
 
@@ -138,7 +141,9 @@ test('RYT-258 without a live session the close tells the episode, and Grupo and 
   const server = await dmPage(page)
   await page.goto(`${home}/party`)
   const card = page.locator('.last-time-card')
-  await expect(card).toHaveAccessibleName('La última vez, episodio 2: El relojero sordo')
+  await expect(card).toHaveAccessibleName(
+    /^La última vez, episodio 2: El relojero sordo\. El relojero del valle/,
+  )
   await go(page, '/session?close=1')
   await expect(page.getByText('Paso 1 de 4 · Opcional')).toBeVisible()
   await step(page)
@@ -165,7 +170,7 @@ test('RYT-258 without a live session the close tells the episode, and Grupo and 
   await shot(page, 'close-done', info)
 
   await go(page, '/party')
-  await expect(card).toHaveAccessibleName('La última vez, episodio 3: La marea negra')
+  await expect(card).toHaveAccessibleName(`La última vez, episodio 3: La marea negra. ${story}`)
   await card.click()
   await expect(page).toHaveURL(/\/chronicles$/)
   await expect(page.getByText(story).first()).toBeVisible()
@@ -187,6 +192,12 @@ test('RYT-258 with a live session the box starts with the shared notes, which be
   await expect(page.getByText('pasa como nota del DM')).toBeVisible()
   await audit(page)
   await shot(page, 'close-notes', info)
+  // On a phone too, what ends the close is in sight without scrolling, over the bottom bar.
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await expect(save(page)).toBeInViewport({ ratio: 1 })
+  const foot = (await save(page).boundingBox())!
+  const nav = await page.locator('.bottom-nav').boundingBox()
+  if (nav) expect(foot.y + foot.height).toBeLessThanOrEqual(nav.y)
   await title(page).fill('La marea negra')
   await save(page).click()
   await expect(journalHeading(page)).toBeFocused()
@@ -261,7 +272,12 @@ test('RYT-258 a Player told it first: the box opens with their text and says who
   await expect(box(page)).toBeFocused()
   await expect(box(page)).toHaveValue(story)
   await save(page).click()
+  await expect(both).toContainText('Con cualquiera de los dos se cierra la sesión.')
   await both.getByRole('button', { name: 'Quedarme con el suyo' }).click()
+  const ask = page.getByRole('dialog', { name: '¿Descartar lo escrito?' })
+  await expect(ask).toContainText('Se queda su texto y el tuyo se borra.')
+  expect(closes(server)).toHaveLength(0)
+  await ask.getByRole('button', { name: 'Descartar' }).click()
   await expect(journalHeading(page)).toBeFocused()
   // The night's notes filled her chapter, and her words are as she left them.
   expect(told(server, 3)).toHaveLength(1)
@@ -296,7 +312,7 @@ test('RYT-258 someone is writing it now: nothing is taken from them unseen', asy
   await expect(both.getByText('Dani está escribiendo').last()).toBeVisible()
   await audit(page)
   await shot(page, 'close-held', info)
-  await both.getByRole('button', { name: 'Guardar el mío' }).click()
+  await both.getByRole('button', { name: 'Sustituir por el mío' }).click()
   await expect(journalHeading(page)).toBeFocused()
   // One chapter, not two for the same episode.
   expect(told(server, 3)).toHaveLength(1)
@@ -369,6 +385,8 @@ test('RYT-258 with Crónicas off Players read that summary and only that', async
     await identityFixture(player, { player: true, modules: ['party'] })
     await server.install(player)
     await player.goto(`${home}/party`)
+    await expect(player.locator('.last-time-card')).toBeVisible()
+    await expect(player.locator('.party-player')).toBeVisible()
     await shot(player, 'party-off', info)
     await player.getByRole('link', { name: 'La última vez, episodio 3: La marea negra' }).click()
     await expect(player).toHaveURL(/\/session$/)
@@ -460,7 +478,7 @@ test('RYT-258 without a connection the close waits and says the text is not save
   await step(page)
   await box(page).fill(story)
   await context.setOffline(true)
-  const line = page.getByText('Lo escrito sigue en esta página, sin guardar')
+  const line = page.getByText('Sin conexión. Lo escrito se queda en este dispositivo.')
   await expect(line).toBeVisible()
   await expect(save(page)).toHaveAttribute('aria-disabled', 'true')
   await shot(page, 'close-offline', info)
@@ -516,12 +534,19 @@ for (const [language, theme] of [
     const own = (await page.locator('.party-player').boundingBox())!
     expect(box.y + box.height).toBeLessThan(own.y)
     expect(box.height).toBeLessThanOrEqual(66)
+    const lines = () =>
+      card.locator('.last-time-words .user-copy').evaluate((node) => {
+        const style = getComputedStyle(node)
+        return Math.round(node.getBoundingClientRect().height / parseFloat(style.lineHeight))
+      })
+    expect(await lines()).toBe(1)
     await expect(
       page.getByText(es ? 'Resumen para los jugadores' : 'Recap for the players'),
     ).toHaveCount(0)
     await audit(page, '.last-time')
     await shot(page, `party-card-${language}-${theme}`, info)
     await page.evaluate(() => (document.documentElement.style.fontSize = '150%'))
+    if (phone(info.project.name)) expect(await lines()).toBe(2)
     await audit(page, '.last-time')
     await shot(page, `party-large-${language}-${theme}`, info)
   })
@@ -577,4 +602,142 @@ test('RYT-258 a late answer does not push the characters, and with no summary no
   await page.reload()
   await expect(own).toBeVisible()
   expect((await own.boundingBox())!.y).toBeLessThan(before.y)
+})
+
+test('RYT-258 a closed tab gives the whole close back: the journal, the step and the summary', async ({
+  page,
+  context,
+}, info) => {
+  const server = await dmPage(page)
+  await page.goto(close)
+  await page.getByRole('button', { name: 'Siguiente' }).click()
+  await page.getByRole('button', { name: 'Siguiente' }).click()
+  await page.getByLabel('Cabo suelto privado').fill('El faro miente')
+  await page.getByRole('button', { name: 'Siguiente' }).click()
+  await title(page).fill('La marea negra')
+  await box(page).fill(story)
+  await page.close()
+
+  const back = await context.newPage()
+  await identityFixture(back, { party: true, modules: ['party', 'chronicles'] })
+  await server.install(back)
+  await server.live.install(back)
+  await server.installJournal(back)
+  await back.goto(close)
+  await expect(back.getByText(/Ha vuelto tu texto sin guardar/)).toBeVisible()
+  await expect(back.getByRole('heading', { level: 1, name: 'Episodio 3' })).toBeFocused()
+  await expect(box(back)).toHaveValue(story)
+  await expect(title(back)).toHaveValue('La marea negra')
+  await audit(back)
+  await shot(back, 'close-back', info)
+  await back.getByRole('button', { name: 'Atrás' }).click()
+  await expect(back.getByLabel('Cabo suelto privado')).toHaveValue('El faro miente')
+  await back.getByRole('button', { name: 'Siguiente' }).click()
+  await save(back).click()
+  await expect(journalHeading(back)).toBeFocused()
+  expect(server.journal.saved[0]!.private_note).toBe('El faro miente')
+  expect(told(server, 3)[0]!.summary).toBe(story)
+  // Saved, nothing waits here any more: the next close starts clean.
+  await go(back, '/session?close=1')
+  await expect(back.getByRole('heading', { name: 'Revisar combate' })).toBeFocused()
+  await expect(back.getByText(/Ha vuelto tu texto sin guardar/)).toHaveCount(0)
+})
+
+test('RYT-258 leaving the close half written says it stays, and discarding starts over', async ({
+  page,
+}, info) => {
+  await dmPage(page)
+  await page.goto(close)
+  // Nothing written: links and Atrás just go.
+  await page.getByRole('button', { name: 'Atrás' }).click()
+  await expect(journalHeading(page)).toBeFocused()
+  await page.getByRole('button', { name: 'Cerrar sesión de juego', exact: true }).click()
+  await page.getByRole('button', { name: 'Siguiente' }).click()
+  await page.getByRole('button', { name: 'Siguiente' }).click()
+  await page.getByLabel('Próxima escena').fill('El molino')
+  const link = page
+    .locator(phone(info.project.name) ? '.bottom-nav a' : '.app-layout nav a')
+    .filter({ hasText: 'Grupo' })
+    .first()
+  await link.click()
+  const ask = page.getByRole('dialog', { name: 'Sin guardar' })
+  await expect(ask).toContainText('Lo escrito se queda en este dispositivo.')
+  await shot(page, 'close-leave', info)
+  await ask.getByRole('button', { name: 'Seguir escribiendo' }).click()
+  await expect(page.getByLabel('Próxima escena')).toHaveValue('El molino')
+  await link.click()
+  await ask.getByRole('button', { name: 'Salir' }).click()
+  await expect(page).toHaveURL(/\/party$/)
+  await go(page, '/session?close=1')
+  await expect(page.getByLabel('Próxima escena')).toHaveValue('El molino')
+  await page.getByRole('button', { name: 'Descartarlo' }).click()
+  await expect(page.getByRole('heading', { name: 'Revisar combate' })).toBeFocused()
+  await step(page)
+  await page.getByRole('button', { name: 'Atrás' }).click()
+  await expect(page.getByLabel('Próxima escena')).toHaveValue('La cripta')
+})
+
+test('RYT-258 closing without the episode asks once something was typed, and only then', async ({
+  page,
+}, info) => {
+  const server = await dmPage(page, { live: true })
+  await page.goto(close)
+  await step(page)
+  const draft = await box(page).inputValue()
+  await box(page).fill(story)
+  const skip = page.getByRole('button', { name: 'Terminar sin capítulo' })
+  await skip.click()
+  const ask = page.getByRole('dialog', { name: '¿Descartar lo escrito?' })
+  await expect(ask).toContainText('Las notas de la sesión siguen abiertas.')
+  await shot(page, 'close-skip', info)
+  await page.keyboard.press('Escape')
+  await expect(skip).toBeFocused()
+  await expect(box(page)).toHaveValue(story)
+  expect(server.journal.saved).toHaveLength(0)
+  // Back to what the box brought: there is nothing of the DM's to lose.
+  await box(page).fill(draft)
+  await box(page).fill(story)
+  await skip.click()
+  await ask.getByRole('button', { name: 'Descartar' }).click()
+  await expect(journalHeading(page)).toBeFocused()
+  expect(closes(server)).toHaveLength(0)
+  expect(
+    await page.evaluate(() => Object.keys(localStorage).filter((key) => key.includes('close'))),
+  ).toEqual([])
+})
+
+test('RYT-258 over the limit the reason stays beside the button', async ({ page }, info) => {
+  await dmPage(page)
+  await page.goto(close)
+  await step(page)
+  await box(page).fill('a'.repeat(612))
+  const why = page.locator('.session-foot .is-over')
+  await expect(why).toHaveText('Sobran 12 letras')
+  await expect(why).toBeInViewport()
+  await expect(save(page)).toHaveAttribute('aria-disabled', 'true')
+  await expect(page.locator('.sum-count-side [role=status]')).toHaveText('Sobran 12 letras')
+  await audit(page)
+  await shot(page, 'close-over', info)
+})
+
+test('RYT-258 in Parchment: the last step, both texts and the question', async ({ page }, info) => {
+  await page.addInitScript(() => localStorage.setItem('rytta-theme', 'parchment'))
+  const server = await dmPage(page, { live: true })
+  const id = coverChapterId(3)
+  server.book.saveAs(vera, id, { episode: 3, title: 'La marea', summary: 'Contado por Dani.' })
+  await page.goto(close)
+  await step(page)
+  await audit(page)
+  await shot(page, 'close-notes-parchment', info)
+  await page.getByRole('textbox', { name: 'Episodio' }).fill('3')
+  await expect(box(page)).toHaveValue('Contado por Dani.')
+  await box(page).fill(story)
+  server.book.saveAs(vera, id, { summary: 'Corregido por Dani.' })
+  await save(page).click()
+  await expect(clash(page).getByRole('heading', { level: 2 })).toBeFocused()
+  await audit(page)
+  await shot(page, 'close-clash-parchment', info)
+  await clash(page).getByRole('button', { name: 'Quedarme con el suyo' }).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await shot(page, 'close-question-parchment', info)
 })

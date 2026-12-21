@@ -23,10 +23,12 @@ export function LastTime() {
 function Room({ campaignId }: { campaignId: string }) {
   const [before] = useState(() => lastTimeSeen(campaignId))
   return (
-    <div className="last-time" data-room={before !== 'none' || undefined}>
-      <Suspense fallback={null}>
-        <LastTimeCard />
-      </Suspense>
+    <div className="last-time">
+      <div className="last-time-room" data-kept={before !== 'none' || undefined}>
+        <Suspense fallback={null}>
+          <LastTimeCard />
+        </Suspense>
+      </div>
     </div>
   )
 }

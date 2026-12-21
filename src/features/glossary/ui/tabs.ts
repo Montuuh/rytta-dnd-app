@@ -35,6 +35,10 @@ export function inTab(entry: GlossaryEntry, tab: GlossaryTab) {
   return entry.category === tab
 }
 
+/** A shorter list is a few flicks long: letters would only push its entries down the screen. */
+const lettersFrom = 40
+export const needsLetters = (entries: number) => entries >= lettersFrom
+
 /** Entries people look for first, by category; one a campaign does not offer gives way to another. */
 const knownExamples: Partial<Record<GlossaryTab, string[]>> = {
   condition: ['condition.grappled', 'condition.prone', 'condition.poisoned'],

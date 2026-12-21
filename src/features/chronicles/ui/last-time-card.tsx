@@ -21,16 +21,16 @@ export function LastTimeCard() {
   }, [campaign.id, seen])
   if (!last) return null
   const title = last.title.trim()
+  const which =
+    last.episode === null
+      ? t('cover.lastTime')
+      : t(title ? 'cover.card.named' : 'cover.card.untitled', { number: last.episode, title })
   const cover = last.cover && !last.cover.removed_at ? last.cover : null
   return (
     <Link
       className="last-time-card"
       to={open ? chroniclesPath(campaign.id) : `/campaign/${campaign.id}/session`}
-      aria-label={
-        last.episode === null
-          ? t('cover.lastTime')
-          : t(title ? 'cover.card.named' : 'cover.card.untitled', { number: last.episode, title })
-      }
+      aria-label={`${which}. ${last.summary}`}
     >
       <span className="last-time-art" aria-hidden="true">
         {cover ? (

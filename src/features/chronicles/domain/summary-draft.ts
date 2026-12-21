@@ -1,19 +1,25 @@
 import { z } from 'zod'
-import { pictureSchema, type Picture } from './album'
+import { pictureSchema } from './album'
 import type { Chapter } from './book'
 import { cleanSummary } from './summary'
 
 /** RYT-258 (H7): what the summary's box holds, its copy on this device and who wrote over whom. */
 
-export type SummaryText = {
-  title: string
-  summary: string
-  cover: Picture | null
+export const summaryTextSchema = z.object({
+  title: z.string(),
+  summary: z.string(),
+  cover: pictureSchema.nullable(),
   /** The box "Los jugadores lo leen…"; null while it is not on screen (T3). */
-  share: boolean | null
-}
+  share: z.boolean().nullable(),
+})
+export type SummaryText = z.infer<typeof summaryTextSchema>
 /** What the server had when writing began; a null revision is an episode still to create. */
-export type SummaryBase = { id: string; revision: number | null; text: SummaryText }
+export const summaryBaseSchema = z.object({
+  id: z.uuid(),
+  revision: z.number().int().nullable(),
+  text: summaryTextSchema,
+})
+export type SummaryBase = z.infer<typeof summaryBaseSchema>
 export type SummaryDraftCopy = SummaryBase & { mine: SummaryText; at: number }
 
 /** The title, text and picture are the same, whoever reads them. */
@@ -133,17 +139,9 @@ const namesOf = ({ chapterId, episode }: DraftScope) => [
   ...(episode === null ? [] : [`e${episode}`]),
 ]
 
-const textSchema = z.object({
-  title: z.string(),
-  summary: z.string(),
-  cover: pictureSchema.nullable(),
-  share: z.boolean().nullable(),
-})
 const copySchema = z.object({
-  id: z.uuid(),
-  revision: z.number().int().nullable(),
-  text: textSchema,
-  mine: textSchema,
+  ...summaryBaseSchema.shape,
+  mine: summaryTextSchema,
   at: z.number(),
 })
 

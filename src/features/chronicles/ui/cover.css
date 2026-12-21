@@ -35,20 +35,30 @@ html[data-mantine-color-scheme='light'] .cov-episode {
   object-fit: cover;
   object-position: center 42%;
 }
-/* Cream on a dark scrim in every theme, whatever the painting shows behind the words. */
-.cov-front::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    linear-gradient(to top, rgb(20 15 11 / 0.86), rgb(20 15 11 / 0.5) 45%, rgb(20 15 11 / 0) 85%),
-    radial-gradient(90% 120% at 0% 100%, rgb(20 15 11 / 0.55), rgb(20 15 11 / 0) 75%);
+/* Nothing told and no places: the painting takes the 45px of their row, so what is below stays. */
+.cov-front.is-tall {
+  min-height: 221px;
 }
 .cov-front-words {
+  position: relative;
   flex: 1;
   min-width: 0;
   color: #fff6e2;
+}
+/* The scrim is hung from the words, so it covers them at any size of text. Its strengths hold over
+   pure white: 3:1 where the title starts (0.52), 4.5:1 from the line of names down (0.7). */
+.cov-front-words::before {
+  content: '';
+  position: absolute;
+  inset: -1.75rem -100vw -2rem;
+  z-index: -1;
+  background: linear-gradient(
+    to bottom,
+    rgb(20 15 11 / 0),
+    rgb(20 15 11 / 0.52) 1.75rem,
+    rgb(20 15 11 / 0.7) calc(100% - 3.4rem),
+    rgb(20 15 11 / 0.88)
+  );
 }
 .cov-front-words h1 {
   margin: 0;
@@ -301,11 +311,11 @@ html[data-mantine-color-scheme='light'] .cov-episode {
   overflow: hidden;
   font: 400 0.9375rem/1.5 var(--book-font);
   color: var(--app-muted);
-  white-space: pre-line;
   overflow-wrap: anywhere;
 }
 .cov-entry-words > p.is-open {
   display: block;
+  white-space: pre-line;
 }
 .cov-entry.is-title {
   min-height: 44px;
@@ -316,6 +326,13 @@ html[data-mantine-color-scheme='light'] .cov-episode {
 }
 .cov-entry.is-title:last-child::before {
   height: 18px;
+}
+.cov-entry.is-untold a {
+  gap: 8px;
+  color: var(--app-accent);
+}
+.cov-entry.is-untold a > svg {
+  flex: none;
 }
 .cov-entry.is-untold .cov-knot {
   border-style: dashed;
@@ -451,7 +468,13 @@ html[data-mantine-color-scheme='light'] .cov-episode {
 .cov-episode {
   display: grid;
   gap: 12px;
-  max-width: 44rem;
+  /* One measure for the bar, the title and the prose, in the middle of the page. */
+  width: 100%;
+  max-width: 39rem;
+  margin-inline: auto;
+}
+.cov-episode .cov-prose {
+  max-width: none;
 }
 .cov-episode-bar {
   display: flex;
@@ -530,6 +553,9 @@ html[data-mantine-color-scheme='light'] .cov-episode {
     margin: -16px -16px 0;
     border-radius: 0;
   }
+  .cov-front.is-tall {
+    min-height: 173px;
+  }
   .cov-body {
     margin-top: -8px;
   }
@@ -557,5 +583,8 @@ html[data-mantine-color-scheme='light'] .cov-episode {
   }
   .cov-prose {
     font-size: 1.125rem;
+  }
+  .cov-entry-words > p {
+    -webkit-line-clamp: 3;
   }
 }

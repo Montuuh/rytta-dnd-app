@@ -41,14 +41,14 @@ const picture = (over: Partial<NonNullable<LiveNote['picture']>>) =>
 
 describe('the box (RYT-258, H7)', () => {
   it('adds a prompt on its own line with the caret after it, and offers it once', () => {
-    const met = 'A quién conocisteis'
+    const met = 'Conocimos a'
     const first = addPrompt('El agua subió negra. \n', met)
-    expect(first.text).toBe('El agua subió negra.\nA quién conocisteis: ')
+    expect(first.text).toBe('El agua subió negra.\nConocimos a: ')
     expect(first.caret).toBe(first.text.length)
     expect(promptUsed(first.text, met)).toBe(true)
-    expect(promptUsed(first.text, 'Qué queda pendiente')).toBe(false)
-    expect(promptUsed('No sé A quién conocisteis: a nadie', met)).toBe(false)
-    expect(addPrompt('', met).text).toBe('A quién conocisteis: ')
+    expect(promptUsed(first.text, 'Queda pendiente')).toBe(false)
+    expect(promptUsed('No sé Conocimos a: a nadie', met)).toBe(false)
+    expect(addPrompt('', met).text).toBe('Conocimos a: ')
   })
   it('counts characters as the server does and says when the limit is near or passed', () => {
     expect(summaryLength(' 🐉 ñ\r\n')).toBe(3)

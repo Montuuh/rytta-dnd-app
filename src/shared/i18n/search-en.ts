@@ -5,6 +5,8 @@ export const searchEn = {
   'search.close': 'Close search',
   'search.placeholder': 'Rule, item…',
   'search.results': 'Results',
+  'search.suggestions': 'Suggestions',
+  'search.clearField': 'Clear the text',
   'search.more': 'See all {{total}}',
   'search.explore': 'Browse all the rules',
   'search.back': 'Results for “{{query}}”',

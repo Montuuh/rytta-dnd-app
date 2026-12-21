@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { canSend, startSummary, summaryFlow, summaryLine, type SummaryEvent } from './summary-flow'
+import {
+  askLoses,
+  canSend,
+  mustAsk,
+  startSummary,
+  summaryFlow,
+  summaryLine,
+  type SummaryAsk,
+  type SummaryEvent,
+} from './summary-flow'
 
 const opened = (over: Partial<Parameters<typeof startSummary>[0]> = {}) =>
   startSummary({ held: false, clash: false, titled: true, online: true, ...over })
@@ -100,6 +109,60 @@ describe('closing the session', () => {
     })
     const saving = run(stale, { type: 'save' })
     expect(run(saving, { type: 'rewrite' })).toBe(saving)
+  })
+})
+
+describe('leaving something typed behind', () => {
+  const both = run(opened(), { type: 'save' }, { type: 'refused', code: 'stale' })
+  const ask = (about: SummaryAsk, unsaved: boolean): SummaryEvent => ({
+    type: 'ask',
+    ask: about,
+    unsaved,
+  })
+  const cancel: SummaryAsk = { about: 'cancel' }
+  const link: SummaryAsk = { about: 'route', route: '/campaign/x/party' }
+  const skip: SummaryAsk = { about: 'skip' }
+  const theirs: SummaryAsk = { about: 'theirs' }
+
+  it('Cancelar, a link and closing without the episode ask only when there is something', () => {
+    for (const one of [cancel, link, skip]) {
+      expect(run(opened(), ask(one, true)).asking).toEqual(one)
+      expect(run(both, ask(one, true)).asking).toEqual(one)
+      const clean = opened()
+      expect(run(clean, ask(one, false))).toBe(clean)
+    }
+  })
+  it('keeping their text always asks, and only beside both texts', () => {
+    expect(run(both, ask(theirs, false)).asking).toEqual(theirs)
+    expect(mustAsk(opened(), theirs, true)).toBe(false)
+  })
+  it('asks nothing while a save is on its way, once saved, or with only their text on screen', () => {
+    const saving = run(opened(), { type: 'save' })
+    for (const flow of [saving, run(saving, { type: 'saved' }), opened({ held: true })])
+      expect(mustAsk(flow, cancel, true)).toBe(false)
+  })
+  it('answered, the screen is as it was', () => {
+    const before = run(opened(), { type: 'save' }, { type: 'refused', code: 'stale' })
+    const after = run(before, ask(theirs, true), { type: 'answered' })
+    expect(after).toEqual(before)
+  })
+  it('a link leaves the text on this device; anything else loses it, as a link without one does', () => {
+    expect(askLoses(link, true)).toBe(false)
+    expect(askLoses(link, false)).toBe(true)
+    for (const one of [cancel, skip, theirs]) expect(askLoses(one, true)).toBe(true)
+  })
+})
+
+describe('the line that says why it is not saved', () => {
+  const failed = run(opened(), { type: 'save' }, { type: 'refused', code: 'unavailable' })
+  it('is the length while the text is too long, over an earlier failure', () => {
+    expect(summaryLine(opened(), true)).toBe('over')
+    expect(summaryLine(failed, true)).toBe('over')
+    expect(summaryLine(failed)).toBe('unavailable')
+  })
+  it('is the connection before anything else, and nothing once saved', () => {
+    expect(summaryLine(run(opened(), { type: 'connection', online: false }), true)).toBe('offline')
+    expect(summaryLine(run(opened(), { type: 'save' }, { type: 'saved' }), true)).toBeNull()
   })
 })
 

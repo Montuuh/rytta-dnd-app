@@ -177,7 +177,9 @@ describe('RYT-257 ranking: the groups', () => {
       doc('item', 'Poción de agua'),
     ]
     const result = rank(docs, 'a')
-    expect([result.best!.name, ...names(result, 'rule')]).toEqual(['Almacén', 'Agarrado'])
+    // A letter is not a question yet: rows, and no answer on top.
+    expect(result.best).toBeNull()
+    expect([names(result, 'rule'), names(result, 'go')]).toEqual([['Agarrado'], ['Almacén']])
     expect(result.found).toBe(2)
   })
 })

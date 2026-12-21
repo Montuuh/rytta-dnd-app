@@ -66,6 +66,8 @@ describe('arrows', () => {
     ['Home', 2, 0],
     ['End', 0, 2],
     ['a', 0, null],
+    ['ArrowDown', -1, 0],
+    ['ArrowUp', -1, 2],
   ])('%s from %i goes to %s', (key, at, to) => {
     expect(stepTo(key, at, 3)).toBe(to)
   })
@@ -82,7 +84,7 @@ describe('where focus goes', () => {
 })
 
 it('leaves a strip of the page above the sheet, unless the keyboard leaves too little', () => {
-  expect(sheetHeight(844)).toBe(717)
-  expect(sheetHeight(508)).toBe(432)
-  expect(sheetHeight(331)).toBe(331)
+  expect(sheetHeight({ height: 844, inset: 0 })).toBe(717)
+  expect(sheetHeight({ height: 508, inset: 336 })).toBe(456)
+  expect(sheetHeight({ height: 331, inset: 336 })).toBe(331)
 })

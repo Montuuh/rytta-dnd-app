@@ -24,7 +24,8 @@ import '@fontsource-variable/literata/wght-italic.css'
 import './summary-editor.css'
 
 /** The first prompt is the text's placeholder; the others add a line of their own. */
-const [first, ...others]: readonly SummaryPrompt[] = summaryPrompts
+const [first, ...others] = summaryPrompts
+type Other = Exclude<SummaryPrompt, typeof first>
 
 export type SummaryBoxProps = {
   value: SummaryText
@@ -38,6 +39,8 @@ export type SummaryBoxProps = {
   textRef?: RefObject<HTMLTextAreaElement | null>
   /** What the text is called, when the page around it does not say. */
   label?: string
+  /** Drawn as form fields, with their names over them, where the page around it is a form. */
+  fields?: boolean
   /** The session's close writes words only: a picture is chosen on the episode's page. */
   picture?: boolean
   /** Offered while the text is over the limit: take it to the Libro. */
@@ -53,6 +56,7 @@ export function SummaryBox({
   titleRef,
   textRef,
   label,
+  fields = false,
   picture = true,
   onAsChapter,
 }: SummaryBoxProps) {
@@ -62,9 +66,9 @@ export function SummaryBox({
   const countId = useId()
   const set = (patch: Partial<SummaryText>) => onChange({ ...value, ...patch })
 
-  const add = (prompt: SummaryPrompt) => {
+  const add = (prompt: Other) => {
     if (busy) return
-    const next = addPrompt(value.summary, t(`cover.write.${prompt}`))
+    const next = addPrompt(value.summary, t(`cover.write.told.${prompt}`))
     // In the same tap, so a phone opens its keyboard on the new line.
     flushSync(() => set({ summary: next.text }))
     text.current?.focus()
@@ -72,13 +76,14 @@ export function SummaryBox({
   }
 
   return (
-    <div className="sum-box">
+    <div className={`sum-box${fields ? ' is-fields' : ''}`}>
       <Textarea
         ref={titleRef}
-        variant="unstyled"
+        variant={fields ? 'default' : 'unstyled'}
         classNames={{ input: 'sum-field sum-title user-copy' }}
-        aria-label={t('cover.write.title')}
-        placeholder={t('cover.write.title')}
+        label={fields ? t('cover.write.title') : undefined}
+        aria-label={fields ? undefined : t('cover.write.title')}
+        placeholder={fields ? undefined : t('cover.write.title')}
         autosize
         minRows={1}
         maxLength={bookLimits.title}
@@ -93,11 +98,12 @@ export function SummaryBox({
       />
       <Textarea
         ref={text}
-        variant="unstyled"
+        variant={fields ? 'default' : 'unstyled'}
         classNames={{ input: 'sum-field sum-text user-copy' }}
-        aria-label={label ?? t('cover.write.text')}
+        label={fields ? (label ?? t('cover.write.text')) : undefined}
+        aria-label={fields ? undefined : (label ?? t('cover.write.text'))}
         aria-describedby={countId}
-        placeholder={t(`cover.write.${first!}`)}
+        placeholder={t(`cover.write.${first}`)}
         autosize
         minRows={4}
         readOnly={busy}
@@ -105,7 +111,7 @@ export function SummaryBox({
         onChange={(event) => set({ summary: event.currentTarget.value })}
       />
       {others
-        .filter((prompt) => !promptUsed(value.summary, t(`cover.write.${prompt}`)))
+        .filter((prompt) => !promptUsed(value.summary, t(`cover.write.told.${prompt}`)))
         .map((prompt) => (
           <button
             key={prompt}
@@ -161,7 +167,10 @@ export function ShareCheck({
   )
 }
 
-/** "101 de 600", said aloud only when it gets near the limit, reaches it or passes it. */
+/**
+ * "101 de 600", said aloud only when it gets near the limit, reaches it or passes it. How much is
+ * too much shows in the line that stays in sight beside Guardar.
+ */
 function Count({ id, text, onAsChapter }: { id: string; text: string; onAsChapter?: () => void }) {
   const { t } = useTranslation()
   const { count, level, excess } = summaryCount(text)
@@ -183,7 +192,7 @@ function Count({ id, text, onAsChapter }: { id: string; text: string; onAsChapte
         </Button>
       )}
       <span id={id} className="sum-count" data-level={level}>
-        {level === 'over' ? words : t('cover.write.count', { count, limit: summaryLimit })}
+        {t('cover.write.count', { count, limit: summaryLimit })}
       </span>
       <VisuallyHidden role="status">{spoken}</VisuallyHidden>
     </div>

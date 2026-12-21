@@ -49,6 +49,9 @@
 .sx-body .sx-head .sx-field input:not(:disabled) {
   background: transparent;
 }
+.sx-head .mantine-CloseButton-root {
+  color: var(--app-muted);
+}
 .sx-field input::placeholder {
   color: var(--app-muted);
   opacity: 1;
@@ -148,6 +151,9 @@
     background: var(--app-select-tint);
     box-shadow: var(--select-rail);
   }
+  .sx-option:hover {
+    background: var(--app-select-tint);
+  }
 }
 [data-keys] .sx-option[data-active] {
   background: var(--app-select-tint);
@@ -219,17 +225,26 @@
 .sx-answer > .sx-loading {
   margin-left: calc(var(--sx-margin) + var(--sx-gap) * 2);
 }
-[data-type='condition'] .sx-answer > * {
-  margin-left: 0;
+/* What a spell does takes longer to say than a condition. */
+.sx-answer[data-spell] > .sx-text {
+  -webkit-line-clamp: 6;
+  line-clamp: 6;
 }
-/* The text was still on its way when this was drawn: the room of the longest answer is kept, and
-   what comes fits in it (four lines, and three facts of one). */
+.sx-option > .sx-text {
+  margin-top: 6px;
+}
+/* The text was still on its way when this was drawn: its room is kept, and what comes fits in it
+   (three lines and two facts of one; a spell, six and three). */
 .sx-answer[data-reserved] {
-  min-height: calc(4 * 1.45em);
+  min-height: calc(5 * 1.45em + 12px);
   align-content: start;
 }
-.sx-answer[data-reserved][data-facts] {
-  min-height: calc(7 * 1.45em + 18px);
+.sx-answer[data-reserved]:not([data-spell]) > .sx-text {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.sx-answer[data-reserved][data-spell] {
+  min-height: calc(9 * 1.45em + 18px);
 }
 .sx-answer[data-reserved] .sx-fact > * {
   display: block;
@@ -310,13 +325,19 @@
   color: inherit;
 }
 
-/* The actions of a turn, two by two. */
-[data-part='actions'] .sx-page {
+/* Short names, two by two: the actions of a turn, the DM's places and actions. */
+:is([data-part='actions'], [data-part='places']) .sx-page {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
   column-gap: 12px;
 }
-[data-part='actions'] .sx-page > .sx-option {
+[data-part='places'] .sx-page > .sx-option {
+  padding-block: 2px;
+}
+[data-part='places'] .sx-name {
+  line-height: 1.2;
+}
+:is([data-part='actions'], [data-part='places']) .sx-page > .sx-option {
   min-height: 44px;
   border-top: 0;
   border-bottom: 1px solid color-mix(in srgb, var(--app-border) 55%, transparent);
@@ -328,20 +349,16 @@
 [data-part='recent'] .sx-option {
   min-height: 44px;
 }
+/* On the line of the first search. */
 .sx-clear {
-  color: var(--app-accent);
-  margin-left: calc(var(--sx-pad) + var(--sx-margin) + var(--sx-gap) + 1px);
-  padding-inline: 11px;
-}
-/* First on the page, the button shares the line of the first search. */
-.sx-clear[data-first] {
   position: absolute;
   z-index: 2;
-  top: 0;
   right: 0;
-  margin: 0;
+  height: 44px;
+  padding-inline: 11px;
+  color: var(--app-accent);
 }
-.sx-list > [data-part='recent']:first-child .sx-option:first-child {
+[data-part='recent'] .sx-option:first-child {
   padding-right: 6.5rem;
 }
 
@@ -392,7 +409,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 48px;
+  min-height: 44px;
   padding: 6px var(--sx-pad);
   border: 0;
   border-top: 1px solid var(--app-border);
@@ -446,8 +463,11 @@
   .sx-answer > .sx-loading {
     margin-left: 0;
   }
-  .sx-answer[data-reserved][data-facts] {
-    min-height: calc(10 * 1.45em + 18px);
+  .sx-answer[data-reserved] {
+    min-height: calc(7 * 1.45em + 12px);
+  }
+  .sx-answer[data-reserved][data-spell] {
+    min-height: calc(12 * 1.45em + 18px);
   }
   .sx-page > .sx-option {
     margin-left: calc(var(--sx-pad) * -1);
@@ -455,9 +475,6 @@
   }
   .sx-gloss {
     flex-wrap: wrap;
-  }
-  .sx-clear {
-    margin-left: 0;
   }
   .sx-waiting {
     padding-left: var(--sx-pad);

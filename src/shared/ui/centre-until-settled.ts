@@ -1,8 +1,12 @@
 /**
  * Scrolls an element reached by a link or a jump into place and keeps it there while the sections around it replace their
  * estimated spacers with real rows, until the user takes over the scroll (or ~650 ms pass).
+ * A number holds the element's top that many pixels below the top of the window instead.
  */
-export function centreUntilSettled(row: HTMLElement, block: ScrollLogicalPosition = 'center') {
+export function centreUntilSettled(
+  row: HTMLElement,
+  block: ScrollLogicalPosition | number = 'center',
+) {
   let frame = 0
   let frames = 0
   const events = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const
@@ -12,7 +16,8 @@ export function centreUntilSettled(row: HTMLElement, block: ScrollLogicalPositio
   }
   const step = () => {
     if (!row.isConnected) return stop()
-    row.scrollIntoView({ block })
+    if (typeof block === 'number') window.scrollBy(0, row.getBoundingClientRect().top - block)
+    else row.scrollIntoView({ block })
     if (++frames < 40) frame = requestAnimationFrame(step)
     else stop()
   }

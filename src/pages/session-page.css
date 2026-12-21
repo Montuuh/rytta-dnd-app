@@ -1,6 +1,53 @@
-@media (max-width: 36em) {
-  .session-actions {
-    flex-direction: column;
-    align-items: stretch;
+/* The close's actions stay in reach over a long step: above the phone's bottom bar, at the foot of
+   the screen elsewhere. */
+.session-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: grid;
+  gap: 8px;
+  padding-block: 10px;
+  border-top: 1px solid var(--app-border);
+  background: var(--app-bg);
+}
+.session-foot p {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+.session-foot .is-over,
+.session-foot [role='alert'] {
+  color: var(--mantine-color-error);
+  font-weight: 700;
+}
+.session-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* What a field scrolled to by the keyboard must clear. */
+html:has(.session-closing) {
+  scroll-padding-bottom: 6rem;
+}
+@media (max-width: 47.99em) {
+  .has-bottom-nav .session-foot {
+    bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom));
   }
+  html:has(.session-closing) {
+    scroll-padding-bottom: calc(var(--bottom-nav-h) + 6rem + env(safe-area-inset-bottom));
+  }
+  .session-actions > :last-child {
+    flex: 1 1 auto;
+  }
+}
+/* A link has no height of its own to centre its words in. */
+.session-told.mantine-Button-root {
+  display: inline-grid;
+  align-content: center;
+}
+.session-back {
+  justify-content: space-between;
+  padding: 8px 8px 8px 12px;
+  border-left: 3px solid var(--app-accent);
+  border-radius: 0 8px 8px 0;
+  background: var(--app-raised);
 }

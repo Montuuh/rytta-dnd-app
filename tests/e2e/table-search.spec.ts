@@ -32,6 +32,17 @@ async function openSearch(page: Page) {
   await trigger(page).click()
   await expect(field(page)).toBeFocused()
 }
+/** A visual viewport of our own: Playwright has no on-screen keyboard. */
+async function simulateKeyboard(page: Page, height: number) {
+  await page.addInitScript((size) => {
+    const viewport = Object.assign(new EventTarget(), {
+      height: innerHeight - size,
+      offsetTop: 0,
+      scale: 1,
+    })
+    Object.defineProperty(window, 'visualViewport', { value: viewport })
+  }, height)
+}
 /** Every kind has answered: nothing on screen is still on its way. */
 async function settled(page: Page) {
   await expect(page.locator('.sx-waiting')).toHaveCount(0)
@@ -332,15 +343,30 @@ test('a rule opens over the fight and the way back is one step at a time', async
   const was = await scroll()
   expect(was).toBeGreaterThan(0)
 
-  for (const [way, back] of [
+  for (const [way, goBack] of [
     ['the arrow', () => rule(page).getByRole('button', { name: 'Resultados de «de»' }).click()],
     ['Escape', () => page.keyboard.press('Escape')],
     ['the phone’s Back', () => page.goBack()],
   ] as const) {
     await page.keyboard.press('Enter')
     await expect(rule(page)).toBeVisible()
-    await expect(page.locator('.gl-sheet-content :focus')).toHaveCount(1)
-    await back()
+    await expect(page.locator('.gl-sheet-headword')).toBeFocused()
+    // The way back stands over the title, and the fight stays as visible as under the search.
+    // Both in one look: the sheet may still be sliding in.
+    expect(
+      await rule(page).evaluate((sheet) => {
+        const top = (part: string) => sheet.querySelector(part)!.getBoundingClientRect().top
+        return top('.gl-sheet-back') < top('.gl-sheet-headword')
+      }),
+    ).toBe(true)
+    expect(
+      await page
+        .locator('.mantine-Drawer-overlay')
+        .evaluateAll((veils) =>
+          veils.map((veil) => getComputedStyle(veil).backgroundColor.match(/[\d.]+(?=\)$)/)?.[0]),
+        ),
+    ).toEqual(expect.arrayContaining(['0.3', '0']))
+    await goBack()
     await expect(rule(page)).toHaveCount(0)
     await expect(search(page)).toBeVisible()
     await expect(field(page)).toBeFocused()
@@ -353,7 +379,7 @@ test('a rule opens over the fight and the way back is one step at a time', async
   // The cross of the rule ends both: the reader is on their turn again.
   await page.keyboard.press('Enter')
   await expect(rule(page)).toBeVisible()
-  await rule(page).locator('.gl-sheet-header button').click()
+  await rule(page).locator('.gl-sheet-header button').last().click()
   await expect(rule(page)).toHaveCount(0)
   await expect(search(page)).toHaveCount(0)
   await expect(trigger(page)).toBeFocused()
@@ -445,6 +471,9 @@ test('before typing: what affects the reader, their turn and their last searches
   await searchTable(page, { conditions: ['grappled', 'poisoned'], fight: true })
   await page.goto(home)
   await openSearch(page)
+  // Nobody has asked for anything yet.
+  await page.keyboard.press('Enter')
+  await expect(rule(page)).toHaveCount(0)
   const affects = group(page, 'Te afecta').getByRole('option')
   await expect(affects).toHaveCount(2)
   await expect(affects.first()).toContainText('Velocidad 0')
@@ -478,10 +507,20 @@ test('before typing: what affects the reader, their turn and their last searches
   await field(page).fill('')
   const recent = group(page, 'Hace poco').getByRole('option')
   await expect(recent).toHaveText(['cobertura'])
+  // "Borrar" is on the line of the first search, beside the heading.
+  const clear = page.getByRole('button', { name: 'Borrar las últimas búsquedas' })
+  expect(Math.round((await clear.boundingBox())!.y)).toBeCloseTo(
+    Math.round((await recent.first().boundingBox())!.y),
+    -1,
+  )
   await recent.first().click()
   await expect(field(page)).toHaveValue('cobertura')
   await expect(field(page)).toBeFocused()
-  await field(page).fill('')
+  // The cross takes the words away first; only then does it close.
+  await search(page).getByRole('button', { name: 'Borrar el texto' }).click()
+  await expect(field(page)).toHaveValue('')
+  await expect(field(page)).toBeFocused()
+  await expect(search(page).getByRole('button', { name: 'Cerrar búsqueda' })).toBeVisible()
   await page.getByRole('button', { name: 'Borrar las últimas búsquedas' }).click()
   await expect(group(page, 'Hace poco')).toHaveCount(0)
   await expect(field(page)).toBeFocused()
@@ -498,6 +537,56 @@ test('in a fight the DM sees what affects whoever is acting', async ({ page }) =
   await expect(group(page, 'Afecta a Arin').getByRole('option')).toContainText(['Velocidad 0'])
   await expect(group(page, 'Paneles').getByRole('option')).toHaveCount(10)
   await expect(group(page, 'Acciones').getByRole('option')).toHaveCount(6)
+})
+
+test('above the keyboard the DM sees every place and action', async ({ page }) => {
+  test.skip(!phone(page), 'phone geometry')
+  await simulateKeyboard(page, 336)
+  await searchTable(page, { as: 'dm' })
+  await page.goto(home)
+  await openSearch(page)
+  await expect(group(page, 'Paneles').getByRole('option')).toHaveCount(10)
+  const last = (await group(page, 'Acciones').getByRole('option').last().boundingBox())!
+  const seen = (await page.locator('.sx-scroll').boundingBox())!
+  expect(last.y + last.height).toBeLessThanOrEqual(seen.y + seen.height + 1)
+})
+
+/** The reads of the open search are a minute old and the reader comes back to the app. */
+async function comeBackLater(page: Page) {
+  await page.clock.fastForward(61_000)
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event('visibilitychange', { bubbles: true }))
+    window.dispatchEvent(new Event('focus'))
+  })
+}
+test('a quest the DM hides leaves the open search', async ({ page }) => {
+  await page.clock.install()
+  const { quests } = await searchTable(page)
+  await page.goto(`${home}/party`)
+  await openSearch(page)
+  await field(page).fill('faro')
+  await expect(options(page).first()).toContainText('Luces en el faro')
+  quests.quests()[0]!.published = false
+  await comeBackLater(page)
+  await expect(options(page).filter({ hasText: 'Luces en el faro' })).toHaveCount(0)
+  await expect(options(page).first()).toContainText('Nadia del faro')
+  await expect(field(page)).toBeFocused()
+})
+test('a module the DM closes leaves the open search with all it held', async ({ page }) => {
+  await page.clock.install()
+  const { fixture } = await searchTable(page)
+  await page.goto(`${home}/party`)
+  await openSearch(page)
+  await field(page).fill('faro')
+  await settled(page)
+  await expect(group(page, 'Personas').getByRole('option')).toHaveCount(1)
+  fixture.setModules(['party', 'inventory', 'shops', 'quests', 'combat', 'glossary'])
+  await comeBackLater(page)
+  await expect(group(page, 'Personas')).toHaveCount(0)
+  await expect(options(page).first()).toContainText('Luces en el faro')
+  await field(page).fill('cronicas')
+  await expect(group(page, 'Ir a')).toHaveCount(0)
+  await expect(options(page).filter({ hasText: 'Pantalla' })).toHaveCount(0)
 })
 
 test('signing out, or in with another account, leaves no search on the device', async ({
@@ -594,18 +683,29 @@ test('when the search cannot load the campaign goes on and it can be tried again
   await expect(notice).toHaveCount(0)
 })
 
+test('a search opened once keeps working without connection', async ({ page, context }) => {
+  await searchTable(page)
+  await page.goto(home)
+  await openSearch(page)
+  await field(page).fill('faro')
+  await settled(page)
+  await page.keyboard.press('Escape')
+  await expect(search(page)).toHaveCount(0)
+  await context.setOffline(true)
+  await openSearch(page)
+  await field(page).fill('faro')
+  await expect(options(page).first()).toContainText('Luces en el faro')
+  await field(page).fill('agarrado')
+  await expect(options(page).first()).toContainText('Velocidad 0')
+  await expect(search(page).getByRole('alert')).toHaveCount(0)
+  await context.setOffline(false)
+})
+
 test('on a phone the sheet stands on the keyboard and keeps its height while typing', async ({
   page,
 }) => {
   test.skip(!phone(page), 'phone geometry')
-  await page.addInitScript(() => {
-    const viewport = Object.assign(new EventTarget(), {
-      height: innerHeight,
-      offsetTop: 0,
-      scale: 1,
-    })
-    Object.defineProperty(window, 'visualViewport', { value: viewport })
-  })
+  await simulateKeyboard(page, 0)
   await searchTable(page)
   await page.goto(home)
   await openSearch(page)
@@ -623,7 +723,7 @@ test('on a phone the sheet stands on the keyboard and keeps its height while typ
     })
     .toBe(844 - 336)
   const { height } = await box()
-  expect(Math.round(height)).toBe(Math.round(508 * 0.85))
+  expect(Math.round(height)).toBe(508 - 52)
   for (const query of ['a', 'agarrado', 'zzzz', '']) {
     await field(page).fill(query)
     expect((await box()).height).toBe(height)

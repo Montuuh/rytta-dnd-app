@@ -281,6 +281,8 @@ export type CoverView =
       detailed: ReadonlySet<string>
       /** The episode that telling a new one writes. */
       tell: number
+      /** Nothing told and no places yet: the painting takes the room their row would have. */
+      tall: boolean
       /** "+" waits until the story has begun: before it, the steps say what to do. */
       add: boolean
     }
@@ -295,10 +297,12 @@ export function coverView(input: {
   episodes: readonly Episode[]
   /** From `chronicleShelf`. */
   steps: Step[] | null
+  /** How many tabs show, from `chronicleShelf`. */
+  places: number
   /** The reader asked for the whole thread. */
   unfolded: boolean
 }): CoverView {
-  const { book, last, episodes, steps, unfolded } = input
+  const { book, last, episodes, steps, places, unfolded } = input
   if (book === 'error') return { kind: 'error' }
   if (book === 'loading' || last === 'loading') return { kind: 'loading' }
   const page = coverPage(book, episodes, last === 'error' ? null : coverRecap(last))
@@ -322,6 +326,7 @@ export function coverView(input: {
     hidden,
     detailed: detailedIn(page.parts, book.chapters.length),
     tell,
+    tall: asked && !page.last && places === 0,
     add: !asked,
   }
 }

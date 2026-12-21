@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { GlossaryCategory, GlossaryEntry } from '../domain/catalog'
-import { categoriesOf } from './tabs'
+import { categoriesOf, needsLetters } from './tabs'
 
 const entry = (
   id: string,
@@ -62,5 +62,12 @@ describe('categoriesOf', () => {
       ['rule', 1],
       ['homebrew', 2],
     ])
+  })
+})
+
+describe('needsLetters', () => {
+  it('starts at forty entries', () => {
+    expect(needsLetters(39)).toBe(false)
+    expect(needsLetters(40)).toBe(true)
   })
 })

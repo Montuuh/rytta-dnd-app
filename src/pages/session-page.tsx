@@ -1,4 +1,4 @@
-import { Suspense, useLayoutEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Alert,
@@ -11,7 +11,7 @@ import {
   Textarea,
   Title,
 } from '@mantine/core'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { QueryFeedback, useCampaign } from '@/features/campaigns'
@@ -26,15 +26,24 @@ import {
 } from '@/features/combat'
 import {
   chroniclesScope,
+  clearCloseCopy,
+  closeUnsaved,
   LastSummaryPage,
+  readCloseCopy,
+  resumeJournal,
   SessionChapterStep,
+  writeCloseCopy,
   type ChapterStepDraft,
   type ClosedEpisode,
 } from '@/features/chronicles'
 import { LootDrawer, catalogueQuery } from '@/features/inventory'
+import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { Modal } from '@/shared/ui/overlays'
 import { PageHead } from '@/shared/ui/page-head'
 import { usePromiseTools } from '@/shared/ui/promise-context'
+import { UnsavedDialog } from '@/shared/ui/unsaved-dialog'
+import { afterOverlayEntriesSettle } from '@/shared/ui/use-back-to-close'
+import { useLeaveGuard } from '@/shared/ui/use-leave-guard'
 import './session-page.css'
 
 function useContinuity() {
@@ -59,6 +68,7 @@ function DmJournal() {
   // The episode the close told, to open from the journal.
   const [told, setTold] = useState<ClosedEpisode>(null)
   const [reloadKey, setReloadKey] = useState(0)
+  const userId = useAuth().state.user!.id
   const encounterId = params.get('encounter')
   const editing = params.has('close') || Boolean(encounterId)
   // Back from the close: the journal takes the keyboard in the same frame its buttons leave.
@@ -67,6 +77,8 @@ function DmJournal() {
     if (editing || !returning.current) return
     returning.current = false
     journalHeading.current?.focus()
+    // The question that closed it may still hand the keyboard back to a button that is gone.
+    focusWhenReady(() => journalHeading.current, { leaving: '[role="dialog"]' })
   }, [editing])
   const enter = () => {
     setClosed(false)
@@ -80,7 +92,9 @@ function DmJournal() {
         requestedEncounter={encounterId}
         onReload={async () => {
           const result = await saved.refetch()
-          if (result.isSuccess) setReloadKey((value) => value + 1)
+          if (!result.isSuccess) return
+          clearCloseCopy(userId, campaign.id)
+          setReloadKey((value) => value + 1)
         }}
         onExit={(completed, episode) => {
           setClosed(completed)
@@ -95,7 +109,7 @@ function DmJournal() {
       <PageHead title={t('session.journal')} headingRef={journalHeading} />
       {closed && <Text role="status">{t('session.closed')}</Text>}
       {closed && told && (
-        <Button component={Link} w="fit-content" to={told.href}>
+        <Button component={Link} w="fit-content" className="session-told" to={told.href}>
           {t('session.openEpisode', { number: told.episode })}
         </Button>
       )}
@@ -312,20 +326,33 @@ function CloseSession({
   onReload: () => Promise<void>
   onExit: (completed: boolean, told?: ClosedEpisode) => void
 }) {
-  const { t } = useTranslation()
-  // RYT-258 (H5): the close always ends in the episode, where its summary lives.
-  const [chapter, setChapter] = useState<ChapterStepDraft | null>(null)
+  const { t, i18n } = useTranslation()
   const campaign = useCampaign()
   const cache = useQueryClient()
   const { state } = useAuth()
   const save = useSaveSessionContinuity(campaign.id)
   const promises = usePromiseTools()
-  const [base] = useState(saved)
-  const [step, setStep] = useState(0)
-  const [encounterId, setEncounter] = useState(requestedEncounter ?? base.lastEncounter?.id ?? '')
-  const [pendingReward, setReward] = useState(base.pendingReward)
-  const [privateNote, setNote] = useState(base.privateNote)
-  const [nextScene, setScene] = useState(base.nextScene)
+  const navigate = useNavigate()
+  const userId = state.user!.id
+  // What this device kept of a close that was left half written, over what the server had then.
+  const [copy] = useState(() => readCloseCopy(userId, campaign.id))
+  const [restored, setRestored] = useState(copy?.at ?? null)
+  const [fresh] = useState(() => ({
+    encounterId: requestedEncounter ?? saved.lastEncounter?.id ?? '',
+    pendingReward: saved.pendingReward,
+    privateNote: saved.privateNote,
+    nextScene: saved.nextScene,
+    revision: saved.revision,
+  }))
+  const [first] = useState(() => resumeJournal(copy, fresh))
+  const [base, setBase] = useState(first.base)
+  const [step, setStep] = useState(copy?.step ?? 0)
+  const [encounterId, setEncounter] = useState(requestedEncounter ?? first.journal.encounterId)
+  const [pendingReward, setReward] = useState(first.journal.pendingReward)
+  const [privateNote, setNote] = useState(first.journal.privateNote)
+  const [nextScene, setScene] = useState(first.journal.nextScene)
+  // RYT-258 (H5): the close always ends in the episode, where its summary lives.
+  const [chapter, setChapter] = useState<ChapterStepDraft | null>(copy?.chapter ?? null)
   const [giving, setGiving] = useState(false)
   const [delivered, setDelivered] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -335,9 +362,8 @@ function CloseSession({
   useLayoutEffect(() => {
     heading.current?.focus()
   }, [step])
-  const initialEncounter = requestedEncounter ?? base.lastEncounter?.id ?? ''
   const unchanged = [
-    encounterId === initialEncounter,
+    encounterId === base.encounterId,
     pendingReward === base.pendingReward && !delivered,
     privateNote === base.privateNote && nextScene === base.nextScene,
   ][step]
@@ -352,7 +378,7 @@ function CloseSession({
     revision: base.revision,
   }
   // The journal saves first, once, so a failed episode never costs the DM their notes.
-  const [journalSaved, setJournalSaved] = useState(false)
+  const [journalSaved, setJournalSaved] = useState(first.journalSaved)
   const saveJournal = async () => {
     if (journalSaved) return true
     try {
@@ -363,6 +389,54 @@ function CloseSession({
       return false
     }
   }
+
+  // ---------- Nothing typed is lost on the way ----------
+  const written = {
+    base,
+    journal: { encounterId, pendingReward, privateNote, nextScene },
+    journalSaved,
+    chapter,
+  }
+  const unsaved = closeUnsaved(written)
+  const snapshot = JSON.stringify([step, written])
+  const [safe, setSafe] = useState(true)
+  // Saved, or gone on in the editor: what follows on screen is not kept again.
+  const over = useRef(false)
+  useEffect(() => {
+    if (over.current) return
+    if (unsaved) setSafe(writeCloseCopy(userId, campaign.id, { ...written, step, at: Date.now() }))
+    else clearCloseCopy(userId, campaign.id)
+    // `snapshot` is everything the copy holds.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [snapshot, unsaved, userId, campaign.id])
+  const forget = () => {
+    over.current = true
+    clearCloseCopy(userId, campaign.id)
+  }
+  /** Where the DM was going with something unsaved: a page, or back to the journal. */
+  const [leaving, setLeaving] = useState<{ route: string | null } | null>(null)
+  useLeaveGuard(unsaved, (route) => setLeaving({ route }))
+  const leave = async () => {
+    const route = leaving?.route ?? null
+    setLeaving(null)
+    if (!safe) forget()
+    await afterOverlayEntriesSettle()
+    if (route === null) onExit(false)
+    else void navigate(route)
+  }
+  const startOver = () => {
+    setBase(fresh)
+    setEncounter(fresh.encounterId)
+    setReward(fresh.pendingReward)
+    setNote(fresh.privateNote)
+    setScene(fresh.nextScene)
+    setChapter(null)
+    setJournalSaved(false)
+    setRestored(null)
+    if (step !== 0) setStep(0)
+    else heading.current?.focus()
+  }
+
   const titles = ['session.combat', 'session.rewards', 'session.prepare'] as const
   return (
     <Stack maw={760} className="session-closing">
@@ -380,6 +454,18 @@ function CloseSession({
       <Text size="sm" c="dimmed">
         {t('session.progress', { current: step + 1 })}
       </Text>
+      {restored !== null && (
+        <Group className="session-back" role="status">
+          <Text size="sm">
+            {t('book.draftBack', {
+              time: new Intl.DateTimeFormat(i18n.language, { timeStyle: 'short' }).format(restored),
+            })}
+          </Text>
+          <Button variant="default" size="compact-md" mih={44} onClick={startOver}>
+            {t('book.discard')}
+          </Button>
+        </Group>
+      )}
       {!last && (
         <Paper p="md">
           <Stack>
@@ -477,7 +563,10 @@ function CloseSession({
             saveJournal={saveJournal}
             // The journal is saved with what the earlier steps said: it is not edited after that.
             onBack={journalSaved ? undefined : () => setStep(2)}
+            safe={safe}
+            onHandedOver={forget}
             onDone={(told) => {
+              forget()
               void cache.invalidateQueries(sessionContinuityQuery(state.user!.id, campaign.id))
               onExit(true, told)
             }}
@@ -495,24 +584,33 @@ function CloseSession({
         </Alert>
       )}
       {!last && (
-        <Group className="session-actions">
-          <Button variant="subtle" onClick={() => (step === 0 ? onExit(false) : setStep(step - 1))}>
-            {t('session.back')}
-          </Button>
-          {unchanged && (
+        <div className="session-foot">
+          <div className="session-actions">
             <Button
-              variant="default"
+              variant="subtle"
               onClick={() => {
-                if (step === 0) setEncounter(base.lastEncounter?.id ?? '')
-                setStep(step + 1)
+                if (step > 0) setStep(step - 1)
+                else if (unsaved) setLeaving({ route: null })
+                else onExit(false)
               }}
             >
-              {t('session.skip')}
+              {t('session.back')}
             </Button>
-          )}
-          <Button onClick={() => setStep(step + 1)}>{t('session.next')}</Button>
-        </Group>
+            {unchanged && (
+              <Button variant="default" onClick={() => setStep(step + 1)}>
+                {t('session.skip')}
+              </Button>
+            )}
+            <Button onClick={() => setStep(step + 1)}>{t('session.next')}</Button>
+          </div>
+        </div>
       )}
+      <UnsavedDialog
+        opened={leaving !== null}
+        loses={!safe}
+        onStay={() => setLeaving(null)}
+        onGo={() => void leave()}
+      />
     </Stack>
   )
 }

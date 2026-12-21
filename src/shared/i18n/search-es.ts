@@ -7,6 +7,8 @@ export const searchEs = {
   'search.close': 'Cerrar búsqueda',
   'search.placeholder': 'Regla, objeto…',
   'search.results': 'Resultados',
+  'search.suggestions': 'Sugerencias',
+  'search.clearField': 'Borrar el texto',
   'search.more': 'Ver los {{total}}',
   'search.explore': 'Explorar todas las reglas',
   'search.back': 'Resultados de «{{query}}»',

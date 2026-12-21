@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { UnstyledButton } from '@mantine/core'
-import { Check, ChevronRight } from 'lucide-react'
+import { Check, ChevronRight, PenLine } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { useCampaign } from '@/features/campaigns'
@@ -82,7 +82,8 @@ export function UntoldKnot({ entry }: { entry: UntoldEntry }) {
       </span>
       <div className="cov-entry-words">
         <Link to={entryPath(campaign.id, entry)!}>
-          {t('cover.untold', { number: entry.episode })}
+          {t('cover.tell', { number: entry.episode })}
+          <PenLine size={18} aria-hidden="true" />
         </Link>
         {entry.title && <p className="user-copy">{entry.title}</p>}
       </div>

@@ -64,6 +64,12 @@ async function prefer(page: Page, language: string, theme: string) {
 const places = (page: Page) => page.getByRole('navigation', { name: 'Sitios de Crónicas' })
 const last = (page: Page) => page.getByRole('region', { name: 'La última vez' })
 const tabNames = (page: Page) => places(page).getByRole('link').allInnerTexts()
+/** The same screen on the light theme, for what a capture or an audit must see in both. */
+async function parchment(page: Page) {
+  await page.evaluate(() => localStorage.setItem('rytta-theme', 'parchment'))
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-mantine-color-scheme', 'light')
+}
 /** Every write of the chronicle leaves through one of these. */
 const isWrite = (method: string) => !/^(get|list)_/.test(method)
 
@@ -97,7 +103,7 @@ for (const [language, theme] of [
         .reverse(),
     )
     await expect(page.locator('.cov-part h3')).toHaveText(['El puente', 'El valle'])
-    // The three latest carry their summary, in two lines at most, and their picture if they have
+    // The three latest carry their summary, two lines on a phone and three from a tablet on, and their picture if they have
     // one (episode 7 has none); the older ones are a title.
     const entries = page.locator('.cov-part .cov-entry')
     await expect(page.locator('.cov-part .cov-entry p')).toHaveText([
@@ -108,8 +114,12 @@ for (const [language, theme] of [
     expect(
       await page
         .locator('.cov-part .cov-entry p')
-        .evaluateAll((all) =>
-          all.every((p) => p.clientHeight <= 2 * parseFloat(getComputedStyle(p).lineHeight) + 1),
+        .evaluateAll(
+          (all, lines) =>
+            all.every(
+              (p) => p.clientHeight <= lines * parseFloat(getComputedStyle(p).lineHeight) + 1,
+            ),
+          phone(info.project.name) ? 2 : 3,
         ),
     ).toBe(true)
     expect(
@@ -319,6 +329,13 @@ test('"+" opens each place, which stays though nothing was added', async ({ page
   await page.keyboard.press('Escape')
   await expect(row('El episodio 3')).toBeHidden()
   await expect(add).toBeFocused()
+  await parchment(page)
+  await add.click()
+  await expect(row('El episodio 3')).toBeVisible()
+  if (phone(info.project.name)) await audit(page, '[role="dialog"]')
+  await shot(page, `cover-add-parchment-${info.project.name}`, false)
+  await page.keyboard.press('Escape')
+  await expect(row('El episodio 3')).toBeHidden()
 
   await add.click()
   await row('Una foto').click()
@@ -357,6 +374,18 @@ test('one summary has its page, with a way to its title and date', async ({ page
   )
   await audit(page)
   await shot(page, `episode-${info.project.name}`)
+  // One measure in the middle of the page: the title stands over its prose.
+  const middle = async (selector: string) => {
+    const { x, width } = (await page.locator(selector).boundingBox())!
+    return x + width / 2
+  }
+  const centre = await middle('main')
+  for (const part of ['.cov-episode', '.cov-episode h1', '.cov-episode .cov-prose'])
+    expect(Math.abs((await middle(part)) - centre)).toBeLessThan(2)
+  await parchment(page)
+  await expect(article).toBeVisible()
+  await audit(page)
+  await shot(page, `episode-parchment-${info.project.name}`)
   // With one episode there is no moment selector: its date opens the episodes sheet.
   await article.getByRole('button', { name: /^Cambiar la fecha|^Fecha/ }).click()
   const sheet = page.getByRole('dialog', { name: 'Episodios' })
@@ -427,13 +456,16 @@ test('last night untold, an old recap and a lost painting', async ({ page }, inf
   await told(live)
   await expect(last(page)).toContainText('Llegamos a la posada.')
   // The newest episode is asked for above the thread; the recap is its last knot.
-  await expect(page.getByRole('link', { name: 'Episodio 2 · Sin contar' })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: 'Contar el episodio 2' })).toHaveAttribute(
     'href',
     /\/episode\/new\/write\?e=2$/,
   )
   const recap = page.locator('.cov-part .cov-entry').last()
   await recap.getByRole('button', { name: 'Resumen del diario' }).click()
   await expect(recap).toContainText('Fin del diario.')
+  await page.unroute('**/art/covers/**')
+  await page.reload()
+  await expect(page.locator('.cov-front img')).toBeVisible()
   await shot(page, `cover-untold-${info.project.name}`)
 })
 
@@ -486,6 +518,102 @@ test('slow answers: the row of places and the title do not move', async ({ page 
       .evaluateAll((all) => all.map((node) => Math.round(node.getBoundingClientRect().top))),
   ).toEqual(knots)
 })
+
+test('a new campaign: the steps come where the page was waiting for them', async ({ page }) => {
+  await identityFixture(page, player)
+  await coverCampaign(page, { campaign: 'new' })
+  await slowRpcs(page, 1200, ['get_chronicles', 'get_chronicle_book', 'get_last_summary'])
+  await page.goto(base)
+  await expect(page.locator('.chr-places.is-waiting')).toBeVisible()
+  const top = async () => Math.round((await page.locator('.cov-body').boundingBox())!.y)
+  const before = await top()
+  await expect(page.getByRole('list', { name: 'Primeros pasos' })).toBeVisible()
+  // The row of places is not there; the taller painting has its room.
+  await expect(page.locator('.cov-front.is-tall')).toBeVisible()
+  expect(await top()).toBe(before)
+})
+
+/** Relative luminance and contrast, as WCAG 2 defines them. */
+const light = (rgb: number[]) => {
+  const [r, g, b] = rgb.map((value) => {
+    const c = value / 255
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+}
+const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+
+for (const theme of ['default', 'parchment'])
+  test(`the title reads over every painting, at any size of text (${theme})`, async ({ page }) => {
+    test.setTimeout(120_000)
+    await prefer(page, 'es', theme)
+    await identityFixture(page, player)
+    await coverCampaign(page)
+    const covers = [
+      ...['city', 'coast', 'desert', 'forest', 'frost', 'mountains', 'swamp', 'underdark'],
+      // The brightest a painting could ever be.
+      'white',
+    ]
+    let cover = ''
+    await page.route('**/art/covers/**', (route) =>
+      cover === 'white'
+        ? route.fulfill({
+            contentType: 'image/svg+xml',
+            body: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="9"><rect width="16" height="9" fill="#fff"/></svg>',
+          })
+        : route.fulfill({ path: `public/art/covers/${cover}.webp` }),
+    )
+    for (cover of covers) {
+      await page.goto(base)
+      await expect(last(page)).toBeVisible()
+      await expect
+        .poll(() =>
+          page.locator('.cov-front img').evaluate((img) => (img as HTMLImageElement).naturalWidth),
+        )
+        .toBeGreaterThan(0)
+      for (const size of ['100%', '150%']) {
+        await page.evaluate((value) => (document.documentElement.style.fontSize = value), size)
+        for (const [selector, least] of [
+          ['.cov-front h1', 3],
+          ['.cov-front-words p', 4.5],
+        ] as const) {
+          const words = page.locator(selector)
+          const ink = await words.evaluate((node) =>
+            getComputedStyle(node).color.match(/\d+/g)!.slice(0, 3).map(Number),
+          )
+          // The words step aside so the brightest pixel behind them can be read.
+          const veil = await page.addStyleTag({
+            content: '.cov-front-words > * { color: transparent !important }',
+          })
+          const behind = await words.screenshot({ type: 'png' })
+          await veil.evaluate((node) => (node as Element).remove())
+          const pixels = await page.evaluate(async (data) => {
+            const image = new Image()
+            image.src = `data:image/png;base64,${data}`
+            await image.decode()
+            const canvas = document.createElement('canvas')
+            canvas.width = image.width
+            canvas.height = image.height
+            const context = canvas.getContext('2d')!
+            context.drawImage(image, 0, 0)
+            const { data: all } = context.getImageData(0, 0, image.width, image.height)
+            // Each colour once: a band has few after the scrim.
+            const seen = new Set<number>()
+            for (let i = 0; i < all.length; i += 4)
+              seen.add((all[i]! << 16) | (all[i + 1]! << 8) | all[i + 2]!)
+            return [...seen]
+          }, behind.toString('base64'))
+          const brightest = Math.max(
+            ...pixels.map((p) => light([p >> 16, (p >> 8) & 255, p & 255])),
+          )
+          expect(
+            contrast(light(ink), brightest),
+            `${selector} over ${cover} at ${size}`,
+          ).toBeGreaterThanOrEqual(least)
+        }
+      }
+    }
+  })
 
 test('warm caches: from the cover to the Libro and back without a wait', async ({ page }) => {
   await identityFixture(page, player)

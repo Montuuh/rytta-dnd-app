@@ -5,7 +5,7 @@ import { campaignModules, dmPanelIcons } from '@/features/campaigns'
 import { Skeleton } from '@/shared/ui/kit/skeleton'
 import type { SearchDocs } from '../data/types'
 import { answerOf, glossOf, type SearchAnswer } from '../domain/answer'
-import { markLabel, type SearchText } from '../domain/text'
+import { markLabel } from '../domain/text'
 import type { SearchEntry, SearchEntryOf, SearchKind } from '../domain/types'
 import { nameParts } from './hits'
 import type { SearchBlock, SearchOption } from './screen'
@@ -64,14 +64,14 @@ function Mark({ entry }: { entry: SearchEntry }) {
  * The text of an answer, readable where it stands. A rule whose text is still on its way keeps the
  * room of the longest one from the start, so what is below does not move when it lands.
  */
-function Answer({ answer, facts = true }: { answer: SearchAnswer; facts?: boolean }) {
+function Answer({ answer, spell }: { answer: SearchAnswer; spell: boolean }) {
   const say = useSearchText()
   const [reserved] = useState(answer.partial)
   return (
     <div
       className="sx-answer"
       data-reserved={reserved || undefined}
-      data-facts={facts || undefined}
+      data-spell={spell || undefined}
     >
       {answer.partial ? (
         <div className="sx-loading" aria-hidden="true">
@@ -82,13 +82,12 @@ function Answer({ answer, facts = true }: { answer: SearchAnswer; facts?: boolea
       ) : (
         <>
           {answer.text && <p className="sx-text user-copy">{say(answer.text)}</p>}
-          {facts &&
-            answer.facts.map((fact, at) => (
-              <p key={at} className="sx-fact">
-                <span className="sx-margin">{say(fact.label)}</span>
-                <span className="user-copy">{say(fact.value)}</span>
-              </p>
-            ))}
+          {answer.facts.map((fact, at) => (
+            <p key={at} className="sx-fact">
+              <span className="sx-margin">{say(fact.label)}</span>
+              <span className="user-copy">{say(fact.value)}</span>
+            </p>
+          ))}
         </>
       )}
     </div>
@@ -116,12 +115,16 @@ function Condition({
 }) {
   const { t } = useTranslation()
   const { id, name, level } = option.condition
+  const say = useSearchText()
   const rule = first ? shared.catalog?.byId.get(id) : undefined
+  const answer = rule ? answerOf(ruleEntry(rule), shared.answer) : null
+  // A text still missing when the name was drawn stays out: it would push what is below.
+  const [late] = useState(answer?.partial ?? false)
   return (
     <>
       <span className={first ? 'sx-headword' : 'sx-name'}>{name}</span>
       {level !== null && <span className="sx-gloss">{t('search.idle.level', { level })}</span>}
-      {rule && <Answer answer={answerOf(ruleEntry(rule), shared.answer)} facts={false} />}
+      {answer?.text && !late && <span className="sx-text">{say(answer.text)}</span>}
     </>
   )
 }
@@ -136,16 +139,14 @@ function Best({ entry, shared }: { entry: SearchEntry; shared: Shared }) {
         <Name name={answer.headword} query={shared.query} />
       </span>
       <Mark entry={entry} />
-      <Answer answer={answer} />
+      <Answer answer={answer} spell={entry.kind === 'rule' && Boolean(entry.source.entry.spell)} />
     </>
   )
 }
 
 function Row({ entry, shared }: { entry: SearchEntry; shared: Shared }) {
   const say = useSearchText()
-  // The heading of the DM's places and actions already says what they are.
-  const gloss: SearchText | null =
-    entry.kind === 'go' && !shared.query.trim() ? null : glossOf(entry, shared.answer.language)
+  const gloss = glossOf(entry, shared.answer.language)
   return (
     <>
       <Lead entry={entry} />
@@ -180,6 +181,8 @@ function OptionBody({
     case 'entry':
       return block.part === 'best' ? (
         <Best key={`${shared.query}:${option.id}`} entry={option.entry} shared={shared} />
+      ) : block.part === 'places' ? (
+        <span className="sx-name">{option.entry.name}</span>
       ) : (
         <Row entry={option.entry} shared={shared} />
       )
@@ -229,7 +232,12 @@ export function SearchList({
   const say = useSearchText()
   const keepFocus = (event: MouseEvent) => event.preventDefault()
   return (
-    <div id={`${uid}-list`} role="listbox" aria-label={t('search.results')} className="sx-list">
+    <div
+      id={`${uid}-list`}
+      role="listbox"
+      aria-label={t(shared.query.trim() ? 'search.results' : 'search.suggestions')}
+      className="sx-list"
+    >
       {blocks.map((block) => {
         const labelId = `${uid}-block-${block.id}`
         const options = block.options.map((option, at) => (

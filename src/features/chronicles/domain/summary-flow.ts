@@ -2,6 +2,13 @@ import type { BookErrorCode } from './book'
 
 /** RYT-258 (H7): what the summary's editor shows and where the keyboard goes, in one place. */
 
+/**
+ * What waits for a yes because it leaves something typed behind: `cancel` this page, `route` a
+ * link, `skip` closing the session without the episode, `theirs` keeping the other person's text.
+ */
+export type SummaryAsk =
+  { about: 'cancel' } | { about: 'route'; route: string } | { about: 'skip' } | { about: 'theirs' }
+
 export type SummaryFocus = 'title' | 'text' | 'pen' | 'choice' | 'heading'
 export type SummaryFlow = {
   /**
@@ -15,6 +22,8 @@ export type SummaryFlow = {
   done: boolean
   online: boolean
   problem: Exclude<BookErrorCode, 'pen' | 'stale'> | null
+  /** The question on screen, over everything else. */
+  asking: SummaryAsk | null
   /** `n` tells two moves to the same place apart; a `soft` one never takes focus from a control. */
   focus: { on: SummaryFocus; n: number; soft?: true } | null
 }
@@ -35,6 +44,10 @@ export type SummaryEvent =
   /** From both texts back to the box, to go on writing. */
   | { type: 'rewrite' }
   | { type: 'keepTheirs' }
+  /** Someone wants to leave something typed behind; `unsaved` when there is something. */
+  | { type: 'ask'; ask: SummaryAsk; unsaved: boolean }
+  /** The question was answered, either way. */
+  | { type: 'answered' }
 
 /** An untitled episode starts in its title; a titled one goes on in its text. */
 const opening = (titled: boolean): SummaryFocus => (titled ? 'text' : 'title')
@@ -45,7 +58,7 @@ export function startSummary(input: {
   titled: boolean
   online: boolean
 }): SummaryFlow {
-  const at = { busy: false, done: false, problem: null, online: input.online }
+  const at = { busy: false, done: false, problem: null, asking: null, online: input.online }
   if (input.held) return { ...at, phase: 'reading', focus: { on: 'pen', n: 1 } }
   if (input.clash) return { ...at, phase: 'choosing', focus: { on: 'choice', n: 1 } }
   return { ...at, phase: 'writing', focus: { on: opening(input.titled), n: 1 } }
@@ -86,6 +99,10 @@ export function summaryFlow(flow: SummaryFlow, event: SummaryEvent): SummaryFlow
       return flow.phase === 'choosing' && !flow.busy
         ? { ...flow, phase: 'writing', focus: go('text') }
         : flow
+    case 'ask':
+      return mustAsk(flow, event.ask, event.unsaved) ? { ...flow, asking: event.ask } : flow
+    case 'answered':
+      return { ...flow, asking: null }
     case 'saved':
       return { ...flow, busy: true, done: true, problem: null, focus: go('heading') }
     case 'keepTheirs':
@@ -98,6 +115,30 @@ export function summaryFlow(flow: SummaryFlow, event: SummaryEvent): SummaryFlow
 export const canSend = (flow: SummaryFlow) =>
   flow.online && !flow.busy && (flow.phase === 'writing' || flow.phase === 'choosing')
 
-/** The one line over the text, if any: no connection says more than the failure it causes. */
-export const summaryLine = (flow: SummaryFlow): 'offline' | SummaryFlow['problem'] =>
-  !flow.online && !flow.done ? 'offline' : flow.problem
+/**
+ * Whether it takes a yes. While a save is on its way nothing is discarded: refused, the text waits
+ * on the device. Beside both texts, keeping theirs always loses the writer's own.
+ */
+export function mustAsk(flow: SummaryFlow, ask: SummaryAsk, unsaved: boolean) {
+  if (flow.busy || flow.done || flow.phase === 'reading') return false
+  return ask.about === 'theirs' ? flow.phase === 'choosing' : unsaved
+}
+
+/** Whether a yes loses the text for good. A link leaves it here, if this device keeps it. */
+export const askLoses = (ask: SummaryAsk, safe: boolean) => ask.about !== 'route' || !safe
+
+/**
+ * The one line that says why the text is not saved: no connection says more than the failure it
+ * causes, and a text too long cannot be sent again as it is.
+ */
+export const summaryLine = (
+  flow: SummaryFlow,
+  over = false,
+): 'offline' | 'over' | SummaryFlow['problem'] =>
+  flow.done
+    ? null
+    : !flow.online
+      ? 'offline'
+      : over && flow.phase === 'writing'
+        ? 'over'
+        : flow.problem

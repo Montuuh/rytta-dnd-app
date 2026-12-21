@@ -207,11 +207,16 @@ test('RYT-257 the closed search asks for nothing, and open it reads once and nev
   await searchTable(page)
   await page.clock.install()
   const requests = counter(page)
+  const parts: string[] = []
+  page.on('request', (request) => {
+    if (/assets\/search-host-/.test(request.url())) parts.push(request.url())
+  })
   await page.goto(inventoryUrl)
   await expect(page.getByRole('button', { name: /Poción de curación/ }).first()).toBeVisible()
-  // The part of the search is fetched while the page rests; its data waits for the reader.
+  // Neither its data nor its own code: both wait for a hand on the magnifier.
   await idle(page, 60_000)
   const closed = requests.raw()
+  expect(parts).toEqual([])
   for (const call of searchReads) expect(closed[call] ?? 0, `${call}, closed`).toBe(0)
 
   await page.getByRole('button', { name: 'Buscar en la campaña' }).click()

@@ -2,7 +2,7 @@ import type { glossaryEn } from './glossary-en'
 
 export const glossaryEs = {
   'glossary.searchLabel': 'Buscar en el glosario',
-  'glossary.searchPlaceholder': 'Agarrado, bola de fuego, cobertura…',
+  'glossary.searchPlaceholder': 'Agarrado, luz…',
   'glossary.searchShortcut': 'Pulsa / para buscar',
   'glossary.clearSearch': 'Borrar búsqueda',
   'glossary.resultCount_one': '{{count}} entrada',
@@ -120,6 +120,7 @@ export const glossaryEs = {
   'glossary.open': 'Abrir en el glosario',
   'glossary.close': 'Cerrar definición',
   'glossary.backTo': 'Volver a {{name}}',
+  'glossary.backToCategories': 'Volver a las categorías',
   'glossary.backToIndex': 'Todas las entradas',
   'glossary.termHint': '{{name}}: ver definición',
   'glossary.loading': 'Abriendo el glosario…',

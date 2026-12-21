@@ -98,6 +98,11 @@
   flex-wrap: nowrap;
   overflow-x: auto;
   scrollbar-width: none;
+  box-shadow: inset 0 -2px 0 var(--app-border);
+}
+/* Mantine's base line scrolls away with the tabs; the strip's own shadow does not. */
+.gl-rail .mantine-Tabs-list::before {
+  display: none;
 }
 .gl-rail .mantine-Tabs-list::-webkit-scrollbar {
   display: none;
@@ -120,6 +125,10 @@
   justify-content: space-between;
   gap: 12px;
   min-height: 44px;
+}
+/* Without a count or a filter the line takes no room, but its live region stays. */
+.gl-status:has(> .gl-result-count:only-child:empty) {
+  min-height: 0;
 }
 .gl-result-count {
   margin: 0;
@@ -298,8 +307,45 @@
   width: fit-content;
   font-weight: 600;
 }
-.gl-back + .page-head {
-  margin-top: -12px;
+/* Inside a category the way back is an arrow on the title's own line. */
+.gl-page[data-in-category] {
+  position: relative;
+}
+.gl-to-categories {
+  position: absolute;
+  top: 0;
+  left: -12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  /* The title's line, which outgrows 44px at large text. */
+  height: max(44px, 2.75rem);
+  border-radius: 12px;
+}
+.gl-page[data-in-category] .page-head-main {
+  padding-left: 32px;
+}
+/* On phones the first entries stay in the upper half of the screen, letters and filters included. */
+@media (max-width: 47.99em) {
+  .gl-page[data-in-category] {
+    gap: 8px;
+  }
+  .gl-page[data-in-category] .gl-head-actions:has(> :nth-child(3)) svg {
+    display: none;
+  }
+  /* The strip of letters sits right above the first group; its heading stays as a jump target. */
+  .gl-page[data-in-category] .gl-thumbs + .gl-group {
+    position: relative;
+  }
+  .gl-page[data-in-category] .gl-thumbs + .gl-group .gl-letter {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
 }
 .gl-entry {
   max-width: 70ch;
@@ -896,6 +942,10 @@
 @media (hover: none) {
   .gl-kbd {
     display: none;
+  }
+  /* Nothing sits at the end of the empty field on touch: the examples take that room. */
+  .gl-search .gl-search-input:placeholder-shown {
+    padding-inline-end: 12px;
   }
 }
 .gl-name-link {

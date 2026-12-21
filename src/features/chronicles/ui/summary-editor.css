@@ -57,6 +57,10 @@ html[data-mantine-color-scheme='light'] :is(.sum-editor, .sum-clash) {
   background: var(--app-raised);
   font-size: 0.9375rem;
 }
+.sum-line.is-over {
+  color: var(--mantine-color-error);
+  font-weight: 700;
+}
 .sum-sheet {
   border: 1px solid var(--app-border);
   border-radius: 12px;
@@ -194,6 +198,24 @@ html[data-mantine-color-scheme='light'] :is(.sum-editor, .sum-clash) {
   display: flex;
   align-items: center;
   min-height: 44px;
+}
+
+/* In a form (the session's close) they are fields like the ones around them. */
+.sum-box.is-fields {
+  gap: 12px;
+}
+.is-fields .sum-field {
+  padding: 8px 12px;
+  background: var(--input-bg, var(--app-raised));
+}
+.is-fields .sum-title {
+  font-size: 1.25rem;
+}
+.is-fields .sum-text {
+  margin-bottom: 0;
+}
+.sum-outcome {
+  margin: 0;
 }
 
 /* Not `disabled`: the keyboard stays on the button while it saves and after a failure. */

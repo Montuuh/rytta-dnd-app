@@ -148,7 +148,8 @@ export function rankSearch<D extends SearchDoc>(
   const kept = held?.best ? hits.find((hit) => docId(hit.doc) === held.best) : undefined
   const guessing = held && !held.best && held.kinds.some((kind) => byKind.has(kind))
   let best = kept
-  if (!best && !guessing)
+  // One letter is not a question yet.
+  if (!best && !guessing && query.key.length > 1)
     for (const hit of hits)
       if (hit.score >= answerFloor && (!best || better(hit, best) < 0)) best = hit
 

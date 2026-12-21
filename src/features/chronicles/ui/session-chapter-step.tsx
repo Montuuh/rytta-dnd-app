@@ -1,17 +1,19 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { Alert, Button, Checkbox, Group, NumberInput, Paper, Stack, Text } from '@mantine/core'
+import { Alert, Button, Checkbox, NumberInput, Paper, Stack, Text } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { useQuery } from '@tanstack/react-query'
 import { Flag, ImageIcon, Lock } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
+import { UnsavedDialog } from '@/shared/ui/unsaved-dialog'
 import { Skeleton } from '@/shared/ui/kit/skeleton'
 import { chroniclesQuery, useChronicleAccess } from '../api'
 import { useBook, useBookWrites } from '../book-api'
 import { bookCode, penState, type Book, type BookErrorCode, type Chapter } from '../domain/book'
 import type { Chronicle } from '../domain/chronicle'
 import { episodePath, placePath, writeEpisodePath } from '../domain/episode-route'
+import { resumeStep, type ChapterStepDraft } from '../domain/close-copy'
 import { plainNote, type Live, type LiveNote, type LiveSession } from '../domain/live'
 import { cleanSummary, draftFromNotes, summaryCount } from '../domain/summary'
 import {
@@ -26,12 +28,21 @@ import {
 import {
   baseOf,
   mineOver,
+  sameText,
   textOf,
   writeSummaryCopy,
   type SummaryBase,
   type SummaryText,
 } from '../domain/summary-draft'
-import { canSend, startSummary, summaryFlow } from '../domain/summary-flow'
+import {
+  askLoses,
+  canSend,
+  mustAsk,
+  startSummary,
+  summaryFlow,
+  summaryLine,
+  type SummaryAsk,
+} from '../domain/summary-flow'
 import { useMadeByClose, useSessionNotes } from '../live-api'
 import { useBookFailed } from './feedback'
 import { useLiveTools, type LiveTools } from './live-context'
@@ -44,17 +55,6 @@ import { authorName } from './words'
 import './book.css'
 import './live.css'
 
-/** What the step remembers while the DM goes back and forth in the close. */
-export type ChapterStepDraft = {
-  /** The session that was open when the step began: a retried close asks for the same one. */
-  session: LiveSession | null
-  /** The new chapter's id, the same in every retry. */
-  chapterId: string
-  episode: number
-  /** What the DM wrote, over what the box showed then; null while nobody touched it. */
-  typed: { base: SummaryBase; text: SummaryText } | null
-  skip: string[]
-}
 /** Where the close leaves the DM: the episode it told, or null when it told none. */
 export type ClosedEpisode = { href: string; episode: number } | null
 
@@ -65,6 +65,10 @@ export type SessionChapterStepProps = {
   saveJournal: () => Promise<boolean>
   onBack?: () => void
   onDone: (told: ClosedEpisode) => void
+  /** Whether this device keeps what is typed until it is saved. */
+  safe: boolean
+  /** The text goes on in the editor: the close keeps no copy of its own any more. */
+  onHandedOver: () => void
 }
 
 /**
@@ -83,8 +87,10 @@ export function SessionChapterStep(props: SessionChapterStepProps) {
 
   const ready = Boolean(live?.data && book.data && cast.data)
   useEffect(() => {
-    if (draft || !live?.data || !book.data || !cast.data) return
+    if (!live?.data || !book.data || !cast.data) return
     const { session } = live.data
+    if (draft?.back) return onDraft(resumeStep(draft, session, crypto.randomUUID()))
+    if (draft) return
     onDraft({
       session,
       chapterId: crypto.randomUUID(),
@@ -94,7 +100,7 @@ export function SessionChapterStep(props: SessionChapterStepProps) {
     })
   }, [book.data, cast.data, draft, live?.data, onDraft])
 
-  if (tools && draft && live?.data && book.data && cast.data)
+  if (tools && draft && !draft.back && live?.data && book.data && cast.data)
     return (
       <Closing
         {...props}
@@ -133,21 +139,23 @@ export function SessionChapterStep(props: SessionChapterStepProps) {
           <Waiting />
         )}
       </Paper>
-      <Group className="session-actions">
-        {props.onBack && (
-          <Button variant="subtle" onClick={props.onBack}>
-            {t('session.back')}
-          </Button>
-        )}
-        {failed && (
-          <Button
-            variant="default"
-            onClick={() => void props.saveJournal().then((saved) => saved && props.onDone(null))}
-          >
-            {t('session.closeWithoutChapter')}
-          </Button>
-        )}
-      </Group>
+      <div className="session-foot">
+        <div className="session-actions">
+          {props.onBack && (
+            <Button variant="subtle" onClick={props.onBack}>
+              {t('session.back')}
+            </Button>
+          )}
+          {failed && (
+            <Button
+              variant="default"
+              onClick={() => void props.saveJournal().then((saved) => saved && props.onDone(null))}
+            >
+              {t('session.closeWithoutChapter')}
+            </Button>
+          )}
+        </div>
+      </div>
     </>
   )
 }
@@ -178,6 +186,8 @@ function Closing({
   saveJournal,
   onBack,
   onDone,
+  safe,
+  onHandedOver,
   tools,
   live,
   chronicle,
@@ -329,7 +339,10 @@ function Closing({
         { userId: me, campaignId: campaign.id, chapterId: chapter.id, episode },
         stamped(baseOf(chapter, boxed), { ...text, cover: chapter.cover }),
       )
-      if (kept) return void navigate(writeEpisodePath(campaign.id, { chapterId: chapter.id }))
+      if (kept) {
+        onHandedOver()
+        return void navigate(writeEpisodePath(campaign.id, { chapterId: chapter.id }))
+      }
       return refuse('unavailable')
     }
     finish(chapter)
@@ -414,16 +427,41 @@ function Closing({
     }
   }
 
-  const alerts = (
-    <>
-      <div role="status">{!flow.online && !flow.done && <Alert>{t('session.offline')}</Alert>}</div>
-      {flow.online && flow.problem && (
-        <Alert color="red" role="alert">
-          {t('session.chapterError')}
-        </Alert>
-      )}
-    </>
+  // ---------- Leaving something typed behind ----------
+  const askOr = (ask: SummaryAsk, go: () => void) => {
+    const unsaved = draft.typed !== null
+    if (mustAsk(flow, ask, unsaved)) dispatch({ type: 'ask', ask, unsaved })
+    else go()
+  }
+  const { asking: question } = flow
+  const dialog = (
+    <UnsavedDialog
+      opened={question !== null}
+      loses={question !== null && askLoses(question, safe)}
+      body={question?.about === 'theirs' ? t('cover.conflict.losesMine') : t('session.skipLoses')}
+      onStay={() => dispatch({ type: 'answered' })}
+      onGo={() => {
+        dispatch({ type: 'answered' })
+        if (question?.about === 'theirs' && theirs) void save(theirs)
+        else if (question?.about === 'skip') void skip()
+      }}
+    />
   )
+
+  const { level, excess } = summaryCount(mine.summary)
+  const problem = summaryLine(flow, level === 'over')
+  /** Why it is not saved, beside the button that would save it. */
+  const line =
+    problem === 'over' ? (
+      // The count already says it once, on passing the limit.
+      <p className="is-over" aria-hidden="true">
+        {t('cover.write.over', { count: excess })}
+      </p>
+    ) : problem === 'offline' ? (
+      <p role="status">{t(safe ? 'cover.write.offline' : 'cover.write.offlineUnsafe')}</p>
+    ) : problem ? (
+      <p role="alert">{t('session.chapterError')}</p>
+    ) : null
   if (flow.phase === 'choosing')
     return (
       <>
@@ -464,24 +502,28 @@ function Closing({
             canKeepMine={canSend(flow) && summaryCount(merged.summary).level !== 'over'}
             onShare={setShareMine}
             onKeepMine={() => void save(merged)}
-            onKeepTheirs={() => theirs && void save(theirs)}
+            onKeepTheirs={() => dispatch({ type: 'ask', ask: { about: 'theirs' }, unsaved: true })}
+            outcome={t('session.choiceCloses')}
             onCopyMine={() => void copyMine()}
           />
         </Paper>
-        {alerts}
-        <Group className="session-actions">
-          <Button
-            variant="subtle"
-            aria-disabled={flow.busy || undefined}
-            onClick={() => dispatch({ type: 'rewrite' })}
-          >
-            {t('session.back')}
-          </Button>
-        </Group>
+        <div className="session-foot">
+          {line}
+          <div className="session-actions">
+            <Button
+              variant="subtle"
+              aria-disabled={flow.busy || undefined}
+              onClick={() => dispatch({ type: 'rewrite' })}
+            >
+              {t('session.back')}
+            </Button>
+          </div>
+        </div>
+        {dialog}
       </>
     )
 
-  const off = !canSend(flow) || asking || summaryCount(mine.summary).level === 'over'
+  const off = !canSend(flow) || asking || level === 'over'
   return (
     <>
       <Paper p="md">
@@ -508,7 +550,11 @@ function Closing({
             <div className="live-step-told">
               <SummaryBox
                 value={mine}
-                onChange={(text) => onDraft({ ...draft, typed: { base, text } })}
+                // Back to what the box showed: nothing of the DM's is left to keep or to ask about.
+                onChange={(text) =>
+                  onDraft({ ...draft, typed: sameText(text, start.mine) ? null : { base, text } })
+                }
+                fields
                 episode={episode}
                 busy={flow.busy}
                 picture={false}
@@ -538,41 +584,47 @@ function Closing({
               onSkip={(ids) => onDraft({ ...draft, skip: ids })}
             />
           )}
+          {session && (
+            <Button
+              variant="default"
+              w="fit-content"
+              aria-disabled={!canSend(flow) || undefined}
+              onClick={() => {
+                if (canSend(flow)) askOr({ about: 'skip' }, () => void skip())
+              }}
+            >
+              {t('session.closeWithoutChapter')}
+            </Button>
+          )}
         </Stack>
       </Paper>
-      {alerts}
-      <Group className="session-actions">
-        {onBack && (
+      <div className="session-foot">
+        {line}
+        <div className="session-actions">
+          {onBack && (
+            <Button
+              variant="subtle"
+              aria-disabled={flow.busy || undefined}
+              onClick={() => {
+                if (!flow.busy) onBack()
+              }}
+            >
+              {t('session.back')}
+            </Button>
+          )}
           <Button
-            variant="subtle"
-            aria-disabled={flow.busy || undefined}
+            className="sum-save"
+            aria-disabled={off || undefined}
+            aria-busy={flow.busy || undefined}
             onClick={() => {
-              if (!flow.busy) onBack()
+              if (!off) void save()
             }}
           >
-            {t('session.back')}
+            {t(flow.busy ? 'book.saving' : flow.problem ? 'session.retry' : 'session.finish')}
           </Button>
-        )}
-        {session && (
-          <Button
-            variant="default"
-            aria-disabled={!canSend(flow) || undefined}
-            onClick={() => void skip()}
-          >
-            {t('session.closeWithoutChapter')}
-          </Button>
-        )}
-        <Button
-          className="sum-save"
-          aria-disabled={off || undefined}
-          aria-busy={flow.busy || undefined}
-          onClick={() => {
-            if (!off) void save()
-          }}
-        >
-          {t(flow.busy ? 'book.saving' : flow.problem ? 'session.retry' : 'session.finish')}
-        </Button>
-      </Group>
+        </div>
+      </div>
+      {dialog}
     </>
   )
 }

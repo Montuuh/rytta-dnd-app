@@ -1,7 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { campaignId, characterId, identityFixture } from './fixtures/identity.ts'
-import { capture, expectTouchTargets } from './fixtures/audit.ts'
+import { capture, expectTouchTargets, placeholderRoom } from './fixtures/audit.ts'
 
 const glossaryUrl = `./campaign/${campaignId}/glossary`
 const sheetUrl = `./campaign/${campaignId}/party/${characterId}`
@@ -53,6 +53,9 @@ const actionTrigger = (page: Page, scope: Locator, name: string, action: 'edit' 
     : scope.getByRole('button', {
         name: `${action === 'edit' ? 'Editar' : 'Eliminar'} «${name}»`,
       })
+/** A category's tab says how many entries it holds. */
+const expectHeld = (page: Page, name: string, count: number) =>
+  expect(page.getByRole('tab', { name: new RegExp(`^${name}`) })).toHaveText(`${name}${count}`)
 const houseRuleId = '50000000-0000-4000-8000-000000000001'
 async function audit(page: Page) {
   // A drawer still sliding in overflows for a frame under load: it must settle to no overflow.
@@ -86,7 +89,7 @@ test('keyboard search finds a condition in either language and shows its quick f
   // Inside a category, one with nothing in it is not offered (house rules, with none written).
   await expect(tabs.getByRole('tab', { name: /De la casa/ })).toHaveCount(0)
   await tabs.getByRole('tab', { name: /^Todo/ }).click()
-  await expect(page.getByText('838 entradas')).toBeVisible()
+  await expectHeld(page, 'Todo', 838)
   await evidence(page, info.project.name, 'index')
   await page.locator('body').press('/')
   const search = page.getByRole('searchbox', { name: 'Buscar en el glosario' })
@@ -131,7 +134,7 @@ test('keyboard search finds a condition in either language and shows its quick f
   await search.press('Escape')
   await expect(search).toHaveValue('')
   await page.getByRole('tab', { name: /Conjuros/ }).click()
-  await expect(page.getByText('339 entradas')).toBeVisible()
+  await expectHeld(page, 'Conjuros', 339)
   await page.getByRole('button', { name: 'Filtros de conjuros' }).click()
   await page.getByLabel('Solo rituales').check()
   await expect(page.getByRole('button', { name: /Ver conjuros/ })).toBeVisible()
@@ -166,9 +169,9 @@ test('the search takes focus only with a pointer, and wide screens keep the entr
   await expect(page.locator('.gl-row')).toHaveCount(0)
   // A category, then "Todo", opens the list.
   await page.getByRole('link', { name: /^Conjuros/ }).click()
-  await expect(page.getByText('339 entradas')).toBeVisible()
+  await expectHeld(page, 'Conjuros', 339)
   await page.getByRole('tab', { name: /^Todo/ }).click()
-  await expect(page.getByText('838 entradas')).toBeVisible()
+  await expectHeld(page, 'Todo', 838)
 })
 
 test('a rules term on the character sheet opens its definition in place', async ({
@@ -755,7 +758,7 @@ test('a category chosen right after typing survives the delayed ?q= update', asy
   await identityFixture(page, { player: true, modules: ['party', 'glossary'] })
   await page.goto(`${glossaryUrl}?cat=all`)
   const search = page.getByRole('searchbox', { name: 'Buscar en el glosario' })
-  await expect(page.getByText('838 entradas')).toBeVisible()
+  await expectHeld(page, 'Todo', 838)
   await search.fill('a')
   await page.waitForTimeout(250)
   // Choose a tab just before the 300 ms search mirror writes ?q= (it used to drop ?cat=).
@@ -777,7 +780,7 @@ test('RYT-117 the index mounts a bounded number of rows and still reaches every 
   await identityFixture(page, { player: true, modules: ['party', 'glossary'], sheet: 'complete' })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto(`${glossaryUrl}?cat=all`)
-  await expect(page.getByText('838 entradas')).toBeVisible()
+  await expectHeld(page, 'Todo', 838)
   await expect(page.locator('.gl-row').first()).toBeVisible()
   expect(await page.locator('.gl-row').count()).toBeLessThan(250)
   // A letter far down the alphabet is one tap away: its heading takes focus and its rows mount.
@@ -789,7 +792,6 @@ test('RYT-117 the index mounts a bounded number of rows and still reaches every 
   // Search covers the whole catalogue, not just what is mounted; results list in ranked chunks.
   const search = page.getByRole('searchbox', { name: 'Buscar en el glosario' })
   await search.fill('de')
-  await expect(page.getByText(/^\d+ entradas$/)).not.toHaveText('838 entradas')
   const total = Number((await page.getByText(/^\d+ entradas$/).textContent())!.split(' ')[0])
   expect(total).toBeGreaterThan(200)
   expect(await page.locator('.gl-row').count()).toBeLessThan(total)
@@ -834,7 +836,7 @@ test('RYT-117 Home and End move row focus across the whole list and the DOM stay
   await identityFixture(page, { player: true, modules: ['party', 'glossary'], sheet: 'complete' })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto(`${glossaryUrl}?cat=all`)
-  await expect(page.getByText('838 entradas')).toBeVisible()
+  await expectHeld(page, 'Todo', 838)
   const letters = page.getByRole('navigation', { name: 'Saltar a la letra' })
   for (const letter of ['M', 'Z', 'D', 'S', 'B', 'V'])
     await letters.getByRole('button', { name: letter, exact: true }).click()
@@ -896,7 +898,10 @@ test('RYT-257 the categories lead to their lists, and back to the category left'
   const actions = categories.getByRole('link', { name: /^Acciones/ })
   await actions.click()
   await expect(page).toHaveURL(/glossary\?cat=action$/)
-  await expect(page.getByText('12 entradas')).toBeVisible()
+  // The page takes the category's name; only a search or a filter needs a count.
+  await expect(page.getByRole('heading', { level: 1, name: 'Acciones' })).toBeVisible()
+  await expectHeld(page, 'Acciones', 12)
+  await expect(page.locator('.gl-result-count')).toBeEmpty()
   await expect(page.locator('.gl-row')).toHaveCount(12)
   const tab = page.getByRole('tab', { name: /^Acciones/ })
   await expect(tab).toHaveAttribute('aria-selected', 'true')
@@ -910,12 +915,12 @@ test('RYT-257 the categories lead to their lists, and back to the category left'
   // Another tab chosen meanwhile replaces the entry, so one step still leads back.
   await page.getByRole('tab', { name: /^De la casa/ }).click()
   await expect(page.getByRole('link', { name: /^Descanso duro/ })).toBeVisible()
-  await page.getByRole('link', { name: 'Categorías', exact: true }).click()
+  await page.getByRole('link', { name: 'Volver a las categorías' }).click()
   await expect(page).toHaveURL(/glossary$/)
   await expect(categories.getByRole('link', { name: /^De la casa/ })).toBeFocused()
   // A category opened from its address has no landing behind it: the link still leads there.
   await page.goto(`${glossaryUrl}?cat=spell`)
-  await page.getByRole('link', { name: 'Categorías', exact: true }).click()
+  await page.getByRole('link', { name: 'Volver a las categorías' }).click()
   await expect(categories).toBeVisible()
   // Typing leaves the categories and clearing brings them back, without moving focus.
   const search = page.getByRole('searchbox', { name: 'Buscar en el glosario' })
@@ -968,3 +973,109 @@ test('RYT-257 the categories and the licence hold at 150% text in English', asyn
   await expect(page.locator('.gl-license-text')).toBeVisible()
   await audit(page)
 })
+
+test('RYT-257 a category shows its first entries high on a phone, and letters only on long lists', async ({
+  page,
+}, info) => {
+  await identityFixture(page, { modules: ['party', 'glossary'], homebrew: true })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const letters = page.getByRole('navigation', { name: 'Saltar a la letra' })
+  for (const [cat, title, long] of [
+    ['condition', 'Estados', false],
+    ['action', 'Acciones', false],
+    ['rule', 'Reglas', true],
+    ['spell', 'Conjuros', true],
+    ['feature', 'Rasgos de clase', true],
+    ['homebrew', 'De la casa', false],
+    ['all', 'Todas las entradas', true],
+  ] as const) {
+    await page.goto(`${glossaryUrl}?cat=${cat}`)
+    await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible()
+    const first = page.locator('.gl-row').first()
+    await expect(first).toBeVisible()
+    await expect(page.locator('[role="tab"][aria-selected="true"]')).toBeInViewport({ ratio: 1 })
+    await expect(letters).toHaveCount(long ? 1 : 0)
+    await expect(page.locator('.gl-letter').first()).toBeAttached({ attached: long })
+    if (info.project.name === 'identity-mobile')
+      expect((await first.boundingBox())!.y, title).toBeLessThan(400)
+  }
+  // Still a jump target on phones, where the strip stands in for the first letter's heading.
+  await letters.getByRole('button', { name: 'Z', exact: true }).click()
+  await expect(page.locator('#gl-letter-Z')).toBeFocused()
+  await letters.getByRole('button', { name: 'A', exact: true }).click()
+  await expect(page.locator('#gl-letter-A')).toBeFocused()
+  await expect(page.locator('.gl-row').first()).toBeInViewport()
+  await audit(page)
+  // A filter that shortens the list says how many are left and drops the letters.
+  await page.goto(`${glossaryUrl}?cat=spell`)
+  await page.getByRole('button', { name: 'Filtros de conjuros' }).click()
+  await page.getByLabel('Solo rituales').check()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.gl-result-count')).toHaveText(/^\d+ entradas$/)
+  await expect(letters).toHaveCount(0)
+})
+
+test('RYT-257 the list comes back from an entry where it was, with focus on its row', async ({
+  page,
+}) => {
+  test.setTimeout(60_000)
+  await identityFixture(page, { player: true, modules: ['party', 'glossary'] })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  for (const [cat, title, id] of [
+    ['condition', 'Estados', 'condition.invisible'],
+    ['spell', 'Conjuros', 'spell.fireball'],
+  ] as const) {
+    for (const way of ['link', 'browser'] as const) {
+      await page.goto(`${glossaryUrl}?cat=${cat}`)
+      const row = page.locator(`.gl-row[data-entry-id="${id}"]`)
+      if (cat === 'spell')
+        await page
+          .getByRole('navigation', { name: 'Saltar a la letra' })
+          .getByRole('button', { name: 'B', exact: true })
+          .click()
+      await expect(row).toBeVisible()
+      // The jump holds its place for a moment, until the reader scrolls.
+      await page.waitForTimeout(800)
+      await row.evaluate((node) => node.scrollIntoView({ block: 'end' }))
+      if (narrow(page)) await page.evaluate(() => window.scrollBy(0, 160))
+      const top = () => row.evaluate((node) => Math.round(node.getBoundingClientRect().top))
+      const column = () => page.locator('.gl-index-col').evaluate((node) => node.scrollTop)
+      const before = { top: await top(), column: await column() }
+      await row.click()
+      await expect(page.locator('.gl-headword')).toBeVisible()
+      if (!narrow(page)) {
+        // Beside the reader the list never leaves: it stays put while an entry opens and closes.
+        expect(await column()).toBe(before.column)
+        await page.goBack()
+        await expect(page).toHaveURL(new RegExp(`cat=${cat}$`))
+        expect(await column()).toBe(before.column)
+        continue
+      }
+      if (way === 'browser') await page.goBack()
+      else await page.getByRole('link', { name: title, exact: true }).click()
+      await expect(row).toBeFocused()
+      await page.waitForTimeout(800)
+      await expect(row).toBeFocused()
+      expect(Math.abs((await top()) - before.top), `${title}, ${way}`).toBeLessThanOrEqual(2)
+    }
+  }
+})
+
+for (const [language, label] of [
+  ['es', 'Buscar en el glosario'],
+  ['en', 'Search the glossary'],
+] as const)
+  test(`RYT-257 the examples in the search field fit, also at 150% text (${language})`, async ({
+    page,
+  }) => {
+    await page.addInitScript((to) => localStorage.setItem('rytta-language', to), language)
+    await identityFixture(page, { player: true, modules: ['party', 'glossary'] })
+    await page.goto(glossaryUrl)
+    const search = page.getByRole('searchbox', { name: label })
+    const normal = await placeholderRoom(search)
+    expect(normal.text).toBeLessThanOrEqual(normal.room)
+    await page.evaluate(() => (document.documentElement.style.fontSize = '150%'))
+    await expect.poll(async () => (await placeholderRoom(search)).text).toBeGreaterThan(normal.text)
+    const large = await placeholderRoom(search)
+    expect(large.text).toBeLessThanOrEqual(large.room)
+  })

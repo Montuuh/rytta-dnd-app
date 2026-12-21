@@ -33,8 +33,8 @@ export const sessionEn = {
   'session.chapter': 'The episode',
   'session.chapterError': 'The journal is saved, but the episode is not. Try again.',
   'session.summary': 'Summary for the table',
-  'session.offline':
-    'No connection. What you wrote is still on this page, not saved: do not close it.',
+  'session.choiceCloses': 'Either one closes the session.',
+  'session.skipLoses': 'The summary is not saved. The session’s notes stay open.',
   'session.openEpisode': 'See episode {{number}}',
   'session.removeRecap': 'Remove',
   'session.removeRecapTitle': 'Remove this recap?',

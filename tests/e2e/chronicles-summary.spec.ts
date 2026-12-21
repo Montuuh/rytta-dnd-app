@@ -168,7 +168,7 @@ test('RYT-258 a Player tells the episode and the cover and the Libro show it wit
   await expect(box(page)).toBeFocused()
   await expect(met).toHaveCount(0)
   await page.keyboard.type('Orsa, la farera.')
-  const written = `${story}\nA quién conocisteis: Orsa, la farera.`
+  const written = `${story}\nConocimos a: Orsa, la farera.`
   await expect(box(page)).toHaveValue(written)
   await expect(page.getByText(`${written.length} de 600`)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Qué queda pendiente' })).toBeVisible()
@@ -213,7 +213,17 @@ test('RYT-258 the limit counts what is too much and never cuts it; the Libro tak
   await expect(spoken).toHaveText('Quedan 50 letras')
   const long = `${'a'.repeat(600)} fin de todo.`
   await box(page).fill(long)
-  await expect(page.locator('.sum-count')).toHaveText('Sobran 13 letras')
+  await expect(page.locator('.sum-count')).toHaveText('613 de 600')
+  // Why Guardar is off stays in sight beside it, and is said aloud once.
+  const why = page.locator('.sum-line')
+  await expect(why).toHaveText('Sobran 13 letras')
+  await expect(why).toBeInViewport()
+  await expect(spoken).toHaveText('Sobran 13 letras')
+  await box(page).press('End')
+  await page.keyboard.type('!!')
+  await expect(why).toHaveText('Sobran 15 letras')
+  await expect(spoken).toHaveText('Sobran 13 letras')
+  await box(page).fill(long)
   await expect(save(page)).toHaveAttribute('aria-disabled', 'true')
   await save(page).press('Enter')
   expect(writes(server)).toHaveLength(0)
@@ -406,7 +416,7 @@ test('RYT-258 two pages tell the same episode: both texts show and the writer ch
   await expect(both.getByRole('article', { name: 'El tuyo' })).toContainText(story)
   await audit(page)
   await shot(page, 'clash', width(info))
-  await both.getByRole('button', { name: 'Guardar el mío' }).click()
+  await both.getByRole('button', { name: 'Sustituir por el mío' }).click()
   await expect(page.locator('#cov-episode-title')).toBeFocused()
   const told = server.book.chapters().filter((c) => c.episode === 3)
   expect(told).toHaveLength(1)
@@ -436,12 +446,21 @@ test('RYT-258 someone saved first: their picture stays, and theirs may be kept',
 
   // She saves again before the choice: hers on screen moves with it, and nothing goes unseen.
   server.book.saveAs(vera, coverChapterId(5), { summary: 'Lo corrigió después.' })
-  await both.getByRole('button', { name: 'Guardar el mío' }).click()
+  await both.getByRole('button', { name: 'Sustituir por el mío' }).click()
   await expect(both.getByRole('article', { name: 'Su texto' })).toContainText(
     'Lo corrigió después.',
   )
   await expect(both.getByRole('heading', { level: 2 })).toBeFocused()
+  // Keeping hers erases this one, so it takes a yes.
   await both.getByRole('button', { name: 'Quedarme con el suyo' }).click()
+  const ask = page.getByRole('dialog', { name: '¿Descartar lo escrito?' })
+  await expect(ask).toContainText('Se queda su texto y el tuyo se borra.')
+  await expect(ask.getByRole('button', { name: 'Seguir escribiendo' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(ask).toBeHidden()
+  await expect(both.getByRole('article', { name: 'El tuyo' })).toContainText(story)
+  await both.getByRole('button', { name: 'Quedarme con el suyo' }).click()
+  await ask.getByRole('button', { name: 'Descartar' }).click()
   await expect(heading(page, 'Otro título')).toBeFocused()
   expect(server.book.chapters().find((c) => c.id === coverChapterId(5))!.summary).toBe(
     'Lo corrigió después.',
@@ -488,7 +507,7 @@ test('RYT-258 while someone writes there is their text and a turn to ask for', a
   const both = clash(page)
   await expect(both).toHaveAccessibleName('Tu texto no se ha guardado')
   await expect(both.getByRole('heading', { level: 2 })).toBeFocused()
-  await expect(both.getByRole('button', { name: 'Guardar el mío' })).toHaveAttribute(
+  await expect(both.getByRole('button', { name: 'Sustituir por el mío' })).toHaveAttribute(
     'aria-disabled',
     'true',
   )
@@ -522,7 +541,7 @@ test('RYT-258 slow answers never leave the keyboard nowhere, and by keyboard alo
   await expect(heading(page, 'La marea negra')).toBeFocused()
   expect(await lost()).toBe(0)
   expect(writes(server)).toHaveLength(1)
-  expect(payload(server).summary).toBe('Subió el agua.\nA quién conocisteis: Orsa.')
+  expect(payload(server).summary).toBe('Subió el agua.\nConocimos a: Orsa.')
 })
 
 test('RYT-258 with Crónicas off the DM says whether Players read it, and the box tells the truth', async ({
@@ -590,14 +609,14 @@ test('RYT-258 beside both texts, taking the pen saves nothing until the DM choos
   })
   await save(page).click()
   const both = clash(page)
-  await both.getByRole('button', { name: 'Tomar la pluma' }).click()
-  await expect(both.getByRole('button', { name: 'Tomar la pluma' })).toHaveCount(0)
+  await both.getByRole('button', { name: 'Tomar el turno' }).click()
+  await expect(both.getByRole('button', { name: 'Tomar el turno' })).toHaveCount(0)
   await expect(both.getByRole('heading', { level: 2 })).toBeFocused()
   expect(writes(server)).toHaveLength(1)
   expect(server.book.chapters().find((c) => c.id === coverChapterId(5))!.summary).toBe(
     'Lo que contó Dani.',
   )
-  await both.getByRole('button', { name: 'Guardar el mío' }).click()
+  await both.getByRole('button', { name: 'Sustituir por el mío' }).click()
   await expect(page.locator('#cov-episode-title')).toBeFocused()
   expect(payload(server).summary).toBe(story)
 })

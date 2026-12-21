@@ -1,7 +1,7 @@
 // RYT-008 glossary: interface copy. Rules text itself is bundled SRD content (ADR 025).
 export const glossaryEn = {
   'glossary.searchLabel': 'Search the glossary',
-  'glossary.searchPlaceholder': 'Grappled, Fireball, cover…',
+  'glossary.searchPlaceholder': 'Prone, Light…',
   'glossary.searchShortcut': 'Press / to search',
   'glossary.clearSearch': 'Clear search',
   'glossary.resultCount_one': '{{count}} entry',
@@ -118,6 +118,7 @@ export const glossaryEn = {
   'glossary.open': 'Open in the glossary',
   'glossary.close': 'Close definition',
   'glossary.backTo': 'Back to {{name}}',
+  'glossary.backToCategories': 'Back to the categories',
   'glossary.backToIndex': 'All entries',
   'glossary.termHint': '{{name}}: show definition',
   'glossary.loading': 'Opening the glossary…',

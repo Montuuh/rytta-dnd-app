@@ -1849,15 +1849,17 @@ button.chr-book-mention::after {
   min-height: 44px;
   padding: 0;
   border: 0;
-  border-bottom: 1px dashed transparent;
   background: none;
   color: inherit;
   font: inherit;
+  /* The dashes say it opens, without a pointer to hover it. */
+  text-decoration: underline dashed 1px;
+  text-underline-offset: 0.3em;
   cursor: pointer;
 }
 .chr-book-date:hover,
 .chr-book-date:focus-visible {
-  border-bottom-color: var(--ink-soft);
+  text-decoration-style: solid;
 }
 .chr-book-date.is-empty {
   font-style: italic;

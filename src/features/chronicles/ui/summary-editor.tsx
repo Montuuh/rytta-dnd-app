@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, useReducer, useRef, useState, type ReactNode } from 'react'
-import { Alert, Button, Flex, Stack, Text, VisuallyHidden } from '@mantine/core'
+import { Alert, Button, Stack, Text, VisuallyHidden } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { Skeleton } from '@/shared/ui/kit/skeleton'
-import { Modal } from '@/shared/ui/overlays'
+import { UnsavedDialog } from '@/shared/ui/unsaved-dialog'
 import { afterOverlayEntriesSettle } from '@/shared/ui/use-back-to-close'
 import { useLeaveGuard } from '@/shared/ui/use-leave-guard'
 import { chroniclesQuery, useChronicleAccess } from '../api'
@@ -30,9 +30,12 @@ import {
 } from '../domain/summary-draft'
 import {
   canSend,
+  askLoses,
+  mustAsk,
   startSummary,
   summaryFlow,
   summaryLine,
+  type SummaryAsk,
   type SummaryFocus,
 } from '../domain/summary-flow'
 import { useBookFailed } from './feedback'
@@ -123,6 +126,7 @@ function Frame({
   onCancel,
   save,
   line,
+  quiet = false,
   choosing = false,
   children,
 }: {
@@ -130,6 +134,8 @@ function Frame({
   onCancel: () => void
   save?: ReactNode
   line?: ReactNode
+  /** The line is only seen: it changes with every letter. */
+  quiet?: boolean
   choosing?: boolean
   children: ReactNode
 }) {
@@ -145,7 +151,12 @@ function Frame({
             <h1>{title}</h1>
             {save}
           </div>
-          <div role="status">{line && <p className="sum-line">{line}</p>}</div>
+          <div role="status">{line && !quiet && <p className="sum-line">{line}</p>}</div>
+          {line && quiet && (
+            <p className="sum-line is-over" aria-hidden="true">
+              {line}
+            </p>
+          )}
         </div>
         <div className="sum-body">{children}</div>
       </div>
@@ -206,7 +217,6 @@ function Writer({
   const [safe, setSafe] = useState(true)
   /** The share box as ticked beside both texts; until then it says what their text has. */
   const [shareMine, setShareMine] = useState<boolean | null>(null)
-  const [asking, setAsking] = useState<{ route: string | null } | null>(null)
 
   const current = chapterIn(book.chapters, base, episode)
   const now = useTick(!!current?.writer && current.writer.id !== me)
@@ -222,7 +232,7 @@ function Writer({
     }),
   )
   const changed = !sameText(mine, base.text)
-  const { level } = summaryCount(mine.summary)
+  const { level, excess } = summaryCount(mine.summary)
   const empty = base.revision === null && cleanSummary(mine.summary) === ''
   const ready = canSend(flow) && level !== 'over'
 
@@ -250,7 +260,11 @@ function Writer({
         return heading
       },
     }
-    focusWhenReady(at[focus.on], focus.soft ? { from: null } : {})
+    focusWhenReady(at[focus.on], {
+      ...(focus.soft ? { from: null } : {}),
+      // A question just answered hands the keyboard back to a button of this page, which is going.
+      ...(focus.on === 'heading' ? { leaving: '[role="dialog"], .sum-editor' } : {}),
+    })
   }, [focus])
   // The control in use goes with this page a frame before the next one takes the keyboard.
   useLayoutEffect(
@@ -415,30 +429,36 @@ function Writer({
 
   // ---------- Leaving ----------
   const unsaved = changed && !flow.done && flow.phase !== 'reading'
-  useLeaveGuard(unsaved, (route) => setAsking({ route }))
+  /** Does it, or asks first when it leaves something typed behind (`mustAsk`). */
+  const askOr = (ask: SummaryAsk, go: () => void) =>
+    mustAsk(flow, ask, unsaved) ? dispatch({ type: 'ask', ask, unsaved }) : go()
+  useLeaveGuard(unsaved, (route) => askOr({ about: 'route', route }, () => void navigate(route)))
   const out = () =>
     void navigate(
       start.chapter ? episodePath(campaign.id, start.chapter.id) : chroniclesPath(campaign.id),
       { replace: true },
     )
-  const loses = asking !== null && (asking.route === null || !safe)
-  const leave = async () => {
-    const route = asking?.route ?? null
-    if (route === null) clearSummaryCopy(place)
-    setAsking(null)
+  const go = async () => {
+    const { asking } = flow
+    dispatch({ type: 'answered' })
+    if (!asking) return
+    if (askLoses(asking, true)) clearSummaryCopy(place)
     await afterOverlayEntriesSettle()
-    if (route === null) out()
-    else void navigate(route)
+    if (asking.about === 'theirs') keepTheirs()
+    else if (asking.about === 'route') void navigate(asking.route)
+    else out()
   }
 
   // ---------- The page ----------
-  const problem = summaryLine(flow)
+  const problem = summaryLine(flow, level === 'over')
   const line =
     problem === 'offline'
       ? t(safe ? 'cover.write.offline' : 'cover.write.offlineUnsafe')
-      : problem
-        ? t(`book.saveError.${problem}`)
-        : null
+      : problem === 'over'
+        ? t('cover.write.over', { count: excess })
+        : problem
+          ? t(`book.saveError.${problem}`)
+          : null
   const writer = current ? authorName(t, current.writer) : ''
   const notice = current && pen && other && (
     <PenNotice
@@ -469,8 +489,9 @@ function Writer({
         title={heading}
         choosing={flow.phase === 'choosing'}
         line={line}
-        // With a save on its way there is nothing to discard: refused, the text waits on the device.
-        onCancel={() => (unsaved && !flow.busy ? setAsking({ route: null }) : out())}
+        // The count already says it once, on passing the limit.
+        quiet={problem === 'over'}
+        onCancel={() => askOr({ about: 'cancel' }, out)}
         save={
           flow.phase === 'writing' && (
             <Button
@@ -510,7 +531,7 @@ function Writer({
             canKeepMine={canKeep}
             onShare={setShareMine}
             onKeepMine={keepMine}
-            onKeepTheirs={keepTheirs}
+            onKeepTheirs={() => askOr({ about: 'theirs' }, () => undefined)}
             onCopyMine={() => void copy(merged.summary)}
           />
         ) : (
@@ -572,30 +593,13 @@ function Writer({
           </>
         )}
       </Frame>
-      <Modal
-        opened={asking !== null}
-        onClose={() => setAsking(null)}
-        title={t(loses ? 'cover.write.discardTitle' : 'book.unsaved')}
-        closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
-        centered
-      >
-        <Stack gap="md">
-          {!loses && <Text>{t('cover.write.staysHere')}</Text>}
-          <Flex direction={{ base: 'column-reverse', xs: 'row' }} justify="flex-end" gap="sm">
-            <Button variant="default" mih={44} data-autofocus onClick={() => setAsking(null)}>
-              {t('cover.write.keepWriting')}
-            </Button>
-            <Button
-              variant="light"
-              mih={44}
-              color={loses ? 'red' : undefined}
-              onClick={() => void leave()}
-            >
-              {t(loses ? 'cover.write.discard' : 'cover.write.leave')}
-            </Button>
-          </Flex>
-        </Stack>
-      </Modal>
+      <UnsavedDialog
+        opened={flow.asking !== null}
+        loses={flow.asking !== null && askLoses(flow.asking, safe)}
+        body={flow.asking?.about === 'theirs' ? t('cover.conflict.losesMine') : undefined}
+        onStay={() => dispatch({ type: 'answered' })}
+        onGo={() => void go()}
+      />
     </>
   )
 }

@@ -54,7 +54,9 @@ export async function placeholderRoom(field: Locator) {
     const input = node as HTMLInputElement
     const style = getComputedStyle(input)
     const context = document.createElement('canvas').getContext('2d')!
-    context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+    // The placeholder can be set apart from the typed text (italic is wider or narrower).
+    const face = getComputedStyle(input, '::placeholder')
+    context.font = `${face.fontStyle} ${face.fontWeight} ${face.fontSize} ${face.fontFamily}`
     const text = context.measureText(input.placeholder).width
     const room = input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
     return { text, room, placeholder: input.placeholder }

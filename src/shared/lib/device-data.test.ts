@@ -21,6 +21,7 @@ describe('forgetDeviceData', () => {
       'rytta:live-notes:u1:c1': '[]',
       'rytta.book.draft.u1.ch1': '{}',
       'rytta.book.summary.u1.c1.e3': '{}',
+      'rytta.session.close.u1.c1': '{}',
       'rytta.book.notes': 'on',
     })
     vi.stubGlobal('indexedDB', { deleteDatabase })
@@ -31,6 +32,7 @@ describe('forgetDeviceData', () => {
     expect(storage.getItem('rytta:live-notes:u1:c1')).toBeNull()
     expect(storage.getItem('rytta.book.draft.u1.ch1')).toBeNull()
     expect(storage.getItem('rytta.book.summary.u1.c1.e3')).toBeNull()
+    expect(storage.getItem('rytta.session.close.u1.c1')).toBeNull()
     expect(storage.getItem('rytta.book.notes')).toBe('on')
     expect(deleteDatabase).toHaveBeenCalledWith('rytta-live-notes')
   })

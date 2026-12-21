@@ -2,12 +2,13 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
   type KeyboardEvent,
 } from 'react'
-import { Button, Drawer, TextInput } from '@mantine/core'
+import { Button, CloseButton, Drawer, TextInput } from '@mantine/core'
 import { useReducedMotion } from '@mantine/hooks'
 import { BookOpen, ChevronRight, MessageCircleQuestion, Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -49,7 +50,7 @@ export function SearchHost() {
   const { shell } = useSearchStore()
   const area = useKeyboardInset(shell.open)
   // In pixels: Mantine turns a number into rem, which large text would make taller than the screen.
-  const root = { '--sx-height': `${sheetHeight(area.height)}px` } as CSSProperties
+  const root = { '--sx-height': `${sheetHeight(area)}px` } as CSSProperties
   return (
     <DrawerRoot
       opened={shell.open}
@@ -96,7 +97,7 @@ function SearchBody() {
   const data = useSearchDocs({ open: true, query })
   const screen = useSearchScreen(shell, data, recents)
   const options = optionsOf(screen)
-  const active = activeOption(options, shell.active)
+  const active = activeOption(options, shell)
   const { pagePath } = data.idle
   const typed = query.trim()
 
@@ -172,7 +173,13 @@ function SearchBody() {
 
   const explore = exploreRoute(pagePath, query)
   const listed = options.length > 0
-  const recentAt = screen.blocks.findIndex(({ part }) => part === 'recent')
+  const recent = screen.blocks.some(({ part }) => part === 'recent')
+  // "Borrar" stands by its heading; a listbox holds nothing but options, so it is placed over it.
+  const clear = useRef<HTMLButtonElement>(null)
+  useLayoutEffect(() => {
+    const block = document.getElementById(`${uid}-block-recent`)?.parentElement
+    if (block && clear.current) clear.current.style.top = `${block.offsetTop}px`
+  })
   const spoken =
     screen.state === 'settling' || screen.state === 'idle'
       ? null
@@ -202,7 +209,16 @@ function SearchBody() {
           variant="unstyled"
           className="sx-field"
         />
-        <Drawer.CloseButton size={44} aria-label={t('search.close')} />
+        {/* With words in the field the cross takes them away first. */}
+        <CloseButton
+          size={44}
+          aria-label={t(query ? 'search.clearField' : 'search.close')}
+          onClick={() => {
+            if (!query) return closeSearch()
+            searchStore.send({ type: 'type', query: '' })
+            moveFocus('stayed')
+          }}
+        />
       </div>
       <div
         ref={scroller}
@@ -210,8 +226,6 @@ function SearchBody() {
         data-keys={shell.keys || undefined}
         // A stop of its own, so a long page scrolls by keyboard also without a mouse or arrows.
         tabIndex={0}
-        role="group"
-        aria-label={t('search.results')}
         // A touch between two rows leaves focus in the field.
         onMouseDown={(event) => {
           if (event.target === event.currentTarget) event.preventDefault()
@@ -232,15 +246,17 @@ function SearchBody() {
             query={query}
             answer={data.answer}
             catalog={data.idle.catalog}
-            onPick={(option) => searchStore.send({ type: 'pick', id: option.id, keys: false })}
+            onPick={(option) => {
+              if (typed) searchStore.send({ type: 'pick', id: option.id, keys: false })
+            }}
             onChoose={choose}
           />
         )}
-        {recentAt !== -1 && (
+        {recent && (
           <Button
             variant="subtle"
+            ref={clear}
             className="sx-clear"
-            data-first={recentAt === 0 || undefined}
             aria-label={t('search.clearLabel')}
             onClick={() => {
               clearSearches(userId, campaignId)

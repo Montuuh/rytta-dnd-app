@@ -1,13 +1,23 @@
-/* RYT-258 (H9): "La última vez" over the characters of Grupo. One line, whatever its length: the
-   room it keeps while it loads is the room it takes. */
+/* RYT-258 (H9): "La última vez" over the characters of Grupo. One line, or two where large text
+   leaves room for three words: the room it keeps while it loads is the room it takes. */
 .last-time {
-  --last-time-h: 4rem;
+  container-type: inline-size;
 }
-.last-time[data-room] {
+.last-time-room {
+  --last-time-h: 4rem;
+  --last-time-lines: 1;
+}
+@container (max-width: 18rem) {
+  .last-time-room {
+    --last-time-h: 5.25rem;
+    --last-time-lines: 2;
+  }
+}
+.last-time-room[data-kept] {
   min-height: var(--last-time-h);
 }
 /* Nothing to show and no room kept: the page's gap goes too. */
-.last-time:not([data-room]):empty {
+.last-time:has(> .last-time-room:not([data-kept]):empty) {
   display: none;
 }
 .last-time-card {
@@ -60,10 +70,13 @@
     serif;
 }
 .last-time-words span {
+  display: -webkit-box;
   overflow: hidden;
   font-size: 0.9375rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--last-time-lines);
+  line-clamp: var(--last-time-lines);
 }
 
 /* The page that reads it whole when Crónicas is off (T3) */

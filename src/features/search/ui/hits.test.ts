@@ -11,7 +11,13 @@ describe('what a name says of the words typed', () => {
     ['Agarrado', 'AGARRÁDO', '[Agarrado]'],
     ['Poción de curación', 'pocion', '[Poción] de curación'],
     ['Muro de fuego', 'bola de fuego', 'Muro de [fuego]'],
-    ['Bola de fuego', 'bola fuego', '[Bola] de [fuego]'],
+    ['Bola de fuego', 'bola fuego', '[Bola de fuego]'],
+    [
+      'Bola de fuego de explosión retardada',
+      'bola de fuego',
+      '[Bola de fuego] de explosión retardada',
+    ],
+    ['Fuego y otra vez fuego', 'fuego', '[Fuego] y otra vez [fuego]'],
     // Inside a word only when no word starts with it.
     ['Contrahechizo', 'hechizo', 'Contra[hechizo]'],
     ['Bola de fuego', 'bola de fugo', '[Bola] de fuego'],

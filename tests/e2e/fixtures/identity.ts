@@ -2690,6 +2690,12 @@ export async function identityFixture(
     setPartyLevel: (level: number | null) => {
       campaigns = campaigns.map((c) => (c.id === campaignId ? { ...c, party_level: level } : c))
     },
+    /** RYT-257: the DM opens or closes modules from elsewhere. */
+    setModules: (modules: string[]) => {
+      campaigns = campaigns.map((c) =>
+        c.id === campaignId ? { ...c, player_modules: modules } : c,
+      )
+    },
     /** RYT-130: another device saved the sheet, so the revision a level-up started from is stale. */
     staleSheet: (id = characterId) => {
       sheets.get(id)!.revision += 1

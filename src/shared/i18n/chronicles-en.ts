@@ -269,7 +269,7 @@ export const chroniclesEn = {
   'chronicles.episodes.add': 'New episode',
   'chronicles.episodes.remove': 'Remove episode {{number}}',
   'chronicles.episodes.removed': 'Episode {{number}} removed.',
-  'chronicles.episodes.penTaken': '{{name}} is writing it; change it once the pen is put down.',
+  'chronicles.episodes.penTaken': '{{name}} is writing it; change it once they finish.',
   'chronicles.episodes.empty': 'No episodes yet.',
   'chronicles.groups.menu.place': 'Options for the place {{name}}',
   'chronicles.groups.menu.faction': 'Options for the faction {{name}}',

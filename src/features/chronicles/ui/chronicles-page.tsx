@@ -97,6 +97,7 @@ function Chronicles() {
     last: loaded(lastQuery),
     episodes: chronicle?.episodes ?? [],
     steps,
+    places: tabs.length,
     unfolded,
   })
   const retry = () => {

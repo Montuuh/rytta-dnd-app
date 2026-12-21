@@ -140,9 +140,19 @@ describe('rows the arrows reach', () => {
     expect(choiceOf(options.at(-1)!)).toEqual({ do: 'expand', kind: 'quest', next: 'quest:q4' })
   })
   it('the first is picked until another is, and again when that one leaves', () => {
-    expect(activeOption(options, null)?.id).toBe('quest:q0')
-    expect(activeOption(options, 'quest:q2')?.id).toBe('quest:q2')
-    expect(activeOption(options, 'quest:gone')?.id).toBe('quest:q0')
-    expect(activeOption([], null)).toBeNull()
+    const active = (id: string | null) =>
+      activeOption(options, { query: 'faro', active: id, keys: false })?.id
+    expect(active(null)).toBe('quest:q0')
+    expect(active('quest:q2')).toBe('quest:q2')
+    expect(active('quest:gone')).toBe('quest:q0')
+    expect(activeOption([], { query: 'faro', active: null, keys: false })).toBeNull()
+  })
+  it('before typing nothing is, until the arrows reach it', () => {
+    const active = (id: string | null, keys: boolean) =>
+      activeOption(options, { query: ' ', active: id, keys })?.id
+    expect(active(null, false)).toBeUndefined()
+    expect(active(null, true)).toBeUndefined()
+    expect(active('quest:q2', false)).toBeUndefined()
+    expect(active('quest:q2', true)).toBe('quest:q2')
   })
 })

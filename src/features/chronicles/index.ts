@@ -12,7 +12,15 @@ export const ChronicleLiveLayer = lazy(() =>
 export const SessionChapterStep = lazy(() =>
   import('./ui/session-chapter-step').then((module) => ({ default: module.SessionChapterStep })),
 )
-export type { ChapterStepDraft, ClosedEpisode } from './ui/session-chapter-step'
+export type { ClosedEpisode } from './ui/session-chapter-step'
+export {
+  clearCloseCopy,
+  closeUnsaved,
+  readCloseCopy,
+  resumeJournal,
+  writeCloseCopy,
+  type ChapterStepDraft,
+} from './domain/close-copy'
 // RYT-258: "La última vez", at the top of Grupo and on the Player's reading page.
 export { LastTime } from './ui/last-time'
 export const LastSummaryPage = lazy(() =>

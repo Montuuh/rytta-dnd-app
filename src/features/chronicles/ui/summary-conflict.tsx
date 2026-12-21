@@ -14,6 +14,7 @@ export function SummaryConflict({
   mine,
   busy,
   canKeepMine,
+  outcome,
   onShare,
   onKeepMine,
   onKeepTheirs,
@@ -29,6 +30,8 @@ export function SummaryConflict({
   mine: SummaryText
   busy: boolean
   canKeepMine: boolean
+  /** What else either choice does (the close ends the session). */
+  outcome?: string
   onShare: (share: boolean) => void
   onKeepMine: () => void
   onKeepTheirs: () => void
@@ -50,6 +53,7 @@ export function SummaryConflict({
         </Version>
       </div>
       {mine.share !== null && <ShareCheck checked={mine.share} busy={busy} onChange={onShare} />}
+      {outcome && <p className="sum-outcome">{outcome}</p>}
       <div className="sum-choice">
         {theirs && (
           <Button
@@ -68,7 +72,7 @@ export function SummaryConflict({
           aria-busy={busy || undefined}
           onClick={onKeepMine}
         >
-          {t(busy ? 'book.saving' : 'cover.conflict.keepMine')}
+          {t(busy ? 'book.saving' : theirs ? 'cover.conflict.keepMine' : 'cover.write.save')}
         </Button>
       </div>
     </section>

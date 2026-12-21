@@ -271,7 +271,7 @@ export const chroniclesEs: Record<keyof typeof chroniclesEn, string> = {
   'chronicles.episodes.add': 'Nuevo episodio',
   'chronicles.episodes.remove': 'Quitar el episodio {{number}}',
   'chronicles.episodes.removed': 'Episodio {{number}} quitado.',
-  'chronicles.episodes.penTaken': 'Lo está escribiendo {{name}}; cámbialo cuando suelte la pluma.',
+  'chronicles.episodes.penTaken': 'Lo está escribiendo {{name}}; cámbialo cuando termine.',
   'chronicles.episodes.empty': 'Aún no hay episodios.',
   'chronicles.groups.menu.place': 'Opciones del lugar {{name}}',
   'chronicles.groups.menu.faction': 'Opciones de la facción {{name}}',

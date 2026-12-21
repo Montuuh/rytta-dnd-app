@@ -62,7 +62,7 @@ test('RYT-165 a hidden rule leaves the glossary search but keeps its definition 
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto(`./campaign/${campaignId}/glossary?cat=all`)
   // One entry fewer than the 838 of the SRD.
-  await expect(page.getByText('837 entradas')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByRole('tab', { name: /^Todo/ })).toHaveText('Todo837', { timeout: 15_000 })
   const search = page.getByRole('searchbox').first()
   await expect(search).toBeVisible({ timeout: 15_000 })
   await search.fill('agarrado')

@@ -10,9 +10,12 @@ type StoreState = {
   shell: ShellState
   /** The control the search was opened from; focus goes back to it, or to the magnifier. */
   opener: HTMLElement | null
+  /** The search is wanted, or about to be: a hand reached the magnifier. Its part loads then. */
+  wanted: boolean
 }
 
-let state: StoreState = { shell: closedShell, opener: null }
+const nothing: StoreState = { shell: closedShell, opener: null, wanted: false }
+let state = nothing
 const listeners = new Set<() => void>()
 const set = (next: StoreState) => {
   state = next
@@ -30,11 +33,15 @@ export const searchStore = {
     if (shell !== state.shell) set({ ...state, shell })
   },
   open(opener: HTMLElement | null) {
-    if (!state.shell.open) set({ opener, shell: shellReducer(state.shell, { type: 'open' }) })
+    if (!state.shell.open)
+      set({ opener, shell: shellReducer(state.shell, { type: 'open' }), wanted: true })
+  },
+  want() {
+    if (!state.wanted) set({ ...state, wanted: true })
   },
   /** The campaign, or its search, is gone: nothing of it stays for the next one. */
   reset() {
-    if (state.shell !== closedShell || state.opener) set({ shell: closedShell, opener: null })
+    if (state !== nothing) set(nothing)
   },
 }
 

@@ -2,6 +2,7 @@ import type { IdleCondition, IdleSection } from '../domain/idle'
 import { kindLabel, line, type SearchText } from '../domain/text'
 import type { SearchEntry, SearchEntryOf, SearchKind } from '../domain/types'
 import type { Results } from './results'
+import type { ShellState } from './shell'
 
 /** One row the arrows reach and Enter or a touch chooses. */
 export type SearchOption =
@@ -15,7 +16,8 @@ export type SearchBlock = {
   id: string
   /** Null for the best match: its own kind is the label. */
   label: SearchText | null
-  part: 'best' | 'conditions' | 'actions' | 'recent' | 'rows'
+  /** `places` and `actions` are short names, two by two. */
+  part: 'best' | 'conditions' | 'actions' | 'places' | 'recent' | 'rows'
   options: SearchOption[]
 }
 /** `settling`: what fits the moment is about to arrive, so nothing is drawn that it would move. */
@@ -58,7 +60,7 @@ const conditions = (list: readonly IdleCondition[]): SearchOption[] =>
 function goBlocks(entries: readonly SearchEntryOf<'go'>[]): SearchBlock[] {
   const of = (place: string) => entries.filter(({ source }) => source.place === place)
   const block = (id: string, label: SearchText, list: SearchEntryOf<'go'>[]): SearchBlock[] =>
-    list.length > 0 ? [{ id, label, part: 'rows', options: rows(list) }] : []
+    list.length > 0 ? [{ id, label, part: 'places', options: rows(list) }] : []
   return [
     ...block('panels', line('search.idle.panels'), of('panel')),
     ...block('go-actions', line('search.idle.actions'), of('action')),
@@ -149,12 +151,17 @@ export function idleScreen(
 
 export const optionsOf = (screen: SearchScreen) => screen.blocks.flatMap(({ options }) => options)
 
-/** The picked option, or the first when nothing is picked or what was picked has left. */
+/**
+ * What Enter chooses. For typed words, the picked option, or the first when nothing is picked or
+ * what was picked has left. Before typing nobody has asked for anything: only what the arrows
+ * reached.
+ */
 export function activeOption(
   options: readonly SearchOption[],
-  active: string | null,
+  { query, active, keys }: Pick<ShellState, 'query' | 'active' | 'keys'>,
 ): SearchOption | null {
-  return options.find(({ id }) => id === active) ?? options[0] ?? null
+  const picked = options.find(({ id }) => id === active) ?? null
+  return query.trim() ? (picked ?? options[0] ?? null) : keys ? picked : null
 }
 
 /** What choosing an option does. */

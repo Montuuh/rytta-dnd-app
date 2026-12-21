@@ -248,7 +248,7 @@ describe('what the cover draws', () => {
     chapters,
   })
   const episode = (number: number): Episode => ({ ...row(number), id: id(), revision: 1 })
-  const base = { last: null, episodes: [], steps: null, unfolded: false }
+  const base = { last: null, episodes: [], steps: null, places: 0, unfolded: false }
   const open = { told: null, met: null, photo: null }
   const ready = (input: Partial<Parameters<typeof coverView>[0]>) => {
     const view = coverView({ ...base, book: book([]), ...input })
@@ -267,6 +267,10 @@ describe('what the cover draws', () => {
     // The open session's episode is the one the first step tells: it is not asked for twice.
     expect(view).toMatchObject({ last: null, pending: null, parts: [], tell: 1, add: false })
     expect(view.lead).toBe('told')
+    // Its painting is taller while it is all there is.
+    expect(view.tall).toBe(true)
+    expect(ready({ steps, places: 2 }).tall).toBe(false)
+    expect(ready({}).tall).toBe(false)
     const told = firstSteps({ ...open, told: { by: null, at: null } }, 1)
     expect(ready({ book: book([chapter(1, 1)]), steps: told })).toMatchObject({
       lead: null,

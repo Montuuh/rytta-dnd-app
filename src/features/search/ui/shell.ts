@@ -59,6 +59,8 @@ export function shellReducer(state: ShellState, event: ShellEvent): ShellState {
 /** Where the arrows, Home and End lead from the picked option; null for any other key. */
 export function stepTo(key: string, at: number, count: number): number | null {
   if (count === 0) return null
+  // Nothing picked yet: up enters from the end.
+  if (at < 0 && key === 'ArrowUp') return count - 1
   switch (key) {
     case 'ArrowDown':
       return (at + 1) % count
@@ -75,10 +77,13 @@ export function stepTo(key: string, at: number, count: number): number | null {
 
 /**
  * How tall the sheet is on a phone, from the height the keyboard leaves in sight: a strip of the
- * page stays above it, unless there is so little that the results need it all.
+ * page stays above it, unless there is so little that the results need it all. With the keyboard
+ * up the strip is the least that still shows the page is there.
  */
-export const sheetHeight = (visible: number) =>
-  visible < 420 ? visible : Math.round(visible * 0.85)
+export function sheetHeight({ height, inset }: { height: number; inset: number }): number {
+  if (height < 420) return height
+  return inset > 0 ? height - 52 : Math.round(height * 0.85)
+}
 
 /** What happened that leaves focus somewhere else. */
 export type FocusCause =

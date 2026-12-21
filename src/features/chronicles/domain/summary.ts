@@ -43,7 +43,7 @@ export function summaryCount(text: string) {
 export const promptUsed = (text: string, label: string) =>
   text.split('\n').some((line) => line.trimStart().startsWith(`${label}:`))
 
-/** Adds "A quién conocisteis: " on a line of its own at the end, with the caret after it. */
+/** Adds "Conocimos a: " on a line of its own at the end, with the caret after it. */
 export function addPrompt(text: string, label: string) {
   const before = text.trimEnd()
   const next = `${before}${before ? '\n' : ''}${label}: `

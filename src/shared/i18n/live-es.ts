@@ -76,7 +76,7 @@ export const liveEs: Record<keyof typeof liveEn, string> = {
   'live.prose.use': 'Usar esta versión',
   'live.prose.again': 'Pedir otra',
   'live.prose.discard': 'Descartar',
-  'live.prose.pen_taken': 'Otra persona tiene la pluma. Tómala para pedir la prosa.',
+  'live.prose.pen_taken': 'Otra persona tiene el turno. Tómalo para pedir la prosa.',
   'live.prose.stale': 'El capítulo cambió. Vuelve a pedirla para la versión nueva.',
   'live.prose.used': 'La propuesta queda guardada como versión nueva.',
 }

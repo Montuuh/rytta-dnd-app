@@ -7,7 +7,7 @@ const isWord = (letter: string | undefined) => letter !== undefined && /[\p{L}\p
 
 /** Which part of a name says what was typed, accents and case aside; a forgiven typo marks nothing. */
 export function nameParts(name: string, rawQuery: string): NamePart[] {
-  const { needed } = textQuery(rawQuery)
+  const { needed, words } = textQuery(rawQuery)
   const letters = [...name.normalize('NFC')]
   const folded = letters.map(fold)
   const hit = letters.map(() => false)
@@ -34,6 +34,20 @@ export function nameParts(name: string, rawQuery: string): NamePart[] {
     return marked
   }
   for (const word of needed) if (!mark(word, true) && word.length > 2) mark(word, false)
+
+  // Two marked words with only small or typed ones between them ("Bola de fuego") read as one.
+  let last = -1
+  hit.forEach((marked, at) => {
+    if (!marked) return
+    const between = folded
+      .slice(last + 1, at)
+      .join('')
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter(Boolean)
+    if (last >= 0 && between.every((word) => word.length <= 3 || words.includes(word)))
+      hit.fill(true, last + 1, at)
+    last = at
+  })
 
   const parts: NamePart[] = []
   letters.forEach((letter, at) => {

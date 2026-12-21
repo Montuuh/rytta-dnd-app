@@ -150,7 +150,12 @@ test('filters both groups ignoring case and accents, and announces the active op
 
   await input.fill('')
   await expect(options).toHaveCount(16)
-  // The first option is active and named by aria-activedescendant.
+  // Before typing nothing is picked and Enter does nothing; the arrows pick, and the option is
+  // named by aria-activedescendant.
+  await expect(input).not.toHaveAttribute('aria-activedescendant', /./)
+  await page.keyboard.press('Enter')
+  await expect(switcher(page)).toBeVisible()
+  await page.keyboard.press('ArrowDown')
   const activeId = async () => input.getAttribute('aria-activedescendant')
   const first = options.first()
   await expect(first).toHaveAttribute('aria-selected', 'true')

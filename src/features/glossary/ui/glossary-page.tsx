@@ -67,7 +67,14 @@ import {
   noSpellFilters,
   type SpellFilters,
 } from './spell-filters'
-import { categoriesOf, glossaryTabs, inTab, isGlossaryTab, type GlossaryTab } from './tabs'
+import {
+  categoriesOf,
+  glossaryTabs,
+  inTab,
+  isGlossaryTab,
+  needsLetters,
+  type GlossaryTab,
+} from './tabs'
 import { routeOf } from '@/shared/lib/app-path'
 
 const conditionsAtTheTable = [
@@ -111,6 +118,8 @@ function sharedNames(entries: readonly GlossaryEntry[]) {
 
 /** The entry last read on its own (phone) route; the index returns focus to its row. */
 let lastReaderEntry: string | null = null
+/** The row picked for it and where it stood in the window, so the list comes back unmoved. */
+let pickedRow: { id: string; top: number } | null = null
 
 /** RYT-008 glossary: search, categories, alphabetical index and a reader for one entry. */
 export function GlossaryPage() {
@@ -176,8 +185,9 @@ export function GlossaryPage() {
   const tab: GlossaryTab = isGlossaryTab(params.get('cat'))
     ? (params.get('cat') as GlossaryTab)
     : 'all'
+  const inCategory = !entryId && isGlossaryTab(params.get('cat'))
   // Nothing asked yet: the page opens on its categories, not on a list of every entry.
-  const landing = !entryId && !query.trim() && !isGlossaryTab(params.get('cat'))
+  const landing = !entryId && !query.trim() && !inCategory
   const catalog = glossary?.catalog ?? null
   const requestBodies = glossary?.requestBodies
   const remember = glossary?.remember
@@ -241,7 +251,9 @@ export function GlossaryPage() {
       )
       const dropped = !document.activeElement || document.activeElement === document.body
       if (row && (!centred || dropped)) {
-        if (!centred) centreUntilSettled(row)
+        const top = pickedRow?.id === id ? pickedRow.top : -1
+        const inView = top >= 0 && top <= window.innerHeight - row.offsetHeight
+        if (!centred) centreUntilSettled(row, inView ? top : 'center')
         centred = true
         row.focus({ preventScroll: true })
       }
@@ -271,6 +283,14 @@ export function GlossaryPage() {
     target?.focus({ preventScroll: true })
     target?.scrollIntoView({ block: 'nearest', inline: 'center' })
   }, [landing, tab, entryId])
+  // The strip shows the category that is open, also when an address or an entry led to it.
+  useEffect(() => {
+    const strip = pageRef.current?.querySelector<HTMLElement>('[role="tablist"]')
+    const current = strip?.querySelector<HTMLElement>('[aria-selected="true"]')
+    if (!strip || !current) return
+    const [outer, inner] = [strip.getBoundingClientRect(), current.getBoundingClientRect()]
+    strip.scrollLeft += inner.left - outer.left - (outer.width - inner.width) / 2
+  }, [landing, tab, entryId, hasCatalog])
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
       const target = event.target as HTMLElement | null
@@ -444,15 +464,30 @@ export function GlossaryPage() {
     <Welcome hrefFor={hrefFor} />
   )
 
+  const allEntries = t('glossary.backToIndex')
+  const listName = tab === 'all' ? allEntries : t(`glossary.tab.${tab}`)
+  // The whole of a category needs no count (its tab has it); a search or a filter does.
+  const narrowed =
+    Boolean(query.trim()) ||
+    (tab === 'spell' && filterCount > 0) ||
+    (tab === 'feature' && featureClass !== null)
+
   const homebrewEmpty = tab === 'homebrew' && homebrewTotal === 0 && !query
 
   return (
-    <div ref={pageRef} className="gl-page" data-reader-only={showReaderOnly || undefined}>
-      {!showReaderOnly && isGlossaryTab(params.get('cat')) && (
+    <div
+      ref={pageRef}
+      className="gl-page"
+      data-reader-only={showReaderOnly || undefined}
+      data-in-category={inCategory || undefined}
+    >
+      {inCategory && (
         <Anchor
           component={Link}
           to={pagePath}
-          className="gl-back"
+          className="gl-to-categories"
+          aria-label={t('glossary.backToCategories')}
+          title={t('glossary.backToCategories')}
           onClick={(event) => {
             if ((location.state as { fromLanding?: boolean } | null)?.fromLanding) {
               event.preventDefault()
@@ -460,8 +495,7 @@ export function GlossaryPage() {
             }
           }}
         >
-          <ChevronLeft size={18} aria-hidden="true" />
-          {t('glossary.categories')}
+          <ChevronLeft size={24} aria-hidden="true" />
         </Anchor>
       )}
       {showReaderOnly ? (
@@ -478,11 +512,11 @@ export function GlossaryPage() {
           }}
         >
           <ChevronLeft size={18} aria-hidden="true" />
-          {t('glossary.backToIndex')}
+          {listName}
         </Anchor>
       ) : (
         <PageHead
-          title={t('module.glossary')}
+          title={inCategory ? listName : t('module.glossary')}
           actions={
             (glossary.canEdit || openOracle) && (
               <div className="gl-head-actions">
@@ -600,9 +634,11 @@ export function GlossaryPage() {
           {!landing && (
             <div className="gl-status">
               <p aria-live="polite" className="gl-result-count">
-                {query.trim() && rows.length === 0
-                  ? t('glossary.noResults', { query: query.trim() })
-                  : t('glossary.resultCount', { count: rows.length })}
+                {!narrowed
+                  ? null
+                  : query.trim() && rows.length === 0
+                    ? t('glossary.noResults', { query: query.trim() })
+                    : t('glossary.resultCount', { count: rows.length })}
               </p>
               {tab === 'feature' && (
                 <Select
@@ -637,7 +673,14 @@ export function GlossaryPage() {
 
       <div className="gl-split">
         {!showReaderOnly && (
-          <div className="gl-index-col">
+          <div
+            className="gl-index-col"
+            onClickCapture={(event) => {
+              const row = (event.target as HTMLElement).closest<HTMLElement>('.gl-row')
+              const id = row?.dataset.entryId
+              if (row && id) pickedRow = { id, top: row.getBoundingClientRect().top }
+            }}
+          >
             {homebrewEmpty ? (
               <div className="gl-empty">
                 <h2>{t('glossary.hb.emptyTitle')}</h2>
@@ -666,7 +709,7 @@ export function GlossaryPage() {
                 ref={indexRef}
                 onLeave={() => searchRef.current?.focus()}
                 rows={rows}
-                grouped={!deferredQuery.trim()}
+                grouped={!deferredQuery.trim() && needsLetters(rows.length)}
                 query={deferredQuery.trim()}
                 selectedId={entryId}
                 revealId={wide ? null : lastReaderEntry}

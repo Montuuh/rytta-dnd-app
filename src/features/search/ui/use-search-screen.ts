@@ -6,16 +6,18 @@ import { idleOrder, idleScreen, resultsScreen, type IdleOrder, type SearchScreen
 import type { ShellState } from './shell'
 
 /** How long the first view waits for the reader's conditions and turn before drawing the rest. */
-const patience = 400
+const patience = 600
 
 /** Whether everything that decides the first view has answered. */
-const momentKnown = ({ idle, offline }: SearchDocs) => {
+const momentKnown = ({ idle, offline }: SearchDocs, conditioned: boolean) => {
   if (offline) return true
   const fights = idle.role === 'dm' || idle.modules.includes('combat')
   return (
     idle.catalog !== null &&
     (idle.role === 'dm' || idle.party !== null) &&
-    (!fights || idle.combat !== null)
+    (!fights || idle.combat !== null) &&
+    // The first condition is read where it stands, so its text comes with it.
+    (idle.bodiesReady || !conditioned)
   )
 }
 
@@ -47,8 +49,11 @@ export function useSearchScreen(
     return () => window.clearTimeout(timer)
   }, [])
   const sections = idleSearch({ ...data.idle, recents }).sections
+  const conditioned = sections.some(({ kind }) => kind === 'affects' || kind === 'acting')
   const [order, setOrder] = useState<IdleOrder | null>(null)
-  const nextOrder = typed ? null : idleOrder(order, sections, waited || momentKnown(data))
+  const nextOrder = typed
+    ? null
+    : idleOrder(order, sections, waited || momentKnown(data, conditioned))
   if (nextOrder !== order) setOrder(nextOrder)
 
   const found = useMemo(() => resultsScreen(next), [next])

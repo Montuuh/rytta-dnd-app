@@ -72,7 +72,7 @@ export const liveEn = {
   'live.prose.use': 'Use this version',
   'live.prose.again': 'Ask for another',
   'live.prose.discard': 'Discard',
-  'live.prose.pen_taken': 'Someone else holds the pen. Take it to ask for prose.',
+  'live.prose.pen_taken': 'Someone else has the turn. Take it to ask for prose.',
   'live.prose.stale': 'The chapter changed. Ask again for the new version.',
   'live.prose.used': 'The proposal is saved as a new version.',
 } as const

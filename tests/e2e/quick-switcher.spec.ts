@@ -211,7 +211,7 @@ test('Enter runs the active entry: the right address, the switcher closed', asyn
     await expect(switcher(page)).toHaveCount(0)
     await expect.poll(() => page.url()).toMatch(expected)
     if (label === 'Invitar jugador') {
-      const invite = page.getByRole('dialog', { name: 'Invitar jugador' })
+      const invite = page.getByRole('dialog', { name: 'Invitar a la mesa' })
       await expect(invite).toBeVisible()
       await page.keyboard.press('Escape')
       await expect(invite).toHaveCount(0)

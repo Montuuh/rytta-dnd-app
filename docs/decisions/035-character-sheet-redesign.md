@@ -112,3 +112,22 @@ follow-up rounds produced these decisions (2026-11-09):
   ones with the same name).
 - Hosted PostgREST and Storage were exercised through PGlite tests and the e2e fixture, not a
   two-account browser session.
+
+## Addendum: a quick character ready to play (RYT-247, 2026-12-21)
+
+Owner decisions S1–S9 of 2026-12-20, detailed in [ADR 071](071-starting-equipment-and-gold.md).
+
+- The quick build has four steps, not three: class, species, name and portrait, and a last step
+  "Equipo y conjuros", a review with three editable rows (equipment, gold and spells). The name
+  is asked once. The full
+  wizard gets the same step.
+- The kit is granted once, when the character is created. The main weapon and the armour arrive
+  equipped and the rest goes to the satchel. The suggested cantrips and spells of the class are
+  marked and can be swapped.
+- A card "Te falta" ("What is missing") sits under the name and hit points of the sheet. It lists only
+  what blocks play: spells to choose, no weapon equipped, origin not completed and a level up
+  pending. Each line links to where it is done and leaves when done; the card leaves when empty.
+- At the end the Player sees the sheet itself, with one quiet line on top: that the character is
+  ready or how many things are missing.
+
+The screens are being finished.

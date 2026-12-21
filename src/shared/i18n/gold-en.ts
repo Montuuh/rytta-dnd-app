@@ -109,6 +109,8 @@ export const goldEn = {
   'gold.moves.rebuiltNote': 'Rebuilt from earlier history; it cannot be undone from here.',
   'gold.moves.noReason': 'No reason written',
   'gold.moves.undone': 'Undone',
+  // RYT-247: a starting kit's gold, named as what it is.
+  'gold.moves.starting': 'Starting equipment: {{reason}}',
   'gold.moves.undoOf': 'Undone: {{reason}}',
   'gold.moves.undoAria': 'Undo: {{reason}}',
   'gold.moves.after': 'purse {{amount}}',

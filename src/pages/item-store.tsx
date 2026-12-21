@@ -72,6 +72,7 @@ import {
   sortItems,
   storeSorts,
   StoreFilters,
+  StarterNotice,
   useItemTemplate,
   useItemText,
   usePendingProposalCount,
@@ -804,7 +805,7 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
       className="item-store"
       style={{ '--store-sticky-h': `${Math.round(stickyHeight) + 16}px` } as CSSProperties}
     >
-      <Title order={2} id="store-heading" className="store-title">
+      <Title order={2} id="store-heading" className="store-title" tabIndex={-1}>
         {t('catalogue.title')}
       </Title>
       <Tabs value={tab} onChange={switchTab} keepMounted className="store-tabs">
@@ -827,6 +828,15 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
           )}
         </Tabs.Panel>
         <Tabs.Panel value="store">
+          {/* RYT-246: the basic set a new campaign started with, with Deshacer, until closed. */}
+          <StarterNotice
+            campaignId={campaignId}
+            onLeave={(said) => {
+              if (said) setNotice({ tone: 'ok', text: said })
+              // The line held focus: the storeroom's heading takes it (no keyboard pops up).
+              requestAnimationFrame(() => document.getElementById('store-heading')?.focus())
+            }}
+          />
           <div className="store-sticky" ref={stickyRef}>
             {twoRows ? (
               <>

@@ -13,9 +13,15 @@ A screen lying on the table shows the battle map under physical miniatures: Rytt
 - A future table display is a read-only projection, never a blindly mirrored DM session.
 
 Roles belong to campaigns. A user can be a DM in one and a player in another.
-Bootstrap creates the first DM. Email-addressed in-app invitations add Players; multiple
-DMs may share management. Promote another DM before stepping down or leaving. Creator
+Bootstrap creates the first DM. Players join by a table code, link or QR that the DM accepts
+request by request (ADR 069), or by an email-addressed in-app invitation; multiple DMs may share
+management. Promote another DM before stepping down or leaving. Creator
 attribution confers no special privileges. The campaign hub lists campaigns and invitations.
+A new campaign is ready to play: the DM chooses at creation what Players see (full table,
+essential or custom) and whether the basic items enter the storeroom, and a preparation list
+guides the first session (ADR 070). A quick character gets its class's starting equipment, gold and
+suggested spells once, which the DM can undo (ADR 071). The screens for these three are being
+finished.
 
 Accepted requirement for RYT-003: the DM creates a character before inviting its Player.
 The invitation targets that character; acceptance links it to the Player in the same campaign.
@@ -40,7 +46,8 @@ Quests, glossary and combat follow; atlas, album, stronghold and crafting are la
   is the default; light mode is optional. User-authored campaign content is preserved.
 - Start online. Offline mutation queues require explicit conflict/economy semantics.
 - Google is the only initial identity provider, with open registration and no email allowlist.
-  Invitations last seven days and appear inside Rytta; no email notifications are sent.
+  Email invitations last seven days and appear inside Rytta; no email notifications are sent. A table
+  code lasts seven days and a request waits 48 hours for the DM.
 - Before affected tickets, settle character reassignment details, public HP visibility, undo limits, resale rounding,
   supported browser floor and glossary sources.
 

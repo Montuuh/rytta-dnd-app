@@ -366,6 +366,8 @@ export function Layout() {
   useBackToClose(settingsOpened, settings.close)
   const menuButton = useRef<HTMLButtonElement>(null)
   const previewSwitch = useRef<HTMLInputElement>(null)
+  const previewLanding = useRef(false)
+  const navigate = useNavigate()
   const restoreMenuFocus = useRef(false)
   const stopEarlyEscape = useRef(() => {})
   useEffect(() => () => stopEarlyEscape.current(), [])
@@ -511,6 +513,9 @@ export function Layout() {
     setPreviewLabel(label)
     setPreviewScope(scope)
     setPickerOpened(false)
+    // RYT-246: asked from Settings, the Player view opens where a Player lands.
+    if (previewLanding.current && campaignId) navigate(`/campaign/${campaignId}`)
+    previewLanding.current = false
   }
   const exitPreview = () => {
     setPreviewScope(null)
@@ -525,6 +530,16 @@ export function Layout() {
     if (only) enterPreview(only.user_id, only.display_name)
     else setPickerOpened(true)
   }
+  // RYT-246: "Ver como jugador" in Settings acts like the toggle, and with no Player at the table
+  // opens the anonymous Player view instead of an empty picker.
+  const requestPlayerPreview = () => {
+    previewLanding.current = true
+    if (previewPlayers.length > 1) {
+      // The picker hangs from the header toggle: bring the header into view first.
+      window.scrollTo(0, 0)
+      setPickerOpened(true)
+    } else enterPreview(previewPlayers[0]?.user_id ?? null, previewPlayers[0]?.display_name ?? null)
+  }
   return (
     <CampaignViewContext.Provider
       value={{
@@ -533,6 +548,8 @@ export function Layout() {
         previewLabel: playerPreview ? previewLabel : null,
         enterPreview,
         exitPreview,
+        requestPlayerPreview:
+          campaign?.role === 'dm' && !fromShell ? requestPlayerPreview : undefined,
       }}
     >
       <RestProvider campaignId={live && campaign && !fromShell ? campaign.id : null}>
@@ -599,7 +616,10 @@ export function Layout() {
                   {campaign?.role === 'dm' && !fromShell && (
                     <Popover
                       opened={pickerOpened}
-                      onDismiss={() => setPickerOpened(false)}
+                      onDismiss={() => {
+                        previewLanding.current = false
+                        setPickerOpened(false)
+                      }}
                       position="bottom-end"
                       withinPortal
                       withRoles={false}

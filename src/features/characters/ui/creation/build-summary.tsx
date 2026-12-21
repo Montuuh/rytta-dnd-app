@@ -20,10 +20,14 @@ export function BuildSummary({
   draft,
   title,
   hint,
+  unarmored = false,
 }: {
   draft: SheetDraft
   title: string
   hint?: string
+  /** RYT-247: a new character, before its kit's armour is put on: the AC says it is without it,
+   * so it never contradicts the sheet that shows the armour afterwards. */
+  unarmored?: boolean
 }) {
   const { t } = useTranslation()
   const labels = useCharacterLabels()
@@ -63,7 +67,12 @@ export function BuildSummary({
         </div>
         <div>
           <dt>{t('sheet.acLong')}</dt>
-          <dd>{build.acOverride ?? draft.armorClass}</dd>
+          <dd>
+            {build.acOverride ??
+              (unarmored
+                ? t('creation.acUnarmored', { value: draft.armorClass })
+                : draft.armorClass)}
+          </dd>
         </div>
         <div>
           <dt>{t('creation.factBasics')}</dt>

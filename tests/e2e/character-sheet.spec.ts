@@ -93,11 +93,16 @@ test('the assigned Player creates a 5.5e character through the full wizard', asy
   await audit(page, info.outputPath('wizard-combat.png'))
   await page.getByRole('button', { name: 'Siguiente' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Conjuros')
+  // RYT-247: the Bard's suggested cantrips and spells are already there, counted; one more is added.
+  await expect(page.getByText('2 de 2 trucos · 4 de 4 conjuros')).toBeVisible()
   await page.getByRole('button', { name: 'Añadir conjuro' }).click()
   await page.getByRole('button', { name: 'Siguiente' }).click()
   await expect(page.getByRole('alert')).toContainText('Pon nombre a cada conjuro')
-  await page.getByLabel('Nombre del conjuro').fill('Burla cruel')
+  await page.getByLabel('Nombre del conjuro').last().fill('Burla cruel')
   await audit(page, info.outputPath('wizard-spells.png'))
+  await page.getByRole('button', { name: 'Siguiente' }).click()
+  // RYT-247: the starting equipment and gold of the class and the background, then the review.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Equipo')
   await page.getByRole('button', { name: 'Siguiente' }).click()
   await expect(page.getByText('Bardo de nivel 1, Elfo, trasfondo Sabio.')).toBeVisible()
   await audit(page, info.outputPath('wizard-details.png'))
@@ -107,7 +112,9 @@ test('the assigned Player creates a 5.5e character through the full wizard', asy
   await expect(page.getByText('Bardo de nivel 1', { exact: false })).toBeVisible()
 })
 
-test('RYT-072 quick sheet: class, species and name, then the sheet', async ({ page }, info) => {
+test('RYT-072 quick sheet: class, species, portrait and kit, then the sheet', async ({
+  page,
+}, info) => {
   await identityFixture(page, { player: true })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto(`./campaign/${campaignId}/party`)
@@ -131,15 +138,24 @@ test('RYT-072 quick sheet: class, species and name, then the sheet', async ({ pa
   await expect(page.getByRole('radio', { name: /^Humano/ })).toBeChecked()
   await expect(page.getByText('30 pies · ', { exact: false }).first()).toBeVisible()
   await page.getByRole('button', { name: 'Siguiente' }).click()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nombre y retrato')
+  // RYT-247: the name was given in the chooser; step 3 shows it and changes it in place.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Retrato')
+  await expect(page.getByText('Arin', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Cambiar el nombre' }).click()
   const name = page.getByLabel('Nombre del personaje')
+  await expect(name).toBeFocused()
   await name.fill('')
-  await expect(page.getByRole('button', { name: 'Crear ficha' })).toBeDisabled()
+  await page.getByRole('button', { name: 'Siguiente' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Retrato')
   await name.fill('Ilsa Brezo')
   const summary = page.getByRole('region', { name: 'Lo que ha preparado Rytta' })
   await expect(summary).toContainText('Humano, Criminal')
   await expect(summary).toContainText('Artes marciales')
   await audit(page, info.outputPath('quick-name.png'))
+  await page.getByRole('button', { name: 'Siguiente' }).click()
+  // A Monk casts nothing: the last step is equipment and gold.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Equipo y oro')
+  await expect(page.getByText('Paso 4 de 4')).toBeVisible()
   await page.getByRole('button', { name: 'Crear ficha' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Ilsa Brezo' })).toBeVisible()
   await expect(page.getByText('Monje de nivel 1', { exact: false })).toBeVisible()
@@ -756,7 +772,10 @@ test('RYT-101 blank sheet keeps species and background optional and lets the pla
   for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Subir nivel' }).click()
   await page.getByRole('button', { name: 'Crear ficha' }).click()
 
-  const completeOrigin = page.getByRole('button', { name: 'Completar especie y trasfondo' })
+  // RYT-247: the open origin is a line of "Te falta" now, no longer a button of its own.
+  const completeOrigin = page
+    .getByRole('region', { name: 'Te falta' })
+    .getByRole('button', { name: 'Completar el origen' })
   await expect(completeOrigin).toBeVisible()
   await audit(page, info.outputPath('blank-unset-origin.png'))
 
@@ -1154,12 +1173,16 @@ const pickClass = (page: Page, name: RegExp) =>
   page.locator('label.class-pick').filter({ hasText: name }).click()
 const next = (page: Page) => page.getByRole('button', { name: 'Siguiente' }).click()
 
-test('RYT-124 a double tap on Create sends one save, and Back does not reopen the wizard', async ({
+test('RYT-124 a double tap on Create sends one save and one kit claim, and Back does not reopen the wizard', async ({
   page,
 }) => {
   await identityFixture(page, { player: true })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const saves = savesOf(page)
+  const claims: string[] = []
+  page.on('request', (request) => {
+    if (request.url().includes('/rpc/claim_starting_kit')) claims.push(request.url())
+  })
   await page.goto(`./campaign/${campaignId}/party`)
   await page.getByRole('button', { name: 'Terminar ficha' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Empezar' }).click()
@@ -1170,10 +1193,13 @@ test('RYT-124 a double tap on Create sends one save, and Back does not reopen th
     .getByText('Humano', { exact: true })
     .click()
   await next(page)
+  await page.getByRole('button', { name: 'Cambiar el nombre' }).click()
   await page.getByLabel('Nombre del personaje').fill('Ilsa Brezo')
+  await next(page)
   await tapTwice(page.getByRole('button', { name: 'Crear ficha' }))
   await expect(page.getByRole('heading', { level: 1, name: 'Ilsa Brezo' })).toBeVisible()
   expect(saves).toHaveLength(1)
+  expect(claims).toHaveLength(1)
   await expect(page.getByText('cambió en otro dispositivo', { exact: false })).toHaveCount(0)
   await page.goBack()
   await expect(page).not.toHaveURL(/\/create/)
@@ -1261,11 +1287,14 @@ test('RYT-124 the full wizard names open choices, keeps scores per method and le
   await page.getByRole('button', { name: 'Añadir desde la biblioteca' }).click()
   await expect(page.getByRole('dialog', { name: 'Biblioteca' })).toBeVisible()
   await page.keyboard.press('Escape')
+  // RYT-247: the Wizard's suggested spells came in, so the new one is the last of the list.
   await page.getByRole('button', { name: 'Añadir conjuro' }).click()
-  await page.getByLabel('Nombre del conjuro').fill('Deseo')
-  await page.getByLabel('Nivel del conjuro').selectOption('9')
+  await page.getByLabel('Nombre del conjuro').last().fill('Deseo')
+  await page.getByLabel('Nivel del conjuro').last().selectOption('9')
   await expect(page.getByText('Por encima de tus espacios', { exact: false })).toBeVisible()
-  await page.getByLabel('Nivel del conjuro').selectOption('1')
+  await page.getByLabel('Nivel del conjuro').last().selectOption('1')
+  await next(page)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Equipo')
   await next(page)
   // Review: the same summary as the quick path, the name, and what is still open.
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Detalles y revisión')

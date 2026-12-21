@@ -22,6 +22,8 @@ import {
   suggestedMaxHp,
 } from './rules'
 import { abilityKeys, pointBuyBudget, pointBuyCost, type Ability, type Skill } from './srd'
+import { initialSpellPick, pickedSpells, type SpellTargets } from './kit-review'
+import { spellTargets, suggestedSpells } from './starting-kit'
 
 export const creationSteps = [
   'class',
@@ -30,6 +32,7 @@ export const creationSteps = [
   'skills',
   'combat',
   'spells',
+  'equipment',
   'details',
 ] as const
 export type CreationStep = (typeof creationSteps)[number]
@@ -322,8 +325,17 @@ export const pointBuyStart = () =>
  * sheet is a first-class door and "save and exit" keeps drafts), so they are advisory: the
  * wizard names them on Next and on the review step and lets the player continue anyway.
  */
-export type StepGap = { kind: 'bonuses' } | { kind: 'skills'; missing: number }
-export function stepGaps(step: CreationStep, build: Build, def: ClassDef | null): StepGap[] {
+export type StepGap =
+  | { kind: 'bonuses' }
+  | { kind: 'skills'; missing: number }
+  | { kind: 'cantrips'; missing: number }
+  | { kind: 'spells'; missing: number }
+export function stepGaps(
+  step: CreationStep,
+  build: Build,
+  def: ClassDef | null,
+  level = 1,
+): StepGap[] {
   if (step === 'origin') {
     const total = abilityKeys.reduce((sum, key) => sum + build.bonuses[key], 0)
     return build.backgroundKey && total === 0 ? [{ kind: 'bonuses' }] : []
@@ -334,10 +346,58 @@ export function stepGaps(step: CreationStep, build: Build, def: ClassDef | null)
       ? [{ kind: 'skills', missing: count - picked.length }]
       : []
   }
+  if (step === 'spells') {
+    const targets = classSpellTargets(build, def, level)
+    if (!targets) return []
+    const tally = spellTally(build)
+    const spells = targets.spellbook > 0 ? targets.spellbook : targets.prepared
+    const gaps: StepGap[] = []
+    if (targets.cantrips !== null && tally.cantrips < targets.cantrips)
+      gaps.push({ kind: 'cantrips', missing: targets.cantrips - tally.cantrips })
+    if (tally.spells < spells) gaps.push({ kind: 'spells', missing: spells - tally.spells })
+    return gaps
+  }
   return []
 }
-export const buildGaps = (build: Build, def: ClassDef | null) =>
-  creationSteps.flatMap((step) => stepGaps(step, build, def).map((gap) => ({ step, gap })))
+export const buildGaps = (build: Build, def: ClassDef | null, level = 1) =>
+  creationSteps.flatMap((step) => stepGaps(step, build, def, level).map((gap) => ({ step, gap })))
+
+/**
+ * RYT-247: how many cantrips and spells the build's class has at a level (and a Wizard's book);
+ * null for a non-caster, a class typed by hand or a class whose definition is not the build's.
+ */
+export function classSpellTargets(
+  build: Build,
+  def: ClassDef | null,
+  level: number,
+): SpellTargets | null {
+  if (build.casterKind === 'none' || !def || def.key !== build.classKey) return null
+  const targets = spellTargets(def, level)
+  return targets.cantrips === 0 && targets.prepared === 0 ? null : targets
+}
+/** Cantrips, spells of level 1 and up, and how many of those are prepared. */
+export function spellTally(build: Pick<Build, 'spells'>) {
+  const cantrips = build.spells.filter((spell) => spell.level === 0).length
+  return {
+    cantrips,
+    spells: build.spells.length - cantrips,
+    prepared: build.spells.filter((spell) => spell.level > 0 && spell.prepared).length,
+  }
+}
+/**
+ * RYT-247: the class's suggested cantrips and spells as sheet spells, for a build that has none
+ * yet; empty otherwise (the wizard offers them once and never overwrites the player's choice).
+ */
+export function suggestedSpellList(
+  build: Build,
+  def: ClassDef | null,
+  level: number,
+  library: Parameters<typeof pickedSpells>[1],
+) {
+  const targets = classSpellTargets(build, def, level)
+  if (!targets || !def || build.spells.length > 0) return []
+  return pickedSpells(initialSpellPick(suggestedSpells(def), targets), library)
+}
 
 /** Standard array: picking a score another ability holds swaps the two, so no value repeats. */
 export function assignStandard(

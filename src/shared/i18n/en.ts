@@ -45,12 +45,16 @@ import { switcherEn } from './switcher-en'
 import { levelupEn } from './levelup-en'
 import { castEn } from './cast-en'
 import { tarotEn } from './tarot-en'
+import { joinEn } from './join-en'
+import { inviteEn } from './invite-en'
 import { activationEn } from './activation-en'
+import { startEn } from './start-en'
 import { sessionEn } from './session-en'
 
 export const en = {
   ...sessionEn,
   ...activationEn,
+  ...startEn,
   ...legalEn,
   ...adminEn,
   ...adminAiEn,
@@ -75,6 +79,8 @@ export const en = {
   ...levelupEn,
   ...castEn,
   ...tarotEn,
+  ...joinEn,
+  ...inviteEn,
   ...identityEn,
   ...charactersEn,
   ...sheetEn,

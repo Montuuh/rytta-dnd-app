@@ -1214,7 +1214,9 @@ describe('RYT-211 access', () => {
     // change, a DM-only kind shown to the DM who asked for it (RYT-236); since RYT-242 that body is
     // mcp_pending_preview_base, which the new mcp_pending_preview hands every other kind.
     // RYT-247: claim_starting_kit only asks whether the Player's own character has a movement (and
-    // whether a request id is taken); undo_starting_kit is DM-only.
+    // whether a request id is taken); undo_starting_kit is DM-only. Since 20270215120000 the
+    // movement question is private.starting_kit_block, which starting_kit_status turns into a
+    // boolean about a character the caller may play.
     expect(
       await scalar<string[]>(
         `select array_agg(distinct p.proname::text order by p.proname::text) result from pg_proc p
@@ -1241,6 +1243,7 @@ describe('RYT-211 access', () => {
       'save_reward_promise',
       'set_character_resources',
       'set_reward_promise_status',
+      'starting_kit_block',
       'undo_gold',
       'undo_starting_kit',
     ])

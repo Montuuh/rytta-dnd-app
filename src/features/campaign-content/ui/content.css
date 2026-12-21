@@ -86,3 +86,21 @@
   font-size: var(--mantine-font-size-md);
   font-weight: 600;
 }
+
+/* RYT-246: closed, the choice is one quiet line with a quiet toggle beside it. */
+.content-choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+.content-choice-line {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.content-choice-toggle {
+  flex: none;
+  min-height: 44px;
+  font-weight: 500;
+}

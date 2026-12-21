@@ -9,6 +9,7 @@ export const demoCampaignRepository: CampaignRepository = {
         description: 'An old debt. A missing captain. A coastline that keeps its secrets.',
         created_at: '2026-10-27T00:00:00Z',
         role: 'dm',
+        cover: null,
         player_modules: ['party'],
         party_level: null,
         dice_mode: 'physical',
@@ -29,6 +30,19 @@ export const demoCampaignRepository: CampaignRepository = {
     return []
   },
   async create() {
+    throw new Error('Read-only demo')
+  },
+  async countBasicItems() {
+    return 0
+  },
+  // RYT-246: the demo campaign has no start record, so it shows no preparation card or notice.
+  async start() {
+    return null
+  },
+  async updateStart() {
+    throw new Error('Read-only demo')
+  },
+  async undoStarterItems() {
     throw new Error('Read-only demo')
   },
   async invite() {

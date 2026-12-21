@@ -3,6 +3,9 @@ import { readFileSync } from 'node:fs'
 import { entries as tarotEntries } from '../../../scripts/packs/tarot-master/entries.mjs'
 import { itemPackRpc } from './item-packs.ts'
 import { basicImportMock } from './basic-import.ts'
+import { campaignStartMock } from './campaign-start.ts'
+import { tableJoinRpc } from './table-join.ts'
+import { startingKitRpc } from './starting-kit.ts'
 import {
   createDiceStore,
   type DiceMode,
@@ -835,6 +838,14 @@ export async function identityFixture(
     (id) => characters.find((c) => c.id === id)?.name ?? null,
   )
   if (options.takeable) Object.assign(inventory.takeable, options.takeable)
+  // RYT-246: campaigns created with modules, cover or the basic set, with their start record.
+  const campaignStart = campaignStartMock({
+    definitions: inventory.definitions as Parameters<typeof campaignStartMock>[0]['definitions'],
+    userId: currentId,
+    addCampaign: (created) => {
+      campaigns = [...campaigns, created]
+    },
+  })
   // RYT-172: with pack pictures, the longsword came from the pack.
   if (options.packImages)
     for (const definition of inventory.definitions)
@@ -1247,6 +1258,20 @@ export async function identityFixture(
     calls.push({ method, body })
     const respond = (data: unknown, status = 200) =>
       route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) })
+    // RYT-245: table codes and join requests (fixtures/table-join.ts).
+    const joinReply = tableJoinRpc(page, method, body, actor, campaigns)
+    if (joinReply) return respond(joinReply.data, joinReply.status)
+    // RYT-247: starting kits (fixtures/starting-kit.ts).
+    const kit = startingKitRpc(method, body, {
+      actor,
+      dm: members.find((m) => m.user_id === actor)?.role === 'dm',
+      campaignId,
+      sheets,
+      characters,
+      inventory,
+      query: url.searchParams,
+    })
+    if (kit) return respond(kit.body, kit.status)
     if (method === 'get_session_continuity')
       return respond({
         lastEncounter: null,
@@ -1319,7 +1344,10 @@ export async function identityFixture(
                       : 'dm',
                 }))
               : campaigns
-            ).map((c) => (c.id === campaignId ? { ...c, ...dice.settings() } : c)),
+            )
+              .map((c) => (c.id === campaignId ? { ...c, ...dice.settings() } : c))
+              // RYT-246: the cover chosen at creation; campaigns made before it carry none.
+              .map((c) => ({ cover: null, ...c })),
           )
     if (method === 'list_my_invitations') return respond(pending)
     // RYT-191 default: no AI assistant enabled. tests/e2e/ai-import.spec.ts overrides this route.
@@ -1356,22 +1384,7 @@ export async function identityFixture(
     }
     // RYT-167: the packs a new campaign can use, and the campaign created with them.
     if (method === 'get_content_choices') return respond(contentChoices)
-    if (method === 'create_campaign_with_content') {
-      const id = '20000000-0000-4000-8000-000000000004'
-      campaigns = [
-        ...campaigns,
-        {
-          id,
-          name: String(body.campaign_name),
-          description: String(body.campaign_description),
-          created_at: '2026-10-27T00:00:00Z',
-          role: 'dm',
-          player_modules: ['party'],
-          party_level: null,
-        },
-      ]
-      return respond(id)
-    }
+    // RYT-246: create_campaign_with_content and the start RPCs are served by campaignStart below.
     if (method === 'create_campaign') {
       const id = '20000000-0000-4000-8000-000000000004'
       campaigns = [
@@ -1459,6 +1472,13 @@ export async function identityFixture(
       return 'error' in packReply
         ? respond({ message: packReply.error }, packReply.status ?? 400)
         : respond(packReply.data)
+    const startReply = campaignStart.handle(method, body, actor === dmId, (archive) =>
+      inventory.handle('set_items_archived', archive, eq, true),
+    )
+    if (startReply)
+      return 'error' in startReply
+        ? respond({ message: startReply.error }, startReply.status ?? 400)
+        : respond(startReply.data)
     const inventoryResult = inventory.handle(method, body, eq, actor === dmId)
     if (inventoryResult !== undefined)
       return inventoryResult instanceof Error
@@ -2666,6 +2686,8 @@ export async function identityFixture(
     },
     /** RYT-133: the table's dice store: settings, rolls, failures and the roll signal. */
     dice,
+    /** RYT-246: start records of campaigns created in the spec (session, open orders, assertions). */
+    campaignStart,
   }
 }
 
@@ -3151,7 +3173,12 @@ function inventoryState(
       const actor = dm ? dmId : playerId
       if (method === 'item_definitions') {
         const image = eq('image_path')
-        return image ? definitions.filter((d) => d.image_path === image) : definitions
+        // RYT-246: a campaign created in the spec holds its own basic set; the seeded one keeps its rows.
+        const scope = eq('campaign_id')
+        const created =
+          scope && scope !== campaignId && definitions.some((d) => d.campaign_id === scope)
+        const own = definitions.filter((d) => d.campaign_id === (created ? scope : campaignId))
+        return image ? own.filter((d) => d.image_path === image) : own
       }
       if (method === 'inventory_items')
         return stacks.filter((row) => row.character_id === eq('character_id') && row.quantity > 0)

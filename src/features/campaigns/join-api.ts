@@ -9,6 +9,7 @@ import {
   joinChannelKey,
   JoinError,
   type JoinCode,
+  type JoinDecideAll,
   type JoinDecision,
   type JoinRequestResult,
   type JoinScope,
@@ -114,13 +115,15 @@ export type JoinAction =
   | { kind: 'withdraw'; requestId: string }
   | { kind: 'decide'; campaignId: string; requestId: string; accept: boolean }
   | { kind: 'renew'; campaignId: string; generation: number }
+  | { kind: 'decide-all'; campaignId: string }
 export type JoinActionResult =
   | { kind: 'request'; result: JoinRequestResult }
   | { kind: 'withdraw' }
   | { kind: 'decide'; result: JoinDecision }
   | { kind: 'renew'; result: JoinCode }
+  | { kind: 'decide-all'; result: JoinDecideAll }
 
-/** Ask to join, withdraw, accept or refuse, renew the code. Failures are `JoinError`s. */
+/** Ask to join, withdraw, accept or refuse (one or all), renew the code. Failures are `JoinError`s. */
 export function useJoinAction() {
   const { state, controller } = useAuth()
   const userId = state.user?.id
@@ -147,6 +150,8 @@ export function useJoinAction() {
             kind: 'renew',
             result: await repo.renewCode(action.campaignId, action.generation),
           }
+        case 'decide-all':
+          return { kind: 'decide-all', result: await repo.decideAll(action.campaignId) }
       }
     },
     onSuccess: async (done, action) => {
@@ -166,11 +171,16 @@ export function useJoinAction() {
         case 'withdraw':
           await cache.invalidateQueries({ queryKey: myJoinRequestsKey(userId) })
           return
-        case 'decide': {
+        case 'decide':
+        case 'decide-all': {
           const campaignId = done.result.campaign_id
+          const entered =
+            done.kind === 'decide'
+              ? done.result.status === 'accepted'
+              : done.result.accepted.length > 0
           await Promise.all([
             cache.invalidateQueries({ queryKey: joinRequestsScope(userId, campaignId) }),
-            done.result.status === 'accepted'
+            entered
               ? cache.invalidateQueries({
                   queryKey: [...campaignScope(userId, campaignId), 'members'],
                 })
@@ -196,7 +206,11 @@ const arrived = new WeakMap<QueryClient, Set<string>>()
  * while the channel is down the queries poll every 5 s. Pass `null` while there is nothing to
  * watch (signed out, demo, no table yet).
  */
-export function useJoinSignals(scope: JoinScope | null) {
+export function useJoinSignals(
+  scope: JoinScope | null,
+  /** False for a layer that only tells: realtime, and a 60 s poll while the channel is down. */
+  urgent = true,
+) {
   const { state, controller } = useAuth()
   const userId = state.user?.id
   const cache = useQueryClient()
@@ -208,7 +222,7 @@ export function useJoinSignals(scope: JoinScope | null) {
       kind === 'player' ? { kind, userId: subject } : { kind, campaignId: subject }
     // A Player only watches their own requests.
     if (target.kind === 'player' && target.userId !== userId) return
-    const unwatch = watch(joinChannelKey(target))
+    const unwatch = urgent ? watch(joinChannelKey(target)) : () => {}
     let cancelled = false
     let unsubscribe: (() => void) | undefined
     const changed = async () => {
@@ -239,5 +253,5 @@ export function useJoinSignals(scope: JoinScope | null) {
       unwatch()
       unsubscribe?.()
     }
-  }, [userId, kind, subject, cache, controller])
+  }, [userId, kind, subject, urgent, cache, controller])
 }

@@ -44,6 +44,8 @@ import {
   type Resolution,
   loadItemPack,
   loadItemPacks,
+  undoStartingKit,
+  loadStartingKitStatus,
 } from './data/repository'
 import { buildItemCatalogue } from './domain/pack-items'
 import { chunks } from './domain/pack-choice'
@@ -545,3 +547,32 @@ export function useDeleteLootBatch(campaignId: string) {
     deleteLootBatch(campaignId, input.id, input.requestId),
   )
 }
+
+/** RYT-247: the DM takes back a starting kit. Items, gold and the sheet's armour class move, so
+ * the campaign is read again; a refusal that cannot change (already undone) refreshes it too. */
+export function useStartingKitUndo(campaignId: string) {
+  const { userId, current } = useGuard()
+  const cache = useQueryClient()
+  return useMutation({
+    retry: false,
+    networkMode: 'always',
+    mutationFn: async (input: { characterId: string; requestId: string }) => {
+      if (!current()) throw new Error('unavailable')
+      return undoStartingKit(campaignId, input.characterId, input.requestId)
+    },
+    onSettled: async (_data, error) => {
+      if (!current() || (error && error.message === 'unavailable')) return
+      await cache.invalidateQueries({ queryKey: ['private', userId, 'campaign', campaignId] })
+    },
+  })
+}
+
+/** RYT-247: a character's starting kit as the server sees it. Claims and undos refresh it with
+ * the rest of the campaign. */
+export const startingKitStatusQuery = (userId: string, campaignId: string, characterId: string) =>
+  queryOptions({
+    queryKey: ['private', userId, 'campaign', campaignId, 'starting-kit-status', characterId],
+    queryFn: ({ signal }) => loadStartingKitStatus(campaignId, characterId, signal),
+    staleTime: 30_000,
+    retry: (count, error) => error.message === 'unavailable' && count < 1,
+  })

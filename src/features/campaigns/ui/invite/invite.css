@@ -1,0 +1,564 @@
+/* RYT-245: the DM's invitation (I1 A), the requests (I6 B) and the table display (I2 A). Tokens
+   only, so every theme works; the QR plate alone is fixed light, because scanners read dark on light. */
+.invite-screen {
+  display: grid;
+  gap: 14px;
+  container-type: inline-size;
+}
+
+.invite-muted {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+
+.invite-subtitle {
+  margin: -6px 0 0;
+}
+
+/* The plate carries the quiet zone drawn by QrCode; the frame keeps it apart from a light page. */
+.invite-qr-plate {
+  display: block;
+  justify-self: center;
+  line-height: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px var(--app-border);
+}
+
+.invite-qr-plate svg {
+  display: block;
+}
+
+.invite-qr-skeleton {
+  justify-self: center;
+}
+
+.invite-code-block {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+
+.invite-code {
+  display: flex;
+  justify-content: center;
+  gap: 0.45em;
+  margin: 0;
+  font-family: ui-monospace, 'SF Mono', Consolas, 'Liberation Mono', monospace;
+  font-size: clamp(1.875rem, 1.6rem + 1.4vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.06em;
+  color: var(--app-text);
+}
+
+.invite-code:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.invite-screen-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.invite-screen-actions .mantine-Button-label {
+  white-space: normal;
+  text-align: center;
+}
+
+.invite-screen-actions .mantine-Button-root {
+  height: auto;
+  min-height: 44px;
+}
+
+/* A phone, or larger text: the two actions stack instead of cutting their words. */
+@container (max-width: 26rem) {
+  .invite-screen-actions {
+    grid-template-columns: 1fr;
+  }
+}
+
+.invite-rows {
+  display: grid;
+  gap: 0;
+  border-block: 1px solid var(--app-border);
+}
+
+.invite-rows > * + * {
+  border-top: 1px solid var(--app-border);
+}
+
+.invite-expiry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: 4px;
+  margin: 0;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+
+.invite-renew {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--app-raised);
+}
+
+.invite-renew p {
+  margin: 0;
+}
+
+.invite-renew-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.invite-status {
+  margin: 0;
+  min-height: 1.4em;
+  text-align: center;
+  font-size: var(--fs-meta);
+  overflow-wrap: anywhere;
+}
+
+.invite-status:empty {
+  min-height: 0;
+}
+
+/* The malformed address itself, marked by a line and weight as well as colour. */
+.invite-bad-address {
+  padding: 0 2px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--danger) 16%, transparent);
+  color: var(--app-text);
+  font-weight: 650;
+  text-decoration: underline wavy var(--danger);
+  text-underline-offset: 3px;
+}
+
+.invite-back {
+  justify-self: start;
+  margin-inline-start: calc(var(--mantine-spacing-xs) * -1);
+}
+
+/* Email invitations (I8 A): one field for several addresses, then one line per address. */
+.invite-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--app-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--app-surface);
+}
+
+.invite-result {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: center;
+  min-height: 52px;
+  padding: 8px 12px;
+}
+
+.invite-result + .invite-result {
+  border-top: 1px solid var(--app-border);
+}
+
+.invite-result-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--app-raised);
+  color: var(--app-muted);
+}
+
+.invite-result[data-outcome='invited'] .invite-result-icon {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.invite-result[data-outcome='failed'] .invite-result-icon,
+.invite-result[data-outcome='offline'] .invite-result-icon,
+.invite-result[data-outcome='full'] .invite-result-icon,
+.invite-result[data-outcome='too-many'] .invite-result-icon,
+.invite-result[data-outcome='recipient'] .invite-result-icon {
+  color: var(--danger);
+}
+
+.invite-result-text {
+  display: grid;
+  min-width: 0;
+}
+
+.invite-result-email {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.invite-results-title {
+  margin: 0;
+  font-size: var(--fs-h3);
+}
+
+.invite-results-title:focus {
+  outline: none;
+}
+
+/* Requests (I6 B): a card per person above the member list; Aceptar is the card's filled action. */
+.join-requests {
+  display: grid;
+  gap: 8px;
+}
+
+.join-requests-title {
+  margin: 0;
+  font-size: var(--fs-h3);
+}
+
+.join-request-card {
+  border-color: var(--app-accent);
+  background: color-mix(in srgb, var(--app-accent) 8%, var(--app-surface));
+}
+
+.join-request-face {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--app-raised);
+  color: var(--app-text);
+  font-family: Georgia, Cambria, serif;
+  font-weight: 650;
+  box-shadow: 0 0 0 1px var(--app-border);
+}
+
+.join-request-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+
+.join-request-actions > * {
+  flex: 1 1 8rem;
+}
+
+.join-request-actions .join-request-accept {
+  flex-grow: 1.25;
+}
+
+/* From a tablet up the answers sit at the end of the card's row. */
+@media (min-width: 48em) {
+  .join-request-actions {
+    width: auto;
+    margin-inline-start: auto;
+  }
+
+  .join-request-actions > * {
+    flex: 0 0 auto;
+    min-width: 8.5rem;
+  }
+}
+
+.join-request-note {
+  margin: 0;
+  width: 100%;
+  font-size: var(--fs-meta);
+}
+
+/* The live notice: the sentence is the title, both answers share one row under it. Its own
+   container sits under the header (join-requests.tsx), never over the campaign name. */
+.join-notices[data-position='top-center'] {
+  top: var(--join-notices-top, 16px);
+}
+
+.join-toast .mantine-Notification-body {
+  min-width: 0;
+}
+
+.join-toast .mantine-Notification-title,
+.join-toast-outcome {
+  overflow-wrap: anywhere;
+}
+
+.join-toast-outcome:focus {
+  outline: none;
+}
+
+.join-toast .mantine-Notification-title {
+  margin-bottom: 8px;
+  color: var(--app-text);
+  font-size: var(--fs-body);
+  font-weight: 650;
+}
+
+/* One row with equal halves; only when a word would be cut (large text) does the row wrap. */
+.join-toast-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.join-toast-actions > * {
+  flex: 1 1 0;
+  min-width: max-content;
+}
+
+/* The table display (I2 A): read from a metre away on a tablet or TV, never scrolled. Portrait:
+   the QR on top, the address and the code under it, both centred, then who wants to enter and who
+   is already here side by side. Landscape: the QR and the code side by side, filling the height.
+   The page has the viewport's height; a long list scrolls inside its own column. */
+.invite-table {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: clamp(10px, 1.6vh, 20px);
+  height: 100dvh;
+  min-height: 32rem;
+  padding: clamp(16px, 3vw, 40px);
+  background: var(--app-bg);
+  color: var(--app-text);
+  overflow: hidden;
+}
+
+.invite-table-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.invite-table-title {
+  margin: 0;
+  font-family: Georgia, Cambria, serif;
+  font-weight: 600;
+  font-size: clamp(1.75rem, 1rem + 3vw, 3.25rem);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.invite-table-title:focus {
+  outline: none;
+}
+
+.invite-table-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-areas:
+    'qr'
+    'how'
+    'lists';
+  justify-items: center;
+  gap: clamp(10px, 1.6vh, 20px);
+  min-height: 0;
+}
+
+.invite-table-qr {
+  grid-area: qr;
+  --invite-qr: min(72vw, 40vh);
+}
+
+.invite-table-qr .invite-qr-plate {
+  border-radius: 16px;
+}
+
+.invite-table-qr svg {
+  width: var(--invite-qr);
+  height: var(--invite-qr);
+}
+
+.invite-table-how {
+  grid-area: how;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+  text-align: center;
+}
+
+.invite-table-how p {
+  margin: 0;
+}
+
+.invite-table-lead {
+  color: var(--app-muted);
+  font-size: clamp(1.125rem, 0.9rem + 0.8vw, 1.5rem);
+}
+
+.invite-table-url {
+  font-size: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+/* Never split: both groups stay on one line. */
+.invite-table-code {
+  white-space: nowrap;
+  font-family: ui-monospace, 'SF Mono', Consolas, 'Liberation Mono', monospace;
+  font-size: clamp(3rem, 14vw, 9rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: var(--app-accent);
+}
+
+.invite-table-lists {
+  grid-area: lists;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  align-content: start;
+  gap: 8px 32px;
+  justify-self: stretch;
+  min-height: 0;
+  overflow-y: auto;
+  /* Room for the ring of someone asking, which the scroll box would otherwise cut. */
+  padding: 12px 6px 4px;
+  border-top: 1px solid var(--app-border);
+}
+
+@media (orientation: landscape) and (min-width: 48em) {
+  .invite-table-body {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      'qr how'
+      'qr lists';
+    justify-items: start;
+    align-items: start;
+    column-gap: clamp(24px, 4vw, 56px);
+  }
+
+  .invite-table-qr {
+    --invite-qr: min(64vh, 40vw);
+    align-self: center;
+  }
+
+  .invite-table-how {
+    justify-items: start;
+    text-align: start;
+  }
+
+  .invite-table-code {
+    font-size: clamp(3rem, 8vw, 9rem);
+  }
+}
+
+.invite-table-group {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.invite-table-group h2 {
+  margin: 0;
+  font-family: Georgia, Cambria, serif;
+  font-size: clamp(1.25rem, 1rem + 0.8vw, 1.625rem);
+  font-weight: 600;
+  color: var(--app-muted);
+}
+
+.invite-table-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.invite-table-person {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding-block: 4px;
+}
+
+.invite-table-person + .invite-table-person {
+  border-top: 1px solid var(--app-border);
+}
+
+.invite-table-person .join-request-face {
+  width: 44px;
+  height: 44px;
+  font-size: 1.125rem;
+}
+
+.invite-table-name {
+  min-width: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.invite-table-ok {
+  display: inline-flex;
+  color: var(--success);
+}
+
+/* Someone asking: a soft beat around the initial, still under reduced motion. */
+.invite-table-person[data-status='pending'] .join-request-face {
+  box-shadow: 0 0 0 2px var(--app-accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .invite-table-person[data-status='pending'] .join-request-face {
+    animation: invite-beat 2.4s ease-in-out infinite;
+  }
+}
+
+@keyframes invite-beat {
+  50% {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--app-accent) 35%, transparent);
+  }
+}
+
+.invite-table-group .join-request-note {
+  font-size: 1.125rem;
+}
+
+.invite-table-foot {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: clamp(1rem, 0.9rem + 0.4vw, 1.25rem);
+}
+
+.invite-table-empty {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: 1.125rem;
+}
+
+.invite-table-state {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+
+.invite-alert-text {
+  margin: 0;
+}
+
+.join-request-note[data-outcome='full'],
+.join-request-note[data-outcome='failed'],
+.join-request-note[data-outcome='offline'] {
+  color: var(--danger);
+}

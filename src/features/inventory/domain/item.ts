@@ -172,6 +172,8 @@ export const eventSchema = z.object({
   undo_of: z.uuid().nullable(),
   undone_by: z.uuid().nullable(),
   created_at: z.iso.datetime({ offset: true }),
+  // RYT-247: the starting kit the event belongs to (its grants and equips, and its undo).
+  kit_id: z.uuid().nullish(),
 })
 export type InventoryEvent = z.infer<typeof eventSchema>
 

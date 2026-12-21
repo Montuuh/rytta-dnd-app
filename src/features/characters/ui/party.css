@@ -978,3 +978,17 @@ html[data-mantine-color-scheme='light'] .party-mate[data-hidden] .portrait-plate
   gap: 10px 12px;
   margin-top: 4px;
 }
+
+/* RYT-247: a Player's new character received its starting kit. */
+.kit-notices {
+  display: grid;
+  gap: 8px;
+}
+.kit-notice .mantine-Alert-message {
+  display: grid;
+  gap: 4px;
+}
+.kit-notice .mantine-Alert-closeButton {
+  width: 44px;
+  height: 44px;
+}

@@ -40,7 +40,18 @@ type Undone = {
 }
 type PreviewLine = Line & { available: boolean; available_refs?: string[] }
 type PreviewKit = { options: { id: string; gold: number; items: PreviewLine[] }[] } | null
-type Preview = { class: PreviewKit; background: PreviewKit }
+type Preview = {
+  class: PreviewKit
+  background: PreviewKit
+  names: Record<string, { en: string; es: string }>
+}
+/** Every reference the returned options list: line refs and every member of a choice. */
+const listedRefs = (view: Preview) =>
+  new Set(
+    [view.class, view.background].flatMap((kit) =>
+      (kit?.options ?? []).flatMap((o) => o.items.flatMap((l) => l.choose ?? [l.ref!])),
+    ),
+  )
 
 const srdClasses = JSON.parse(readFileSync('tests/fixtures/srd/classes.json', 'utf8')) as {
   classes: Entry[]
@@ -376,6 +387,7 @@ describe('who may preview, claim and undo', () => {
       'select public.preview_starting_kit($1, null, null)',
       'select public.claim_starting_kit($1, null, null, null)',
       'select public.undo_starting_kit($1, null, null)',
+      'select public.starting_kit_status($1, null)',
     ])
       await expect(db.query(sql, [c])).rejects.toThrow(/permission denied/)
     await asUser(player)
@@ -390,6 +402,7 @@ describe('who may preview, claim and undo', () => {
       'private.starting_kit_option(jsonb,text,jsonb)',
       'private.starting_kit_ready(uuid,text[])',
       'private.starting_kit_view(jsonb,text[])',
+      'private.starting_kit_block(uuid,uuid)',
     ])
       for (const role of ['anon', 'authenticated'])
         expect(
@@ -442,8 +455,35 @@ describe('previewing a kit', () => {
     expect(await preview(player, c, `${ref}--warlord`, 'nobody')).toEqual({
       class: null,
       background: null,
+      names: {},
     })
     expect((await preview(player, c, 'warlord', null)).class).toBeNull()
+  })
+
+  it('names every listed reference in both languages, and nothing else', async () => {
+    const view = await preview(player, c, 'ranger', 'soldier')
+    const listed = listedRefs(view)
+    // The choice line's members are listed, the unavailable one included.
+    for (const ref of ['gamingSetDice', 'gamingSetDragonchess', 'studdedLeather', 'quiver'])
+      expect(listed.has(ref)).toBe(true)
+    // Named: every listed reference the base pack offers; quiver and the dragonchess set are in no
+    // pack, so they stay unnamed.
+    const named = [...listed].filter((ref) => !notInPack.has(ref)).sort()
+    expect(Object.keys(view.names).sort()).toEqual(named)
+    for (const ref of named) expect(view.names[ref]).toEqual({ en: ref, es: `${ref} (es)` })
+    // Names only: no price, description or other field of the item.
+    expect(new Set(Object.values(view.names).flatMap((n) => Object.keys(n)))).toEqual(
+      new Set(['en', 'es']),
+    )
+    // The DM: same names. A hidden item is not named; an archived storeroom item keeps its pack name.
+    expect((await preview(dm, c, 'ranger', 'soldier')).names).toEqual(view.names)
+    const acolyte = await preview(player, c, null, 'acolyte')
+    expect(listedRefs(acolyte).has('parchment')).toBe(true)
+    expect(acolyte.names.parchment).toBeUndefined()
+    expect(acolyte.names.book).toEqual({ en: 'book', es: 'book (es)' })
+    expect(acolyte.names.chainMail).toBeUndefined()
+    // A campaign without the base pack's items names nothing.
+    expect((await preview(player, bare, 'ranger', 'soldier')).names).toEqual({})
   })
 })
 
@@ -911,12 +951,167 @@ describe('kit stacks', () => {
   })
 })
 
+type Status = {
+  status: 'none' | 'granted' | 'undone'
+  kit_id: string | null
+  granted_at: string | null
+  gold: number | null
+  can_claim: boolean
+  blocked: string | null
+  can_undo: boolean
+}
+const statusOf = (who: string, campaign: string, target: string) =>
+  asUser(who).then(() =>
+    scalar<Status>('select public.starting_kit_status($1,$2) result', [campaign, target]),
+  )
+
+describe('the kit status', () => {
+  // A table of its own, so the counts the other tests read stay as they are.
+  let host: string, hero: string, mate: string, table: string, lia: string
+  /** Reads the status, then claims: the claim succeeds exactly when the status said it could. */
+  async function parity(who: string, target: string, expected: Partial<Status>, refusal?: string) {
+    const before = await statusOf(who, table, target)
+    expect(before).toMatchObject(expected)
+    const outcome = await claim(who, table, target, choice('A', 'A')).then(
+      () => 'claimed',
+      (error: Error) => error.message,
+    )
+    expect(outcome === 'claimed').toBe(before.can_claim)
+    if (refusal) expect(outcome).toContain(refusal)
+    return before
+  }
+  const fresh = async (name: string, cls = 'fighter', background = 'soldier', complete = true) => {
+    const id = await character(hero, name, table)
+    await sheet(id, cls, background, complete)
+    return id
+  }
+  const open = { status: 'none', kit_id: null, gold: null, can_undo: false } as const
+
+  it('is read by the owner and the DM only, and never names an unknown character', async () => {
+    host = await user('host')
+    hero = await user('hero')
+    mate = await user('mate')
+    await asUser(host)
+    table = await scalar<string>('select public.create_campaign($1) result', ['Status table'])
+    await join(table, host, hero)
+    await join(table, host, mate)
+    const mine = (lia = await fresh('Lia'))
+    expect(await statusOf(hero, table, mine)).toEqual({
+      ...open,
+      granted_at: null,
+      can_claim: true,
+      blocked: null,
+    })
+    for (const who of [outsider, mate, otherDm, dm])
+      await expect(statusOf(who, table, mine)).rejects.toThrow('Forbidden')
+    // An unknown character, and a character of another campaign, read the same as a refusal.
+    await expect(statusOf(host, table, randomUUID())).rejects.toThrow('Forbidden')
+    await expect(statusOf(host, table, bea)).rejects.toThrow('Forbidden')
+    await expect(statusOf(dm, c, mine)).rejects.toThrow('Forbidden')
+    await asAnon()
+    await expect(
+      db.query('select public.starting_kit_status($1,$2)', [table, mine]),
+    ).rejects.toThrow(/permission denied/)
+  })
+
+  it('tells none, granted and undone, and only the DM may undo', async () => {
+    const kai = await fresh('Kai')
+    await parity(hero, kai, { ...open, can_claim: true, blocked: null })
+    const granted = await statusOf(hero, table, kai)
+    const row = (
+      await rows<{ id: string; gold: string }>(
+        'select id, gold from public.starting_kits where character_id = $1',
+        [kai],
+      )
+    )[0]!
+    expect(granted).toMatchObject({
+      status: 'granted',
+      kit_id: row.id,
+      gold: Number(row.gold),
+      can_claim: false,
+      blocked: null,
+      can_undo: false,
+    })
+    expect(Object.keys(granted).sort()).toEqual(
+      ['blocked', 'can_claim', 'can_undo', 'gold', 'granted_at', 'kit_id', 'status'].sort(),
+    )
+    expect(granted.granted_at).not.toBeNull()
+    // The kit in force: a second claim is refused for both, the DM may undo.
+    await parity(hero, kai, { status: 'granted', can_claim: false }, 'Already granted')
+    await parity(
+      host,
+      kai,
+      { status: 'granted', can_claim: false, can_undo: true },
+      'Already granted',
+    )
+    await undo(host, table, kai)
+    // After the undo the Player is stopped; the DM can give it again.
+    await parity(
+      hero,
+      kai,
+      { status: 'undone', kit_id: row.id, can_claim: false, blocked: 'undone', can_undo: false },
+      'Already granted',
+    )
+    await parity(host, kai, { status: 'undone', can_claim: true, blocked: null, can_undo: false })
+    expect(await statusOf(host, table, kai)).toMatchObject({ status: 'granted', can_undo: true })
+  })
+
+  it('names the guard that stops the Player, which the DM skips where the claim does', async () => {
+    const draft = await fresh('Mo', 'fighter', 'soldier', false)
+    for (const who of [hero, host])
+      await parity(who, draft, { can_claim: false, blocked: 'incomplete' }, 'Sheet incomplete')
+    const nobody = await fresh('Ned', 'nobody', 'nowhere')
+    for (const who of [hero, host])
+      await parity(who, nobody, { can_claim: false, blocked: 'no-kit' }, 'No starting kit')
+    // Archived comes first, for both; archiving also makes room for the next characters.
+    await asUser(hero)
+    for (const done of [draft, nobody])
+      await db.query('select public.archive_character($1, $2)', [table, done])
+    for (const who of [hero, host])
+      await parity(who, draft, { can_claim: false, blocked: 'archived' }, 'Character unavailable')
+    // The DM gave this character a shield first: history, for the Player only.
+    const used = await fresh('Ola')
+    await asUser(host)
+    await db.query('select public.take_pack_item($1,$2,$3,$4,1,$5)', [
+      table,
+      used,
+      srd,
+      'shield',
+      randomUUID(),
+    ])
+    await parity(
+      hero,
+      used,
+      { ...open, can_claim: false, blocked: 'history' },
+      'Not a new character',
+    )
+    await parity(host, used, { ...open, can_claim: true, blocked: null })
+    // Kai (two kits) and Ola count three; a fourth fills the cap.
+    await parity(hero, lia, { can_claim: true })
+    const late = await fresh('Quin')
+    await parity(hero, late, { ...open, can_claim: false, blocked: 'limit' }, 'Starting kit limit')
+    await parity(host, late, { ...open, can_claim: true, blocked: null })
+    // Archived outranks a granted kit too.
+    await asUser(hero)
+    await db.query('select public.archive_character($1, $2)', [table, late])
+    for (const who of [hero, host])
+      await parity(
+        who,
+        late,
+        { status: 'granted', can_claim: false, blocked: 'archived' },
+        'Character unavailable',
+      )
+  })
+})
+
 describe('the pinned version and the caps', () => {
   it('reads the version the campaign pins, and refuses a kit over the caps', async () => {
     // The base pack publishes a fighter whose option C carries more than the cap.
     const fighter = srdClasses.classes.find((e) => e.key === 'fighter')!
     const greedy = structuredClone(fighter) as Entry
     ;(greedy.data.index.start as Start).options[2]!.gold = 5000
+    // An item only that option lists: it must not be named either.
+    ;(greedy.data.index.start as Start).options[2]!.items = [{ id: 'mace', ref: 'mace', qty: 1 }]
     await asSystem()
     const version = await scalar<number>(
       'select version result from public.content_packs where id = $1',
@@ -950,10 +1145,14 @@ describe('the pinned version and the caps', () => {
       'classes',
       version + 1,
     ])
-    expect((await preview(peer, c, 'fighter', null)).class!.options.map((o) => o.id)).toEqual([
-      'A',
-      'B',
-    ])
+    const capped = await preview(peer, c, 'fighter', null)
+    expect(capped.class!.options.map((o) => o.id)).toEqual(['A', 'B'])
+    // Only the references of the options shown are named, not those of the one left out.
+    const shown = listedRefs(capped)
+    expect(shown.has('mace')).toBe(false)
+    expect(capped.names.mace).toBeUndefined()
+    expect(Object.keys(capped.names).every((ref) => shown.has(ref))).toBe(true)
+    expect(capped.names.greatsword).toEqual({ en: 'greatsword', es: 'greatsword (es)' })
     await expect(claim(peer, c, jon, choice('C', 'B'))).rejects.toThrow('Invalid kit')
     expect(await goldNow(jon)).toBe(0)
   })
@@ -966,6 +1165,7 @@ describe('PRE and account deletion', () => {
       'pre.preview_starting_kit(uuid,text,text)',
       'pre.claim_starting_kit(uuid,uuid,jsonb,uuid)',
       'pre.undo_starting_kit(uuid,uuid,uuid)',
+      'pre.starting_kit_status(uuid,uuid)',
     ]) {
       expect(await scalar(`select to_regprocedure('${fn}') is not null result`)).toBe(true)
       expect(await scalar(`select has_function_privilege('anon', '${fn}', 'execute') result`)).toBe(
@@ -1027,6 +1227,89 @@ describe('PRE and account deletion', () => {
       undone_by_you: true,
     })
     expect(given.filter((k) => k.granted_by_you).length).toBe(3)
+  })
+
+  it('names the items in the PRE preview too, for members only', async () => {
+    await asSystem()
+    expect(
+      await scalar(
+        "select pg_get_functiondef('pre.preview_starting_kit(uuid,text,text)'::regprocedure) like '%pre_private.takeable_pack_items%''names''%' result",
+      ),
+    ).toBe(true)
+    expect(
+      await scalar(
+        "select pg_get_functiondef('pre.preview_starting_kit(uuid,text,text)'::regprocedure) ~ '\\m(public|private)\\.' result",
+      ),
+    ).toBe(false)
+    await asUser(otherDm)
+    const table = await scalar<string>('select pre.create_campaign($1) result', ['Pre names'])
+    // PRE was copied before the base pack existed: same shape, nothing to show.
+    expect(
+      await scalar('select pre.preview_starting_kit($1, $2, $3) result', [
+        table,
+        'ranger',
+        'soldier',
+      ]),
+    ).toEqual({ class: null, background: null, names: {} })
+    for (const who of [outsider, dm]) {
+      await asUser(who)
+      await expect(
+        db.query('select pre.preview_starting_kit($1, $2, $3)', [table, 'ranger', 'soldier']),
+      ).rejects.toThrow('Forbidden')
+    }
+    await asAnon()
+    await expect(
+      db.query('select pre.preview_starting_kit($1, null, null)', [table]),
+    ).rejects.toThrow(/permission denied/)
+  })
+
+  it('reads the kit status in PRE through the same guards as the PRE claim', async () => {
+    await asSystem()
+    for (const fn of [
+      'pre.claim_starting_kit(uuid,uuid,jsonb,uuid)',
+      'pre.starting_kit_status(uuid,uuid)',
+    ])
+      expect(
+        await scalar(
+          `select pg_get_functiondef('${fn}'::regprocedure) ~ 'pre_private\\.starting_kit_block' and pg_get_functiondef('${fn}'::regprocedure) !~ '\\m(public|private)\\.' result`,
+        ),
+      ).toBe(true)
+    for (const role of ['anon', 'authenticated'])
+      expect(
+        await scalar(
+          `select has_function_privilege('${role}', 'pre_private.starting_kit_block(uuid,uuid)', 'execute') result`,
+        ),
+      ).toBe(false)
+    await asUser(otherDm)
+    const table = await scalar<string>('select pre.create_campaign($1) result', ['Pre status'])
+    const invitation = await scalar<string>('select pre.invite_campaign_member($1,$2) result', [
+      table,
+      emails.get(outsider),
+    ])
+    await asUser(outsider)
+    await db.query('select pre.respond_campaign_invitation($1, true)', [invitation])
+    const own = await scalar<string>('select pre.create_own_character($1,$2,$3) result', [
+      table,
+      'Rey',
+      randomUUID(),
+    ])
+    expect(await scalar('select pre.starting_kit_status($1, $2) result', [table, own])).toEqual({
+      status: 'none',
+      kit_id: null,
+      granted_at: null,
+      gold: null,
+      can_claim: false,
+      blocked: 'incomplete',
+      can_undo: false,
+    })
+    // The production function knows nothing of a PRE campaign; a non-member is refused in PRE.
+    await expect(
+      db.query('select public.starting_kit_status($1, $2)', [table, own]),
+    ).rejects.toThrow('Forbidden')
+    await asUser(dm)
+    await expect(db.query('select pre.starting_kit_status($1, $2)', [table, own])).rejects.toThrow(
+      'Forbidden',
+    )
   })
 
   it('keeps the four-kit count across a PRE account deletion', async () => {

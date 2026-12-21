@@ -1,0 +1,225 @@
+/* RYT-245: joining a table. One narrow column on every width: it is a short moment on a phone. */
+.join-page {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 30rem;
+  margin-inline: auto;
+}
+
+.join-muted {
+  color: var(--app-muted);
+}
+
+/* The six boxes in two groups of three (I7): the gap after the third box splits the groups. */
+.join-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.join-form-label {
+  margin: 0;
+}
+
+.join-pin {
+  justify-content: center;
+  flex-wrap: nowrap;
+}
+
+/* The boxes follow the text size (never under 44px), so at 150% text the row grows instead of
+   running under "Unirme"; on a narrow screen they share the width rather than overflow. */
+.join-pin.join-pin {
+  --pin-input-size-lg: max(44px, 2.75rem);
+}
+
+@media (min-width: 30em) {
+  .join-pin.join-pin {
+    --pin-input-size-lg: max(50px, 3.125rem);
+  }
+}
+
+.join-pin.join-pin > * {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: var(--pin-input-size-lg);
+  height: auto;
+}
+
+.join-pin > :nth-child(3) {
+  margin-inline-end: 12px;
+}
+
+.join-pin.join-pin input {
+  width: 100%;
+  min-width: 0;
+  height: var(--pin-input-size-lg);
+  min-height: 44px;
+  padding: 0;
+  font-family: ui-monospace, 'SF Mono', Consolas, 'Liberation Mono', monospace;
+  font-size: 1.375rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.join-form-error {
+  margin: -4px 0 0;
+  color: var(--danger);
+  font-size: var(--fs-meta);
+}
+
+.join-sheet {
+  border-radius: var(--mantine-radius-lg) var(--mantine-radius-lg) 0 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.join-sheet-title {
+  font-family: Georgia, Cambria, serif;
+  font-size: var(--fs-h3);
+  font-weight: 700;
+}
+
+/* I3 A: the cover on top, then who invites, the table's name and who is already in. */
+/* Beats the phone rule that pads every Paper in main: the cover runs to the card's edges. */
+.join-page .join-card {
+  overflow: hidden;
+  padding: 0;
+}
+
+.join-cover {
+  position: relative;
+  aspect-ratio: 16 / 7;
+  max-height: 200px;
+  width: 100%;
+  background: var(--app-raised);
+  overflow: hidden;
+}
+
+.join-cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.join-body {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+
+.join-title {
+  margin: 0;
+  font-size: var(--fs-h2);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.join-by {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.join-by p {
+  margin: 0;
+  min-width: 0;
+}
+
+.join-face {
+  --avatar-bg: var(--app-raised);
+  --avatar-color: var(--app-text);
+  --avatar-bd: 1px solid var(--app-border);
+  flex: none;
+  font-weight: 650;
+  box-shadow: 0 0 0 2px var(--app-surface);
+}
+
+.join-face .mantine-Avatar-placeholder {
+  background: var(--app-raised);
+  color: var(--app-text);
+}
+
+.join-role {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding-block: 12px;
+  border-block: 1px solid var(--app-border);
+}
+
+.join-role p {
+  margin: 0;
+}
+
+.join-role-icon,
+.join-state-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--app-accent);
+}
+
+.join-role-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--mantine-radius-md);
+  background: var(--app-raised);
+}
+
+.join-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.join-actions .join-grow {
+  flex: 1 1 0;
+  min-width: 10rem;
+}
+
+/* Waiting and every outcome: an icon, one sentence, at most one line of detail and one action. */
+.join-page .join-state {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 28px 20px;
+  text-align: center;
+}
+
+.join-state p {
+  margin: 0;
+  max-width: 26rem;
+}
+
+.join-state-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--app-raised);
+}
+
+.join-state-title {
+  margin: 0;
+  font-size: var(--fs-h2);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.join-state-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 6px;
+}
+
+.join-entry {
+  max-width: 30rem;
+}
+
+.join-alert p {
+  margin: 0;
+}

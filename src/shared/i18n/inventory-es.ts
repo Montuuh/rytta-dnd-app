@@ -524,4 +524,33 @@ export const inventoryEs = {
   'inventory.share.to': 'A quién',
   'inventory.share.waitingShort': 'Esperando a que acepte',
   'inventory.share.waiting': 'Esperando a que {{name}} acepte el trueque.',
+  // RYT-247: el equipo inicial en la Bitácora y el deshacer del DM.
+  'inventory.ledger.startingKit_one': '{{actor}}: equipo inicial, {{count}} objeto',
+  'inventory.ledger.startingKit_other': '{{actor}}: equipo inicial, {{count}} objetos',
+  'inventory.ledger.startingKitUndo_one':
+    '{{actor}}: deshace el equipo inicial, vuelve {{count}} objeto',
+  'inventory.ledger.startingKitUndo_other':
+    '{{actor}}: deshace el equipo inicial, vuelven {{count}} objetos',
+  'kit.undo.action': 'Deshacer',
+  'kit.undo.actionNamed': 'Deshacer el equipo inicial de {{name}}',
+  'kit.undo.confirmBoth':
+    'Se le quita a {{name}} lo que le quede del equipo inicial ({{items}}) y hasta {{gold}}. Lo que ya no tenga no se puede devolver.',
+  'kit.undo.confirmItems':
+    'Se le quita a {{name}} lo que le quede del equipo inicial ({{items}}) y de su oro inicial. Lo que ya no tenga no se puede devolver.',
+  'kit.undo.confirmGold':
+    'Se le quita a {{name}} lo que le quede del equipo inicial y hasta {{gold}}. Lo que ya no tenga no se puede devolver.',
+  'kit.undo.confirmAny':
+    'Se le quita a {{name}} lo que le quede del equipo inicial y de su oro. Lo que ya no tenga no se puede devolver.',
+  'kit.undo.confirmAction': 'Quitar el equipo inicial',
+  'kit.undo.objects_one': '{{count}} objeto',
+  'kit.undo.objects_other': '{{count}} objetos',
+  'kit.undo.qty': '{{name}} ×{{qty}}',
+  'kit.undo.back': 'Equipo inicial deshecho: vuelven {{list}}.',
+  'kit.undo.backNothing': 'Equipo inicial deshecho: no quedaba nada que devolver.',
+  'kit.undo.short_one': 'Falta {{list}}.',
+  'kit.undo.short_other': 'Faltan {{list}}.',
+  'kit.undo.complete': 'No falta nada.',
+  'kit.error.undone': 'Este equipo inicial ya estaba deshecho.',
+  'kit.error.forbidden': 'Solo el DM puede deshacer el equipo inicial.',
+  'kit.error.other': 'No se pudo deshacer. No se cambió nada; inténtalo de nuevo.',
 } satisfies Record<keyof typeof inventoryEn, string>

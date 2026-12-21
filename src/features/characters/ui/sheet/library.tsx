@@ -22,6 +22,24 @@ export type LibraryTab = 'spells' | 'features' | 'feats'
 const pageSize = 80
 const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase()
 
+/**
+ * RYT-247: the library as a spell chooser for a character being created. Rows toggle a spell in
+ * or out of the pick instead of adding it to the sheet; `room` refuses a spell of a level that is
+ * full; `prepare` gives a Wizard's book a second toggle per spell. `bar` stays at the bottom.
+ */
+export type SpellChoice = {
+  picked: (id: string) => boolean
+  room: (level: number) => boolean
+  toggle: (spell: { id: string; level: number }) => void
+  suggested: ReadonlySet<string>
+  prepare?: {
+    prepared: (id: string) => boolean
+    room: boolean
+    toggle: (id: string) => void
+  }
+  bar: ReactNode
+}
+
 /** RYT-071: add SRD spells and class features from the glossary, filtered by class and level. */
 export function LibraryPicker({
   opened,
@@ -30,13 +48,43 @@ export function LibraryPicker({
   onTab,
   props,
   alert,
+  onExited,
 }: {
   alert?: ReactNode
   opened: boolean
   onClose: () => void
+  /** Called once the library has finished closing and left the page. */
+  onExited?: () => void
   tab: LibraryTab
   onTab: (tab: LibraryTab) => void
   props: Pick<PanelProps, 'build' | 'level' | 'change' | 'pending'>
+}) {
+  const { t } = useTranslation()
+  return (
+    <BlockSheet
+      opened={opened}
+      onClose={onClose}
+      title={t('panel.library')}
+      alert={alert}
+      className="library-sheet"
+      onExited={onExited}
+    >
+      <LibraryContent tab={tab} onTab={onTab} props={props} />
+    </BlockSheet>
+  )
+}
+
+/** The library's search, filters and rows, for a sheet that draws its own overlay. */
+export function LibraryContent({
+  tab,
+  onTab,
+  props,
+  choose,
+}: {
+  tab: LibraryTab
+  onTab: (tab: LibraryTab) => void
+  props: Pick<PanelProps, 'build' | 'level' | 'change' | 'pending'>
+  choose?: SpellChoice
 }) {
   const { t, i18n } = useTranslation()
   const library = useSrdLibrary()
@@ -46,6 +94,7 @@ export function LibraryPicker({
   const className = useClassName()
   const defName = useClassDefName()
   const { build, level, change } = props
+  const suggested = choose?.suggested
   // RYT-168: any class the campaign has (SRD or pack) filters by default.
   const ownClass = catalog?.classes.some((item) => item.key === build.classKey)
     ? build.classKey
@@ -84,10 +133,15 @@ export function LibraryPicker({
         .map((spell) => ({
           id: spell.id,
           name: spell.name,
-          meta:
+          level: spell.level,
+          meta: [
             spell.level === 0
               ? t('glossary.spell.cantripShort')
               : t('glossary.spell.levelShort', { level: spell.level }),
+            suggested?.has(spell.id) ? t('creation.kit.suggestedMark') : null,
+          ]
+            .filter(Boolean)
+            .join(' · '),
           add: () =>
             change(
               (draft) => ({
@@ -199,6 +253,7 @@ export function LibraryPicker({
     change,
     t,
     className,
+    suggested,
   ])
   const shown = rows.slice(0, limit)
   // "Show more" leaves with the last page: focus moves to the first row it added.
@@ -206,13 +261,12 @@ export function LibraryPicker({
   const [focusRow, setFocusRow] = useState<number | null>(null)
   useEffect(() => {
     if (focusRow === null) return
-    // The row's add button, its last control.
-    const row = list.current?.children[focusRow]
-    ;(row?.lastElementChild as HTMLElement | null)?.focus()
+    // The row's add (or choose) button.
+    list.current?.children[focusRow]?.querySelector<HTMLElement>('[data-row-action]')?.focus()
   }, [focusRow, limit])
   return (
-    <BlockSheet opened={opened} onClose={onClose} title={t('panel.library')} alert={alert}>
-      <Stack gap="sm">
+    <Stack gap="sm">
+      {!choose && (
         <Tabs
           className="sheet-tabs"
           value={tab}
@@ -227,111 +281,192 @@ export function LibraryPicker({
             <Tabs.Tab value="feats">{t('library.kind.feat')}</Tabs.Tab>
           </Tabs.List>
         </Tabs>
-        <TextInput
-          label={t('panel.search')}
-          leftSection={<Search size={16} aria-hidden="true" />}
-          value={query}
-          onChange={(event) => {
+      )}
+      <TextInput
+        label={t('panel.search')}
+        leftSection={<Search size={16} aria-hidden="true" />}
+        value={query}
+        onChange={(event) => {
+          setLimit(pageSize)
+          setQuery(event.currentTarget.value)
+        }}
+      />
+      {tab !== 'feats' && (
+        <SheetSelect
+          inSheet
+          label={t('glossary.filter.class')}
+          data={[
+            { value: '', label: t('glossary.feature.allClasses') },
+            ...(catalog?.classes ?? []).map((item) => ({
+              value: item.key,
+              label: defName(item),
+            })),
+          ]}
+          value={classFilter}
+          onChange={(value) => {
             setLimit(pageSize)
-            setQuery(event.currentTarget.value)
+            setClassFilter(value)
           }}
         />
-        {tab !== 'feats' && (
-          <SheetSelect
-            inSheet
-            label={t('glossary.filter.class')}
-            data={[
-              { value: '', label: t('glossary.feature.allClasses') },
-              ...(catalog?.classes ?? []).map((item) => ({
-                value: item.key,
-                label: defName(item),
-              })),
-            ]}
-            value={classFilter}
-            onChange={(value) => {
-              setLimit(pageSize)
-              setClassFilter(value)
-            }}
-          />
+      )}
+      <Switch
+        size="md"
+        label={
+          tab === 'spells'
+            ? t('panel.anySpellLevel')
+            : tab === 'feats'
+              ? t('panel.anyFeatLevel')
+              : t('panel.anyFeatureLevel')
+        }
+        checked={anyLevel}
+        onChange={(event) => {
+          setLimit(pageSize)
+          setAnyLevel(event.currentTarget.checked)
+        }}
+      />
+      <Text size="sm" c="dimmed" aria-live="polite">
+        {library && (tab !== 'feats' || origins)
+          ? t('panel.libraryCount', { count: rows.length })
+          : t('glossary.loading')}
+      </Text>
+      {library && rows.length === 0 && classFilter && tab !== 'feats' && (
+        <div className="library-empty" role="status">
+          <Text size="sm">
+            {t('panel.libraryNoneInClass', { class: t(`srd.class.${classFilter as 'bard'}`) })}
+          </Text>
+          <Button variant="light" onClick={() => setClassFilter('')}>
+            {t('panel.libraryAllClasses')}
+          </Button>
+        </div>
+      )}
+      <ul className="library-list" ref={list}>
+        {shown.map((row) =>
+          choose && 'level' in row && typeof row.level === 'number' ? (
+            <ChoiceRow key={row.id} row={{ ...row, level: row.level }} choose={choose} />
+          ) : (
+            <AddRow
+              key={row.id}
+              row={row}
+              added={has.refs.has(row.id) || has.names.has(plain(row.name))}
+              pending={props.pending}
+            />
+          ),
         )}
-        <Switch
-          size="md"
-          label={
-            tab === 'spells'
-              ? t('panel.anySpellLevel')
-              : tab === 'feats'
-                ? t('panel.anyFeatLevel')
-                : t('panel.anyFeatureLevel')
-          }
-          checked={anyLevel}
-          onChange={(event) => {
-            setLimit(pageSize)
-            setAnyLevel(event.currentTarget.checked)
+      </ul>
+      {rows.length > shown.length && (
+        <Button
+          variant="default"
+          fullWidth
+          onClick={() => {
+            setFocusRow(shown.length)
+            setLimit((value) => value + pageSize)
           }}
-        />
-        <Text size="sm" c="dimmed" aria-live="polite">
-          {library && (tab !== 'feats' || origins)
-            ? t('panel.libraryCount', { count: rows.length })
-            : t('glossary.loading')}
-        </Text>
-        {library && rows.length === 0 && classFilter && tab !== 'feats' && (
-          <div className="library-empty" role="status">
-            <Text size="sm">
-              {t('panel.libraryNoneInClass', { class: t(`srd.class.${classFilter as 'bard'}`) })}
-            </Text>
-            <Button variant="light" onClick={() => setClassFilter('')}>
-              {t('panel.libraryAllClasses')}
-            </Button>
-          </div>
-        )}
-        <ul className="library-list" ref={list}>
-          {shown.map((row) => {
-            const added = has.refs.has(row.id) || has.names.has(plain(row.name))
-            return (
-              <li key={row.id} className="library-row">
-                <div className="feature-main">
-                  <Text fw={600}>
-                    <GlossaryTerm id={row.id}>{row.name}</GlossaryTerm>
-                  </Text>
-                  <Text size="sm" c="dimmed">
-                    {row.meta}
-                  </Text>
-                </div>
-                <ActionIcon
-                  size={44}
-                  variant={added ? 'subtle' : 'light'}
-                  // aria-disabled keeps focus on the row once it is added.
-                  aria-disabled={added || props.pending || undefined}
-                  aria-label={
-                    added
-                      ? t('panel.alreadyAdded', { name: row.name })
-                      : t('panel.addNamed', { name: row.name })
-                  }
-                  onClick={() => !added && !props.pending && row.add()}
-                >
-                  {added ? (
-                    <Check size={18} aria-hidden="true" />
-                  ) : (
-                    <Plus size={18} aria-hidden="true" />
-                  )}
-                </ActionIcon>
-              </li>
-            )
-          })}
-        </ul>
-        {rows.length > shown.length && (
+        >
+          {t('panel.showMore', { count: Math.min(pageSize, rows.length - shown.length) })}
+        </Button>
+      )}
+      {choose?.bar}
+    </Stack>
+  )
+}
+
+function RowText({
+  id,
+  name,
+  meta,
+  term = true,
+}: {
+  id: string
+  name: string
+  meta: string
+  /** The name links to its glossary entry; the creation's spell picker leaves it plain. */
+  term?: boolean
+}) {
+  return (
+    <div className="feature-main">
+      <Text fw={600}>{term ? <GlossaryTerm id={id}>{name}</GlossaryTerm> : name}</Text>
+      <Text size="sm" c="dimmed">
+        {meta}
+      </Text>
+    </div>
+  )
+}
+
+function AddRow({
+  row,
+  added,
+  pending,
+}: {
+  row: { id: string; name: string; meta: string; add: () => void }
+  added: boolean
+  pending: boolean
+}) {
+  const { t } = useTranslation()
+  return (
+    <li className="library-row">
+      <RowText name={row.name} id={row.id} meta={row.meta} />
+      <ActionIcon
+        data-row-action
+        size={44}
+        variant={added ? 'subtle' : 'light'}
+        // aria-disabled keeps focus on the row once it is added.
+        aria-disabled={added || pending || undefined}
+        aria-label={
+          added
+            ? t('panel.alreadyAdded', { name: row.name })
+            : t('panel.addNamed', { name: row.name })
+        }
+        onClick={() => !added && !pending && row.add()}
+      >
+        {added ? <Check size={18} aria-hidden="true" /> : <Plus size={18} aria-hidden="true" />}
+      </ActionIcon>
+    </li>
+  )
+}
+
+/** A spell row of the chooser: in or out of the pick and, in a Wizard's book, prepared or not. */
+function ChoiceRow({
+  row,
+  choose,
+}: {
+  row: { id: string; name: string; meta: string; level: number }
+  choose: SpellChoice
+}) {
+  const { t } = useTranslation()
+  const picked = choose.picked(row.id)
+  const blocked = !picked && !choose.room(row.level)
+  const prepare = row.level > 0 && picked ? choose.prepare : undefined
+  const prepared = prepare?.prepared(row.id) ?? false
+  return (
+    <li className="library-row" data-picked={picked || undefined}>
+      <RowText name={row.name} id={row.id} meta={row.meta} term={false} />
+      <div className="library-row-actions">
+        {prepare && (
           <Button
             variant="default"
-            fullWidth
-            onClick={() => {
-              setFocusRow(shown.length)
-              setLimit((value) => value + pageSize)
-            }}
+            className="select-toggle"
+            aria-pressed={prepared}
+            aria-disabled={(!prepared && !prepare.room) || undefined}
+            aria-label={t('creation.kit.prepareNamed', { name: row.name })}
+            onClick={() => (prepared || prepare.room) && prepare.toggle(row.id)}
           >
-            {t('panel.showMore', { count: Math.min(pageSize, rows.length - shown.length) })}
+            {t(prepared ? 'creation.kit.preparedState' : 'creation.kit.prepare')}
           </Button>
         )}
-      </Stack>
-    </BlockSheet>
+        <ActionIcon
+          data-row-action
+          size={44}
+          variant="default"
+          className="select-toggle"
+          aria-pressed={picked}
+          // aria-disabled keeps the row reachable: the bar says when a level is full.
+          aria-disabled={blocked || undefined}
+          aria-label={t('creation.kit.pickNamed', { name: row.name })}
+          onClick={() => !blocked && choose.toggle({ id: row.id, level: row.level })}
+        >
+          {picked ? <Check size={18} aria-hidden="true" /> : <Plus size={18} aria-hidden="true" />}
+        </ActionIcon>
+      </div>
+    </li>
   )
 }

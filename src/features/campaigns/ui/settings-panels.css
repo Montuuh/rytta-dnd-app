@@ -56,3 +56,50 @@
   min-height: 44px;
   align-items: center;
 }
+
+/* RYT-246 (C4 A): the three presets on top, then the switches grouped by the moment a table
+   uses them (a quiet label over each ruled list), then a quiet row to the Player view. */
+.module-presets .mantine-SegmentedControl-label {
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  /* The preset names are the create screen's; at large text they wrap, never cut. */
+  white-space: normal;
+  text-align: center;
+  line-height: 1.2;
+  padding-block: 6px;
+}
+.module-group {
+  display: grid;
+  gap: 6px;
+}
+.module-group-title {
+  margin: 0;
+  font-family: inherit;
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  color: var(--app-muted);
+}
+.module-preview-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 6px 14px;
+  border-top: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--app-border);
+  color: var(--app-text);
+}
+.module-preview-row:hover {
+  background: var(--app-hover);
+}
+.module-preview-row .feature-icon,
+.module-preview-chevron {
+  flex: none;
+  color: var(--app-muted);
+}
+.module-preview-label {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}

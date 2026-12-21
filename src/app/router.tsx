@@ -2,7 +2,13 @@ import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-route
 import { lazy, Suspense, useEffect } from 'react'
 import { LoadingScreen } from '@/shared/ui/loading-screen'
 import { Layout, SettingsRoute } from './layout'
-import { CampaignBoundary, CampaignHub, useCampaign } from '@/features/campaigns'
+import {
+  CampaignBoundary,
+  CampaignHub,
+  InviteTablePage,
+  JoinPage,
+  useCampaign,
+} from '@/features/campaigns'
 import { documentTitleKey } from './document-title'
 import { takeReturnTo, useAuth } from '@/features/auth'
 import { LibraryPage } from '@/features/content-library'
@@ -10,7 +16,7 @@ import { AdminPage } from '@/features/admin'
 import { QuestsPage } from '@/features/quests'
 import { ChroniclesPage, ChronicleLiveLayer } from '@/features/chronicles'
 import { config } from '@/shared/lib/config'
-import { routerBasename } from '@/shared/lib/app-path'
+import { routeOf, routerBasename } from '@/shared/lib/app-path'
 import { SignInPage } from '@/pages/sign-in-page'
 import { PartyRecapLink } from '@/pages/session-links'
 import { CampaignLanding } from '@/pages/campaign-landing'
@@ -131,6 +137,10 @@ function RestoreReturnTo() {
   const navigate = useNavigate()
   useEffect(() => {
     if (state.status !== 'signed-in') return
+    // RYT-245: a tab already on a table link leaves the remembered link to the tab that the
+    // confirmation email opens (both tabs get the session at once).
+    const here = routeOf(window.location.href, window.location.origin, import.meta.env.BASE_URL)
+    if (here && /^\/unirse(?:\/|$)/.test(here)) return
     const route = takeReturnTo()
     if (route) void navigate(route, { replace: true })
   }, [state.status, navigate])
@@ -155,6 +165,15 @@ export function AppRouter() {
               element={<CampaignBoundary shellTitle={shellTitle} />}
             >
               <Route index element={<TabletopTablePage />} />
+            </Route>
+          )}
+          {/* RYT-245 (I2 A): the invitation on a tablet or TV in the middle of the table. */}
+          {live && state.status === 'signed-in' && (
+            <Route
+              path="campaign/:campaignId/invite-table"
+              element={<CampaignBoundary shellTitle={shellTitle} />}
+            >
+              <Route index element={<InviteTablePage />} />
             </Route>
           )}
           <Route element={<Layout />}>
@@ -234,6 +253,13 @@ export function AppRouter() {
                       </Route>
                     </Route>
                   </Route>
+                )}
+                {/* RYT-245: a table link or a typed code; signed out, the gate keeps the address. */}
+                {live && (
+                  <>
+                    <Route path="unirse" element={<JoinPage />} />
+                    <Route path="unirse/:code" element={<JoinPage />} />
+                  </>
                 )}
                 {/* RYT-233, RYT-237: AI connection consent and the guide to connect an AI app. */}
                 {live && (

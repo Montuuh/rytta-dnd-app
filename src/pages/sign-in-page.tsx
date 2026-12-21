@@ -1,6 +1,16 @@
 import { useState } from 'react'
 import { Alert, Button, Text } from '@mantine/core'
-import { Backpack, Eye, Map as MapIcon, Store, Swords, UserPlus, Users } from 'lucide-react'
+import {
+  Backpack,
+  Eye,
+  KeyRound,
+  Map as MapIcon,
+  Store,
+  Swords,
+  UserPlus,
+  Users,
+} from 'lucide-react'
+import { matchPath, useLocation } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { AccountDeletedNotice, EmailSignIn, useAccountNotice, useAuth } from '@/features/auth'
 import { ArtPlate } from '@/shared/ui/art'
@@ -51,6 +61,9 @@ export function SignInPage() {
   const deletedNotice = useAccountNotice()
   const [busy, setBusy] = useState(false)
   const [exampleOpen, setExampleOpen] = useState(false)
+  // RYT-245: a table link keeps its address through sign-in; say why the visitor is here.
+  const { pathname } = useLocation()
+  const joining = matchPath({ path: '/unirse/:code?' }, pathname) !== null
   const signIn = async () => {
     setBusy(true)
     await controller?.signIn()
@@ -73,6 +86,12 @@ export function SignInPage() {
           <ArtPlate name="brand/emblem" size={56} round className="landing-emblem" />
           <h1>{t('auth.title')}</h1>
           <p className="landing-lede">{t('auth.intro')}</p>
+          {joining && (
+            <p className="landing-join">
+              <KeyRound size={20} aria-hidden="true" />
+              <span>{t('join.signIn')}</span>
+            </p>
+          )}
           <AccountDeletedNotice />
           {state.issue && !deletedNotice && (
             <Alert color="red" role="alert" title={t('auth.problem')} className="landing-alert">

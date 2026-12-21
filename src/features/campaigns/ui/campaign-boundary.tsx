@@ -13,6 +13,7 @@ import { CampaignShellSection } from './campaign-shell'
 import { useCampaignShell } from './use-campaign-shell'
 import { QueryFeedback } from './feedback'
 import { keepsStaleData } from './load-cause'
+import { JoinRequestNotices } from './invite/join-requests'
 
 export function CampaignBoundary({
   shellTitle,
@@ -84,6 +85,8 @@ export function CampaignBoundary({
     <CampaignContext.Provider value={campaign}>
       <PackImagesContext.Provider value={packImages.data ?? noPackImages}>
         <Outlet key={`${userId}:${campaign.id}:${campaign.role}`} />
+        {/* RYT-245 (I6 B): "<name> quiere unirse" wherever the DM is in the campaign. */}
+        <JoinRequestNotices campaign={campaign} />
       </PackImagesContext.Provider>
     </CampaignContext.Provider>
   )

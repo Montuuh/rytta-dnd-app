@@ -303,8 +303,12 @@ test('RYT-130 the Player below the party level levels up through the guided shee
   })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto(sheetUrl)
-  const prompt = page.getByRole('region', { name: 'El grupo es de nivel 5' })
-  await expect(prompt).toContainText('Arin sigue en el nivel 4.')
+  // RYT-247: this bard keeps fewer spells than its class prepares at level 4, so "Te falta" holds
+  // the level up with them; the prompt stays alone only when the level up is all that is left.
+  const prompt = page
+    .getByRole('region', { name: 'Te falta' })
+    .getByRole('button', { name: 'Subir a nivel 5' })
+  await expect(prompt).toBeVisible()
   await audit(page, info.outputPath('prompt.png'))
   await evidence(page, 'player-prompt', true)
 

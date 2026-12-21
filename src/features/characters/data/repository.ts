@@ -20,6 +20,13 @@ import {
   type SheetAction,
   type SheetSummary,
 } from '../domain/sheet'
+import {
+  kitClaimSchema,
+  kitErrorReason,
+  kitPreviewSchema,
+  kitUndoSchema,
+  type KitClaimChoice,
+} from '../domain/kit-review'
 /** The marker exactly as the server accepts it; the UI never builds one it would refuse. */
 function sendableMarker(value: string) {
   const marker = markerFor(value)
@@ -382,9 +389,12 @@ export async function changeSheet(campaignId: string, action: SheetAction) {
               ? 'concentration'
               : message.includes('Use level up')
                 ? 'level-up'
-                : message.includes('Forbidden')
-                  ? 'forbidden'
-                  : 'unavailable',
+                : // RYT-247: a Player's class or background is fixed while a kit is granted.
+                  message.includes('Starting kit granted')
+                  ? 'kit-locked'
+                  : message.includes('Forbidden')
+                    ? 'forbidden'
+                    : 'unavailable',
     )
   }
   return result.data
@@ -419,4 +429,57 @@ export async function getHistory(
     .abortSignal(signal)
   if (result.error) throw result.error
   return historyItemSchema.array().max(50).parse(result.data)
+}
+
+/** RYT-247: the starting kits of a class and a background in this campaign, each line saying
+ * whether the campaign can give it. A side without a kit is null. */
+export async function previewStartingKit(
+  campaignId: string,
+  classKey: string | null,
+  backgroundKey: string | null,
+  signal: AbortSignal,
+) {
+  const key = z.string().max(100).nullable()
+  const result = await (
+    await client()
+  )
+    .rpc('preview_starting_kit', {
+      target_campaign: z.uuid().parse(campaignId),
+      class_key: key.parse(classKey),
+      background_key: key.parse(backgroundKey),
+    })
+    .abortSignal(signal)
+  if (result.error) throw new Error(kitErrorReason(result.error.message))
+  return kitPreviewSchema.parse(result.data)
+}
+/** RYT-247: gives a saved, complete character its kit once. The server reads the class and the
+ * background from the sheet and the items and gold from the base pack; only the choice travels. */
+export async function claimStartingKit(
+  campaignId: string,
+  characterId: string,
+  choice: KitClaimChoice,
+  requestId: string,
+) {
+  const result = await (
+    await client()
+  ).rpc('claim_starting_kit', {
+    target_campaign: z.uuid().parse(campaignId),
+    target_character: z.uuid().parse(characterId),
+    choice,
+    request_id: z.uuid().parse(requestId),
+  })
+  if (result.error) throw new Error(kitErrorReason(result.error.message))
+  return kitClaimSchema.parse(result.data)
+}
+/** RYT-247: the DM takes back a character's kit: what is left of its items and gold. */
+export async function undoStartingKit(campaignId: string, characterId: string, requestId: string) {
+  const result = await (
+    await client()
+  ).rpc('undo_starting_kit', {
+    target_campaign: z.uuid().parse(campaignId),
+    target_character: z.uuid().parse(characterId),
+    request_id: z.uuid().parse(requestId),
+  })
+  if (result.error) throw new Error(kitErrorReason(result.error.message))
+  return kitUndoSchema.parse(result.data)
 }

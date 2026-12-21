@@ -64,6 +64,8 @@ type HeroProps = PanelProps & {
   subtitle: string
   /** Why the sheet is read-only, when it is. */
   note: string | null
+  /** RYT-247: the line that says the new character is ready, under the name. */
+  ready?: ReactNode
 }
 
 function StatPopover({
@@ -183,11 +185,6 @@ export function SheetHero(props: HeroProps) {
   const tempRatio = Math.min(100 - ratio, Math.round((vitals.temp_hp / Math.max(1, maxHp)) * 100))
   const tone = toneOf(current, maxHp)
   const canChangeHp = canEdit && !editing && !locked
-  const unsetOrigin =
-    canEdit &&
-    !editing &&
-    ((!build.speciesKey && !build.speciesLabel.trim()) ||
-      (!build.backgroundKey && !build.backgroundLabel.trim()))
   const open = (next: HpMode, target: HTMLElement) => {
     opener.current = target
     setMode(next)
@@ -285,6 +282,7 @@ export function SheetHero(props: HeroProps) {
             {props.name}
           </Title>
           <Text className="sheet-plate-sub user-copy preserve-lines">{props.subtitle}</Text>
+          {props.ready}
         </div>
         {canEdit ? (
           <Tooltip
@@ -477,11 +475,6 @@ export function SheetHero(props: HeroProps) {
             </dd>
           </div>
         </dl>
-      )}
-      {unsetOrigin && props.onStartEdit && (
-        <Button variant="light" size="sm" className="sheet-origin-cta" onClick={props.onStartEdit}>
-          {t('panel.completeOrigin')}
-        </Button>
       )}
       {editing && <EditIdentity {...props} />}
       {props.note && (

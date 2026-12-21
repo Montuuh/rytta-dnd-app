@@ -28,8 +28,8 @@ export function CampaignShellSection({
     : campaign.role === 'dm'
       ? t('campaign.manage')
       : campaign.name
-  // The table screen has no page frame around it (no header, no margins).
-  const bare = pathname.endsWith('/tabletop-table')
+  // The table screens have no page frame around them (no header, no margins).
+  const bare = /\/(?:tabletop|invite)-table$/.test(pathname)
   return (
     <Stack gap="lg" p={bare ? 'md' : undefined}>
       <Title order={1} className={key || campaign.role === 'dm' ? undefined : 'user-copy'}>

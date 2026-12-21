@@ -1,7 +1,7 @@
 import { localizedName } from '@/shared/lib/translations'
 import { useEffect, useState } from 'react'
 import { Anchor, Text, UnstyledButton } from '@mantine/core'
-import { Undo2 } from 'lucide-react'
+import { Backpack, Undo2 } from 'lucide-react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import {
@@ -10,8 +10,10 @@ import {
   type ItemDefinition,
   type ItemStack,
 } from '../domain/item'
+import { ledgerRows } from '../domain/starting-kit'
 import { formatWhen } from '../domain/when'
 import { ItemIcon } from './item-icon'
+import { StartingKitUndo } from './starting-kit-undo'
 
 /** Vertical timeline of inventory events; undoable entries carry a seal with the time left. */
 export function Ledger({
@@ -24,6 +26,7 @@ export function Ledger({
   ordersHref,
   pending,
   onUndo,
+  character,
 }: {
   events: InventoryEvent[]
   stacks: Map<string, ItemStack>
@@ -35,6 +38,8 @@ export function Ledger({
   ordersHref: string
   pending: boolean
   onUndo: (event: InventoryEvent) => void
+  /** Whose ledger it is: the DM undoes a starting kit from its line (RYT-247). */
+  character: { campaignId: string; id: string; name: string }
 }) {
   const { t, i18n } = useTranslation()
   const [now, setNow] = useState(() => Date.now())
@@ -50,7 +55,46 @@ export function Ledger({
     )
   return (
     <ol className="ledger" aria-label={t('inventory.view.ledger')}>
-      {events.map((event) => {
+      {ledgerRows(events).map((row) => {
+        if (row.type === 'kit') {
+          const first = row.events[0]!
+          return (
+            <li
+              key={`kit-${row.kitId}-${row.phase}`}
+              className="ledger-entry kind-kit"
+              data-undone={row.undone || undefined}
+            >
+              <span className="ledger-icon" aria-hidden="true">
+                <Backpack size={18} />
+              </span>
+              <div className="ledger-body">
+                <Text size="sm" className="user-copy">
+                  {t(
+                    row.phase === 'grant'
+                      ? 'inventory.ledger.startingKit'
+                      : 'inventory.ledger.startingKitUndo',
+                    { count: row.units, actor: actorName(first.actor_id) },
+                  )}
+                  {row.undone && (
+                    <span className="ledger-undone"> · {t('inventory.ledger.undone')}</span>
+                  )}
+                </Text>
+                <Text size="xs" c="dimmed">
+                  {formatWhen(first.created_at, i18n.language)}
+                </Text>
+                {dm && row.phase === 'grant' && (
+                  <StartingKitUndo
+                    campaignId={character.campaignId}
+                    characterId={character.id}
+                    characterName={character.name}
+                    kitId={row.kitId}
+                  />
+                )}
+              </div>
+            </li>
+          )
+        }
+        const event = row.event
         const definitionId =
           stacks.get(event.item_id)?.definition_id ??
           (event.after_value.definition_id as string | undefined)

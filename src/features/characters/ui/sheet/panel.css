@@ -354,14 +354,6 @@ span.sheet-inspiration {
   color: var(--app-text);
   font-weight: 600;
 }
-.sheet-origin-cta {
-  min-height: 44px;
-  width: fit-content;
-  max-width: 100%;
-  white-space: normal;
-  height: auto;
-  padding-block: 8px;
-}
 .sheet-identity-edit {
   display: grid;
   gap: 8px;
@@ -403,6 +395,9 @@ span.sheet-inspiration {
   font-size: 0.72rem;
   line-height: 1.2;
   color: var(--app-muted);
+  /* At 150% text a long label breaks inside its own cell instead of running into the next. */
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 .sheet-statcell dd {
   display: flex;

@@ -25,7 +25,8 @@ import {
   X,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { config } from '@/shared/lib/config'
 import { useAuth } from '@/features/auth'
 import { useAiTools } from '@/shared/ui/ai-tools-context'
 import {
@@ -47,7 +48,7 @@ import {
   RollResultSlot,
   attackSpecs,
 } from '@/features/dice'
-import { useSrdLibrary } from '@/features/glossary'
+import { useGlossary, useSrdLibrary } from '@/features/glossary'
 import {
   attacks,
   carriedTenths,
@@ -83,7 +84,14 @@ import {
 import type { CastPlan } from '../../domain/casting'
 import type { Build, SheetBlock, SheetDraft, SheetRow, Spell, Vitals } from '../../domain/sheet'
 import { skillKeys } from '../../domain/srd'
+import { classDefFor } from '../../domain/class-catalog'
+import { missingItems } from '../../domain/missing'
+import { useClassCatalog } from '../class-catalog'
 import { CreationChooser } from '../creation/chooser'
+import type { CreatedState } from '../creation/use-create-sheet'
+import { KitClaimSheet, MissingCard, QuietLine } from './missing-card'
+import { retryOffered, useSheetKit } from './use-sheet-kit'
+import { useGold } from '../creation/use-kit-review'
 import { LevelUpPrompt } from '../level-up/level-up-prompt'
 import { LevelUpSheet, type LevelUpSnapshot } from '../level-up/level-up-sheet'
 import { useCharacterLabels } from '../labels'
@@ -100,6 +108,12 @@ import { BlockSheet } from './widgets'
 import './panel.css'
 
 type TileKey = 'resources' | 'tarot' | SheetBlock | 'history'
+/** The speed parts that say the character is slowed by what it carries. */
+const burdenKeys = new Set([
+  'panel.mod.encumbered',
+  'panel.mod.heavyEncumbered',
+  'panel.mod.overCapacity',
+])
 
 export function CharacterSheetPage() {
   const { t } = useTranslation()
@@ -374,12 +388,145 @@ function SheetPanel({
         revision: sheet.revision,
       },
     }))
+  // RYT-247: what the creation left in the router state, kept for this visit only; the state is
+  // dropped at once so a reload or Back never shows the line again. It may arrive after the sheet
+  // opened (the creation page leaves as soon as the sheet is complete, before its kit is claimed).
+  const location = useLocation()
+  const from = location.state as Partial<CreatedState> | null
+  const [created, setCreated] = useState<{
+    key: string
+    gold: number | null
+    error: CreatedState['kitError']
+  } | null>(null)
+  if (from?.created && created?.key !== location.key)
+    setCreated({ key: location.key, gold: from.kit?.gold ?? null, error: from.kitError ?? null })
+  useEffect(() => {
+    if (from?.created)
+      void navigate(`${location.pathname}${location.search}`, { replace: true, state: null })
+  }, [from?.created, location.pathname, location.search, navigate])
+  const classCatalog = useClassCatalog()
+  // The lines need the campaign's classes, the inventory and the kit's status. Until all three are
+  // read neither the card nor the level up prompt shows, so one never takes the other's place.
+  const glossary = useGlossary()
+  const kit = useSheetKit({
+    campaignId: campaign.id,
+    characterId: character.id,
+    build: savedBuild,
+    canEdit,
+    ownedHere: character.user_id === null || ownSheet,
+  })
+  const settled =
+    (classCatalog !== null || !glossary || glossary.indexError || glossary.loadError !== null) &&
+    !inventory.isPending &&
+    kit.known
+  const classDef = classDefFor(classCatalog, savedBuild.classKey) ?? null
+  const [kitOpen, setKitOpen] = useState(false)
+  const gold = useGold()
+  // A claim made from the sheet is said aloud, and focus lands on the quiet line under the name
+  // (or the card, or the name) once the sheet has read the kit back, rather than on the line or
+  // sheet that just went away. Arriving from creation puts focus on that line too.
+  const kitOutcome = kit.outcome
+  const focusAfterClaim = useRef<number | null>(null)
+  useEffect(() => {
+    if (!kitOutcome) return
+    if ('kit' in kitOutcome)
+      say(t('sheet.kit.arrived', { amount: gold.amount(kitOutcome.kit.gold) }))
+    focusAfterClaim.current = 'kit' in kitOutcome ? Date.now() : 0
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kitOutcome])
+  const createdKey = created?.key
+  useEffect(() => {
+    if (createdKey) focusAfterClaim.current = 0
+  }, [createdKey])
+  useEffect(() => {
+    const since = focusAfterClaim.current
+    if (since === null) return
+    // A kit that arrived moved the inventory and the status: wait until both are read again.
+    const readBack =
+      settled &&
+      !kit.fetching &&
+      !inventory.isFetching &&
+      kit.readAt >= since &&
+      (inventory.dataUpdatedAt >= since || !inventory.data)
+    if (!readBack) return
+    focusAfterClaim.current = null
+    // In this order of preference, not in document order.
+    requestAnimationFrame(() => {
+      for (const selector of [
+        '.quiet-line[tabindex]',
+        '.quiet-line button',
+        '#missing-card-title',
+        '#sheet-name',
+      ]) {
+        const target = document.querySelector<HTMLElement>(selector)
+        if (target) return target.focus()
+      }
+    })
+  })
+  // A Player without the inventory module has nowhere to equip: no weapon line for them.
+  const inventoryOpen =
+    campaign.role === 'dm' || (campaign.player_modules ?? []).includes('inventory')
+  const missing =
+    canEdit && settled
+      ? missingItems({
+          build: savedBuild,
+          level: sheet.level,
+          classDef,
+          inventory:
+            inventory.data && inventoryOpen
+              ? {
+                  hands: (['main_hand', 'off_hand'] as const).flatMap((slot) => {
+                    const held = equipped.get(slot)
+                    return held ? [{ category: held.definition.category }] : []
+                  }),
+                }
+              : null,
+          // While the quiet line offers the claim again the card does not offer it a second time.
+          kit: { claimable: kit.claimable && !retryOffered(kit, created) },
+          levelUpDue:
+            levelUpDue && campaign.party_level !== null ? { level: sheet.level + 1 } : null,
+        })
+      : []
+  // Level up alone keeps its own prompt, as before; with anything else the card holds it.
+  const onlyLevelUp = missing.length === 1 && missing[0]!.kind === 'levelUp'
   const saved = fromSheet(sheet, savedBuild, character.name)
   const shown = draft ?? saved
   const build = shown.build
   const shownName = shown.name ?? character.name
   const dirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(saved)
   useLeaveGuard(dirty, setLeaving)
+  // RYT-247: a "Te falta" line that opened the library may leave while it is open. On closing,
+  // focus goes to the line in its place, else the card's heading, else the quiet line or the name.
+  const libraryFrom = useRef<{ kind: string; index: number } | null>(null)
+  /** Where focus goes once the library has left the page, for a line that opened it. Runs once,
+   * from the sheet's exit-transition callback or, when no transition plays (reduced motion), from
+   * the first frame in which the library is gone. */
+  const returnFromLibrary = () => {
+    const from = libraryFrom.current
+    if (!from || document.querySelector('.library-sheet [role="dialog"]')) return false
+    libraryFrom.current = null
+    const lines = [...document.querySelectorAll<HTMLElement>('.missing-card .missing-line')]
+    const target =
+      lines.find((line) => line.dataset.kind === from.kind) ??
+      lines[from.index] ??
+      document.querySelector<HTMLElement>('#missing-card-title') ??
+      document.querySelector<HTMLElement>('.quiet-line[tabindex]') ??
+      document.querySelector<HTMLElement>('.quiet-line button') ??
+      document.querySelector<HTMLElement>('#sheet-name')
+    target?.focus()
+    return true
+  }
+  const closeLibrary = () => {
+    setLibraryTab(null)
+    if (!libraryFrom.current) return
+    // Without a transition the exit callback may never come: watch for the library to be gone.
+    let frames = 0
+    const watch = () => {
+      if (returnFromLibrary() || !libraryFrom.current || ++frames > 240) return
+      requestAnimationFrame(watch)
+    }
+    requestAnimationFrame(watch)
+  }
   const openLibrary = (tab: LibraryTab) => {
     setLastLibraryTab(tab)
     setLibraryTab(tab)
@@ -819,7 +966,9 @@ function SheetPanel({
               ? 'cast.error.concentration'
               : action.error?.message === 'level-up'
                 ? 'levelUp.error.useLevelUp'
-                : 'sheet.unavailable'
+                : action.error?.message === 'kit-locked'
+                  ? 'sheet.kit.locked'
+                  : 'sheet.unavailable'
   // What a save changed on class resources is said in the open sheet too, where the player is
   // looking, and lists what moved.
   const syncedNote =
@@ -932,7 +1081,7 @@ function SheetPanel({
         <div aria-live="polite" className="visually-hidden-live">
           {announce}
         </div>
-        {levelUpDue && !editing && campaign.party_level !== null && (
+        {levelUpDue && !editing && campaign.party_level !== null && onlyLevelUp && (
           <LevelUpPrompt
             name={character.name}
             level={sheet.level}
@@ -949,7 +1098,62 @@ function SheetPanel({
               name={shownName}
               subtitle={subtitle}
               note={canEdit ? null : absentOwner ? t('sheet.absentReadOnly') : t('sheet.readOnly')}
+              ready={
+                canEdit && !editing && settled ? (
+                  <QuietLine
+                    name={character.name}
+                    created={created}
+                    missing={missing.length}
+                    kit={kit}
+                    burdened={
+                      speed.parts.some((part) => part.labelKey && burdenKeys.has(part.labelKey))
+                        ? {
+                            href: inventoryOpen
+                              ? `/campaign/${campaign.id}/inventory?character=${character.id}`
+                              : null,
+                          }
+                        : null
+                    }
+                    onMissing={() => {
+                      const target = document.querySelector<HTMLElement>(
+                        '#missing-card-title, [data-levelup-prompt-cta]',
+                      )
+                      target?.scrollIntoView({ block: 'start' })
+                      target?.focus({ preventScroll: true })
+                    }}
+                  />
+                ) : null
+              }
             />
+            {canEdit && !editing && (
+              <>
+                {/* Demo sheets are read-only: nothing there can be done. */}
+                {!onlyLevelUp && config.VITE_DATA_MODE === 'supabase' && (
+                  <MissingCard
+                    items={missing}
+                    actions={{
+                      inventoryHref: `/campaign/${campaign.id}/inventory?character=${character.id}&view=equipment`,
+                      onLibrary: (kind) => {
+                        libraryFrom.current = {
+                          kind,
+                          index: missing.findIndex((item) => item.kind === kind),
+                        }
+                        openLibrary('spells')
+                      },
+                      onOrigin: props.onStartEdit,
+                      onLevelUp: openLevelUp,
+                      levelUpLocked: locked,
+                      onKit: () => {
+                        if (kit.pending) return void kit.retry()
+                        kit.clearOutcome()
+                        setKitOpen(true)
+                      },
+                      kitBusy: kit.busy,
+                    }}
+                  />
+                )}
+              </>
+            )}
             {canEdit && !editing && <DiceModeChoice campaignId={campaign.id} />}
             <AbilityStrip {...props} />
             {open === null && <RollResultSlot where="page" />}
@@ -1072,12 +1276,26 @@ function SheetPanel({
         />
         <LibraryPicker
           opened={libraryTab !== null}
-          onClose={() => setLibraryTab(null)}
+          onClose={closeLibrary}
+          onExited={() => void returnFromLibrary()}
           tab={libraryTab ?? lastLibraryTab}
           onTab={openLibrary}
           props={props}
           alert={errorAlert}
         />
+        {kit.claimable && (
+          <KitClaimSheet
+            opened={kitOpen}
+            onClose={() => setKitOpen(false)}
+            name={character.name}
+            classKey={savedBuild.classKey || null}
+            backgroundKey={savedBuild.backgroundKey || null}
+            classDef={classDef}
+            classLabel={labels.className(savedBuild)}
+            backgroundLabel={labels.backgroundName(savedBuild)}
+            kit={kit}
+          />
+        )}
         <LeaveDialog
           target={leaving}
           onKeep={() => setLeaving(null)}

@@ -12,6 +12,8 @@ const routeTitles = [
   { pattern: '/session', key: 'session.journal' },
   // The table screen under the miniatures (RYT-160: also its offline title).
   { pattern: '/tabletop-table', key: 'module.tabletop' },
+  // RYT-245: the table invitation (also its offline title).
+  { pattern: '/invite-table', key: 'invite.table.documentTitle' },
   { pattern: '/members', key: 'campaign.manage' },
   { pattern: '/party/roster', key: 'roster.title' },
   { pattern: '/party/:characterId/create', key: 'wizard.editorTitle' },
@@ -33,6 +35,8 @@ export function documentTitleKey({ pathname, live, signedIn }: TitleInput) {
   // RYT-233, RYT-237: the AI connection consent and the guide to connect an AI app.
   if (live && pathname === '/oauth/consent') return 'aiConsent.pageTitle'
   if (live && pathname === '/connect-ai') return 'aiGuide.title'
+  // RYT-245: joining a table by link or typed code.
+  if (live && matchPath({ path: '/unirse/:code?' }, pathname)) return 'join.title'
   const modulePath = live ? pathname.replace(/^\/campaign\/[^/]+/, '') || '/' : pathname
   if (live && modulePath === '/' && pathname !== '/') return null
   for (const { pattern, key } of routeTitles) {

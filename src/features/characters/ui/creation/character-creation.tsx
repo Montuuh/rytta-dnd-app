@@ -18,7 +18,7 @@ import { useSrdLibrary } from '@/features/glossary'
 import { classDefFor } from '../../domain/class-catalog'
 import { useClassCatalog, useOriginCatalog } from '../class-catalog'
 import { speciesDefFor } from '../../domain/origin-catalog'
-import { CharacterPortrait } from '@/features/inventory'
+import { CharacterPortrait, startingKitStatusQuery } from '@/features/inventory'
 import { sheetQuery, useSheetAction } from '../../api'
 import {
   buildGaps,
@@ -41,6 +41,10 @@ import { CreationChooserPanel } from './chooser'
 import { isCreationMode } from './modes'
 import { QuickBuild } from './quick-build'
 import { CreationStepView, type Session } from './steps'
+import { useGapText } from './gap-text'
+import { useKitReview } from './use-kit-review'
+import { useKitClaim, type CreatedState } from './use-create-sheet'
+import { useCharacterLabels } from '../labels'
 import { LeaveDialog } from '../leave-guard'
 import { useLeaveGuard } from '@/shared/ui/use-leave-guard'
 import { useResourceNames } from '../resource-names'
@@ -186,11 +190,17 @@ function Wizard({
   const origins = useOriginCatalog()
   // RYT-164 (P4 A): finishing adds class features from the campaign's packs, so it waits for
   // them, and finishes by itself once they arrive.
-  const [libraryWait, setLibraryWait] = useState<null | (() => void)>(null)
+  const [libraryWait, setLibraryWait] = useState<null | ((created: CreatedState | null) => void)>(
+    null,
+  )
   const waitRef = useRef<HTMLDivElement>(null)
   const names = useResourceNames()
   const submit = useSubmitGuard()
+  const gapText = useGapText()
+  const labels = useCharacterLabels()
+  const kits = useKitClaim(sheet.character_id)
   const [draft, setDraft] = useState(() => fromRow(sheet))
+  const [spellsSeeded, setSpellsSeeded] = useState(false)
   const [revision, setRevision] = useState(sheet.revision)
   const [displayName, setDisplayName] = useState(name)
   const [renamed, setRenamed] = useState(name)
@@ -265,21 +275,48 @@ function Wizard({
   const gapKey = (step: CreationStep, kind: string) => `${step}:${kind}`
   const reviewGaps = editing
     ? []
-    : buildGaps(draft.build, classDefFor(catalog, draft.build.classKey)).filter(({ step }) =>
-        stepApplies(step, draft.build),
+    : buildGaps(draft.build, classDefFor(catalog, draft.build.classKey), draft.level).filter(
+        ({ step }) => stepApplies(step, draft.build),
       )
   const stepOpen = editing
     ? []
-    : stepGaps(current, draft.build, classDefFor(catalog, draft.build.classKey)).map((gap) => ({
-        step: current,
-        gap,
-      }))
+    : stepGaps(current, draft.build, classDefFor(catalog, draft.build.classKey), draft.level).map(
+        (gap) => ({ step: current, gap }),
+      )
   // A step asks once; finishing asks again for whatever is still open, whatever was said before.
   const openGaps = last
     ? reviewGaps
     : stepOpen.filter(({ step, gap }) => !acked.has(gapKey(step, gap.kind)))
 
-  const save = (complete: boolean, then: () => void, exiting = false) => {
+  // RYT-247 (S9): the starting kit of the class and background chosen here, claimed on finishing a
+  // new character. A class or background typed by hand has none.
+  // A sheet being edited settled its kit when it was created, so nothing is previewed.
+  const known = (key: string) => (!editing && key && key !== 'custom' ? key : null)
+  const review = useKitReview({
+    classKey: known(draft.build.classKey),
+    backgroundKey: known(draft.build.backgroundKey),
+    // The spells step chooses spells here, so the kit review leaves them out.
+    classDef: null,
+  })
+  // What the server says about that kit, for the read-only step of a sheet being edited.
+  const { state: auth } = useAuth()
+  const kitStatus = useQuery({
+    ...startingKitStatusQuery(auth.user?.id ?? '', campaign.id, sheet.character_id),
+    enabled: editing && !!auth.user,
+  })
+  const kit = {
+    review,
+    classLabel: labels.className(draft.build),
+    backgroundLabel: labels.backgroundName(draft.build),
+    settled: editing,
+    status: kitStatus.data ?? null,
+  }
+
+  const save = (
+    complete: boolean,
+    then: (created: CreatedState | null) => void,
+    exiting = false,
+  ) => {
     const mode = { complete, exiting }
     setAttempt(mode)
     setSavedNotice(false)
@@ -320,6 +357,11 @@ function Wizard({
           setRenamed(trimmed)
         }
         const key = `save:${revision}:${complete}:${JSON.stringify(payload)}`
+        // RYT-247: a new character's kit is remembered before the save, so a reload in between
+        // still finds it due on the sheet, and claimed after it with one request id per choice.
+        const request = complete && !editing ? review.request() : null
+        const kitKey = `kit:${JSON.stringify(request?.choice ?? null)}`
+        if (request) kits.remember(request.choice, submit.idFor(kitKey))
         const next = await action.mutateAsync({
           kind: 'save',
           characterId: sheet.character_id,
@@ -331,7 +373,14 @@ function Wizard({
         submit.done(key)
         setRevision(typeof next === 'number' ? next : revision + 1)
         setBaseline(JSON.stringify([draft, displayName]))
-        then()
+        let created: CreatedState | null = null
+        if (complete && !editing) {
+          created = request?.choice
+            ? await kits.send(request.choice, submit.idFor(kitKey))
+            : { created: true, kit: null, kitError: null }
+          if (created.kit) submit.done(kitKey)
+        }
+        then(created)
       })
       .catch(() => undefined)
   }
@@ -353,7 +402,7 @@ function Wizard({
       setAcked((previous) => new Set([...previous, ...keys]))
     }
     setGapAsk(false)
-    if (last) save(true, () => void navigate(sheetPath, { replace: true }))
+    if (last) save(true, (created) => void navigate(sheetPath, { replace: true, state: created }))
     else
       save(false, () => {
         setSavedNotice(!editing)
@@ -381,6 +430,9 @@ function Wizard({
       const position = steps.indexOf(step)
       if (position >= 0) goTo(position)
     },
+    kit,
+    spellsSeeded,
+    seedSpells: () => setSpellsSeeded(true),
   }
   return (
     <Stack gap="md" className="creation-wizard">
@@ -487,9 +539,7 @@ function Wizard({
             </Text>
             {openGaps.map(({ step, gap }) => (
               <Text key={gapKey(step, gap.kind)} size="sm">
-                {gap.kind === 'bonuses'
-                  ? t('wizard.gap.bonuses')
-                  : t('wizard.gap.skills', { count: gap.missing })}
+                {gapText(gap)}
               </Text>
             ))}
             <Button variant="default" onClick={() => advance(true)}>
@@ -548,7 +598,11 @@ function Wizard({
           {t('wizard.back')}
         </Button>
         <Button
-          loading={action.isPending}
+          loading={
+            action.isPending ||
+            kits.claim.isPending ||
+            (last && !editing && review.preview.isLoading)
+          }
           onClick={() => {
             // Moving on closes the class-change notice: it was said once.
             if (current === 'class') setClassLoss(null)

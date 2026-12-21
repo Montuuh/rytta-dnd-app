@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ChevronDown, Coins, TriangleAlert, Undo2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
+import { StartingKitUndo } from '@/features/inventory'
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/shared/ui/kit/empty'
 import { Skeleton } from '@/shared/ui/kit/skeleton'
 import { economySnapshotQuery } from '../../api'
@@ -151,7 +152,9 @@ function EntryItem({
   const reason =
     (first.kind === 'undo' && first.reason
       ? t('gold.moves.undoOf', { reason: first.reason })
-      : first.reason) ||
+      : first.kind === 'starting' && first.reason
+        ? t('gold.moves.starting', { reason: first.reason })
+        : first.reason) ||
     (first.kind === 'opening'
       ? t('gold.moves.opening')
       : first.reconstructed
@@ -201,6 +204,16 @@ function EntryItem({
             </li>
           ))}
         </ul>
+      )}
+      {/* RYT-247: a starting kit is undone whole (items and gold) by its own undo. */}
+      {first.kind === 'starting' && single && first.group_id && (
+        <StartingKitUndo
+          campaignId={campaignId}
+          characterId={first.character_id}
+          characterName={first.character_name}
+          kitId={first.group_id}
+          gold={first.delta}
+        />
       )}
       {undoable(entry) && (
         <UndoButton

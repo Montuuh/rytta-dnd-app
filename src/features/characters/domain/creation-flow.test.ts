@@ -8,10 +8,18 @@ import {
 import {
   assignStandard,
   classChangeLoss,
+  classSpellTargets,
+  creationSteps,
   initialDraft,
   pointBuyCeiling,
+  spellTally,
+  stepApplies,
   suggestedHpFor,
+  suggestedSpellList,
 } from './creation'
+import * as creation from './creation'
+import { classDefFor } from './class-catalog'
+import { srdClasses } from '../../../../tests/fixtures/srd/classes'
 import { reseedStandard, standardAbilitiesFor } from './quick'
 import { syncChanges, syncProgression } from './progression'
 import { pointBuySpent, standardArrayValid } from './rules'
@@ -84,9 +92,119 @@ describe('open choices (RYT-124)', () => {
     expect(stepGaps('skills', build)).toEqual([{ kind: 'skills', missing: 2 }])
     build = { ...build, bonuses: { ...build.bonuses, int: 2, wis: 1 } }
     build = { ...build, skills: { ...build.skills, arcana: 'proficient' } }
-    expect(buildGaps(build)).toEqual([{ step: 'skills', gap: { kind: 'skills', missing: 1 } }])
+    // RYT-247: a Wizard without spells also has its cantrips and its book open.
+    expect(buildGaps(build)).toEqual([
+      { step: 'skills', gap: { kind: 'skills', missing: 1 } },
+      { step: 'spells', gap: { kind: 'cantrips', missing: 3 } },
+      { step: 'spells', gap: { kind: 'spells', missing: 6 } },
+    ])
     // A homebrew class has no skill count to miss.
     expect(stepGaps('skills', { ...build, classKey: 'custom' })).toEqual([])
+  })
+})
+
+describe('the full wizard with a starting kit and suggested spells (RYT-247, S9)', () => {
+  const def = (key: string) => classDefFor(srdClasses, key)
+  /** Library rows for the spells a test names: id, name and level. */
+  const library = (rows: [string, number][]) =>
+    rows.map(([id, level]) => ({
+      id,
+      name: id.slice(6),
+      level,
+      concentration: false,
+      ritual: false,
+    }))
+  const clericLibrary = library([
+    ['spell.guidance', 0],
+    ['spell.sacred-flame', 0],
+    ['spell.thaumaturgy', 0],
+    ['spell.bless', 1],
+    ['spell.cure-wounds', 1],
+    ['spell.guiding-bolt', 1],
+    ['spell.shield-of-faith', 1],
+  ])
+  const cleric = () => chooseClass(initialDraft().build, 'cleric', 'Clérigo')
+
+  it('asks for the equipment after the spells and before the details, for casters and not', () => {
+    expect(creationSteps.slice(-3)).toEqual(['spells', 'equipment', 'details'])
+    const fighter = chooseClass(initialDraft().build, 'fighter', 'Guerrero')
+    expect(creationSteps.filter((step) => stepApplies(step, fighter))).toEqual([
+      'class',
+      'origin',
+      'abilities',
+      'skills',
+      'combat',
+      'equipment',
+      'details',
+    ])
+    expect(creationSteps.filter((step) => stepApplies(step, cleric()))).toContain('spells')
+  })
+
+  it('offers the suggested cantrips and spells, prepared, only to a build that has none', () => {
+    const build = cleric()
+    const list = suggestedSpellList(build, def('cleric'), 1, clericLibrary)
+    expect(list.map((spell) => [spell.ref, spell.level, spell.prepared])).toEqual([
+      ['spell.guidance', 0, false],
+      ['spell.sacred-flame', 0, false],
+      ['spell.thaumaturgy', 0, false],
+      ['spell.bless', 1, true],
+      ['spell.cure-wounds', 1, true],
+      ['spell.guiding-bolt', 1, true],
+      ['spell.shield-of-faith', 1, true],
+    ])
+    // A list the player started, even with one spell, is never replaced.
+    expect(
+      suggestedSpellList({ ...build, spells: [list[0]!] }, def('cleric'), 1, clericLibrary),
+    ).toEqual([])
+    // Nothing for a non-caster, a class typed by hand or a definition of another class.
+    const fighter = chooseClass(initialDraft().build, 'fighter', 'Guerrero')
+    expect(suggestedSpellList(fighter, def('fighter'), 1, clericLibrary)).toEqual([])
+    expect(
+      suggestedSpellList({ ...build, classKey: 'custom' }, def('cleric'), 1, clericLibrary),
+    ).toEqual([])
+    expect(suggestedSpellList(build, def('wizard'), 1, clericLibrary)).toEqual([])
+    // A spell the library does not hold is left out.
+    expect(suggestedSpellList(build, def('cleric'), 1, clericLibrary.slice(0, 4))).toHaveLength(4)
+  })
+
+  it('counts cantrips and spells against the class at its level and names what is open', () => {
+    const build = cleric()
+    expect(classSpellTargets(build, def('cleric'), 1)).toEqual({
+      cantrips: 3,
+      prepared: 4,
+      spellbook: 0,
+    })
+    expect(classSpellTargets(build, def('cleric'), 2)?.prepared).toBe(5)
+    expect(creation.stepGaps('spells', build, def('cleric'))).toEqual([
+      { kind: 'cantrips', missing: 3 },
+      { kind: 'spells', missing: 4 },
+    ])
+    const seeded = {
+      ...build,
+      spells: suggestedSpellList(build, def('cleric'), 1, clericLibrary),
+    }
+    expect(spellTally(seeded)).toEqual({ cantrips: 3, spells: 4, prepared: 4 })
+    expect(creation.stepGaps('spells', seeded, def('cleric'))).toEqual([])
+    // At level 2 a Cleric prepares one more.
+    expect(creation.stepGaps('spells', seeded, def('cleric'), 2)).toEqual([
+      { kind: 'spells', missing: 1 },
+    ])
+    expect(
+      creation.buildGaps(seeded, def('cleric'), 2).filter(({ step }) => step === 'spells'),
+    ).toEqual([{ step: 'spells', gap: { kind: 'spells', missing: 1 } }])
+    // A Wizard's spells are counted against the book of six.
+    const wizard = chooseClass(initialDraft().build, 'wizard', 'Mago')
+    expect(classSpellTargets(wizard, def('wizard'), 1)).toEqual({
+      cantrips: 3,
+      prepared: 4,
+      spellbook: 6,
+    })
+    // Non-casters and classes typed by hand have no spell gaps.
+    const fighter = chooseClass(initialDraft().build, 'fighter', 'Guerrero')
+    expect(creation.stepGaps('spells', fighter, def('fighter'))).toEqual([])
+    expect(creation.stepGaps('spells', { ...build, classKey: 'custom' }, def('cleric'))).toEqual([])
+    // The equipment step is never a gap: the kit has defaults.
+    expect(creation.stepGaps('equipment', build, def('cleric'))).toEqual([])
   })
 })
 

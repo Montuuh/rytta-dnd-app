@@ -67,3 +67,11 @@ skills, features, spells). Decisions recorded with the user on 2026-10-30:
 - Polling (20 s) remains the freshness mechanism; realtime belongs to RYT-013.
 - Deferred: SRD spell catalog, class feature progressions per level, multiclassing,
   equipment-derived AC/attacks (RYT-004) and exhaustion effects.
+
+## Addendum: starting equipment and gold (RYT-247, 2026-12-21)
+
+Decision 3 says that Player resources (gold, water, rations, exhaustion) stay DM-only. One
+exception exists since [ADR 071](071-starting-equipment-and-gold.md): a starting kit, computed by
+the server from the character's saved class and background, once per character, which puts items
+and gold into the character's inventory and purse. The client never sends items or gold. Every
+other change of a Player's gold stays with the DM.

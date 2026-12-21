@@ -118,6 +118,12 @@ lazy JSON chunks, a `GlossaryLayer` that makes rules terms clickable on every ca
 through a reference sheet, and `glossary_entries` for campaign homebrew written through
 revision-checked RPCs and readable under the DM module switch (ADR 025).
 
+RYT-245 adds table codes (ADR 069): private tables for the live code, the join requests and the code
+attempts, RPCs the DM and the joining account call, and one secret-free `join_request_signals` row per
+request in the realtime publication, with polling as the fallback. The `/unirse` and `/unirse/:code`
+routes carry the link and the QR; a join link survives sign-up. RYT-246 and RYT-247 (ADR 070 and 071)
+add `campaign_starts` and `starting_kits`, which the client reads through RPCs only.
+
 RYT-043 gives combatants tokens: `get_combat_state` carries each visible combatant's image path
 (the character portrait or the image of the bestiary template an NPC came from, linked by
 `encounter_combatants.template_id`) and a five-value `hp_band`. Creature images live in the private

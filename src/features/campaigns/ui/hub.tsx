@@ -30,6 +30,7 @@ import { SupervisedCampaigns, useAdminStatus } from '@/features/admin'
 import { config } from '@/shared/lib/config'
 import { campaignsQuery, invitationsQuery, membersQuery, useCampaignAction } from '../api'
 import {
+  campaignCovers,
   leaveBlock,
   leftCampaignState,
   MembershipError,
@@ -42,6 +43,8 @@ import { showsData } from './load-cause'
 import { StaleLine } from './stale-line'
 import { LeaveCampaignDialog, LeaveCampaignItem } from './leave'
 import { CreateCampaignDialog } from './create-campaign'
+import { JoinCodeRow } from './join/join-code-sheet'
+import { WaitingRequests } from './join/waiting-card'
 import './hub.css'
 
 const covers = [
@@ -70,6 +73,10 @@ function coversFor(campaigns: readonly Campaign[]) {
   return picked.map((index) => covers[index]!)
 }
 
+/** RYT-246: the cover chosen at creation; campaigns created before it get a derived one. */
+const storedCover = (campaign: Campaign) =>
+  campaignCovers.find((cover) => cover === campaign.cover) ?? null
+
 /** "Expires today" or tomorrow when it is near, the date otherwise. */
 function expiryText(iso: string, t: TFunction, language: string) {
   const expires = new Date(iso)
@@ -81,8 +88,7 @@ function expiryText(iso: string, t: TFunction, language: string) {
   return t('hub.expires', { date: expires.toLocaleDateString(language) })
 }
 
-type Notice =
-  { kind: 'left' | 'declined'; name: string } | { kind: 'joined'; name: string; id: string }
+type Notice = { kind: 'left' | 'declined'; name: string }
 
 /** The account's email with a copy button: it is what a DM needs to send an invitation. */
 function EmailCopy({ email }: { email: string }) {
@@ -256,11 +262,9 @@ export function CampaignHub() {
       {
         onSuccess: () => {
           setDecline(null)
-          setNotice(
-            accept
-              ? { kind: 'joined', name: invite.campaign_name, id: invite.campaign_id }
-              : { kind: 'declined', name: invite.campaign_name },
-          )
+          // RYT-246 (F-005): an accepted invitation lands inside the campaign, on what is pending.
+          if (accept) void navigate(`/campaign/${invite.campaign_id}`)
+          else setNotice({ kind: 'declined', name: invite.campaign_name })
         },
         onError: (error) => {
           // The invitation is gone: drop its card and say so where the card was.
@@ -402,6 +406,8 @@ export function CampaignHub() {
           )
         }
       />
+      {/* RYT-245 (I4 A): a code from the DM, right under the header. */}
+      <JoinCodeRow />
       {notice && (
         <Alert
           ref={noticeRef}
@@ -418,21 +424,13 @@ export function CampaignHub() {
         >
           <div className="campaign-left-line">
             <span>{t(`hub.${notice.kind}`, { name: notice.name })}</span>
-            {notice.kind === 'joined' && (
-              <Button
-                component={Link}
-                to={`/campaign/${notice.id}`}
-                variant="default"
-                rightSection={<ArrowRight size={18} aria-hidden="true" />}
-              >
-                {t('hub.open')}
-              </Button>
-            )}
           </div>
         </Alert>
       )}
       <StaleLine queries={[campaigns, invitations]} />
       {invitesPending && invitationsPanel}
+      {/* RYT-245: my requests to join a table, until its DM answers. */}
+      <WaitingRequests userId={user.id} />
       <QueryFeedback
         pending={campaigns.isPending}
         error={!showsData(campaigns)}
@@ -445,7 +443,7 @@ export function CampaignHub() {
             <CampaignCard
               key={campaign.id}
               campaign={campaign}
-              cover={coverList[position]!}
+              cover={storedCover(campaign) ?? coverList[position]!}
               userId={user.id}
               onLeave={(trigger) => setLeaving({ campaign, trigger })}
             />
@@ -537,7 +535,7 @@ function CampaignCard({
   onLeave,
 }: {
   campaign: Campaign
-  cover: (typeof covers)[number]
+  cover: string
   userId: string
   onLeave: (trigger: HTMLElement) => void
 }) {

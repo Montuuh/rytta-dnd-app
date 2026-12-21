@@ -193,3 +193,11 @@ and [RYT-005 verification](evidence/RYT-005/validation.md).
     factions are cast entries with memberships over episodes, a thread to a faction stands for each
     member while they are one, a member's own thread wins, a frame with a banner on the map that can
     fold, and repeated threads converted on request (RYT-238–240).
+84. [ADR 069: joining a table by link, QR or table code](decisions/069-joining-a-table-by-code.md):
+    one code per campaign, a request the DM accepts, limits against guessing and live updates
+    without names (RYT-245).
+85. [ADR 070: a new campaign is ready to play](decisions/070-a-new-campaign-is-ready-to-play.md):
+    Player modules by preset at creation, the basic items in the same transaction with an undo, and
+    a preparation list (RYT-246).
+86. [ADR 071: starting equipment and gold, once per character](decisions/071-starting-equipment-and-gold.md):
+    a server-computed kit from the SRD 5.2.1 with an undo for the DM (RYT-247).

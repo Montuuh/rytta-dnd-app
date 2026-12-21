@@ -222,7 +222,7 @@ reference fields: category, rarity, value, basic key, pack price, the properties
 open and closed shops with mode, visibility, resale and image-free fields; listings with price,
 stock and visibility; per-character modifiers; gold flows since a date, aggregated per character
 and kind (purchase, sale, revert, trade, manual adjustment) from orders, trades and resource
-events; quest statuses; and the acknowledgements. Bounded: when a campaign exceeds the limits
+events (a starting kit's gold, kind `starting`, is left out); quest statuses; and the acknowledgements. Bounded: when a campaign exceeds the limits
 (for example 2,000 definitions), the snapshot says so and the panel shows "partial analysis".
 
 The rules run in the browser because they are pure, testable, translated and cheap to change; the
@@ -353,7 +353,8 @@ The analysis is only as good as the gold history. Phase 2 closes the gap:
 - **Gold journal.** `gold_movements` (campaign, character, delta, balance after, kind, reason,
   reference to an order, trade, quest, encounter or loot batch, actor, time). `private.move_gold`
   gains a kind and a reference; `set_character_resources` writes a "manual adjustment" when gold
-  changes. Existing history is reconstructed once from orders, trades and resource events and
+  changes. The kind `starting` (ADR 071) records the gold of a starting kit; it stays out of the
+  flows and the river, `undo_gold` refuses it, and the kit's own undo reverses it. Existing history is reconstructed once from orders, trades and resource events and
   marked as reconstructed.
 - **Give gold.** `award_gold` (DM): an amount split evenly or per character among active
   characters, with a reason and an optional quest or encounter, idempotent and undoable by the

@@ -21,6 +21,7 @@ import {
 } from '../domain/catalogue'
 import { itemPackEntriesSchema, itemPacksSchema, type ItemPack } from '../domain/pack-items'
 import { removalImpactSchema } from '../domain/pack-choice'
+import { kitStatusSchema, kitUndoError, kitUndoSchema } from '../domain/starting-kit'
 import type { Json } from '@/shared/api/database.generated'
 import { gpAmount } from '@/shared/lib/money'
 import { newRequestId } from '@/shared/lib/request-id'
@@ -38,7 +39,7 @@ const definitionColumns =
 const stackColumns =
   'id, campaign_id, character_id, definition_id, quantity, equipped_slot, source, notes, custom_name, image_path, revision'
 const eventColumns =
-  'id, character_id, item_id, actor_id, kind, quantity_delta, after_value, undo_of, undone_by, created_at'
+  'id, character_id, item_id, actor_id, kind, quantity_delta, after_value, undo_of, undone_by, created_at, kit_id'
 
 // Only what equipment math needs from the sheet; the characters feature owns the rest.
 const holderSchema = z.object({
@@ -1066,4 +1067,35 @@ export async function loadItemPack(campaignId: string, pack: ItemPack, signal?: 
   const result = await call
   if (result.error) throw failure(result.error)
   return itemPackEntriesSchema.parse(result.data)
+}
+
+/** RYT-247: the DM takes back a character's starting kit: what is left of its items and gold.
+ * The same request id on a retry gets the first answer back. */
+export async function undoStartingKit(campaignId: string, characterId: string, requestId: string) {
+  const result = await (
+    await client()
+  ).rpc('undo_starting_kit', {
+    target_campaign: z.uuid().parse(campaignId),
+    target_character: z.uuid().parse(characterId),
+    request_id: z.uuid().parse(requestId),
+  })
+  if (result.error) throw new Error(kitUndoError(result.error.message))
+  return kitUndoSchema.parse(result.data)
+}
+
+/** RYT-247: the starting kit of a character, for its owner or a DM. */
+export async function loadStartingKitStatus(
+  campaignId: string,
+  characterId: string,
+  signal: AbortSignal,
+) {
+  const db = await client()
+  const result = await db
+    .rpc('starting_kit_status', {
+      target_campaign: z.uuid().parse(campaignId),
+      target_character: z.uuid().parse(characterId),
+    })
+    .abortSignal(signal)
+  if (result.error) throw new Error(kitUndoError(result.error.message))
+  return kitStatusSchema.parse(result.data)
 }

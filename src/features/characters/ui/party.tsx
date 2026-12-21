@@ -16,6 +16,7 @@ import { useForm } from '@mantine/form'
 import { useQuery } from '@tanstack/react-query'
 import { Minus, Plus, UserPlus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { KitNotices } from './kit-notices'
 import { Link, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
 import {
@@ -173,6 +174,10 @@ export function CharacterParty() {
       </PageHead>
       <PullToRefresh onRefresh={refresh} />
       <StaleLine queries={[query, overview, summaries, members, dmRoster]} />
+      {/* RYT-247: a Player's new character received its starting kit; the DM can undo it here. */}
+      {dm && !playerPreview && query.data && (
+        <KitNotices campaignId={campaign.id} characters={query.data} />
+      )}
       {notice && <Alert role="status">{t(notice)}</Alert>}
       {archivedNotice && (
         <Alert

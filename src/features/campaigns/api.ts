@@ -2,8 +2,9 @@ import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query
 import { useAuth } from '@/features/auth'
 import { config } from '@/shared/lib/config'
 import { slowPollMs } from '@/shared/lib/live-poll'
-import type { CampaignRepository } from './domain/campaign'
+import type { CampaignRepository, ChosenContent, CreateCampaignInput } from './domain/campaign'
 import { syncCampaignShells } from './domain/campaign-shell'
+import { CampaignStartError, chosenKey, type StartChange } from './domain/campaign-start'
 import { setDiceSettings, setPartyLevel } from './data/settings-repository'
 import { CampaignSettingsError, type DiceSettings } from './domain/settings'
 
@@ -67,14 +68,26 @@ export const auditEventsQuery = (userId: string, campaignId: string, characterId
       (await repository()).auditEvents(campaignId, signal, characterId),
     ...campaignPoll,
   })
+/**
+ * RYT-246: the start record of a new campaign (null for older ones), read by its DM. It follows the
+ * members, invitations and encounters through the slow poll and the invalidations below.
+ */
+export const campaignStartQuery = (userId: string, campaignId: string) =>
+  queryOptions({
+    queryKey: ['private', userId, 'campaign', campaignId, 'start'],
+    queryFn: async ({ signal }) => (await repository()).start(campaignId, signal),
+    ...campaignPoll,
+  })
+/** RYT-246: how many items the basic set brings for a content choice; no polling, it only changes with the choice. */
+export const basicItemsCountQuery = (userId: string, chosen: readonly ChosenContent[]) =>
+  queryOptions({
+    queryKey: ['private', userId, 'basic-items', chosenKey(chosen)],
+    queryFn: async ({ signal }) => (await repository()).countBasicItems([...chosen], signal),
+    staleTime: 5 * 60_000,
+  })
+
 export type CampaignAction =
-  | {
-      kind: 'create'
-      name: string
-      description: string
-      /** RYT-167: the pack categories the campaign uses. */
-      chosen?: { pack: string; category: string }[]
-    }
+  | ({ kind: 'create' } & CreateCampaignInput)
   | { kind: 'invite'; campaignId: string; email: string }
   | { kind: 'respond'; invitationId: string; accept: boolean }
   | { kind: 'revoke'; invitationId: string }
@@ -96,7 +109,16 @@ export function useCampaignAction() {
       if (controller?.getSnapshot().user?.id !== userId) throw new Error('Identity changed')
       switch (action.kind) {
         case 'create':
-          return repo.create(action.name, action.description, action.chosen)
+          return repo.create({
+            name: action.name,
+            description: action.description,
+            chosen: action.chosen,
+            modules: action.modules,
+            cover: action.cover,
+            basicItems: action.basicItems,
+            language: action.language,
+            requestId: action.requestId,
+          })
         case 'invite':
           return repo.invite(action.campaignId, action.email)
         case 'respond':
@@ -164,6 +186,57 @@ export function useSetDiceSettings(campaignId: string) {
       if (!navigator.onLine || !userId || controller?.getSnapshot().user?.id !== userId)
         throw new CampaignSettingsError('unavailable')
       return setDiceSettings(campaignId, input.settings, input.requestId)
+    },
+    onSuccess: async () => {
+      if (controller?.getSnapshot().user?.id !== userId) return
+      await client.invalidateQueries({ queryKey: ['private', userId] })
+    },
+  })
+}
+
+/**
+ * RYT-246: the DM closes the storeroom notice or hides "Prepara tu mesa". Both are stored per
+ * campaign and idempotent; the answer is the new start record, so the screen follows at once.
+ */
+export function useCampaignStartChange(campaignId: string) {
+  const { state, controller } = useAuth()
+  const userId = state.user?.id
+  const client = useQueryClient()
+  return useMutation({
+    retry: false,
+    networkMode: 'always',
+    mutationFn: async (change: StartChange) => {
+      if (!navigator.onLine) throw new CampaignStartError('unavailable')
+      if (!userId || controller?.getSnapshot().user?.id !== userId)
+        throw new CampaignStartError('unavailable')
+      return (await repository()).updateStart(campaignId, change)
+    },
+    onSuccess: async (start) => {
+      if (!userId || controller?.getSnapshot().user?.id !== userId) return
+      const { queryKey } = campaignStartQuery(userId, campaignId)
+      client.setQueryData(queryKey, start)
+      await client.invalidateQueries({ queryKey })
+    },
+  })
+}
+
+/**
+ * RYT-246: Deshacer takes the basic set out of the storeroom (archives exactly those items). One
+ * intent carries one request id, so pressing it again never archives twice. An open order refuses
+ * it ('open-orders'). The storeroom and the start record reload.
+ */
+export function useUndoStarterItems(campaignId: string) {
+  const { state, controller } = useAuth()
+  const userId = state.user?.id
+  const client = useQueryClient()
+  return useMutation({
+    retry: false,
+    networkMode: 'always',
+    mutationFn: async (input: { requestId: string }) => {
+      if (!navigator.onLine) throw new CampaignStartError('unavailable')
+      if (!userId || controller?.getSnapshot().user?.id !== userId)
+        throw new CampaignStartError('unavailable')
+      return (await repository()).undoStarterItems(campaignId, input.requestId)
     },
     onSuccess: async () => {
       if (controller?.getSnapshot().user?.id !== userId) return

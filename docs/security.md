@@ -24,7 +24,9 @@ have empty search_path and use auth.uid(), never caller-supplied identity.
 - Invitations use the recipient's confirmed `auth.users.email`, not caller-controlled metadata.
   Acceptance is atomic. Membership-only invites activate Player membership; character-targeted
   invites also link the character. Neither path can replay expired, declined or cancelled
-  invitations. Inviting an address does not send an email.
+  invitations. Inviting an address does not send an email. A table code is the other way in:
+  it creates a request the DM accepts, and nobody becomes a member before that (see "Table codes
+  and join requests").
 - Google registration is open. Creating an account never grants access to existing campaigns.
 
 Characters contain no DM notes. Other players' private resources are hidden.
@@ -307,12 +309,17 @@ deleted are revoked), removes those Storage objects until none are listed, then 
 server refuses when the prepared campaign set no longer matches.
 
 - Deleted: the profile, memberships, content editor grant, idempotency rows, invitations to the
-  user's email, and every campaign where the user is the only active member and a DM. Deleting such
+  user's email, the account's join requests (their signals with them), its campaign creation
+  requests, and every campaign where the user is the only active member and a DM. Deleting such
   a campaign also removes the rows former members authored there and its pending invitations.
 - De-identified: in campaigns that survive, the user's characters return to the DM pool and
   ownership passes to the longest-standing other DM; authored or acted rows (history, orders,
   trades, combat log, proposals, glossary, content packs, rest requests) stay with the user
   reference set to null. A sole DM of a campaign with other members is blocked until they hand over.
+  The account is also cleared as the DM who decided other people's join requests, as the creator of
+  a table code, and as the giver or undoer of a starting kit. Join code attempts and the owner of a
+  starting kit are not deleted by the function: they follow the Auth user, so in PRE, where that
+  user survives, a deletion resets neither the attempt limits nor the cap of four kits.
 - Auth: production then deletes the Auth user. Through the shared Auth foreign keys this also
   removes or nulls that user's rows in the current PRE copy, an accepted exception to environment
   isolation that can leave a PRE campaign without a DM; retained PRE backups are not touched. When
@@ -761,3 +768,89 @@ Denial tests: `tests/database/mcp-pending.test.ts`, `mcp-dm-creation.test.ts` an
 
 Denial tests: `tests/database/mcp-pictures.test.ts` (public and PRE),
 `tests/functions/mcp-pictures.test.ts`, `tests/unit/media-worker-index.test.ts`.
+
+## Table codes and join requests (RYT-245, ADR 069)
+
+What is stored, in `private` (`pre_private` in PRE), with RLS on and no client grant: one live code per
+campaign (six characters, 7 days, in plain text, with a generation counter that renewing raises); one
+request per account and campaign (pending, accepted, refused, withdrawn or lapsed; a pending
+request past its 48 hours reads as lapsed); and the code attempts of every account, pruned after a
+day. `public.join_request_signals` holds ids, a status and a revision per request, with no name,
+email or code; it is the only table here a client reads, under RLS, and it is in the realtime
+publication with the `mcp_first_party` restriction (ADR 067).
+
+Who can read what:
+
+- Anon: nothing, and no execution of any function.
+- Any signed-in account with a confirmed email: previews a code, asks to join, withdraws its own
+  request, lists its own requests and reads the signals of its own requests. Before entering it sees
+  the campaign name, the DM's Rytta username and at most five member usernames; never an email and
+  never the full name of the sign-in profile.
+- An active DM of the campaign: reads and renews the code, lists the requests with the name and
+  email the members panel shows, and accepts or refuses one or, with `decide_all_campaign_joins`, all
+  of them. Accepting makes a Player and revokes that person's pending membership-only invitations.
+- Player, outsider, DM of another campaign: `Forbidden` on all of that, and no signals of other
+  people's requests.
+- Super admin with admin access: reads the requests like any DM-only read, cannot create or renew
+  the code, decide a request or ask to join. Admin access never becomes a seat.
+
+Limits against guessing: 10 failed lookups per account per hour and 30 per day; a global breaker at
+2000 failures per hour that refuses only accounts with a failure in the last hour; every attempt
+recorded as a failure before the code is looked up; read-only transactions refused with one fixed
+error, since a GET call could not record the attempt; a wrong, renewed or expired code answers
+`unknown` instead of an error so that the attempt commits; no answer or commit depends on whether
+the code matched, since several calls can share a transaction. At most 20 waiting requests per
+table and 5 per account; waiting requests take no seat and the member cap is checked when the DM
+accepts. Plain storage is deliberate: the DM reads the code again, and a hash of 30^6 values would
+fall to an offline search, so the defence is the online limit plus the DM's approval.
+
+The PRE refresh copies the four join tables as schema only, so production codes do not work in PRE.
+The data export has a `join_requests` section.
+
+Denial tests: `tests/database/table-join.test.ts` and `table-join-account.test.ts` (anon, outsider,
+Player, cross-campaign DM, admin access, removed member, limits, full table, lapse, renewal, refusal,
+the email-invited holder, deletion, export, the PRE mirror).
+
+To verify on the hosted PRE: a GET call answers the fixed error; the commit preference header is
+ignored; an account deletion with recorded attempts; parallel calls; live delivery to a waiting
+Player and to the DM; every journey with real sessions.
+
+## Campaign start (RYT-246, ADR 070)
+
+`create_campaign_with_content` takes optional modules, cover, basic set, language and request id; a
+call that uses any of them writes a row in `campaign_starts` (no client grant). Modules are stored
+deduplicated and sorted, within the existing key check, and the column default stays `party` only.
+The basic set enters in the creation transaction and is bounded (500 items, pack drafts that validate).
+`get_campaign_start`, `update_campaign_start` and `undo_starter_items` are for an active DM of the
+campaign (admin access included); anon, outsiders, inactive members, Players and DMs of another
+campaign are refused. Creation requests are bound to the account; another account repeating an id gets
+`Request mismatch`. Denial tests: `tests/database/campaign-ready.test.ts`, public and PRE.
+
+## Starting kits (RYT-247, ADR 071)
+
+`preview_starting_kit`, `claim_starting_kit` and `undo_starting_kit` are how a Player's character
+receives a grant of gold without a DM action; `public.starting_kits` has no client grant.
+
+- The client sends the options and the picks of open choices. Class and background come from the saved
+  sheet; the kit comes from the class and background entries of the base pack (`srd-5-2-1`) at the
+  version the campaign pins, when the category is enabled and the entry is not hidden. Other packs give
+  no kit, so a custom class cannot mint gold. Kit data beyond its caps is refused.
+- Once per character. A Player claims only for their own character, without any inventory event or
+  gold movement, and at most four kits per campaign, counting deleted and archived characters. After
+  a DM's undo, only a DM grants again. The DM claims for any character without those guards. Replays
+  are idempotent by request id under the campaign lock.
+- Items arrive as `player` stacks that cannot be sold. The gold is one movement of kind `starting`,
+  kept out of the economy flows; `undo_gold` refuses it. A client that does not ask for the kind reads
+  `manual`.
+- While a kit is granted, a Player's change of class or background (`save_character_sheet`,
+  `apply_level_up`) is refused with `Starting kit granted`; the DM may change them.
+- The DM's undo takes back what the kit's own stacks and the purse still hold and reports what is
+  short. Accepted residual risk: before the undo, a Player can pass the kit's gold to another
+  Player's character through a trade; the undo then reports the gold that is short. A unit equipped
+  out of a stack of several also leaves the kit's stacks.
+- The data export has a `starting_kits` section.
+
+Denial tests: `tests/database/starting-kits.test.ts` (anon, outsider, inactive member, another Player,
+cross-campaign DM and a Player calling undo; replay; a second claim; a tampered pick; a custom pack
+declaring gold; the cap; archived storeroom items; undo after spending and undo twice). To verify on
+the hosted project: parallel claims and the patched functions in the PRE mirror.

@@ -91,6 +91,9 @@ export {
   normalizeJoinCode,
 } from './domain/join-code'
 export { joinLink, joinRoute } from './domain/join-link'
+export { JoinPage } from './ui/join/join-page'
+export { InviteTablePage } from './ui/invite/lazy'
+export { useOpenJoinRequests } from './ui/invite/use-join-requests'
 export {
   joinChannelKey,
   JoinError,
@@ -111,3 +114,36 @@ export type {
   JoinStatus,
   MyJoinRequest,
 } from './domain/join-status'
+// RYT-246: a new campaign is ready to play (presets, start record, "Prepara tu mesa").
+export {
+  basicItemsCountQuery,
+  campaignStartQuery,
+  useCampaignStartChange,
+  useUndoStarterItems,
+} from './api'
+export { campaignCovers } from './domain/campaign'
+export type { CampaignCover, ChosenContent, CreateCampaignInput } from './domain/campaign'
+export {
+  CampaignStartError,
+  campaignStartSchema,
+  chosenKey,
+  startChanges,
+} from './domain/campaign-start'
+export type { CampaignStart, StartChange, StarterUndo, StartReason } from './domain/campaign-start'
+export {
+  modulePresets,
+  presetModules,
+  presetOf,
+  shippedModuleCount,
+  shippedModuleKeys,
+} from './domain/module-presets'
+export type { ModulePreset, ShippedModuleKey } from './domain/module-presets'
+export {
+  showsTablePrep,
+  tablePrepKeys,
+  tablePrepLines,
+  tablePrepProgress,
+} from './domain/table-prep'
+export type { TablePrepInput, TablePrepKey, TablePrepLine } from './domain/table-prep'
+export { moduleGroups } from './ui/module-catalog'
+export { TablePrepCard } from './ui/table-prep'

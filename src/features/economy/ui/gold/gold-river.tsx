@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Alert, Button } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronDown, Coins, TriangleAlert } from 'lucide-react'
@@ -6,6 +7,7 @@ import { useAuth } from '@/features/auth'
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/shared/ui/kit/empty'
 import { Skeleton } from '@/shared/ui/kit/skeleton'
 import { economySnapshotQuery } from '../../api'
+import { useGoldMovements } from '../../gold-api'
 import type { RiverLevel } from '../../domain/snapshot'
 import { formatGold } from '../format'
 import './gold.css'
@@ -153,31 +155,46 @@ function Level({ level, scale, current }: { level: RiverLevel; scale: number; cu
 /**
  * The gold river (RYT-211): where the party's gold came from and where it went, level by level, as
  * a ledger column of sources and sinks. It reads the DM's Treasury snapshot (last six levels).
+ * Starting kits stay out of it, as opening balances do; when they are all the gold that moved, the
+ * section is left out instead of saying that no gold moved above a kit's entry (RYT-247).
  */
-export function GoldRiver({ campaignId }: { campaignId: string }) {
+export function GoldRiver({ campaignId, title }: { campaignId: string; title: string }) {
   const { t } = useTranslation()
   const { state } = useAuth()
   const query = useQuery({ ...economySnapshotQuery(state.user?.id ?? '', campaignId) })
+  const moves = useGoldMovements(campaignId, null)
   const river = query.data?.river
+  const section = (content: ReactNode) => (
+    <section aria-labelledby="gd-river-title">
+      <h3 id="gd-river-title" className="gd-h">
+        {title}
+      </h3>
+      {content}
+    </section>
+  )
   if (query.isPending)
-    return (
+    return section(
       <div role="status" className="gd-loading">
         <span className="visually-hidden">{t('gold.river.loading')}</span>
         <Skeleton className="tw:h-16 tw:w-full" />
         <Skeleton className="tw:h-40 tw:w-full" />
-      </div>
+      </div>,
     )
   if (!query.data)
-    return (
+    return section(
       <Alert color="red" role="alert" icon={<TriangleAlert size={18} aria-hidden="true" />}>
         <p>{t('gold.river.error')}</p>
         <Button variant="default" mt="sm" onClick={() => void query.refetch()}>
           {t('common.retry')}
         </Button>
-      </Alert>
+      </Alert>,
     )
-  if (!river || river.length === 0)
-    return (
+  if (!river || river.length === 0) {
+    const kitsOnly = (moves.data?.pages ?? []).some((page) =>
+      page.movements.some((row) => row.kind === 'starting'),
+    )
+    if (kitsOnly) return null
+    return section(
       <Empty className="gd-empty tw:border tw:border-border">
         <EmptyHeader>
           <EmptyMedia variant="icon">
@@ -185,14 +202,15 @@ export function GoldRiver({ campaignId }: { campaignId: string }) {
           </EmptyMedia>
           <EmptyTitle>{t('gold.river.noneTitle')}</EmptyTitle>
         </EmptyHeader>
-      </Empty>
+      </Empty>,
     )
+  }
   const levels = [...river].reverse()
   const scale = Math.max(
     1,
     ...levels.flatMap((level) => [...Object.values(level.sources), ...Object.values(level.sinks)]),
   )
-  return (
+  return section(
     <div className="gd-river">
       {levels.map((level, index) => (
         <Level
@@ -202,6 +220,6 @@ export function GoldRiver({ campaignId }: { campaignId: string }) {
           current={index === 0}
         />
       ))}
-    </div>
+    </div>,
   )
 }

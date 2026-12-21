@@ -522,4 +522,33 @@ export const inventoryEn = {
   'inventory.share.to': 'To whom',
   'inventory.share.waitingShort': 'Waiting for them to accept',
   'inventory.share.waiting': 'Waiting for {{name}} to accept the trade.',
+  // RYT-247: a starting kit in the Bitácora and the DM's undo.
+  'inventory.ledger.startingKit_one': '{{actor}}: starting equipment, {{count}} item',
+  'inventory.ledger.startingKit_other': '{{actor}}: starting equipment, {{count}} items',
+  'inventory.ledger.startingKitUndo_one':
+    '{{actor}}: undoes the starting equipment, {{count}} item back',
+  'inventory.ledger.startingKitUndo_other':
+    '{{actor}}: undoes the starting equipment, {{count}} items back',
+  'kit.undo.action': 'Undo',
+  'kit.undo.actionNamed': "Undo {{name}}'s starting equipment",
+  'kit.undo.confirmBoth':
+    'This takes from {{name}} what is left of the starting equipment ({{items}}) and up to {{gold}}. Whatever is no longer there stays gone.',
+  'kit.undo.confirmItems':
+    'This takes from {{name}} what is left of the starting equipment ({{items}}) and of its starting gold. Whatever is no longer there stays gone.',
+  'kit.undo.confirmGold':
+    'This takes from {{name}} what is left of the starting equipment and up to {{gold}}. Whatever is no longer there stays gone.',
+  'kit.undo.confirmAny':
+    'This takes from {{name}} what is left of the starting equipment and its gold. Whatever is no longer there stays gone.',
+  'kit.undo.confirmAction': 'Take the starting equipment back',
+  'kit.undo.objects_one': '{{count}} item',
+  'kit.undo.objects_other': '{{count}} items',
+  'kit.undo.qty': '{{name}} ×{{qty}}',
+  'kit.undo.back': 'Starting equipment undone: {{list}} came back.',
+  'kit.undo.backNothing': 'Starting equipment undone: nothing was left to take back.',
+  'kit.undo.short_one': 'Not there: {{list}}.',
+  'kit.undo.short_other': 'Not there: {{list}}.',
+  'kit.undo.complete': 'Nothing was missing.',
+  'kit.error.undone': 'This starting equipment was already undone.',
+  'kit.error.forbidden': 'Only the DM can undo the starting equipment.',
+  'kit.error.other': 'It could not be undone. Nothing changed; try again.',
 }

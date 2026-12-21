@@ -56,6 +56,7 @@ export {
 export type { CatalogueItem, ImportItem, ImportResult } from './domain/catalogue'
 export { toImportItem } from './domain/catalogue'
 export { PackChoice } from './ui/pack-choice'
+export { StarterNotice } from './ui/starter-notice'
 export { TakePackItemsSwitch } from './ui/player-takes'
 export { PackFinds } from './ui/pack-finds'
 export { MergeItems } from './ui/merge-items'
@@ -103,3 +104,7 @@ export {
 export { useItemText } from './ui/item-text'
 // RYT-191: the importer saves items as storeroom definitions.
 export type { DefinitionDraft } from './domain/item'
+// RYT-247: the DM takes back a starting kit from the Bitácora or the gold journal.
+export { StartingKitUndo } from './ui/starting-kit-undo'
+export { startingKitStatusQuery } from './api'
+export type { KitStatus } from './domain/starting-kit'

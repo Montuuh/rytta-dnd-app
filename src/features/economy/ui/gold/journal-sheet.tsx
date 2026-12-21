@@ -51,12 +51,7 @@ export function JournalSheet({
           {t('gold.charge.title')}
         </Button>
       </div>
-      <section aria-labelledby="gd-river-title">
-        <h3 id="gd-river-title" className="gd-h">
-          {t('gold.river.title')}
-        </h3>
-        <GoldRiver campaignId={campaignId} />
-      </section>
+      <GoldRiver campaignId={campaignId} title={t('gold.river.title')} />
       <GoldMovements campaignId={campaignId} />
     </div>
   )

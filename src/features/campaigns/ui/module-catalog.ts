@@ -97,6 +97,22 @@ export const campaignModules = [
   implemented: boolean
 }[]
 
+/** RYT-246: the switches of Settings grouped by the moment a table uses them. `label` is the
+ * `start.group.*` text; every shipped module is in exactly one group. */
+export const moduleGroups = [
+  { key: 'table', label: 'start.group.table', modules: ['party', 'combat', 'tabletop'] },
+  {
+    key: 'between',
+    label: 'start.group.between',
+    modules: ['inventory', 'shops', 'quests', 'chronicles'],
+  },
+  { key: 'reference', label: 'start.group.reference', modules: ['glossary'] },
+] as const satisfies readonly {
+  key: string
+  label: string
+  modules: readonly CampaignModuleKey[]
+}[]
+
 export const implementedModuleKeys = new Set<string>(
   campaignModules.filter((module) => module.implemented).map((module) => module.key),
 )

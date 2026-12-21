@@ -7,6 +7,7 @@ import {
   campaignJoinRequestSchema,
   joinChannelKey,
   joinCodeSchema,
+  joinDecideAllSchema,
   joinDecisionSchema,
   JoinError,
   joinPreviewSchema,
@@ -15,6 +16,7 @@ import {
   myJoinRequestSchema,
   type CampaignJoinRequest,
   type JoinCode,
+  type JoinDecideAll,
   type JoinDecision,
   type JoinPreview,
   type JoinRequestResult,
@@ -23,7 +25,7 @@ import {
 } from '../domain/join-status'
 
 /** Results are read as unknown and parsed with zod; names and arguments come from the SQL contract. */
-type JoinRpcName = Exclude<keyof JoinFunctions, 'decide_all_campaign_joins'>
+type JoinRpcName = keyof JoinFunctions
 interface RpcResponse {
   data: unknown
   error: { message: string } | null
@@ -45,9 +47,18 @@ export interface JoinRepository {
     signal?: AbortSignal,
   ): Promise<CampaignJoinRequest[]>
   decide(requestId: string, accept: boolean): Promise<JoinDecision>
+  /** Accepts every waiting request in arrival order until the seats run out. */
+  decideAll(campaignId: string): Promise<JoinDecideAll>
   /** Calls `onChange` on every signal and on every (re)subscription; returns the unsubscribe. */
   subscribe(scope: JoinScope, onChange: () => void): () => void
 }
+
+/**
+ * Each subscription gets its own channel: the client hands back an existing channel for a name
+ * already in use, so a second screen watching the same table (the notices and the table display)
+ * would otherwise add listeners to a joined channel and lose them when the first one leaves.
+ */
+let channelSerial = 0
 
 /** A `returns table` RPC answers an array of rows; a `returns jsonb` one answers the object. */
 const firstRow = (data: unknown) => (Array.isArray(data) ? data[0] : data)
@@ -128,6 +139,12 @@ export function createJoinRepository(client: AppSupabaseClient): JoinRepository 
       })
       return joinDecisionSchema.parse(firstRow(data))
     },
+    async decideAll(campaignId) {
+      const data = await run('decide_all_campaign_joins', {
+        target_campaign: z.uuid().parse(campaignId),
+      })
+      return joinDecideAllSchema.parse(firstRow(data))
+    },
     subscribe(scope, onChange) {
       let stop: (() => void) | undefined
       let cancelled = false
@@ -140,7 +157,7 @@ export function createJoinRepository(client: AppSupabaseClient): JoinRepository 
               ? `user_id=eq.${z.uuid().parse(scope.userId)}`
               : `campaign_id=eq.${z.uuid().parse(scope.campaignId)}`
           const channel = client
-            .channel(`${joinChannelKey(scope)}:signals`)
+            .channel(`${joinChannelKey(scope)}:signals:${++channelSerial}`)
             .on(
               'postgres_changes',
               { event: '*', schema: activeSchema(), table: 'join_request_signals', filter },

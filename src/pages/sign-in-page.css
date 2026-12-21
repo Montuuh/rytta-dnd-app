@@ -74,6 +74,22 @@
   text-wrap: pretty;
 }
 
+/* RYT-245: the visitor arrived through a table link. */
+.landing-join {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: #f5ebd6;
+  font-size: var(--fs-body);
+  font-weight: 650;
+}
+
+.landing-join svg {
+  flex: none;
+  color: #f6c478;
+}
+
 .landing-note {
   margin: 0;
   color: #e3d3b6;

@@ -87,6 +87,15 @@ export const joinDecisionSchema = z.object({
 })
 export type JoinDecision = z.infer<typeof joinDecisionSchema>
 
+/** "Aceptar a todos" (J5, table view only): `full` when the seats ran out before the last one. */
+export const joinDecideAllSchema = z.object({
+  status: z.enum(['accepted', 'full']),
+  campaign_id: z.uuid(),
+  accepted: z.array(z.uuid()).default([]),
+  remaining: z.number().int().nonnegative().default(0),
+})
+export type JoinDecideAll = z.infer<typeof joinDecideAllSchema>
+
 /** A pending request past its expiry reads as lapsed (the server runs no cleanup job). */
 export function joinRequestState(
   request: Pick<MyJoinRequest, 'status' | 'expires_at'>,

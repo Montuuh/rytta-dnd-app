@@ -399,6 +399,7 @@ export function InventoryPage() {
           onUndo={(event: InventoryEvent) =>
             run({ kind: 'undo', eventId: event.id }, () => setNotice(t('inventory.undo.done')))
           }
+          character={{ campaignId: campaign.id, id: character.id, name: character.name }}
         />
       )}
       {openStack && definitions.get(openStack.definition_id) && (

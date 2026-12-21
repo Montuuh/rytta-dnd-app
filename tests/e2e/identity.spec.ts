@@ -123,19 +123,26 @@ test('a DM copies invitation instructions and a player accepts from a separate b
 
     await dm.goto(`./campaign/${campaignId}/members`)
     await dm.getByRole('button', { name: 'Invitar jugador', exact: true }).click()
-    const dialog = dm.getByRole('dialog', { name: 'Invitar jugador' })
-    await dialog.getByRole('textbox', { name: 'Correo del jugador' }).fill(accountEmail)
-    await dialog.getByRole('button', { name: 'Invitar jugador', exact: true }).click()
+    // RYT-245: the invitation screen; email invitations are one of its rows.
+    await dm
+      .getByRole('dialog', { name: 'Invitar a la mesa' })
+      .getByRole('button', { name: 'Invitar por correo' })
+      .click()
+    const dialog = dm.getByRole('dialog', { name: 'Invitar por correo' })
+    await dialog.getByRole('textbox', { name: 'Correos' }).fill(accountEmail)
+    await dialog.getByRole('button', { name: 'Invitar', exact: true }).click()
     await dialog.getByRole('button', { name: 'Copiar instrucciones' }).click()
-    await expect(dialog.getByRole('status')).toHaveText('Instrucciones copiadas')
+    await expect(
+      dialog.getByRole('status').filter({ hasText: 'Instrucciones copiadas' }),
+    ).toBeVisible()
     expect(copied).toContain(accountEmail)
-    expect(copied).toContain('acepta la invitación en Mis campañas')
+    // The text carries the table link, which opens the table's confirmation.
     const address = copied.match(/https?:\/\/[^, ]+/)?.[0]
-    expect(address).toBe(baseURL)
+    expect(address).toBe(`${baseURL}unirse/K7M2QX`)
     await capture(dm, testInfo.outputPath('invitation-instructions.png'), { fullPage: false })
     await dialog.getByRole('button', { name: 'Listo' }).click()
 
-    await player.goto(address!)
+    await player.goto('./')
     const authorise = player.waitForRequest('https://rytta-test.supabase.co/auth/v1/authorize**')
     await player.getByRole('button', { name: 'Continuar con Google' }).click()
     await authorise
@@ -143,9 +150,8 @@ test('a DM copies invitation instructions and a player accepts from a separate b
     await player.goto('./?code=fixture-code')
     await expect(player.getByRole('heading', { name: 'Mis campañas' })).toBeVisible()
     await player.getByRole('button', { name: 'Aceptar invitación' }).click()
-    await expect(
-      player.getByRole('heading', { level: 2, name: invitedCampaign.name }),
-    ).toBeVisible()
+    // RYT-246 (F-005): accepting lands inside the campaign.
+    await expect(player).toHaveURL(new RegExp(`/campaign/${campaignId}$`))
     expect(fixture.calls.filter(({ method }) => method === 'token')).toHaveLength(1)
 
     await dm.reload()
@@ -275,7 +281,7 @@ test('empty hub creates a DM campaign, accepts a Player invitation and signs out
   const f = await identityFixture(page, { empty: true })
   await page.goto('./')
   // An invitation is waiting: it leads the page and creating a campaign steps back.
-  await expect(page.getByRole('region', { name: 'Unirse a una campaña' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Invitaciones', exact: true })).toBeVisible()
   await expect(page.getByText('Aún no tienes campañas')).toHaveCount(0)
   const create = page.locator('main').getByRole('button', { name: 'Crear campaña', exact: true })
   await create.click()
@@ -286,6 +292,8 @@ test('empty hub creates a DM campaign, accepts a Player invitation and signs out
   await create.click()
   await page.getByLabel('Nombre de la campaña').fill('Our new table')
   const dialog = page.getByRole('dialog')
+  // RYT-246: the content line sits on the second step, "Tu mesa".
+  await dialog.getByRole('button', { name: 'Siguiente', exact: true }).click()
   // RYT-184: one content line; Cambiar shows the packs, with the SRD and the Rytta basics ticked.
   await dialog.getByRole('button', { name: 'Cambiar', exact: true }).click()
   const creatures = dialog.getByRole('group', { name: 'Criaturas' })
@@ -309,6 +317,10 @@ test('empty hub creates a DM campaign, accepts a Player invitation and signs out
       path: `docs/evidence/ui-review/ryt-167/create-content-${test.info().project.name}.png`,
     })
   await dialog.getByRole('button', { name: 'Crear campaña', exact: true }).click()
+  // RYT-246 (owner choice C7 A): the new campaign opens; My campaigns lists it.
+  await expect(page).toHaveURL(/\/campaign\/20000000-0000-4000-8000-000000000004$/)
+  await expect(page.locator('header').getByText('Our new table', { exact: true })).toBeVisible()
+  await page.goto('./')
   await expect(page.getByRole('heading', { name: 'Our new table' })).toBeVisible()
   const sent = f.calls.find((call) => call.method === 'create_campaign_with_content')!.body
   expect(sent.chosen).toEqual([
@@ -319,6 +331,9 @@ test('empty hub creates a DM campaign, accepts a Player invitation and signs out
     { pack: '80000000-0000-4000-8000-000000000001', category: 'items' },
   ])
   await page.getByRole('button', { name: 'Aceptar invitación' }).click()
+  // RYT-246 (F-005): accepting lands inside the campaign; My campaigns lists both.
+  await expect(page).toHaveURL(/\/campaign\/20000000-0000-4000-8000-000000000003$/)
+  await page.goto('./')
   await expect(page.getByRole('button', { name: 'Aceptar invitación' })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'The Amber Road', level: 2 })).toBeVisible()
   await page.getByRole('link', { name: 'Abrir campaña: Our new table' }).click()
@@ -395,20 +410,17 @@ test('DM invites, cancels and hands over before leaving; campaign routes stay sc
   await expect(own.sheet).toHaveCount(0)
   await expect(own.trigger).toBeFocused()
   await page.getByRole('button', { name: 'Invitar jugador', exact: true }).click()
-  await page.getByLabel('Correo del jugador').fill('new@example.com')
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: 'Invitar jugador', exact: true })
-    .click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Invitar por correo' }).click()
+  await page.getByRole('textbox', { name: 'Correos' }).fill('new@example.com')
+  await page.getByRole('dialog').getByRole('button', { name: 'Invitar', exact: true }).click()
   const instructions = page.getByRole('textbox', {
     name: 'Comparte estas instrucciones con el jugador.',
   })
+  // RYT-245: the text carries the table link.
   await expect(instructions).toHaveValue(
-    /The Sunken Coast.*\/rytta-dnd-app\/.*new@example\.com.*Mis campañas/,
+    /The Sunken Coast.*\/rytta-dnd-app\/unirse\/K7M2QX.*new@example\.com/,
   )
-  await expect(
-    page.getByRole('button', { name: 'Copiar instrucciones', exact: true }),
-  ).toBeFocused()
+  await expect(page.getByRole('heading', { name: 'Resultado por correo' })).toBeFocused()
   await page.getByRole('button', { name: 'Listo', exact: true }).click()
   await expect(page.getByRole('dialog')).not.toBeVisible()
   await page.goto(`./campaign/${campaignId}/members`)
@@ -713,7 +725,7 @@ test('RYT-179 a new campaign asks for the first player and the modules; the invi
     /members\?panel=modules$/,
   )
   await pending.getByRole('link', { name: 'Invitar al primer jugador' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Invitar jugador' })
+  const dialog = page.getByRole('dialog', { name: 'Invitar a la mesa' })
   await expect(dialog).toBeVisible()
   // The action is consumed: the address no longer carries it.
   await expect(page).toHaveURL(new RegExp(`/campaign/${campaignId}/members$`))
@@ -1001,14 +1013,13 @@ test('self-demotion clears management views and offline actions are not queued',
   // RYT-179: inside a panel the phone bar names the screen; the h1 stays for assistive technology.
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Centro de mando DM')
   await page.getByRole('button', { name: 'Invitar jugador', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Invitar por correo' }).click()
   await context.setOffline(true)
-  await page.getByLabel('Correo del jugador').fill('offline@example.com')
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: 'Invitar jugador', exact: true })
-    .click()
-  await expect(page.getByRole('dialog').getByRole('alert')).toContainText(
-    'No se pudo completar la acción',
+  await page.getByRole('textbox', { name: 'Correos' }).fill('offline@example.com')
+  await page.getByRole('dialog').getByRole('button', { name: 'Invitar', exact: true }).click()
+  // RYT-245: each address has its result; nothing is queued.
+  await expect(page.getByRole('dialog').getByRole('listitem')).toContainText(
+    'Sin conexión: no se envió',
   )
   await context.setOffline(false)
   expect(f.calls.filter((c) => c.method === 'invite_campaign_member')).toHaveLength(0)
@@ -1104,7 +1115,7 @@ test('invitation panel distinguishes loading, empty and failed refresh with reco
     },
   )
   await page.goto('./')
-  const panel = page.getByRole('region', { name: 'Unirse a una campaña' })
+  const panel = page.getByRole('region', { name: 'Invitaciones', exact: true })
   await expect(panel.getByRole('status')).toBeVisible()
   await expect(panel.getByText('No tienes invitaciones pendientes.')).toHaveCount(0)
   release()
@@ -1470,7 +1481,7 @@ test('J1-03 a pending invitation sits above the campaigns and speaks to the Play
 }) => {
   await identityFixture(page, { player: true })
   await page.goto('./')
-  const panel = page.getByRole('region', { name: 'Unirse a una campaña' })
+  const panel = page.getByRole('region', { name: 'Invitaciones', exact: true })
   await expect(panel).toBeVisible()
   const campaign = page.getByRole('heading', { name: 'The Sunken Coast', level: 2 })
   await expect(campaign).toBeVisible()
@@ -1486,17 +1497,14 @@ test('J1-03 a pending invitation sits above the campaigns and speaks to the Play
   ).toBeVisible()
 })
 
-test('J1-05 accepting an invitation says so, offers the way in and keeps focus on the result', async ({
-  page,
-}) => {
+// RYT-246 (F-005): the next step is always on screen, so accepting lands inside the campaign.
+const amberRoad = '20000000-0000-4000-8000-000000000003'
+test('J1-05 accepting an invitation lands inside the campaign', async ({ page }) => {
   await identityFixture(page, { player: true })
   await page.goto('./')
   await page.getByRole('button', { name: 'Aceptar invitación a The Amber Road' }).click()
-  const notice = page.getByRole('status').filter({ hasText: 'Te has unido a The Amber Road.' })
-  await expect(notice).toBeVisible()
-  await expect(notice).toBeFocused()
-  await expect(notice.getByRole('link', { name: 'Abrir campaña' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'The Amber Road', level: 2 })).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`/campaign/${amberRoad}$`))
+  await expect(page.getByText('Esta campaña no está disponible para tu cuenta.')).toHaveCount(0)
 })
 
 test('J1-06 an offline accept sends nothing, says so and retries after reconnecting', async ({
@@ -1509,15 +1517,13 @@ test('J1-06 an offline accept sends nothing, says so and retries after reconnect
   await expect(accept).toBeVisible()
   await context.setOffline(true)
   await accept.click()
-  const alert = page.getByRole('region', { name: 'Unirse a una campaña' }).getByRole('alert')
+  const alert = page.getByRole('region', { name: 'Invitaciones', exact: true }).getByRole('alert')
   await expect(alert).toContainText('Sin conexión. Reconecta y vuelve a intentarlo.')
   await context.setOffline(false)
   await page.waitForTimeout(500)
   expect(f.calls.filter((c) => c.method === 'respond_campaign_invitation')).toHaveLength(0)
   await alert.getByRole('button', { name: 'Reintentar' }).click()
-  await expect(
-    page.getByRole('status').filter({ hasText: 'Te has unido a The Amber Road.' }),
-  ).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`/campaign/${amberRoad}$`))
   expect(f.calls.filter((c) => c.method === 'respond_campaign_invitation')).toHaveLength(1)
 })
 
@@ -1543,7 +1549,7 @@ test('J1-06 a revoked invitation says it is gone and its card leaves; other fail
       }),
     })
   })
-  const panel = page.getByRole('region', { name: 'Unirse a una campaña' })
+  const panel = page.getByRole('region', { name: 'Invitaciones', exact: true })
   await page.getByRole('button', { name: 'Aceptar invitación a The Amber Road' }).click()
   await expect(panel.getByRole('alert')).toContainText('No se pudo responder a la invitación')
   await expect(panel.getByRole('alert').getByRole('button', { name: 'Reintentar' })).toBeVisible()
@@ -1588,7 +1594,7 @@ test('J1-11 Back closes the hub dialogs instead of leaving the page', async ({ p
   await page.goto('./')
   const start = page.url()
   await page.getByRole('button', { name: 'Crear campaña', exact: true }).click()
-  const create = page.getByRole('dialog', { name: 'Crear campaña' })
+  const create = page.getByRole('dialog', { name: 'Nueva campaña' })
   await expect(create).toBeVisible()
   await page.goBack()
   await expect(create).toHaveCount(0)
@@ -2042,7 +2048,7 @@ test('RYT-180 the sent invitation sheet shares the instructions again and return
   await trigger.click()
   const sheet = memberSheet(page, 'wait@example.com')
   await sheet.getByRole('button', { name: 'Compartir de nuevo', exact: true }).click()
-  const instructions = page.getByRole('dialog', { name: 'Invitar jugador' })
+  const instructions = page.getByRole('dialog', { name: 'Invitar por correo' })
   await expect(instructions.getByRole('textbox')).toHaveValue(/wait@example\.com/)
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -2061,7 +2067,7 @@ test('RYT-180 sent invitations that cannot load say so with a retry above the li
   await expect(page.locator('.member-row').first()).toBeVisible()
 })
 
-test('RYT-180 Modules: one muted line, no badge, no fill; one tap saves', async ({
+test('RYT-180 Modules: one muted line, presets, grouped switches, no fill; one tap saves', async ({
   page,
 }, info) => {
   const f = await identityFixture(page)
@@ -2083,9 +2089,20 @@ test('RYT-180 Modules: one muted line, no badge, no fill; one tap saves', async 
   const off = colours.find((row) => !row.active)!
   expect(on.ink).not.toBe(off.ink)
   expect(await filledOnPage(page)).toEqual([])
+  // RYT-246: the presets on top (Party only reads as A medida), the switches in three groups.
+  const presets = section.getByRole('radiogroup', { name: 'Lo que ven tus jugadores' })
+  await expect(presets.getByRole('radio', { name: 'A medida' })).toBeChecked()
+  for (const [group, count] of [
+    ['En la mesa', 3],
+    ['Entre sesiones', 4],
+    ['Consulta', 1],
+  ] as const)
+    await expect(section.getByRole('list', { name: group }).getByRole('switch')).toHaveCount(count)
   if (info.project.name === 'identity-mobile') {
+    // The presets and the first group are in the first screen.
+    expect((await presets.boundingBox())!.y).toBeLessThan(260)
     const first = (await section.getByRole('switch').first().boundingBox())!
-    expect(first.y).toBeLessThan(260)
+    expect(first.y + first.height).toBeLessThan(844)
   } else {
     // A readable measure from 48em.
     expect((await section.boundingBox())!.width).toBeLessThanOrEqual(44 * 16 + 1)
@@ -2097,7 +2114,7 @@ test('RYT-180 Modules: one muted line, no badge, no fill; one tap saves', async 
   await axeClean(page)
   await expectTouchTargets(
     page,
-    'main button:visible, main [role="switch"]:visible, main a:visible',
+    'main button:visible, main [role="switch"]:visible, main a:visible, main .mantine-SegmentedControl-label:visible',
   )
 })
 

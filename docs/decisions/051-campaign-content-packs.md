@@ -265,3 +265,19 @@ use".
 The Strixhaven: A Curriculum of Chaos pack (RYT-241) followed on 2026-12-17 ("publica el paquete
 de strixhaven en producción, y dejalo publico tambien"), the same case as The Book of Many Things:
 published at version 1 in production (version 3 in PRE) and public in both, licence "Private use".
+
+## Addendum: starting kits in the class and background index (RYT-247, 2026-12-21)
+
+The index of a `class` entry and of a `background` entry of the base pack gains three fields, read
+by the server when a character claims a starting kit ([ADR 071](071-starting-equipment-and-gold.md)):
+
+- `start`: the options of the kit, each with an id (A, B or C), its gold and its lines. A line is
+  an item reference with a quantity and, optionally, a mark to equip it, or an open choice with the
+  allowed references, a default and a quantity.
+- `cantripCounts`: how many cantrips the class knows by level.
+- `suggested`: the cantrips and spells Rytta marks on a new sheet.
+
+The values of the twelve SRD classes and four SRD backgrounds were read from the SRD 5.2.1 and
+compared line by line with the document. The largest index is 1192 bytes of the 4096 allowed.
+Only the base pack's entries give a kit, at the version a campaign pins; the same fields in
+another pack are ignored.

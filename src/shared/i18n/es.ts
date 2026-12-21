@@ -46,13 +46,17 @@ import { switcherEs } from './switcher-es'
 import { levelupEs } from './levelup-es'
 import { castEs } from './cast-es'
 import { tarotEs } from './tarot-es'
+import { joinEs } from './join-es'
+import { inviteEs } from './invite-es'
 import { activationEs } from './activation-es'
+import { startEs } from './start-es'
 
 import { sessionEs } from './session-es'
 
 export const es = {
   ...sessionEs,
   ...activationEs,
+  ...startEs,
   ...legalEs,
   ...adminEs,
   ...adminAiEs,
@@ -77,6 +81,8 @@ export const es = {
   ...levelupEs,
   ...castEs,
   ...tarotEs,
+  ...joinEs,
+  ...inviteEs,
   ...identityEs,
   ...charactersEs,
   ...sheetEs,

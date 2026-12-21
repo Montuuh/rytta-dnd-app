@@ -1,0 +1,325 @@
+/* RYT-246: creating a campaign in two steps. Full screen on phones with the footer resting at the
+   foot of the sheet; a centred dialog from 48em. Selection is an accent border with a mark (a
+   radio dot or a check seal), never colour alone. */
+.create-body {
+  padding-bottom: 0;
+}
+
+.create-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.create-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.create-progress-bars {
+  flex: 1 1 auto;
+  display: flex;
+  gap: 4px;
+}
+
+.create-progress-bars span {
+  flex: 1 1 0;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--app-border);
+}
+
+.create-progress-bars span[data-state='now'] {
+  background: var(--app-accent);
+}
+
+.create-progress-count {
+  flex: none;
+  font-weight: 600;
+}
+
+.create-heading {
+  margin: 0;
+  font-size: var(--fs-h3);
+}
+
+.create-heading:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+}
+
+.create-fields {
+  display: grid;
+  gap: 16px;
+}
+
+/* Eight painted covers, four a row; each is a radio named by its place. */
+.create-covers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.create-cover {
+  position: relative;
+  display: block;
+  aspect-ratio: 3 / 2;
+  min-height: 44px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--app-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--app-raised);
+}
+
+.create-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.create-cover[data-checked] {
+  border-color: var(--app-accent);
+  box-shadow: 0 0 0 2px var(--app-accent);
+}
+
+.create-cover:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 3px;
+}
+
+.create-cover-seal {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--app-accent);
+  color: var(--app-on-accent);
+  box-shadow: 0 0 0 2px var(--app-surface);
+}
+
+/* Three radio cards for what Players will see. */
+.create-presets {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.create-preset {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  cursor: pointer;
+}
+
+.create-preset[data-checked] {
+  background: var(--app-select-tint);
+  box-shadow: inset 0 0 0 1px var(--app-accent);
+}
+
+.create-preset:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+}
+
+.create-preset .mantine-Radio-indicator,
+.create-preset .mantine-RadioIndicator-indicator {
+  flex: none;
+  margin-top: 2px;
+}
+
+.create-preset-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.create-preset-label {
+  font-weight: 650;
+}
+
+.create-preset-hint {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+
+/* "Custom": the eight switches, in place under the cards. */
+.create-modules {
+  display: grid;
+  margin-top: -8px;
+  padding: 2px 14px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--app-surface);
+}
+
+/* Grouped by the moment a table uses them, as in Settings › Módulos activos. */
+.create-module-group {
+  display: grid;
+  padding-block: 6px 2px;
+}
+
+.create-module-group + .create-module-group {
+  border-top: 1px solid var(--app-border);
+}
+
+.create-module-group-title {
+  margin: 0;
+  font-family: inherit;
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  color: var(--app-muted);
+}
+
+.create-module + .create-module {
+  border-top: 1px solid var(--app-border);
+}
+
+.create-module .mantine-Switch-body,
+.create-basic-switch .mantine-Switch-body {
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+}
+
+.create-module .mantine-Switch-labelWrapper,
+.create-basic-switch .mantine-Switch-labelWrapper {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-inline: 0;
+}
+
+.create-module .mantine-Switch-label,
+.create-basic-switch .mantine-Switch-label {
+  padding-inline: 0;
+  cursor: pointer;
+}
+
+.create-module .mantine-Switch-track,
+.create-basic-switch .mantine-Switch-track {
+  cursor: pointer;
+  /* A long name never narrows the track: every switch of the step keeps one size. */
+  flex-shrink: 0;
+}
+
+.create-module-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+
+.create-module-name svg {
+  flex: none;
+  color: var(--app-muted);
+}
+
+/* The content packs: one quiet row between two rules. */
+.create-content {
+  padding-block: 10px;
+  border-block: 1px solid var(--app-border);
+}
+
+/* The basic gear: one switch row. */
+.create-basic {
+  display: grid;
+  gap: 4px;
+  padding: 6px 14px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--app-surface);
+}
+
+.create-basic-switch .mantine-Switch-label {
+  font-weight: 600;
+}
+
+.create-basic > .mantine-Button-root {
+  justify-self: start;
+}
+
+.create-quiet {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.create-quiet svg {
+  flex: none;
+  color: var(--app-accent);
+}
+
+/* The footer sticks to the foot of the scrolling sheet; buttons wrap and grow at large text. */
+.create-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  margin-top: auto;
+  margin-inline: calc(var(--mb-padding, 16px) * -1);
+  padding: 12px var(--mb-padding, 16px);
+  border-top: 1px solid var(--app-border);
+  background: var(--app-surface);
+}
+
+.create-footer-row {
+  align-items: stretch;
+}
+
+.create-footer .mantine-Button-root {
+  height: auto;
+  min-height: 44px;
+  padding-block: 8px;
+}
+
+.create-footer .mantine-Button-label {
+  white-space: normal;
+  text-align: center;
+}
+
+.create-footer-back {
+  flex: none;
+  padding-inline: 14px;
+}
+
+.create-footer-primary {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* Phones: the sheet fills the screen and the footer rests at its foot. */
+@media (max-width: 47.99em) {
+  .create-form {
+    min-height: calc(100dvh - 4.5rem);
+  }
+}
+
+.create-basic-detail {
+  margin-top: -10px;
+  padding-bottom: 6px;
+}
+
+/* A refused creation scrolls into view above the pinned footer, even at large text. */
+.create-failure {
+  scroll-margin-bottom: 7rem;
+}
+
+/* The large switches keep the dialog's body size for their names. */
+.create-module .mantine-Switch-label,
+.create-basic-switch .mantine-Switch-label {
+  font-size: var(--fs-body);
+}
+
+.create-failure-alert:focus-visible,
+.create-failure-alert:focus {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+}

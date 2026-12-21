@@ -18,8 +18,12 @@ import { Link, Navigate } from 'react-router'
 import { Button, UnstyledButton } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import {
+  campaignStartQuery,
   DmCenterShell,
   QueryFeedback,
+  showsTablePrep,
+  TablePrepCard,
+  tablePrepLines,
   SoloRehearsal,
   dmPanelIcons,
   dmPanelLabels,
@@ -32,7 +36,9 @@ import {
   sentInvitationsQuery,
   useCampaign,
   useCampaignView,
+  useOpenJoinRequests,
   type DmPanel,
+  type TablePrepKey,
 } from '@/features/campaigns'
 import { useAuth } from '@/features/auth'
 import { characterRosterQuery, partyOverviewQuery } from '@/features/characters'
@@ -80,9 +86,16 @@ function DmHome() {
   const proposals = usePendingProposalCount(campaign.id, true)
   // The same query as the count: shared by key, read here for its failure.
   const proposalList = useQuery(proposalsQuery(userId, campaign.id, null))
+  // RYT-246: the start record of a campaign created ready to play (null for older ones).
+  const start = useQuery(campaignStartQuery(userId, campaign.id))
+  // RYT-245: who asks to join with the table code; a missed notice stays here as a row.
+  const joinRequests = useOpenJoinRequests(campaign.id, true)
+  const asking = joinRequests.data?.length ?? 0
   // The blocks above the tools arrive together: the board is drawn once they have answered, so
   // nothing moves under the thumb after the first paint.
-  const settling = [encounters, members, invitations, roster].some((query) => query.isPending)
+  const settling = [encounters, members, invitations, roster, start].some(
+    (query) => query.isPending,
+  )
   // RYT-208: the Treasury's money machines and contradictions, read after the rest has settled.
   const treasury = useTreasuryAlerts(campaign.id, !settling)
   const [rehearsing, setRehearsing] = useState(false)
@@ -103,7 +116,29 @@ function DmHome() {
         })
       : null
   const href = (panel: DmPanel, action?: string) => dmPlaceHref(campaign.id, panel, action)
-  const queries = [encounters, members, invitations, roster, party, session]
+  // RYT-246 (C8 A, K4): "Prepara tu mesa" while the campaign is new, not hidden and not complete.
+  const prepLines =
+    start.isSuccess && members.isSuccess && invitations.isSuccess && encounters.isSuccess
+      ? tablePrepLines({
+          start: start.data,
+          modules: campaign.player_modules ?? ['party'],
+          members: members.data,
+          pendingInvitations: invitations.data.length,
+          joinRequests: asking,
+          encounters: encounters.data.length,
+        })
+      : null
+  const prep = prepLines && start.data && showsTablePrep(start.data, prepLines) ? prepLines : null
+  const combat = `/campaign/${campaign.id}/combat`
+  const draft = encounters.data?.find((encounter) => encounter.status === 'draft')
+  const prepHref: Record<TablePrepKey, string> = {
+    modules: href('modules'),
+    storeroom: href('items'),
+    invite: href('members', 'invite'),
+    encounter: combat,
+    session: draft ? `${combat}/${draft.id}` : combat,
+  }
+  const queries = [encounters, members, invitations, roster, party, session, start]
   const refresh = (
     <RefreshControl
       onRefresh={() => queries.forEach((query) => void query.refetch())}
@@ -113,6 +148,17 @@ function DmHome() {
   )
 
   const pendingRows: ReactNode[] = []
+  if (asking > 0)
+    pendingRows.push(
+      <HomeRow
+        key="join-requests"
+        to={href('members')}
+        icon={UserPlus}
+        label={t('invite.requests.title')}
+        count={asking}
+        description={t('invite.home.asking', { count: asking })}
+      />,
+    )
   if (invitations.data?.length)
     pendingRows.push(
       <HomeRow
@@ -158,8 +204,9 @@ function DmHome() {
         description={t('dm.belowLevel', { count: below })}
       />,
     )
-  // The first-session steps that are not done yet; a done step is not listed.
-  if (steps && !steps.joined && !steps.pending)
+  // The first-session steps that are not done yet; a done step is not listed. "Prepara tu mesa"
+  // takes the place of the invite and modules steps while it shows.
+  if (steps && !prep && !steps.joined && !steps.pending && asking === 0)
     pendingRows.push(
       <HomeRow
         key="invite"
@@ -168,7 +215,7 @@ function DmHome() {
         label={t('dm.homeInviteFirst')}
       />,
     )
-  if (steps && !steps.modules)
+  if (steps && !prep && !steps.modules)
     pendingRows.push(
       <HomeRow
         key="modules"
@@ -190,16 +237,29 @@ function DmHome() {
     )
   // A query that failed says so with a retry, in this block: its row would otherwise just be
   // missing.
-  const failedPending = [members, invitations, roster, party, proposalList].filter(
+  const failedPending = [members, invitations, roster, party, proposalList, start].filter(
     (query) => query.isError,
   )
   const pendingFailed = failedPending.length > 0
 
-  const settingRows: { panel: DmPanel; value?: ReactNode; description?: string }[] = [
+  const settingRows: {
+    panel: DmPanel
+    value?: ReactNode
+    count?: number
+    description?: string
+  }[] = [
     {
       panel: 'members',
-      value: members.data?.length,
-      description: members.data && t('members.count', { count: members.data.length }),
+      // RYT-245: while someone asks to join, the row counts them, in the accent like Pendiente.
+      ...(asking > 0 ? { count: asking } : { value: members.data?.length }),
+      description:
+        members.data &&
+        [
+          t('members.count', { count: members.data.length }),
+          asking > 0 ? t('invite.home.asking', { count: asking }) : null,
+        ]
+          .filter(Boolean)
+          .join(' · '),
     },
     { panel: 'treasury' },
     { panel: 'modules', value: t('dm.modulesVisible', { count: visibleModules }) },
@@ -265,9 +325,27 @@ function DmHome() {
               </section>
             )}
 
+            {prep && (
+              <TablePrepCard
+                lines={prep}
+                hrefOf={(key) => prepHref[key]}
+                pendingInvitations={invitations.data?.length ?? 0}
+                quiet={Boolean(live)}
+                onHidden={() =>
+                  // Once the card has left: Pendiente, back whole, or else the session tools.
+                  focusWhenReady(() =>
+                    document.getElementById('dm-home-prep')
+                      ? null
+                      : (document.getElementById('dm-home-pending') ??
+                        document.getElementById('dm-home-table')),
+                  )
+                }
+              />
+            )}
+
             {(pendingRows.length > 0 || pendingFailed) && (
               <section aria-labelledby="dm-home-pending" className="dm-home-block">
-                <h2 id="dm-home-pending" className="dm-home-title">
+                <h2 id="dm-home-pending" className="dm-home-title" tabIndex={-1}>
                   {t('dm.homePending')}
                 </h2>
                 {pendingFailed && (
@@ -283,7 +361,7 @@ function DmHome() {
             )}
 
             <section aria-labelledby="dm-home-table" className="dm-home-block">
-              <h2 id="dm-home-table" className="dm-home-title">
+              <h2 id="dm-home-table" className="dm-home-title" tabIndex={-1}>
                 {t('dm.groupTable')}
               </h2>
               {session.isError && (
@@ -331,13 +409,14 @@ function DmHome() {
                 {t('dm.homeCampaign')}
               </h2>
               <ul className="dm-rows dm-rows-settings">
-                {settingRows.map(({ panel, value, description }) => (
+                {settingRows.map(({ panel, value, count, description }) => (
                   <HomeRow
                     key={panel}
                     to={href(panel)}
                     icon={dmPanelIcons[panel]}
                     label={t(dmPanelLabels[panel])}
                     value={value}
+                    count={count}
                     description={description}
                   />
                 ))}

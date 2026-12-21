@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import {
   ActionIcon,
-  Alert,
   Button,
   Group,
   Modal,
@@ -10,13 +9,10 @@ import {
   Paper,
   SegmentedControl,
   Stack,
-  Switch,
   Text,
-  TextInput,
 } from '@mantine/core'
-import { useForm } from '@mantine/form'
 import { useQuery } from '@tanstack/react-query'
-import { Ellipsis, Eye, Lock, LogOut, UserPlus } from 'lucide-react'
+import { Ellipsis, LogOut, UserPlus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import {
@@ -27,7 +23,7 @@ import {
   type CampaignAction,
 } from '../api'
 import { useCampaign } from '../campaign-context'
-import { inviteEmailSchema, MembershipError, type Member } from '../domain/campaign'
+import type { Member } from '../domain/campaign'
 import { parseDmPanel, type DmPanel } from '../domain/dm-panels'
 import { useCampaignView } from '../view-context'
 import { ActionFeedback, QueryFeedback } from './feedback'
@@ -35,14 +31,16 @@ import { AuditTimeline } from './audit-timeline'
 import { auditCharacterNames, filterAudit, type AuditFilter } from '../domain/audit'
 import { RefreshControl } from '@/shared/ui/refresh-control'
 import { PageHead } from '@/shared/ui/page-head'
-import { campaignModules, implementedModuleKeys } from './module-catalog'
+import { ModulesPanel } from './modules-panel'
 import { LeaveCampaignDialog } from './leave'
 import { closeOnEscapeWhileOpening } from '@/shared/ui/escape-while-opening'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { useBackToClose } from '@/shared/ui/use-back-to-close'
 import { DiceSettingsControl } from './dice-settings'
 import { DmCenterShell } from './dm-shell'
-import { InviteInstructions } from './invite-instructions'
+import { InviteScreen } from './invite/lazy'
+import { JoinRequestCards } from './invite/join-requests'
+import { useOpenJoinRequests } from './invite/use-join-requests'
 import {
   ActionSheet,
   InvitationActions,
@@ -116,6 +114,9 @@ export function CampaignMembers({
   const members = useQuery({ ...membersQuery(user.id, campaign.id), enabled: dm })
   const invitations = useQuery({ ...sentInvitationsQuery(user.id, campaign.id), enabled: dm })
   const auditEvents = useQuery({ ...auditEventsQuery(user.id, campaign.id), enabled: dm })
+  // RYT-245 (I6 B): who asks to join, above the member list; it follows the request signals.
+  const joinRequests = useOpenJoinRequests(campaign.id, dm && activePanel === 'members')
+  const asking = joinRequests.data ?? []
   const action = useCampaignAction()
   const trigger = useRef<HTMLElement | null>(null)
   const inviteButton = useRef<HTMLButtonElement>(null)
@@ -128,15 +129,6 @@ export function CampaignMembers({
   // RYT-180: the sheet a row's `···` opens, and the list of characters it shows, if any.
   const [sheet, setSheet] = useState<SheetTarget | null>(null)
   const [sheetView, setSheetView] = useState<MemberSheetView>(null)
-  const inviteForm = useForm({
-    initialValues: { email: '' },
-    validate: {
-      email: (value) =>
-        inviteEmailSchema.safeParse(value.trim().toLowerCase()).success
-          ? null
-          : t('members.invalidEmail'),
-    },
-  })
   // An Escape pressed in the same frame as the control that opens a dialog closes it too.
   const stopEarlyEscape = useRef<() => void>(() => {})
   // The dialogs made inert while they leave, so only those are let work again (and on leaving the page).
@@ -182,12 +174,9 @@ export function CampaignMembers({
     restoreTriggerFocus()
   }
   const closeInvite = () => {
-    if (!action.isPending) {
-      setInviteOpen(false)
-      setInviteRecipient(null)
-      inviteForm.reset()
-      restoreTriggerFocus()
-    }
+    setInviteOpen(false)
+    setInviteRecipient(null)
+    restoreTriggerFocus()
   }
   // The sheet closes by itself when a choice in it opens a dialog; every other way back is here.
   const closeSheet = () => {
@@ -204,19 +193,6 @@ export function CampaignMembers({
   }
   useBackToClose(inviteOpen, closeInvite)
   useBackToClose(!!confirmation, closeConfirmation)
-  const handleInviteSubmit = inviteForm.onSubmit((values) => {
-    const email = values.email.trim().toLowerCase()
-    action.mutate(
-      { kind: 'invite', campaignId: campaign.id, email },
-      {
-        onSuccess: () => {
-          setInviteRecipient(email)
-          focusWhenReady('[data-invite-instructions]')
-        },
-      },
-    )
-  })
-  const enabledModules = new Set(campaign.player_modules ?? ['party'])
   const showInstructions = (email: string) => {
     setSheet(null)
     setInviteRecipient(email)
@@ -227,7 +203,7 @@ export function CampaignMembers({
   const openInvite = (target: HTMLElement) => {
     trigger.current = target
     action.reset()
-    inviteForm.reset()
+    setInviteRecipient(null)
     setInviteOpen(true)
     stopEarlyEscape.current()
     stopEarlyEscape.current = closeOnEscapeWhileOpening(() => closeInvite())
@@ -348,6 +324,8 @@ export function CampaignMembers({
           </Text>
           <Button
             ref={inviteButton}
+            variant={asking.length > 0 ? 'default' : 'filled'}
+            aria-haspopup="dialog"
             leftSection={<UserPlus size={18} aria-hidden="true" />}
             onClick={(event) => openInvite(event.currentTarget)}
           >
@@ -369,6 +347,13 @@ export function CampaignMembers({
           retry={() => void invitations.refetch()}
         />
         {rosterFeedback}
+        <JoinRequestCards
+          campaignId={campaign.id}
+          requests={asking}
+          failed={joinRequests.isError}
+          retry={() => void joinRequests.refetch()}
+          fallbackFocus={() => inviteButton.current}
+        />
         {!members.isError && !!members.data?.length && (
           <ul className="member-list">
             <li className="member-list-head" aria-hidden="true">
@@ -457,51 +442,7 @@ export function CampaignMembers({
     </section>
   )
 
-  const modulesPanel = (
-    <section aria-labelledby="dm-modules-title" className="dm-settings-panel">
-      <Stack>
-        <h2 id="dm-modules-title" className="dm-subheading dm-panel-title">
-          {t('dm.panelModules')}
-        </h2>
-        <Text size="sm" c="dimmed" className="tabular">
-          {t('dm.modulesSeen', {
-            seen: [...enabledModules].filter((key) => implementedModuleKeys.has(key)).length,
-            total: campaignModules.length,
-          })}
-        </Text>
-        <ul className="module-switch-list">
-          {campaignModules.map(({ key, label, icon: Icon }) => {
-            const active = enabledModules.has(key)
-            return (
-              <li key={key} className="module-switch-row" data-active={active || undefined}>
-                <Icon size={20} className="feature-icon" aria-hidden="true" />
-                <span className="module-switch-name">{t(label)}</span>
-                <Switch
-                  size="lg"
-                  checked={active}
-                  aria-disabled={action.isPending || undefined}
-                  aria-label={t('dm.moduleSwitch', { module: t(label) })}
-                  onLabel={<Eye size={14} aria-hidden="true" />}
-                  offLabel={<Lock size={14} aria-hidden="true" />}
-                  onChange={() => {
-                    if (action.isPending) return
-                    const next = new Set(enabledModules)
-                    if (active) next.delete(key)
-                    else next.add(key)
-                    action.mutate({
-                      kind: 'modules',
-                      campaignId: campaign.id,
-                      modules: [...next],
-                    })
-                  }}
-                />
-              </li>
-            )
-          })}
-        </ul>
-      </Stack>
-    </section>
-  )
+  const modulesPanel = <ModulesPanel action={action} />
 
   const auditPanel = (
     <section aria-labelledby="dm-audit-title" className="dm-settings-panel">
@@ -709,54 +650,11 @@ export function CampaignMembers({
           />
         )}
       </ActionSheet>
-      <Modal
-        opened={inviteOpen}
-        onClose={closeInvite}
-        title={t('members.invite')}
-        returnFocus={false}
-        centered
-        closeButtonProps={{ 'aria-label': t('action.cancel'), size: 44 }}
-      >
-        {inviteRecipient ? (
-          <InviteInstructions
-            email={inviteRecipient}
-            campaign={campaign.name}
-            onClose={closeInvite}
-          />
-        ) : (
-          <form onSubmit={handleInviteSubmit}>
-            <Stack>
-              <Text size="sm" c="dimmed">
-                {t('members.inviteHint')}
-              </Text>
-              <TextInput
-                label={t('members.email')}
-                type="email"
-                data-autofocus
-                {...inviteForm.getInputProps('email')}
-              />
-              <Text size="sm" c="dimmed">
-                {t('members.membershipInvite')}
-              </Text>
-              {action.isError && (
-                <Alert role="alert" color="red" title={t('action.error')}>
-                  {t(
-                    `action.${action.error instanceof MembershipError ? action.error.reason : 'unavailable'}`,
-                  )}
-                </Alert>
-              )}
-              <Group justify="flex-end">
-                <Button variant="subtle" onClick={closeInvite} disabled={action.isPending}>
-                  {t('action.cancel')}
-                </Button>
-                <Button type="submit" loading={action.isPending}>
-                  {t('members.invite')}
-                </Button>
-              </Group>
-            </Stack>
-          </form>
-        )}
-      </Modal>
+      {dm && (
+        <Suspense fallback={null}>
+          <InviteScreen opened={inviteOpen} onClose={closeInvite} recipient={inviteRecipient} />
+        </Suspense>
+      )}
       <Modal
         opened={!!confirmation}
         onClose={closeConfirmation}

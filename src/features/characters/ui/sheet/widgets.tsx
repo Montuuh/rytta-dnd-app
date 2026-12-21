@@ -16,6 +16,8 @@ export function BlockSheet({
   children,
   alert,
   closeOnEscape = true,
+  className,
+  onExited,
 }: {
   opened: boolean
   onClose: () => void
@@ -25,6 +27,10 @@ export function BlockSheet({
   alert?: ReactNode
   /** Mantine closes every open modal on Escape; a sheet under the library keeps open. */
   closeOnEscape?: boolean
+  /** Marks this sheet's root, so a caller can tell when it has left the page. */
+  className?: string
+  /** Called once the sheet has finished closing (its exit transition ended). */
+  onExited?: () => void
 }) {
   const { t } = useTranslation()
   const phone = usePhone()
@@ -36,7 +42,8 @@ export function BlockSheet({
       position={phone ? 'bottom' : 'right'}
       size={phone ? 'auto' : 'md'}
       title={<span className="block-sheet-title">{title}</span>}
-      className="block-sheet"
+      className={className ? `block-sheet ${className}` : 'block-sheet'}
+      onExitTransitionEnd={onExited}
       // Phones: as tall as the content needs, never over the whole screen.
       styles={phone ? { content: { maxHeight: '88dvh' } } : undefined}
       closeOnEscape={closeOnEscape}

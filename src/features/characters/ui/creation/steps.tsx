@@ -43,10 +43,13 @@ import {
   chooseSpecies,
   classChangeLoss,
   classSkillChoices,
+  classSpellTargets,
   normalizeDraft,
   pointBuyCeiling,
   pointBuyStart,
+  spellTally,
   suggestedHpFor,
+  suggestedSpellList,
   type ClassLoss,
   type CreationStep,
   type StepGap,
@@ -86,6 +89,8 @@ import { ClassPicker } from './class-picker'
 import { SubclassFields } from '../sheet/subclass-fields'
 import { newRequestId } from '@/shared/lib/request-id'
 import { packWhenShared, withPack } from '../../domain/pack-label'
+import { EquipmentStep, type WizardKit } from './equipment-step'
+import { useGapText } from './gap-text'
 
 /** What the wizard keeps across steps: ability scores per method, what a class change removed,
  * the name and the choices still open. */
@@ -101,6 +106,11 @@ export type Session = {
   setName: (name: string) => void
   gaps: { step: CreationStep; gap: StepGap }[]
   goTo: (step: CreationStep) => void
+  /** RYT-247: the starting kit of a new character (the equipment step). */
+  kit: WizardKit
+  /** RYT-247: the class's suggested spells were offered once; they are never offered again. */
+  spellsSeeded: boolean
+  seedSpells: () => void
 }
 type StepProps = {
   draft: SheetDraft
@@ -123,6 +133,8 @@ export function CreationStepView({ step, ...props }: StepProps & { step: Creatio
       return <CombatStep {...props} />
     case 'spells':
       return <SpellsStep {...props} />
+    case 'equipment':
+      return <EquipmentStep kit={props.session.kit} />
     case 'details':
       return <DetailsStep {...props} />
   }
@@ -696,13 +708,53 @@ function CombatStep(props: StepProps) {
 function SpellsStep(props: StepProps) {
   const { t } = useTranslation()
   const update = useBuild(props)
-  const { build } = props.draft
+  const { build, level } = props.draft
+  const { session } = props
   const [picking, setPicking] = useState(false)
   const [tab, setTab] = useState<LibraryTab>('spells')
-  const slots = slotsFor(build.casterKind, props.draft.level)
+  const library = useSrdLibrary()
+  const catalog = useClassCatalog()
+  const def = classDefFor(catalog, build.classKey)
+  const targets = classSpellTargets(build, def, level)
+  const slots = slotsFor(build.casterKind, level)
   const maxSpellLevel = slots.reduce((top, count, index) => (count > 0 ? index + 1 : top), 0)
-  const cantrips = build.spells.filter((spell) => spell.level === 0).length
-  const prepared = build.spells.filter((spell) => spell.level > 0 && spell.prepared).length
+  const { cantrips, spells, prepared } = spellTally(build)
+  // RYT-247: the first visit of a new character with no spells brings the class's suggestions,
+  // once. The draft keeps that it happened, so a list the player emptied stays empty, also after
+  // the draft is saved and opened again.
+  useEffect(() => {
+    if (build.spellsSuggested || session.spellsSeeded || session.editing) return
+    if (build.spells.length > 0) return session.seedSpells()
+    if (!library || !catalog) return
+    session.seedSpells()
+    const suggested = suggestedSpellList(build, def, level, library.spells)
+    update((current) =>
+      current.spells.length > 0
+        ? current
+        : { ...current, spellsSuggested: true, spells: suggested },
+    )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [library, catalog])
+  const book = (targets?.spellbook ?? 0) > 0
+  const counter = targets
+    ? [
+        targets.cantrips === null
+          ? null
+          : targets.cantrips > 0
+            ? t('creation.kit.counter.cantrips', { count: cantrips, total: targets.cantrips })
+            : null,
+        book
+          ? t('creation.kit.counter.book', { count: spells, total: targets.spellbook })
+          : targets.prepared > 0
+            ? t('creation.kit.counter.spells', { count: spells, total: targets.prepared })
+            : null,
+        book
+          ? t('creation.kit.counter.prepared', { count: prepared, total: targets.prepared })
+          : null,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : ''
   const slotText = slots
     .flatMap((count, index) =>
       count > 0 ? [`${t('sheet.slotLevel', { level: index + 1 })}: ${count}`] : [],
@@ -719,14 +771,16 @@ function SpellsStep(props: StepProps) {
         {t('wizard.spellsHint')}
       </Text>
       {slotText && <Text size="sm">{t('wizard.slotsAtLevel', { slots: slotText })}</Text>}
-      {build.spells.length > 0 && (
-        <Text size="sm" fw={600} aria-live="polite">
-          {t('wizard.spellsCount', {
-            cantrips,
-            spells: build.spells.length - cantrips,
-            prepared,
-          })}
+      {counter ? (
+        <Text size="sm" fw={600} aria-live="polite" className="wizard-spell-count">
+          {counter}
         </Text>
+      ) : (
+        build.spells.length > 0 && (
+          <Text size="sm" fw={600} aria-live="polite">
+            {t('wizard.spellsCount', { cantrips, spells, prepared })}
+          </Text>
+        )
       )}
       {build.spells.map((spell) => (
         <Paper key={spell.id} p="sm" className="sheet-block">
@@ -840,7 +894,7 @@ function SpellsStep(props: StepProps) {
         onTab={setTab}
         props={{
           build,
-          level: props.draft.level,
+          level,
           pending: false,
           change: (apply) => props.setDraft((current) => apply(current)),
         }}
@@ -867,6 +921,7 @@ function DetailsStep(props: StepProps) {
   const library = useSrdLibrary()
   const names = useResourceNames()
   const trackerLabel = useTrackerLabel()
+  const gapText = useGapText()
   // The review shows what finishing will produce: class resources and features included.
   const preview = useMemo(
     () =>
@@ -897,7 +952,7 @@ function DetailsStep(props: StepProps) {
           onChange={(event) => session.setName(event.currentTarget.value)}
         />
       )}
-      <BuildSummary draft={preview} title={t('wizard.review')} />
+      <BuildSummary draft={preview} title={t('wizard.review')} unarmored={!props.session.editing} />
       <Text size="sm" c="dimmed">
         {t('wizard.reviewLine', {
           class: labels.className(build),
@@ -914,11 +969,7 @@ function DetailsStep(props: StepProps) {
           <ul className="wizard-loss-list">
             {session.gaps.map(({ step, gap }) => (
               <li key={`${step}-${gap.kind}`}>
-                <span>
-                  {gap.kind === 'bonuses'
-                    ? t('wizard.gap.bonuses')
-                    : t('wizard.gap.skills', { count: gap.missing })}
-                </span>{' '}
+                <span>{gapText(gap)}</span>{' '}
                 <Button variant="subtle" size="compact-md" onClick={() => session.goTo(step)}>
                   {t('wizard.gaps.goTo', { step: t(`wizard.step.${step}`) })}
                 </Button>

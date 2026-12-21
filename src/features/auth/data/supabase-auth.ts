@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import type { AppSupabaseClient } from '@/shared/api/database.types'
 import { AuthFailure, PasswordFailure, type AuthAdapter, type PasswordIssue } from '../domain/auth'
-import { rememberReturnTo } from '../domain/return-to'
+import { rememberJoinReturn, rememberReturnTo } from '../domain/return-to'
 import { routeOf } from '@/shared/lib/app-path'
 
 const identitySchema = z
@@ -116,6 +116,10 @@ export function createAuthAdapter(client: AppSupabaseClient): AuthAdapter {
       fail(error)
     },
     async signUp(email, password, captcha) {
+      // RYT-245: the confirmation link may open in another tab; a table link survives it.
+      rememberJoinReturn(
+        routeOf(window.location.href, window.location.origin, import.meta.env.BASE_URL) ?? '',
+      )
       const { error } = await client.auth.signUp({
         email,
         password,
@@ -125,6 +129,10 @@ export function createAuthAdapter(client: AppSupabaseClient): AuthAdapter {
       if (error && error.code !== 'user_already_exists') fail(error)
     },
     async resendConfirmation(email, captcha) {
+      // RYT-245: the confirmation link may open in another tab; a table link survives it.
+      rememberJoinReturn(
+        routeOf(window.location.href, window.location.origin, import.meta.env.BASE_URL) ?? '',
+      )
       const { error } = await client.auth.resend({
         type: 'signup',
         email,

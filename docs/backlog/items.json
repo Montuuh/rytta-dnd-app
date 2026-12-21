@@ -7421,7 +7421,7 @@
       "title": "Join a table by link, QR or table code; email stays as an alternative",
       "priority": "P1",
       "owner": "fullstack",
-      "status": "in_progress",
+      "status": "review",
       "dependsOn": ["RYT-244"],
       "sources": [
         "Owner's answers on the audit, 20 December 2026 (docs/evidence/RYT-244/validation.md, section \"Owner's answers\"): P1, a link, a QR and a table code; email stays as an alternative. P11, \"from zero to playing\" first, P1 to P4 in one delivery. Each design is discussed with him in detail before it is built.",
@@ -7460,7 +7460,7 @@
       "title": "A new campaign is ready to play: Player modules on with presets at creation, the basic item set in the storeroom, and the DM lands on a list to prepare the table",
       "priority": "P1",
       "owner": "fullstack",
-      "status": "in_progress",
+      "status": "review",
       "dependsOn": ["RYT-244"],
       "sources": [
         "Owner's answers on the audit, 20 December 2026 (docs/evidence/RYT-244/validation.md, section \"Owner's answers\"): P2, all Player modules on with three presets at creation. P4, the basic set enters the storeroom by itself, with Undo. P11, \"from zero to playing\" first.",

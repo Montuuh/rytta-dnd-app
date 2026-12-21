@@ -111,6 +111,8 @@ export const goldEs = {
   'gold.moves.rebuiltNote': 'Reconstruido del historial anterior; no se puede deshacer desde aquí.',
   'gold.moves.noReason': 'Sin motivo escrito',
   'gold.moves.undone': 'Deshecho',
+  // RYT-247: el oro de un equipo inicial, con su nombre.
+  'gold.moves.starting': 'Equipo inicial: {{reason}}',
   'gold.moves.undoOf': 'Deshecho: {{reason}}',
   'gold.moves.undoAria': 'Deshacer: {{reason}}',
   'gold.moves.after': 'bolsa {{amount}}',

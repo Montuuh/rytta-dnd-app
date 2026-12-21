@@ -1,0 +1,46 @@
+/* RYT-246 storeroom notice: one quiet line on top of the storeroom, a count, Deshacer and close.
+   No fill: the storeroom's filled action stays "Nuevo". */
+.starter-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 8px 4px 6px 12px;
+  border: 1px solid color-mix(in srgb, var(--app-accent) 45%, var(--app-border));
+  border-radius: var(--mantine-radius-md);
+  background: color-mix(in srgb, var(--app-accent) 6%, var(--app-surface));
+}
+
+.starter-notice-icon {
+  flex: none;
+  margin-top: 4px;
+  color: var(--app-accent);
+}
+
+.starter-notice-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  justify-items: start;
+  gap: 0;
+}
+
+.starter-notice-text {
+  padding-top: 3px;
+  overflow-wrap: anywhere;
+}
+
+.starter-notice-undo {
+  min-height: 44px;
+  margin-inline-start: -10px;
+  padding-inline: 10px;
+}
+
+.starter-notice-error {
+  margin-bottom: 4px;
+}
+
+.starter-notice-close {
+  flex: none;
+  color: var(--app-muted);
+}

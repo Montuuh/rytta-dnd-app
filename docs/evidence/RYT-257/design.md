@@ -10,3 +10,15 @@ The owner answered an options page with phone and tablet mockups on 21 December 
 - G6. The glossary page stays, to read at leisure and for the DM's house rules. It opens on its categories, not empty, and is reached from the search with "Explorar todas las reglas".
 - G7. Differs from every option on the page. The Glossary stays a module: in the navigation and in "Módulos activos", with the same switch and meaning as today. The search is added, it does not replace it. With the module off Players lose the page and the house rules; the official rules are still found by the search, as the underlined terms keep working today. This revises decision P7 of the audit ("leaves the bar").
 - G8. The licence is one line at the foot of the glossary page, "Reglas del SRD 5.2.1 y 5.1 · CC BY 4.0", that unfolds the full attribution in place.
+
+## Plan decisions
+
+21 December 2026: the owner accepted the recommended option for every point of the technical plan.
+
+- S1. On a phone the search opens with the keyboard up; the reader's conditions and actions show above it.
+- S2. Before typing the DM sees the last searches, in a fight the conditions of whoever is acting, then the panels and actions.
+- S3. The last searches stay on the device, separate for each account and campaign, with "Borrar", and are erased on sign-out.
+- S4. The DM's search finds hidden people, quests and shops by name, marked "Oculto para los jugadores", and never reads the text of private notes.
+- S5. Players also find the screens they have open, in a last group "Ir a".
+- S6. When nothing is found it offers "Preguntar al Oráculo" where the Oracle is available; nothing is sent until it is touched.
+- E1. Built by layers at the same time as RYT-258.

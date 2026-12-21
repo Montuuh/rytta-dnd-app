@@ -11,3 +11,16 @@ The owner answered an options page with phone and tablet mockups on 21 December 
 - H7. It is written in one box with three optional prompts ("Qué pasó", "A quién conocisteis", "Qué queda pendiente"), a title and an optional picture.
 - H8. "Episodio 3" is written out, never "ep."; the selector appears from the second episode on and reads "Cómo estaba todo tras el episodio 3".
 - H9. "Resumen para los jugadores" in Grupo becomes a card at the top, "La última vez", one line that opens the cover; it is not drawn while there is no summary.
+
+## Plan decisions
+
+21 December 2026: the owner accepted the recommended option for every point of the technical plan.
+
+- T1. The recap already written in the journal stays whole as it is: it is "La última vez" until the first new summary, then the last entry of the cover.
+- T2. Players see the summary when the DM presses "Guardar y cerrar". Chapters get no draft state.
+- T3. With Crónicas off, Players read that summary and only that, in Grupo. The close says so and the DM can untick it; nothing written earlier in a hidden chronicle appears.
+- T4. As today, the night's notes become the chapter's text at close, so the Libro appears after the first session with notes.
+- T5. The three first steps also leave once the second episode is told.
+- T6. The full sentence in Reparto; in Hilos "Tras el episodio 3". Screen readers hear the full sentence in both.
+- T7. The box at close starts with the night's shared notes, in order, cut at a whole note to fit; never DM-only notes nor notes naming someone hidden. Without notes, the empty box with its three prompts.
+- E1, E2. Built by layers at the same time as RYT-257; the migrations reach the test schema and production together within the delivery, after the security review, a rolled-back rehearsal and a check that the published web still closes sessions.

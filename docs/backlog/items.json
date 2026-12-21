@@ -7766,7 +7766,7 @@
       "title": "One search for the whole table: rules and everything you can already see in the campaign, with the glossary opening on its categories",
       "priority": "P1",
       "owner": "fullstack",
-      "status": "planned",
+      "status": "in_progress",
       "dependsOn": ["RYT-244"],
       "sources": [
         "Owner's answers on the audit, 20 December 2026 (docs/evidence/RYT-244/validation.md): P7 for the glossary, P8 for Crónicas.",
@@ -7797,7 +7797,7 @@
       "title": "Crónicas opens on a cover with the last summary and grows with the table: one summary per episode is enough",
       "priority": "P1",
       "owner": "fullstack",
-      "status": "planned",
+      "status": "in_progress",
       "dependsOn": ["RYT-244"],
       "sources": [
         "Owner's answers on the audit, 20 December 2026 (docs/evidence/RYT-244/validation.md): P7 for the glossary, P8 for Crónicas.",

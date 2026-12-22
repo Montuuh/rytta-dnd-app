@@ -108,6 +108,10 @@
 .amount-reason[data-edge='refused'] {
   color: var(--danger);
 }
+/* Brought into sight, it stands clear of the bar under it. */
+.amount-reason[data-edge='refused'] {
+  scroll-margin-bottom: 8px;
+}
 @media (prefers-reduced-motion: reduce) {
   .amount-row {
     transition: none;

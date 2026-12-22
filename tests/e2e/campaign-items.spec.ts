@@ -2407,7 +2407,16 @@ test('RYT-262 an item’s speed bonus steps by a square in metres and refuses pa
     await reason.boundingBox(),
     await editor.locator('.forge-dock').boundingBox(),
   ]
-  expect(line!.y + line!.height).toBeLessThanOrEqual(bar!.y + 1)
+  expect(line!.y + line!.height).toBeLessThanOrEqual(bar!.y)
+  // "+" pressed right after a refused number is a press like any other.
+  await bonus.fill('2')
+  await editor.locator('.forge-modal-body, .forge-main').evaluateAll((all) => {
+    for (const area of all) area.scrollTop = area.scrollHeight
+  })
+  await editor.getByRole('button', { name: `${name}: uno más`, exact: true }).click()
+  await expect(bonus).toHaveValue('3')
+  await editor.getByRole('button', { name: `${name}: uno menos`, exact: true }).click()
+  await expect(bonus).toHaveValue('1,5')
   await bonus.fill('2')
   await bonus.press('Enter')
   await expect(editor.getByText('2 m no se puede guardar. Prueba con 1,5 m o 3 m.')).toBeVisible()

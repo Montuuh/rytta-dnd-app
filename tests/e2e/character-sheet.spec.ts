@@ -1643,6 +1643,27 @@ test('RYT-262 the wizard refuses a speed that is not whole feet and keeps the on
   await expect(speed).toHaveValue('7,5')
 })
 
+test('RYT-262 a long step of the wizard fits a small phone at 150% text', async ({ page }) => {
+  await openFullWizard(page)
+  await page.setViewportSize({ width: 360, height: 780 })
+  await page.evaluate(() => (document.documentElement.style.fontSize = '150%'))
+  await page.evaluate(() => {
+    // The longest name of a step, whichever step is open.
+    document.querySelector('.wizard-head h1')!.textContent = 'Características'
+  })
+  expect(
+    await page.evaluate(() => {
+      const { scrollWidth, clientWidth } = document.documentElement
+      return scrollWidth - clientWidth
+    }),
+  ).toBeLessThanOrEqual(0)
+  const [title, wizard] = [
+    await page.locator('.wizard-head h1').boundingBox(),
+    await page.locator('.creation-wizard').boundingBox(),
+  ]
+  expect(title!.x + title!.width).toBeLessThanOrEqual(wizard!.x + wizard!.width + 1)
+})
+
 /** RYT-262 (B4): the sheet is edited with one line fixed to the bottom of the screen. */
 const editLine = (page: Page) => page.getByRole('region', { name: 'Editando la ficha' })
 const pencilOf = (page: Page) => page.getByRole('button', { name: 'Editar la ficha' })

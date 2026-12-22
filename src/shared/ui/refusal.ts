@@ -8,6 +8,13 @@ let said: (() => HTMLElement | null) | null = null
 const show = (reason: () => HTMLElement | null) =>
   requestAnimationFrame(() => reason()?.scrollIntoView({ block: 'nearest' }))
 
+/** While a button is held nothing moves under it: the press would be lost. */
+function showOnceReleased(reason: () => HTMLElement | null) {
+  if (document.querySelector('body :active'))
+    window.addEventListener('mouseup', () => show(reason), { capture: true, once: true })
+  else show(reason)
+}
+
 export function sayRefusal(reason: () => HTMLElement | null) {
   said = reason
   const over = () => {
@@ -17,7 +24,7 @@ export function sayRefusal(reason: () => HTMLElement | null) {
   }
   window.addEventListener('pointerdown', over, true)
   window.addEventListener('keydown', over, true)
-  show(reason)
+  showOnceReleased(reason)
 }
 
 /** Whether this same press made a field say its refusal. Asking uses it up. */

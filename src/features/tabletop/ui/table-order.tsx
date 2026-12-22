@@ -4,6 +4,7 @@ import { ChevronRight, EyeOff, Skull } from 'lucide-react'
 import { CombatantToken, type Combatant } from '@/features/combat'
 import { nameOverflows, orderLayout } from '../domain/table-order'
 import { splitTrailingNumber } from '../domain/token-name'
+import { withMinus } from '@/shared/lib/signed'
 
 type Props = {
   name: string
@@ -189,9 +190,11 @@ export function TableOrder({
               {c.initiative !== undefined && (
                 <span className="tt-order-initiative">
                   <span className="visually-hidden">
-                    {t('tabletop.table.initiativeValue', { count: c.initiative })}
+                    {t('tabletop.table.initiativeValue', {
+                      value: withMinus(c.initiative),
+                    })}
                   </span>
-                  <span aria-hidden="true">{c.initiative}</span>
+                  <span aria-hidden="true">{withMinus(c.initiative)}</span>
                 </span>
               )}
             </li>

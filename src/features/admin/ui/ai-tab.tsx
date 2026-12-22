@@ -22,6 +22,7 @@ import { AiCampaigns } from './ai-campaigns'
 import { AiLog } from './ai-log'
 import { AiLimitsPanel } from './ai-limits'
 import { lazyPart } from '@/shared/lib/failed-parts'
+import { PartBoundary } from '@/shared/ui/part-boundary'
 import './ai.css'
 
 // RYT-233: the AI connections feature loads on its own, never with the app shell.
@@ -112,9 +113,11 @@ export function AiTab() {
         </>
       )}
       <AiLimitsPanel month={live} />
-      <Suspense fallback={<Loader size="sm" aria-label={t('common.loading')} />}>
-        <McpUsagePanel />
-      </Suspense>
+      <PartBoundary look="panel">
+        <Suspense fallback={<Loader size="sm" aria-label={t('common.loading')} />}>
+          <McpUsagePanel />
+        </Suspense>
+      </PartBoundary>
     </Stack>
   )
 }

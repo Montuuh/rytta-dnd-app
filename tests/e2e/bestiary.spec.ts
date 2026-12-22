@@ -2302,6 +2302,25 @@ test('RYT-205 the column headings sort the list and are named by what they show'
   await audit(page)
 })
 
+test('RYT-260 a press on a creature that closes an open menu does not open the creature', async ({
+  page,
+}) => {
+  const server = combatServer()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await identityFixture(page, { party: true, sheet: 'complete', modules: ['party', 'combat'] })
+  await server.install(page)
+  await openBestiary(page)
+  await page.locator('.bst-toolbar-search').getByRole('button').last().click()
+  await expect(page.getByRole('menu')).toBeVisible()
+  const spot = (await page.locator('.bst-row-main, .bst-card-main').nth(1).boundingBox())!
+  await page.touchscreen.tap(spot.x + 30, spot.y + spot.height / 2)
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  await page.waitForTimeout(400)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.touchscreen.tap(spot.x + 30, spot.y + spot.height / 2)
+  await expect(page.getByRole('dialog')).toBeVisible()
+})
+
 test('RYT-260 a row keeps two lines under its name and no dot starts or ends one', async ({
   page,
 }, info) => {

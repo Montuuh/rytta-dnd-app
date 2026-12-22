@@ -522,6 +522,9 @@ export function CampaignHub({ campaignMark }: { campaignMark?: CampaignMark } = 
   )
 }
 
+/** How long a click on a card's words waits for a second one. */
+const doubleClickMs = 250
+
 /**
  * One campaign: a cover with its role and name, the description, Open, and a ⋯ menu with Open and
  * Leave. The whole card opens the campaign through the one link: it stretches over the card, under
@@ -545,19 +548,28 @@ function CampaignCard({
   const [menuOpened, setMenuOpened] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
   const link = useRef<HTMLAnchorElement>(null)
-  const openFromWords = ({ ctrlKey, metaKey, shiftKey, altKey }: MouseEvent) => {
+  const waiting = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(waiting.current), [])
+  const openFromWords = (event: MouseEvent) => {
+    window.clearTimeout(waiting.current)
     // The click that ends a selection is not a request to open.
     if (window.getSelection()?.isCollapsed === false) return
-    link.current?.dispatchEvent(
-      new window.MouseEvent('click', {
-        bubbles: true,
-        cancelable: true,
-        ctrlKey,
-        metaKey,
-        shiftKey,
-        altKey,
-      }),
-    )
+    const { ctrlKey, metaKey, shiftKey, altKey } = event
+    const { pointerType } = event.nativeEvent as PointerEvent
+    const open = () =>
+      link.current?.dispatchEvent(
+        new window.MouseEvent('click', {
+          bubbles: true,
+          cancelable: true,
+          ctrlKey,
+          metaKey,
+          shiftKey,
+          altKey,
+        }),
+      )
+    // A mouse may be about to select a word with a second click; a finger never is.
+    if (pointerType === 'mouse') waiting.current = window.setTimeout(open, doubleClickMs)
+    else open()
   }
   const members = useQuery({
     ...membersQuery(userId, campaign.id),

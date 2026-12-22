@@ -48,6 +48,7 @@ import {
   MemberActions,
   type MemberSheetView,
 } from './member-sheet'
+import { PartBoundary } from '@/shared/ui/part-boundary'
 import './dm-center.css'
 import './members.css'
 import './settings-panels.css'
@@ -651,9 +652,18 @@ export function CampaignMembers({
         )}
       </ActionSheet>
       {dm && (
-        <Suspense fallback={null}>
-          <InviteScreen opened={inviteOpen} onClose={closeInvite} recipient={inviteRecipient} />
-        </Suspense>
+        // Asked for ahead of the press; what failed then is asked for again, and told, at the opening.
+        <PartBoundary
+          look="sheet"
+          name={t('invite.title')}
+          at={inviteOpen ? 'open' : 'ahead'}
+          fallback={inviteOpen ? undefined : null}
+          onClose={closeInvite}
+        >
+          <Suspense fallback={null}>
+            <InviteScreen opened={inviteOpen} onClose={closeInvite} recipient={inviteRecipient} />
+          </Suspense>
+        </PartBoundary>
       )}
       <Modal
         opened={!!confirmation}

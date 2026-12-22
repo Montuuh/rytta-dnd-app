@@ -64,6 +64,7 @@ import { newRequestId } from '@/shared/lib/request-id'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { RefreshControl } from '@/shared/ui/refresh-control'
 import { lazyPart } from '@/shared/lib/failed-parts'
+import { PartBoundary } from '@/shared/ui/part-boundary'
 import './campaign-landing.css'
 
 // RYT-233: the AI connections feature loads on its own, never with the app shell.
@@ -449,9 +450,11 @@ function DmHome() {
     {
       panel: 'ai',
       value: (
-        <Suspense fallback={null}>
-          <AiAccessValue campaignId={campaign.id} />
-        </Suspense>
+        <PartBoundary fallback={null}>
+          <Suspense fallback={null}>
+            <AiAccessValue campaignId={campaign.id} />
+          </Suspense>
+        </PartBoundary>
       ),
     },
     { panel: 'audit' },
@@ -490,9 +493,11 @@ function DmHome() {
       refresh={refresh}
     >
       <div className="dm-home" onFocus={focus.onFocus}>
-        <Suspense fallback={null}>
-          <AiPendingStrip />
-        </Suspense>
+        <PartBoundary fallback={null}>
+          <Suspense fallback={null}>
+            <AiPendingStrip />
+          </Suspense>
+        </PartBoundary>
         <div className="dm-home-grid">
           <div className="dm-home-main">
             <section aria-labelledby="dm-home-now" className="dm-home-block">

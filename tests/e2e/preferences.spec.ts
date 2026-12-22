@@ -111,6 +111,8 @@ test('theme (with its scheme) and language persist across navigation and reload'
     .getByRole('radiogroup', { name: 'Language' })
     .getByText('Español', { exact: true })
     .click()
+  // The language is kept once its catalogue has arrived.
+  await expect(html(page)).toHaveAttribute('lang', 'es')
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Glosario', exact: true })).toBeVisible()
   await expect(html(page)).toHaveAttribute('data-mantine-color-scheme', 'dark')

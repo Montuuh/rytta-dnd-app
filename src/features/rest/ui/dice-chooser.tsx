@@ -14,6 +14,7 @@ import {
 import type { CampaignRoll } from '@/features/campaigns'
 import { newRequestId } from '@/shared/lib/request-id'
 import { rollValid, shortRestHeal, type DiceChoice } from '../domain/rest'
+import { signed } from '@/shared/lib/signed'
 
 /**
  * RYT-080/082: how many hit dice a character spends on a short rest and what they rolled. The
@@ -77,7 +78,7 @@ export function DiceChooser({
   }, [showError])
   const roll = Number(value.roll)
   const heal = valid && value.spent > 0 ? shortRestHeal(value.spent, roll, conMod) : 0
-  const con = conMod >= 0 ? `+${conMod}` : `−${Math.abs(conMod)}`
+  const con = signed(conMod)
   // One roll per rest: once Rytta has rolled the hit dice the count and the roll are final.
   // The roll log is the source; the panel also keeps the roll made on this screen, so a log that
   // could not load does not make a reopened rest forget it.

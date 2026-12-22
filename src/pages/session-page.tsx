@@ -44,6 +44,7 @@ import { PageHead } from '@/shared/ui/page-head'
 import { usePromiseTools } from '@/shared/ui/promise-context'
 import { UnsavedDialog } from '@/shared/ui/unsaved-dialog'
 import { useKeptNotice, useWaysOut, type WayOut } from '@/shared/ui/use-ways-out'
+import { PartBoundary } from '@/shared/ui/part-boundary'
 import './session-page.css'
 
 function useContinuity() {
@@ -573,22 +574,24 @@ function CloseSession({
         </Paper>
       )}
       {last && (
-        <Suspense fallback={null}>
-          <SessionChapterStep
-            draft={chapter}
-            onDraft={setChapter}
-            saveJournal={saveJournal}
-            // The journal is saved with what the earlier steps said: it is not edited after that.
-            onBack={journalSaved ? undefined : () => setStep(2)}
-            safe={safe}
-            unkept={holding}
-            onHandedOver={finish}
-            onDone={(told) => {
-              void cache.invalidateQueries(sessionContinuityQuery(state.user!.id, campaign.id))
-              finish(() => onExit(true, told))
-            }}
-          />
-        </Suspense>
+        <PartBoundary look="panel">
+          <Suspense fallback={null}>
+            <SessionChapterStep
+              draft={chapter}
+              onDraft={setChapter}
+              saveJournal={saveJournal}
+              // The journal is saved with what the earlier steps said: it is not edited after that.
+              onBack={journalSaved ? undefined : () => setStep(2)}
+              safe={safe}
+              unkept={holding}
+              onHandedOver={finish}
+              onDone={(told) => {
+                void cache.invalidateQueries(sessionContinuityQuery(state.user!.id, campaign.id))
+                finish(() => onExit(true, told))
+              }}
+            />
+          </Suspense>
+        </PartBoundary>
       )}
       {save.isError && (
         <Alert color="red" role="alert">

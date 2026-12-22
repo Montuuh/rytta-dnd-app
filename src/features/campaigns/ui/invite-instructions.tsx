@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react'
-import { Button, Group, Stack, Text, Textarea } from '@mantine/core'
+import { useRef, useState, type ReactNode } from 'react'
+import { Button, Stack, Text, Textarea } from '@mantine/core'
 import { Check, Copy, Share2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useUsername } from '@/features/auth'
@@ -21,12 +21,15 @@ export function InviteInstructions({
   campaign,
   link,
   onClose,
+  more,
 }: {
   emails: string[]
   campaign: string
   /** The table link; without it the text points at Rytta and My campaigns. */
   link: string | null
   onClose: () => void
+  /** Another way on, beside Done. */
+  more?: ReactNode
 }) {
   const { t } = useTranslation()
   const instructions = useRef<HTMLTextAreaElement>(null)
@@ -101,8 +104,8 @@ export function InviteInstructions({
         autosize
         minRows={3}
       />
-      {canShare && (
-        <div className="invite-screen-actions">
+      <div className="invite-screen-actions">
+        {canShare && (
           <Button
             data-autofocus
             onClick={() => void share()}
@@ -110,15 +113,13 @@ export function InviteInstructions({
           >
             {t('invite.email.share')}
           </Button>
-          {copyButton}
-        </div>
-      )}
-      <Group justify="flex-end" gap="xs">
+        )}
+        {copyButton}
+        {more}
         <Button variant="subtle" onClick={onClose}>
           {t('activation.invite.done')}
         </Button>
-        {!canShare && copyButton}
-      </Group>
+      </div>
       {status !== 'idle' && (
         <Text role="status" size="sm">
           {t(statusKeys[status])}

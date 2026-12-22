@@ -23,6 +23,7 @@ import { useAuth } from '@/features/auth'
 import { useAiTools } from '@/shared/ui/ai-tools-context'
 import { ItemStore } from './item-store'
 import { lazyPart } from '@/shared/lib/failed-parts'
+import { PartBoundary } from '@/shared/ui/part-boundary'
 
 // RYT-233: the AI connections feature loads on its own, never with the app shell.
 const CampaignAiPanel = lazyPart(() =>
@@ -70,17 +71,21 @@ function DmCenter() {
       }
       treasuryPanel={
         dm ? (
-          <Suspense fallback={<QueryFeedback pending error={false} retry={() => {}} />}>
-            <TreasuryPanel campaignId={campaign.id} />
-          </Suspense>
+          <PartBoundary look="panel" name={t('dm.panelTreasury')}>
+            <Suspense fallback={<QueryFeedback pending error={false} retry={() => {}} />}>
+              <TreasuryPanel campaignId={campaign.id} />
+            </Suspense>
+          </PartBoundary>
         ) : undefined
       }
       treasuryRefresh={dm ? <TreasuryRefresh campaignId={campaign.id} /> : undefined}
       aiPanel={
         dm ? (
-          <Suspense fallback={<QueryFeedback pending error={false} retry={() => {}} />}>
-            <CampaignAiPanel campaignId={campaign.id} />
-          </Suspense>
+          <PartBoundary look="panel" name={t('dm.panelAi')}>
+            <Suspense fallback={<QueryFeedback pending error={false} retry={() => {}} />}>
+              <CampaignAiPanel campaignId={campaign.id} />
+            </Suspense>
+          </PartBoundary>
         ) : undefined
       }
       rosterFeedback={

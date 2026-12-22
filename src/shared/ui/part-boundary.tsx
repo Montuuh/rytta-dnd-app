@@ -18,6 +18,8 @@ type Props = {
   name?: string
   /** The address: another one forgets the failure of the last. */
   at?: string
+  /** A small extra that is not missed: shown in place of the failure. The next visit asks again. */
+  fallback?: ReactNode
   /** `sheet` only: the reader gives up. */
   onClose?: () => void
 }
@@ -77,6 +79,7 @@ export class PartBoundary extends Component<Props, State> {
     const { error, failures, trying } = this.state
     if (!error) return this.props.children
     if (!isLoadError(error)) throw error
+    if (this.props.fallback !== undefined) return this.props.fallback
     return (
       <PartFailure
         look={this.props.look ?? 'page'}

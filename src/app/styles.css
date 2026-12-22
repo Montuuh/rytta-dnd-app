@@ -645,10 +645,6 @@ a.brand-bar {
 .account-dropdown .user-email {
   color: var(--app-muted);
 }
-/* F-041: leaving a campaign reads like its neighbours and turns to danger under the hand. */
-.account-dropdown .leave-item:not([data-blocked], :hover, :focus) {
-  color: var(--app-text);
-}
 .user-copy,
 .campaign-card h2,
 .campaign-context,
@@ -1294,6 +1290,10 @@ html[data-mantine-color-scheme='light'] {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+/* Drawn here, not written: decorative letters are not words of the control around them. */
+.portrait-initials::before {
+  content: attr(data-letters);
 }
 .portrait-initials {
   font-family: Georgia, Cambria, serif;

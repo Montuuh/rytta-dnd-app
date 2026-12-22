@@ -39,6 +39,7 @@ import { RecentEvents } from './recent-events'
 import { TableScreenLink } from './table-screen-link'
 import { CombatantToken } from './token'
 import { useOwnNews } from './use-own-news'
+import { withMinus } from '@/shared/lib/signed'
 
 /**
  * The table view (RYT-038, RYT-042): the one combat screen Players have, and the DM's default.
@@ -320,7 +321,12 @@ function TableDisplayBody({
                     const from = document.activeElement
                     if (await run({ kind: 'initiative', combatantId: c.id, total, bonus })) {
                       stopEditing(c.id)
-                      setSaved(t('combat.initiative.savedValue', { name: c.name, total }))
+                      setSaved(
+                        t('combat.initiative.savedValue', {
+                          name: c.name,
+                          total: withMinus(total),
+                        }),
+                      )
                       // While initiative is collected the row keeps a way back in; later it
                       // has none, so the order's heading takes focus.
                       focusLater(

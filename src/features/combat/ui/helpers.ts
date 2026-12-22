@@ -14,6 +14,7 @@ import {
   type Combatant,
   type MutationResult,
 } from '../domain/combat'
+import { withMinus } from '@/shared/lib/signed'
 
 export type Run = (
   action: CombatAction,
@@ -204,7 +205,8 @@ export function eventText(t: TFunction, event: CombatEvent) {
     default:
       return t(`combat.event.${event.kind}`, {
         target,
-        amount: event.amount ?? '',
+        // An initiative can be below zero.
+        amount: withMinus(event.amount ?? ''),
         condition,
         label: detail.label ?? '',
         spell: detail.spell ?? '',

@@ -86,9 +86,7 @@ export function CharacterPortrait({
               onError={badge.onError}
             />
           ) : (
-            <span className="portrait-initials" aria-hidden="true">
-              {initials(name)}
-            </span>
+            <span className="portrait-initials" data-letters={initials(name)} aria-hidden="true" />
           )}
         </div>
       )}

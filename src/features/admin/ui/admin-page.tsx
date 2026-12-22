@@ -35,6 +35,7 @@ import { SpendWarning } from './ai-warning'
 import { assistantName, useUsd } from './ai-format'
 import type { AiLoggedAssistant } from '../domain/ai'
 import { lazyPart } from '@/shared/lib/failed-parts'
+import { PartBoundary } from '@/shared/ui/part-boundary'
 import './admin.css'
 
 const tabs = ['campaigns', 'library', 'usage', 'audit', 'accounts', 'ai'] as const
@@ -139,9 +140,11 @@ export function AdminPage() {
           <AccountsTab />
         </Tabs.Panel>
         <Tabs.Panel value="ai" pt="lg">
-          <Suspense fallback={<Loader size="sm" aria-label={t('common.loading')} />}>
-            <AiTab />
-          </Suspense>
+          <PartBoundary look="panel">
+            <Suspense fallback={<Loader size="sm" aria-label={t('common.loading')} />}>
+              <AiTab />
+            </Suspense>
+          </PartBoundary>
         </Tabs.Panel>
       </Tabs>
     </Stack>

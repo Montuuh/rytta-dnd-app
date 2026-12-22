@@ -59,6 +59,7 @@ import '@fontsource-variable/literata/wght.css'
 import '@fontsource-variable/literata/wght-italic.css'
 import './book.css'
 import { useMissingLink } from './missing-link'
+import { PartBoundary } from '@/shared/ui/part-boundary'
 
 const BookEditor = lazyPart(() => import('./book-editor'))
 
@@ -488,66 +489,68 @@ function ChapterView({
           </Alert>
         )
       ) : writing ? (
-        <Suspense fallback={<Loader aria-label={t('common.loading')} />}>
-          <BookEditor
-            key={`${shown.id}:${epoch}`}
-            page={shown}
-            me={me}
-            people={chronicle.people}
-            phone={phone}
-            world={context.world}
-            episode={episode}
-            dm={book.dm}
-            onMention={(id) => showCard(id)}
-            onWorld={(kind, who) =>
-              kind === 'thread' ? openAction({ kind, person: who }) : showCard(who.id, kind)
-            }
-            focusTitle={focusTitle}
-            numeral={numeral}
-            bar={
-              <>
-                {bar}
-                {canProse && !prose && <ProseButton onClick={() => setProse(true)} />}
-              </>
-            }
-            proposing={prose && proposing}
-            notice={(flush) => (
-              <>
-                {prose && (
-                  <ChapterProse
-                    chapterId={chapter.id}
-                    flush={flush}
-                    snapshot={snapshot}
-                    context={context}
-                    onUse={applyProse}
-                    onProposing={setProposing}
-                    onClose={() => {
-                      setProse(false)
-                      setProposing(false)
-                    }}
-                  />
-                )}
-                {pen.askedBy ? (
-                  <PenAsked
-                    by={pen.askedBy}
-                    onGive={async () => {
-                      if (!(await flush())) return
-                      leaving.current = true
-                      await act('release')
-                    }}
-                    onKeep={() => void act('keep')}
-                  />
-                ) : null}
-              </>
-            )}
-            onDone={() => {
-              leaving.current = true
-              focusNext.current = `chr-book-write-${chapter.id}`
-              onWritten()
-            }}
-            onLost={lost}
-          />
-        </Suspense>
+        <PartBoundary look="panel">
+          <Suspense fallback={<Loader aria-label={t('common.loading')} />}>
+            <BookEditor
+              key={`${shown.id}:${epoch}`}
+              page={shown}
+              me={me}
+              people={chronicle.people}
+              phone={phone}
+              world={context.world}
+              episode={episode}
+              dm={book.dm}
+              onMention={(id) => showCard(id)}
+              onWorld={(kind, who) =>
+                kind === 'thread' ? openAction({ kind, person: who }) : showCard(who.id, kind)
+              }
+              focusTitle={focusTitle}
+              numeral={numeral}
+              bar={
+                <>
+                  {bar}
+                  {canProse && !prose && <ProseButton onClick={() => setProse(true)} />}
+                </>
+              }
+              proposing={prose && proposing}
+              notice={(flush) => (
+                <>
+                  {prose && (
+                    <ChapterProse
+                      chapterId={chapter.id}
+                      flush={flush}
+                      snapshot={snapshot}
+                      context={context}
+                      onUse={applyProse}
+                      onProposing={setProposing}
+                      onClose={() => {
+                        setProse(false)
+                        setProposing(false)
+                      }}
+                    />
+                  )}
+                  {pen.askedBy ? (
+                    <PenAsked
+                      by={pen.askedBy}
+                      onGive={async () => {
+                        if (!(await flush())) return
+                        leaving.current = true
+                        await act('release')
+                      }}
+                      onKeep={() => void act('keep')}
+                    />
+                  ) : null}
+                </>
+              )}
+              onDone={() => {
+                leaving.current = true
+                focusNext.current = `chr-book-write-${chapter.id}`
+                onWritten()
+              }}
+              onLost={lost}
+            />
+          </Suspense>
+        </PartBoundary>
       ) : (
         <ReadPage
           page={shown}

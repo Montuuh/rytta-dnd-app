@@ -31,6 +31,7 @@ import {
 } from './book-blocks'
 import { FactComposer } from './fact-composer'
 import { useSaveFailed } from './feedback'
+import { withMinus } from '@/shared/lib/signed'
 
 /** RYT-217: the special blocks while writing (B1 A). Each block reads like the page and keeps its
  * own fields beside the text; the atoms carry a way to remove them for touch. */
@@ -228,7 +229,7 @@ export function RollView({ editor, getPos, node, updateAttributes }: ReactNodeVi
                 person?.name,
                 attrs.check?.trim(),
                 t('book.roll.die', { die: attrs.die }),
-                t('book.roll.result', { value: attrs.result }),
+                t('book.roll.result', { value: withMinus(attrs.result) }),
               ]
                 .filter(Boolean)
                 .join(', ')}

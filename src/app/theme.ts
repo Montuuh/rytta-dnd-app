@@ -6,6 +6,7 @@ import {
   primaryShade,
   type ClassThemeId,
 } from '@/shared/theme'
+import { acceptTrueMinus } from '@/shared/ui/true-minus'
 
 /** Every class palette is registered so the primary color can switch without a reload. */
 const classPalettes = Object.fromEntries(
@@ -65,6 +66,7 @@ export function createAppTheme(classTheme: ClassThemeId = 'default', closeLabel 
       Alert: { defaultProps: { closeButtonLabel: closeLabel } },
       Notification: { defaultProps: { closeButtonProps: { 'aria-label': closeLabel, size: 44 } } },
       Button: { defaultProps: { size: 'md' }, styles: { root: { minHeight: 44 } } },
+      NumberInput: { defaultProps: { onBeforeInput: acceptTrueMinus } },
       NativeSelect: { styles: { input: { minHeight: 44 } } },
       SegmentedControl: {
         styles: {

@@ -2,6 +2,7 @@ import type { newsEn } from '@/shared/i18n/news-en'
 import { formatGp } from '@/shared/lib/money'
 import { localDay, type NewsGroup } from './group'
 import { deliveryLeft, type NewsItem, type NewsModule, type NewsRow } from './news'
+import { MINUS } from '@/shared/lib/signed'
 
 type CatalogKey = keyof typeof newsEn
 /** A news catalogue key as `t` takes it: plural keys without their `_one`/`_other` suffix. */
@@ -35,7 +36,7 @@ const line = (key: NewsKey, params: NewsText['params'] = {}): NewsText => ({ key
 /** "+50", "−20" (a true minus sign) in the reader's locale. */
 export function signedGold(delta: number, language: string) {
   const value = formatGp(Math.abs(delta), language)
-  return delta < 0 ? `−${value}` : `+${value}`
+  return delta < 0 ? `${MINUS}${value}` : `+${value}`
 }
 
 const itemLabel = (item: Pick<NewsItem, 'name' | 'quantity'>) =>

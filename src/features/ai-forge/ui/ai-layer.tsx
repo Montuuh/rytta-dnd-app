@@ -18,6 +18,7 @@ import { ForgePanel } from './forge-panel'
 import { JobsPanel } from './jobs-panel'
 import { Propose } from './propose'
 import { lazyPart } from '@/shared/lib/failed-parts'
+import { PartBoundary } from '@/shared/ui/part-boundary'
 
 const OracleSheet = lazyPart(() =>
   import('@/features/ai-oracle').then((module) => ({ default: module.OracleSheet })),
@@ -92,6 +93,7 @@ const statusKey = (userId: string, campaignId: string) =>
  * Oracle; a campaign without AI, the demo and signed-out readers get nothing.
  */
 export function CampaignAiLayer() {
+  const { t } = useTranslation()
   const campaign = useCampaign()
   const { state } = useAuth()
   const userId = state.user?.id ?? ''
@@ -170,20 +172,29 @@ export function CampaignAiLayer() {
       <AiToolsContext.Provider value={tools}>
         <CampaignImportLayer />
         {oracleMounted && oracle && (
-          <Suspense fallback={null}>
-            <OracleSheet
-              campaignId={campaign.id}
-              userId={userId}
-              open={oracleOpen}
-              seed={seed}
-              remainingUsd={status.data?.oracle_remaining_usd ?? null}
-              onClose={() => setOracleOpen(false)}
-              onClosed={() => setOracleMounted(false)}
-              onSpent={() =>
-                void cache.invalidateQueries({ queryKey: statusKey(userId, campaign.id) })
-              }
-            />
-          </Suspense>
+          <PartBoundary
+            look="sheet"
+            name={t('aiOracle.title')}
+            onClose={() => {
+              setOracleOpen(false)
+              setOracleMounted(false)
+            }}
+          >
+            <Suspense fallback={null}>
+              <OracleSheet
+                campaignId={campaign.id}
+                userId={userId}
+                open={oracleOpen}
+                seed={seed}
+                remainingUsd={status.data?.oracle_remaining_usd ?? null}
+                onClose={() => setOracleOpen(false)}
+                onClosed={() => setOracleMounted(false)}
+                onSpent={() =>
+                  void cache.invalidateQueries({ queryKey: statusKey(userId, campaign.id) })
+                }
+              />
+            </Suspense>
+          </PartBoundary>
         )}
       </AiToolsContext.Provider>
     </ConfigContext.Provider>

@@ -844,6 +844,7 @@ for (const [role, screens] of [
       `/party/${characterId}`,
       '/party',
       '/shops',
+      '/inventory',
     ],
   ],
 ] as const)

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { pictureSchema, type Picture } from './album'
+import { withMinus } from '@/shared/lib/signed'
 
 /** RYT-216: the chronicle's book. Chapters and parts share one running order; a part holds the
  * chapters that follow it until the next part. A chapter body is a ProseMirror document limited to
@@ -600,7 +601,7 @@ export function flatten(doc: BookDoc, names: (id: string) => string): FlatBlock[
         out.push({
           key,
           kind: 'object',
-          text: `${who}${what}d${block.attrs.die} = ${block.attrs.result}${stake ? ` — ${stake}` : ''}`,
+          text: `${who}${what}d${block.attrs.die} = ${withMinus(block.attrs.result)}${stake ? ` — ${stake}` : ''}`,
         })
         return
       }

@@ -128,6 +128,17 @@ export function EmailInvite({
   if (results) {
     const invited = results.filter((r) => r.outcome === 'invited').map((r) => r.email)
     const solo = initial !== undefined && results.length === 1
+    const more = (
+      <Button
+        variant="default"
+        onClick={() => {
+          setResults(null)
+          focusWhenReady(() => field.current)
+        }}
+      >
+        {t('invite.email.more')}
+      </Button>
+    )
     return (
       <Stack gap="md">
         {!solo && (
@@ -161,20 +172,10 @@ export function EmailInvite({
             campaign={campaignName}
             link={link}
             onClose={onDone}
+            more={solo ? undefined : more}
           />
         )}
-        {!solo && (
-          <Button
-            variant={invited.length > 0 ? 'subtle' : 'default'}
-            className="invite-back"
-            onClick={() => {
-              setResults(null)
-              focusWhenReady(() => field.current)
-            }}
-          >
-            {t('invite.email.more')}
-          </Button>
-        )}
+        {invited.length === 0 && more}
       </Stack>
     )
   }

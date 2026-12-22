@@ -2387,6 +2387,55 @@ test('RYT-126 what the DM does to the own character reaches the Player and the t
   expect(errors).toEqual([])
 })
 
+test('RYT-260 an initiative below zero reads with one minus sign: typed, announced and in the log', async ({
+  page,
+  browser,
+}, info) => {
+  const server = combatServer()
+  const options = { party: true, sheet: 'complete', modules: ['party', 'combat'] } as const
+  await identityFixture(page, { ...options, modules: [...options.modules], player: true })
+  await server.install(page)
+  server.seedInitiative()
+  await page.goto(`./campaign/${campaignId}/combat`)
+  const entry = page.getByRole('region', { name: 'Tu iniciativa' })
+  const total = entry.getByRole('textbox', { name: 'Total de iniciativa de Arin' })
+  await total.click()
+  // The sign as the app writes it, typed; then pasted over; both are the number below zero.
+  await page.keyboard.insertText('\u2212')
+  await page.keyboard.type('3')
+  await expect(total).toHaveValue('-3')
+  await total.fill('')
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.evaluate(() => navigator.clipboard.writeText('\u22123'))
+  await total.focus()
+  await page.keyboard.press('Control+V')
+  await expect(total).toHaveValue('-3')
+  await entry.getByRole('button', { name: 'Guardar iniciativa' }).click()
+  await expect(row(page, 'Arin').locator('.combat-init')).toContainText('\u22123')
+  await expect(page.locator('[aria-live], [role="status"]')).toContainText([
+    'Arin: iniciativa \u22123 guardada.',
+  ])
+
+  dmSets(server, { Bea: 12, 'Goblin 1': 9, 'Goblin 2': 8 })
+  server.act('set_encounter_status', {
+    target_encounter: server.encounters[0]!.id,
+    new_status: 'active',
+    request_id: 'start',
+  })
+  const context = await browser.newContext({
+    baseURL: info.project.use.baseURL,
+    viewport: page.viewportSize(),
+  })
+  const dm = await context.newPage()
+  await identityFixture(dm, { ...options, modules: [...options.modules] })
+  await server.install(dm)
+  await dm.goto(`./campaign/${campaignId}/combat/${server.encounters[0]!.id}`)
+  await view(dm, 'Consola del DM')
+  await dm.getByRole('tab', { name: 'Registro del combate' }).click()
+  await expect(dm.locator('.combat-log-list')).toContainText('Arin: iniciativa \u22123')
+  await context.close()
+})
+
 test('RYT-126 initiative entry rolls for the Player, warns on odd totals and marks ties', async ({
   browser,
 }, info) => {

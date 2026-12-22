@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { createAppTheme } from './theme'
 import { classThemes, getClassTheme, themeScheme, useClassTheme } from '@/shared/theme'
 import { AuthProvider } from '@/features/auth'
+import { holdDismissingPresses } from '@/shared/ui/dismissing-press'
 import { PartBoundary } from '@/shared/ui/part-boundary'
 
 const queryClient = new QueryClient({
@@ -50,6 +51,7 @@ function ThemeColorMeta() {
 export function Providers({ children }: PropsWithChildren) {
   const classTheme = useClassTheme()
   const { t } = useTranslation()
+  useEffect(holdDismissingPresses, [])
   const closeLabel = t('common.close')
   const theme = useMemo(() => createAppTheme(classTheme, closeLabel), [classTheme, closeLabel])
   return (

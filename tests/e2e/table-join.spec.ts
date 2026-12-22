@@ -803,6 +803,20 @@ for (const share of [false, 'closed'] as const)
       expect(await filledIn(dialog)).toEqual(['Copiar instrucciones'])
       return
     }
+    // The four ways on share both edges, however they wrap.
+    const edges = await dialog.locator('.invite-screen-actions').evaluate((row) => {
+      const outer = row.getBoundingClientRect()
+      const boxes = [...row.children].map((el) => el.getBoundingClientRect())
+      return boxes.map(({ top, left, right }) => {
+        const line = boxes.filter((box) => Math.abs(box.top - top) < 2)
+        return (
+          Math.abs(Math.min(...line.map((box) => box.left)) - outer.left) < 1 &&
+          Math.abs(Math.max(...line.map((box) => box.right)) - outer.right) < 1 &&
+          right > left
+        )
+      })
+    })
+    expect(edges).toEqual([true, true, true, true])
     // Closing the share sheet says nothing and copies nothing.
     await shareButton.click()
     expect(await recorded(page, 'shared')).toHaveLength(1)

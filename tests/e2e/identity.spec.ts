@@ -1338,6 +1338,16 @@ test('RYT-095 a Player leaves from the profile menu inside the campaign', async 
     'Abandonar campaña',
   ])
   await expect(page.getByRole('separator')).toHaveCount(3)
+  // In the danger colour before any finger reaches it.
+  const danger = await page.evaluate(() => {
+    const probe = document.createElement('i')
+    probe.style.color = 'var(--danger)'
+    document.body.append(probe)
+    const { color } = getComputedStyle(probe)
+    probe.remove()
+    return color
+  })
+  await expect(page.getByRole('menuitem', { name: 'Abandonar campaña' })).toHaveCSS('color', danger)
   await expect(page.getByRole('menu')).toContainText('The Sunken Coast')
   const item = page.getByRole('menuitem', { name: 'Abandonar campaña' })
   await expect(item).toBeEnabled()
@@ -1965,6 +1975,25 @@ test('RYT-260 the whole card opens its campaign; the menu and selecting text do 
   await page.keyboard.press('Escape')
   await expect(menu).toHaveCount(0)
 
+  // A press outside only closes the menu, by touch or mouse; the next one opens the campaign.
+  const cover = card.locator('.hub-cover')
+  for (const press of ['tap', 'click', 'hold'] as const) {
+    await more.click()
+    await expect(menu).toBeVisible()
+    await cover.scrollIntoViewIfNeeded()
+    const at = (await cover.boundingBox())!
+    const [x, y] = [at.x + 20, at.y + at.height / 2]
+    if (press === 'tap') await page.touchscreen.tap(x, y)
+    else await page.mouse.click(x, y, { delay: press === 'hold' ? 400 : 0 })
+    await expect(menu).toHaveCount(0)
+    await page.waitForTimeout(400)
+    await expect(page, press).not.toHaveURL(inside)
+  }
+  const spot = (await cover.boundingBox())!
+  await page.touchscreen.tap(spot.x + 20, spot.y + spot.height / 2)
+  await expect(page).toHaveURL(inside)
+  await page.goto('./')
+
   // Dragging over the description selects it and stays here.
   const words = card.getByText(description)
   await words.scrollIntoViewIfNeeded()
@@ -1974,6 +2003,12 @@ test('RYT-260 the whole card opens its campaign; the menu and selecting text do 
   await page.mouse.move(line.x + 120, line.y + 10, { steps: 6 })
   await page.mouse.up()
   expect(await page.evaluate(() => getSelection()!.toString().length)).toBeGreaterThan(3)
+  await expect(page).not.toHaveURL(inside)
+  // So does a double click on a word.
+  await page.evaluate(() => getSelection()!.removeAllRanges())
+  await page.mouse.dblclick(line.x + 45, line.y + 10, { delay: 40 })
+  await page.waitForTimeout(500)
+  expect(await page.evaluate(() => getSelection()!.toString().trim().length)).toBeGreaterThan(0)
   await expect(page).not.toHaveURL(inside)
 
   // The cover, the name, the description and the card's edge all open it.

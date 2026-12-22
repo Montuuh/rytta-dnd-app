@@ -1439,4 +1439,34 @@ test.describe('RYT-260 the shell around every screen', () => {
       }
       expect(links).toBeGreaterThan(3)
     })
+
+  test('Ajustes never leaves the focus under its title, at 100% and 150%', async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name === phoneAndTablet, 'phone and tablet')
+    await world(page)
+    await page.goto(home)
+    await page.getByRole('button', { name: /^Perfil/ }).click()
+    await page.getByRole('menuitem', { name: 'Ajustes' }).click()
+    const settings = page.getByRole('dialog', { name: 'Ajustes' })
+    await expect(settings).toBeVisible()
+    for (const size of ['100%', '150%']) {
+      await page.evaluate((to) => (document.documentElement.style.fontSize = to), size)
+      for (const key of ['Tab', 'Shift+Tab']) {
+        for (let step = 0; step < 30; step++) {
+          await page.keyboard.press(key)
+          const covered = await page.evaluate(() => {
+            const active = document.activeElement as HTMLElement
+            const head = document.querySelector('.settings-drawer .mantine-Drawer-header')!
+            if (head.contains(active)) return null
+            // A radio is drawn as its card.
+            const box = (active.closest('label') ?? active).getBoundingClientRect()
+            const under = head.getBoundingClientRect().bottom - box.top
+            return under > 1 ? `${active.textContent || active.id}: ${Math.round(under)}px` : null
+          })
+          expect(covered, `${key} ${step} at ${size}`).toBeNull()
+        }
+      }
+    }
+  })
 })

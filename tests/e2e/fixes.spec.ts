@@ -549,3 +549,25 @@ test('RYT-209 a fix from the open editor reaches the Price field and Save never 
   await marked.click()
   await expect(editor.getByText('Sin guardar')).toHaveCount(0)
 })
+
+test('RYT-260 price marks that cannot load leave the shops working, and come on the next visit', async ({
+  page,
+}) => {
+  await open(page)
+  let broken = true
+  await page.route(/\/assets\/(listing-mark|resale-hint)-[^/]+\.js/, (route) =>
+    broken ? route.abort() : route.fallback(),
+  )
+  await page.goto(shops)
+  await expect(toggle(page, names.ring)).toBeVisible()
+  await expect(page.locator('#main-content').getByRole('alert')).toHaveCount(0)
+  await expect(page.locator('.fx-mark')).toHaveCount(0)
+  await toggle(page, names.ring).click()
+  await expect(row(page, names.ring).getByRole('textbox').first()).toBeVisible()
+  broken = false
+  const nav = page.locator('nav.bottom-nav, nav.nav-tabs').filter({ visible: true }).first()
+  await nav.getByRole('link', { name: 'Grupo' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Grupo' })).toBeVisible()
+  await page.goBack()
+  await expect(toggle(page, names.ring).locator('.fx-mark')).toContainText('Bajo para raro')
+})

@@ -49,6 +49,7 @@ import {
   type ClassThemeId,
 } from '@/shared/theme'
 import { lazyPart } from '@/shared/lib/failed-parts'
+import { PartBoundary } from '@/shared/ui/part-boundary'
 
 const glyphs: Record<ClassThemeId, LucideIcon> = {
   default: Compass,
@@ -390,11 +391,13 @@ export function SettingsPanel({
       {state.user && !demo && (
         <Section title={t('aiConnections.section')} help={t('aiConnections.sectionHelp')}>
           {() => (
-            <Suspense
-              fallback={<Text className="settings-section-help">{t('common.loading')}</Text>}
-            >
-              <AiConnectionsSection onNavigate={onLeave} onDialogChange={onDialogChange} />
-            </Suspense>
+            <PartBoundary look="line">
+              <Suspense
+                fallback={<Text className="settings-section-help">{t('common.loading')}</Text>}
+              >
+                <AiConnectionsSection onNavigate={onLeave} onDialogChange={onDialogChange} />
+              </Suspense>
+            </PartBoundary>
           )}
         </Section>
       )}

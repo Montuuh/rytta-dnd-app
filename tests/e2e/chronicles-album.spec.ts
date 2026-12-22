@@ -220,6 +220,32 @@ test('RYT-009 removing a portrait warns first; Undo and Removed bring it back', 
   await expect(page.getByRole('button', { name: /^Quitadas/ })).toHaveCount(0)
 })
 
+test('RYT-260 Back right after removing a picture still removes it, and never leaves it on screen', async ({
+  page,
+}, info) => {
+  await identityFixture(page, player)
+  const server = chronicleServer({ album: true })
+  await server.install(page)
+  for (const wait of [0, 15, 60, 150]) {
+    await page.goto(`${album}?picture=${andyPictureId}`)
+    const viewer = page.getByRole('dialog', { name: 'Andy before the duel' })
+    await expect(viewer).toBeVisible()
+    if (phone(info.project.name)) await viewer.getByRole('button', { name: 'Detalles' }).click()
+    const details = phone(info.project.name) ? page.locator('.chr-sheet') : viewer
+    await details.getByRole('button', { name: 'Quitar del álbum' }).click()
+    const confirm = page.getByRole('dialog', { name: '¿Quitar esta foto?' })
+    await confirm.getByRole('button', { name: 'Quitar del álbum' }).evaluate((button, wait) => {
+      ;(button as HTMLElement).click()
+      setTimeout(() => history.back(), wait)
+    }, wait)
+    const removedAt = () => server.pictures().find((p) => p.id === andyPictureId)?.removed_at
+    await expect.poll(removedAt, `Back after ${wait} ms`).not.toBeNull()
+    await expect(viewer).toHaveCount(0)
+    await page.getByRole('button', { name: 'Deshacer' }).click()
+    await expect.poll(removedAt).toBeNull()
+  }
+})
+
 test('RYT-009 named albums: create, refuse a taken name, delete keeping the pictures', async ({
   page,
 }, info) => {

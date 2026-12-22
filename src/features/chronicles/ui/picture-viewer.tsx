@@ -135,15 +135,17 @@ export function PictureViewer({
     return () => window.removeEventListener('keydown', onKey, { capture: true })
   }, [])
 
-  // Told once the picture on screen is another one, or the viewer closes.
+  // The picture on screen, null once the viewer closes; `onLeave` is told when it stops being so.
+  const showing = useRef<string | null>(null)
   const onLeave = useRef<(() => void) | null>(null)
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    showing.current = picture.id
+    return () => {
+      showing.current = null
       onLeave.current?.()
       onLeave.current = null
-    },
-    [picture.id],
-  )
+    }
+  }, [picture.id])
   const remove = async (target: Picture) => {
     setConfirming(null)
     // The confirmation gives its history entry back first: that step back would bring the address of
@@ -153,11 +155,14 @@ export function PictureViewer({
     const at = pictures.findIndex((p) => p.id === target.id)
     const neighbour = pictures[at + 1] ?? pictures[at - 1]
     if (neighbour) {
-      const left = new Promise<void>((resolve) => (onLeave.current = resolve))
-      onShow(neighbour.id)
       // The address changes in its own time: taken out before that, the picture would read as a link
-      // to one that is gone, and the viewer would close.
-      await left
+      // to one that is gone, and the viewer would close. Back pressed meanwhile brings the old address
+      // again, so it is asked for once more; the removal is sent in any case.
+      for (let tries = 0; tries < 3 && showing.current === target.id; tries += 1) {
+        const left = new Promise<void>((resolve) => (onLeave.current = resolve))
+        keys.current.onShow(neighbour.id)
+        await Promise.race([left, new Promise((resolve) => setTimeout(resolve, 250))])
+      }
     } else onClose()
     try {
       const saved = await writes.remove.mutateAsync({

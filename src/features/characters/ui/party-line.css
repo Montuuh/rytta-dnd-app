@@ -115,14 +115,16 @@
 .party-line-face .portrait-plate-blank {
   padding: 0;
 }
-/* In px, as the square is: enlarged text keeps two initials inside. */
+/* The class painting fills the square, as a portrait does, and the initials that stand for it take
+   the same room. In px, as the square is: enlarged text keeps two initials inside. */
 .party-line-face .portrait-plate-monogram {
-  font-size: 20px;
-}
-/* The class painting fills the square, as a portrait does. */
-.party-line-face .portrait-plate-emblem {
+  display: grid;
+  place-items: center;
   width: 48px;
   height: 48px;
+  font-size: 20px;
+}
+.party-line-face .portrait-plate-emblem {
   border-radius: 8px;
   box-shadow: none;
 }
@@ -253,6 +255,9 @@
   font-size: var(--fs-meta);
   line-height: 1.35;
   overflow-wrap: anywhere;
+}
+.party-line-mark-short {
+  display: none;
 }
 .party-line-mark svg {
   flex: none;
@@ -523,7 +528,7 @@
   .party-line-role {
     align-self: start;
   }
-  .party-line-face .portrait-plate-emblem {
+  .party-line-face .portrait-plate-monogram {
     width: 52px;
     height: 52px;
   }
@@ -547,6 +552,18 @@
   }
   .party-line-marks {
     margin: 0;
+  }
+  /* The column is narrow: the level alone, under an arrow that says the rest; readers get it whole. */
+  .party-line-mark-short {
+    display: inline;
+  }
+  .party-line-mark-full {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
   .party-line-marks,
   .party-line-conditions {

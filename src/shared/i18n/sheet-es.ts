@@ -134,7 +134,7 @@ export const sheetEs = {
   'sheet.noConditions': 'Sin condiciones',
   'sheet.addCondition': 'Añadir condición',
   'sheet.removeCondition': 'Quitar {{name}}',
-  'sheet.exhaustion': 'Agotamiento (DM): {{value}}',
+  'sheet.exhaustion': 'Cansancio (DM): {{value}}',
   'sheet.abilities': 'Características y salvaciones',
   'sheet.saveShort': 'Salv.',
   'sheet.saveLabel': 'Salvación de {{ability}} {{value}}',
@@ -165,7 +165,7 @@ export const sheetEs = {
   'sheet.restConfirm.short':
     'Recupera los usos de descanso corto y los espacios de pacto. Gasta dados de golpe aparte.',
   'sheet.restConfirm.long':
-    'Recupera todos los PG, dados de golpe, espacios de conjuro y usos de descanso, y borra salvaciones contra muerte y PG temporales. El DM gestiona el agotamiento.',
+    'Recupera todos los PG, dados de golpe, espacios de conjuro y usos de descanso, y borra salvaciones contra muerte y PG temporales. El DM gestiona el cansancio.',
   'sheet.restDone': 'Descanso aplicado.',
   'sheet.spellcasting': 'Lanzamiento de conjuros',
   'sheet.spellDc': 'CD de salvación',

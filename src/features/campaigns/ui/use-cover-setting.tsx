@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { notifications, notificationsStore } from '@mantine/notifications'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { newRequestId } from '@/shared/lib/request-id'
@@ -14,7 +14,12 @@ import { hubPainting } from './campaign-painting'
 import { CoverLineAction } from './cover-line-action'
 import './cover-setting.css'
 
-export type CoverAsk = { target: CampaignCover | null; undo: boolean }
+export type CoverAsk = {
+  target: CampaignCover | null
+  undo: boolean
+  /** The cover an undo takes back. When another DM has chosen since, theirs stays. */
+  over?: CampaignCover | null
+}
 type Failure = CoverAsk & { reason: 'offline' | 'forbidden' | 'unavailable' }
 type Done = CoverChange & { undone: boolean }
 
@@ -39,6 +44,7 @@ export function useCoverSetting() {
   const { t } = useTranslation()
   const campaign = useCampaign()
   const { state } = useAuth()
+  const client = useQueryClient()
   const campaigns = useQuery(campaignsQuery(state.user!.id)).data
   const change = useChangeCampaignCover(campaign.id)
   const [wanted, setWanted] = useState<CoverAsk | null>(null)
@@ -50,18 +56,20 @@ export function useCoverSetting() {
   const open = useRef(false)
   const opener = useRef<() => HTMLElement | null>(() => null)
   // The cover moved, here or from another device: an answer from before is not this change's.
-  const latest = useRef(campaign.cover)
-  useEffect(() => {
-    latest.current = campaign.cover
-    request.current.forget()
-  }, [campaign.cover])
+  useEffect(() => request.current.forget(), [campaign.cover])
+  /** Asks the server, not this page: it may be closed, or behind. */
+  const moved = async (over: CampaignCover | null) => {
+    const list = await client.fetchQuery({ ...campaignsQuery(state.user!.id), staleTime: 0 })
+    const now = list.find((entry) => entry.id === campaign.id)
+    return now !== undefined && now.cover !== over
+  }
 
   const paintingOf = (cover: CampaignCover | null) =>
     hubPainting(campaigns ?? [], { id: campaign.id, cover })
   const nameOf = (cover: CampaignCover | null) => t(`start.cover.${paintingOf(cover)}`)
   const shown = wanted ? paintingOf(wanted.target) : hubPainting(campaigns ?? [], campaign)
 
-  const say = (text: string, ask?: CoverAsk & { retry?: boolean; over?: CampaignCover | null }) =>
+  const say = (text: string, ask?: CoverAsk & { retry?: boolean }) =>
     notifications.show({
       id: noticeId,
       color: ask?.retry ? 'red' : undefined,
@@ -75,8 +83,7 @@ export function useCoverSetting() {
               onPress={() => {
                 notifications.hide(noticeId)
                 focusWhenReady(() => opener.current(), { leaving: '.mantine-Notification-root' })
-                // Another DM chose since: their cover stays.
-                if (ask.over === undefined || ask.over === latest.current) void run(ask)
+                void run(ask)
               }}
             />
           )}
@@ -104,6 +111,12 @@ export function useCoverSetting() {
     try {
       for (;;) {
         setWanted(now)
+        if (now.over !== undefined && (await moved(now.over))) {
+          if (!next.current) break
+          now = next.current
+          next.current = null
+          continue
+        }
         const answer = await change(now.target, request.current.idFor(now.target))
         request.current.forget()
         const following: CoverAsk | null = next.current
@@ -141,7 +154,7 @@ export function useCoverSetting() {
       text: t('start.cover.changed', { name: nameOf(done.cover) }),
       undo:
         !done.undone && done.previous !== done.cover && done.cover === campaign.cover
-          ? { target: done.previous, undo: true }
+          ? { target: done.previous, undo: true, over: done.cover }
           : null,
     },
     pick: (cover: CampaignCover) => {

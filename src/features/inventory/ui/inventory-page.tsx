@@ -23,6 +23,7 @@ import {
   useIsRealDm,
 } from '@/features/campaigns'
 import { NoteSlot } from '@/shared/ui/note-slot'
+import { PageHead } from '@/shared/ui/page-head'
 import { inventoryQuery, proposalsQuery, rosterQuery, useInventoryAction } from '../api'
 import { isPersonal, stackName } from '../domain/copy'
 import { canEquip, equippedBySlot, slotsFor } from '../domain/equipment'
@@ -128,7 +129,7 @@ export function InventoryPage() {
   if (!dm && !enabled)
     return (
       <Stack>
-        <Title order={1}>{t('module.inventory')}</Title>
+        <PageHead title={t('module.inventory')} />
         <Paper p="xl">
           <Text>{t('inventory.hidden')}</Text>
         </Paper>
@@ -147,7 +148,7 @@ export function InventoryPage() {
   if (!character)
     return (
       <Stack>
-        <Title order={1}>{t('module.inventory')}</Title>
+        <PageHead title={t('module.inventory')} />
         <Paper p="xl">
           <Text>{t(dm ? 'inventory.noCharacters' : 'characters.emptyPlayer')}</Text>
         </Paper>

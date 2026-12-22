@@ -254,7 +254,10 @@ function Marks({ name, state }: { name: string; state: PartyLineState }) {
       {levelUp !== null && (
         <p className="party-line-mark" data-kind="levelup">
           <ArrowUpCircle size={14} aria-hidden="true" />
-          {t('party.levelUpTo', { level: levelUp })}
+          <span className="party-line-mark-full">{t('party.levelUpTo', { level: levelUp })}</span>
+          <span className="party-line-mark-short" aria-hidden="true">
+            {t('party.levelUpShort', { level: levelUp })}
+          </span>
         </p>
       )}
       {concentration && (

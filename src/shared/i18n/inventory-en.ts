@@ -96,7 +96,7 @@ export const inventoryEn = {
   'inventory.load.heavy':
     '{{carried}} of {{max}} · Heavily encumbered: −{{penalty}} and disadvantage',
   'inventory.load.over': '{{carried}} of {{max}} · Over capacity',
-  'inventory.load.outweighs': '{{item}} weighs more than everything else together.',
+  'inventory.load.outweighs': 'Heaviest: {{item}}, more than everything else together.',
   'inventory.load.heaviest': 'Heaviest: {{items}}.',
   'inventory.card.title': 'Item',
   'inventory.card.weight': 'Weight',

@@ -198,6 +198,18 @@ span.sheet-inspiration {
 .panel-sheet[data-editing] .sheet-edit-stats {
   flex-basis: 100%;
 }
+/* On phones an edit starts with its fields: a low plate, and no ring that only reads, nor its room. */
+@media (max-width: 47.99em) {
+  .panel-sheet[data-editing] .sheet-plate {
+    --plate-ratio: 34%;
+  }
+  .panel-sheet[data-editing] .sheet-plate .sheet-plate-identity {
+    padding-bottom: 0;
+  }
+  .panel-sheet[data-editing] .sheet-ring {
+    display: none;
+  }
+}
 .sheet-edit-stats {
   display: grid;
   gap: 12px;
@@ -804,6 +816,10 @@ span.sheet-inspiration {
    rows instead. Sizes in rem, so both follow the reader's text. */
 .sheet-header {
   container: sheet-header / inline-size;
+}
+/* As the application's header: one size at every text size, beside a note of the same height. */
+.sheet-header .mantine-ActionIcon-root {
+  --ai-size: 44px !important;
 }
 .sheet-header .sheet-back {
   flex: 1 1 0;

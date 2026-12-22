@@ -214,3 +214,9 @@ and [RYT-005 verification](evidence/RYT-005/validation.md).
 90. [ADR 075: Crónicas opens on a cover and grows with the table](decisions/075-chronicles-opens-on-a-cover-and-grows-with-the-table.md):
     one home for each session's summary, a record of the places in use, sharing that belongs to the
     text, no draft state and the old recap kept whole (RYT-258).
+91. [ADR 076: distances are stored in feet and read in the reader's unit](decisions/076-distances-are-stored-in-feet-and-read-in-the-readers-unit.md):
+    metres, feet or squares with the conversion of the Spanish rulebooks, the language decides until
+    the reader chooses, texts keep what their book says (RYT-262).
+92. [ADR 077: the page has its shape before the application runs](decisions/077-the-page-has-its-shape-before-the-application-runs.md):
+    one pure function written into the static page by the build, nothing private kept or drawn, the
+    compass for the first visit (RYT-262).

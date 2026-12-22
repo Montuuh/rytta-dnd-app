@@ -21,7 +21,8 @@ Parchment; every theme owns one scheme (RYT-069, ADR 034).
 Semantic tokens live in src/app/styles.css and feed Mantine variables. Avoid hardcoded
 light backgrounds or white text on pale dark-mode accents. The header has no left sidebar.
 Row 1 shows the logo, the RYTTA brand and the campaign name, plus the search and a unified Profile
-menu (My campaigns, the open campaign's own group, Settings, Sign out). The DM enters the Player
+menu (My campaigns, the open campaign's own group for its DM, Settings, Sign out and, last and apart,
+leaving the campaign). The DM enters the Player
 view from that group, from the search or from Active modules (RYT-262). Theme and language are changed
 only in the Settings drawer (RYT-033, RYT-069, ADR 021, ADR 034). Tablets and laptops show reachable modules in a second row: one non-wrapping,
 scrollable line. Phones (< 48em) use a fixed bottom bar with up to five destinations; when
@@ -889,3 +890,21 @@ hand-built.
   the first paint, and nothing is drawn when there is no summary.
 - **Close**: the row with the reason and "Guardar y cerrar" stays in reach on a phone. The box has no
   picture: that is chosen on the episode's page.
+
+## Lines, notes and the edit line (RYT-262, ADR 076, ADR 077)
+
+- **Party line** (`party-line`): one row per character at every width. The row is a button with
+  `aria-expanded`; its counters open in place and several rows may be open. The "⋯" menu stays on the row,
+  apart from the button. From 48em the row also gives water, rations and gold as values.
+- **Nota** (`<NoteSlot place="turn|head" />`): never fixed over the page. It sits beside the turn actions of a
+  fight or in the page's header, where `PageHead` draws it. A page that already offers a note of its
+  own passes `note={false}`.
+- **Distances**: always `useDistanceFormat`; fields use `DistanceInput`. Never a number with "pies" in a
+  component or a catalogue.
+- **Edit line of the sheet** (`edit-line`): one owner for "Editando", Cancelar and Guardar, fixed over
+  the bottom bar on phones and at the bottom of wide screens. Errors show in it, above the buttons.
+- **Waiting page** (`PageFrame`): the header stays mounted and the page shows its shape. A new route
+  with a shape of its own adds it to `page-frame.tsx`, which also feeds the static start page.
+- **Player view line** (`preview-line`): one thin line under the header with a single way back.
+- **Creating beside a search**: "+" beside the field, with a menu when there are two ways; "⋯" by the title
+  keeps what is not creating.

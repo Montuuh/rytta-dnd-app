@@ -7,8 +7,6 @@ export const liveEn = {
   'live.openFailed_other': 'Note, {{count}} not sent',
   'live.waitingCount_one': '{{count}} to send',
   'live.waitingCount_other': '{{count}} to send',
-  'live.failedCount_one': '{{count}} not sent',
-  'live.failedCount_other': '{{count}} not sent',
   'live.sheetTitle': 'Note · episode {{n}}',
   'live.sheetFirst': 'First note of episode {{n}}',
   'live.note': 'Note',

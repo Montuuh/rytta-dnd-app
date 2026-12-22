@@ -13,7 +13,12 @@ export function useDistanceField() {
     label: (name: string) => t('distance.label', { name, unit: t(`distance.short.${unit}`) }),
     notWhole: (value: number) => {
       const [low, high] = feetAround(value, unit)
-      return t('distance.notWhole', { low: format(low), high: format(high) })
+      const typed = t(`distance.${unit}`, {
+        count: value,
+        value: value.toLocaleString(i18n.language, { maximumFractionDigits: 1 }),
+      })
+      // It names what was typed: the field may already show the value it still has.
+      return t('distance.notWhole', { value: typed, low: format(low), high: format(high) })
     },
   }
 }

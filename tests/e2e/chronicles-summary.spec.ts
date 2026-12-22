@@ -13,6 +13,7 @@ import {
   refuseStorage,
   waysOut,
 } from './fixtures/leaving.ts'
+import { playerChoice } from './fixtures/player-view.ts'
 
 // RYT-258 (H5 to H7): writing an episode's summary in one box, on a phone first. What is written
 // survives a closed tab and a lost connection, and two people never write over each other unseen.
@@ -695,6 +696,34 @@ for (const way of waysOut)
       await goTo(page, '/chronicles/episode/new/write?e=10')
       await expect(box(page)).toHaveValue(kept ? story : '')
     })
+
+test('RYT-262 the Player view asked from the search and then given up leaves the text held as before', async ({
+  page,
+}, info) => {
+  test.skip(phone(info.project.name), 'the editor of a phone is the whole screen')
+  await refuseStorage(page)
+  await open(page, { campaign: 'nine', dm: true })
+  await page.goto(`./campaign/${campaignId}/party`)
+  await expect(page.locator('.party-dm-grid')).toBeVisible()
+  await goTo(page, '/chronicles/episode/new/write?e=10')
+  await expect(title(page)).toBeFocused()
+  await box(page).fill(story)
+  await page.locator('header').getByRole('button', { name: 'Buscar en la campaña' }).click()
+  const search = page.getByRole('dialog', { name: 'Buscar en la campaña' })
+  await search.getByRole('combobox').fill('vista jugador')
+  await search.getByRole('option', { name: /Ver como jugador/ }).click()
+  await question(page).getByRole('button', { name: 'Descartar' }).click()
+  await expect(playerChoice(page)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(playerChoice(page)).toHaveCount(0)
+  await expect(box(page)).toHaveValue(story)
+  await page.waitForTimeout(300)
+  // Still here, and held again: a link asks before it takes the text away.
+  await page.locator('.app-layout nav a').filter({ hasText: 'Grupo' }).first().click()
+  await expect(question(page)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(box(page)).toHaveValue(story)
+})
 
 for (const kept of [true, false])
   test(`RYT-258 closing the tab on the editor ${kept ? 'just closes it' : 'asks, and signing out too'}`, async ({

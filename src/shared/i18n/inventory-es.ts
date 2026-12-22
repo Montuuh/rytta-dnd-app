@@ -99,7 +99,7 @@ export const inventoryEs = {
   'inventory.load.encumbered': '{{carried}} de {{max}} · Cargado: −{{penalty}}',
   'inventory.load.heavy': '{{carried}} de {{max}} · Muy cargado: −{{penalty}} y desventaja',
   'inventory.load.over': '{{carried}} de {{max}} · Por encima de tu capacidad',
-  'inventory.load.outweighs': '{{item}} pesa más que todo lo demás junto.',
+  'inventory.load.outweighs': 'Lo que más pesa: {{item}}, más que todo lo demás junto.',
   'inventory.load.heaviest': 'Lo que más pesa: {{items}}.',
   'inventory.card.title': 'Objeto',
   'inventory.card.weight': 'Peso',

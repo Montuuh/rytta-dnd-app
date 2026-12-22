@@ -1614,13 +1614,11 @@ test('RYT-262 the wizard refuses a speed that is not whole feet and keeps the on
   await expect(speed).toHaveValue('9')
   await speed.fill('10')
   await speed.blur()
-  await expect(
-    page.getByText('Prueba con 9,9 m o 10,2 m: se guarda en pies enteros.'),
-  ).toBeVisible()
+  await expect(page.getByText('10 m no da pies enteros. Prueba con 9,9 m o 10,2 m.')).toBeVisible()
   await expect(speed).toHaveValue('9')
   await speed.fill('7,5')
   await speed.blur()
-  await expect(page.getByText('se guarda en pies enteros', { exact: false })).toHaveCount(0)
+  await expect(page.getByText('no da pies enteros', { exact: false })).toHaveCount(0)
   await expect(speed).toHaveValue('7,5')
 })
 

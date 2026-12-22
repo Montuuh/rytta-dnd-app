@@ -3,6 +3,7 @@ import { ChevronLeft, PenLine } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { useCampaign } from '@/features/campaigns'
+import { NoteSlot } from '@/shared/ui/note-slot'
 import type { Book } from '../domain/book'
 import type { Chronicle } from '../domain/chronicle'
 import { episodeView, type EpisodeView } from '../domain/cover'
@@ -33,6 +34,7 @@ export function EpisodePage({
           <ChevronLeft size={18} aria-hidden="true" />
           {t('chronicles.place.cover')}
         </Link>
+        <NoteSlot place="head" />
         {view.kind === 'ready' && (
           <Button
             component={Link}

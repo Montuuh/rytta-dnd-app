@@ -4205,6 +4205,9 @@ html[data-mantine-color-scheme='light'] .order-counter {
 .page-head-title > h1 {
   min-width: 0;
 }
+.page-head-title > .live-quill {
+  margin-inline-start: auto;
+}
 .page-head-lede {
   margin-top: 6px;
   max-width: 62ch;
@@ -4470,7 +4473,8 @@ html[data-mantine-color-scheme='light'] .order-counter {
   .page-head-title > .live-quill {
     margin-block: -4px;
   }
-  .page-head-main:only-child {
+  .page-head-main:only-child,
+  .page-head:not(:has(.page-head-refresh)) > .page-head-main {
     grid-column: 1 / -1;
   }
   .page-head-actions {
@@ -4519,6 +4523,10 @@ html[data-mantine-color-scheme='light'] .order-counter {
 }
 .balance {
   padding-bottom: calc(12px + 1.5em);
+}
+/* The reason of the load already leaves the room of the scale's numbers. */
+.balance:has(.balance-relief) {
+  padding-bottom: 12px;
 }
 /* Sheet stat tiles: values line up at the bottom and phones use two columns, the odd last
    tile spanning both, so no empty cell is left. */

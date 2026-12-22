@@ -33,6 +33,7 @@ export function DmCenterShell({
   sideNav = 'always',
   refresh,
   panelMenu,
+  note = true,
   children,
 }: {
   current: DmPlace
@@ -47,6 +48,8 @@ export function DmCenterShell({
   refresh?: ReactNode
   /** RYT-262: the panel's own `···`, at the end of the phone bar's title. */
   panelMenu?: ReactNode
+  /** Without "Nota" in the header when the page offers one of its own. */
+  note?: boolean
   children: ReactNode
 }) {
   const { t } = useTranslation()
@@ -122,6 +125,7 @@ export function DmCenterShell({
           title={t('campaign.manage')}
           titleClassName="dm-admin-heading"
           refresh={refresh && <div className="dm-head-refresh">{refresh}</div>}
+          note={note}
         />
       </div>
       {panel && PanelIcon && (

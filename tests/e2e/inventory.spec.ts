@@ -463,13 +463,15 @@ test('RYT-262 a loaded satchel names what weighs most and the penalty in the rea
   const load = page.locator('.balance')
   await page.goto(url)
   await expect(load).toContainText('Sin penalización')
-  await expect(load).not.toContainText('pesa')
+  await expect(load).not.toContainText('Lo que más pesa')
   heavy.name = 'Paquete de explorador'
   heavy.weight_lb =
     90 / fixture.inventory.stacks.find((s) => s.definition_id === heavy.id)!.quantity
   await page.reload()
   await expect(load).toContainText('Cargado: −3 m')
-  await expect(load).toContainText('Paquete de explorador pesa más que todo lo demás junto.')
+  await expect(load).toContainText(
+    'Lo que más pesa: Paquete de explorador, más que todo lo demás junto.',
+  )
   // The announced line keeps to the load; the reason is said once, outside it.
   await expect(load.locator('[aria-live]')).not.toContainText('pesa')
   // A tie of weights names both.

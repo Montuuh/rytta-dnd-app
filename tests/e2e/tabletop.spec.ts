@@ -219,8 +219,8 @@ test('RYT-055 the DM sets up the table, generates a dungeon and works the map', 
   await expect(caption).toContainText('Mazmorra (Piedra), 47 × 26 casillas')
   await expect(caption).toContainText(/\d+ salas, \d+ pasillos, \d+ puertas y \d+ objetos\./)
   // RYT-063: key rooms come with DM notes; traps add more, written when the scene is made.
-  await expect(caption).toContainText(/Para el DM: .*\d+ notas: Entrada.*Objetivo/)
-  await expect(generator.locator('.tt-preview-legend')).toContainText('Nota del DM')
+  await expect(caption).toContainText(/Para el DM: .*\d+ apuntes: Entrada.*Objetivo/)
+  await expect(generator.locator('.tt-preview-legend')).toContainText('Apunte del DM')
   // RYT-068: R rolls another seed while the focus is not in a field.
   await generator.getByRole('radio', { name: 'Normal' }).focus()
   await page.keyboard.press('r')

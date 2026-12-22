@@ -242,6 +242,8 @@ function DmHome() {
     })),
   }
   const view = dmNow(input)
+  const sessionShown =
+    view.main.kind === 'session' || view.lines.some((line) => line.kind === 'session')
 
   // Held decisions (R2): shown at once, sent when the five seconds pass.
   const join = useJoinAction()
@@ -481,6 +483,8 @@ function DmHome() {
       pendingInvitations={facts?.invitations_pending ?? 0}
       sideNav="wide"
       refresh={refresh}
+      // The session on the card has its own "Añadir nota".
+      note={!sessionShown}
     >
       <div className="dm-home" onFocus={focus.onFocus}>
         <PartBoundary fallback={null}>

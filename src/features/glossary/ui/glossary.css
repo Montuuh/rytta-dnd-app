@@ -299,6 +299,12 @@
     min-height: 60dvh;
   }
 }
+.gl-back-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
 .gl-back {
   display: inline-flex;
   align-items: center;

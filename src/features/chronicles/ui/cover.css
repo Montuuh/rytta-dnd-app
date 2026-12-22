@@ -494,6 +494,9 @@ html[data-mantine-color-scheme='light'] .cov-episode {
   font-weight: 600;
   text-decoration: none;
 }
+.cov-episode-bar .live-quill {
+  margin-inline-start: auto;
+}
 .cov-episode-bar .mantine-Button-root {
   display: inline-flex;
   align-items: center;

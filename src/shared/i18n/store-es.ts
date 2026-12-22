@@ -61,6 +61,7 @@ export const storeEs = {
   'satchel.view': 'Vista de la mochila',
   'party.hero': 'Tu personaje',
   'party.levelUpTo': 'Puede subir a nivel {{level}}',
+  'party.levelUpShort': 'Nivel {{level}}',
   'party.resources': 'Recursos',
   'party.openInventory': 'Inventario',
   // RYT-181 the storeroom: head, item sheet, give step, loot view, proposals, discard guard.

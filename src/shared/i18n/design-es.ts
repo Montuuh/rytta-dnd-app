@@ -22,7 +22,7 @@ export const designEs = {
   'dm.auditTimeline': 'Historial de cambios',
   'characters.moreFor': 'Más acciones para {{name}}',
   'characters.holdHint': 'Mantén pulsado para cambiar de 5 en 5',
-  'characters.exhaustionLevel': 'Agotamiento: nivel {{level}} de 6',
+  'characters.exhaustionLevel': 'Cansancio: nivel {{level}} de 6',
   'sheet.hpRing': '{{current}} de {{max}} puntos de golpe',
   'sheet.hpPreview': 'Quedará en {{value}} PG',
   'sheet.tempPreview': 'Tendrás {{value}} PG temporales',

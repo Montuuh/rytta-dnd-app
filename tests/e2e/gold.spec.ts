@@ -424,6 +424,8 @@ test('RYT-211 the gold editor takes an optional reason and sends it with the gol
   const f = await identityFixture(page)
   await page.goto(`${home}/party`)
   const arin = page.getByRole('article', { name: 'Arin', exact: true })
+  // RYT-262: the purse unfolds from the character's line.
+  await arin.getByRole('button', { name: 'Arin', exact: true }).click()
   await arin.getByRole('button', { name: /Editar oro de Arin/ }).click()
   const dialog = page.getByRole('dialog')
   const reason = dialog.getByRole('textbox', { name: 'Motivo (opcional)' })
@@ -740,6 +742,8 @@ test('RYT-211 the character gold editors show the optional reason', async ({ pag
   await identityFixture(page)
   await page.goto(`${home}/party`)
   const arin = page.getByRole('article', { name: 'Arin', exact: true })
+  // RYT-262: the purse unfolds from the character's line.
+  await arin.getByRole('button', { name: 'Arin', exact: true }).click()
   await arin.getByRole('button', { name: /Editar oro de Arin/ }).click()
   await expect(page.getByRole('textbox', { name: 'Motivo (opcional)' })).toBeVisible()
   await evidence(page, info.project.name, 'reason-gold-editor')

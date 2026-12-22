@@ -2383,9 +2383,7 @@ test('RYT-262 an item’s speed bonus steps by a square in metres and refuses pa
   await expect(bonus).toHaveValue('1,5')
   await bonus.fill('2')
   await bonus.blur()
-  await expect(
-    editor.getByText('Prueba con 1,8 m o 2,1 m: se guarda en pies enteros.'),
-  ).toBeVisible()
+  await expect(editor.getByText('2 m no da pies enteros. Prueba con 1,8 m o 2,1 m.')).toBeVisible()
   await expect(bonus).toHaveValue('1,5')
   await bonus.fill('3')
   await expect(editor.getByRole('region', { name: 'Vista previa del objeto' })).toContainText(

@@ -397,6 +397,8 @@ test('RYT-218 the pen holder asks for prose and nothing is saved until it is use
 test('RYT-262 Nota ends the title’s row and holds at 360 px and 150% text', async ({
   page,
 }, info) => {
+  // Up to eighteen pages, one after another.
+  test.setTimeout(90_000)
   await open(page, { dm: true })
   for (const [size, text] of [
     [info.project.use.viewport!.width, '100%'],
@@ -426,10 +428,33 @@ test('RYT-262 Nota ends the title’s row and holds at 360 px and 150% text', as
       expect(await note.evaluate((node) => getComputedStyle(node).position)).not.toBe('fixed')
     }
   }
-  // On phones a DM panel's page heading is only read aloud: no unseen button takes the keyboard.
+  // On phones a DM panel's page heading is only read aloud: Nota is in the panel's bar, once.
   await page.goto(`./campaign/${campaignId}/members?panel=modules`)
   await expect(page.getByRole('heading', { level: 1 })).toBeAttached()
-  await expect(quill(page)).toHaveCount(phone(info.project.name) ? 0 : 1)
+  await expect(quill(page)).toHaveCount(1)
+  await expect(
+    page.locator(phone(info.project.name) ? '.dm-phone-bar' : '.page-head').locator('.live-quill'),
+  ).toBeVisible()
+})
+
+test('RYT-262 the pages with a heading of their own carry Nota too, on phones as well', async ({
+  page,
+}) => {
+  const { book } = await open(page, { dm: true })
+  const told = '75000000-0000-4000-8000-0000000000b1'
+  book.addChapter(told, { episode: 3, title: 'El faro' })
+  for (const [path, name] of [
+    [`chronicles/episode/${told}`, 'El faro'],
+    ['glossary/rule.long-rest', /Descanso largo/],
+  ] as const) {
+    await page.goto(`./campaign/${campaignId}/${path}`)
+    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
+    await expect(quill(page)).toHaveCount(1)
+    await expectTouchTargets(page.locator('#main-content'), 'button.live-quill:visible')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
+  await quill(page).click()
+  await expect(page.getByRole('dialog', { name: 'Nota · episodio 10' })).toBeVisible()
 })
 
 test('RYT-262 in a fight Nota sits by the turn, and the sheet returns there when the fight ends', async ({

@@ -633,7 +633,29 @@ html[data-mantine-color-scheme='light'] .party-mate[data-hidden] .portrait-plate
 .page-head .party-head-actions > .party-create {
   flex: none;
 }
+/* With "Nota" in the row, the time of the last check is said, not shown. */
+@media (min-width: 48em) and (max-width: 74.99em) {
+  .page-head:has(.party-head-actions) .refresh-stamp {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
 @media (max-width: 47.99em) {
+  /* The "+" says it here; its name says what it creates. */
+  .page-head .party-create.mantine-Button-root {
+    width: 44px;
+    padding-inline: 0;
+  }
+  .page-head .party-create .mantine-Button-label {
+    display: none;
+  }
+  .page-head .party-create .mantine-Button-section {
+    margin: 0;
+  }
   .page-head-actions > .party-head-actions {
     /* With large text the two do not fit in one row, and neither may cover the other. */
     flex-wrap: wrap;

@@ -209,7 +209,7 @@ test('DM creates before assignment, edits whole homebrew units and recovers from
   await characterAction(page, 'Arin', 'Editar recursos')
   await page.getByRole('textbox', { name: 'Oro', exact: true }).fill('98')
   await page.getByRole('button', { name: 'Aumentar Oro', exact: true }).click()
-  await page.getByRole('textbox', { name: 'Agotamiento', exact: true }).fill('12')
+  await page.getByRole('textbox', { name: 'Cansancio', exact: true }).fill('12')
   await page.getByRole('button', { name: 'Guardar recursos' }).click()
   await expect(gold).toHaveText('99')
   await characterAction(page, 'Arin', 'Editar recursos')
@@ -507,16 +507,16 @@ test('RYT-025 navigation and exhaustion track adapt to phones and laptops', asyn
   )
   const arin = await unfold(page, 'Arin')
   await arin
-    .getByRole('button', { name: '2 · Subir agotamiento a nivel 2 · Arin', exact: true })
+    .getByRole('button', { name: '2 · Subir cansancio a nivel 2 · Arin', exact: true })
     .click()
   await expect(arin.locator('.exhaustion-pip[data-filled]')).toHaveCount(2)
   // RYT-097: the current top pip says that pressing it steps down one level.
   const top = arin.locator('.exhaustion-pip').nth(1)
   await expect(top).toHaveText('2')
-  await expect(top).toHaveAccessibleName('2 · Bajar agotamiento a nivel 1 · Arin')
-  await expect(top).toHaveAttribute('title', 'Bajar agotamiento a nivel 1')
+  await expect(top).toHaveAccessibleName('2 · Bajar cansancio a nivel 1 · Arin')
+  await expect(top).toHaveAttribute('title', 'Bajar cansancio a nivel 1')
   await expect(arin.locator('.exhaustion-pip').nth(2)).toHaveAccessibleName(
-    '3 · Subir agotamiento a nivel 3 · Arin',
+    '3 · Subir cansancio a nivel 3 · Arin',
   )
   await top.click()
   await expect(arin.locator('.exhaustion-pip[data-filled]')).toHaveCount(1)
@@ -543,12 +543,12 @@ test('RYT-025 keyboard focus stays on steppers, preview switch and More drawer c
   await expect(gold).toBeFocused()
   // The pip's name follows the level it would set next, so hold it by position.
   const pip = arin.locator('.exhaustion-pip').first()
-  await expect(pip).toHaveAccessibleName('1 · Subir agotamiento a nivel 1 · Arin')
+  await expect(pip).toHaveAccessibleName('1 · Subir cansancio a nivel 1 · Arin')
   await pip.focus()
   await page.keyboard.press('Space')
   await expect(arin.locator('.exhaustion-pip[data-filled]')).toHaveCount(1)
   await expect(pip).toBeFocused()
-  await expect(pip).toHaveAccessibleName('1 · Bajar agotamiento a nivel 0 · Arin')
+  await expect(pip).toHaveAccessibleName('1 · Bajar cansancio a nivel 0 · Arin')
 
   // Entering gives focus to the way back; leaving returns it to the profile button.
   await profileMenu(page).focus()
@@ -646,7 +646,7 @@ test('RYT-031/097 Player sees teammates; live state only for those the DM shares
     own.getByRole('img', { name: '30 de 38 puntos de golpe, +5 temporales' }),
   ).toBeVisible()
   await expect(own.getByRole('img', { name: 'Clase de armadura 14' })).toBeVisible()
-  await expect(own.getByRole('img', { name: 'Agotamiento: nivel 0 de 6' })).toBeVisible()
+  await expect(own.getByRole('img', { name: 'Cansancio: nivel 0 de 6' })).toBeVisible()
   await expect(own.locator('.party-ledger')).toContainText('Agua3')
   const party = page.getByRole('region', { name: 'Compañeros', exact: true })
   await expect(party).toBeVisible()
@@ -657,7 +657,7 @@ test('RYT-031/097 Player sees teammates; live state only for those the DM shares
     bea.getByRole('img', { name: '9 de 24 puntos de golpe, +3 temporales' }),
   ).toBeVisible()
   await expect(bea.getByRole('img', { name: 'Clase de armadura 16' })).toBeVisible()
-  await expect(bea.getByRole('img', { name: 'Agotamiento: nivel 2 de 6' })).toBeVisible()
+  await expect(bea.getByRole('img', { name: 'Cansancio: nivel 2 de 6' })).toBeVisible()
   await expect(bea.getByRole('list', { name: 'Estados de Bea' })).toContainText('Envenenado')
   await expect(bea.locator('.party-mate-band')).toBeVisible()
   // RYT-097: an unshared teammate shows who they are and no live state; none reaches the page.
@@ -789,7 +789,7 @@ test('RYT-097 the DM creates from the head and changes counters on the line', as
   await bea.getByRole('button', { name: 'Reducir Raciones de comida · Bea', exact: true }).click()
   await expect(bea.locator('.party-counter[data-kind="rations"]')).toContainText('7')
   await bea
-    .getByRole('button', { name: '3 · Subir agotamiento a nivel 3 · Bea', exact: true })
+    .getByRole('button', { name: '3 · Subir cansancio a nivel 3 · Bea', exact: true })
     .click()
   await expect(bea.locator('.exhaustion-pip[data-filled]')).toHaveCount(3)
   await expect

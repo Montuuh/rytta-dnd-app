@@ -1639,6 +1639,30 @@ test.describe('RYT-262 the cover of the campaign', () => {
     expect(asked(fixture)).toEqual([otherThan(before), null])
   })
 
+  test('Deshacer from another page leaves alone the cover another DM chose since', async ({
+    page,
+  }) => {
+    const { fixture } = await world(page)
+    await page.goto(home)
+    await openCovers(page)
+    const before = await paintingIn(covers(page).locator('[aria-checked="true"]'))
+    await cover(page, otherThan(before)).click()
+    await expect(sheet(page).getByRole('button', { name: 'Deshacer' })).toBeVisible()
+    await sheet(page).getByRole('button', { name: 'Cerrar' }).click()
+    await expect(notice(page)).toContainText(`Portada: ${names[otherThan(before)]}`)
+    await page.locator('nav a:visible').filter({ hasText: 'Grupo' }).first().click()
+    await expect(page).toHaveURL(/\/party$/)
+    const stored = () =>
+      fixture.campaignRows().find((row) => row.id === campaignId) as { cover?: string | null }
+    stored().cover = 'swamp'
+    await notice(page).getByRole('button', { name: 'Deshacer' }).click()
+    await expect(notice(page)).toHaveCount(0)
+    // Read once more, and nothing written: theirs is the one that stays.
+    await page.waitForTimeout(500)
+    expect(stored().cover).toBe('swamp')
+    expect(asked(fixture)).toEqual([otherThan(before)])
+  })
+
   test('the cross closes everything, and the focus is on what opened it', async ({ page }) => {
     await world(page)
     await page.goto(home)

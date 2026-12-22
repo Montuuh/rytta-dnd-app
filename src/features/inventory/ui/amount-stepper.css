@@ -18,11 +18,11 @@
   border-color: var(--app-accent);
 }
 .amount-row[data-edge='min'],
-.amount-row[data-edge='max'] {
+.amount-row[data-edge='max'],
+.amount-row[data-edge='refused'] {
   border-color: var(--app-accent);
 }
-.amount-row[data-edge='digits'],
-.amount-row[data-edge='refused'] {
+.amount-row[data-edge='digits'] {
   border-color: var(--danger);
 }
 .amount-row[data-disabled] {

@@ -154,7 +154,7 @@ export function PhoneStrip({
         </>
       )}
       <div className="tt-pm-note">
-        <NoteSlot place="head" />
+        <NoteSlot place="turn" />
       </div>
       {stale && (
         <p className="tt-pm-offline" role="status">

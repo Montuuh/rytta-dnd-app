@@ -9,8 +9,6 @@ export const liveEs: Record<keyof typeof liveEn, string> = {
   'live.openFailed_other': 'Nota, {{count}} sin enviar',
   'live.waitingCount_one': '{{count}} por enviar',
   'live.waitingCount_other': '{{count}} por enviar',
-  'live.failedCount_one': '{{count}} sin enviar',
-  'live.failedCount_other': '{{count}} sin enviar',
   'live.sheetTitle': 'Nota · episodio {{n}}',
   'live.sheetFirst': 'Primera nota del episodio {{n}}',
   'live.note': 'Nota',

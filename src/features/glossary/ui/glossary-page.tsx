@@ -19,6 +19,7 @@ import {
 } from '@mantine/core'
 import { Drawer } from '@/shared/ui/overlays'
 import { StaleLine } from '@/features/campaigns'
+import { NoteSlot } from '@/shared/ui/note-slot'
 import { PageHead } from '@/shared/ui/page-head'
 import { usePhone, useWide } from '@/shared/ui/use-viewport'
 import {
@@ -499,21 +500,24 @@ export function GlossaryPage() {
         </Anchor>
       )}
       {showReaderOnly ? (
-        <Anchor
-          component={Link}
-          to={indexHref}
-          className="gl-back"
-          onClick={(event) => {
-            // Opened from the index: go back in history so the list keeps its place.
-            if ((location.state as { fromIndex?: boolean } | null)?.fromIndex) {
-              event.preventDefault()
-              navigate(-1)
-            }
-          }}
-        >
-          <ChevronLeft size={18} aria-hidden="true" />
-          {listName}
-        </Anchor>
+        <div className="gl-back-row">
+          <Anchor
+            component={Link}
+            to={indexHref}
+            className="gl-back"
+            onClick={(event) => {
+              // Opened from the index: go back in history so the list keeps its place.
+              if ((location.state as { fromIndex?: boolean } | null)?.fromIndex) {
+                event.preventDefault()
+                navigate(-1)
+              }
+            }}
+          >
+            <ChevronLeft size={18} aria-hidden="true" />
+            {listName}
+          </Anchor>
+          <NoteSlot place="head" />
+        </div>
       ) : (
         <PageHead
           title={inCategory ? listName : t('module.glossary')}

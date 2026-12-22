@@ -5,6 +5,10 @@
   color: var(--app-text);
 }
 
+.landing-email .mantine-Button-label {
+  text-align: center;
+}
+
 .landing-email.mantine-Button-root:hover {
   background: var(--app-raised);
 }

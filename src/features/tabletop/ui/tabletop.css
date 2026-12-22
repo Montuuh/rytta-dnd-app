@@ -86,6 +86,19 @@
   gap: 0.5rem;
   flex-wrap: wrap;
 }
+/* A phone's title takes a second line before it is cut. */
+.tt-editor.is-phone .tt-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+/* On a phone each action finds its own room, so the map starts one row higher. */
+.tt-editor.is-phone .tt-head-actions {
+  display: contents;
+}
 .tt-seal-line {
   display: inline-flex;
   align-items: center;
@@ -3293,17 +3306,34 @@ html.tt-pm-mode {
     border-left: 0;
   }
 }
-/* With the note on the row (92px more), the round goes first and "next" gets a row of its own before
+/* With the note on the row (56px more), the round goes first and "next" gets a row of its own before
    the turn's name is squeezed: both turn lines stay whole. */
-@container (max-width: 30rem) {
+@container (max-width: 27rem) {
   .tt-pm-strip:has(.tt-pm-note:not(:empty)) .tt-pm-round {
     display: none;
   }
+  /* "¡Te toca!" is never cut: the names give way, and "next" takes only what it needs. */
+  .tt-pm-strip:has(.tt-pm-note:not(:empty)) .tt-pm-now,
+  .tt-pm-strip:has(.tt-pm-note:not(:empty)) .tt-pm-now > div {
+    min-width: min-content;
+  }
+  .tt-pm-strip:has(.tt-pm-note:not(:empty)) .tt-pm-now > div {
+    flex: 1 1 auto;
+  }
+  .tt-pm-strip:has(.tt-pm-note:not(:empty)) .tt-pm-now .tt-pm-name {
+    width: 0;
+    min-width: 100%;
+  }
+  .tt-pm-strip:has(.tt-pm-note:not(:empty)) .tt-pm-next {
+    flex: 0 1 auto;
+    max-width: 36%;
+  }
 }
-@container (max-width: 27rem) {
+@container (max-width: 21.5rem) {
   .tt-pm-strip:has(.tt-pm-note:not(:empty)) .tt-pm-next {
     order: 4;
     flex: 1 0 100%;
+    max-width: none;
     padding: 0 0.5rem 0.25rem 2.75rem;
     border-left: 0;
   }
@@ -3322,7 +3352,7 @@ html.tt-pm-mode {
   font-size: 0.9375rem;
   font-weight: 600;
 }
-/* RYT-262: "Nota" ends the first row of the strip (about 92px). Without it the strip is as it was. */
+/* RYT-262: "Nota" ends the first row of the strip (about 56px). Without it the strip is as it was. */
 .tt-pm-note {
   flex: none;
   order: 3;

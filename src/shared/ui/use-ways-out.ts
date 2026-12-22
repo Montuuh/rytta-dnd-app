@@ -85,12 +85,16 @@ export function useWaysOut(holding: boolean, ask: (way: WayOut, go: () => void) 
     leave: async (go: () => void, mayReturn = false) => {
       if (!holding) return pass(go)
       setGone(true)
+      const from = window.location.pathname
       await afterOverlayEntriesSettle()
       // A second look: the entry goes back once React has committed that nothing is held.
       await afterOverlayEntriesSettle()
       pass(go)
       // Choosing who to look as may be given up, and the page is still here.
       if (mayReturn) setGone(false)
+      // An action of the address (`?do=`) stays on the page, and may be given up too. It is held
+      // again once the action has taken itself off the address.
+      else if (window.location.pathname === from) window.setTimeout(() => setGone(false), 100)
     },
   }
 }

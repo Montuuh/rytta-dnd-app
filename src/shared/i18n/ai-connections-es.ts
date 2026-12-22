@@ -235,7 +235,7 @@ export const aiConnectionsEs = {
   'aiPending.field.gold': 'Oro',
   'aiPending.field.water': 'Agua',
   'aiPending.field.rations': 'Raciones',
-  'aiPending.field.exhaustion': 'Agotamiento',
+  'aiPending.field.exhaustion': 'Cansancio',
   'aiPending.field.proposal': 'Propuesta',
   'aiPending.field.decision': 'Decisión',
   'aiPending.field.noteToPlayer': 'Nota para el jugador',

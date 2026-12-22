@@ -278,9 +278,7 @@ test('RYT-171 species, backgrounds and feats edit in their own forms', async ({ 
   const speed = page.getByRole('textbox', { name: 'Velocidad (m)' })
   await speed.fill('10')
   await speed.blur()
-  await expect(
-    page.getByText('Prueba con 9,9 m o 10,2 m: se guarda en pies enteros.'),
-  ).toBeVisible()
+  await expect(page.getByText('10 m no da pies enteros. Prueba con 9,9 m o 10,2 m.')).toBeVisible()
   await expect(speed).toHaveValue('10')
   await speed.fill('9')
   await page.getByRole('button', { name: 'Añadir rasgo' }).click()
@@ -1020,7 +1018,7 @@ test('RYT-262 a weapon range is typed in the reader’s unit and saved in feet',
   // A half that is not whole feet is named, and the entry is not saved with it.
   await range.fill('45/181')
   await expect(
-    page.getByText('Prueba con 180,9 m o 181,2 m: se guarda en pies enteros.'),
+    page.getByText('181 m no da pies enteros. Prueba con 180,9 m o 181,2 m.'),
   ).toBeVisible()
   await page.getByRole('button', { name: 'Guardar', exact: true }).click({ force: true })
   expect(longbow().data).toMatchObject({ index: { properties: { range: '150/600' } } })

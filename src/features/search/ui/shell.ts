@@ -82,8 +82,15 @@ export function stepTo(key: string, at: number, count: number): number | null {
  */
 export function sheetHeight({ height, inset }: { height: number; inset: number }): number {
   if (height < 420) return height
-  return inset > 0 ? height - 52 : Math.round(height * 0.85)
+  return inset > 0 ? height - 50 : Math.round(height * 0.85)
 }
+
+/**
+ * Whether so little height is left, counted in the reader's own text size, that a pinned row would
+ * take the place of the answer.
+ */
+export const isTight = (height: number, text = rootText()) => height < 26 * text
+const rootText = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
 
 /** What happened that leaves focus somewhere else. */
 export type FocusCause =
@@ -93,8 +100,6 @@ export type FocusCause =
   | 'left'
   /** The search changed under the reader's hand: a last search run, the list cleared, a retry. */
   | 'stayed'
-  /** The search could not load. */
-  | 'failed'
 export type FocusTarget = 'opener' | 'trigger' | 'main' | 'field'
 
 /** The first of these that exists takes focus, so it never rests on the page. */
@@ -106,7 +111,5 @@ export function focusOrder(event: FocusCause): readonly FocusTarget[] {
       return ['main']
     case 'stayed':
       return ['field']
-    case 'failed':
-      return ['trigger', 'main']
   }
 }

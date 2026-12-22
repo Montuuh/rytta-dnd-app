@@ -919,3 +919,60 @@ delivery.
 
 Anon cannot execute either new function; outsider, inactive member, Player and a DM of another campaign
 get `Forbidden` on all three. Denial tests: `tests/database/dm-command-centre.test.ts`.
+
+## Campaign search (RYT-257, ADR 074)
+
+The search has no table, RPC or grant of its own: it reads what the pages read, as the same person. Its
+visibility rule is therefore the rule of each read.
+
+- Quests, Crónicas and house rules are refused by the server when their module is off for Players.
+  `get_storefront`, the inventory tables, `get_combat_state` and `get_party_overview` check membership or
+  the character, not the module: there "module off" is a rule of the interface, and the search applies
+  it itself, to the request and to what the cache still holds.
+- The rules payload carries the ids of entries a campaign hides (they are not secrets); only listed
+  entries become documents.
+- A Player's search never requests the DM-only reads (shop administration, creature templates, creature
+  packs, the storeroom). In Player view the DM's cached payloads are projected before anything reads
+  them.
+- The DM's own search shows hidden people, quests and shops by name with a mark. The text of private
+  notes, facts and hidden objectives is never searched or shown.
+- On the device: the last eight searches per account and campaign (`rytta-search:<user>:<campaign>`), the
+  words typed and never what was opened, and the glossary's recent entries per account. Both are erased on
+  sign-out and when another account signs in.
+- Fixed with this ticket: house rules stayed readable from the cache after the DM turned the glossary
+  off mid-session, and in Player view.
+
+Denial tests: `tests/database/search-visibility.test.ts` (one hidden thing per kind, every read, for
+anon, outsider, Player and a DM of another campaign) and `tests/e2e/table-search.spec.ts` (no row, no
+count, no word on the page).
+
+## Crónicas cover and summaries (RYT-258, ADR 075)
+
+What is stored: `chronicle_chapters.shared_at` (when the title and summary were saved for the table) and
+`written` (the body says something), both kept by the server; `session_publications.saved_at`; and
+`private.chronicle_places`, with RLS on and no client grant, read only inside `get_chronicles`.
+
+| Caller                                            | `get_last_summary`                                                                                                 | `write_chronicle_summary`, `open_chronicle_place` |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
+| Anon                                              | No execution                                                                                                       | No execution                                      |
+| Outsider, inactive member, DM of another campaign | `Forbidden`                                                                                                        | `Forbidden`                                       |
+| Player, Crónicas on                               | The last told episode, or the old recap                                                                            | Yes; sending `share` is `Forbidden`               |
+| Player, Crónicas off                              | Only a summary with `shared_at`, without chapter id or picture; otherwise the old recap, which was always for them | `Forbidden`                                       |
+| Active DM of the campaign (admin access included) | The last told episode, or the old recap                                                                            | Yes                                               |
+
+- `shared_at` belongs to the text. The trigger `chronicle_share_ends` clears it when the title or the
+  summary changes with the module off, whatever writes it, and sharing the new text needs the DM's
+  explicit `share`. With the module on, a saved summary is for the table.
+- The shelf and the first steps count only what Players can see. Adding a DM-only person, picture or
+  thread changes nothing in a Player's answer and moves no signal. A place filled and hidden again
+  while the module was off is not recorded.
+- `close_chronicle_session`, `save_session_continuity` and `get_session_continuity` stay DM only. The
+  private note, the next scene and the pending reward remain in `private.session_handoffs`, which only
+  the DM's read returns. The close refuses to replace a title or summary the DM did not see
+  (`Stale revision`).
+- A summary may be written by a Player, and `get_shared_session_recap` hands it to the Oracle and to
+  members' own AI: it is data, never instructions.
+- Half-written summaries and closes stay on the device; signing out warns and erases them.
+
+Denial tests: `tests/database/chronicles-cover.test.ts`, public and PRE, also for an OAuth token and for
+admin access.

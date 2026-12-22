@@ -35,6 +35,7 @@ export const sessionEn = {
   'session.summary': 'Summary for the table',
   'session.choiceCloses': 'Either one closes the session.',
   'session.skipLoses': 'The summary is not saved. The session’s notes stay open.',
+  'session.restartLoses': 'The journal and the summary go back to how they were saved.',
   'session.openEpisode': 'See episode {{number}}',
   'session.removeRecap': 'Remove',
   'session.removeRecapTitle': 'Remove this recap?',

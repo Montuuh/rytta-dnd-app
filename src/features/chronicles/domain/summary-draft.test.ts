@@ -192,6 +192,9 @@ describe('the copy on this device', () => {
       },
     })
     expect(writeSummaryCopy(scope, copy)).toBe(false)
+    // Not kept, but still here while the app is open.
+    expect(readSummaryCopy(scope)).toEqual(copy)
+    clearSummaryCopy(scope)
     expect(readSummaryCopy(scope)).toBeNull()
   })
 })

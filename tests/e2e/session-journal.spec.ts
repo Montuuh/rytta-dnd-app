@@ -164,6 +164,7 @@ test('RYT-145 a stale close keeps the DM draft and offers the current saved vers
 })
 test('RYT-145 the DM can read the published recap in player preview', async ({ page }) => {
   await identityFixture(page, { party: true, modules: ['party', 'combat'] })
+  await chronicle(page)
   await page.route('**/rpc/get_last_summary', (r) =>
     r.fulfill({
       json: {

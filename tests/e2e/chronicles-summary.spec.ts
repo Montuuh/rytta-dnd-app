@@ -5,6 +5,14 @@ import { clippedLabels, expectTouchTargets, limitMatrix } from './fixtures/audit
 import { vera } from './fixtures/chronicles-book.ts'
 import { coverCampaign, coverChapterId } from './fixtures/chronicles-cover.ts'
 import { realtimeFixture } from './fixtures/realtime.ts'
+import {
+  closeTab,
+  go as goTo,
+  keptNotice,
+  question,
+  refuseStorage,
+  waysOut,
+} from './fixtures/leaving.ts'
 
 // RYT-258 (H5 to H7): writing an episode's summary in one box, on a phone first. What is written
 // survives a closed tab and a lost connection, and two people never write over each other unseen.
@@ -381,9 +389,7 @@ test('RYT-258 leaving by a link and signing out both say what stays and what goe
   if (!phone(info.project.name)) {
     // Only a tablet keeps the links around the box.
     await page.locator('.app-header a[href*="/campaign/"]').first().click()
-    const ask = page.getByRole('dialog', { name: 'Sin guardar' })
-    await expect(ask).toContainText('Lo escrito se queda en este dispositivo.')
-    await ask.getByRole('button', { name: 'Salir' }).click()
+    await expect(keptNotice(page)).toBeVisible()
     await expect(box(page)).toHaveCount(0)
   } else await page.goto(`./campaign/${campaignId}`)
   await page.getByRole('button', { name: /^(Perfil|Menú de perfil|Cuenta)/ }).click()
@@ -655,4 +661,118 @@ test('RYT-258 who writes is told when someone asks for the turn, and hands it ov
   await page.getByRole('button', { name: 'Dárselo' }).click()
   await expect(page.locator('#cov-episode-title')).toBeFocused()
   expect(mine().summary).toBe(story)
+})
+
+for (const way of waysOut)
+  for (const kept of [true, false])
+    test(`RYT-258 leaving the editor by ${way.name}: ${kept ? 'kept here, it goes and says so once' : 'not kept, it asks first'}`, async ({
+      page,
+    }, info) => {
+      test.skip(phone(info.project.name) && !way.phone, 'not on a phone')
+      if (!kept) await refuseStorage(page)
+      await open(page, { campaign: 'nine', dm: true })
+      await page.goto(`./campaign/${campaignId}/party`)
+      await expect(page.locator('.party-dm-grid')).toBeVisible()
+      await goTo(page, '/chronicles/episode/new/write?e=10')
+      await expect(title(page)).toBeFocused()
+      await box(page).fill(story)
+      const warning = page.getByText('Este navegador no guarda copia: no cierres la página.')
+      await expect(warning).toHaveCount(kept ? 0 : 1)
+      if (!kept) {
+        await way.leave(page)
+        await expect(question(page)).toContainText('si sales, se pierde.')
+        await page.keyboard.press('Escape')
+        await expect(question(page)).toBeHidden()
+        await expect(box(page)).toHaveValue(story)
+        // Held again after a no, as many times as it takes.
+        await way.leave(page)
+        await question(page).getByRole('button', { name: 'Descartar' }).click()
+      } else await way.leave(page)
+      await way.left(page)
+      await expect(question(page)).toHaveCount(0)
+      await expect(keptNotice(page)).toHaveCount(kept ? 1 : 0)
+      if (way.name === 'the Player view') return
+      await goTo(page, '/chronicles/episode/new/write?e=10')
+      await expect(box(page)).toHaveValue(kept ? story : '')
+    })
+
+for (const kept of [true, false])
+  test(`RYT-258 closing the tab on the editor ${kept ? 'just closes it' : 'asks, and signing out too'}`, async ({
+    page,
+    context,
+  }, info) => {
+    if (!kept) await refuseStorage(page)
+    const server = await open(page)
+    await page.goto(writeNew(3))
+    await box(page).click()
+    await page.keyboard.type('El agua subió.')
+    if (kept) {
+      expect(await closeTab(page)).toBe(false)
+      const back = await another(context, server)
+      await back.goto(writeNew(3))
+      await expect(box(back)).toHaveValue('El agua subió.')
+      return
+    }
+    expect(await closeTab(page)).toBe(true)
+    await expect(box(page)).toHaveValue('El agua subió.')
+    if (phone(info.project.name)) return
+    await page.getByRole('button', { name: /^Perfil/ }).click()
+    await page.getByRole('menuitem', { name: 'Cerrar sesión', exact: true }).click()
+    const warning = page.getByRole('dialog', { name: 'Hay cosas sin enviar' })
+    await warning.getByRole('button', { name: 'Cancelar' }).click()
+    await expect(box(page)).toHaveValue('El agua subió.')
+    await page.getByRole('button', { name: /^Perfil/ }).click()
+    await page.getByRole('menuitem', { name: 'Cerrar sesión', exact: true }).click()
+    await warning.getByRole('button', { name: /perderlos/ }).click()
+    await expect(page.getByRole('button', { name: 'Continuar con Google' })).toBeVisible()
+    // It is gone, and nothing says otherwise.
+    await page.waitForTimeout(200)
+    await expect(keptNotice(page)).toHaveCount(0)
+  })
+
+test('RYT-258 not kept and saved, the page goes on without asking and Back leaves in one press', async ({
+  page,
+}) => {
+  await refuseStorage(page)
+  const server = await open(page)
+  await page.goto(chronicles)
+  await expect(page.getByRole('heading', { name: 'La última vez' })).toBeVisible()
+  await goTo(page, '/chronicles/episode/new/write?e=3')
+  await expect(title(page)).toBeFocused()
+  await title(page).fill('La marea negra')
+  await box(page).fill(story)
+  const lost = await watchFocus(page)
+  await save(page).click()
+  await expect(heading(page, 'La marea negra')).toBeFocused()
+  expect(await lost()).toBe(0)
+  await expect(question(page)).toHaveCount(0)
+  expect(writes(server)).toHaveLength(1)
+  await page.evaluate(() => history.back())
+  await expect(page).toHaveURL(/\/chronicles$/)
+})
+
+test('RYT-258 "Descartarlo" asks once something was written on what came back', async ({
+  page,
+}) => {
+  await open(page)
+  await page.goto(writeNew(3))
+  await box(page).fill(story)
+  await page.reload()
+  await expect(box(page)).toHaveValue(story)
+  const discard = page.getByRole('button', { name: 'Descartarlo' })
+  await box(page).fill(`${story} Y volvimos.`)
+  await discard.click()
+  await question(page).getByRole('button', { name: 'Seguir escribiendo' }).click()
+  await expect(box(page)).toHaveValue(`${story} Y volvimos.`)
+  await discard.click()
+  await question(page).getByRole('button', { name: 'Descartar' }).click()
+  await expect(box(page)).toHaveValue('')
+  await expect(box(page)).toBeFocused()
+  await expect(discard).toHaveCount(0)
+  // Untouched since it came back, one press is enough: it is what the notice says.
+  await box(page).fill(story)
+  await page.reload()
+  await discard.click()
+  await expect(question(page)).toHaveCount(0)
+  await expect(box(page)).toHaveValue('')
 })

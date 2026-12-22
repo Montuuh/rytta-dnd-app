@@ -1,13 +1,17 @@
+import type { WayOut } from '@/shared/ui/use-ways-out'
 import type { BookErrorCode } from './book'
 
 /** RYT-258 (H7): what the summary's editor shows and where the keyboard goes, in one place. */
 
 /**
- * What waits for a yes because it leaves something typed behind: `cancel` this page, `route` a
- * link, `skip` closing the session without the episode, `theirs` keeping the other person's text.
+ * What waits for a yes because it loses something typed: `cancel` this page, `leave` it any other
+ * way, `skip` closing the session without the episode, `theirs` keeping the other person's text,
+ * `restart` dropping what came back from this device and was written on since.
  */
 export type SummaryAsk =
-  { about: 'cancel' } | { about: 'route'; route: string } | { about: 'skip' } | { about: 'theirs' }
+  { about: 'cancel' | 'skip' | 'theirs' | 'restart' } | { about: 'leave'; way: WayOut }
+/** `stored`: this device keeps the text, a closed tab included. */
+export type Written = { unsaved: boolean; stored: boolean }
 
 export type SummaryFocus = 'title' | 'text' | 'pen' | 'choice' | 'heading'
 export type SummaryFlow = {
@@ -44,8 +48,7 @@ export type SummaryEvent =
   /** From both texts back to the box, to go on writing. */
   | { type: 'rewrite' }
   | { type: 'keepTheirs' }
-  /** Someone wants to leave something typed behind; `unsaved` when there is something. */
-  | { type: 'ask'; ask: SummaryAsk; unsaved: boolean }
+  | { type: 'ask'; ask: SummaryAsk; written: Written }
   /** The question was answered, either way. */
   | { type: 'answered' }
 
@@ -100,7 +103,7 @@ export function summaryFlow(flow: SummaryFlow, event: SummaryEvent): SummaryFlow
         ? { ...flow, phase: 'writing', focus: go('text') }
         : flow
     case 'ask':
-      return mustAsk(flow, event.ask, event.unsaved) ? { ...flow, asking: event.ask } : flow
+      return mustAsk(flow, event.ask, event.written) ? { ...flow, asking: event.ask } : flow
     case 'answered':
       return { ...flow, asking: null }
     case 'saved':
@@ -116,29 +119,34 @@ export const canSend = (flow: SummaryFlow) =>
   flow.online && !flow.busy && (flow.phase === 'writing' || flow.phase === 'choosing')
 
 /**
- * Whether it takes a yes. While a save is on its way nothing is discarded: refused, the text waits
- * on the device. Beside both texts, keeping theirs always loses the writer's own.
+ * The one rule for every way out (a link, a jump, Back, the Player view, a closed tab): kept on
+ * this device, the person goes and is told so once; not kept, they are asked first.
  */
-export function mustAsk(flow: SummaryFlow, ask: SummaryAsk, unsaved: boolean) {
-  if (flow.busy || flow.done || flow.phase === 'reading') return false
-  return ask.about === 'theirs' ? flow.phase === 'choosing' : unsaved
-}
-
-/** Whether a yes loses the text for good. A link leaves it here, if this device keeps it. */
-export const askLoses = (ask: SummaryAsk, safe: boolean) => ask.about !== 'route' || !safe
+export const losesOnLeaving = ({ unsaved, stored }: Written) => unsaved && !stored
 
 /**
- * The one line that says why the text is not saved: no connection says more than the failure it
- * causes, and a text too long cannot be sent again as it is.
+ * Whether it takes a yes. While a save is on its way only leaving can lose the text: refused, it
+ * goes back to a page that is gone. Beside both texts, keeping theirs always loses one's own.
+ */
+export function mustAsk(flow: SummaryFlow, ask: SummaryAsk, written: Written) {
+  if (flow.done) return false
+  if (ask.about === 'leave') return losesOnLeaving(written)
+  if (flow.busy || flow.phase === 'reading') return false
+  return ask.about === 'theirs' ? flow.phase === 'choosing' : written.unsaved
+}
+
+/**
+ * The one line that says why the text is not saved, or not safe: no connection says more than the
+ * failure it causes, and a text too long cannot be sent again as it is.
  */
 export const summaryLine = (
   flow: SummaryFlow,
-  over = false,
-): 'offline' | 'over' | SummaryFlow['problem'] =>
+  { over = false, unkept = false }: { over?: boolean; unkept?: boolean } = {},
+): 'offline' | 'over' | 'unkept' | SummaryFlow['problem'] =>
   flow.done
     ? null
     : !flow.online
       ? 'offline'
       : over && flow.phase === 'writing'
         ? 'over'
-        : flow.problem
+        : (flow.problem ?? (unkept ? 'unkept' : null))

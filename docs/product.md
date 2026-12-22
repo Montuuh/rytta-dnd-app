@@ -33,6 +33,17 @@ live encounter with whose turn and the party's life, an open session, or the thr
 the party at a glance; join requests, orders, proposals and rests waiting in one place, settled in
 place with five seconds to undo; and shortcuts by moment (ADR 073).
 
+Everyone has one search in the header of every campaign screen: the rules, in Spanish or English and
+with small mistakes forgiven, and whatever that person can already see in the campaign. The best match
+reads without opening it, a rule opens over the current screen, and before typing it offers what
+affects the reader now. Nothing hidden from a Player appears, not even as a count (ADR 074). The
+glossary stays a module, to read at leisure and for the house rules.
+
+Crónicas opens on a cover: the last summary and the earlier episodes. A new campaign starts with three
+first steps, and the other places appear as the table uses them; one short summary per session, written
+by anyone in one box, is enough. Closing a session writes that session's summary and never replaces an
+earlier one, and "La última vez" at the top of Grupo opens it (ADR 075).
+
 Accepted requirement for RYT-003: the DM creates a character before inviting its Player.
 The invitation targets that character; acceptance links it to the Player in the same campaign.
 Initially each Player has at most one assigned character per campaign, and a character has

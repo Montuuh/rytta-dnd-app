@@ -37,6 +37,7 @@ export const sessionEs = {
   'session.summary': 'Resumen para la mesa',
   'session.choiceCloses': 'Con cualquiera de los dos se cierra la sesión.',
   'session.skipLoses': 'El resumen no se guarda. Las notas de la sesión siguen abiertas.',
+  'session.restartLoses': 'El diario y el resumen vuelven a como estaban guardados.',
   'session.openEpisode': 'Ver el episodio {{number}}',
   'session.removeRecap': 'Quitar',
   'session.removeRecapTitle': '¿Quitar este resumen?',

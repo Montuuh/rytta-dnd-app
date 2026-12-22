@@ -7,8 +7,7 @@ import { useNavigate } from 'react-router'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { Skeleton } from '@/shared/ui/kit/skeleton'
 import { UnsavedDialog } from '@/shared/ui/unsaved-dialog'
-import { afterOverlayEntriesSettle } from '@/shared/ui/use-back-to-close'
-import { useLeaveGuard } from '@/shared/ui/use-leave-guard'
+import { useKeptNotice, useWaysOut } from '@/shared/ui/use-ways-out'
 import { chroniclesQuery, useChronicleAccess } from '../api'
 import { useBook, useBookWrites } from '../book-api'
 import { bookCode, nextEpisode, penState, type Book, type Chapter } from '../domain/book'
@@ -30,7 +29,7 @@ import {
 } from '../domain/summary-draft'
 import {
   canSend,
-  askLoses,
+  losesOnLeaving,
   mustAsk,
   startSummary,
   summaryFlow,
@@ -309,6 +308,8 @@ function Writer({
     alive.current = true
     // The server already has what this copy held.
     if (first.restored === null) clearSummaryCopy(place)
+    // Come back from memory alone, it is still not kept.
+    else keep(first.mine, first.base)
     if (flow.phase === 'writing' && base.revision !== null) takeQuietly(base.id)
     return () => {
       alive.current = false
@@ -340,6 +341,18 @@ function Writer({
     if (!other) dispatch({ type: 'freed' })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reading, other])
+
+  // ---------- Ways out ----------
+  const written = {
+    unsaved: changed && !flow.done && flow.phase !== 'reading',
+    stored: safe,
+  }
+  /** What the question on screen is about to do. */
+  const then = useRef<() => void>(() => undefined)
+  const ways = useWaysOut(losesOnLeaving(written), (way, go) => askOr({ about: 'leave', way }, go))
+  useKeptNotice(() => written.unsaved && written.stored && readSummaryCopy(place) !== null)
+  /** This page's own moves: nothing holds them, and Back does not return to a finished page. */
+  const move = (to: string) => void ways.leave(() => void navigate(to, { replace: true }))
 
   // ---------- The text ----------
   const keep = (text: SummaryText, on: SummaryBase) => {
@@ -383,7 +396,7 @@ function Writer({
     clearSummaryCopy(place)
     if (!alive.current) return
     dispatch({ type: 'saved' })
-    void navigate(episodePath(campaign.id, sent.chapter.id), { replace: true })
+    move(episodePath(campaign.id, sent.chapter.id))
   }
   const save = () => {
     if (ready && changed && !empty) void send(base, mine)
@@ -409,7 +422,7 @@ function Writer({
     if (flow.busy || !current) return
     clearSummaryCopy(place)
     dispatch({ type: 'keepTheirs' })
-    void navigate(episodePath(campaign.id, current.id), { replace: true })
+    move(episodePath(campaign.id, current.id))
   }
   const copy = async (text: string) => {
     try {
@@ -424,41 +437,51 @@ function Writer({
   const asChapter = async () => {
     if (!(await copy(mine.summary))) return
     const chapter = current ? `?c=${current.id}` : ''
-    void navigate(`${placePath(campaign.id, 'book')}${chapter}`)
+    // The text goes along on the clipboard, so nothing is asked.
+    void ways.leave(() => void navigate(`${placePath(campaign.id, 'book')}${chapter}`))
   }
 
   // ---------- Leaving ----------
-  const unsaved = changed && !flow.done && flow.phase !== 'reading'
-  /** Does it, or asks first when it leaves something typed behind (`mustAsk`). */
-  const askOr = (ask: SummaryAsk, go: () => void) =>
-    mustAsk(flow, ask, unsaved) ? dispatch({ type: 'ask', ask, unsaved }) : go()
-  useLeaveGuard(unsaved, (route) => askOr({ about: 'route', route }, () => void navigate(route)))
+  /** Does it, or asks first when it loses something typed (`mustAsk`). */
+  const askOr = (ask: SummaryAsk, go: () => void, unsaved = written.unsaved) => {
+    const now = { ...written, unsaved }
+    if (!mustAsk(flow, ask, now)) return go()
+    then.current = go
+    dispatch({ type: 'ask', ask, written: now })
+  }
   const out = () =>
-    void navigate(
-      start.chapter ? episodePath(campaign.id, start.chapter.id) : chroniclesPath(campaign.id),
-      { replace: true },
-    )
-  const go = async () => {
+    move(start.chapter ? episodePath(campaign.id, start.chapter.id) : chroniclesPath(campaign.id))
+  const startOver = () => {
+    change(base.text)
+    setRestored(null)
+    focusWhenReady(() => textRef.current)
+  }
+  const go = () => {
     const { asking } = flow
     dispatch({ type: 'answered' })
-    if (!asking) return
-    if (askLoses(asking, true)) clearSummaryCopy(place)
-    await afterOverlayEntriesSettle()
-    if (asking.about === 'theirs') keepTheirs()
-    else if (asking.about === 'route') void navigate(asking.route)
-    else out()
+    if (asking?.about === 'cancel') clearSummaryCopy(place)
+    if (asking?.about !== 'leave') return then.current()
+    // Choosing a Player may be given up: the text stays until the page is really gone.
+    if (asking.way !== 'view') clearSummaryCopy(place)
+    void ways.leave(then.current, asking.way === 'view')
+  }
+  const stay = () => {
+    dispatch({ type: 'answered' })
+    ways.stay()
   }
 
   // ---------- The page ----------
-  const problem = summaryLine(flow, level === 'over')
+  const problem = summaryLine(flow, { over: level === 'over', unkept: losesOnLeaving(written) })
   const line =
     problem === 'offline'
       ? t(safe ? 'cover.write.offline' : 'cover.write.offlineUnsafe')
       : problem === 'over'
         ? t('cover.write.over', { count: excess })
-        : problem
-          ? t(`book.saveError.${problem}`)
-          : null
+        : problem === 'unkept'
+          ? t('cover.write.noCopy')
+          : problem
+            ? t(`book.saveError.${problem}`)
+            : null
   const writer = current ? authorName(t, current.writer) : ''
   const notice = current && pen && other && (
     <PenNotice
@@ -531,7 +554,7 @@ function Writer({
             canKeepMine={canKeep}
             onShare={setShareMine}
             onKeepMine={keepMine}
-            onKeepTheirs={() => askOr({ about: 'theirs' }, () => undefined)}
+            onKeepTheirs={() => askOr({ about: 'theirs' }, keepTheirs)}
             onCopyMine={() => void copy(merged.summary)}
           />
         ) : (
@@ -570,10 +593,8 @@ function Writer({
                     mih={44}
                     aria-disabled={flow.busy || undefined}
                     onClick={() => {
-                      if (flow.busy) return
-                      change(base.text)
-                      setRestored(null)
-                      textRef.current?.focus()
+                      if (!flow.busy)
+                        askOr({ about: 'restart' }, startOver, !sameText(mine, first.mine))
                     }}
                   >
                     {t('book.discard')}
@@ -595,10 +616,15 @@ function Writer({
       </Frame>
       <UnsavedDialog
         opened={flow.asking !== null}
-        loses={flow.asking !== null && askLoses(flow.asking, safe)}
-        body={flow.asking?.about === 'theirs' ? t('cover.conflict.losesMine') : undefined}
-        onStay={() => dispatch({ type: 'answered' })}
-        onGo={() => void go()}
+        body={
+          flow.asking?.about === 'theirs'
+            ? t('cover.conflict.losesMine')
+            : flow.asking?.about === 'leave'
+              ? t('cover.write.leaveLoses')
+              : undefined
+        }
+        onStay={stay}
+        onGo={go}
       />
     </>
   )

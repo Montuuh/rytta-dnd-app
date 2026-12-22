@@ -1,6 +1,6 @@
 import type { PartyMember } from '@/features/characters'
 import type { Combatant, Encounter } from '@/features/combat'
-import type { Catalog } from '@/features/glossary'
+import { categoriesOf, type Catalog, type CategorySummary } from '@/features/glossary'
 import type { SearchEntryOf, SearchRole } from './types'
 
 /** The six actions a turn uses most, in the order they are drawn. */
@@ -8,6 +8,10 @@ const commonActions = ['attack', 'help', 'dash', 'disengage', 'dodge', 'hide'].m
   (key) => `action.${key}`,
 )
 const recentRows = 5
+const knownRules = [
+  ...['condition.grappled', 'condition.prone', 'action.dodge'],
+  ...['rule.cover', 'rule.short-rest', 'rule.concentration'],
+]
 
 type Affected = { conditions?: readonly string[] | null; exhaustion?: number | null }
 
@@ -43,7 +47,17 @@ export type IdleSection =
   | { kind: 'turn'; shown: string[]; all: string[] }
   | { kind: 'recent'; queries: string[] }
   | { kind: 'go'; entries: readonly SearchEntryOf<'go'>[] }
-export type IdleSearch = { sections: IdleSection[]; offline: boolean; explore: boolean }
+  /** The categories of the glossary page. */
+  | { kind: 'browse'; categories: CategorySummary['key'][] }
+  /** Rules many look for, by glossary id: for whoever has no glossary page. */
+  | { kind: 'known'; ids: string[] }
+export type IdleSearch = {
+  sections: IdleSection[]
+  /** What to offer when there is nothing else, so the search never opens empty. */
+  otherwise: IdleSection | null
+  offline: boolean
+  explore: boolean
+}
 
 function conditionsOf(who: Affected | undefined, facts: IdleFacts): IdleCondition[] {
   const { catalog, bodiesReady } = facts
@@ -80,6 +94,17 @@ function turnActions(catalog: IdleFacts['catalog']): IdleSection[] {
   return shown.length > 0 ? [{ kind: 'turn', shown, all }] : []
 }
 
+function somewhereToStart({ catalog, pagePath }: IdleFacts): IdleSection | null {
+  if (!catalog) return null
+  if (pagePath !== null) {
+    const categories = categoriesOf(catalog.entries, false).map(({ key }) => key)
+    return categories.length > 0 ? { kind: 'browse', categories } : null
+  }
+  const listed = new Set(catalog.entries.map(({ id }) => id))
+  const ids = knownRules.filter((id) => listed.has(id))
+  return ids.length > 0 ? { kind: 'known', ids } : null
+}
+
 /** RYT-257: what the search offers before anything is typed (owner decisions G5 and S2). */
 export function idleSearch(facts: IdleFacts): IdleSearch {
   const queries = facts.preview ? [] : facts.recents.slice(0, recentRows)
@@ -104,5 +129,10 @@ export function idleSearch(facts: IdleFacts): IdleSearch {
     if (acting?.is_own) sections.push(...turnActions(facts.catalog))
     sections.push(...recent)
   }
-  return { sections, offline: facts.offline, explore: facts.pagePath !== null }
+  return {
+    sections,
+    otherwise: somewhereToStart(facts),
+    offline: facts.offline,
+    explore: facts.pagePath !== null,
+  }
 }

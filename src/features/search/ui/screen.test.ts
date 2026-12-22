@@ -2,7 +2,7 @@ import { BookOpen } from 'lucide-react'
 import { describe, expect, it } from 'vitest'
 import type { IdleSection } from '../domain/idle'
 import type { SearchEntryOf } from '../domain/types'
-import { choiceOf, idleOrder, idleScreen, optionsOf } from './screen'
+import { choiceOf, idleOrder, idleScreen, idleSections, optionsOf } from './screen'
 
 const go = (id: string, place: 'panel' | 'action'): SearchEntryOf<'go'> => ({
   id,
@@ -51,6 +51,24 @@ describe('before typing', () => {
     expect(ids(sections)).toEqual(['panels', 'go-actions'])
   })
   it('with nothing to offer is an empty page', () => expect(ids([])).toEqual([]))
+})
+
+describe('with nothing of the reader’s own', () => {
+  const otherwise: IdleSection = { kind: 'browse', categories: ['condition', 'spell'] }
+  it('offers somewhere to start, and only then', () => {
+    expect(idleSections(null, { sections: [], otherwise })).toEqual([otherwise])
+    expect(idleSections(null, { sections: [recent], otherwise })).toEqual([recent])
+    expect(idleSections(null, { sections: [], otherwise: null })).toEqual([])
+  })
+  it('keeps it once drawn, with what arrives late below', () => {
+    const shown = idleOrder(null, [otherwise], true)
+    const sections = idleSections(shown, { sections: [affects], otherwise })
+    expect(ids([...sections], idleOrder(shown, sections, true))).toEqual(['browse', 'conditions'])
+  })
+  it('a category leads to its page', () => {
+    const [first] = optionsOf(idleScreen(['browse'], [otherwise], false))
+    expect(choiceOf(first!)).toEqual({ do: 'browse', category: 'condition' })
+  })
 })
 
 describe('the actions of a turn', () => {

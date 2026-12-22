@@ -159,3 +159,9 @@ plan is discussed with him in detail before it is built.
   the image queue.
 - P11 Order: "from zero to playing" first (P1 to P4 in one delivery).
 
+Revision, 21 December 2026: the owner revised P7 when answering the options page of RYT-257 (G7). The
+glossary does not leave the bar: it stays a module, with the same place and switch, and the search is
+added beside it. The licence goes to the foot, as answered. See
+[RYT-257's design](../RYT-257/design.md) and
+[ADR 074](../../decisions/074-one-search-over-what-the-reader-already-has.md).
+

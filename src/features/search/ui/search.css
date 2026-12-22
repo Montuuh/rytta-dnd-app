@@ -1,90 +1,5 @@
-/* RYT-257: the search reads as a page of the field journal: what each thing is stands in the
- * margin, in italics, and the thing itself on the page, right of a ruled line. */
-.sx-content {
-  background: var(--app-surface);
-  overflow: hidden;
-}
-.sx-content[data-phone] {
-  border-radius: 16px 16px 0 0;
-  border-top: 1px solid color-mix(in srgb, var(--app-accent) 40%, var(--app-border));
-}
-.sx-content:not([data-phone]) {
-  border-left: 1px solid color-mix(in srgb, var(--app-accent) 40%, var(--app-border));
-}
-.sx-body {
-  --sx-pad: 14px;
-  --sx-margin: 4.5rem;
-  --sx-gap: 12px;
-  height: 100%;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-}
+/* RYT-257: the results; the frame and the measures they share are in search-sheet.css. */
 
-/* ---- the field ----------------------------------------------------------------------------- */
-.sx-head {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 6px 4px var(--sx-pad);
-  background: var(--app-raised);
-  border-bottom: 1px solid var(--app-border);
-}
-.sx-head:focus-within {
-  box-shadow: inset 0 -2px 0 var(--app-focus);
-}
-.sx-field {
-  flex: 1;
-  min-width: 0;
-}
-.sx-field input {
-  min-height: 48px;
-  padding-left: 32px;
-  font-size: max(1rem, 16px);
-  color: var(--app-text);
-  text-overflow: ellipsis;
-}
-/* The bar is the field's own surface; the light themes paint every input white otherwise. */
-.sx-body .sx-head .sx-field input:not(:disabled) {
-  background: transparent;
-}
-.sx-head .mantine-CloseButton-root {
-  color: var(--app-muted);
-}
-.sx-field input::placeholder {
-  color: var(--app-muted);
-  opacity: 1;
-}
-.sx-field [data-position='left'] {
-  justify-content: flex-start;
-  color: var(--app-muted);
-}
-/* On phones the field sits beside the keyboard; it stays first in the page's order. */
-[data-phone] .sx-head {
-  order: 3;
-  border-top: 1px solid var(--app-border);
-  border-bottom: 0;
-  padding-bottom: max(4px, env(safe-area-inset-bottom));
-}
-[data-phone] .sx-head:focus-within {
-  box-shadow: inset 0 2px 0 var(--app-focus);
-}
-
-/* ---- the page ------------------------------------------------------------------------------ */
-.sx-scroll {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  container-type: inline-size;
-  scroll-padding-block: 8px;
-}
-.sx-scroll:focus-visible {
-  outline: 3px solid var(--app-focus);
-  outline-offset: -3px;
-}
 .sx-list {
   position: relative;
 }
@@ -230,11 +145,16 @@
   -webkit-line-clamp: 6;
   line-clamp: 6;
 }
+/* With few numbers beside it, the text has their room. */
+.sx-answer[data-spell][data-few] > .sx-text {
+  -webkit-line-clamp: 8;
+  line-clamp: 8;
+}
 .sx-option > .sx-text {
   margin-top: 6px;
 }
 /* The text was still on its way when this was drawn: its room is kept, and what comes fits in it
-   (three lines and two facts of one; a spell, six and three). */
+   (three lines and two facts of one; a spell, six and five). */
 .sx-answer[data-reserved] {
   min-height: calc(5 * 1.45em + 12px);
   align-content: start;
@@ -244,7 +164,27 @@
   line-clamp: 3;
 }
 .sx-answer[data-reserved][data-spell] {
-  min-height: calc(9 * 1.45em + 18px);
+  min-height: calc(11 * 1.45em + 30px);
+}
+.sx-answer[data-reserved] .sx-fact:nth-of-type(n + 7) {
+  display: none;
+}
+/* Why the text is missing and the way to ask for it again are placed here (see search-results). */
+.sx-answer[data-failed] {
+  min-height: 6.5rem;
+}
+.sx-list + .sx-note.sx-in-answer {
+  border-top: 0;
+}
+.sx-in-answer .mantine-Button-root {
+  margin-left: -10px;
+}
+.sx-in-answer {
+  position: absolute;
+  z-index: 2;
+  left: calc(var(--sx-pad) + var(--sx-margin) + var(--sx-gap) * 2);
+  right: 0;
+  padding: 0 var(--sx-pad) 0 0;
 }
 .sx-answer[data-reserved] .sx-fact > * {
   display: block;
@@ -363,40 +303,6 @@
 }
 
 /* ---- what is missing, and the ways out ------------------------------------------------------ */
-.sx-loading {
-  display: grid;
-  gap: 0.6em;
-  padding-top: 0.3em;
-}
-.sx-loading > * {
-  height: 0.85em;
-}
-.sx-loading > :last-child {
-  width: 60%;
-}
-.sx-waiting {
-  gap: 20px;
-  padding: 18px var(--sx-pad) 0 calc(var(--sx-pad) + var(--sx-margin) + var(--sx-gap) * 2);
-}
-.sx-note,
-.sx-none {
-  margin: 0;
-  padding: 10px var(--sx-pad);
-  color: var(--app-muted);
-}
-.sx-note {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 12px;
-  font-size: var(--fs-meta);
-}
-.sx-note .mantine-Button-root {
-  margin-right: -10px;
-  padding-inline: 10px;
-  color: var(--app-accent);
-}
 .sx-list + .sx-note {
   border-top: 1px solid var(--app-border);
 }
@@ -467,7 +373,10 @@
     min-height: calc(7 * 1.45em + 12px);
   }
   .sx-answer[data-reserved][data-spell] {
-    min-height: calc(12 * 1.45em + 18px);
+    min-height: calc(16 * 1.45em + 30px);
+  }
+  .sx-in-answer {
+    left: var(--sx-pad);
   }
   .sx-page > .sx-option {
     margin-left: calc(var(--sx-pad) * -1);

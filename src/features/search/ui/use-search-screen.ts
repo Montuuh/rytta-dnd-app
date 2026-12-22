@@ -2,14 +2,21 @@ import { useEffect, useMemo, useState } from 'react'
 import type { SearchDocs } from '../data/types'
 import { idleSearch } from '../domain/idle'
 import { nextResults, noResults } from './results'
-import { idleOrder, idleScreen, resultsScreen, type IdleOrder, type SearchScreen } from './screen'
+import {
+  idleOrder,
+  idleScreen,
+  idleSections,
+  resultsScreen,
+  type IdleOrder,
+  type SearchScreen,
+} from './screen'
 import type { ShellState } from './shell'
 
 /** How long the first view waits for the reader's conditions and turn before drawing the rest. */
 const patience = 600
 
 /** Whether everything that decides the first view has answered. */
-const momentKnown = ({ idle, offline }: SearchDocs, conditioned: boolean) => {
+const momentKnown = ({ idle, offline, rulesText }: SearchDocs, conditioned: boolean) => {
   if (offline) return true
   const fights = idle.role === 'dm' || idle.modules.includes('combat')
   return (
@@ -17,7 +24,7 @@ const momentKnown = ({ idle, offline }: SearchDocs, conditioned: boolean) => {
     (idle.role === 'dm' || idle.party !== null) &&
     (!fights || idle.combat !== null) &&
     // The first condition is read where it stands, so its text comes with it.
-    (idle.bodiesReady || !conditioned)
+    (idle.bodiesReady || rulesText.failed || !conditioned)
   )
 }
 
@@ -48,9 +55,9 @@ export function useSearchScreen(
     const timer = window.setTimeout(() => setWaited(true), patience)
     return () => window.clearTimeout(timer)
   }, [])
-  const sections = idleSearch({ ...data.idle, recents }).sections
-  const conditioned = sections.some(({ kind }) => kind === 'affects' || kind === 'acting')
   const [order, setOrder] = useState<IdleOrder | null>(null)
+  const sections = idleSections(order, idleSearch({ ...data.idle, recents }))
+  const conditioned = sections.some(({ kind }) => kind === 'affects' || kind === 'acting')
   const nextOrder = typed
     ? null
     : idleOrder(order, sections, waited || momentKnown(data, conditioned))

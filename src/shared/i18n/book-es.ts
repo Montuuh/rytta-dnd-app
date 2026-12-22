@@ -2,6 +2,7 @@ import type { bookEn } from './book-en'
 
 /** RYT-216: el Libro de Crónicas. */
 export const bookEs: Record<keyof typeof bookEn, string> = {
+  'book.chapterOffline': 'Sin conexión. El capítulo entero se abrirá cuando vuelva.',
   'book.error': 'No se pudo cargar el libro.',
   'book.contents': 'Índice',
   'book.openContents': 'Abrir el índice',

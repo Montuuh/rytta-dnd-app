@@ -460,7 +460,21 @@ function ChapterView({
   return (
     <>
       {!shown ? (
-        page.isPending ? (
+        page.isPending && page.fetchStatus === 'paused' ? (
+          // The index is here and the chapter is not: what is known of it, and why there is no more.
+          <article className="chr-book-page" aria-labelledby={`chr-book-title-${chapter.id}`}>
+            <div className="chr-book-pagebar">{bar}</div>
+            <header className="chr-book-head">
+              <span className="chr-book-numeral">{numeral}</span>
+              <h2 id={`chr-book-title-${chapter.id}`} className="user-copy">
+                {chapter.title.trim() || t('book.untitled')}
+              </h2>
+              {chapter.summary.trim() && <ChapterSummary text={chapter.summary} />}
+            </header>
+            <div className="chr-book-rule" aria-hidden="true" />
+            <Text role="status">{t('book.chapterOffline')}</Text>
+          </article>
+        ) : page.isPending ? (
           <Loader aria-label={t('common.loading')} />
         ) : (
           <Alert color="red" role="alert">

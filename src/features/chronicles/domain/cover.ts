@@ -249,6 +249,53 @@ export const lastSummarySchema = z
   .nullable()
 export type LastSummary = z.infer<typeof lastSummarySchema>
 
+/**
+ * What a Player without Crónicas reads, for the DM looking as one: the server always answers the
+ * DM as the DM. It applies `get_last_summary`'s own rule to the chapters marked as shared, else the
+ * journal's recap; no chapter id and no picture, which never leave the module.
+ */
+export function lastOutside(input: {
+  /** The DM's own answer: it carries the journal's recap and, when that is newest, its date. */
+  last: LastSummary
+  chapters: readonly Chapter[]
+  episodes: readonly Pick<Episode, 'number' | 'played_on'>[]
+}): LastSummary {
+  const { last, chapters, episodes } = input
+  if (!last) return null
+  const alone = { chapter_id: null, cover: null, recap: null }
+  const text = last.source === 'recap' ? last.summary : last.recap
+  const recap: LastSummary = text
+    ? {
+        ...alone,
+        source: 'recap',
+        episode: null,
+        title: '',
+        summary: text,
+        played_on: null,
+        at: last.source === 'recap' ? last.at : null,
+        author: null,
+      }
+    : null
+  const told = lastTold(chapters.filter((chapter) => chapter.shared === true))
+  if (!told) return recap
+  // The DM's answer already compared the recap with this chapter, or with a later one.
+  const newer =
+    last.source === 'recap' &&
+    (lastTold(chapters)?.id === told.id ||
+      (last.at !== null && Date.parse(last.at) > Date.parse(told.created_at)))
+  if (recap && newer) return recap
+  return {
+    ...alone,
+    source: 'episode',
+    episode: told.episode,
+    title: told.title,
+    summary: told.summary,
+    played_on: episodes.find((episode) => episode.number === told.episode)?.played_on ?? null,
+    at: told.created_at,
+    author: told.authors[0] ?? null,
+  }
+}
+
 /** The recap the cover places, from that answer. */
 export const coverRecap = (last: LastSummary | undefined): OldRecap | null =>
   !last
@@ -339,6 +386,12 @@ export const tickedSince = (before: Step[] | null, after: Step[] | null): StepNa
     .filter(
       (name) => after === null || after.some((step) => step.name === name && step.state === 'done'),
     )
+
+/**
+ * Whether a summary opens with a drawn capital. A browser takes the punctuation before the letter
+ * along with it, which suits ¿ ¡ and «; a number would be split and a dash drawn alone.
+ */
+export const dropCap = (text: string) => /^\s*[¿¡«]?\p{L}/u.test(text)
 
 // ---------- One episode's page ----------
 

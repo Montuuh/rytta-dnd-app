@@ -17,7 +17,8 @@ const go = (over: Partial<GoInput> = {}) =>
 
 describe('RYT-257 "Ir a"', () => {
   it('gives the DM the ten places and six actions of the quick switcher', () => {
-    expect(go().map((doc) => [doc.id, doc.name, doc.source.to])).toEqual([
+    const own = go().filter(({ source }) => source.place !== 'screen')
+    expect(own.map((doc) => [doc.id, doc.name, doc.source.to])).toEqual([
       ['panel-home', 'Inicio', '/campaign/c1'],
       ['panel-bestiary', 'Bestiario', '/campaign/c1/members?panel=bestiary'],
       ['panel-items', 'Almacén de objetos', '/campaign/c1/members?panel=items'],
@@ -44,6 +45,24 @@ describe('RYT-257 "Ir a"', () => {
     expect(best('nueva monstruo')).toBe('action-newCreature')
     expect(best('nivel')).toBe('action-setLevel')
     expect(best('botin')).toBe('action-loot')
+  })
+
+  it('gives the DM every screen too, also the ones closed to Players', () => {
+    const screens = go({ modules: [] }).filter(({ source }) => source.place === 'screen')
+    expect(screens.map(({ name }) => name)).toEqual([
+      ...['Grupo', 'Inventario', 'Tiendas', 'Misiones', 'Crónicas'],
+      ...['Combate', 'Mesa', 'Glosario'],
+    ])
+    const best = (query: string) => rankSearch(go(), query, { role: 'dm' }).best?.name
+    for (const [query, name] of [
+      ['misiones', 'Misiones'],
+      ['tiendas', 'Tiendas'],
+      ['cronicas', 'Crónicas'],
+      ['mapa', 'Mesa'],
+      ['inventario', 'Inventario'],
+      ['combate', 'Combate'],
+    ])
+      expect(best(query!)).toBe(name)
   })
 
   it('gives a Player the screens they have open and nothing of the DM (S5)', () => {

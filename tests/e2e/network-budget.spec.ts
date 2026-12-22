@@ -209,7 +209,7 @@ test('RYT-257 the closed search asks for nothing, and open it reads once and nev
   const requests = counter(page)
   const parts: string[] = []
   page.on('request', (request) => {
-    if (/assets\/search-host-/.test(request.url())) parts.push(request.url())
+    if (/assets\/search-results-/.test(request.url())) parts.push(request.url())
   })
   await page.goto(inventoryUrl)
   await expect(page.getByRole('button', { name: /Poción de curación/ }).first()).toBeVisible()

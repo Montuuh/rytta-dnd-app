@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { forgetDeviceData, unsentDeviceData } from './device-data'
+import {
+  clearDevice,
+  forgetDeviceData,
+  readDevice,
+  unsentDeviceData,
+  writeDevice,
+} from './device-data'
 
 function memoryStorage(entries: Record<string, string>) {
   const map = new Map(Object.entries(entries))
@@ -35,5 +41,32 @@ describe('forgetDeviceData', () => {
     expect(storage.getItem('rytta.session.close.u1.c1')).toBeNull()
     expect(storage.getItem('rytta.book.notes')).toBe('on')
     expect(deleteDatabase).toHaveBeenCalledWith('rytta-live-notes')
+  })
+})
+
+describe('a storage that refuses', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const refusing = () =>
+    vi.stubGlobal('localStorage', {
+      ...memoryStorage({}),
+      length: 0,
+      setItem: () => {
+        throw new Error('full')
+      },
+    })
+  it('says so, and the text lasts while the app is open, until it is cleared', () => {
+    refusing()
+    expect(writeDevice('rytta.book.summary.u1.c1.e3', 'uno')).toBe(false)
+    expect(readDevice('rytta.book.summary.u1.c1.e3')).toBe('uno')
+    clearDevice('rytta.book.summary.u1.c1.e3')
+    expect(readDevice('rytta.book.summary.u1.c1.e3')).toBeNull()
+  })
+  it('signing out still asks, and takes it away', () => {
+    refusing()
+    writeDevice('rytta.session.close.u1.c1', 'dos')
+    expect(unsentDeviceData()).toBe(true)
+    forgetDeviceData()
+    expect(unsentDeviceData()).toBe(false)
+    expect(readDevice('rytta.session.close.u1.c1')).toBeNull()
   })
 })

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { clearDevice, readDevice, writeDevice } from '@/shared/lib/device-data'
 import { liveSessionSchema, type LiveSession } from './live'
 import { summaryBaseSchema, summaryTextSchema } from './summary-draft'
 
@@ -103,7 +104,7 @@ const key = (userId: string, campaignId: string) => `rytta.session.close.${userI
 
 export function readCloseCopy(userId: string, campaignId: string): CloseCopy | null {
   try {
-    const raw = localStorage.getItem(key(userId, campaignId))
+    const raw = readDevice(key(userId, campaignId))
     const parsed = raw ? copySchema.safeParse(JSON.parse(raw)) : null
     if (!parsed?.success) return null
     const { chapter, ...copy } = parsed.data
@@ -114,19 +115,8 @@ export function readCloseCopy(userId: string, campaignId: string): CloseCopy | n
 }
 
 /** Answers whether the device took it: a full or blocked storage does not keep the text. */
-export function writeCloseCopy(userId: string, campaignId: string, copy: CloseCopy) {
-  try {
-    localStorage.setItem(key(userId, campaignId), JSON.stringify(copy))
-    return true
-  } catch {
-    return false
-  }
-}
+export const writeCloseCopy = (userId: string, campaignId: string, copy: CloseCopy) =>
+  writeDevice(key(userId, campaignId), JSON.stringify(copy))
 
-export function clearCloseCopy(userId: string, campaignId: string) {
-  try {
-    localStorage.removeItem(key(userId, campaignId))
-  } catch {
-    // Nothing to clear.
-  }
-}
+export const clearCloseCopy = (userId: string, campaignId: string) =>
+  clearDevice(key(userId, campaignId))

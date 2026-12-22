@@ -3,7 +3,6 @@ import { Search } from 'lucide-react'
 import { beforeAll, describe, expect, it } from 'vitest'
 import rows from '../../../../tests/fixtures/srd/glossary/index.json'
 import bodiesJson from '../../../../tests/fixtures/srd/glossary/es.json'
-import bodiesEnJson from '../../../../tests/fixtures/srd/glossary/en.json'
 import { entryBodySchema, type EntryBody, type GlossaryEntry } from '@/features/glossary'
 import { en } from '@/shared/i18n/en'
 import { es } from '@/shared/i18n/es'
@@ -28,9 +27,6 @@ const say = (text: SearchText | null) =>
 const nameOf = (id: string) => rows.find((row) => row.id === id)?.es ?? null
 const bodies: Record<string, EntryBody> = Object.fromEntries(
   Object.entries(bodiesJson).map(([id, body]) => [id, entryBodySchema.parse(body)]),
-)
-const bodiesEn: Record<string, EntryBody> = Object.fromEntries(
-  Object.entries(bodiesEnJson).map(([id, body]) => [id, entryBodySchema.parse(body)]),
 )
 const context: AnswerContext = { language: 'es', bodies, nameOf }
 
@@ -75,53 +71,24 @@ describe('RYT-257 the best match, already readable', () => {
       expect(JSON.stringify(card(rule(id)))).not.toContain('*')
   })
 
-  it('spell: save, range and time, and the text from where it says what it does', () => {
+  it('spell: what it does and its numbers in words (every spell, in spell.test.ts)', () => {
     const fireball = card(spell('spell.fireball', 3))
     expect(fireball.label).toBe('Conjuro nivel 3')
     expect(fireball.facts).toEqual([
-      ['Salvación', 'Destreza'],
+      ['Salvación', 'Destreza, mitad si supera'],
+      ['Daño', '8d6 de fuego'],
+      ['Área', 'Esfera de 6 m de radio'],
       ['Alcance', '45 m'],
-      ['Tiempo', 'Acción'],
     ])
-    expect(fireball.text!.slice(0, 200)).toContain('8d6')
-    expect(card(spell('spell.shield', 1)).facts.at(-1)).toEqual(['Tiempo', 'Reacción'])
-    expect(fireball.text!.length).toBeLessThanOrEqual(401)
-    expect(fireball.text!.endsWith('…')).toBe(true)
-    expect(card(spell('spell.fire-bolt', 0)).label).toBe('Truco')
-  })
-
-  it.each([
-    // Damage.
-    ['fireball', 'Todas las criaturas situadas en una esfera de 6 m', 'Each creature in a 20-foot'],
-    ['fire-bolt', 'Si acierta, el objetivo recibe 1d10', 'On a hit, the target takes 1d10'],
-    ['magic-missile', 'Cada dardo inflige 1d4 + 1', 'A dart deals 1d4 + 1'],
-    // Healing.
-    ['cure-wounds', 'Una criatura a la que toques recupera', 'A creature you touch regains'],
-    ['healing-word', 'Una criatura de tu elección', 'A creature of your choice'],
-    ['revivify', 'La criatura revive con 1 punto de golpe', 'That creature revives with 1 Hit'],
-    // Control.
-    ['hold-person', 'El objetivo deberá superar', 'The target must succeed on a Wisdom'],
-    ['counterspell', 'La criatura hace una tirada', 'The creature makes a Constitution'],
-    ['sleep', 'Todas las criaturas de tu elección', 'Each creature of your choice'],
-    ['bane', 'Hasta tres criaturas', 'Up to three creatures'],
-    // Help.
-    ['bless', 'Siempre que un objetivo', 'Whenever a target makes'],
-    ['haste', 'Hasta que el conjuro termine, la velocidad', 'Until the spell ends, the target’s'],
-    [
-      'guidance',
-      'Hasta que el conjuro termine, la criatura añade 1d4',
-      'Until the spell ends, the',
-    ],
-    ['misty-step', 'Una niebla plateada', 'Briefly surrounded'],
-    // Nothing to measure: from the start.
-    ['invisibility', 'Una criatura a la que tocas', 'A creature you touch has'],
-    ['mage-armor', 'Tocas a una criatura voluntaria', 'You touch a willing creature'],
-    ['shield', 'Una barrera imperceptible', 'An imperceptible barrier'],
-  ])('spell %s starts at its effect in both languages', (id, spanish, english) => {
-    const start = (from: AnswerContext) => String(card(spell(`spell.${id}`, 1), from).text)
-    expect(start(context).startsWith(spanish), start(context).slice(0, 80)).toBe(true)
-    const inEnglish = start({ ...context, language: 'en', bodies: bodiesEn })
-    expect(inEnglish.startsWith(english), inEnglish.slice(0, 80)).toBe(true)
+    expect(fireball.text!.length).toBeLessThanOrEqual(481)
+    expect(card(spell('spell.fire-bolt', 0))).toMatchObject({
+      label: 'Truco',
+      facts: [
+        ['Ataque', 'De conjuro, a distancia'],
+        ['Daño', '1d10 de fuego'],
+        ['Alcance', '36 m'],
+      ],
+    })
   })
 
   it('a rule whose text has not loaded: the name alone, until it does', () => {

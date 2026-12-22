@@ -76,6 +76,11 @@ html[data-mantine-color-scheme='light'] :is(.sum-editor, .sum-clash) {
   margin: 0;
 }
 
+/* Writing a summary is a focused task: the Note button steps aside, as in the close. */
+body:has(.sum-editor) .live-quill {
+  display: none;
+}
+
 /* The box */
 .sum-box {
   display: grid;
@@ -318,8 +323,7 @@ html[data-mantine-color-scheme='light'] :is(.sum-editor, .sum-clash) {
 
 @media (max-width: 47.99em) {
   /* The whole screen: with the keyboard open there is room for the words and little else. */
-  .app-layout:has(.sum-editor) :is(.app-header, .bottom-nav),
-  body:has(.sum-editor) .live-quill {
+  .app-layout:has(.sum-editor) :is(.app-header, .bottom-nav) {
     display: none;
   }
   .app-layout:has(.sum-editor) .workspace {

@@ -5,6 +5,8 @@ import {
   bookCounts,
   coverPage,
   coverRecap,
+  dropCap,
+  lastOutside,
   coverView,
   episodeView,
   firstSteps,
@@ -15,6 +17,7 @@ import {
   tickedSince,
   type CoverPage,
   type CoverPart,
+  type LastSummary,
 } from './cover'
 import { lastToldCases } from './cover.fixture'
 
@@ -359,5 +362,87 @@ describe('what the cover draws', () => {
   it('hides a DM-only picture from the DM previewing as a Player', () => {
     const cover = { id: id(), dm_only: true } as Chapter['cover']
     expect(playerBook(book([chapter(1, 1, { cover })])).chapters[0]!.cover).toBeNull()
+  })
+})
+
+describe('what a Player without Crónicas reads, as the DM looks as one', () => {
+  const told = (episode: number, over: Partial<Chapter> = {}): Chapter => ({
+    id: `ch${episode}`,
+    position: episode,
+    episode,
+    title: `Título ${episode}`,
+    summary: `Resumen ${episode}`,
+    cover: null,
+    written: false,
+    shared: false,
+    revision: 1,
+    writer: null,
+    writer_since: null,
+    writer_seen_at: null,
+    request: null,
+    authors: [{ id: 'u1', name: 'Bruna' }],
+    created_at: `2026-12-0${episode}T20:00:00Z`,
+    updated_at: `2026-12-0${episode}T20:00:00Z`,
+    updated_by: null,
+    ...over,
+  })
+  const episodes = [{ number: 1, played_on: '2026-12-01' }]
+  const answer = (over: Partial<NonNullable<LastSummary>> = {}): LastSummary => ({
+    source: 'episode',
+    episode: 2,
+    title: 'Título 2',
+    summary: 'Resumen 2',
+    played_on: null,
+    at: '2026-12-02T20:00:00Z',
+    author: null,
+    chapter_id: 'ch2',
+    cover: null,
+    recap: null,
+    ...over,
+  })
+  const recap = (at: string) =>
+    answer({ source: 'recap', episode: null, title: '', summary: 'Diario', at })
+  it('is nothing while no summary was shared and the journal has no recap', () => {
+    expect(lastOutside({ last: answer(), chapters: [told(1), told(2)], episodes })).toBeNull()
+    expect(lastOutside({ last: null, chapters: [], episodes })).toBeNull()
+  })
+  it('is the last shared one, not a later private one, without its id or picture', () => {
+    const chapters = [told(1, { shared: true }), told(2)]
+    expect(lastOutside({ last: answer({ recap: 'Diario' }), chapters, episodes })).toMatchObject({
+      source: 'episode',
+      episode: 1,
+      summary: 'Resumen 1',
+      played_on: '2026-12-01',
+      author: { name: 'Bruna' },
+      chapter_id: null,
+      cover: null,
+      recap: null,
+    })
+  })
+  it('is the journal’s recap when nothing is shared, or when it is newer than what is', () => {
+    const private_ = [told(1), told(2)]
+    const only = lastOutside({ last: answer({ recap: 'Diario' }), chapters: private_, episodes })
+    expect(only).toMatchObject({ source: 'recap', summary: 'Diario', chapter_id: null })
+    const shared = [told(1, { shared: true }), told(2)]
+    const read = (at: string) =>
+      lastOutside({ last: recap(at), chapters: shared, episodes })?.source
+    expect(read('2026-12-03T00:00:00Z')).toBe('recap')
+    // The same chapter on both sides: the server's comparison stands.
+    expect(
+      lastOutside({
+        last: recap('2026-12-01T00:00:00Z'),
+        chapters: [told(1, { shared: true })],
+        episodes,
+      })?.source,
+    ).toBe('recap')
+  })
+})
+
+describe('the capital that opens a summary', () => {
+  it('is drawn for a letter, also after ¿, ¡ or «, and for nothing else', () => {
+    for (const text of ['La marea', 'Él', '¿Quién?', '¡Corred!', '«Nadie', ' Ñandú'])
+      expect(dropCap(text)).toBe(true)
+    for (const text of ['12 lobos', '— Vamos', '"Vamos"', '…y luego', '', '🐉'])
+      expect(dropCap(text)).toBe(false)
   })
 })

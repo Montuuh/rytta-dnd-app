@@ -60,8 +60,7 @@ export type GoInput = {
 }
 
 /**
- * "Ir a": the command centre's panels and actions for the DM; for a Player, and the DM in Player
- * view, the screens they have open.
+ * "Ir a": the screens the reader has open and, for the DM, the command centre's panels and actions.
  */
 export function goDocs(input: GoInput): SearchEntryOf<'go'>[] {
   const { campaignId, t } = input
@@ -80,16 +79,18 @@ export function goDocs(input: GoInput): SearchEntryOf<'go'>[] {
     source: { kind: 'go', ...source },
   })
 
-  if (input.role === 'player')
-    return campaignModules
-      .filter(({ key, implemented }) => implemented && input.modules.includes(key))
-      .map(({ key, path, label, icon }) =>
-        doc(`screen-${key}`, label, `search.kw.${key}`, {
-          to: `/campaign/${campaignId}${path}`,
-          icon,
-          place: 'screen',
-        }),
-      )
+  const screens = campaignModules
+    .filter(
+      ({ key, implemented }) => implemented && (input.role === 'dm' || input.modules.includes(key)),
+    )
+    .map(({ key, path, label, icon }) =>
+      doc(`screen-${key}`, label, `search.kw.${key}`, {
+        to: `/campaign/${campaignId}${path}`,
+        icon,
+        place: 'screen',
+      }),
+    )
+  if (input.role === 'player') return screens
 
   const panels = places.map((place) =>
     doc(
@@ -122,5 +123,5 @@ export function goDocs(input: GoInput): SearchEntryOf<'go'>[] {
     icon: TrendingUp,
     place: 'action',
   })
-  return [...panels, invite!, loot!, reward, ...creations, setLevel]
+  return [...panels, invite!, loot!, reward, ...creations, setLevel, ...screens]
 }

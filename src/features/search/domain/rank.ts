@@ -12,7 +12,6 @@ import {
 import { searchKinds, type SearchDoc, type SearchKind, type SearchRole } from './types'
 
 export const groupRows = 3
-export const expandedRows = 50
 
 /** What the last answer to the same query showed, so a kind that arrives late moves nothing. */
 export type SearchHeld = { query: string; best: string | null; kinds: readonly SearchKind[] }
@@ -162,10 +161,9 @@ export function rankSearch<D extends SearchDoc>(
     rest.sort(
       (a, b) => settled(a.doc) - settled(b.doc) || b.score - a.score || byName(a.doc, b.doc),
     )
-    const limit = options.expanded?.has(kind) ? expandedRows : groupRows
     groups.push({
       kind,
-      rows: rest.slice(0, limit).map((hit) => hit.doc),
+      rows: (options.expanded?.has(kind) ? rest : rest.slice(0, groupRows)).map((hit) => hit.doc),
       total: rest.length,
     })
   }

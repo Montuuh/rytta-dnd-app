@@ -296,3 +296,12 @@ already see the creature or item, which then waits for approval.
   reads the call from the production log, so pictures through `mcp-pre` are refused. Shop, chronicle
   and pack pictures, and deleting pictures, stay in the app. A replaced picture's old file stays in
   storage (the app removes it; the server does not).
+
+## Addendum: the last recap may be a Player's text (RYT-258, 2026-12-22)
+
+`campaign_overview` reads the last recap through `get_shared_session_recap`, which now returns the
+summary of the last told episode, possibly written by a Player, or the journal's old recap
+([ADR 075](075-chronicles-opens-on-a-cover-and-grows-with-the-table.md)). A Player's own AI gets what
+that Player reads: with Crónicas off, only a summary saved for the table. The description in the
+catalog still says "the DM shared" and changes with the next deploy of the functions. No tool writes
+summaries or chapters.

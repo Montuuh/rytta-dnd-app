@@ -15,6 +15,8 @@ type Shared = {
   query: string
   answer: SearchDocs['answer']
   catalog: SearchDocs['idle']['catalog']
+  /** The text of the rules could not load: their names stand alone. */
+  textFailed: boolean
 }
 
 const iconOf = (module: string): LucideIcon =>
@@ -64,21 +66,33 @@ function Mark({ entry }: { entry: SearchEntry }) {
  * The text of an answer, readable where it stands. A rule whose text is still on its way keeps the
  * room of the longest one from the start, so what is below does not move when it lands.
  */
-function Answer({ answer, spell }: { answer: SearchAnswer; spell: boolean }) {
+function Answer({
+  answer,
+  spell,
+  failed,
+}: {
+  answer: SearchAnswer
+  spell: boolean
+  failed: boolean
+}) {
   const say = useSearchText()
-  const [reserved] = useState(answer.partial)
+  const [reserved] = useState(answer.partial && !failed)
   return (
     <div
       className="sx-answer"
       data-reserved={reserved || undefined}
       data-spell={spell || undefined}
+      data-failed={(answer.partial && failed) || undefined}
+      data-few={answer.facts.length < 3 || undefined}
     >
       {answer.partial ? (
-        <div className="sx-loading" aria-hidden="true">
-          <Skeleton />
-          <Skeleton />
-          <Skeleton />
-        </div>
+        failed ? null : (
+          <div className="sx-loading" aria-hidden="true">
+            <Skeleton />
+            <Skeleton />
+            <Skeleton />
+          </div>
+        )
       ) : (
         <>
           {answer.text && <p className="sx-text user-copy">{say(answer.text)}</p>}
@@ -139,7 +153,11 @@ function Best({ entry, shared }: { entry: SearchEntry; shared: Shared }) {
         <Name name={answer.headword} query={shared.query} />
       </span>
       <Mark entry={entry} />
-      <Answer answer={answer} spell={entry.kind === 'rule' && Boolean(entry.source.entry.spell)} />
+      <Answer
+        answer={answer}
+        spell={entry.kind === 'rule' && Boolean(entry.source.entry.spell)}
+        failed={shared.textFailed}
+      />
     </>
   )
 }
@@ -190,6 +208,12 @@ function OptionBody({
       return <Condition option={option} shared={shared} first={first} />
     case 'action':
       return <span className="sx-name">{shared.catalog?.byId.get(option.ruleId)?.name}</span>
+    case 'category':
+      return (
+        <span className="sx-name">
+          {t(`glossary.tab.${option.category}` as 'glossary.tab.rule')}
+        </span>
+      )
     case 'recent':
       return (
         <>

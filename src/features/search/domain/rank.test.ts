@@ -123,11 +123,11 @@ describe('RYT-257 ranking: the groups', () => {
     expect(result.found).toBe(12)
   })
 
-  it('13. opens a group in place, up to fifty rows', () => {
+  it('13. opens a group in place, with every row it counted', () => {
     const expanded = new Set<SearchKind>(['item'])
     const result = rank([...many(80), ...many(9, 'quest')], 'cuerda', { expanded })
     expect(result.groups.map((group) => [group.kind, group.rows.length, group.total])).toEqual([
-      ['item', 50, 79],
+      ['item', 79, 79],
       ['quest', 3, 9],
     ])
   })

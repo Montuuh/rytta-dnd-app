@@ -143,6 +143,21 @@ counts, preparation facts) and reuses the queries the panels already keep (encou
 party, rest, join requests). Its cost was measured over 60 seconds: 26.3 requests per minute before,
 18.3 after. `open_chronicle_session` opens a session explicitly.
 
+RYT-257 adds the `search` feature (ADR 074): one search for Players and the DM in the header of every
+campaign screen, without a backend of its own. `search/data` has one hook per kind over the query that
+kind's page already uses, applies the module switch and projects the DM's caches in Player view;
+`search/domain` turns the answers into documents, ranks them (`rankSearch`, on
+`shared/lib/text-search.ts`, which the glossary page shares) and decides the best answer and what shows
+before typing, all pure. The header and the router load only the trigger, a small store and
+`SearchLayer`, a route layer inside the glossary's; the search itself is a chunk asked for on first
+touch, through `shared/lib/failed-parts.ts`. It replaces the DM's quick switcher.
+
+RYT-258 gives Crónicas a cover (ADR 075). `chronicles/domain/shelf.ts` decides which places, steps and
+selector show and `cover.ts` every state of the cover; the shelf travels in `get_chronicles`. The
+summary of a session lives in its episode's chapter: `write_chronicle_summary` writes it without the
+body, `close_chronicle_session` writes it at the close and `get_last_summary` is what Grupo and
+the Player's `/session` page read. Half-written summaries and closes stay on the device until saved.
+
 RYT-043 gives combatants tokens: `get_combat_state` carries each visible combatant's image path
 (the character portrait or the image of the bestiary template an NPC came from, linked by
 `encounter_combatants.template_id`) and a five-value `hp_band`. Creature images live in the private

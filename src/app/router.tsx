@@ -24,7 +24,7 @@ import { LegalPage } from '@/pages/legal-page'
 // RYT-209: the DM's price marks and fixes, offered to the shops, storeroom and Forge. The layer is
 // light (its marks and sheets load on first use) and the economy entrypoint is already in the shell.
 import { CampaignTreasuryLayer } from '@/features/economy'
-// RYT-257: light as well; the search itself loads when the page rests or it is opened.
+// RYT-257: the frame with its field; the results load when a hand reaches the magnifier or it is opened.
 import { SearchLayer } from '@/features/search'
 
 // RYT-034: campaign pages render inside the trade layer (invitation popup, window, dock).

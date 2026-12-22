@@ -85,8 +85,13 @@ export const useSearchDocs: UseSearchDocs = ({ open }) => {
   const nameOf = useCallback((id: string) => catalog?.byId.get(id)?.name ?? null, [catalog])
   const answer = useMemo(() => ({ language, bodies, nameOf }), [language, bodies, nameOf])
 
+  const retry = glossary?.retry
   return {
     role,
+    rulesText: {
+      failed: bodies === null && Boolean(glossary?.bodiesError),
+      retry: () => retry?.(),
+    },
     sources,
     docs,
     pending: sources.filter((source) => source.status === 'loading').map((source) => source.kind),

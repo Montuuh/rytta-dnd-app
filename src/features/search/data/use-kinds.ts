@@ -82,7 +82,7 @@ export function useRuleKinds({ open, offline, role, modules }: SearchReader): {
   }, [catalog, bodies])
   if (!open || !glossary) return { rule: null, house: null }
   const { retry } = glossary
-  const failed = glossary.indexError || glossary.bodiesError
+  const failed = !catalog && glossary.indexError
   const status = offline ? 'ready' : failed ? 'error' : catalog ? 'ready' : 'loading'
   const house = settle(
     {

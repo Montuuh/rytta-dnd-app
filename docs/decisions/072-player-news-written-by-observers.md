@@ -123,3 +123,10 @@ the gate opened, without actor ids.
   matrix; it shows neither real concurrency of the observers nor hosted realtime delivery.
 - Real sessions on the test schema with two accounts, a second device, a screen reader and iOS
   Safari. See `docs/evidence/RYT-254/validation.md`.
+
+## Addendum: a told episode (RYT-258, 2026-12-22)
+
+The chronicle observer is unchanged: it writes news when the DM creates a chapter. A summary written
+into a chapter that exists, or by a Player, raises none, so a session close is news only when it
+creates the chapter ([ADR 075](075-chronicles-opens-on-a-cover-and-grows-with-the-table.md)). With
+Crónicas off for Players that row is not shown, as before.

@@ -12,6 +12,43 @@ const localPrefixes = [
 ]
 const databases = ['rytta-live-notes']
 
+/**
+ * What a full or blocked storage did not take. It lasts as long as the app is open: enough for a
+ * change of screen, not for a closed tab, so whoever wrote it is told it is not kept.
+ */
+const unkept = new Map<string, string>()
+
+export function readDevice(key: string): string | null {
+  const waiting = unkept.get(key)
+  if (waiting !== undefined) return waiting
+  try {
+    return localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+/** Answers whether the device keeps it, a closed tab included. */
+export function writeDevice(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value)
+    unkept.delete(key)
+    return true
+  } catch {
+    unkept.set(key, value)
+    return false
+  }
+}
+
+export function clearDevice(key: string) {
+  unkept.delete(key)
+  try {
+    localStorage.removeItem(key)
+  } catch {
+    // A blocked storage holds nothing of ours.
+  }
+}
+
 function ourKeys() {
   const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i) ?? '')
   return keys.filter((key) => localPrefixes.some((prefix) => key.startsWith(prefix)))
@@ -19,6 +56,7 @@ function ourKeys() {
 
 /** Whether something typed on this device has not reached the server yet. */
 export function unsentDeviceData() {
+  if (unkept.size > 0) return true
   try {
     return ourKeys().length > 0
   } catch {
@@ -27,6 +65,7 @@ export function unsentDeviceData() {
 }
 
 export function forgetDeviceData() {
+  unkept.clear()
   try {
     for (const key of ourKeys()) localStorage.removeItem(key)
   } catch {

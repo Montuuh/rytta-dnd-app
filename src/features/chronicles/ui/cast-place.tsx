@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ActionIcon,
   Button,
@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from '@/shared/ui/kit/empty'
 import { Drawer } from '@/shared/ui/overlays'
+import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { keepingOverlays } from '@/shared/ui/use-back-to-close'
 import { usePhone } from '@/shared/ui/use-viewport'
 import {
@@ -59,8 +60,12 @@ export function CastPlace({
   const [showArchived, setShowArchived] = useState(false)
   // RYT-258: the first steps and "+" on the cover open New person here.
   const [creating, setCreating] = useState<string | null>(() => (params.has('new') ? '' : null))
+  // Opened by the address, no button of this page gets the keyboard back when it is closed.
+  const byAddress = useRef(params.has('new'))
   useEffect(() => {
-    if (params.has('new')) setParams((now) => withoutParam(now, 'new'), { replace: true })
+    // The dialog is open by now: its place in the history stays, so Back closes it and then leaves.
+    if (params.has('new'))
+      keepingOverlays(() => setParams((now) => withoutParam(now, 'new'), { replace: true }))
   }, [params, setParams])
   // The phone's card closes to make room for New person: the place it starts in is kept here.
   const [presetFrom, setPresetFrom] = useState<Person | null>(null)
@@ -356,6 +361,14 @@ export function CastPlace({
         }
         onClose={() => {
           setCreating(null)
+          if (byAddress.current)
+            focusWhenReady(
+              () =>
+                document.querySelector<HTMLElement>('.chr-empty button') ??
+                document.querySelector<HTMLElement>('.chr-toolbar-find button'),
+              { leaving: '[role="dialog"]' },
+            )
+          byAddress.current = false
           // Cancelled from the phone card's menu: the card it came from opens again.
           if (presetFrom) select(presetFrom.id)
           setPresetFrom(null)

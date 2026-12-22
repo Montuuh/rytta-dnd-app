@@ -5,6 +5,14 @@ import { clippedLabels, expectTouchTargets, limitMatrix } from './fixtures/audit
 import { vera } from './fixtures/chronicles-book.ts'
 import { coverCampaign, coverChapterId } from './fixtures/chronicles-cover.ts'
 import { liveNoteIds, liveServer } from './fixtures/chronicles-live.ts'
+import {
+  closeTab,
+  go as goTo,
+  keptNotice,
+  question,
+  refuseStorage,
+  waysOut,
+} from './fixtures/leaving.ts'
 
 // RYT-258 (H5, H9): closing the session tells its episode, once and in one place, and the whole
 // table reads it as "La última vez" in Grupo and on the cover. The server's rules are verified in
@@ -575,33 +583,64 @@ test('RYT-258 at 150% text the last step keeps its words and its actions', async
   await shot(page, 'close-large', info)
 })
 
-test('RYT-258 a late answer does not push the characters, and with no summary nothing is drawn', async ({
+test('RYT-258 the card keeps its room where it was seen, and nothing is drawn without a summary', async ({
   page,
 }, info) => {
   await identityFixture(page, { player: true, modules: ['party', 'chronicles'] })
   const server = await coverCampaign(page, { campaign: 'nine' })
-  await slowRpcs(page, 1500, ['get_last_summary'])
   await page.goto(`${home}/party`)
   const own = page.locator('.party-player')
-  await expect(own).toBeVisible()
-  await expect(page.locator('.last-time-card')).toHaveCount(0)
+  const card = page.locator('.last-time-card')
+  await expect(card).toBeVisible()
   const before = (await own.boundingBox())!
+  await slowRpcs(page, 1500, ['get_last_summary'])
+  await page.reload()
+  await expect(own).toBeVisible()
+  await expect(card).toHaveCount(0)
+  expect((await own.boundingBox())!.y).toBe(before.y)
   await shot(page, 'party-waiting', info)
-  await expect(page.locator('.last-time-card')).toBeVisible()
+  await expect(card).toBeVisible()
   expect((await own.boundingBox())!.y).toBe(before.y)
 
-  // A table that has told nothing: no card and, once known, no room for it either.
+  // Nothing told any more: no card, and no empty band where it was.
+  const head = page.locator('.page-head').first()
+  const gap = async () => {
+    const [top, below] = [(await head.boundingBox())!, (await own.boundingBox())!]
+    return below.y - (top.y + top.height)
+  }
   for (const chapter of [...server.book.chapters()])
     server.book.saveAs(vera, chapter.id, { summary: '' })
   await page.reload()
   await expect(own).toBeVisible()
-  await expect
-    .poll(() => page.evaluate((id) => localStorage.getItem(`rytta.last-time.${id}`), campaignId))
-    .toBe('none')
-  await expect(page.locator('.last-time-card')).toHaveCount(0)
+  await expect.poll(gap).toBeLessThan(40)
+  await expect(card).toHaveCount(0)
+  await shot(page, 'party-nothing', info)
+})
+
+test('RYT-258 a first visit with nothing told, or an answer that fails, leaves no empty band', async ({
+  page,
+}) => {
+  await identityFixture(page, { player: true, modules: ['party', 'chronicles'] })
+  await coverCampaign(page, { campaign: 'nine' })
+  await page.route('**/rpc/get_last_summary', (r) => r.fulfill({ status: 500, json: {} }))
+  await page.addInitScript(
+    (id) => localStorage.setItem(`rytta.last-time.${id}`, 'card'),
+    campaignId,
+  )
+  await page.goto(`${home}/party`)
+  const own = page.locator('.party-player')
+  await expect(own).toBeVisible()
+  const gap = async () => {
+    const top = (await page.locator('.page-head').first().boundingBox())!
+    return (await own.boundingBox())!.y - (top.y + top.height)
+  }
+  await expect.poll(gap).toBeLessThan(40)
+  await page.unroute('**/rpc/get_last_summary')
+  await page.route('**/rpc/get_last_summary', (r) => r.fulfill({ json: null }))
+  await page.addInitScript((id) => localStorage.removeItem(`rytta.last-time.${id}`), campaignId)
   await page.reload()
   await expect(own).toBeVisible()
-  expect((await own.boundingBox())!.y).toBeLessThan(before.y)
+  expect(await gap()).toBeLessThan(40)
 })
 
 test('RYT-258 a closed tab gives the whole close back: the journal, the step and the summary', async ({
@@ -643,38 +682,33 @@ test('RYT-258 a closed tab gives the whole close back: the journal, the step and
   await expect(back.getByText(/Ha vuelto tu texto sin guardar/)).toHaveCount(0)
 })
 
-test('RYT-258 leaving the close half written says it stays, and discarding starts over', async ({
-  page,
-}, info) => {
+test('RYT-258 the journal’s steps come back too, and discarding starts over', async ({ page }) => {
   await dmPage(page)
   await page.goto(close)
-  // Nothing written: links and Atrás just go.
+  // Nothing written: Atrás just goes.
   await page.getByRole('button', { name: 'Atrás' }).click()
   await expect(journalHeading(page)).toBeFocused()
+  await expect(keptNotice(page)).toHaveCount(0)
   await page.getByRole('button', { name: 'Cerrar sesión de juego', exact: true }).click()
   await page.getByRole('button', { name: 'Siguiente' }).click()
   await page.getByRole('button', { name: 'Siguiente' }).click()
   await page.getByLabel('Próxima escena').fill('El molino')
-  const link = page
-    .locator(phone(info.project.name) ? '.bottom-nav a' : '.app-layout nav a')
-    .filter({ hasText: 'Grupo' })
-    .first()
-  await link.click()
-  const ask = page.getByRole('dialog', { name: 'Sin guardar' })
-  await expect(ask).toContainText('Lo escrito se queda en este dispositivo.')
-  await shot(page, 'close-leave', info)
-  await ask.getByRole('button', { name: 'Seguir escribiendo' }).click()
-  await expect(page.getByLabel('Próxima escena')).toHaveValue('El molino')
-  await link.click()
-  await ask.getByRole('button', { name: 'Salir' }).click()
-  await expect(page).toHaveURL(/\/party$/)
+  await go(page, '/party')
+  await expect(keptNotice(page)).toHaveCount(1)
   await go(page, '/session?close=1')
-  await expect(page.getByLabel('Próxima escena')).toHaveValue('El molino')
+  const scene = page.getByLabel('Próxima escena')
+  await expect(scene).toHaveValue('El molino')
+  await scene.fill('El molino viejo')
   await page.getByRole('button', { name: 'Descartarlo' }).click()
+  await expect(question(page)).toContainText('vuelven a como estaban guardados')
+  await page.keyboard.press('Escape')
+  await expect(scene).toHaveValue('El molino viejo')
+  await page.getByRole('button', { name: 'Descartarlo' }).click()
+  await question(page).getByRole('button', { name: 'Descartar' }).click()
   await expect(page.getByRole('heading', { name: 'Revisar combate' })).toBeFocused()
   await step(page)
   await page.getByRole('button', { name: 'Atrás' }).click()
-  await expect(page.getByLabel('Próxima escena')).toHaveValue('La cripta')
+  await expect(scene).toHaveValue('La cripta')
 })
 
 test('RYT-258 closing without the episode asks once something was typed, and only then', async ({
@@ -727,6 +761,7 @@ test('RYT-258 in Parchment: the last step, both texts and the question', async (
   server.book.saveAs(vera, id, { episode: 3, title: 'La marea', summary: 'Contado por Dani.' })
   await page.goto(close)
   await step(page)
+  await expect(box(page)).toBeVisible()
   await audit(page)
   await shot(page, 'close-notes-parchment', info)
   await page.getByRole('textbox', { name: 'Episodio' }).fill('3')
@@ -740,4 +775,150 @@ test('RYT-258 in Parchment: the last step, both texts and the question', async (
   await clash(page).getByRole('button', { name: 'Quedarme con el suyo' }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
   await shot(page, 'close-question-parchment', info)
+})
+
+for (const way of waysOut)
+  for (const kept of [true, false])
+    test(`RYT-258 leaving the close by ${way.name}: ${kept ? 'kept here, it goes and says so once' : 'not kept, it asks first'}`, async ({
+      page,
+    }, info) => {
+      test.skip(
+        phone(info.project.name) && !(way.phone || way.name === 'the Player view'),
+        'not on a phone',
+      )
+      if (!kept) await refuseStorage(page)
+      await dmPage(page, { campaign: 'nine' })
+      await page.goto(`./campaign/${campaignId}/party`)
+      await expect(page.locator('.party-dm-grid')).toBeVisible()
+      await goTo(page, '/session?close=1')
+      await expect(page.getByRole('heading', { name: 'Revisar combate' })).toBeFocused()
+      await step(page)
+      await box(page).fill(story)
+      const warning = page.getByText('Este navegador no guarda copia: no cierres la página.')
+      await expect(warning).toHaveCount(kept ? 0 : 1)
+      if (!kept) {
+        await way.leave(page)
+        await expect(question(page)).toContainText('si sales, se pierde.')
+        await page.keyboard.press('Escape')
+        await expect(question(page)).toBeHidden()
+        await expect(box(page)).toHaveValue(story)
+        // Held again after a no, as many times as it takes.
+        await way.leave(page)
+        await question(page).getByRole('button', { name: 'Descartar' }).click()
+      } else await way.leave(page)
+      await way.left(page)
+      await expect(question(page)).toHaveCount(0)
+      await expect(keptNotice(page)).toHaveCount(kept ? 1 : 0)
+      if (way.name === 'the Player view') return
+      await goTo(page, '/session?close=1')
+      if (kept) await expect(box(page)).toHaveValue(story)
+      else await expect(page.getByRole('heading', { name: 'Revisar combate' })).toBeVisible()
+    })
+
+for (const kept of [true, false])
+  test(`RYT-258 closing the tab on the close ${kept ? 'just closes it' : 'asks, and signing out too'}`, async ({
+    page,
+  }) => {
+    if (!kept) await refuseStorage(page)
+    await dmPage(page)
+    await page.goto(close)
+    await page.getByRole('button', { name: 'Siguiente' }).click()
+    await page.getByRole('button', { name: 'Siguiente' }).click()
+    await page.getByLabel('Cabo suelto privado').click()
+    await page.keyboard.type(' y el faro miente')
+    expect(await closeTab(page)).toBe(!kept)
+    if (kept) return
+    await expect(page.getByLabel('Cabo suelto privado')).toHaveValue(/el faro miente/)
+    await expect(
+      page.getByText('Este navegador no guarda copia: no cierres la página.'),
+    ).toBeVisible()
+    await page.getByRole('button', { name: /^Perfil/ }).click()
+    await page.getByRole('menuitem', { name: 'Cerrar sesión', exact: true }).click()
+    await expect(page.getByRole('dialog', { name: 'Hay cosas sin enviar' })).toBeVisible()
+  })
+
+test('RYT-258 not kept and saved, the close ends as always', async ({ page }) => {
+  await refuseStorage(page)
+  const server = await dmPage(page, { live: true })
+  await page.goto(close)
+  await step(page)
+  await box(page).fill(story)
+  const lost = await watchFocus(page)
+  await save(page).click()
+  await expect(journalHeading(page)).toBeFocused()
+  expect(await lost()).toBe(0)
+  await expect(question(page)).toHaveCount(0)
+  await expect(page.getByText('Sesión cerrada')).toBeVisible()
+  expect(closes(server)).toHaveLength(1)
+})
+
+test('RYT-258 the browser’s Back from the close gives the keyboard to the journal, frame by frame', async ({
+  page,
+}) => {
+  await dmPage(page)
+  await page.goto(`${home}/session`)
+  await page.getByRole('button', { name: 'Cerrar sesión de juego', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Revisar combate' })).toBeFocused()
+  await page.getByRole('button', { name: 'Siguiente' }).click()
+  const lost = await watchFocus(page)
+  await page.evaluate(() => history.back())
+  await expect(journalHeading(page)).toBeFocused()
+  await page.waitForTimeout(400)
+  await expect(journalHeading(page)).toBeFocused()
+  expect(await lost()).toBe(0)
+})
+
+test('RYT-258 with Crónicas off, the Player view reads what a Player reads and no more', async ({
+  page,
+}, info) => {
+  const server = await dmPage(page, { modules: ['party'] })
+  await page.goto(`${home}/party`)
+  const card = page.locator('.last-time-card')
+  await expect(card).toHaveAccessibleName(/episodio 2/)
+  const look = async () => {
+    await page.getByRole('switch', { name: 'Vista jugador', exact: true }).click()
+    const banner = page.getByText(/^Viendo como jugador/)
+    const picker = page.getByRole('dialog', { name: 'Ver como jugador' })
+    await expect(banner.or(picker)).toBeVisible()
+    if (await picker.isVisible())
+      await picker.getByRole('button', { name: 'Arin', exact: true }).click()
+    await expect(banner).toBeVisible()
+  }
+  await look()
+  // Nothing was shared: no card, and the page says there is nothing to read.
+  await expect(page.getByRole('heading', { level: 1, name: 'Grupo' })).toBeVisible()
+  await expect(card).toHaveCount(0)
+  await go(page, '/session')
+  await expect(page.getByText('Todavía no se ha compartido un resumen.')).toBeVisible()
+  await expect(page.getByText('El relojero')).toHaveCount(0)
+  await shot(page, 'party-preview-private', info)
+
+  // The first one is shared, the second is not: the first, whole.
+  server.book.saveAs(vera, coverChapterId(1), { shared_at: new Date().toISOString() })
+  await page.getByRole('button', { name: 'Volver a vista DM' }).click()
+  await go(page, '/party')
+  await page.reload()
+  await look()
+  await expect(card).toHaveAccessibleName(/episodio 1: La posada sin puerta/)
+  await card.click()
+  await expect(page).toHaveURL(/\/session$/)
+  await expect(page.getByRole('heading', { name: 'La posada sin puerta' })).toBeVisible()
+  await expect(page.getByText('El relojero')).toHaveCount(0)
+  await shot(page, 'party-preview-shared', info)
+})
+
+test('RYT-258 with Crónicas off and nothing shared, the Player view reads the journal’s old recap', async ({
+  page,
+}) => {
+  await dmPage(page, { modules: ['party'], recap: { text: 'Os quedasteis en la lonja.' } })
+  await page.goto(`${home}/party`)
+  await page.getByRole('switch', { name: 'Vista jugador', exact: true }).click()
+  const banner = page.getByText(/^Viendo como jugador/)
+  const picker = page.getByRole('dialog', { name: 'Ver como jugador' })
+  await expect(banner.or(picker)).toBeVisible()
+  if (await picker.isVisible())
+    await picker.getByRole('button', { name: 'Arin', exact: true }).click()
+  await expect(page.locator('.last-time-card')).toHaveAccessibleName(
+    'La última vez. Os quedasteis en la lonja.',
+  )
 })

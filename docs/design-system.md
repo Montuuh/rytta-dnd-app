@@ -184,8 +184,8 @@ Every page starts with `PageHead`: the h1, one short lede, primary actions and t
 relative timestamp is announced through `aria-describedby` instead of a separate visible row;
 pages whose frame already names them (the DM Command Center panels) hide the lede and the
 repeated panel title on phones. Inside a
-campaign the phone header drops the RYTTA wordmark for the campaign name, and bottom-bar labels
-stay on one line. Keep ledes to one line on laptops. Overlays that mount on
+campaign the phone header drops the RYTTA wordmark for the campaign name, which wraps to at most
+three lines before it is cut (RYT-257), and bottom-bar labels stay on one line. Keep ledes to one line on laptops. Overlays that mount on
 open use `usePhone`/`useWide` so phones never paint the desktop variant first. Destructive and
 dismissive actions (remove, reject, decline, leave) use `color="red"` with the subtle, light or
 outline variant; they map to `--danger`. Visibility toggles are labelled switches. Read-only
@@ -195,6 +195,9 @@ exhaustion is a dot meter; the DM gets six 44px numbered pips on one row.
 
 The glossary reads like a field dictionary: serif headwords and rules text, a quiet sans UI.
 
+- The page opens on its categories (RYT-257): one row each with its count and three examples, a link,
+  so Back works. The tab strip appears inside a category, never on that first page. The licence is one
+  44px line at the foot that unfolds the attribution in place.
 - Search is the page's lead element: one large serif field (press `/`), Enter opens the best
   match, ArrowDown/ArrowUp move through the results, Escape clears or returns to search. The
   field owns its value and mirrors it to the URL (`?q=`) after a short pause. Categories are underlined `Tabs`
@@ -220,6 +223,28 @@ The glossary reads like a field dictionary: serif headwords and rules text, a qu
   and the red `light` confirm names the action. A stale revision shows a recoverable conflict
   alert (load the current version or save yours over it). Saving moves focus to the saved
   headword instead of showing a toast (top-right toasts would cover entry actions).
+
+## Campaign search (RYT-257, ADR 074)
+
+The search reads as a page of the field journal: what each thing is stands in the margin, in italics,
+and the thing itself on the page. Mantine owns the `Drawer`, the field and the buttons; the kit supplies
+`Skeleton`. The option rows are hand-built, since neither kit has a listbox whose first option is an
+answer.
+
+- **Trigger**: a magnifier in the header, 44px, with its word where there is room.
+- **Surface**: on phones a sheet with the field beside the keyboard, whose height does not change while
+  typing; from 48em a 440px panel at the right, where the reference sheet also stands. A light veil
+  keeps the turn in sight.
+- **Keyboard**: focus stays in the field (combobox and listbox) while the arrows move. Enter takes the
+  first result of typed words and does nothing on an empty field. The cross clears the words first and
+  closes when there are none. Closing returns focus to the control that opened it.
+- **Best match**: readable where it stands. A spell answers with its dice, saving throw and reach, not
+  with how it looks; a condition with what it does. It keeps the room of its text from the start.
+- **Groups**: three rows by kind in a fixed order, then "Ver los N" in place. What arrives late goes
+  below what is on screen.
+- **Marks** ("Oculto para los jugadores", "Terminada", "Cerrada", "En el archivo") are words, never
+  colour alone. Rows carry an icon, not a painted thumbnail.
+- **Notes** (what is still loading, what failed with Retry, no connection) sit below every row.
 
 ## Combat tokens and health bands (RYT-043)
 
@@ -837,3 +862,29 @@ The member's own AI app in Rytta, from the options page answers (all A, 17 Decem
   "See" tells the member when their AI asks for something new.
 - The guide at `/connect-ai` shows the address with Copy, one tab per app with numbered steps and
   the plans that allow it, and the date it was checked.
+
+## Crónicas cover and summary (RYT-258, ADR 075)
+
+The cover is the front of the table's own book: the campaign's painting with the title on it, the last
+summary as its first page and the episodes hanging from one thread. The book font is for what the table
+wrote; red belongs to the drop cap alone, as in the Libro. Mantine owns the "+" sheet (a `Menu` from
+48em), fields and buttons; the kit supplies `Skeleton`. The painting, the thread and the pages are
+hand-built.
+
+- **Front** (`cov-front`): a fixed band, so a late or lost painting moves nothing. The scrim hangs from
+  the words, so the title reads on every painting at any text size.
+- **Pages**: one column on phones; from 48em the two pages of an open book, the last summary at the left
+  and the thread at the right.
+- **Thread**: a knot per chapter, a hollow one for an episode nobody has told. Up to five chapters show
+  their summary and picture; in a longer chronicle the three latest earlier ones do and the rest are
+  titles. Twenty rows, then "Ver los N anteriores" in place.
+- **Tabs**: none while the cover is the only place. At large text they scroll inside their row.
+- **First steps**: three rows that say in words who did each. The next one is the filled action.
+- **Summary box**: a title and one text. The first prompt is the placeholder; the other two add a line
+  when touched. The count says what is left or in excess, and nothing is ever cut.
+- **Two texts**: when someone else saved first, both show together with the two choices named by
+  what they do; keeping the other text asks first and says that one's own is lost.
+- **La última vez** (`last-time-card`): one line at the top of Grupo, a single link. Its room is kept from
+  the first paint, and nothing is drawn when there is no summary.
+- **Close**: the row with the reason and "Guardar y cerrar" stays in reach on a phone. The box has no
+  picture: that is chosen on the episode's page.

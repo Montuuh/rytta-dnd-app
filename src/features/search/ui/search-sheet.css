@@ -1,0 +1,122 @@
+/* RYT-257: the search reads as a page of the field journal: what each thing is stands in the
+ * margin, in italics, and the thing itself on the page, right of a ruled line. */
+.sx-content {
+  background: var(--app-surface);
+  overflow: hidden;
+}
+.sx-content[data-phone] {
+  border-radius: 16px 16px 0 0;
+  border-top: 1px solid color-mix(in srgb, var(--app-accent) 40%, var(--app-border));
+}
+.sx-content:not([data-phone]) {
+  border-left: 1px solid color-mix(in srgb, var(--app-accent) 40%, var(--app-border));
+}
+.sx-body {
+  --sx-pad: 14px;
+  --sx-margin: 4.5rem;
+  --sx-gap: 12px;
+  height: 100%;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---- the field ----------------------------------------------------------------------------- */
+.sx-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px 4px var(--sx-pad);
+  background: var(--app-raised);
+  border-bottom: 1px solid var(--app-border);
+}
+.sx-head:focus-within {
+  box-shadow: inset 0 -2px 0 var(--app-focus);
+}
+.sx-field {
+  flex: 1;
+  min-width: 0;
+}
+.sx-field input {
+  min-height: 48px;
+  padding-left: 32px;
+  font-size: max(1rem, 16px);
+  color: var(--app-text);
+  text-overflow: ellipsis;
+}
+/* The bar is the field's own surface; the light themes paint every input white otherwise. */
+.sx-body .sx-head .sx-field input:not(:disabled) {
+  background: transparent;
+}
+.sx-head .mantine-CloseButton-root {
+  color: var(--app-muted);
+}
+.sx-field input::placeholder {
+  color: var(--app-muted);
+  opacity: 1;
+}
+.sx-field [data-position='left'] {
+  justify-content: flex-start;
+  color: var(--app-muted);
+}
+/* On phones the field sits beside the keyboard; it stays first in the page's order. */
+[data-phone] .sx-head {
+  order: 3;
+  border-top: 1px solid var(--app-border);
+  border-bottom: 0;
+  padding-bottom: max(4px, env(safe-area-inset-bottom));
+}
+[data-phone] .sx-head:focus-within {
+  box-shadow: inset 0 2px 0 var(--app-focus);
+}
+
+/* ---- the page ------------------------------------------------------------------------------ */
+.sx-scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  container-type: inline-size;
+  scroll-padding-block: 8px;
+}
+.sx-scroll:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: -3px;
+}
+/* ---- on its way, or missing --------------------------------------------------------------- */
+.sx-loading {
+  display: grid;
+  gap: 0.6em;
+  padding-top: 0.3em;
+}
+.sx-loading > * {
+  height: 0.85em;
+}
+.sx-loading > :last-child {
+  width: 60%;
+}
+.sx-waiting {
+  gap: 20px;
+  padding: 18px var(--sx-pad) 0 calc(var(--sx-pad) + var(--sx-margin) + var(--sx-gap) * 2);
+}
+.sx-note,
+.sx-none {
+  margin: 0;
+  padding: 10px var(--sx-pad);
+  color: var(--app-muted);
+}
+.sx-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: var(--fs-meta);
+}
+.sx-note .mantine-Button-root {
+  margin-right: -10px;
+  padding-inline: 10px;
+  color: var(--app-accent);
+}

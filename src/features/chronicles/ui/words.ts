@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next'
 import type { Fact, Revision } from '../domain/chronicle'
+import { dropCap } from '../domain/cover'
 
 /** A status or milestone in words, with its certainty when it is not confirmed. */
 export function factText(t: TFunction, fact: Pick<Fact, 'kind' | 'status' | 'body' | 'certainty'>) {
@@ -55,6 +56,9 @@ export function revisionText(t: TFunction, revision: Revision, name: string) {
     name: typeof snap.name === 'string' ? snap.name : name,
   })
 }
+
+/** A summary on the cover's paper, with its drawn capital where the text takes one. */
+export const proseClass = (text: string) => `cov-prose user-copy${dropCap(text) ? ' has-cap' : ''}`
 
 /** A date and time in the reader's language. */
 export const when = (iso: string, language: string) =>

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   closedShell,
   focusOrder,
+  isTight,
   sheetHeight,
   shellReducer,
   stepTo,
@@ -79,12 +80,17 @@ describe('where focus goes', () => {
     ['closed', ['opener', 'trigger', 'main']],
     ['left', ['main']],
     ['stayed', ['field']],
-    ['failed', ['trigger', 'main']],
   ] as const)('%s', (event, order) => expect(focusOrder(event)).toEqual(order))
 })
 
 it('leaves a strip of the page above the sheet, unless the keyboard leaves too little', () => {
   expect(sheetHeight({ height: 844, inset: 0 })).toBe(717)
-  expect(sheetHeight({ height: 508, inset: 336 })).toBe(456)
+  expect(sheetHeight({ height: 508, inset: 336 })).toBe(458)
   expect(sheetHeight({ height: 331, inset: 336 })).toBe(331)
+})
+
+it('pins nothing but the field once hardly a few lines are left at the reader’s text size', () => {
+  expect(isTight(508, 16)).toBe(false)
+  expect(isTight(331, 16)).toBe(true)
+  expect(isTight(508, 24)).toBe(true)
 })

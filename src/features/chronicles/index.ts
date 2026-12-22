@@ -21,6 +21,7 @@ export {
   writeCloseCopy,
   type ChapterStepDraft,
 } from './domain/close-copy'
+export { losesOnLeaving } from './domain/summary-flow'
 // RYT-258: "La última vez", at the top of Grupo and on the Player's reading page.
 export { LastTime } from './ui/last-time'
 export const LastSummaryPage = lazy(() =>

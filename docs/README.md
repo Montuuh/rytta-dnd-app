@@ -207,3 +207,10 @@ and [RYT-005 verification](evidence/RYT-005/validation.md).
 88. [ADR 073: the DM landing shows what is going on now](decisions/073-the-dm-landing-shows-what-is-going-on-now.md):
     one pure function for "Ahora", requests waiting in one place and settled after five seconds, one
     read for the landing and the preparation list for older campaigns (RYT-255).
+89. [ADR 074: one search over what the reader already has](decisions/074-one-search-over-what-the-reader-already-has.md):
+    no server index, visibility decided by the answers the pages already read, hidden things never
+    counted, the last searches on the device, loaded on first touch, the glossary still a module
+    (RYT-257).
+90. [ADR 075: Crónicas opens on a cover and grows with the table](decisions/075-chronicles-opens-on-a-cover-and-grows-with-the-table.md):
+    one home for each session's summary, a record of the places in use, sharing that belongs to the
+    text, no draft state and the old recap kept whole (RYT-258).

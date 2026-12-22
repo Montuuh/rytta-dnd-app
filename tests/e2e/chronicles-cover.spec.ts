@@ -730,3 +730,78 @@ test('at 150% text the places scroll inside their row and nothing leaves the pag
   await audit(page)
   await shot(page, `cover-150-${info.project.name}`)
 })
+
+test('Nueva persona from the first steps: Escape keeps the keyboard and one Back returns', async ({
+  page,
+}) => {
+  await identityFixture(page, player)
+  await coverCampaign(page, { campaign: 'new' })
+  await page.goto(base)
+  await page.getByRole('link', { name: 'Apunta a quien habéis conocido' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Nueva persona' })
+  await expect(dialog).toBeVisible()
+  await expect(page).toHaveURL(/\/cast$/)
+  await expect
+    .poll(() => dialog.evaluate((node) => node.contains(document.activeElement)))
+    .toBe(true)
+  await page.evaluate(() => {
+    const seen = window as unknown as { lostFocus: number }
+    seen.lostFocus = 0
+    const look = () => {
+      if (!document.activeElement || document.activeElement === document.body) seen.lostFocus += 1
+      requestAnimationFrame(look)
+    }
+    look()
+  })
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  const start = page.locator('.chr-empty').getByRole('button', { name: 'Nueva persona' })
+  await expect(start).toBeFocused()
+  await page.waitForTimeout(400)
+  await expect(start).toBeFocused()
+  expect(await page.evaluate(() => (window as unknown as { lostFocus: number }).lostFocus)).toBe(0)
+  await page.evaluate(() => history.back())
+  await expect(page).toHaveURL(/\/chronicles$/)
+})
+
+test('a chapter not read before opens on its summary without a connection', async ({
+  page,
+  context,
+}) => {
+  await identityFixture(page, player)
+  await coverCampaign(page)
+  await page.goto(base)
+  await expect(page.getByRole('heading', { name: 'La última vez' })).toBeVisible()
+  // The Libro's part of the app is here; the chapter is not.
+  await page.getByRole('link', { name: 'Libro' }).click()
+  await expect(page.locator('article.chr-book-page')).toBeVisible()
+  await page.getByRole('link', { name: 'Portada' }).first().click()
+  await context.setOffline(true)
+  await page.getByRole('link', { name: /El relojero sordo/ }).click()
+  const article = page.locator('article.chr-book-page')
+  await expect(article.getByRole('heading', { name: 'El relojero sordo' })).toBeVisible()
+  await expect(article).toContainText('El relojero del valle repara relojes que no oye.')
+  await expect(article.getByRole('status')).toContainText('Sin conexión.')
+  await context.setOffline(false)
+  await expect(article).toContainText('Y así fue.')
+})
+
+test('the drawn capital leaves numbers and dashes alone', async ({ page }) => {
+  await identityFixture(page, player)
+  const { book } = await coverCampaign(page, { campaign: { summaries: 1 } })
+  for (const [summary, drawn] of [
+    ['12 lobos bajaron del monte.', false],
+    ['— Vamos —dijo, y fuimos.', false],
+    ['¿Quién llamó a la puerta?', true],
+  ] as const) {
+    book.saveAs(pina, coverChapterId(1), { summary })
+    await page.goto(base)
+    const prose = page.locator('.cov-last .cov-prose')
+    await expect(prose).toHaveText(summary)
+    const [first, rest] = await prose.evaluate((node) => [
+      parseFloat(getComputedStyle(node, '::first-letter').fontSize),
+      parseFloat(getComputedStyle(node).fontSize),
+    ])
+    expect(first! > rest! * 2).toBe(drawn)
+  }
+})

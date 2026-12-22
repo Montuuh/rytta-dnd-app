@@ -84,3 +84,10 @@ accepted the recommended option for every point of the technical plan (R1–R7).
   outsider, inactive member, Player and a DM of another campaign.
 - Real sessions on the test schema with two accounts, a fight watched from a second device, a screen
   reader and iOS Safari. See `docs/evidence/RYT-255/validation.md`.
+
+## Addendum: the last summary opens the cover (RYT-258, 2026-12-22)
+
+On the thread of the last session, whether there is a summary to read comes from `hasSummary` in
+`get_session_continuity`, and its link opens the cover of Crónicas instead of the journal
+([ADR 075](075-chronicles-opens-on-a-cover-and-grows-with-the-table.md)). `dmNow` is unchanged and the
+landing makes no new request.

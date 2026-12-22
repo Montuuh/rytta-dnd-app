@@ -1,21 +1,16 @@
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react'
-import { Button, Group } from '@mantine/core'
-import { notifications } from '@mantine/notifications'
-import { useTranslation } from 'react-i18next'
 import { Outlet, useLocation } from 'react-router'
 import { config } from '@/shared/lib/config'
 import { loadPart } from '@/shared/lib/failed-parts'
 import { isTableDisplay } from '@/shared/lib/table-display'
-import { moveFocus } from './move-focus'
-import { openSearch } from './open-search'
+import { SearchSheet, type SearchResultsProps } from './search-sheet'
 import { searchStore, useSearchStore } from './search-store'
-
-const failedNotice = 'search-failed'
 
 /**
  * RYT-257: route wrapper inside the glossary layer, so the search reads the campaign's catalog and
- * the Oracle. The search itself is a chunk of its own, asked for when a hand reaches the
- * magnifier or at the first opening; when it cannot load the campaign goes on without it and the magnifier says so.
+ * the Oracle. The frame with the field is here from the start; the results are a part of their own,
+ * asked for when a hand reaches the magnifier or at the first opening. When it cannot load the
+ * campaign goes on, and the open sheet says so.
  */
 export function SearchLayer() {
   const { pathname } = useLocation()
@@ -28,64 +23,48 @@ export function SearchLayer() {
 }
 
 function LoadedSearch() {
-  const { t } = useTranslation()
   const { shell, wanted } = useSearchStore()
   const { open } = shell
-  const [Host, setHost] = useState<ComponentType | null>(null)
+  const [Results, setResults] = useState<ComponentType<SearchResultsProps> | null>(null)
+  const [failures, setFailures] = useState(0)
+  const [trying, setTrying] = useState(false)
   const loading = useRef<Promise<void> | null>(null)
-  const failures = useRef(0)
   const load = useCallback(() => {
-    loading.current ??= loadPart(() => import('./search-host'))
-      .then((module) => setHost(() => module.SearchHost))
+    loading.current ??= loadPart(() => import('./search-results'))
+      .then((module) => setResults(() => module.SearchResults))
       .finally(() => {
         loading.current = null
       })
     return loading.current
   }, [])
+  /** For a search that is open: how it ends is told in the sheet. */
+  const loadInSight = useCallback(
+    () =>
+      load()
+        .catch(() => setFailures((count) => count + 1))
+        .finally(() => setTrying(false)),
+    [load],
+  )
 
   useEffect(() => () => searchStore.reset(), [])
   useEffect(() => {
-    // Asked for as the hand arrives, only to be ready: a failure is told once the search opens.
+    // Asked for as the hand arrives, only to be ready.
     if (wanted) void load().catch(() => undefined)
   }, [wanted, load])
-
   useEffect(() => {
-    if (!open || Host) return
-    let current = true
-    notifications.hide(failedNotice)
-    load().catch(() => {
-      if (!current) return
-      failures.current += 1
-      // After an update the old part is gone: a second failure offers the page itself.
-      const again = failures.current > 1
-      searchStore.send({ type: 'close' })
-      searchStore.send({ type: 'gone' })
-      moveFocus('failed')
-      notifications.show({
-        id: failedNotice,
-        role: 'alert',
-        autoClose: false,
-        message: (
-          <Group justify="space-between" gap="xs">
-            {t('search.loadError')}
-            <Button
-              variant="subtle"
-              onClick={() => {
-                if (again) return window.location.reload()
-                notifications.hide(failedNotice)
-                openSearch()
-              }}
-            >
-              {t(again ? 'error.reload' : 'common.retry')}
-            </Button>
-          </Group>
-        ),
-      })
-    })
-    return () => {
-      current = false
-    }
-  }, [open, Host, load, t])
+    if (open && !Results) void loadInSight()
+  }, [open, Results, loadInSight])
 
-  return Host && <Host />
+  return (
+    <SearchSheet
+      Results={Results}
+      failed={failures > 0 && !trying}
+      // After an update the old part is gone for good: only the page brings the new one.
+      reloads={failures > 1}
+      onRetry={() => {
+        setTrying(true)
+        void loadInSight()
+      }}
+    />
+  )
 }

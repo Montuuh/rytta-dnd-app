@@ -82,8 +82,21 @@ const section = <K extends IdleSection['kind']>(over: Partial<IdleFacts>, kind: 
 
 describe('RYT-257 before typing: a Player', () => {
   it('offers only the field and the rules page when there is nothing to say', () => {
-    expect(idleSearch(facts())).toEqual({ sections: [], offline: false, explore: true })
+    expect(idleSearch(facts())).toMatchObject({ sections: [], offline: false, explore: true })
     expect(idleSearch(facts({ pagePath: null })).explore).toBe(false)
+  })
+
+  it('has somewhere to start for whoever has nothing else', () => {
+    // The categories of the page; without it, rules many look for that this campaign lists.
+    expect(idleSearch(facts()).otherwise).toEqual({
+      kind: 'browse',
+      categories: ['condition', 'action'],
+    })
+    expect(idleSearch(facts({ pagePath: null })).otherwise).toEqual({
+      kind: 'known',
+      ids: ['condition.grappled', 'condition.prone', 'action.dodge'],
+    })
+    expect(idleSearch(facts({ catalog: null })).otherwise).toBeNull()
   })
 
   it('reads the one condition they have', () => {

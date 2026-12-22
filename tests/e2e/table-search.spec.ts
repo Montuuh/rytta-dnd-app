@@ -656,31 +656,137 @@ test('the screens the whole table shares have no search', async ({ page }) => {
   }
 })
 
-test('when the search cannot load the campaign goes on and it can be tried again', async ({
+test('the first touch opens the sheet at once, however slow the results are', async ({ page }) => {
+  await recordFocus(page)
+  await searchTable(page)
+  let release = () => {}
+  const gate = new Promise<void>((done) => (release = done))
+  await page.route(/assets\/search-results-[^/]+\.js/, async (request) => {
+    await gate
+    await request.fallback()
+  })
+  await page.goto(home)
+  await openSearch(page)
+  await expect(search(page)).toBeVisible()
+  await expect(page.locator('.sx-waiting')).toBeVisible()
+  await page.keyboard.type('agarrad')
+  await expect(field(page)).toHaveValue('agarrad')
+  release()
+  await expect(options(page).first()).toContainText('Agarrado')
+  await expect(field(page)).toHaveValue('agarrad')
+  await expect(field(page)).toBeFocused()
+  await expectFocusNeverLost(page, 'a slow first opening')
+})
+
+test('when the results cannot load the sheet says so and it can be tried again', async ({
   page,
 }) => {
   await searchTable(page)
   let broken = true
-  await page.route(/assets\/search-host-[^/]+\.js/, (request) =>
+  await page.route(/assets\/search-results-[^/]+\.js/, (request) =>
     broken ? request.abort() : request.fallback(),
   )
-  const notice = page.getByRole('alert').filter({ hasText: 'No se ha podido abrir la búsqueda.' })
+  const notice = search(page).getByRole('alert')
   await page.goto(home)
-  await trigger(page).click()
-  await expect(notice).toBeVisible()
-  await expect(trigger(page)).toBeFocused()
-  await expect(trigger(page)).toHaveAttribute('aria-expanded', 'false')
+  await openSearch(page)
+  await expect(notice).toContainText('No se ha podido abrir la búsqueda.')
+  await page.keyboard.type('agarrad')
   // Still down: the page itself is offered, which also brings the parts of a newer version.
   await notice.getByRole('button', { name: 'Reintentar' }).click()
   const reload = notice.getByRole('button', { name: 'Recargar' })
   await expect(reload).toBeVisible()
+  await expect(field(page)).toBeFocused()
   await Promise.all([page.waitForEvent('load'), reload.click()])
-  await trigger(page).click()
+  await openSearch(page)
   await expect(notice).toBeVisible()
   broken = false
+  await page.keyboard.type('agarrad')
   await notice.getByRole('button', { name: 'Reintentar' }).click()
+  await expect(options(page).first()).toContainText('Agarrado')
   await expect(field(page)).toBeFocused()
   await expect(notice).toHaveCount(0)
+})
+
+test('a rule whose text cannot load is still found, and only its text is asked for again', async ({
+  page,
+}) => {
+  await searchTable(page)
+  let failing = true
+  await page.route(/rpc\/get_\w*(rule|part|pack)\w*/, (request) => {
+    const part = (request.request().postDataJSON() as { part?: string } | null)?.part
+    return failing && part === 'es'
+      ? request.fulfill({ status: 500, json: { message: 'Down' } })
+      : request.fallback()
+  })
+  await page.goto(home)
+  await openSearch(page)
+  await field(page).fill('bola de fuego')
+  const notice = search(page).getByRole('alert')
+  await expect(notice).toContainText('No se ha podido cargar el texto de las reglas.', {
+    timeout: 15_000,
+  })
+  await expect(notice).toHaveCount(1)
+  await expect(search(page)).not.toContainText('No se ha podido buscar')
+  await expect(options(page).first()).toContainText('Bola de fuego')
+  await expect(options(page).first()).toContainText('Conjuro nivel 3')
+  await expect(page.locator('.sx-loading')).toHaveCount(0)
+  failing = false
+  await notice.getByRole('button', { name: 'Reintentar' }).click()
+  await expect(field(page)).toBeFocused()
+  await expect(options(page).first()).toContainText('8d6 de fuego')
+  await expect(notice).toHaveCount(0)
+})
+
+test('the DM finds every screen, and a group opens with every row it counted', async ({ page }) => {
+  await searchTable(page, { as: 'dm', modules: ['party'] })
+  await page.goto(home)
+  await openSearch(page)
+  for (const [query, name] of [
+    ['misiones', 'Misiones'],
+    ['tiendas', 'Tiendas'],
+    ['cronicas', 'Crónicas'],
+    ['mapa', 'Mesa'],
+    ['combate', 'Combate'],
+  ] as const) {
+    await field(page).fill(query)
+    await expect(options(page).first(), query).toContainText(name)
+    await expect(options(page).first(), query).toContainText('Pantalla')
+  }
+  await field(page).fill('criatura')
+  await settled(page)
+  const rules = group(page, 'Reglas').getByRole('option')
+  const total = Number((await rules.last().innerText()).replace(/\D/g, ''))
+  expect(total).toBeGreaterThan(50)
+  await rules.last().click()
+  await expect(rules).toHaveCount(total)
+})
+
+test('a Player with nothing of their own finds somewhere to start', async ({ page }) => {
+  await searchTable(page)
+  await page.goto(`${home}/party`)
+  await openSearch(page)
+  const categories = group(page, 'Glosario').getByRole('option')
+  await expect(categories).toHaveText([
+    'Estados',
+    'Acciones',
+    'Reglas',
+    'Conjuros',
+    'Rasgos de clase',
+    'De la casa',
+  ])
+  await categories.first().click()
+  await expect.poll(() => route(page)).toBe(`${everywhere}/glossary?cat=condition`)
+  await expect(search(page)).toHaveCount(0)
+})
+
+test('without the glossary page, a Player starts from rules many look for', async ({ page }) => {
+  await searchTable(page, { modules: ['party'] })
+  await page.goto(home)
+  await openSearch(page)
+  const known = group(page, 'Reglas').getByRole('option')
+  await expect(known).toHaveCount(6)
+  await known.first().click()
+  await expect(rule(page)).toContainText('Agarrado')
 })
 
 test('a search opened once keeps working without connection', async ({ page, context }) => {
@@ -723,7 +829,7 @@ test('on a phone the sheet stands on the keyboard and keeps its height while typ
     })
     .toBe(844 - 336)
   const { height } = await box()
-  expect(Math.round(height)).toBe(508 - 52)
+  expect(Math.round(height)).toBe(508 - 50)
   for (const query of ['a', 'agarrado', 'zzzz', '']) {
     await field(page).fill(query)
     expect((await box()).height).toBe(height)
@@ -736,6 +842,11 @@ test('on a phone the sheet stands on the keyboard and keeps its height while typ
   await page.setViewportSize({ width: 390, height: 667 })
   await keyboard(336)
   await expect.poll(async () => Math.round((await box()).height)).toBe(331)
+  // And nothing but the field is pinned: the way to the rules page scrolls with the results.
+  await field(page).fill('bola de fuego')
+  await expect(page.locator('.sx-scroll .sx-explore')).toHaveCount(1)
+  const seen = (await page.locator('.sx-scroll').boundingBox())!
+  expect(seen.height).toBeGreaterThan(265)
 })
 
 for (const [language, theme, zoom] of [

@@ -11,7 +11,7 @@ import {
   Textarea,
   Title,
 } from '@mantine/core'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { QueryFeedback, useCampaign } from '@/features/campaigns'
@@ -28,6 +28,7 @@ import {
   chroniclesScope,
   clearCloseCopy,
   closeUnsaved,
+  losesOnLeaving,
   LastSummaryPage,
   readCloseCopy,
   resumeJournal,
@@ -42,8 +43,7 @@ import { Modal } from '@/shared/ui/overlays'
 import { PageHead } from '@/shared/ui/page-head'
 import { usePromiseTools } from '@/shared/ui/promise-context'
 import { UnsavedDialog } from '@/shared/ui/unsaved-dialog'
-import { afterOverlayEntriesSettle } from '@/shared/ui/use-back-to-close'
-import { useLeaveGuard } from '@/shared/ui/use-leave-guard'
+import { useKeptNotice, useWaysOut, type WayOut } from '@/shared/ui/use-ways-out'
 import './session-page.css'
 
 function useContinuity() {
@@ -71,11 +71,13 @@ function DmJournal() {
   const userId = useAuth().state.user!.id
   const encounterId = params.get('encounter')
   const editing = params.has('close') || Boolean(encounterId)
-  // Back from the close: the journal takes the keyboard in the same frame its buttons leave.
-  const returning = useRef(false)
+  // Back from the close, by its buttons or the browser's: the journal takes the keyboard in the
+  // same frame the close leaves.
+  const wasEditing = useRef(editing)
   useLayoutEffect(() => {
-    if (editing || !returning.current) return
-    returning.current = false
+    const returning = wasEditing.current && !editing
+    wasEditing.current = editing
+    if (!returning) return
     journalHeading.current?.focus()
     // The question that closed it may still hand the keyboard back to a button that is gone.
     focusWhenReady(() => journalHeading.current, { leaving: '[role="dialog"]' })
@@ -99,7 +101,6 @@ function DmJournal() {
         onExit={(completed, episode) => {
           setClosed(completed)
           setTold(episode ?? null)
-          returning.current = true
           setParams({}, { replace: true })
         }}
       />
@@ -332,7 +333,6 @@ function CloseSession({
   const { state } = useAuth()
   const save = useSaveSessionContinuity(campaign.id)
   const promises = usePromiseTools()
-  const navigate = useNavigate()
   const userId = state.user!.id
   // What this device kept of a close that was left half written, over what the server had then.
   const [copy] = useState(() => readCloseCopy(userId, campaign.id))
@@ -413,18 +413,30 @@ function CloseSession({
     over.current = true
     clearCloseCopy(userId, campaign.id)
   }
-  /** Where the DM was going with something unsaved: a page, or back to the journal. */
-  const [leaving, setLeaving] = useState<{ route: string | null } | null>(null)
-  useLeaveGuard(unsaved, (route) => setLeaving({ route }))
-  const leave = async () => {
-    const route = leaving?.route ?? null
-    setLeaving(null)
-    if (!safe) forget()
-    await afterOverlayEntriesSettle()
-    if (route === null) onExit(false)
-    else void navigate(route)
+  const holding = losesOnLeaving({ unsaved, stored: safe })
+  /** A way out that would lose the text, and what it does after a yes. */
+  const [leaving, setLeaving] = useState<{ way: WayOut; go: () => void } | null>(null)
+  const ways = useWaysOut(holding, (way, go) => setLeaving({ way, go }))
+  useKeptNotice(
+    () => unsaved && safe && !over.current && readCloseCopy(userId, campaign.id) !== null,
+  )
+  const finish = (go: () => void) => {
+    forget()
+    void ways.leave(go)
   }
+  const leave = () => {
+    if (!leaving) return
+    setLeaving(null)
+    // Choosing a Player may be given up: the text stays until the page is really gone.
+    if (leaving.way === 'view') void ways.leave(leaving.go, true)
+    else finish(leaving.go)
+  }
+  // "Descartarlo" drops what came back; written on since, it takes a yes.
+  const words = JSON.stringify([written.journal, chapter?.typed?.text ?? null])
+  const [cameBack] = useState(words)
+  const [restarting, setRestarting] = useState(false)
   const startOver = () => {
+    setRestarting(false)
     setBase(fresh)
     setEncounter(fresh.encounterId)
     setReward(fresh.pendingReward)
@@ -461,7 +473,12 @@ function CloseSession({
               time: new Intl.DateTimeFormat(i18n.language, { timeStyle: 'short' }).format(restored),
             })}
           </Text>
-          <Button variant="default" size="compact-md" mih={44} onClick={startOver}>
+          <Button
+            variant="default"
+            size="compact-md"
+            mih={44}
+            onClick={() => (words === cameBack ? startOver() : setRestarting(true))}
+          >
             {t('book.discard')}
           </Button>
         </Group>
@@ -564,11 +581,11 @@ function CloseSession({
             // The journal is saved with what the earlier steps said: it is not edited after that.
             onBack={journalSaved ? undefined : () => setStep(2)}
             safe={safe}
-            onHandedOver={forget}
+            unkept={holding}
+            onHandedOver={finish}
             onDone={(told) => {
-              forget()
               void cache.invalidateQueries(sessionContinuityQuery(state.user!.id, campaign.id))
-              onExit(true, told)
+              finish(() => onExit(true, told))
             }}
           />
         </Suspense>
@@ -585,12 +602,13 @@ function CloseSession({
       )}
       {!last && (
         <div className="session-foot">
+          {holding && <p role="status">{t('cover.write.noCopy')}</p>}
           <div className="session-actions">
             <Button
               variant="subtle"
               onClick={() => {
                 if (step > 0) setStep(step - 1)
-                else if (unsaved) setLeaving({ route: null })
+                else if (holding) setLeaving({ way: 'back', go: () => onExit(false) })
                 else onExit(false)
               }}
             >
@@ -606,10 +624,14 @@ function CloseSession({
         </div>
       )}
       <UnsavedDialog
-        opened={leaving !== null}
-        loses={!safe}
-        onStay={() => setLeaving(null)}
-        onGo={() => void leave()}
+        opened={leaving !== null || restarting}
+        body={t(restarting ? 'session.restartLoses' : 'cover.write.leaveLoses')}
+        onStay={() => {
+          setLeaving(null)
+          setRestarting(false)
+          ways.stay()
+        }}
+        onGo={restarting ? startOver : leave}
       />
     </Stack>
   )

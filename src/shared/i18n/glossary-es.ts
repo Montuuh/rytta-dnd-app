@@ -131,7 +131,7 @@ export const glossaryEs = {
   'glossary.retry': 'Reintentar',
   'glossary.notFound': 'Esta entrada no existe o no está disponible para ti.',
   'glossary.hiddenModule':
-    'Tu DM aún no ha abierto el glosario a los jugadores. Los términos subrayados siguen mostrando su definición.',
+    'Tu DM aún no ha abierto el glosario a los jugadores. Las reglas oficiales siguen en el buscador, y los términos subrayados muestran su definición.',
   'glossary.activeConditions': 'Activos:',
   'glossary.definition': 'Definición:',
   'glossary.weaponProperties': 'Propiedades',

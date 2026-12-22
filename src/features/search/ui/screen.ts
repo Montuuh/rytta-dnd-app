@@ -1,4 +1,4 @@
-import type { IdleCondition, IdleSection } from '../domain/idle'
+import type { IdleCondition, IdleSearch, IdleSection } from '../domain/idle'
 import { kindLabel, line, type SearchText } from '../domain/text'
 import type { SearchEntry, SearchEntryOf, SearchKind } from '../domain/types'
 import type { Results } from './results'
@@ -10,6 +10,7 @@ export type SearchOption =
   | { id: string; type: 'condition'; condition: IdleCondition }
   | { id: string; type: 'action'; ruleId: string }
   | { id: string; type: 'recent'; query: string }
+  | { id: string; type: 'category'; category: string }
   | { id: string; type: 'more'; kind: SearchKind; total: number; next: string | null }
   | { id: string; type: 'all-actions'; total: number; next: string | null }
 export type SearchBlock = {
@@ -119,6 +120,32 @@ function idleBlocks(section: IdleSection, allActions: boolean): SearchBlock[] {
       ]
     case 'go':
       return goBlocks(section.entries)
+    case 'browse':
+      return [
+        {
+          id: 'browse',
+          label: line('search.idle.browse'),
+          part: 'places',
+          options: section.categories.map((category) => ({
+            id: `category:${category}`,
+            type: 'category',
+            category,
+          })),
+        },
+      ]
+    case 'known':
+      return [
+        {
+          id: 'known',
+          label: line('search.kind.rule'),
+          part: 'places',
+          options: section.ids.map((ruleId) => ({
+            id: `known:${ruleId}`,
+            type: 'action',
+            ruleId,
+          })),
+        },
+      ]
   }
 }
 
@@ -137,6 +164,20 @@ export function idleOrder(
   if (shown === null && !ready) return null
   const added = sections.map(({ kind }) => kind).filter((kind) => !shown?.includes(kind))
   return shown && added.length === 0 ? shown : [...(shown ?? []), ...added]
+}
+
+/**
+ * The sections to draw. What is offered for want of anything else stays once it is on screen, also
+ * when something better arrives late: it would leave from under the finger.
+ */
+export function idleSections(
+  shown: IdleOrder | null,
+  { sections, otherwise }: Pick<IdleSearch, 'sections' | 'otherwise'>,
+): readonly IdleSection[] {
+  if (!otherwise) return sections
+  return sections.length === 0 || shown?.includes(otherwise.kind)
+    ? [...sections, otherwise]
+    : sections
 }
 
 export function idleScreen(
@@ -169,6 +210,7 @@ export type Choice =
   | { do: 'read'; ruleId: string }
   | { do: 'visit'; entry: SearchEntry }
   | { do: 'run'; query: string }
+  | { do: 'browse'; category: string }
   | { do: 'expand'; kind: SearchKind; next: string | null }
   | { do: 'all-actions'; next: string | null }
 
@@ -186,6 +228,8 @@ export function choiceOf(option: SearchOption): Choice {
       return { do: 'read', ruleId: option.ruleId }
     case 'recent':
       return { do: 'run', query: option.query }
+    case 'category':
+      return { do: 'browse', category: option.category }
     case 'more':
       return { do: 'expand', kind: option.kind, next: option.next }
     case 'all-actions':

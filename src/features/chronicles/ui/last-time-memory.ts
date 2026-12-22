@@ -1,19 +1,19 @@
 const key = (campaignId: string) => `rytta.last-time.${campaignId}`
 
 /** Whether this device saw "La última vez" in a campaign, to keep its room before the answer. */
-export function lastTimeSeen(campaignId: string): 'card' | 'none' | 'unknown' {
+export function hadLastTime(campaignId: string) {
   try {
-    const seen = localStorage.getItem(key(campaignId))
-    return seen === 'card' || seen === 'none' ? seen : 'unknown'
+    return localStorage.getItem(key(campaignId)) === 'card'
   } catch {
-    return 'unknown'
+    return false
   }
 }
 
-export function rememberLastTime(campaignId: string, seen: 'card' | 'none') {
+export function rememberLastTime(campaignId: string, shown: boolean) {
   try {
-    localStorage.setItem(key(campaignId), seen)
+    if (shown) localStorage.setItem(key(campaignId), 'card')
+    else localStorage.removeItem(key(campaignId))
   } catch {
-    // Without storage the room is kept on every visit.
+    // Without storage no room is kept.
   }
 }

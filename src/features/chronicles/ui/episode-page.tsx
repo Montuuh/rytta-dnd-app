@@ -10,7 +10,7 @@ import { chroniclesPath, placePath, writeEpisodePath } from '../domain/episode-r
 import { EpisodeDay } from './cover-pieces'
 import { CoverSkeleton } from './cover-skeleton'
 import { PictureImage } from './picture-thumb'
-import { authorName } from './words'
+import { authorName, proseClass } from './words'
 
 /** RYT-258 (H6 A): one episode's summary as a page of the book, for anyone to read or touch up. */
 export function EpisodePage({
@@ -95,7 +95,7 @@ function EpisodeSheet({
       </header>
       {told ? (
         <>
-          <p className="cov-prose user-copy">{entry.summary}</p>
+          <p className={proseClass(entry.summary)}>{entry.summary}</p>
           <p className="cov-by">
             {t('cover.startedBy', { name: authorName(t, entry.authors[0] ?? null) })}
             {touched.length > 0 &&

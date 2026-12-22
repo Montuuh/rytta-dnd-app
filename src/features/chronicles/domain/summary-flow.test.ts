@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  askLoses,
   canSend,
+  losesOnLeaving,
   mustAsk,
   startSummary,
   summaryFlow,
@@ -112,57 +112,91 @@ describe('closing the session', () => {
   })
 })
 
-describe('leaving something typed behind', () => {
+describe('every way out', () => {
   const both = run(opened(), { type: 'save' }, { type: 'refused', code: 'stale' })
-  const ask = (about: SummaryAsk, unsaved: boolean): SummaryEvent => ({
+  const saving = run(opened(), { type: 'save' })
+  const ways = ['route', 'back', 'view'] as const
+  const leave = (way: (typeof ways)[number]): SummaryAsk => ({ about: 'leave', way })
+  const ask = (about: SummaryAsk, unsaved: boolean, stored = true): SummaryEvent => ({
     type: 'ask',
     ask: about,
-    unsaved,
+    written: { unsaved, stored },
   })
-  const cancel: SummaryAsk = { about: 'cancel' }
-  const link: SummaryAsk = { about: 'route', route: '/campaign/x/party' }
-  const skip: SummaryAsk = { about: 'skip' }
-  const theirs: SummaryAsk = { about: 'theirs' }
 
-  it('Cancelar, a link and closing without the episode ask only when there is something', () => {
-    for (const one of [cancel, link, skip]) {
-      expect(run(opened(), ask(one, true)).asking).toEqual(one)
-      expect(run(both, ask(one, true)).asking).toEqual(one)
+  for (const way of ways) {
+    it(`${way}: kept on this device, the person just goes`, () => {
+      for (const flow of [opened(), both, saving])
+        expect(run(flow, ask(leave(way), true, true))).toBe(flow)
+    })
+    it(`${way}: not kept, it asks first, also while a save is on its way`, () => {
+      for (const flow of [opened(), both, saving])
+        expect(run(flow, ask(leave(way), true, false)).asking).toEqual(leave(way))
+    })
+    it(`${way}: with nothing written, or once saved, there is nothing to ask`, () => {
+      const saved = run(saving, { type: 'saved' })
+      expect(mustAsk(opened(), leave(way), { unsaved: false, stored: false })).toBe(false)
+      expect(mustAsk(saved, leave(way), { unsaved: true, stored: false })).toBe(false)
+    })
+  }
+  it('a closed tab follows the same rule', () => {
+    expect(losesOnLeaving({ unsaved: true, stored: false })).toBe(true)
+    expect(losesOnLeaving({ unsaved: true, stored: true })).toBe(false)
+    expect(losesOnLeaving({ unsaved: false, stored: false })).toBe(false)
+  })
+})
+
+describe('what drops the text on purpose', () => {
+  const both = run(opened(), { type: 'save' }, { type: 'refused', code: 'stale' })
+  const kept = { unsaved: true, stored: true }
+  const ask = (about: 'cancel' | 'skip' | 'theirs' | 'restart', unsaved = true): SummaryEvent => ({
+    type: 'ask',
+    ask: { about },
+    written: { unsaved, stored: true },
+  })
+  it('Cancelar, closing without the episode and starting over ask when there is something', () => {
+    for (const about of ['cancel', 'skip', 'restart'] as const) {
+      expect(run(opened(), ask(about)).asking).toEqual({ about })
+      expect(run(both, ask(about)).asking).toEqual({ about })
       const clean = opened()
-      expect(run(clean, ask(one, false))).toBe(clean)
+      expect(run(clean, ask(about, false))).toBe(clean)
     }
   })
   it('keeping their text always asks, and only beside both texts', () => {
-    expect(run(both, ask(theirs, false)).asking).toEqual(theirs)
-    expect(mustAsk(opened(), theirs, true)).toBe(false)
+    expect(run(both, ask('theirs', false)).asking).toEqual({ about: 'theirs' })
+    expect(mustAsk(opened(), { about: 'theirs' }, kept)).toBe(false)
   })
-  it('asks nothing while a save is on its way, once saved, or with only their text on screen', () => {
+  it('waits for a save on its way, and says nothing with only their text on screen', () => {
     const saving = run(opened(), { type: 'save' })
     for (const flow of [saving, run(saving, { type: 'saved' }), opened({ held: true })])
-      expect(mustAsk(flow, cancel, true)).toBe(false)
+      expect(mustAsk(flow, { about: 'cancel' }, kept)).toBe(false)
   })
   it('answered, the screen is as it was', () => {
-    const before = run(opened(), { type: 'save' }, { type: 'refused', code: 'stale' })
-    const after = run(before, ask(theirs, true), { type: 'answered' })
-    expect(after).toEqual(before)
-  })
-  it('a link leaves the text on this device; anything else loses it, as a link without one does', () => {
-    expect(askLoses(link, true)).toBe(false)
-    expect(askLoses(link, false)).toBe(true)
-    for (const one of [cancel, skip, theirs]) expect(askLoses(one, true)).toBe(true)
+    expect(run(both, ask('theirs'), { type: 'answered' })).toEqual(both)
   })
 })
 
 describe('the line that says why it is not saved', () => {
   const failed = run(opened(), { type: 'save' }, { type: 'refused', code: 'unavailable' })
   it('is the length while the text is too long, over an earlier failure', () => {
-    expect(summaryLine(opened(), true)).toBe('over')
-    expect(summaryLine(failed, true)).toBe('over')
+    expect(summaryLine(opened(), { over: true })).toBe('over')
+    expect(summaryLine(failed, { over: true })).toBe('over')
     expect(summaryLine(failed)).toBe('unavailable')
   })
   it('is the connection before anything else, and nothing once saved', () => {
-    expect(summaryLine(run(opened(), { type: 'connection', online: false }), true)).toBe('offline')
-    expect(summaryLine(run(opened(), { type: 'save' }, { type: 'saved' }), true)).toBeNull()
+    expect(
+      summaryLine(run(opened(), { type: 'connection', online: false }), {
+        over: true,
+        unkept: true,
+      }),
+    ).toBe('offline')
+    expect(
+      summaryLine(run(opened(), { type: 'save' }, { type: 'saved' }), { over: true, unkept: true }),
+    ).toBeNull()
+  })
+  it('is that this browser keeps no copy, with a connection too, after what else there is to say', () => {
+    expect(summaryLine(opened(), { unkept: true })).toBe('unkept')
+    expect(summaryLine(failed, { unkept: true })).toBe('unavailable')
+    expect(summaryLine(opened(), { over: true, unkept: true })).toBe('over')
   })
 })
 

@@ -35,7 +35,6 @@ import {
   type SummaryText,
 } from '../domain/summary-draft'
 import {
-  askLoses,
   canSend,
   mustAsk,
   startSummary,
@@ -67,8 +66,10 @@ export type SessionChapterStepProps = {
   onDone: (told: ClosedEpisode) => void
   /** Whether this device keeps what is typed until it is saved. */
   safe: boolean
-  /** The text goes on in the editor: the close keeps no copy of its own any more. */
-  onHandedOver: () => void
+  /** Something of the close is unsaved and not kept either. */
+  unkept: boolean
+  /** The text goes on in the editor: the close keeps no copy of its own, and `go` leaves it. */
+  onHandedOver: (go: () => void) => void
 }
 
 /**
@@ -187,6 +188,7 @@ function Closing({
   onBack,
   onDone,
   safe,
+  unkept,
   onHandedOver,
   tools,
   live,
@@ -335,15 +337,13 @@ function Closing({
     if (chapter && !savedAsSent(text, chapter)) {
       // An earlier try closed the session with another text. This one is neither lost nor said to
       // be saved: it waits in the editor, over the one that was.
-      const kept = writeSummaryCopy(
+      writeSummaryCopy(
         { userId: me, campaignId: campaign.id, chapterId: chapter.id, episode },
         stamped(baseOf(chapter, boxed), { ...text, cover: chapter.cover }),
       )
-      if (kept) {
-        onHandedOver()
-        return void navigate(writeEpisodePath(campaign.id, { chapterId: chapter.id }))
-      }
-      return refuse('unavailable')
+      return onHandedOver(
+        () => void navigate(writeEpisodePath(campaign.id, { chapterId: chapter.id })),
+      )
     }
     finish(chapter)
   }
@@ -429,15 +429,14 @@ function Closing({
 
   // ---------- Leaving something typed behind ----------
   const askOr = (ask: SummaryAsk, go: () => void) => {
-    const unsaved = draft.typed !== null
-    if (mustAsk(flow, ask, unsaved)) dispatch({ type: 'ask', ask, unsaved })
+    const written = { unsaved: draft.typed !== null, stored: safe }
+    if (mustAsk(flow, ask, written)) dispatch({ type: 'ask', ask, written })
     else go()
   }
   const { asking: question } = flow
   const dialog = (
     <UnsavedDialog
       opened={question !== null}
-      loses={question !== null && askLoses(question, safe)}
       body={question?.about === 'theirs' ? t('cover.conflict.losesMine') : t('session.skipLoses')}
       onStay={() => dispatch({ type: 'answered' })}
       onGo={() => {
@@ -449,7 +448,7 @@ function Closing({
   )
 
   const { level, excess } = summaryCount(mine.summary)
-  const problem = summaryLine(flow, level === 'over')
+  const problem = summaryLine(flow, { over: level === 'over', unkept })
   /** Why it is not saved, beside the button that would save it. */
   const line =
     problem === 'over' ? (
@@ -459,6 +458,8 @@ function Closing({
       </p>
     ) : problem === 'offline' ? (
       <p role="status">{t(safe ? 'cover.write.offline' : 'cover.write.offlineUnsafe')}</p>
+    ) : problem === 'unkept' ? (
+      <p role="status">{t('cover.write.noCopy')}</p>
     ) : problem ? (
       <p role="alert">{t('session.chapterError')}</p>
     ) : null
@@ -502,7 +503,13 @@ function Closing({
             canKeepMine={canSend(flow) && summaryCount(merged.summary).level !== 'over'}
             onShare={setShareMine}
             onKeepMine={() => void save(merged)}
-            onKeepTheirs={() => dispatch({ type: 'ask', ask: { about: 'theirs' }, unsaved: true })}
+            onKeepTheirs={() =>
+              dispatch({
+                type: 'ask',
+                ask: { about: 'theirs' },
+                written: { unsaved: true, stored: safe },
+              })
+            }
             outcome={t('session.choiceCloses')}
             onCopyMine={() => void copyMine()}
           />

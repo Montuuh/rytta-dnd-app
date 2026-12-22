@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { clearDevice, readDevice, writeDevice } from '@/shared/lib/device-data'
 import { pictureSchema } from './album'
 import type { Chapter } from './book'
 import { cleanSummary } from './summary'
@@ -146,34 +147,27 @@ const copySchema = z.object({
 })
 
 export function readSummaryCopy(scope: DraftScope): SummaryDraftCopy | null {
-  try {
-    for (const name of namesOf(scope)) {
-      const raw = localStorage.getItem(copyKey(scope, name))
-      const parsed = raw ? copySchema.safeParse(JSON.parse(raw)) : null
-      if (parsed?.success) return parsed.data
-    }
-  } catch {
-    // A blocked or damaged storage holds nothing of ours.
+  for (const name of namesOf(scope)) {
+    const copy = parseCopy(readDevice(copyKey(scope, name)))
+    if (copy) return copy
   }
   return null
+}
+function parseCopy(raw: string | null) {
+  try {
+    return raw ? (copySchema.safeParse(JSON.parse(raw)).data ?? null) : null
+  } catch {
+    // Damaged: it holds nothing of ours.
+    return null
+  }
 }
 
 /** Answers whether the device took it: a full or blocked storage does not keep the text. */
 export function writeSummaryCopy(scope: DraftScope, copy: SummaryDraftCopy) {
-  try {
-    const [name] = namesOf(scope)
-    if (!name) return false
-    localStorage.setItem(copyKey(scope, name), JSON.stringify(copy))
-    return true
-  } catch {
-    return false
-  }
+  const [name] = namesOf(scope)
+  return name !== undefined && writeDevice(copyKey(scope, name), JSON.stringify(copy))
 }
 
 export function clearSummaryCopy(scope: DraftScope) {
-  try {
-    for (const name of namesOf(scope)) localStorage.removeItem(copyKey(scope, name))
-  } catch {
-    // Nothing to clear.
-  }
+  for (const name of namesOf(scope)) clearDevice(copyKey(scope, name))
 }

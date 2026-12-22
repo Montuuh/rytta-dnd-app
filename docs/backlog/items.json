@@ -7823,6 +7823,23 @@
         "Design critique and UI review"
       ],
       "evidence": ["docs/evidence/RYT-258/design.md"]
+    },
+    {
+      "id": "RYT-259",
+      "title": "On iPhone and Safari a part of the application that failed to load can be retried",
+      "priority": "P2",
+      "owner": "fullstack",
+      "status": "planned",
+      "dependsOn": ["RYT-257"],
+      "sources": ["Build and design critique of RYT-257 and RYT-258, 22 December 2026."],
+      "scope": "Safari remembers a failed module preload even after a reload, so when a lazily loaded part of the application does not arrive (a weak signal at the table) that part stays unavailable until the browser forgets it. RYT-257 found it and handles it for the search with src/shared/lib/failed-parts.ts; the application's other lazy parts still have it. Also in reach: link buttons across the application draw their text slightly high, which belongs in the shared styles.",
+      "acceptance": [
+        "Every lazily loaded page and layer that failed once loads on a retry or a reload in WebKit, proven by a test that fails the first request.",
+        "The failure state says what failed and offers one retry, and never takes the whole application to its error page.",
+        "The text of link buttons is centred in its height everywhere, checked at 390 and 820 at normal and 150% text."
+      ],
+      "validation": ["npm run check", "e2e at 820 and 390", "UI review"],
+      "evidence": []
     }
   ]
 }

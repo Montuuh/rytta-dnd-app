@@ -31,6 +31,8 @@ export type SearchDocs = {
   docs: readonly SearchEntry[]
   /** Kinds still loading, for `rankSearch`. */
   pending: readonly SearchKind[]
+  /** The text of the rules is its own part: without it a rule is still found, by its name. */
+  rulesText: { failed: boolean; retry: () => void }
   /** What `answerOf` needs besides the entry. */
   answer: AnswerContext
   /** What `idleSearch` needs, except the searches the shell keeps. */

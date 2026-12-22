@@ -128,7 +128,7 @@ export const glossaryEn = {
   'glossary.retry': 'Try again',
   'glossary.notFound': 'This entry doesn’t exist or isn’t available to you.',
   'glossary.hiddenModule':
-    'Your DM hasn’t opened the glossary to Players yet. Underlined rules terms still show their definition.',
+    'Your DM hasn’t opened the glossary to Players yet. The official rules are still in the search, and underlined terms show their definition.',
   'glossary.activeConditions': 'Active:',
   'glossary.definition': 'Definition:',
   'glossary.weaponProperties': 'Properties',

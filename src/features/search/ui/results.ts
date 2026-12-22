@@ -1,4 +1,4 @@
-import { expandedRows, groupRows, rankSearch, type SearchHeld } from '../domain/rank'
+import { groupRows, rankSearch, type SearchHeld } from '../domain/rank'
 import { searchKinds, type SearchEntry, type SearchKind, type SearchRole } from '../domain/types'
 
 export type ResultsInput = {
@@ -88,7 +88,7 @@ export function nextResults(prev: Results, input: ResultsInput): Results {
     const unfolded = input.expanded.includes(kind)
     const shown = again ? prev.groups.find((one) => one.id === kind) : undefined
     if (!shown) {
-      const rows = all.slice(0, unfolded ? expandedRows : groupRows)
+      const rows = unfolded ? all : all.slice(0, groupRows)
       groups.push(group(kind, kind, rows, all, total, !unfolded))
       continue
     }

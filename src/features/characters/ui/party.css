@@ -781,8 +781,14 @@ html[data-mantine-color-scheme='light'] .party-mate[data-hidden] .portrait-plate
 }
 @media (max-width: 47.99em) {
   .page-head-actions > .party-head-actions {
+    /* With large text the two do not fit in one row, and neither may cover the other. */
+    flex-wrap: wrap;
     justify-self: stretch;
     justify-content: space-between;
+  }
+  /* Its words take two lines before the row does. */
+  .page-head .party-head-actions > .roster-link {
+    flex: 1 1 10rem;
   }
 }
 .party-dm-owner {

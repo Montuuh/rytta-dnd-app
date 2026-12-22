@@ -31,6 +31,12 @@ const descriptions = (record: Named & { description: string }) =>
     record.translations?.en?.description,
   )
 
+/** What tables call a spell when its book name is another. */
+const calledAlso: Readonly<Record<string, readonly string[]>> = {
+  'spell.magic-missile': ['Misil mágico'],
+  'spell.mage-hand': ['Mano mágica'],
+}
+
 /** Rules and house rules, from the listed entries only: `byId` also holds what a campaign hid. */
 export function ruleDocs(
   catalog: Pick<Catalog, 'entries'>,
@@ -44,6 +50,7 @@ export function ruleDocs(
         ...entry.aliases,
         ...(entry.otherName ? [entry.otherName] : []),
         ...entry.otherAliases,
+        ...(calledAlso[entry.id] ?? []),
       ],
       words: '',
     }

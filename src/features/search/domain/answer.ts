@@ -7,6 +7,7 @@ import {
   type HomebrewEntry,
 } from '@/features/glossary'
 import { formatGp } from '@/shared/lib/money'
+import { spellEffect } from './spell'
 import { line, type SearchText } from './text'
 import type { SearchEntry } from './types'
 
@@ -28,43 +29,17 @@ export type AnswerContext = {
   nameOf: (id: string) => string | null
 }
 
-/** More than six lines hold, so the card's own clamp is what the reader sees. */
-const longestText = 400
+/** More than eight lines hold, so the card's own clamp is what the reader sees. */
+const longestText = 480
 function cut(text: string): string {
   if (text.length <= longestText) return text
   const short = text.slice(0, longestText)
   const end = short.lastIndexOf(' ')
   return `${short.slice(0, end > 0 ? end : longestText).replace(/[\s,;:.]+$/, '')}…`
 }
-const textOf = ({ lead, x }: { lead?: string; x: string }) => stripInline(lead ? `${lead} ${x}` : x)
 function opening(paragraphs: readonly string[]): string | null {
   const text = paragraphs.map((one) => one.trim()).filter(Boolean)
   return text.length > 0 ? cut(text.join(' ')) : null
-}
-
-const sentenceEnd = /(?<=[.!?])\s+(?=[\p{Lu}¿¡«“])/u
-/** What a spell does at the table: dice, a saving throw, a distance or hit points. */
-const tellsEffect = [
-  /\b\d*d\d+\b/i,
-  /\btiradas? (?:de ataque (?:o|y) )?de salvación\b|\bsaving throws?\b/i,
-  /\b\d+(?:[.,]\d+)?[ -](?:k?m|feet|foot|miles?)(?!\p{L})/iu,
-  /\bpuntos? de golpe\b|\bhit points?\b/i,
-]
-/**
- * A spell's text from the first sentence that says what it does: many open with how it looks, and
- * the answer would be cut before the dice. What a higher slot adds never starts it.
- */
-function spellText(body: EntryBody): string | null {
-  const paragraphs = body.blocks.flatMap((block) =>
-    block.t === 'p' ? [{ lead: Boolean(block.lead), text: textOf(block) }] : [],
-  )
-  const sentences = paragraphs.flatMap(({ lead, text }) =>
-    text.split(sentenceEnd).map((sentence) => ({ lead, sentence })),
-  )
-  const from = sentences.findIndex(
-    ({ lead, sentence }) => !lead && tellsEffect.some((effect) => effect.test(sentence)),
-  )
-  return opening(sentences.slice(Math.max(from, 0)).map(({ sentence }) => sentence))
 }
 
 /** A condition's summary already says its effect; what is left to ask is how to be rid of it. */
@@ -81,16 +56,34 @@ function ruleFacts(entry: GlossaryEntry, body: EntryBody): AnswerFact[] {
     .map(([key, value]) => ({ label: line(`glossary.fact.${key}`), value: stripInline(value) }))
 }
 
-function spellFacts(body: EntryBody, nameOf: AnswerContext['nameOf']): AnswerFact[] {
-  const stats = body.spell
-  if (!stats) return []
-  const save = stats.save ? nameOf(`ability.${stats.save}`) : null
-  return [
-    ...(save ? [{ label: line('search.fact.save'), value: save }] : []),
-    { label: line('search.fact.range'), value: stats.range },
-    // A reaction goes on to say what sets it off; that is in the rule.
-    { label: line('search.fact.time'), value: stats.time.split(',')[0]! },
-  ]
+/** The numbers of a spell beside what it does: how it is resisted, its harm, where and how long. */
+function spellAnswer(body: EntryBody, language: string): Pick<SearchAnswer, 'text' | 'facts'> {
+  if (!body.spell) return { text: null, facts: [] }
+  const paragraphs = body.blocks.flatMap((block) =>
+    block.t === 'p'
+      ? [{ lead: block.lead ? stripInline(block.lead) : null, text: stripInline(block.x) }]
+      : [],
+  )
+  const effect = spellEffect(body.spell, paragraphs, language === 'en' ? 'en' : 'es')
+  const { attack, save, damage, area, range, duration, time } = effect
+  const facts: (AnswerFact | null)[] = [
+    attack && { label: line('search.fact.attack'), value: line(`search.attack.${attack}`) },
+    save && {
+      label: line('search.fact.save'),
+      value: line(save.half ? 'search.save.half' : 'search.save.plain', {
+        abilities: save.abilities.join(' / '),
+      }),
+    },
+    damage && { label: line('search.fact.damage'), value: damage },
+    area && { label: line('search.fact.area'), value: area },
+    { label: line('search.fact.range'), value: range },
+    duration && { label: line('search.fact.duration'), value: duration },
+    time && { label: line('search.fact.time'), value: time },
+  ].map((fact) => fact || null)
+  return {
+    text: opening(effect.prose),
+    facts: facts.filter((fact) => fact !== null),
+  }
 }
 
 const houseAnswer = (homebrew: HomebrewEntry) => ({
@@ -130,10 +123,7 @@ export function answerOf(entry: SearchEntry, context: AnswerContext): SearchAnsw
           : line('search.label.spell', { level: spell.level })
       if (!body) return answer(label, { partial: context.bodies === null })
       return spell
-        ? answer(label, {
-            text: spellText(body),
-            facts: spellFacts(body, context.nameOf),
-          })
+        ? answer(label, spellAnswer(body, context.language))
         : answer(label, { text: stripInline(body.summary), facts: ruleFacts(rule, body) })
     }
     case 'house':

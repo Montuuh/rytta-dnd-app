@@ -19,7 +19,7 @@ import { EpisodeDay, FoldedText } from './cover-pieces'
 import { CoverSkeleton } from './cover-skeleton'
 import { EpisodeThread, FirstSteps, UntoldKnot } from './cover-thread'
 import { PictureImage } from './picture-thumb'
-import { authorName } from './words'
+import { authorName, proseClass } from './words'
 
 /**
  * RYT-258 (H1 A): the cover under the painting, "La última vez" and the episodes threaded below it;
@@ -142,7 +142,7 @@ function LastTime({
     return (
       <section className="cov-last" aria-labelledby="cov-last">
         <div className="cov-last-head">{heading}</div>
-        <FoldedText text={entry.text} className="cov-prose user-copy" />
+        <FoldedText text={entry.text} className={proseClass(entry.text)} />
       </section>
     )
   return (
@@ -166,7 +166,7 @@ function LastTime({
           {entry.title || t('chronicles.episodes.untitled')}
         </Link>
       </h3>
-      <p className="cov-prose user-copy">{entry.summary}</p>
+      <p className={proseClass(entry.summary)}>{entry.summary}</p>
       <p className="cov-by">
         {t('cover.toldBy', { name: authorName(t, entry.authors[0] ?? null) })}
       </p>

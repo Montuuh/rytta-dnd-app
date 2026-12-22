@@ -1,5 +1,6 @@
 /** RYT-216: the Libro of Crónicas. */
 export const bookEn = {
+  'book.chapterOffline': 'No connection. The whole chapter opens when it returns.',
   'book.error': 'Could not load the book.',
   'book.contents': 'Contents',
   'book.openContents': 'Open the contents',

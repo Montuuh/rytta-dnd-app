@@ -91,7 +91,8 @@ describe('public to pre bulk refresh', () => {
     // RYT-254 adds news_signals and private.player_news, player_news_reads and news_settings.
     // RYT-258 adds private.chronicle_places.
     // RYT-263 adds private.next_sessions and next_session_answers.
-    expect(report.rows[0]!.result.tables).toHaveLength(134)
+    // RYT-264 adds private.push_settings, push_devices and push_outbox.
+    expect(report.rows[0]!.result.tables).toHaveLength(137)
     expect((await db.query("select to_regnamespace('pre') ns")).rows).toEqual([{ ns: null }])
     await db.exec('commit')
   })
@@ -293,12 +294,16 @@ describe('public to pre bulk refresh', () => {
         .sort(),
     ).toEqual(
       // RYT-254: PRE keeps its own release gate of player news. RYT-263: nor where people play.
+      // RYT-264: nor the phones of production, its queue or its gate.
       [
         ...joinTables.map(([schema, table]) => `${schema}.${table}`),
         'private.news_settings',
         'private.next_sessions',
         'private.next_session_answers',
         'private.campaign_requests',
+        'private.push_devices',
+        'private.push_outbox',
+        'private.push_settings',
       ].sort(),
     )
     for (const [schema, table] of joinTables)

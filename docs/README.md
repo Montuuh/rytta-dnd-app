@@ -223,3 +223,6 @@ and [RYT-005 verification](evidence/RYT-005/validation.md).
 93. [ADR 078: the next session is one row, and an answer belongs to its day](decisions/078-the-next-session-is-one-row-and-an-answer-belongs-to-its-day.md):
     a key that makes a late answer impossible, days compared where the table plays, a date that starts
     and ends with the game, and an address with one home (RYT-263).
+94. [ADR 079: notices on the phone leave from the database, and no operation waits for them](decisions/079-notices-on-the-phone.md):
+    a queue of ids that is judged again when it leaves, observers that cannot fail what they watch, a
+    signing pair nobody sees and a gate that applies closed (RYT-264).

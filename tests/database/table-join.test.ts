@@ -972,6 +972,8 @@ describe('PRE mirror', () => {
        where n.nspname in ('public', 'private', 'pre', 'pre_private')
          and (p.proname ~ '(^join_|_join$|_joins$|join_code|join_requests)'
            or p.proname in ('is_member_dm', 'campaign_seats_taken'))
+         -- RYT-264: the observer of the notices has its own rules in notices.test.ts.
+         and p.proname <> 'push_from_join'
        order by 1`,
     )
     const publicFns = [

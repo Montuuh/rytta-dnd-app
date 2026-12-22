@@ -1019,3 +1019,86 @@ on, and no role, `service_role` included, has any privilege on either table.
 
 Denial tests: `tests/database/next-session.test.ts` and `next-session-account.test.ts`, public and PRE.
 Not shown by PGlite, which holds one connection: two saves, or an answer and a move, at the same moment.
+
+## Notices on the phone (RYT-264, ADR 079)
+
+What is stored: `private.push_devices` (one browser that asked: account, sign-in, address, keys, switches,
+silence, presence), `private.push_outbox` (one row per device and event, ids and dates only) and
+`private.push_settings` (gate, wake token, public signing key). RLS is on, and no role, `service_role`
+included, has any privilege on them. The private signing key is in Vault only.
+
+| Caller                                      | Config, register, change, silence, remove, presence | The four functions of the sender                   |
+| ------------------------------------------- | --------------------------------------------------- | -------------------------------------------------- |
+| Anon                                        | No execution                                        | No execution                                       |
+| Signed in, any role or none                 | Only their own devices; `Closed` while closed       | No execution                                       |
+| Player or DM, about another person's device | `Unknown device`, as for one that does not exist    | No execution                                       |
+| OAuth token                                 | `Forbidden`                                         | No execution                                       |
+| `service_role` without the wake token       | No execution                                        | `null` or nothing, and nothing changes             |
+| `service_role` with the wake token          | No execution                                        | `push_claim`, `push_settle` and the two of the key |
+
+Who receives, with every switch on: active members only, checked when the row is written and again when it
+leaves. Never who did it. An outsider, a removed member, the DM of another campaign and an administrator
+inside through admin access get nothing. Only an active DM gets the requests to join and the answers.
+
+- The turn of a creature, a hidden character, a lair or a character without a Player writes no row, wakes
+  nobody, leaves no line in the log and changes no answer.
+- Observers swallow their errors on purpose (`notice observer … skipped` in the database log): they must not
+  break, delay or roll back what they watch. Two exceptions: a lock can delay an operation by up to 250 ms,
+  and a statement timeout is not caught, so one that expires inside an observer ends the operation.
+- The lock screen never shows a place, a note, an object, an amount or who asks to join.
+- An address must match the four push services exactly: `https`, no port, no user, no other host. The table
+  checks it and the sender checks it again; it follows no redirect. An address that exists changes account
+  only with both its keys, and what waited for the former account is deleted.
+- Registering needs a live row of `auth.sessions` of the same account. Signing out deletes that row, and the
+  notices end there without trusting the browser. Without the table nothing is sent.
+- No function gives a person an address, a key or a list of devices. The export has the host of the push
+  service only. An unsupported service leaves its host in the log and nothing else.
+- `push_pair`, `push_renew_keys`, `push_store_sender_keys` and `push_wake` are the only functions that name
+  `vault` or `net`. All are `security definer`; none is executable by `anon` or `authenticated`.
+- The wake token travels in a header that `pg_net` stores. It only wakes: reading needs the service key too.
+- Rate: 60 notices an hour for a device, 40 for a device and campaign, counting those being sent; ten devices an account; requests to join, one each ten minutes for
+  each campaign.
+- Production applies closed: no registration, no row, no request, except for `push_settings.pilots`. The
+  function is woken only to make the signing pair.
+- PRE has its own pair, token, queue and function. The refresh copies none of the three tables.
+- PRE is open to every account with a live sign-in (accepted, ADR 079): Auth is shared and PRE holds no
+  production device, queue or date.
+- `delete_my_account` deletes the devices; `prune_stale_rows` deletes settled rows after 2 days (45 for the
+  next session), and devices not seen for 180 days or whose sign-in ended.
+
+### Release condition: `net`, `vault` and `cron` are never exposed schemas
+
+Supabase owns `net` and may grant its use to `anon` and `authenticated`. The migration tries to revoke it
+and only warns when it cannot, so what keeps a browser out is that the REST API does not serve these
+schemas. If one were served, a browser role that also has its privileges could:
+
+- `net`: make the database call any address, internal ones included, and read the requests waiting with
+  their headers (the wake token) and the answers.
+- `vault`: read the signing pairs in clear and sign notices as Rytta.
+- `cron`: leave SQL running on a schedule as its own role.
+
+Run this after applying the migrations, and after every upgrade of `pg_net` or PostgreSQL:
+
+```sql
+select s.name as schema, r.name as role,
+  has_schema_privilege(r.name, s.name, 'usage') as can_use,
+  exists (
+    select 1 from pg_roles a, unnest(a.rolconfig) c(setting)
+    where a.rolname = 'authenticator' and c.setting like 'pgrst.db_schemas=%'
+      and s.name = any (string_to_array(replace(substring(c.setting from 18), ' ', ''), ','))
+  ) as exposed
+from unnest(array['net', 'vault', 'cron']) s(name)
+cross join unnest(array['anon', 'authenticated']) r(name)
+where to_regnamespace(s.name) is not null
+order by 1, 2;
+```
+
+`exposed` must be false in every row: if not, take the schema out of the list before anything else.
+`can_use` must be false for `vault` and `cron`; for `net` it may stay true, which is accepted only while
+`exposed` is false. The query reads the setting of the `authenticator` role, which rules over the dashboard
+once PRE exists; look also at the exposed schemas in the project's API settings.
+
+Denial tests: `tests/database/notices.test.ts`, `notices-observers.test.ts` and `notices-account.test.ts`,
+public and PRE. There `auth.sessions`, `vault` and `net` are stand-ins, and PGlite holds one connection:
+the real extensions, who may use their schemas, two senders at once and the lock limit are only shown by the
+hosted project.

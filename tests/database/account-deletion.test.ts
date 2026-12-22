@@ -193,6 +193,8 @@ describe('foreign keys to auth.users', () => {
       'pre_private.next_session_answers',
       'pre_private.player_news',
       'pre_private.player_news_reads',
+      // RYT-264: the devices that get notices leave with the account.
+      'pre_private.push_devices',
       'pre_private.quest_reads',
       'pre_private.super_admins',
       'private.admin_campaign_access',
@@ -210,6 +212,7 @@ describe('foreign keys to auth.users', () => {
       'private.next_session_answers',
       'private.player_news',
       'private.player_news_reads',
+      'private.push_devices',
       'private.quest_reads',
       'private.super_admins',
       'profiles',

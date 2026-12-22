@@ -49,3 +49,13 @@ verify_jwt = false
 
 [functions.mcp-pre]
 verify_jwt = false
+
+# RYT-264 (ADR 079): the notice sender. The database wakes it (pg_net after a commit, and the
+# minute tick), with no user token, so the gateway check is off; the wake token in `x-rytta-push` is
+# compared by the first RPC of every run and a wrong one answers 401. It reads and marks rows with
+# the project's own secret key, through four RPCs granted to service_role only.
+[functions.push]
+verify_jwt = false
+
+[functions.push-pre]
+verify_jwt = false

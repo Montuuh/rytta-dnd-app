@@ -55,6 +55,7 @@ export const searchEs = {
   'search.attack.melee': 'De conjuro, cuerpo a cuerpo',
   'search.save.plain': '{{abilities}}',
   'search.save.half': '{{abilities}}, mitad si supera',
+  'search.grows': '{{value}} · crece a los niveles {{levels}}',
   'search.fact.where': 'Dónde',
   'search.fact.status': 'Estado',
   'search.fact.next': 'Pendiente',

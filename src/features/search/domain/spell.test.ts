@@ -3,7 +3,7 @@ import rows from '../../../../tests/fixtures/srd/glossary/index.json'
 import spanish from '../../../../tests/fixtures/srd/glossary/es.json'
 import english from '../../../../tests/fixtures/srd/glossary/en.json'
 import { entryBodySchema, type EntryBody, type GlossaryEntry } from '@/features/glossary'
-import { answerOf, linesInRoom } from './answer'
+import { answerOf } from './answer'
 import { isChecked, markOf, paragraphsOf } from './checked-spells'
 import { spellEffect, type SpellEffect } from './spell'
 import { line } from './text'
@@ -62,7 +62,7 @@ const shapeNames: [RegExp, string][] = [
   // "Se propaga en un radio de 18 m" is the English 60-foot-radius Sphere.
   [/^Esfera|^Radio|Sphere$/, 'Sphere'],
 ]
-function facts({ attack, save, damage, area }: SpellEffect, language: Language) {
+function facts({ attack, save, damage, area, grows }: SpellEffect, language: Language) {
   const word = (text: string) => inEnglish[text] ?? text
   const [, dice = '', kind = ''] = damage?.match(/^(\d+d\d+(?: \+ \d+)?) (.+)$/) ?? []
   const feet = (area?.match(/\d+(?:,\d+)?/g) ?? []).map((size) => {
@@ -74,6 +74,7 @@ function facts({ attack, save, damage, area }: SpellEffect, language: Language) 
     save: save && `${word(save.ability)}${save.half ? ', half' : ''}`,
     damage: damage && `${dice} ${word(kind)}`,
     area: area && `${shapeNames.find(([name]) => name.test(area))![1]} ${feet.join(' x ')}`,
+    grows: grows && `${grows.what} at ${grows.levels.join(', ')}`,
   }
 }
 const table = ids.map((id) => ({
@@ -124,6 +125,44 @@ describe('RYT-257 the numbers read out of a spell’s text', () => {
       }
   })
 
+  it('say of every cantrip that they grow, and when, or are not shown', () => {
+    const cantrips = rows.filter((row) => row.cat === 'spell' && row.lv === 0)
+    expect(cantrips.length).toBeGreaterThan(20)
+    const grown: string[] = []
+    for (const { id: rowId } of cantrips) {
+      const id = rowId.replace('spell.', '')
+      for (const language of languages) {
+        const { damage, grows } = read(id, language)
+        const raise = paragraphsOf(library[language][id]!).find(({ lead }) =>
+          /Mejora de truco|Cantrip Upgrade/.test(lead ?? ''),
+        )
+        const name = `${id} (${language})`
+        if (damage) expect(grows, name).toEqual({ what: 'damage', levels: [5, 11, 17] })
+        if (!raise) expect(grows, name).toBeNull()
+        if (grows && language === 'es') grown.push(id)
+        const { facts: shown } = card(id, language, { level: 0 })
+        const levels = language === 'es' ? '5, 11 y 17' : '5, 11, and 17'
+        for (const { label, value } of shown)
+          if (JSON.stringify(label).includes('fact.damage'))
+            expect(value, name).toEqual(line('search.grows', { value: damage!, levels }))
+      }
+    }
+    // Eldritch Blast grows in beams and Spare the Dying in range; the rest, in dice.
+    expect(grown.sort()).toEqual(
+      [
+        ...['acid-splash', 'chill-touch', 'eldritch-blast', 'fire-bolt', 'poison-spray'],
+        ...['ray-of-frost', 'sacred-flame', 'shocking-grasp', 'spare-the-dying', 'starry-wisp'],
+        'vicious-mockery',
+      ].sort(),
+    )
+    // Growth nobody can read: the dice would be right only for a beginner.
+    const { spell } = library.es['fire-bolt']!
+    const unread = paragraphsOf(library.es['fire-bolt']!).map((paragraph) =>
+      paragraph.lead ? { ...paragraph, text: 'El daño aumenta con tu nivel.' } : paragraph,
+    )
+    expect(spellEffect(spell!, unread, 'es', true)).toMatchObject({ damage: null, grows: null })
+  })
+
   it('are left out when they could mean something else', () => {
     // The cloud's 18 m are not the bolt's reach, and a storm adds dice.
     expect(facts(read('call-lightning', 'es'), 'es')).toMatchObject({ damage: null, area: null })
@@ -133,6 +172,7 @@ describe('RYT-257 the numbers read out of a spell’s text', () => {
         save: null,
         damage: null,
         area: null,
+        grows: null,
       })
     for (const id of ['vitriolic-sphere', 'flame-strike', 'ice-knife', 'dragons-breath'])
       expect(read(id, 'en').damage, id).toBeNull()
@@ -152,13 +192,15 @@ describe('RYT-257 the numbers read out of a spell’s text', () => {
     const lines = table
       .filter(({ es }) => Object.values(es).some(Boolean))
       .map(({ id, es }) =>
-        [id, es.attack, es.save, es.damage, es.area].map((fact) => fact ?? '-').join(' | '),
+        [id, es.attack, es.save, es.damage, es.area, es.grows]
+          .map((fact) => fact ?? '-')
+          .join(' | '),
       )
     const count = (fact: 'attack' | 'save' | 'damage' | 'area') =>
       table.filter(({ es }) => es[fact]).length
     await expect(
       [
-        'spell | attack | save | damage | area (feet)',
+        'spell | attack | save | damage | area (feet) | grows',
         ...lines,
         '',
         `attack ${count('attack')}, save ${count('save')}, damage ${count('damage')}, area ${count('area')}, spells ${lines.length} of ${table.length}`,
@@ -199,7 +241,7 @@ describe('RYT-257 the numbers of a text nobody compared', () => {
     const answer = card('fireball', 'es', { entryId: 'spell.a1b2c3d4--fireball', body: fireball })
     expect(answer.facts.map(({ label }) => label)).toEqual(structured)
     expect(String(answer.text)).toContain('8d6')
-    expect(answer.lines).toBe(14)
+    expect(answer.lines).toBe(15)
   })
 
   it('are gone from a spell of the SRD as soon as its text changes, in that language', () => {
@@ -216,7 +258,7 @@ describe('RYT-257 the numbers of a text nobody compared', () => {
 const card = (
   id: string,
   language: Language,
-  over: { entryId?: string; body?: EntryBody } = {},
+  over: { entryId?: string; body?: EntryBody; level?: number } = {},
 ) => {
   const row = rows.find((one) => one.id === `spell.${id}`)!
   const entry = {
@@ -224,7 +266,13 @@ const card = (
     category: 'spell',
     source: 'srd',
     name: row[language],
-    spell: { level: 1, school: 'evocation', classes: [], concentration: false, ritual: false },
+    spell: {
+      level: over.level ?? row.lv,
+      school: 'evocation',
+      classes: [],
+      concentration: false,
+      ritual: false,
+    },
   } as unknown as GlossaryEntry
   return answerOf(
     { id, kind: 'rule', name: entry.name, source: { kind: 'rule', entry } } as SearchEntry,
@@ -235,6 +283,9 @@ const card = (
     },
   )
 }
+
+/** A line holds this many characters or more, at 390 px and at 150% text too. */
+const perLine = 26
 
 describe('RYT-257 the text of a spell', () => {
   const firstOf = (id: string, language: Language) => main(id, language).split(/(?<=[.!?:])\s/)[0]!
@@ -276,20 +327,69 @@ describe('RYT-257 the text of a spell', () => {
     ['scorching-ray', 'por cada rayo'],
   ])('%s reaches its effect inside the lines it is given', (id, effect) => {
     const answer = card(id, 'es')
-    const { text, lines } = answer
-    const at = String(text).indexOf(effect)
-    expect(at).toBeGreaterThanOrEqual(0)
-    // At 390 px a line holds 28 characters or more.
-    expect(at + effect.length).toBeLessThanOrEqual(lines! * 28)
     // The first one of a visit arrives late and has only the room kept for it.
-    expect(at + effect.length).toBeLessThanOrEqual(linesInRoom(answer)! * 28)
+    for (const { text, lines } of [answer, answer.late!]) {
+      const at = String(text).indexOf(effect)
+      expect(at).toBeGreaterThanOrEqual(0)
+      expect(at + effect.length).toBeLessThanOrEqual(lines! * perLine)
+    }
   })
 
   it('a spell with no numbers gets as far as what comes of it', () => {
     const { text, lines } = card('instant-summons', 'es')
     const effect = 'aparecerá en tu mano'
-    expect(String(text).indexOf(effect) + effect.length).toBeLessThanOrEqual(lines! * 28)
+    expect(String(text).indexOf(effect) + effect.length).toBeLessThanOrEqual(lines! * perLine)
   })
+
+  /**
+   * What the text says of a save or an attack and of its result, read apart from the code: from the
+   * first sentence that asks for the roll, those after it that name a success or a failure.
+   */
+  const outcome = {
+    es: {
+      roll: /(?:tirada de s ?alvación|ataque de conjuro)/,
+      notAsked: /ventaja en|resistencia|bonificador|contra muerte|CD de s/,
+      result: /^(?:Además, )?(?:Si (?:la |lo )?(?:supera|falla|acierta)[ns]?|Sufrirá)/,
+      stop: /prueba de|repit|repet|otra tirada|tres veces/,
+    },
+    en: {
+      roll: /saving throw|spell attack/,
+      notAsked: /dvantage on|resistance|bonus to|Death Saving|save DC|1d4/,
+      result:
+        /^(?:On (?:a )?(?:failed|successful|hit|miss)|(?:A|The) creature takes [^.]* on a failed)/,
+      stop: /check|repeat|another|three times/,
+    },
+  }
+  it.each(languages)(
+    'reaches what comes of the roll in every spell that asks one (%s)',
+    (language) => {
+      const { roll, notAsked, result, stop } = outcome[language]
+      let asked = 0
+      for (const id of ids) {
+        const sentences = main(id, language).split(/(?<=[.!?][)”]?|:)\s+(?=\p{Lu})/u)
+        const at = sentences.findIndex((one) => roll.test(one) && !notAsked.test(one))
+        if (at === -1) continue
+        const answer = card(id, language)
+        if (read(id, language).save?.half) continue
+        asked += 1
+        const after = sentences.slice(at + 1, at + 6)
+        const end = after.findIndex((one) => stop.test(one) || roll.test(one))
+        const last = (end === -1 ? after : after.slice(0, end))
+          .filter((one) => result.test(one))
+          .at(-1)
+        const said = last ?? sentences[at]!
+        for (const [when, { text, lines }] of [
+          ['at once', answer],
+          ['late', answer.late!],
+        ] as const) {
+          const found = String(text).indexOf(said)
+          expect(found, `${id}, ${when}: ${said}`).toBeGreaterThanOrEqual(0)
+          expect(found + said.length, `${id}, ${when}`).toBeLessThanOrEqual(lines! * perLine)
+        }
+      }
+      expect(asked).toBeGreaterThan(100)
+    },
+  )
 
   it('shows where it skips from what a spell makes to what it does', () => {
     expect(String(card('web', 'es').text)).toMatch(

@@ -16,14 +16,20 @@ export type SpellStats = {
 }
 /** `lead` names one of the spell's options, or what a higher slot adds. */
 export type SpellParagraph = { lead: string | null; text: string }
-export type SpellEffect = {
+type Told = {
   prose: string[]
-  /** Characters of the prose up to the end of the sentence that resolves the spell, if any. */
-  untilEffect: number
+  /** Characters of the prose up to the end of what comes of its roll, 0 without one. */
+  untilOutcome: number
+}
+export type SpellEffect = Told & {
+  /** The prose for a card where fewer characters fit. */
+  tell: (room: number) => Told
   attack: 'ranged' | 'melee' | null
   save: { ability: string; half: boolean } | null
   damage: string | null
   area: string | null
+  /** What a cantrip gains as its caster rises, and at what levels. */
+  grows: { what: 'damage' | 'range'; levels: number[] } | null
   range: string
   /** Null for what happens at once. */
   duration: string | null
@@ -89,7 +95,20 @@ const words = {
     acts: new RegExp(
       `${loose('tirada de salvación')}|${loose('ataque de conjuro')}|\\d+d(?!20\\b)\\d+`,
     ),
-    rolls: new RegExp(`${loose('tirada de salvación')}|${loose('ataque de conjuro')}`),
+    asks: new RegExp(
+      `(?:super|hac|haz|hag|har|realiz|fall)\\p{L}* (?:primero )?(?:una |otra |esa |la )?${loose('tirada de salvación')}`,
+      'u',
+    ),
+    strikes: new RegExp(
+      `(?:haz|hac\\p{L}+|realiz\\p{L}+) (?:\\p{L}+mente )?(?:un |el )?${loose('ataque de conjuro')}`,
+      'iu',
+    ),
+    outcomeOf:
+      /\bsi (?:la |lo |el objetivo |un objetivo )?(?:falla|supera|acierta)[ns]?\b|\b(?:falla|supera)[ns]? la tirada|haya fallado esta|acierte o falle/iu,
+    nextRoll: /\bprueba\b|repit|repet/,
+    // The save that ends what is already happening is not how the spell is resisted.
+    ends: /al final de cada uno de sus turnos/i,
+    reach: /^El alcance/,
     somebody: /criatura|objetivo|aliad|enemig/i,
     examples: /^(?:Este )?[Pp]uede ser un|^Por ejemplo|^Cada vez que lances este conjuro, deberás/,
     several: /\b(?:dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\b/i,
@@ -119,7 +138,13 @@ const words = {
     instant: /^Instant/,
     action: /^Action$/,
     acts: /saving throw|spell attack|\d+d(?!20\b)\d+/,
-    rolls: /saving throw|spell attack/,
+    asks: /\b(?:makes?|succeeds? on|fails?|making) (?:an? |another |the |this |that )?(?:DC \d+ )?(?:[A-Z][a-z]+ )?saving throw/,
+    strikes: /\bmak(?:e|es|ing) (?:an?|one) (?:ranged |melee )?spell attack/i,
+    outcomeOf:
+      /\bon (?:a )?(?:failed|successful) (?:save|one)|\bon a (?:hit|miss|success)\b|\b(?:if|when) [^,.]{0,25}(?:fails|succeeds)\b|\bfails this save|\bhit or miss\b|\bif you (?:fail|succeed)\b/i,
+    nextRoll: /\bcheck\b|repeat/,
+    ends: /at the end of each of its turns/i,
+    reach: /^The range/,
     somebody: /creature|target|ally|allies|enem/i,
     examples:
       /^(?:It|This|The object|The target) can be an? |^For example|^Each time you cast this spell, you must/,
@@ -127,8 +152,18 @@ const words = {
   },
 }
 
-/** What a higher slot or level adds, never an option of the spell. */
-const upgrade = /nivel superior|Mejora de truco|Higher-Level|Cantrip Upgrade/
+/** What a higher slot, or the caster's level for a cantrip, adds: never an option of the spell. */
+const slot = /nivel superior|Higher-Level/
+const cantrip = /Mejora de truco|Cantrip Upgrade/
+const upgrade = new RegExp(`${slot.source}|${cantrip.source}`)
+/** The levels at which a cantrip grows: "niveles 5 (2d6), 11 (3d6) y 17", "dos rayos a nivel 5". */
+function levelsIn(text: string): number[] {
+  const [sentence = ''] = text.replace(/\([^)]*\)/g, '').split(sentenceEnd)
+  const from = sentence.search(/nivel|level/)
+  if (from === -1) return []
+  const levels = [...sentence.slice(from).matchAll(/(?<!d)\b\d+\b(?!d)/g)].map(([found]) => +found)
+  return levels.every((level, at) => level > (levels[at - 1] ?? 1) && level <= 20) ? levels : []
+}
 const sentenceEnd = /(?<=[.!?][)”»]?)\s+(?=[\p{Lu}¿¡«“])/u
 
 const metres = String.raw`(\d+(?:,\d+)?) m`
@@ -255,14 +290,27 @@ export function spellEffect(
   const outcome = saved ? own.slice(saved.at).join(' ') : ''
   const half = say.half.test(outcome)
   // A half of something else ("half the initial damage") makes the harm a longer story.
+  const raise = paragraphs.find(({ lead }) => lead !== null && cantrip.test(lead))?.text ?? null
+  const levels = raise !== null && checked ? levelsIn(raise) : []
   const damage =
-    dealt && (half || !say.halves.test(outcome))
+    dealt &&
+    // Dice that grow at levels nobody could read are right only for a beginner.
+    (raise === null || levels.length > 0) &&
+    (half || !say.halves.test(outcome))
       ? `${harm[1]!} ${tidy(kinds[language], harm[2]!)}`
       : null
   const save = saved && {
     ability: tidy(abilities[language], saved.match[1]!),
     half: half && damage !== null,
   }
+
+  const what =
+    raise !== null && say.reach.test(raise)
+      ? ('range' as const)
+      : damage
+        ? ('damage' as const)
+        : null
+  const grows = what && levels.length > 0 ? { what, levels } : null
 
   // The area is that of whoever has to save, or of a spell that is nothing but its area.
   const place = checked ? onlyArea(everything, language) : null
@@ -296,33 +344,79 @@ export function spellEffect(
   const told = (flourish ? rest : own).filter(
     (sentence, at) => at === 0 || !say.examples.test(sentence),
   )
-  // Nor does the reader need every measure of a web or a wall before what it does to somebody: when
-  // all there is between is the thing itself, the text goes on where somebody has to roll.
-  const acting = told.findIndex((sentence) => say.rolls.test(sentence))
-  const far =
-    acting > 1 &&
-    told.slice(0, acting).join(' ').length > farAway &&
-    !told.slice(1, acting).some((sentence) => say.somebody.test(sentence))
-  const prose = far ? [told[0]!, '[…]', ...told.slice(acting)] : told
-  const effectAt = prose.findIndex((sentence) => say.rolls.test(sentence))
+  // What a higher slot adds is for the rule itself; a cantrip grows on its own.
+  const options = paragraphs.flatMap(({ lead, text }) =>
+    lead === null || slot.test(lead) ? [] : [`${lead} ${text}`],
+  )
+  // The answer goes on until what comes of the roll, a success and a miss included, unless the facts
+  // say it all.
+  const asked = [say.asks, say.strikes].flatMap((roll) => {
+    const at = told.findIndex((sentence) => roll.test(sentence) && !say.ends.test(sentence))
+    return at === -1 ? [] : [at]
+  })
+  const outcomes = save?.half ? asked : asked.flatMap((at) => [at, ...outcomesOf(told, at, say)])
+  const [roll, last] = [Math.min(...asked), Math.max(-1, ...outcomes)]
+  // All there is between a web or a wall and its roll is its measures: they always give way.
+  const measures =
+    asked.length > 0 &&
+    roll > 1 &&
+    told.slice(0, roll).join(' ').length > farAway &&
+    !told.slice(1, roll).some((sentence) => say.somebody.test(sentence))
+  /** The prose with only these sentences up to the outcome; where others are left out, a gap. */
+  const withOnly = (needed: ReadonlySet<number>): Told => {
+    const list = told.flatMap((sentence, at) => {
+      if (at > last || needed.has(at)) return [{ at, sentence }]
+      return needed.has(at - 1) ? [{ at, sentence: gap }] : []
+    })
+    const reached = list.filter(({ at }) => at <= last).map(({ sentence }) => sentence)
+    return {
+      prose: [...list.map(({ sentence }) => sentence), ...options],
+      untilOutcome: reached.join(' ').length,
+    }
+  }
+  const tell = (room: number, opens: boolean): Told => {
+    const needed = new Set([0, ...outcomes])
+    const fits = () => withOnly(needed).untilOutcome <= room
+    // Without place even for the least, the opening goes: the roll and its outcome are the answer.
+    if (!opens && roll > 0 && !fits()) needed.delete(0)
+    // What stands on the way stays while it fits.
+    if (needed.has(0))
+      for (let at = 1; at < last; at++) {
+        if (needed.has(at) || (measures && at < roll)) continue
+        needed.add(at)
+        if (fits()) continue
+        needed.delete(at)
+        break
+      }
+    return withOnly(needed)
+  }
   const time = stats.time.split(',')[0]!
   return {
-    // What a higher slot adds is for the rule itself.
-    prose: [
-      ...prose,
-      ...paragraphs.flatMap(({ lead, text }) =>
-        lead === null || upgrade.test(lead) ? [] : [`${lead} ${text}`],
-      ),
-    ],
-    untilEffect: effectAt === -1 ? 0 : prose.slice(0, effectAt + 1).join(' ').length,
+    ...tell(longestWay, true),
+    tell: (room) => tell(room, false),
     attack,
     save,
     damage,
     area,
+    grows,
     range: stats.range,
     duration: instant ? null : stats.duration,
     time: say.action.test(time) ? null : time,
   }
 }
+
+/** The sentences that say what comes of the roll asked for in `at`: they follow it closely. */
+function outcomesOf(sentences: readonly string[], at: number, say: (typeof words)[Language]) {
+  const found: number[] = []
+  for (let next = at + 1; next < Math.min(sentences.length, at + 6); next++) {
+    const sentence = sentences[next]!
+    if (say.nextRoll.test(sentence) || say.asks.test(sentence)) break
+    if (say.outcomeOf.test(sentence)) found.push(next)
+  }
+  return found
+}
 /** About as many characters as the shortest card shows. */
 const farAway = 200
+/** And as many as the reader should go through to learn what comes of a roll. */
+const longestWay = 390
+const gap = '[…]'

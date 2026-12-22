@@ -747,6 +747,8 @@ test('the answer of a spell reaches its effect', async ({ page }) => {
     ['patron hipnotico', 'Patrón hipnótico', 'tendrán el estado de hechizadas'],
     ['despertar', 'Despertar', 'obtiene una Inteligencia de 10'],
     ['invocacion instantanea', 'Invocación instantánea', 'aparecerá en tu mano'],
+    ['esfera vitriolica', 'Esfera vitriólica', 'solo sufren la mitad del daño inicial'],
+    ['espiritus guardianes', 'Espíritus guardianes', 'recibirá la mitad de daño'],
   ] as const) {
     await field(page).fill(query)
     const best = options(page).first()
@@ -763,6 +765,63 @@ test('the answer of a spell reaches its effect', async ({ page }) => {
     expect(hidden, name).toBeLessThanOrEqual(2)
   }
 })
+
+for (const zoom of [1, 1.5])
+  test(`a spell whose text arrives late moves nothing below it (${zoom * 100}%)`, async ({
+    page,
+  }) => {
+    test.setTimeout(120_000)
+    await searchTable(page)
+    for (const [query, words] of [
+      ['patron hipnotico', 'hechizadas'],
+      ['rayo solar', 'la mitad de daño'],
+      ['bola de fuego', 'mitad del daño'],
+      ['esfera vitriolica', 'mitad del daño inicial'],
+      ['rayo de luna', 'mitad de ese daño'],
+      ['dormir', 'inconsciente'],
+      ['descarga de fuego', 'crece a los niveles 5, 11 y 17'],
+    ] as const) {
+      let release = () => {}
+      const gate = new Promise<void>((done) => (release = done))
+      await page.route(/rpc\/get_\w*(rule|part|pack)\w*/, async (request) => {
+        const part = (request.request().postDataJSON() as { part?: string } | null)?.part
+        if (part === 'es') await gate
+        await request.fallback()
+      })
+      await page.goto(home)
+      await page.evaluate((size) => {
+        document.documentElement.style.fontSize = `${size * 100}%`
+      }, zoom)
+      await openSearch(page)
+      await field(page).fill(query)
+      await expect(page.locator('.sx-answer .sx-loading')).toBeVisible()
+      await page.waitForTimeout(400)
+      const before = await places(page)
+      release()
+      await expect(page.locator('.sx-answer .sx-loading')).toHaveCount(0)
+      const answer = page.locator('.sx-answer')
+      await expect(answer).toContainText(words)
+      await page.waitForTimeout(200)
+      expect(await places(page), query).toMatchObject(before)
+      // All its lines show: what comes of the roll is not past the last one.
+      const hidden = await answer.evaluate((node, said) => {
+        const walk = document.createTreeWalker(node, NodeFilter.SHOW_TEXT)
+        for (let text = walk.nextNode(); text; text = walk.nextNode()) {
+          const at = text.textContent!.indexOf(said)
+          if (at === -1) continue
+          const range = document.createRange()
+          range.setStart(text, at)
+          range.setEnd(text, at + said.length)
+          const box = text.parentElement!.getBoundingClientRect()
+          const words = range.getBoundingClientRect()
+          return Math.max(words.bottom - box.bottom, words.right - box.right)
+        }
+        return Infinity
+      }, words)
+      expect(hidden, query).toBeLessThanOrEqual(2)
+      await page.unroute(/rpc\/get_\w*(rule|part|pack)\w*/)
+    }
+  })
 
 test('a kind of damage answers with the spell of that name', async ({ page }) => {
   await searchTable(page)

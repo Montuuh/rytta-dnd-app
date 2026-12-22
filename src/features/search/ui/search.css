@@ -149,7 +149,7 @@
   margin-top: 6px;
 }
 /* The text was still on its way when this was drawn: its room is kept, and what comes fits in it
-   (three lines and two facts of one; a spell, fourteen lines in all, see linesInRoom). */
+   (three lines and two facts of one; a spell, as many as `room` says in answer.ts). */
 .sx-answer[data-reserved] {
   min-height: calc(5 * 1.45em + 12px);
   align-content: start;
@@ -159,7 +159,7 @@
   line-clamp: 3;
 }
 .sx-answer[data-reserved][data-spell] {
-  min-height: calc(14 * 1.45em + 30px);
+  min-height: calc(var(--sx-room) * 1.45em + 30px);
 }
 .sx-answer[data-reserved] .sx-fact:nth-of-type(n + 7) {
   display: none;
@@ -181,7 +181,7 @@
   right: 0;
   padding: 0 var(--sx-pad) 0 0;
 }
-.sx-answer[data-reserved] .sx-fact > * {
+.sx-answer[data-reserved] .sx-fact:not([data-wide]) > * {
   display: block;
   white-space: nowrap;
   overflow: hidden;
@@ -368,7 +368,8 @@
     min-height: calc(7 * 1.45em + 12px);
   }
   .sx-answer[data-reserved][data-spell] {
-    min-height: calc(16 * 1.45em + 30px);
+    /* The label of each of its five facts takes a line of its own. */
+    min-height: calc((var(--sx-room) + 5) * 1.45em + 60px);
   }
   .sx-in-answer {
     left: var(--sx-pad);

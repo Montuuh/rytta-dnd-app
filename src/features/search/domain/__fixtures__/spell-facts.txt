@@ -1,98 +1,99 @@
-spell | attack | save | damage | area (feet)
-acid-arrow | ranged | - | - | -
-acid-splash | - | Dexterity | 1d6 Acid | Sphere 5
-animal-friendship | - | Wisdom | - | -
-animal-messenger | - | Charisma | - | -
-antilife-shell | - | - | - | Emanation 10
-antimagic-field | - | - | - | Emanation 10
-aura-of-life | - | - | - | Emanation 30
-bane | - | Charisma | - | -
-banishment | - | Charisma | - | -
-befuddlement | - | Intelligence, half | 10d12 Psychic | -
-bestow-curse | - | Wisdom | - | -
-black-tentacles | - | Strength | 3d6 Bludgeoning | square 20
-blade-barrier | - | Dexterity, half | 6d10 Force | -
-blight | - | Constitution, half | 8d8 Necrotic | -
-blindness-deafness | - | Constitution | - | -
-burning-hands | - | Dexterity, half | 3d6 Fire | Cone 15
-call-lightning | - | Dexterity | - | -
-calm-emotions | - | Charisma | - | Sphere 20
-chain-lightning | - | Dexterity, half | 10d8 Lightning | -
-charm-monster | - | Wisdom | - | -
-charm-person | - | Wisdom | - | -
-chill-touch | melee | - | 1d10 Necrotic | -
-chromatic-orb | ranged | - | - | -
-circle-of-death | - | Constitution, half | 8d8 Necrotic | Sphere 60
-cloudkill | - | Constitution, half | 5d8 Poison | -
-color-spray | - | Constitution | - | Cone 15
-command | - | Wisdom | - | -
-compulsion | - | Wisdom | - | -
-cone-of-cold | - | Constitution, half | 8d8 Cold | Cone 60
-confusion | - | Wisdom | - | Sphere 10
-counterspell | - | Constitution | - | -
-disintegrate | - | Dexterity | 10d6 + 40 Force | -
-dissonant-whispers | - | Wisdom, half | 3d6 Psychic | -
-divine-word | - | Charisma | - | -
-dominate-beast | - | Wisdom | - | -
-dominate-monster | - | Wisdom | - | -
-dominate-person | - | Wisdom | - | -
-eldritch-blast | ranged | - | 1d10 Force | -
-ensnaring-strike | - | Strength | - | -
-enthrall | - | Wisdom | - | -
-eyebite | - | Wisdom | - | -
-finger-of-death | - | Constitution, half | 7d8 + 30 Necrotic | -
-fire-bolt | ranged | - | 1d10 Fire | -
-fire-storm | - | Dexterity, half | 7d10 Fire | -
-fireball | - | Dexterity, half | 8d6 Fire | Sphere 20
-flame-strike | - | Dexterity | - | Cylinder 10 x 40
-fog-cloud | - | - | - | Sphere 20
-freezing-sphere | - | Constitution, half | 10d6 Cold | -
-geas | - | Wisdom | - | -
-globe-of-invulnerability | - | - | - | Emanation 10
-guiding-bolt | ranged | - | 4d6 Radiant | -
-gust-of-wind | - | Strength | - | -
-hallucinatory-terrain | - | - | - | Cube 150
-harm | - | Constitution, half | 14d6 Necrotic | -
-hellish-rebuke | - | Dexterity, half | 2d10 Fire | -
-hold-monster | - | Wisdom | - | -
-hold-person | - | Wisdom | - | -
-hypnotic-pattern | - | Wisdom | - | Cube 30
-ice-knife | ranged | Dexterity | - | -
-ice-storm | - | Dexterity | - | Cylinder 20 x 40
-imprisonment | - | Wisdom | - | -
-inflict-wounds | - | Constitution, half | 2d10 Necrotic | -
-irresistible-dance | - | Wisdom | - | -
-lightning-bolt | - | Dexterity, half | 8d6 Lightning | Line 100 x 5
-magic-circle | - | - | - | Cylinder 10 x 20
-mass-suggestion | - | Wisdom | - | -
-meteor-swarm | - | Dexterity | - | -
-mind-spike | - | Wisdom, half | 3d8 Psychic | -
-modify-memory | - | Wisdom | - | -
-pass-without-trace | - | - | - | Emanation 30
-phantasmal-force | - | Intelligence | - | -
-planar-binding | - | Charisma | - | -
-poison-spray | ranged | - | 1d12 Poison | -
-polymorph | - | Wisdom | - | -
-prismatic-spray | - | Dexterity | - | Cone 60
-purify-food-and-drink | - | - | - | Sphere 5
-ray-of-enfeeblement | - | Constitution | - | -
-ray-of-frost | ranged | - | 1d8 Cold | -
-ray-of-sickness | ranged | - | 2d8 Poison | -
-sacred-flame | - | Dexterity | 1d8 Radiant | -
-scrying | - | Wisdom | - | -
-shatter | - | Constitution, half | 3d8 Thunder | Sphere 10
-shocking-grasp | melee | - | 1d8 Lightning | -
-silence | - | - | - | Sphere 20
-sleep | - | Wisdom | - | Sphere 5
-sorcerous-burst | ranged | - | - | -
-speak-with-plants | - | - | - | Emanation 30
-starry-wisp | ranged | - | 1d8 Radiant | -
-suggestion | - | Wisdom | - | -
-sunbeam | - | Constitution, half | 6d8 Radiant | -
-thunderwave | - | Constitution, half | 2d8 Thunder | -
-tiny-hut | - | - | - | Emanation 10
-vampiric-touch | melee | - | 3d6 Necrotic | -
-vicious-mockery | - | Wisdom | 1d6 Psychic | -
-vitriolic-sphere | - | Dexterity | - | -
+spell | attack | save | damage | area (feet) | grows
+acid-arrow | ranged | - | - | - | -
+acid-splash | - | Dexterity | 1d6 Acid | Sphere 5 | damage at 5, 11, 17
+animal-friendship | - | Wisdom | - | - | -
+animal-messenger | - | Charisma | - | - | -
+antilife-shell | - | - | - | Emanation 10 | -
+antimagic-field | - | - | - | Emanation 10 | -
+aura-of-life | - | - | - | Emanation 30 | -
+bane | - | Charisma | - | - | -
+banishment | - | Charisma | - | - | -
+befuddlement | - | Intelligence, half | 10d12 Psychic | - | -
+bestow-curse | - | Wisdom | - | - | -
+black-tentacles | - | Strength | 3d6 Bludgeoning | square 20 | -
+blade-barrier | - | Dexterity, half | 6d10 Force | - | -
+blight | - | Constitution, half | 8d8 Necrotic | - | -
+blindness-deafness | - | Constitution | - | - | -
+burning-hands | - | Dexterity, half | 3d6 Fire | Cone 15 | -
+call-lightning | - | Dexterity | - | - | -
+calm-emotions | - | Charisma | - | Sphere 20 | -
+chain-lightning | - | Dexterity, half | 10d8 Lightning | - | -
+charm-monster | - | Wisdom | - | - | -
+charm-person | - | Wisdom | - | - | -
+chill-touch | melee | - | 1d10 Necrotic | - | damage at 5, 11, 17
+chromatic-orb | ranged | - | - | - | -
+circle-of-death | - | Constitution, half | 8d8 Necrotic | Sphere 60 | -
+cloudkill | - | Constitution, half | 5d8 Poison | - | -
+color-spray | - | Constitution | - | Cone 15 | -
+command | - | Wisdom | - | - | -
+compulsion | - | Wisdom | - | - | -
+cone-of-cold | - | Constitution, half | 8d8 Cold | Cone 60 | -
+confusion | - | Wisdom | - | Sphere 10 | -
+counterspell | - | Constitution | - | - | -
+disintegrate | - | Dexterity | 10d6 + 40 Force | - | -
+dissonant-whispers | - | Wisdom, half | 3d6 Psychic | - | -
+divine-word | - | Charisma | - | - | -
+dominate-beast | - | Wisdom | - | - | -
+dominate-monster | - | Wisdom | - | - | -
+dominate-person | - | Wisdom | - | - | -
+eldritch-blast | ranged | - | 1d10 Force | - | damage at 5, 11, 17
+ensnaring-strike | - | Strength | - | - | -
+enthrall | - | Wisdom | - | - | -
+eyebite | - | Wisdom | - | - | -
+finger-of-death | - | Constitution, half | 7d8 + 30 Necrotic | - | -
+fire-bolt | ranged | - | 1d10 Fire | - | damage at 5, 11, 17
+fire-storm | - | Dexterity, half | 7d10 Fire | - | -
+fireball | - | Dexterity, half | 8d6 Fire | Sphere 20 | -
+flame-strike | - | Dexterity | - | Cylinder 10 x 40 | -
+fog-cloud | - | - | - | Sphere 20 | -
+freezing-sphere | - | Constitution, half | 10d6 Cold | - | -
+geas | - | Wisdom | - | - | -
+globe-of-invulnerability | - | - | - | Emanation 10 | -
+guiding-bolt | ranged | - | 4d6 Radiant | - | -
+gust-of-wind | - | Strength | - | - | -
+hallucinatory-terrain | - | - | - | Cube 150 | -
+harm | - | Constitution, half | 14d6 Necrotic | - | -
+hellish-rebuke | - | Dexterity, half | 2d10 Fire | - | -
+hold-monster | - | Wisdom | - | - | -
+hold-person | - | Wisdom | - | - | -
+hypnotic-pattern | - | Wisdom | - | Cube 30 | -
+ice-knife | ranged | Dexterity | - | - | -
+ice-storm | - | Dexterity | - | Cylinder 20 x 40 | -
+imprisonment | - | Wisdom | - | - | -
+inflict-wounds | - | Constitution, half | 2d10 Necrotic | - | -
+irresistible-dance | - | Wisdom | - | - | -
+lightning-bolt | - | Dexterity, half | 8d6 Lightning | Line 100 x 5 | -
+magic-circle | - | - | - | Cylinder 10 x 20 | -
+mass-suggestion | - | Wisdom | - | - | -
+meteor-swarm | - | Dexterity | - | - | -
+mind-spike | - | Wisdom, half | 3d8 Psychic | - | -
+modify-memory | - | Wisdom | - | - | -
+pass-without-trace | - | - | - | Emanation 30 | -
+phantasmal-force | - | Intelligence | - | - | -
+planar-binding | - | Charisma | - | - | -
+poison-spray | ranged | - | 1d12 Poison | - | damage at 5, 11, 17
+polymorph | - | Wisdom | - | - | -
+prismatic-spray | - | Dexterity | - | Cone 60 | -
+purify-food-and-drink | - | - | - | Sphere 5 | -
+ray-of-enfeeblement | - | Constitution | - | - | -
+ray-of-frost | ranged | - | 1d8 Cold | - | damage at 5, 11, 17
+ray-of-sickness | ranged | - | 2d8 Poison | - | -
+sacred-flame | - | Dexterity | 1d8 Radiant | - | damage at 5, 11, 17
+scrying | - | Wisdom | - | - | -
+shatter | - | Constitution, half | 3d8 Thunder | Sphere 10 | -
+shocking-grasp | melee | - | 1d8 Lightning | - | damage at 5, 11, 17
+silence | - | - | - | Sphere 20 | -
+sleep | - | Wisdom | - | Sphere 5 | -
+sorcerous-burst | ranged | - | - | - | -
+spare-the-dying | - | - | - | - | range at 5, 11, 17
+speak-with-plants | - | - | - | Emanation 30 | -
+starry-wisp | ranged | - | 1d8 Radiant | - | damage at 5, 11, 17
+suggestion | - | Wisdom | - | - | -
+sunbeam | - | Constitution, half | 6d8 Radiant | - | -
+thunderwave | - | Constitution, half | 2d8 Thunder | - | -
+tiny-hut | - | - | - | Emanation 10 | -
+vampiric-touch | melee | - | 3d6 Necrotic | - | -
+vicious-mockery | - | Wisdom | 1d6 Psychic | - | damage at 5, 11, 17
+vitriolic-sphere | - | Dexterity | - | - | -
 
-attack 14, save 70, damage 36, area 28, spells 95 of 339
+attack 14, save 70, damage 36, area 28, spells 96 of 339

@@ -12,7 +12,8 @@ import { spellEffect, type SpellEffect } from './spell'
 import { line, type SearchText } from './text'
 import type { SearchEntry } from './types'
 
-export type AnswerFact = { label: SearchText; value: SearchText }
+/** `wide` takes two lines on a phone. */
+export type AnswerFact = { label: SearchText; value: SearchText; wide?: boolean }
 /** The best match, already readable. */
 export type SearchAnswer = {
   label: SearchText
@@ -21,6 +22,9 @@ export type SearchAnswer = {
   facts: AnswerFact[]
   /** Lines of `text` to show, when it needs more than most. */
   lines?: number
+  /** Of a spell: the lines kept while its text loads, and the text that fits in them after. */
+  room?: number
+  late?: { text: SearchText | null; lines: number }
   /** The rule's text has not loaded: only its name shows until it does. */
   partial: boolean
 }
@@ -32,7 +36,7 @@ export type AnswerContext = {
   nameOf: (id: string) => string | null
 }
 
-/** More than fourteen lines hold, so the card's own clamp is what the reader sees. */
+/** More than any card shows, so the card's own clamp is what the reader sees. */
 const longestText = 620
 function cut(text: string): string {
   if (text.length <= longestText) return text
@@ -59,32 +63,43 @@ function ruleFacts(entry: GlossaryEntry, body: EntryBody): AnswerFact[] {
     .map(([key, value]) => ({ label: line(`glossary.fact.${key}`), value: stripInline(value) }))
 }
 
-/** Characters that surely fit in a line of the narrowest card. */
-const lineOfText = 28
-const linesOfText = { least: 6, most: 14 }
-/** The fewer numbers a spell shows, the more of its text; always up to where it says its effect. */
-function spellLines({ attack, save, damage, area, untilEffect }: SpellEffect): number {
+/** Characters that surely fit in a line of the narrowest card, and the lines a text gets. */
+const lineOfText = 26
+const linesOfText = { least: 6, most: 15 }
+const linesFor = (characters: number) => Math.ceil(characters / lineOfText)
+/** The fewer numbers a spell shows, the more of its text; always up to what comes of its roll. */
+function spellLines({ attack, save, damage, area, untilOutcome }: SpellEffect): number {
   const numbers = [attack, save, damage, area].filter((fact) => fact !== null).length
   const { least, most } = linesOfText
-  return Math.min(most, Math.max(least, most - 2 * numbers, Math.ceil(untilEffect / lineOfText)))
+  return Math.max(least, most - 2 * numbers, linesFor(untilOutcome))
 }
 
-/** Lines kept for a spell whose text is still on its way, and the facts that show in them. */
-const roomKept = { lines: 14, facts: 5 }
-/** The lines a text that arrived late has in the room kept for it, beside its facts. */
-export const linesInRoom = ({ lines, facts }: SearchAnswer): number | undefined =>
-  lines && Math.min(lines, roomKept.lines - Math.min(roomKept.facts, facts.length))
+/** Lines kept for a spell whose text is still on its way, and how many facts show in them. */
+const roomFor = (level: number) => (level === 0 ? 14 : 20)
+const factsInRoom = 5
+/** The text that arrives late, in the lines its facts leave. */
+function lateText(effect: SpellEffect, facts: readonly AnswerFact[], room: number) {
+  const shown = facts.slice(0, factsInRoom)
+  const left = room - shown.length - shown.filter((fact) => fact.wide).length
+  const told = effect.tell(left * lineOfText)
+  return { text: opening(told.prose), lines: left }
+}
 
 /** The numbers of a spell beside what it does: how it is resisted, its harm, where and how long. */
 function spellAnswer(
   entry: GlossaryEntry,
   body: EntryBody,
   language: string,
-): Pick<SearchAnswer, 'text' | 'facts' | 'lines'> {
+): Partial<SearchAnswer> {
   if (!body.spell) return { text: null, facts: [] }
   const read = language === 'en' ? 'en' : 'es'
   const effect = spellEffect(body.spell, paragraphsOf(body), read, isChecked(entry, body, read))
-  const { attack, save, damage, area, range, duration, time } = effect
+  const { attack, save, damage, area, grows, range, duration, time } = effect
+  const growing = (what: 'damage' | 'range', value: string): Omit<AnswerFact, 'label'> => {
+    if (grows?.what !== what) return { value }
+    const levels = new Intl.ListFormat(read).format(grows.levels.map(String))
+    return { value: line('search.grows', { value, levels }), wide: true }
+  }
   const facts: (AnswerFact | null)[] = [
     attack && { label: line('search.fact.attack'), value: line(`search.attack.${attack}`) },
     save && {
@@ -93,16 +108,18 @@ function spellAnswer(
         abilities: save.ability,
       }),
     },
-    damage && { label: line('search.fact.damage'), value: damage },
+    damage && { label: line('search.fact.damage'), ...growing('damage', damage) },
     area && { label: line('search.fact.area'), value: area },
-    { label: line('search.fact.range'), value: range },
+    { label: line('search.fact.range'), ...growing('range', range) },
     duration && { label: line('search.fact.duration'), value: duration },
     time && { label: line('search.fact.time'), value: time },
   ].map((fact) => fact || null)
+  const shown = facts.filter((fact) => fact !== null)
   return {
     text: opening(effect.prose),
-    facts: facts.filter((fact) => fact !== null),
+    facts: shown,
     lines: spellLines(effect),
+    late: lateText(effect, shown, roomFor(entry.spell?.level ?? 1)),
   }
 }
 
@@ -141,9 +158,10 @@ export function answerOf(entry: SearchEntry, context: AnswerContext): SearchAnsw
         : spell.level === 0
           ? line('search.label.cantrip')
           : line('search.label.spell', { level: spell.level })
-      if (!body) return answer(label, { partial: context.bodies === null })
+      const room = spell && { room: roomFor(spell.level) }
+      if (!body) return answer(label, { partial: context.bodies === null, ...room })
       return spell
-        ? answer(label, spellAnswer(rule, body, context.language))
+        ? answer(label, { ...spellAnswer(rule, body, context.language), ...room })
         : answer(label, { text: stripInline(body.summary), facts: ruleFacts(rule, body) })
     }
     case 'house':

@@ -1,10 +1,10 @@
-import { useState, type MouseEvent, type ReactNode } from 'react'
+import { useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { ChevronRight, EyeOff, History, Package, Store, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { campaignModules, dmPanelIcons } from '@/features/campaigns'
 import { Skeleton } from '@/shared/ui/kit/skeleton'
 import type { SearchDocs } from '../data/types'
-import { answerOf, glossOf, linesInRoom, type SearchAnswer } from '../domain/answer'
+import { answerOf, glossOf, type SearchAnswer } from '../domain/answer'
 import { markLabel } from '../domain/text'
 import type { SearchEntry, SearchEntryOf, SearchKind } from '../domain/types'
 import { nameParts } from './hits'
@@ -77,12 +77,13 @@ function Answer({
 }) {
   const say = useSearchText()
   const [reserved] = useState(answer.partial && !failed)
-  const shown = reserved ? linesInRoom(answer) : answer.lines
+  const { text, lines } = (reserved && answer.late) || answer
   return (
     <div
       className="sx-answer"
       data-reserved={reserved || undefined}
       data-spell={spell || undefined}
+      style={answer.room ? ({ '--sx-room': answer.room } as CSSProperties) : undefined}
       data-failed={(answer.partial && failed) || undefined}
     >
       {answer.partial ? (
@@ -95,16 +96,16 @@ function Answer({
         )
       ) : (
         <>
-          {answer.text && (
+          {text && (
             <p
               className="sx-text user-copy"
-              style={shown ? { WebkitLineClamp: shown, lineClamp: shown } : undefined}
+              style={lines ? { WebkitLineClamp: lines, lineClamp: lines } : undefined}
             >
-              {say(answer.text)}
+              {say(text)}
             </p>
           )}
           {answer.facts.map((fact, at) => (
-            <p key={at} className="sx-fact">
+            <p key={at} className="sx-fact" data-wide={fact.wide}>
               <span className="sx-margin">{say(fact.label)}</span>
               <span className="user-copy">{say(fact.value)}</span>
             </p>

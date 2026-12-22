@@ -53,6 +53,7 @@ export const searchEn = {
   'search.attack.melee': 'Melee spell attack',
   'search.save.plain': '{{abilities}}',
   'search.save.half': '{{abilities}}, half on a success',
+  'search.grows': '{{value}} · grows at levels {{levels}}',
   'search.fact.where': 'Where',
   'search.fact.status': 'Status',
   'search.fact.next': 'Next',

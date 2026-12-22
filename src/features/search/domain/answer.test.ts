@@ -85,7 +85,7 @@ describe('RYT-257 the best match, already readable', () => {
       label: 'Truco',
       facts: [
         ['Ataque', 'De conjuro, a distancia'],
-        ['Daño', '1d10 de fuego'],
+        ['Daño', '1d10 de fuego · crece a los niveles 5, 11 y 17'],
         ['Alcance', '36 m'],
       ],
     })

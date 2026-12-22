@@ -7607,7 +7607,7 @@
       "title": "Change a campaign's cover after creation",
       "priority": "P3",
       "owner": "fullstack",
-      "status": "planned",
+      "status": "in_progress",
       "dependsOn": ["RYT-246"],
       "sources": [
         "RYT-246 stores a cover chosen at creation; Settings has no way to change it (owner's decision K7: a separate ticket)."
@@ -7631,15 +7631,15 @@
       "title": "Starting equipment and carried weight: a character with the starting kit is not encumbered from the first minute",
       "priority": "P2",
       "owner": "fullstack",
-      "status": "planned",
+      "status": "in_progress",
       "dependsOn": ["RYT-247"],
       "sources": [
         "RYT-247 validation record: with the starting kit a low-Strength character is encumbered from the first minute (a quick Ranger drops from 30 to 20 feet)."
       ],
-      "scope": "Carried weight always applies and adventuring packs enter with their full weight, so a low-Strength character with the RYT-247 starting kit is encumbered at once, while the sheet says \"está listo · va cargado\". The owner has not decided among: leave it with the notice, make packs weigh nothing until opened, or warn before creating. Scope: the decision and its implementation. Non-goals: changing the encumbrance rules for later play.",
+      "scope": "Carried weight always applies and adventuring packs enter with their full weight, so a low-Strength character with the RYT-247 starting kit is encumbered at once, while the sheet says \"está listo · va cargado\". The options were: leave it with the notice, make packs weigh nothing until opened, or warn before creating. Scope: the decision and its implementation. Non-goals: changing the encumbrance rules for later play.",
       "acceptance": [
         "The owner chose one of: leave it with the notice, packs weigh nothing until opened, or warn before creating; the choice is recorded before implementation.",
-        "A quick Ranger with the starting kit keeps its speed, or the chosen notice or warning explains the drop before the character is created.",
+        "The owner chose on 22 December 2026 to leave the weight as the rule says, with a notice: the inventory of a character over a threshold says why, naming the item to blame when one weighs more than everything else together.",
         "Sheet wording matches the chosen behaviour in both languages.",
         "390px and tablet, both themes, keyboard, axe clean; independent UI review PASS on the current source."
       ],
@@ -7888,6 +7888,34 @@
         "Each point has a test that fails before its fix, in Chromium and WebKit; UI review passes."
       ],
       "validation": ["npm run check", "e2e at 820 and 390", "UI review"],
+      "evidence": []
+    },
+    {
+      "id": "RYT-262",
+      "title": "Screen-by-screen polish: the compact party, Nota in the bar, distances in metres, the edit line, loading with shape, the entry, the Player view and the words for ending a session",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "in_progress",
+      "dependsOn": ["RYT-260"],
+      "sources": [
+        "UX audit of December 2026 (docs/evidence/RYT-244/validation.md): the findings that needed a design decision.",
+        "docs/evidence/RYT-262/design.md: the owner's answers of 22 December 2026."
+      ],
+      "scope": "The eleven decisions of the design record: compact party lines (F-036, F-025), Nota in the bar (F-028), distance units (F-016), the edit line of the sheet (F-040), the reason of the load (RYT-252), loading with the page's shape (F-001), the sign-in page on phones (F-021), \"+\" in the bestiary (F-019), Ver como jugador (F-017), the words for ending a session (F-024) and changing the cover (RYT-251). Non-goals: other findings of the audit, new pictures, converting the long texts of rules and creatures.",
+      "acceptance": [
+        "Each decision of the design record is built as written, on phone and tablet, in both themes and languages; any difference is written in the validation record.",
+        "Nothing the party plates show or do today is lost: it is in the line or one touch away.",
+        "A distance is converted only when its source is structured or its reading is certain; otherwise it stays as written.",
+        "Only the campaign's DM can change its cover, with denial tests for anon, outsider, player and cross-campaign DM; undo restores the previous one.",
+        "No signed-out visitor sees the shape of the campaign list, and nothing private is kept on the device for the loading screen.",
+        "Keyboard, focus, 150% text and axe clean on every changed screen; UI review passes."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests for the cover",
+        "e2e at 820 and 390",
+        "UI review"
+      ],
       "evidence": []
     }
   ]

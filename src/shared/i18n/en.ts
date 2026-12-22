@@ -50,6 +50,7 @@ import { joinEn } from './join-en'
 import { inviteEn } from './invite-en'
 import { activationEn } from './activation-en'
 import { startEn } from './start-en'
+import { distanceEn } from './distance-en'
 import { centreEn } from './centre-en'
 import { newsEn } from './news-en'
 import { searchEn } from './search-en'
@@ -59,6 +60,7 @@ export const en = {
   ...sessionEn,
   ...activationEn,
   ...startEn,
+  ...distanceEn,
   ...centreEn,
   ...newsEn,
   ...searchEn,

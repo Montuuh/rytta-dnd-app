@@ -977,6 +977,7 @@ test('RYT-257 the categories and the licence hold at 150% text in English', asyn
 test('RYT-257 a category shows its first entries high on a phone, and letters only on long lists', async ({
   page,
 }, info) => {
+  test.slow() // Several full page loads in a row.
   await identityFixture(page, { modules: ['party', 'glossary'], homebrew: true })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const letters = page.getByRole('navigation', { name: 'Saltar a la letra' })

@@ -7767,7 +7767,7 @@
       "title": "One search for the whole table: rules and everything you can already see in the campaign, with the glossary opening on its categories",
       "priority": "P1",
       "owner": "fullstack",
-      "status": "in_progress",
+      "status": "review",
       "dependsOn": ["RYT-244"],
       "sources": [
         "Owner's answers on the audit, 20 December 2026 (docs/evidence/RYT-244/validation.md): P7 for the glossary, P8 for Crónicas.",
@@ -7791,14 +7791,14 @@
         "e2e at 820 and 390",
         "Design critique and UI review"
       ],
-      "evidence": ["docs/evidence/RYT-257/design.md"]
+      "evidence": ["docs/evidence/RYT-257/design.md", "docs/evidence/RYT-257/validation.md"]
     },
     {
       "id": "RYT-258",
       "title": "Crónicas opens on a cover with the last summary and grows with the table: one summary per episode is enough",
       "priority": "P1",
       "owner": "fullstack",
-      "status": "in_progress",
+      "status": "review",
       "dependsOn": ["RYT-244"],
       "sources": [
         "Owner's answers on the audit, 20 December 2026 (docs/evidence/RYT-244/validation.md): P7 for the glossary, P8 for Crónicas.",
@@ -7823,7 +7823,7 @@
         "e2e at 820 and 390",
         "Design critique and UI review"
       ],
-      "evidence": ["docs/evidence/RYT-258/design.md"]
+      "evidence": ["docs/evidence/RYT-258/design.md", "docs/evidence/RYT-258/validation.md"]
     },
     {
       "id": "RYT-259",
@@ -7840,6 +7840,33 @@
         "The text of link buttons is centred in its height everywhere, checked at 390 and 820 at normal and 150% text."
       ],
       "validation": ["npm run check", "e2e at 820 and 390", "UI review"],
+      "evidence": []
+    },
+    {
+      "id": "RYT-260",
+      "title": "Clear defects of the audit, fixed across the application without changing any design",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "planned",
+      "dependsOn": ["RYT-244"],
+      "sources": [
+        "UX audit of December 2026 (docs/evidence/RYT-244/validation.md): the findings left open after the first three blocks."
+      ],
+      "scope": "The findings of the audit whose fix needs no design decision. The campaign list: covers load over a skeleton with a themed fallback, the whole card opens the campaign, an invitation says who invites, the instructions can be shared from the phone. Characters: the full wizard no longer asks for the name twice; one minus sign everywhere. Bestiary rows on phones take two lines without dangling dots. The profile menu keeps leaving a campaign apart. Accessible names contain the words on screen, and a drawer's header is not a second banner. Together with the follow-ups RYT-182, RYT-248, RYT-249, RYT-250, RYT-253, RYT-256 and RYT-259, each closed by its own acceptance criteria.",
+      "acceptance": [
+        "F-002, F-003, F-010, F-011, F-013, F-015, F-022 and F-041 no longer happen, each with a test that fails before its fix.",
+        "The name of the DM who invites is their Rytta username only, never an email or a sign-in name; database tests prove who can read it.",
+        "A-1 and A-3: every control's accessible name contains its visible words, and one banner remains while a drawer is open, checked by a sweep over the main screens.",
+        "F-032 and F-039 are checked in a browser and closed or fixed.",
+        "The acceptance criteria of RYT-182, RYT-248, RYT-249, RYT-250, RYT-253, RYT-256 and RYT-259 are met and those tickets are closed with this evidence.",
+        "No screen changes its design beyond these points."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests where the database changes",
+        "e2e at 820 and 390",
+        "UI review"
+      ],
       "evidence": []
     }
   ]

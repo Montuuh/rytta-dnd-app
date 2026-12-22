@@ -23,7 +23,7 @@ Decisions: [design.md](design.md) and
 - e2e on private configurations: `chronicles-cover.spec.ts` at 390, 820 and 1440; summary, close, session
   journal, book, blocks and live notes 140 passed, 16 skipped; a wider Crónicas run 556 passed. The only
   failures were the sign-in checks that expect the standard port.
-- Full suite on the standard configuration: Pending at the time of writing.
+- Full suite on the standard configuration, 22 December 2026 on `688f79b4`: 2996 passed, 457 skipped, 24 failed in one run on a loaded machine; all 24 passed when repeated alone. One of them, a glossary check that opens several pages in a row, had failed at the three sizes for lack of time and now has a longer limit.
 
 ## Security review
 
@@ -65,7 +65,12 @@ the desktop checks of Crónicas run at 1440, not 1280.
 
 ## UI review
 
-Pending at the time of writing.
+Two rounds on 22 December 2026, rendered by the reviewer in a browser at 390, 820 and 1280, both themes and languages, at 150% text, with storage working and refused and slow and failed answers.
+
+- Round 1, changes required: a typed summary could be lost on some ways out when the browser refused to keep a copy; with Crónicas off, the DM's Player view showed a summary that was not shared; focus was lost on two ways back.
+- Round 2, PASS on source digest `fb37a01169a46a17931887aad15a91cdee7725bbb72fffb62941bf83cc9c66ad`. Only the search changed afterwards, and its last review saw Crónicas and Grupo unchanged on `b57de5d8`.
+
+Left open, not blocking and earlier than this ticket: the Álbum overflows on a phone at 150% text (RYT-256). The reviewer read the cover as the table's own book.
 
 ## Not verified
 

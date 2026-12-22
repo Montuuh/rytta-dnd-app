@@ -5,6 +5,7 @@ import { ChevronDown, Coins, TriangleAlert, Undo2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { StartingKitUndo } from '@/features/inventory'
+import { MINUS } from '@/shared/lib/signed'
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/shared/ui/kit/empty'
 import { Skeleton } from '@/shared/ui/kit/skeleton'
 import { economySnapshotQuery } from '../../api'
@@ -131,7 +132,7 @@ type Format = {
 }
 
 const signed = (value: number, gp: (value: number) => string) =>
-  `${value > 0 ? '+' : '−'}${gp(Math.abs(value))}`
+  `${value > 0 ? '+' : MINUS}${gp(Math.abs(value))}`
 
 function EntryItem({
   campaignId,

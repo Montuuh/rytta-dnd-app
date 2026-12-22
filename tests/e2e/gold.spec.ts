@@ -894,3 +894,25 @@ test('RYT-211 the side drawer fills the height at 820 and the sheet stops short 
     expect(box.height).toBeLessThanOrEqual(viewport.height * 0.92 + 1)
   }
 })
+
+for (const language of ['es', 'en'] as const)
+  test(`RYT-250 the gold title of the loot drawer stays on one line at 150% text (${language})`, async ({
+    page,
+  }) => {
+    await page.addInitScript((to) => localStorage.setItem('rytta-language', to), language)
+    await identityFixture(page, { inventory: true, party: true })
+    await goldServer().install(page)
+    await page.goto(`${home}/items`)
+    await page.getByRole('button', { name: /^(Repartir botín|Distribute loot)$/ }).click()
+    const loot = page.getByRole('dialog')
+    await loot.getByRole('button', { name: /^(Volver|Back)$/ }).click()
+    await loot.getByRole('button', { name: /^(Añadir oro|Add gold)$/ }).click()
+    await page.evaluate(() => (document.documentElement.style.fontSize = '150%'))
+    const title = loot.locator('.loot-gold .loot-line-name')
+    await expect(title).toHaveText(language === 'es' ? 'Oro' : 'Gold')
+    const lines = await title.evaluate(
+      (node) => node.getBoundingClientRect().height / parseFloat(getComputedStyle(node).lineHeight),
+    )
+    expect(Math.round(lines)).toBe(1)
+    expect(await loot.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true)
+  })

@@ -3,6 +3,7 @@ import { Coins, HeartPulse, Radio, ScrollText, UserRound, UsersRound } from 'luc
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
+import { signedChange } from '@/shared/lib/signed'
 import type { AuditEvent } from '../domain/campaign'
 import {
   activeChanged,
@@ -30,10 +31,9 @@ function numericDiffs(event: AuditEvent, fields: Numeric[], language: string) {
     if (before !== null && before === after) return []
     if (before === null && after === 0) return []
     const delta = before !== null ? after - before : after
-    const sign = delta > 0 ? `+${delta}` : `${delta}`
     const text =
       before !== null
-        ? `${label}: ${before.toLocaleString(language)} → ${after.toLocaleString(language)} (${sign})`
+        ? `${label}: ${before.toLocaleString(language)} → ${after.toLocaleString(language)} (${signedChange(delta)})`
         : `${label}: ${after.toLocaleString(language)}`
     return [{ key, text }]
   })

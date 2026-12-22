@@ -11,6 +11,7 @@ import { Alert, Badge, Button, Group, Loader, Portal, Text } from '@mantine/core
 import { Check, HeartPulse, Radio, Skull, Sparkles, WifiOff, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { GlossaryTerm, glossaryIds } from '@/features/glossary'
+import { signed } from '@/shared/lib/signed'
 import { deathState, healthBand, type Combatant, type CombatErrorCode } from '../domain/combat'
 import { useOnline } from './helpers'
 import { BandMark } from './token'
@@ -300,7 +301,7 @@ export function HpMeter({
             className={`combat-hp-delta ${seen.delta < 0 ? 'is-damage' : 'is-heal'}`}
             aria-hidden="true"
           >
-            {seen.delta > 0 ? `+${seen.delta}` : `−${-seen.delta}`}
+            {signed(seen.delta)}
           </span>
         )}
         <span className="combat-hp-value">{label}</span>{' '}

@@ -43,6 +43,9 @@ export const centreEs = {
   'centre.now.startError': 'No se pudo empezar la sesión. Inténtalo de nuevo.',
   'centre.now.otherFight_one': '{{count}} encuentro más en marcha',
   'centre.now.otherFight_other': '{{count}} encuentros más en marcha',
+  'centre.now.wholeScene': 'Ver la escena entera',
+  'centre.now.wholeNote': 'Ver la nota entera',
+  'centre.now.wholeReward': 'Ver la recompensa entera',
   'centre.now.openCombat': 'Abrir el combate',
 
   'centre.waiting.title': 'Te esperan',

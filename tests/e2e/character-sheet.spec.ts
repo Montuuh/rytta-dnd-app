@@ -1,7 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { identityFixture, campaignId, characterId, sampleSheet } from './fixtures/identity.ts'
-import { expectTouchTargets, capture, limitMatrix } from './fixtures/audit.ts'
+import { expectNamesHoldText, expectTouchTargets, capture, limitMatrix } from './fixtures/audit.ts'
 
 const sheetUrl = `./campaign/${campaignId}/party/${characterId}`
 async function audit(page: Page, path: string) {
@@ -368,7 +368,7 @@ test('RYT-025 sheet widgets: HP number pad, hit-die pips and condition chips', a
   await page.goto(sheetUrl)
   await expect(page.locator('.hp-current')).toHaveText('30')
   // The ring is the quickest way to the pad (RYT-124): it opens the damage tab.
-  await page.getByRole('button', { name: /30 de 38.*abrir/ }).click()
+  await page.getByRole('button', { name: /^30\/38 .*abrir/ }).click()
   await expect(page.getByRole('dialog').getByRole('radio', { name: 'Daño' })).toBeChecked()
   await page.keyboard.press('Escape')
   const damage = page.getByRole('button', { name: 'Daño', exact: true })
@@ -867,14 +867,14 @@ test('RYT-101 equipped gear, attack bonuses and encumbrance flow into sheet brea
 
   // J2-28: the tile and the block read one list, and the block labels attack and damage.
   const attacksTile = page.getByRole('button', { name: /^Ataques/ })
-  const tileBonus = /Espada larga ([+-]\d+)/.exec((await attacksTile.textContent()) ?? '')?.[1]
+  const tileBonus = /Espada larga ([+−]\d+)/.exec((await attacksTile.textContent()) ?? '')?.[1]
   expect(tileBonus).toBeTruthy()
   await attacksTile.click()
   const attacksDrawer = page.getByRole('dialog', { name: 'Ataques' })
   await expect(attacksDrawer).toContainText('Espada larga')
   const longsword = attacksDrawer.locator('.attack-lines li', { hasText: 'Espada larga' })
   // RYT-133: with physical dice the block says what to roll: the same bonus as the tile.
-  const formula = `d20 ${tileBonus!.startsWith('-') ? '−' : '+'} ${tileBonus!.slice(1)}`
+  const formula = `d20 ${tileBonus!.slice(0, 1)} ${tileBonus!.slice(1)}`
   await expect(longsword.locator('.attack-bonus')).toContainText(`Ataque ${formula}`)
   await expect(longsword.locator('.attack-damage')).toContainText('Daño')
   await expect(attacksDrawer).toContainText('Objeto +1')
@@ -1298,7 +1298,14 @@ test('RYT-124 the full wizard names open choices, keeps scores per method and le
   await next(page)
   // Review: the same summary as the quick path, the name, and what is still open.
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Detalles y revisión')
-  await page.getByLabel('Nombre del personaje').fill('Arin Vael')
+  // RYT-260 (F-013): the name already given is a line, not a question asked again.
+  const name = page.getByLabel('Nombre del personaje')
+  await expect(name).toHaveCount(0)
+  await expect(page.locator('.kit-name-value')).toHaveText('Arin')
+  expect((await page.locator('.kit-name').boundingBox())!.height).toBeLessThan(100)
+  await page.getByRole('button', { name: 'Cambiar el nombre' }).click()
+  await expect(name).toBeFocused()
+  await name.fill('Arin Vael')
   const summary = page.getByRole('region', { name: 'Revisión' })
   await expect(summary).toContainText('Elfo, Sabio')
   const pending = page.getByRole('region', { name: 'Elecciones pendientes' })
@@ -1501,4 +1508,38 @@ test('RYT-124 the creation wizard reads in a class theme', async ({ page }, info
   await page.getByLabel('Especie').selectOption('tiefling')
   await page.getByRole('radio', { name: 'Infernal' }).check()
   await audit(page, info.outputPath('wizard-origin-warlock.png'))
+})
+
+test('RYT-260 the sheet writes one minus sign and its controls are named with what they show', async ({
+  page,
+}) => {
+  await identityFixture(page, {
+    player: true,
+    sheet: 'complete',
+    diceMode: 'app',
+    sheetAbilities: { dex: 6, wis: 8 },
+  })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(sheetUrl)
+  const initiative = page.getByRole('button', { name: /^Iniciativa .*desglose/ })
+  await expect(initiative).toHaveAccessibleName('Iniciativa −2 DES — ver desglose de modificadores')
+  await expect(page.getByRole('button', { name: /puntos de golpe: abrir/ })).toHaveAccessibleName(
+    '30/38 puntos de golpe: abrir para recibir daño o curar',
+  )
+  await expectNamesHoldText(page, '#main-content')
+  await initiative.click()
+  await expect(page.locator('.stat-breakdown')).toContainText('−2')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: /^Habilidades/ }).click()
+  const skills = page.getByRole('dialog', { name: 'Habilidades' })
+  await skills.getByRole('switch', { name: 'Mostrar las 18' }).press('Space')
+  await expect(skills).toContainText('−2')
+  // No figure carries a hyphen for its sign, in what is read or in what is heard.
+  const hyphens = await page.evaluate(() =>
+    [
+      document.body.innerText,
+      ...[...document.querySelectorAll('[aria-label]')].map((el) => el.getAttribute('aria-label')!),
+    ].flatMap((text) => text.match(/(?<![\p{L}\p{N}])-\d+/gu) ?? []),
+  )
+  expect(hyphens).toEqual([])
 })

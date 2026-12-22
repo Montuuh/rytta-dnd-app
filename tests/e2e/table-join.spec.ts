@@ -266,7 +266,8 @@ test('RYT-245 cancelling a request, from the waiting screen and from My campaign
   await expect(heading(page, 'Esperando a que Enric te deje pasar')).toBeVisible()
   await page.goto('./')
   const cancel = page.getByRole('button', { name: `Cancelar solicitud a ${tableName}` })
-  await expect(page.getByText('Esperando a que el DM te deje pasar')).toBeVisible()
+  // RYT-253: the card names the DM.
+  await expect(page.getByText('Esperando a que Enric te deje pasar')).toBeVisible()
   await audit(page, info, 'hub-waiting', page.getByRole('list').filter({ has: cancel }))
   await cancel.click()
   await expect(cancel).toHaveCount(0)
@@ -364,7 +365,10 @@ async function dmAudit(
   await audit(page, info, name, scope, size)
 }
 
-async function dmSetup(page: Page, options: Partial<TableJoinOptions> & { share?: boolean } = {}) {
+async function dmSetup(
+  page: Page,
+  options: Partial<TableJoinOptions> & { share?: boolean | 'closed' } = {},
+) {
   const { share = true, ...table } = options
   // The clipboard and the share sheet are the device's: record what reaches them.
   await page.addInitScript((withShare) => {
@@ -375,7 +379,12 @@ async function dmSetup(page: Page, options: Partial<TableJoinOptions> & { share?
       value: { writeText: async (text: string) => void record.copied!.push(text) },
     })
     Object.defineProperty(navigator, 'share', {
-      value: withShare ? async (data: ShareData) => void record.shared!.push(data) : undefined,
+      value: withShare
+        ? async (data: ShareData) => {
+            record.shared!.push(data)
+            if (withShare === 'closed') throw new DOMException('closed', 'AbortError')
+          }
+        : undefined,
     })
   }, share)
   const fixture = await identityFixture(page, { campaignName: tableName })
@@ -746,14 +755,25 @@ test('RYT-245 DM: several emails at once, checked in the app, with a result per 
     /muchas@example\.com\s*Muchas invitaciones seguidas: espera un rato/,
   ])
   await expect(results.getByRole('heading', { name: 'Resultado por correo' })).toBeFocused()
-  // The text to send carries the table link and the invited address.
+  // The text to send names the DM (F-011) and carries the table link and the invited address.
   await expect(dialog.getByRole('textbox')).toHaveValue(
-    /^Te he invitado a La Torre de Ceniza en Rytta\. Abre http.*\/unirse\/K7M2QX y entra con ana@example\.com\.$/,
+    /^Soy Table_Hero, tu DM\. Te he invitado a La Torre de Ceniza en Rytta\. Abre http.*\/unirse\/K7M2QX y entra con ana@example\.com\.$/,
   )
-  expect(await filledIn(dialog)).toEqual(['Copiar instrucciones'])
+  // F-010: the device's share sheet leads where it exists; copying steps back.
+  expect(await filledIn(dialog)).toEqual(['Compartir'])
   await dmAudit(page, info, 'dm-email-results', dialog)
   await dialog.getByRole('button', { name: 'Copiar instrucciones' }).click()
   expect(await recorded(page, 'copied')).toEqual([expect.stringContaining('/unirse/K7M2QX')])
+  await dialog.getByRole('button', { name: 'Compartir', exact: true }).click()
+  await expect(
+    dialog.getByRole('status').filter({ hasText: 'Instrucciones compartidas' }),
+  ).toBeVisible()
+  expect(await recorded(page, 'shared')).toEqual([
+    {
+      title: `Únete a ${tableName} en Rytta`,
+      text: await dialog.getByRole('textbox').inputValue(),
+    },
+  ])
 
   // "Invitar a más" keeps what did not go out; Back to the invitation returns to the first view.
   await dialog.getByRole('button', { name: 'Invitar a más' }).click()
@@ -763,6 +783,32 @@ test('RYT-245 DM: several emails at once, checked in the app, with a result per 
   await page.keyboard.press('Escape')
   await expect(page.getByText('ana@example.com', { exact: true })).toBeVisible()
 })
+
+for (const share of [false, 'closed'] as const)
+  test(`RYT-260 the instructions of a DM without a username (${share ? 'share sheet closed' : 'no share sheet'})`, async ({
+    page,
+  }) => {
+    await dmSetup(page, { share })
+    await page.route('**/rest/v1/rpc/get_my_username', (route) => route.fulfill({ json: null }))
+    await page.goto(`${membersUrl}?do=invite`)
+    await inviteDialog(page).getByRole('button', { name: 'Invitar por correo' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Invitar por correo' })
+    await dialog.getByRole('textbox', { name: 'Correos' }).fill('ana@example.com')
+    await dialog.getByRole('button', { name: 'Invitar', exact: true }).click()
+    // No username, no name: never the email or the sign-in name.
+    await expect(dialog.getByRole('textbox')).toHaveValue(/^Te he invitado a La Torre de Ceniza/)
+    const shareButton = dialog.getByRole('button', { name: 'Compartir', exact: true })
+    if (!share) {
+      await expect(shareButton).toHaveCount(0)
+      expect(await filledIn(dialog)).toEqual(['Copiar instrucciones'])
+      return
+    }
+    // Closing the share sheet says nothing and copies nothing.
+    await shareButton.click()
+    expect(await recorded(page, 'shared')).toHaveLength(1)
+    await expect(dialog.getByText(/^Instrucciones (copiadas|compartidas)$/)).toHaveCount(0)
+    expect(await recorded(page, 'copied')).toEqual([])
+  })
 
 test('RYT-245 DM: the table display: who wants to enter, accept one, accept all, a full table, Escape', async ({
   page,
@@ -974,6 +1020,8 @@ for (const where of ['sheet', 'page'] as const)
     await expect(boxes.getByRole('textbox', { name: 'Carácter 1 de 6' })).toBeVisible()
     const button = scope.getByRole('button', { name: 'Unirme', exact: true })
     if (where === 'sheet') await settle(scope)
+    // RYT-253: a finger's width each, also at 390.
+    await expectTouchTargets(boxes, 'input', { height: 44, width: 44 })
     const gap = await boxes.evaluate(
       (group, submit) => {
         const inputs = [...group.querySelectorAll('input')].map((input) =>

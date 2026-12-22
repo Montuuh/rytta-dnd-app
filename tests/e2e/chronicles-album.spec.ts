@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { campaignId, identityFixture } from './fixtures/identity.ts'
 import { capture, expectTouchTargets, limitMatrix } from './fixtures/audit.ts'
+import { coverCampaign } from './fixtures/chronicles-cover.ts'
 import {
   andyId,
   andyPictureId,
@@ -350,3 +351,27 @@ test('A fresh album is one invitation; the DM keeps the DM only switch for the f
   await sheet.getByRole('button', { name: 'Listo' }).click()
   await expect(page.getByRole('tab', { name: /^Rollos/ })).toBeVisible()
 })
+
+for (const language of ['es', 'en'])
+  test(`RYT-256 the album stays inside the screen at 150% text, whatever a chapter is called (${language})`, async ({
+    page,
+  }) => {
+    await prefer(page, language, 'default')
+    await identityFixture(page, player)
+    await coverCampaign(page)
+    await page.goto(album)
+    await expect(page.locator('.chr-tile').first()).toBeVisible()
+    await page.evaluate(() => (document.documentElement.style.fontSize = '150%'))
+    // Nothing of the album passes its own edge, so the page never scrolls sideways.
+    await expect
+      .poll(() =>
+        page.locator('.chr-album').evaluate((node) => {
+          const edge = node.getBoundingClientRect().right + 1
+          return [...node.querySelectorAll('.chr-album-bar, .chr-roll, .chr-roll-head')].filter(
+            (part) => part.getBoundingClientRect().right > edge,
+          ).length
+        }),
+      )
+      .toBe(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  })

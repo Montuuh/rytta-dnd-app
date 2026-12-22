@@ -157,7 +157,9 @@ export function LevelUpSheet({
     observer.current = null
     if (!footer || typeof ResizeObserver === 'undefined') return
     const body = footer.parentElement
-    const header = footer.closest('[role="dialog"]')?.querySelector<HTMLElement>('header')
+    const header = footer
+      .closest('[role="dialog"]')
+      ?.querySelector<HTMLElement>('.mantine-Modal-header, .mantine-Drawer-header')
     const measure = () => {
       body?.style.setProperty('--levelup-footer', `${footer.offsetHeight}px`)
       body?.style.setProperty('--levelup-header', `${header?.offsetHeight ?? 0}px`)

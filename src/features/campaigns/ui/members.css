@@ -140,8 +140,9 @@
     color: var(--app-text);
   }
 
-  /* An invitation's status is not a character name. */
+  /* An invitation's status is not a character name, and it has no role: it takes both columns. */
   .member-row[data-invitation] .member-character {
+    grid-column: character-start / role-end;
     color: var(--app-muted);
   }
 

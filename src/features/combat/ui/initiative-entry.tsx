@@ -16,6 +16,7 @@ import {
   useRollContext,
   type Attempt,
 } from '@/features/dice'
+import { signedChange, signedTerm, withMinus } from '@/shared/lib/signed'
 import { newRequestId } from '@/shared/lib/request-id'
 import {
   initiativeOutlier,
@@ -138,8 +139,8 @@ export function InitiativeEntry({
       setRolled(
         `${t('combat.initiative.rolled', {
           die: roll.dice[0] ?? 0,
-          bonus: bonus >= 0 ? `+ ${bonus}` : `− ${-bonus}`,
-          total: roll.total,
+          bonus: signedTerm(bonus),
+          total: withMinus(roll.total),
         })}. ${t('roll.source.app')}.`,
       )
     } catch (error) {
@@ -243,9 +244,7 @@ export function InitiativeEntry({
                         ? t('combat.initiative.refusedInvalid')
                         : t('combat.initiative.rollFailed')
               : badBonus
-                ? t('combat.initiative.bonusRange', {
-                    bonus: bonus! > 0 ? `+${bonus}` : `${bonus}`,
-                  })
+                ? t('combat.initiative.bonusRange', { bonus: signedChange(bonus!) })
                 : needsSheet
                   ? sheet.isPending
                     ? t('combat.initiative.waitSheet')
@@ -254,9 +253,9 @@ export function InitiativeEntry({
                     ? t('combat.initiative.range')
                     : unusual
                       ? t('combat.initiative.unusual', {
-                          bonus: bonus! >= 0 ? `+ ${bonus}` : `− ${-bonus!}`,
-                          min: bonus! + 1,
-                          max: bonus! + 20,
+                          bonus: signedTerm(bonus!),
+                          min: withMinus(bonus! + 1),
+                          max: withMinus(bonus! + 20),
                         })
                       : rolled && standing.kind !== 'none'
                         ? rolled
@@ -266,7 +265,7 @@ export function InitiativeEntry({
                           : bonus === null
                             ? t('combat.initiative.rollPlain')
                             : t(appDice ? 'combat.initiative.rollApp' : 'combat.initiative.roll', {
-                                bonus: bonus >= 0 ? `+ ${bonus}` : `− ${-bonus}`,
+                                bonus: signedTerm(bonus),
                               })}
           </Text>
         </div>
@@ -276,10 +275,10 @@ export function InitiativeEntry({
               {standing.kind === 'none'
                 ? t('combat.initiative.rolledHidden')
                 : standing.kind === 'unsaved'
-                  ? t('combat.initiative.rolledUnsaved', { total: standing.total })
+                  ? t('combat.initiative.rolledUnsaved', { total: withMinus(standing.total) })
                   : standing.kind === 'saved'
-                    ? t('combat.initiative.alreadyRolled', { total: standing.total })
-                    : t('combat.initiative.fixed', { total: standing.total })}
+                    ? t('combat.initiative.alreadyRolled', { total: withMinus(standing.total) })
+                    : t('combat.initiative.fixed', { total: withMinus(standing.total) })}
             </p>
           )}
           {logFailed && (

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { UnstyledButton } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { useQuery } from '@tanstack/react-query'
@@ -33,6 +33,7 @@ import './news.css'
 
 /** Loot older than the page load gets the card; what arrives later gets the notice. */
 const appStartedAt = typeof performance === 'undefined' ? Date.now() : performance.timeOrigin
+const headerHeight = () => document.querySelector<HTMLElement>('.app-header')?.offsetHeight ?? 0
 /** Card rows closed in this app session, kept across campaign switches. */
 const cardsDone = new Set<string>()
 
@@ -124,6 +125,8 @@ function PlayerNews({ campaignId }: { campaignId: string }) {
       title,
       autoClose: 8000,
       className: 'nw-notice',
+      // Under the whole header, tab bar included, whatever its height (large text, a long name).
+      style: { '--nw-notice-top': `${headerHeight()}px` } as CSSProperties,
       onClose: () => {
         shown.current = false
         notice.current = dismissNotice(notice.current)

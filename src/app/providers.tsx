@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { createAppTheme } from './theme'
 import { classThemes, getClassTheme, themeScheme, useClassTheme } from '@/shared/theme'
 import { AuthProvider } from '@/features/auth'
+import { PartBoundary } from '@/shared/ui/part-boundary'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -82,7 +83,10 @@ export function Providers({ children }: PropsWithChildren) {
       <ThemeColorMeta />
       <QueryClientProvider client={queryClient}>
         <Notifications position="top-right" />
-        <AuthProvider>{children}</AuthProvider>
+        {/* RYT-259: before the frame exists a failed load takes the screen, with its retry. */}
+        <PartBoundary look="start" name="Rytta">
+          <AuthProvider>{children}</AuthProvider>
+        </PartBoundary>
       </QueryClientProvider>
     </MantineProvider>
   )

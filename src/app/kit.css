@@ -32,7 +32,7 @@
   --color-accent-foreground: var(--app-text);
   --color-destructive: var(--danger);
   --color-border: var(--app-border);
-  --color-input: var(--app-border);
+  --color-input: var(--app-field-border);
   --color-ring: var(--app-focus);
   --radius-sm: 6px;
   --radius-md: 8px;

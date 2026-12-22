@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test'
+import axe from 'axe-core'
 
 /** Every control matched by `selector` inside `scope` (use `:visible`) meets the touch target.
  * One round trip instead of one per control; failures list every offending element's markup.
@@ -112,4 +113,67 @@ export async function expectArtPrompt(scope: Page | Locator, page: Page, expecte
   const text = await page.evaluate(() => navigator.clipboard.readText())
   expect(text).toMatch(expected)
   expect(text).toMatch(/Not in the style of any named artist, studio, game or existing work\.$/)
+}
+
+/** What a reader sees of a control beyond its words: initials in place of a picture. */
+const monograms = '[class*="monogram"]'
+
+/** WCAG 2.5.3 (RYT-260, A-1): the accessible name of every control on screen holds the words it
+ * shows, in their order, so saying what is read presses it. The names are axe's, which joins blocks
+ * without a space, so a word counts wherever it stands. Text only for screen readers and monograms
+ * are not words on screen; `ignore` leaves out other decorative text. */
+export async function expectNamesHoldText(page: Page, scope = 'body', ignore = monograms) {
+  await page.evaluate(axe.source)
+  const wrong = await page.evaluate(
+    ({ scope, ignore }) => {
+      const { axe } = window as unknown as { axe: typeof import('axe-core') }
+      const words = (text: string) => text.toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
+      const seen = (node: Text, root: Element) => {
+        for (let el = node.parentElement; el; el = el === root ? null : el.parentElement) {
+          if (el.matches(ignore) || el.closest('svg')) return false
+          const style = getComputedStyle(el)
+          const box = el.getBoundingClientRect()
+          if (style.clip === 'rect(0px, 0px, 0px, 0px)' || (box.width <= 1 && box.height <= 1))
+            if (style.display !== 'contents') return false
+        }
+        const range = document.createRange()
+        range.selectNodeContents(node)
+        return range.getClientRects().length > 0
+      }
+      const shown = (root: Element) => {
+        const text: string[] = []
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+        while (walker.nextNode())
+          if (seen(walker.currentNode as Text, root)) text.push(walker.currentNode.nodeValue ?? '')
+        return text.join(' ')
+      }
+      const controls =
+        'button, a[href], summary, [role="button"], [role="link"], [role="tab"], [role="menuitem"], [role="option"], [role="switch"], [role="checkbox"], [role="radio"]'
+      const wrong: string[] = []
+      axe.setup(document)
+      try {
+        for (const control of document.querySelectorAll(scope)) {
+          for (const el of control.querySelectorAll(controls)) {
+            if (!(el as HTMLElement).checkVisibility({ visibilityProperty: true })) continue
+            if (el.closest('[aria-hidden="true"], [inert]')) continue
+            const text = shown(el)
+            const name = axe.commons.text.accessibleText(el)
+            const said = words(name).join(' ')
+            let at = 0
+            const held = words(text).every((word) => {
+              const found = said.indexOf(word, at)
+              at = found + word.length
+              return found >= 0
+            })
+            if (!held) wrong.push(`"${text.replace(/\s+/g, ' ').trim()}" is named "${name}"`)
+          }
+        }
+      } finally {
+        axe.teardown()
+      }
+      return [...new Set(wrong)]
+    },
+    { scope, ignore },
+  )
+  expect(wrong, 'accessible names without the words on screen').toEqual([])
 }

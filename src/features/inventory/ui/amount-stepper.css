@@ -4,7 +4,7 @@
   min-width: 0;
 }
 .amount-row {
-  --stepper-line: color-mix(in srgb, var(--app-muted) 40%, var(--app-border));
+  --stepper-line: var(--app-field-border);
   display: flex;
   align-items: stretch;
   width: 100%;

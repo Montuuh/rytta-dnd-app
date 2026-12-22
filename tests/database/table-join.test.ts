@@ -1098,6 +1098,8 @@ describe('PRE mirror', () => {
 
   it('re-runs cleanly on a database that already has it', async () => {
     await asSystem()
+    // 20270224120000 gave this function one more column, which `create or replace` cannot take back.
+    for (const s of schemas) await db.exec(`drop function ${s}.my_join_requests()`)
     for (const file of [migration, '20270213120000_table_join_account_data.sql'])
       await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8'))
     const t = await table('pre')

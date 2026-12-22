@@ -16,6 +16,7 @@ import { Focus, Heart, Pencil, Shield, Sparkles, Swords, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { GlossaryTerm } from '@/features/glossary'
 import { PortraitPlate } from '@/features/inventory'
+import { withMinus } from '@/shared/lib/signed'
 import {
   chooseBackground,
   chooseClass,
@@ -67,6 +68,10 @@ type HeroProps = PanelProps & {
   /** RYT-247: the line that says the new character is ready, under the name. */
   ready?: ReactNode
 }
+
+/** What a stat shows, its number and the line under it, for the name of its button. */
+const shownStat = (value: string, note: string | false | undefined) =>
+  note ? `${value} ${note}` : value
 
 function StatPopover({
   label,
@@ -149,14 +154,14 @@ function StatPopover({
                 <dt className="user-copy">{part.label ?? t(part.labelKey as 'panel.mod.base')}</dt>
                 <dd>
                   {index === 0 && !signedBase
-                    ? `${part.value}${suffix}`
+                    ? `${withMinus(part.value)}${suffix}`
                     : `${signed(part.value)}${suffix}`}
                 </dd>
               </div>
             ))}
             <div className="stat-breakdown-row stat-breakdown-total">
               <dt>{t('panel.mod.total')}</dt>
-              <dd>{`${signedBase ? signed(breakdown.total) : breakdown.total}${suffix}`}</dd>
+              <dd>{`${signedBase ? signed(breakdown.total) : withMinus(breakdown.total)}${suffix}`}</dd>
             </div>
           </dl>
         </div>
@@ -435,7 +440,10 @@ export function SheetHero(props: HeroProps) {
               <StatPopover
                 label={t('panel.breakdownAria', {
                   stat: t('sheet.speed'),
-                  value: t('sheet.speedValue', { value: speed.total }),
+                  value: shownStat(
+                    t('sheet.speedValue', { value: speed.total }),
+                    speed.modified && speed.formula,
+                  ),
                 })}
                 title={t('sheet.speed')}
                 breakdown={speed}
@@ -553,6 +561,7 @@ export function SheetHero(props: HeroProps) {
 
 function FeaturedStats({ armorClass, ac, init }: HeroProps) {
   const { t } = useTranslation()
+  const initNote = (init.modified && init.formula) || t('srd.abilityShort.dex')
   return (
     <dl className="sheet-featured">
       <div className="sheet-featured-cell" data-key="ac">
@@ -562,7 +571,13 @@ function FeaturedStats({ armorClass, ac, init }: HeroProps) {
         <dd>
           <StatPopover
             label={[
-              t('panel.breakdownAria', { stat: t('sheet.acLong'), value: String(armorClass) }),
+              t('panel.breakdownAria', {
+                stat: t('sheet.acLong'),
+                value: shownStat(
+                  String(armorClass),
+                  ac.overridden ? t('panel.mod.manualShort') : ac.modified && ac.formula,
+                ),
+              }),
               ac.overridden ? t('sheet.manualHint') : null,
             ]
               .filter(Boolean)
@@ -593,7 +608,7 @@ function FeaturedStats({ armorClass, ac, init }: HeroProps) {
           <StatPopover
             label={t('panel.breakdownAria', {
               stat: t('sheet.initiative'),
-              value: signed(init.total),
+              value: shownStat(signed(init.total), initNote),
             })}
             title={t('sheet.initiative')}
             breakdown={init}
@@ -601,11 +616,7 @@ function FeaturedStats({ armorClass, ac, init }: HeroProps) {
           >
             <span className="sheet-stat-stack">
               <span className="sheet-bolt">{signed(init.total)}</span>
-              {init.modified && init.formula ? (
-                <span className="sheet-stat-formula">{init.formula}</span>
-              ) : (
-                <span className="sheet-stat-formula">{t('srd.abilityShort.dex')}</span>
-              )}
+              <span className="sheet-stat-formula">{initNote}</span>
             </span>
           </StatPopover>
         </dd>

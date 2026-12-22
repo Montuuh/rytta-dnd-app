@@ -9,6 +9,8 @@ class FakeLink {
 }
 let report: (event: { target: unknown }) => void = () => {}
 let loadPart: (typeof import('./failed-parts'))['loadPart']
+let isLoadError: (typeof import('./failed-parts'))['isLoadError']
+let askForFailedParts: (typeof import('./failed-parts'))['askForFailedParts']
 const answers = new Map<string, boolean>()
 const asked = vi.fn((href: string) =>
   answers.get(href) === undefined
@@ -25,7 +27,7 @@ beforeEach(async () => {
     addEventListener: (_type: string, listener: typeof report) => (report = listener),
   })
   vi.stubGlobal('fetch', asked)
-  ;({ loadPart } = await import('./failed-parts'))
+  ;({ loadPart, isLoadError, askForFailedParts } = await import('./failed-parts'))
 })
 afterEach(() => vi.unstubAllGlobals())
 
@@ -54,5 +56,16 @@ describe('a part of the app that failed to load', () => {
     report({ target: { rel: 'stylesheet', href: '/a.css' } })
     await expect(loadPart(failsOnce())).rejects.toThrow('part')
     expect(asked).not.toHaveBeenCalled()
+  })
+  it('is told apart from a crash of the part', async () => {
+    const error = await loadPart(failsOnce()).catch((thrown: unknown) => thrown)
+    expect(isLoadError(error)).toBe(true)
+    expect(isLoadError(new Error('part'))).toBe(false)
+    expect(isLoadError(null)).toBe(false)
+  })
+  it('counts as back when two retries ask for it at once', async () => {
+    report({ target: new FakeLink('/a.js') })
+    answers.set('/a.js', true)
+    expect(await Promise.all([askForFailedParts(), askForFailedParts()])).toEqual([true, true])
   })
 })

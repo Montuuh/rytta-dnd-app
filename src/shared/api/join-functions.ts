@@ -27,6 +27,8 @@ export type JoinFunctions = {
       status: string
       created_at: string
       expires_at: string
+      /** 20270224120000: Rytta username of the table's DM while the request waits; else null. */
+      dm_name: string | null
     }[]
   }
   list_campaign_join_requests: {

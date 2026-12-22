@@ -466,6 +466,9 @@
   font-family: Georgia, Cambria, serif;
   font-size: 0.95rem;
 }
+.roster-link-face[data-letter]::before {
+  content: attr(data-letter);
+}
 .roster-link-face + .roster-link-face {
   margin-left: -10px;
 }

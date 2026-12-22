@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { GlossaryTerm, GlossaryText, glossaryIds } from '@/features/glossary'
 import { ActionIcon, Alert, Drawer, Group, Menu, Stack, Text, UnstyledButton } from '@mantine/core'
+import { signedChange } from '@/shared/lib/signed'
 import { DrawerRoot } from '@/shared/ui/overlays'
 import { usePhone } from '@/shared/ui/use-viewport'
 import {
@@ -146,18 +147,19 @@ export function ItemCard({
           ? t('inventory.card.armorCapped', { base: props.base, cap: props.dexCap })
           : t('inventory.card.armorDex', { base: props.base }),
     ])
-  const signed = (value: number) => `${value > 0 ? '+' : ''}${value}`
   if (props.acBonus !== undefined && (definition.category === 'shield' || props.acBonus !== 0))
     facts.push([
       definition.category === 'shield' ? t('inventory.card.shield') : t('inventory.forge.acBonus'),
-      signed(props.acBonus),
+      signedChange(props.acBonus),
     ])
-  if (props.attackBonus) facts.push([t('inventory.forge.attackBonus'), signed(props.attackBonus)])
-  if (props.damageBonus) facts.push([t('inventory.forge.damageBonus'), signed(props.damageBonus)])
+  if (props.attackBonus)
+    facts.push([t('inventory.forge.attackBonus'), signedChange(props.attackBonus)])
+  if (props.damageBonus)
+    facts.push([t('inventory.forge.damageBonus'), signedChange(props.damageBonus)])
   if (props.speedBonus)
     facts.push([
       t('inventory.forge.speedBonus'),
-      `${signed(props.speedBonus)} ${t('inventory.card.feet')}`,
+      `${signedChange(props.speedBonus)} ${t('inventory.card.feet')}`,
     ])
   if (props.dice)
     facts.push([

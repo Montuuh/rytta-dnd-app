@@ -161,12 +161,17 @@ export function Satchel({
         <ul className="store-list satchel-list" aria-label={t('inventory.view.satchel')}>
           {visible.map(({ stack, total }) => {
             const definition = definitions.get(stack.definition_id)!
+            const kind = [
+              t(`inventory.category.${definition.category}`),
+              ...(unitPounds(definition) > 0 ? [format(unitPounds(definition) * total)] : []),
+            ].join(' · ')
             return (
               <li key={groupKey(stack)} className="store-row">
                 <UnstyledButton
                   className="store-row-main"
-                  aria-label={t('inventory.tileLabel', {
+                  aria-label={t('inventory.rowLabel', {
                     name: stackName(stack, definition, i18n.language),
+                    kind,
                     quantity: total,
                     rarity: t(`inventory.rarity.${definition.rarity}`),
                   })}
@@ -185,10 +190,7 @@ export function Satchel({
                     <span className="store-row-name user-copy">
                       {stackName(stack, definition, i18n.language)}
                     </span>
-                    <span className="store-row-meta">
-                      {t(`inventory.category.${definition.category}`)}
-                      {unitPounds(definition) > 0 && ` · ${format(unitPounds(definition) * total)}`}
-                    </span>
+                    <span className="store-row-meta">{kind}</span>
                   </span>
                   <span className="satchel-qty" aria-hidden="true">
                     ×{total}

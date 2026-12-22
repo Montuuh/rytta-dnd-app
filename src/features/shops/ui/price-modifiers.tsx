@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Group, Slider, Stack, Text, Title } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
+import { signedChange } from '@/shared/lib/signed'
 import { useTreasury } from '@/shared/ui/treasury-context'
 import { modifiedPrice, type AdminShop, type ShopAdmin } from '../domain/shops'
 import { useGp } from './use-gp'
@@ -83,9 +84,9 @@ function ModifierSlider({
         max={50}
         step={5}
         value={value}
-        label={(v) => t('admin.modifier.mark', { value: v > 0 ? `+${v}` : `${v}` })}
+        label={(v) => t('admin.modifier.mark', { value: signedChange(v) })}
         // Bare numbers keep the end marks inside a 390px screen at 150% text.
-        marks={[-50, -25, 0, 25, 50].map((v) => ({ value: v, label: v > 0 ? `+${v}` : `${v}` }))}
+        marks={[-50, -25, 0, 25, 50].map((v) => ({ value: v, label: signedChange(v) }))}
         onChange={(v) => {
           setChosen(v)
           queue.current.latest = v

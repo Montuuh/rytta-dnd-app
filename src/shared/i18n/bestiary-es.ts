@@ -143,7 +143,6 @@ export const bestiaryEs = {
   'bestiary.origin.own': 'Propia de la campaña',
   'bestiary.backToList': 'Volver a la lista',
   'bestiary.crShort': 'VD\u00a0{{cr}}',
-  'bestiary.rowNumbersInit': 'CA {{ac}} · PG {{hp}} · Inic. {{initiative}}',
   'bestiary.rowNumbers': 'CA\u00a0{{ac}} · PG\u00a0{{hp}}',
   'bestiary.badge.version': 'Modificada',
   // RYT-089: the campaign's official bestiary.

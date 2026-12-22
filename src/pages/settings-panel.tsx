@@ -21,7 +21,7 @@ import {
   WandSparkles,
   type LucideIcon,
 } from 'lucide-react'
-import { lazy, Suspense, useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react'
+import { Suspense, useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLanguageSwitch } from '@/shared/i18n/use-language-switch'
 import { config } from '@/shared/lib/config'
@@ -36,7 +36,7 @@ import { LegalLinks } from './legal-page'
 import './settings-panel.css'
 
 // RYT-233: the AI connections load with Settings' own drawer, not with the app shell.
-const AiConnectionsSection = lazy(() =>
+const AiConnectionsSection = lazyPart(() =>
   import('@/features/ai-connections').then((module) => ({
     default: module.AiConnectionsSection,
   })),
@@ -48,6 +48,7 @@ import {
   useClassTheme,
   type ClassThemeId,
 } from '@/shared/theme'
+import { lazyPart } from '@/shared/lib/failed-parts'
 
 const glyphs: Record<ClassThemeId, LucideIcon> = {
   default: Compass,

@@ -45,6 +45,9 @@
   font-size: 0.875rem;
   letter-spacing: 0.02em;
 }
+.chr-mono[data-letters]::before {
+  content: attr(data-letters);
+}
 .chr-mono[data-faction='0'] {
   --chr-faction: #c3a8ee;
 }
@@ -674,6 +677,7 @@ html[data-mantine-color-scheme='light'] .chr-mono {
 .chr-album {
   --chr-row: 104px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   position: relative;
   border-radius: 12px;
@@ -765,6 +769,7 @@ html[data-mantine-color-scheme='light'] .chr-mono {
 
 .chr-rolls {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 26px;
 }
 .chr-roll-head {

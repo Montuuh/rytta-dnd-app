@@ -16,7 +16,7 @@ import {
 import { Link, useNavigate, useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
-import { artUrl, pickByKey } from '@/shared/ui/art-url'
+import { pickByKey } from '@/shared/ui/art-url'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { PageHead } from '@/shared/ui/page-head'
 import {
@@ -34,6 +34,7 @@ import {
   type JoinRequestResult,
 } from '../../domain/join-status'
 import { initialsOf, joinPeople, joinScreen, type JoinScreenInput } from '../../domain/join-view'
+import { CampaignCoverArt } from '../campaign-cover'
 import { JoinCodeForm } from './join-code-form'
 import './join.css'
 
@@ -123,7 +124,7 @@ function JoinTable({ code }: { code: string }) {
   })
   const campaignId = outcome?.campaign_id ?? row?.campaign_id ?? table?.campaign_id ?? null
   const name = table?.campaign_name ?? row?.campaign_name ?? ''
-  const dm = table?.dm_names[0] ?? t('join.theDm')
+  const dm = table?.dm_names[0] ?? row?.dm_name ?? t('join.theDm')
 
   // Inside: the list of tables is refreshed first, so the campaign opens without a lookup miss.
   const entering = screen === 'member' || screen === 'accepted'
@@ -208,13 +209,7 @@ function JoinTable({ code }: { code: string }) {
       <div className="join-page">
         <Paper component="article" className="join-card" aria-labelledby={titleId}>
           <div className="join-cover">
-            <img
-              src={artUrl(`covers/${cover}`)}
-              alt=""
-              aria-hidden="true"
-              decoding="async"
-              draggable={false}
-            />
+            <CampaignCoverArt cover={cover} />
           </div>
           <div className="join-body">
             {table?.dm_names[0] && (

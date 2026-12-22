@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from '@playwright/test'
+import { test, expect, type Locator, type Page, type TestInfo } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import {
   identityFixture,
@@ -1330,13 +1330,14 @@ test('RYT-095 a Player leaves from the profile menu inside the campaign', async 
   await expect(page.getByRole('heading', { name: 'Arin', exact: true })).toBeVisible()
   const profile = page.getByRole('button', { name: /Sesión de player@example.com/ })
   await profile.click()
-  // Leave belongs to the open campaign, above the account items; Sign out stays last.
+  // F-041: leaving belongs to the open campaign: last, in its own group, apart from the account items.
   await expect(page.getByRole('menuitem')).toHaveText([
     'Mis campañas',
-    'Abandonar campaña',
     'Ajustes',
     'Cerrar sesión',
+    'Abandonar campaña',
   ])
+  await expect(page.getByRole('separator')).toHaveCount(3)
   await expect(page.getByRole('menu')).toContainText('The Sunken Coast')
   const item = page.getByRole('menuitem', { name: 'Abandonar campaña' })
   await expect(item).toBeEnabled()
@@ -1652,7 +1653,8 @@ test('J1-12 the emblem inside a campaign returns to My campaigns; the name stays
 }) => {
   await identityFixture(page)
   await page.goto(`./campaign/${campaignId}/members`)
-  const home = page.getByRole('link', { name: 'Inicio de The Sunken Coast' })
+  // A-1: the name starts with the words on screen, in their order.
+  const home = page.getByRole('link', { name: 'RYTTA The Sunken Coast · Inicio', exact: true })
   const list = page.getByRole('link', { name: 'RYTTA · Mis campañas' })
   await expect(home).toBeVisible()
   const box = (await list.boundingBox())!
@@ -1860,6 +1862,170 @@ test('RYT-123 the campaign hub uses two columns on a tablet and one on a phone',
   expect(columns).toBe(info.project.name === 'identity-mobile' ? 1 : 2)
 })
 
+const coverFiles = '**/art/covers/*.webp'
+const hubEvidence = 'docs/evidence/ui-review/ryt-260'
+/** This slice's own review captures: RYT_260_CAPTURE. */
+const hubCapture = async (page: Page, info: TestInfo, name: string) => {
+  if (process.env.RYT_260_CAPTURE)
+    await page.screenshot({
+      path: `${hubEvidence}/campaigns-${name}-${info.project.name.replace('identity-', '')}.png`,
+      fullPage: true,
+    })
+}
+
+for (const theme of ['tavern', 'parchment'] as const)
+  test(`RYT-260 a campaign cover waits on a skeleton, fades in and falls back in the same box (${theme})`, async ({
+    page,
+  }, info) => {
+    await page.addInitScript((name) => localStorage.setItem('rytta-theme', name), theme)
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await identityFixture(page)
+    let answer = () => {}
+    const held = new Promise<void>((done) => (answer = done))
+    await page.route(coverFiles, async (route) => {
+      await held
+      await route.continue()
+    })
+    await page.goto('./')
+    const card = page.locator('.campaign-card', { hasText: 'The Sunken Coast' })
+    const box = card.locator('.hub-cover')
+    const wait = box.locator('[data-slot="skeleton"]')
+    await expect(wait).toBeVisible()
+    // The box is the theme's raised surface, not a fixed dark one.
+    const raised = await page.evaluate(() => {
+      const probe = document.createElement('i')
+      probe.style.color = 'var(--app-raised)'
+      document.body.append(probe)
+      const color = getComputedStyle(probe).color
+      probe.remove()
+      return color
+    })
+    await expect(box).toHaveCSS('background-color', raised)
+    const height = (await card.boundingBox())!.height
+    await hubCapture(page, info, `cover-waiting-${theme}`)
+    answer()
+    await expect(box.locator('img')).toHaveCSS('opacity', '1')
+    await expect(wait).toHaveCount(0)
+    expect((await card.boundingBox())!.height).toBe(height)
+    await expect(box.locator('img')).toHaveCSS('transition-duration', '0.2s')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    expect(
+      await box
+        .locator('img')
+        .evaluate((img) => parseFloat(getComputedStyle(img).transitionDuration)),
+    ).toBeLessThan(0.001)
+    await hubCapture(page, info, `cover-ready-${theme}`)
+
+    await page.unroute(coverFiles)
+    await page.route(coverFiles, (route) => route.abort('connectionrefused'))
+    await page.reload()
+    await expect(box.locator('svg')).toBeVisible()
+    await expect(box.locator('img')).toHaveCount(0)
+    await expect(wait).toHaveCount(0)
+    expect((await card.boundingBox())!.height).toBe(height)
+    await axeClean(page)
+    await hubCapture(page, info, `cover-lost-${theme}`)
+  })
+
+test('RYT-260 the whole card opens its campaign; the menu and selecting text do not', async ({
+  page,
+}) => {
+  await identityFixture(page)
+  const description = 'Un reino hundido espera bajo la marea.'
+  await page.route('**/rest/v1/rpc/list_my_campaigns_with_modules', (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: campaignId,
+          name: 'The Sunken Coast',
+          description,
+          created_at: '2026-10-27T00:00:00Z',
+          role: 'player',
+        },
+      ],
+    }),
+  )
+  const card = page.locator('.campaign-card', { hasText: 'The Sunken Coast' })
+  const inside = new RegExp(`/campaign/${campaignId}`)
+  // One link per card, so the keyboard meets the campaign once.
+  await page.goto('./')
+  await expect(card.getByRole('link')).toHaveCount(1)
+  const open = card.getByRole('link', { name: 'Abrir campaña: The Sunken Coast', exact: true })
+  await open.focus()
+  await page.keyboard.press('Tab')
+  const more = card.getByRole('button', { name: 'Más acciones · The Sunken Coast' })
+  await expect(more).toBeFocused()
+
+  // The menu keeps its own clicks, its divider included.
+  await more.click()
+  const menu = page.getByRole('menu')
+  await expect(menu).toBeVisible()
+  await menu.locator('.mantine-Menu-divider').click({ force: true })
+  await expect(page).not.toHaveURL(inside)
+  await page.keyboard.press('Escape')
+  await expect(menu).toHaveCount(0)
+
+  // Dragging over the description selects it and stays here.
+  const words = card.getByText(description)
+  await words.scrollIntoViewIfNeeded()
+  const line = (await words.boundingBox())!
+  await page.mouse.move(line.x + 2, line.y + 10)
+  await page.mouse.down()
+  await page.mouse.move(line.x + 120, line.y + 10, { steps: 6 })
+  await page.mouse.up()
+  expect(await page.evaluate(() => getSelection()!.toString().length)).toBeGreaterThan(3)
+  await expect(page).not.toHaveURL(inside)
+
+  // The cover, the name, the description and the card's edge all open it.
+  for (const spot of [
+    card.locator('.hub-cover'),
+    card.getByRole('heading', { name: 'The Sunken Coast' }),
+    words,
+  ]) {
+    await page.goto('./')
+    await spot.scrollIntoViewIfNeeded()
+    const at = (await spot.boundingBox())!
+    await page.mouse.click(at.x + 20, at.y + at.height / 2)
+    await expect(page).toHaveURL(inside)
+  }
+  await page.goto('./')
+  await more.scrollIntoViewIfNeeded()
+  const edge = (await card.boundingBox())!
+  const row = (await more.boundingBox())!
+  await page.mouse.click(edge.x + 6, row.y + row.height / 2)
+  await expect(page).toHaveURL(inside)
+})
+
+test('RYT-260 an invitation says who invites, and reads well without a name', async ({
+  page,
+}, info) => {
+  await identityFixture(page, { player: true })
+  const invitation = {
+    id: '30000000-0000-4000-8000-000000000019',
+    campaign_id: otherCampaignId,
+    campaign_name: 'The Amber Road',
+    character_id: null,
+    character_name: null,
+    email: 'player@example.com',
+    expires_at: '2099-10-27T00:00:00Z',
+  }
+  let row: Record<string, unknown> = { ...invitation, inviter_username: 'Enric_DM' }
+  await page.route('**/rest/v1/rpc/list_my_invitations', (route) => route.fulfill({ json: [row] }))
+  await page.goto('./')
+  const card = page.locator('.invitation-card')
+  await expect(card.getByText('Te invita Enric_DM')).toBeVisible()
+  await axeClean(page)
+  await hubCapture(page, info, 'invitation')
+  // No username, and a server from before the field: the card still reads whole.
+  for (const next of [{ ...invitation, inviter_username: null }, invitation]) {
+    row = next
+    await page.reload()
+    await expect(card.getByRole('heading', { name: 'The Amber Road' })).toBeVisible()
+    await expect(card.getByText('Te invita')).toHaveCount(0)
+    await expect(card.getByText('Elegirás o crearás tu personaje al entrar.')).toBeVisible()
+  }
+})
+
 test('RYT-179 invitations to accept land on their list; another panel starts at the top with focus', async ({
   page,
 }, info) => {
@@ -1965,6 +2131,65 @@ test('RYT-180 Members: compact rows, sent invitations in the same list, no badge
   // The character link is as wide as it is tall to hit, whatever the name.
   await expectTouchTargets(page, 'main .member-sheet-link:visible', { width: 44, height: 44 })
   await capture(page, info.outputPath('members.png'))
+})
+
+test('RYT-182 an invitation status that wraps breaks after its dot at every width', async ({
+  page,
+}) => {
+  await identityFixture(page, { linkedPlayer: true, party: true })
+  await withSentInvitation(page)
+  await page.goto(`./campaign/${campaignId}/members`)
+  const status = page.locator('.member-row[data-invitation] .member-character')
+  await expect(status).toBeVisible()
+  const wide = page.viewportSize()!.width
+  const small = phone(page)
+  let wrapped = 0
+  for (const size of ['100%', '150%'])
+    for (let width = wide; width >= wide - 60; width -= 20) {
+      await page.setViewportSize({ width, height: 900 })
+      await page.evaluate((to) => (document.documentElement.style.fontSize = to), size)
+      const lines = await status.evaluate((el) => {
+        const text = el.firstChild!
+        const range = document.createRange()
+        const rows = new Map<number, string>()
+        for (let at = 0; at < text.nodeValue!.length; at++) {
+          range.setStart(text, at)
+          range.setEnd(text, at + 1)
+          const top = Math.round(range.getBoundingClientRect().top)
+          rows.set(top, (rows.get(top) ?? '') + text.nodeValue![at])
+        }
+        return [...rows.values()].map((row) => row.replace(/\s+/g, ' ').trim())
+      })
+      if (lines.length === 1) continue
+      wrapped += 1
+      expect(lines, `${width}px at ${size}`).toEqual([
+        'Invitación ·',
+        expect.stringMatching(/^caduca el \d+\/\d+\/\d+$/),
+      ])
+    }
+  if (small) expect(wrapped).toBeGreaterThan(0)
+})
+
+test('F-015 a loss in the audit log carries the true minus', async ({ page }) => {
+  await identityFixture(page)
+  await page.route('**/rest/v1/character_events?**', (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: '60000000-0000-4000-8000-000000000009',
+          campaign_id: campaignId,
+          character_id: '40000000-0000-4000-8000-000000000001',
+          actor_id: dmId,
+          kind: 'character_resources:UPDATE',
+          before_value: { gold: 25, water_units: 3, rations: 2, exhaustion: 0, revision: 0 },
+          after_value: { gold: 15, water_units: 3, rations: 2, exhaustion: 0, revision: 1 },
+          created_at: '2026-10-27T00:30:00Z',
+        },
+      ],
+    }),
+  )
+  await page.goto(`./campaign/${campaignId}/members?panel=audit`)
+  await expect(page.getByText('Oro: 25 → 15 (\u221210)', { exact: true })).toBeVisible()
 })
 
 for (const theme of ['default', 'parchment'] as const)

@@ -86,6 +86,7 @@ export const inventoryEn = {
   'inventory.emptyEquipped': 'What you carry is equipped: see it under Equipment.',
   'inventory.emptyView': 'This satchel holds no items yet.',
   'inventory.noMatches': 'Nothing matches this filter.',
+  'inventory.rowLabel': '{{name}}, {{kind}}, quantity {{quantity}}, {{rarity}}',
   'inventory.tileLabel': '{{name}}, quantity {{quantity}}, {{rarity}}',
   'inventory.catalogLabel': 'Edit {{name}} ({{rarity}})',
   'inventory.origin.player': 'Player',

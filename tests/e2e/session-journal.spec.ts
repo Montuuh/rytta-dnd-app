@@ -186,7 +186,7 @@ test('RYT-145 the DM can read the published recap in player preview', async ({ p
   if (await picker.isVisible())
     await picker.getByRole('button', { name: 'Arin', exact: true }).click()
   await expect(banner).toBeVisible()
-  await page.getByRole('link', { name: 'Inicio de The Sunken Coast' }).click()
+  await page.getByRole('link', { name: 'RYTTA The Sunken Coast · Inicio' }).click()
   let dmReads = 0
   page.on('request', (r) => {
     if (r.url().includes('/rpc/get_session_continuity')) dmReads++

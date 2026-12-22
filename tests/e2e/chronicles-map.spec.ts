@@ -1,7 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { campaignId, identityFixture } from './fixtures/identity.ts'
-import { capture, expectTouchTargets, limitMatrix } from './fixtures/audit.ts'
+import { capture, expectNamesHoldText, expectTouchTargets, limitMatrix } from './fixtures/audit.ts'
 import { andyId, celiaId, chronicleServer, elenorId, gobtaId } from './fixtures/chronicles.ts'
 import { kindIds, mapServer, ownerStory, threadIds } from './fixtures/chronicles-map.ts'
 
@@ -2144,4 +2144,14 @@ test('RYT-214 Fit keeps the zones clear of the column and the controls', async (
     )
   await page.getByRole('button', { name: 'Tipos de hilo' }).click()
   await expect(legend).not.toHaveAttribute('data-open')
+})
+
+test('RYT-260 the people off the map are named with the words they show', async ({
+  page,
+}, info) => {
+  await open(page, { dm: true, query: '?focus=all', story: true, offMap: 3 })
+  if (phone(info.project.name)) await page.getByRole('button', { name: /fuera del mapa/ }).click()
+  const people = page.locator('.thr-row-person')
+  await expect(people).toHaveCount(3)
+  await expectNamesHoldText(page, '.thr-row')
 })

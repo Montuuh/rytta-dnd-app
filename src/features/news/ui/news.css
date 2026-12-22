@@ -329,7 +329,7 @@
   overflow-wrap: anywhere;
   color: var(--app-muted);
 }
-/* Under the header, so the bell and its count stay in sight and reachable. Mantine's container
+/* Under the header, so the bell, its count and the tab bar stay in sight and reachable. Mantine's container
  * spans the top of the screen: while it holds the notice, only the notices take touches. */
 .mantine-Notifications-root:has(.nw-notice) {
   pointer-events: none;
@@ -338,7 +338,8 @@
   pointer-events: auto;
 }
 .nw-notice {
-  margin-top: 60px;
+  /* The container already stands 1rem from the top. */
+  margin-top: calc(max(var(--nw-notice-top, 60px), 1rem) - 0.5rem);
 }
 @media (max-width: 47.99em) {
   /* The bell right above says what this is; its width goes to the title. */

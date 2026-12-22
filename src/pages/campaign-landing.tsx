@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Navigate } from 'react-router'
 import { Button } from '@mantine/core'
@@ -63,13 +63,14 @@ import { config } from '@/shared/lib/config'
 import { newRequestId } from '@/shared/lib/request-id'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { RefreshControl } from '@/shared/ui/refresh-control'
+import { lazyPart } from '@/shared/lib/failed-parts'
 import './campaign-landing.css'
 
 // RYT-233: the AI connections feature loads on its own, never with the app shell.
-const AiAccessValue = lazy(() =>
+const AiAccessValue = lazyPart(() =>
   import('@/features/ai-connections').then((module) => ({ default: module.AiAccessValue })),
 )
-const AiPendingStrip = lazy(() =>
+const AiPendingStrip = lazyPart(() =>
   import('@/features/ai-connections').then((module) => ({ default: module.AiPendingStrip })),
 )
 

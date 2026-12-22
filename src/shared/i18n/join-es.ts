@@ -11,7 +11,6 @@ export const joinEs = {
   'join.code.short': 'El código tiene seis caracteres.',
   'join.code.malformed': 'Este enlace no trae un código válido. Escríbelo aquí.',
   'join.hub.row': 'Unirse con un código',
-  'join.hub.waiting': 'Esperando a que el DM te deje pasar',
   'join.cancel': 'Cancelar solicitud',
   'join.cancelLabel': 'Cancelar solicitud a {{name}}',
   'join.cancelFailed': 'No se pudo cancelar la solicitud. Inténtalo de nuevo.',

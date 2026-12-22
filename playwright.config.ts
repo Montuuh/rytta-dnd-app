@@ -148,7 +148,10 @@ export default defineConfig({
           { name: 'webkit-mobile', viewport: { width: 390, height: 844 } },
         ].map(({ name, viewport }) => ({
           name,
-          testMatch: '**/list-scroll.spec.ts',
+          testMatch: '**/{list-scroll,offline-shell}.spec.ts',
+          // Of the offline shell only the parts that fail to load (RYT-259): WebKit remembers a
+          // failed preload where Chromium asks again.
+          grepInvert: /offline-shell\.spec\.ts (?!RYT-259 a part of the app)/,
           use: {
             ...devices['Desktop Safari'],
             viewport,

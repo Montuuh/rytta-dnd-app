@@ -45,6 +45,10 @@ export const inviteEn = {
   'invite.email.result.offline': 'No connection: not sent',
   'invite.email.result.failed': 'Could not invite',
   'invite.email.more': 'Invite more',
+  'invite.email.share': 'Share',
+  'invite.email.shared': 'Instructions shared',
+  // Goes before any of the texts below, and before the one without a table link.
+  'invite.email.from': 'I’m {{dm}}, your DM.',
   'invite.email.textOne':
     'I invited you to {{campaign}} on Rytta. Open {{link}} and sign in with {{email}}.',
   'invite.email.textMany':

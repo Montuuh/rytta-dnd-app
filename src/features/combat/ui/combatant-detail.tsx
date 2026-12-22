@@ -17,6 +17,7 @@ import {
   Title,
   VisuallyHidden,
 } from '@mantine/core'
+import { withMinus } from '@/shared/lib/signed'
 import { Modal } from '@/shared/ui/overlays'
 import {
   Brain,
@@ -105,7 +106,7 @@ export function CombatantDetail(props: Props) {
               <span>{sideLabel(t, combatant)}</span>
               {combatant.initiative !== undefined && (
                 <span>
-                  {t('combat.initiative.label')} {combatant.initiative}
+                  {t('combat.initiative.label')} {withMinus(combatant.initiative)}
                 </span>
               )}
               {combatant.armor_class !== undefined && (
@@ -123,9 +124,12 @@ export function CombatantDetail(props: Props) {
               className="tabular"
               leftSection={<Dice5 size={16} aria-hidden="true" />}
               onClick={props.onInitiative}
-              aria-label={t('combat.initiative.edit', { name: combatant.name })}
+              aria-label={[
+                t('combat.initiative.edit', { name: combatant.name }),
+                ...(combatant.initiative === undefined ? [] : [withMinus(combatant.initiative)]),
+              ].join(': ')}
             >
-              {combatant.initiative ?? t('combat.initiative.short')}
+              {withMinus(combatant.initiative ?? t('combat.initiative.short'))}
             </Button>
           )}
         </Group>

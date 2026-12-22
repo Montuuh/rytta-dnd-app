@@ -49,8 +49,8 @@ export function WaitingRequests({ userId }: { userId: string }) {
               <ItemTitle className="user-copy tw:text-base tw:font-semibold tw:line-clamp-2">
                 {row.campaign_name}
               </ItemTitle>
-              <ItemDescription className="tw:line-clamp-none tw:text-sm">
-                {t('join.hub.waiting')}
+              <ItemDescription className="user-copy tw:line-clamp-none tw:text-sm">
+                {t('join.waiting', { dm: row.dm_name ?? t('join.theDm') })}
               </ItemDescription>
             </ItemContent>
             <ItemActions className="tw:ml-auto">

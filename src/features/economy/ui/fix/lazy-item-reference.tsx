@@ -1,6 +1,7 @@
-import { lazy, Suspense, type ComponentProps } from 'react'
+import { Suspense, type ComponentProps } from 'react'
+import { lazyPart } from '@/shared/lib/failed-parts'
 
-const Reference = lazy(() =>
+const Reference = lazyPart(() =>
   import('./item-reference').then((module) => ({ default: module.ItemReference })),
 )
 

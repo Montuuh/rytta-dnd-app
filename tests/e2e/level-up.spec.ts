@@ -434,7 +434,9 @@ test('RYT-130 a failed level-up leaves the character as it was and the retry rep
   await expectSeenAndFocused(dialog.getByRole('alert'))
   // RYT-135: at 820px the summary row ("Arin 4 → 5") is whole under the header with the alert.
   if (page.viewportSize()!.width >= 768) {
-    const header = (await dialog.locator('header').boundingBox())!
+    const header = (await dialog
+      .locator('.mantine-Modal-header, .mantine-Drawer-header')
+      .boundingBox())!
     const who = (await dialog.locator('.levelup-who').boundingBox())!
     expect(who.y).toBeGreaterThanOrEqual(header.y + header.height - 1)
   }
@@ -1022,7 +1024,9 @@ for (const wide of [false, true])
         const target = active.closest('label') ?? active
         const box = target.getBoundingClientRect()
         const footerBox = document.querySelector('.levelup-footer')!.getBoundingClientRect()
-        const headerBox = document.querySelector('[role="dialog"] header')!.getBoundingClientRect()
+        const headerBox = document
+          .querySelector('[role="dialog"] :is(.mantine-Modal-header, .mantine-Drawer-header)')!
+          .getBoundingClientRect()
         return {
           name: (active.getAttribute('aria-label') ?? target.textContent ?? '').slice(0, 30),
           top: box.top,

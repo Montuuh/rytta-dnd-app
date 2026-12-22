@@ -8,7 +8,9 @@ import {
   characterId,
   playerId,
 } from './fixtures/identity.ts'
-import { expectTouchTargets, capture, limitMatrix } from './fixtures/audit.ts'
+import { expectNamesHoldText, expectTouchTargets, capture, limitMatrix } from './fixtures/audit.ts'
+import { combatServer } from './fixtures/combat.ts'
+import { shopsFixture } from './fixtures/shops.ts'
 import type { Page } from '@playwright/test'
 
 /** RYT-025 moved secondary character actions into a per-card "More actions" menu. */
@@ -827,3 +829,44 @@ for (const theme of ['default', 'parchment', 'wizard'] as const)
           path: `docs/evidence/ui-review/ryt-135/party-concentration-${percent}-${info.project.name === 'identity-mobile' ? '390' : '820'}.png`,
         })
     })
+
+// RYT-260 (A-1, WCAG 2.5.3): what a control shows is in its name, on the main screens of each role.
+const modules = ['party', 'combat', 'inventory', 'shops', 'quests', 'chronicles']
+for (const [role, screens] of [
+  ['player', ['', '/party', `/party/${characterId}`, '/inventory', '/shops', '/combat']],
+  [
+    'dm',
+    [
+      '/members',
+      ...['bestiary', 'items', 'members', 'dice', 'modules', 'audit'].map(
+        (panel) => `/members?panel=${panel}`,
+      ),
+      `/party/${characterId}`,
+      '/party',
+      '/shops',
+    ],
+  ],
+] as const)
+  test(`RYT-260 the controls of the main screens are named with the words they show (${role})`, async ({
+    page,
+  }) => {
+    test.setTimeout(120_000)
+    const fixture = await identityFixture(page, {
+      player: role === 'player',
+      party: true,
+      sheet: 'complete',
+      inventory: true,
+      modules,
+    })
+    await shopsFixture(page, fixture)
+    await combatServer().install(page)
+    for (const screen of screens)
+      await test.step(screen || 'home', async () => {
+        await page.goto(`./campaign/${campaignId}${screen}`)
+        await expect(
+          page.locator('#main-content').getByRole('heading').filter({ visible: true }).first(),
+        ).toBeVisible()
+        await page.waitForLoadState('networkidle')
+        await expectNamesHoldText(page, '#main-content')
+      })
+  })

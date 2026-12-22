@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import type { CampaignRoll } from '@/features/campaigns'
+import { withMinus } from '@/shared/lib/signed'
 import { relativeTime } from '@/shared/lib/relative-time'
 import { Drawer } from '@/shared/ui/overlays'
 import { usePhone } from '@/shared/ui/use-viewport'
@@ -39,7 +40,7 @@ function RollEntry({
     <li className="roll-entry" data-own={own || undefined}>
       <span className="roll-entry-total">
         <span className="visually-hidden">{t('roll.totalWord')} </span>
-        {roll.total}
+        {withMinus(roll.total)}
       </span>
       <div className="roll-entry-body">
         <p className="roll-entry-name">

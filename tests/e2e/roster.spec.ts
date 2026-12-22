@@ -8,7 +8,7 @@ import {
   freeIds,
   reserveIds,
 } from './fixtures/identity.ts'
-import { expectTouchTargets } from './fixtures/audit.ts'
+import { expectNamesHoldText, expectTouchTargets } from './fixtures/audit.ts'
 
 // RYT-044: Player character roster, first-character onboarding, limit of four and the
 // active character that alone appears in Party.
@@ -577,4 +577,13 @@ test('RYT-124 a double tap on Create sends one request with one id and makes one
   expect(f.calls.filter((c) => c.method === 'create_own_character')).toHaveLength(1)
   await page.goto(`./campaign/${campaignId}/party/roster`)
   await expect(page.getByText('Vex', { exact: true })).toHaveCount(1)
+})
+
+test('RYT-260 the way to one’s characters is named with the words it shows', async ({ page }) => {
+  await identityFixture(page, { player: true, party: true, sheet: 'complete', reserve: ['Bram'] })
+  await page.goto(`./campaign/${campaignId}/party`)
+  const link = page.getByRole('link', { name: 'Mis personajes, 2 en total' })
+  // The initials are drawn, not written: no word of the link is missing from its name.
+  await expect(link).toHaveText('Mis personajes')
+  await expectNamesHoldText(page, '#main-content')
 })

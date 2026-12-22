@@ -9,6 +9,7 @@ import {
   Text,
   UnstyledButton,
 } from '@mantine/core'
+import { signed } from '@/shared/lib/signed'
 import { Modal } from '@/shared/ui/overlays'
 import { Delete } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -302,7 +303,7 @@ export function InitiativeDialog({
   const [amount, setAmount] = useState<number | string>(initial ?? '')
   const value = typeof amount === 'number' ? amount : Number.NaN
   const valid = isInitiativeTotal(value)
-  const signedBonus = bonus === null ? '' : bonus >= 0 ? `+${bonus}` : String(bonus)
+  const signedBonus = bonus === null ? '' : signed(bonus)
   return (
     <Modal
       opened

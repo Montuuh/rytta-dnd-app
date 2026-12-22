@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { Suspense, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import {
   ActionIcon,
   Alert,
@@ -34,6 +34,7 @@ import { share, type AdminCampaign, type AuditEntry } from '../domain/admin'
 import { SpendWarning } from './ai-warning'
 import { assistantName, useUsd } from './ai-format'
 import type { AiLoggedAssistant } from '../domain/ai'
+import { lazyPart } from '@/shared/lib/failed-parts'
 import './admin.css'
 
 const tabs = ['campaigns', 'library', 'usage', 'audit', 'accounts', 'ai'] as const
@@ -147,7 +148,7 @@ export function AdminPage() {
   )
 }
 
-const AiTab = lazy(() => import('./ai-tab').then((module) => ({ default: module.AiTab })))
+const AiTab = lazyPart(() => import('./ai-tab').then((module) => ({ default: module.AiTab })))
 
 /** P10 A: the month's AI warning also shows above the tabs. */
 function AiHeaderWarning() {

@@ -1,3 +1,4 @@
+import { signed, signedTerm } from '@/shared/lib/signed'
 import type { AbilityKey, Baseline, ChallengeRating, CreatureSize } from './types'
 
 /** SRD 5.2.1 "Experience Points by Challenge Rating" (CC-BY-4.0). */
@@ -63,7 +64,7 @@ export function proficiencyForCr(cr: ChallengeRating): number {
   return value < 5 ? 2 : Math.min(9, 2 + Math.ceil((Math.floor(value) - 4) / 4))
 }
 
-export const signed = (n: number) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`)
+export { signed }
 
 export type Dice = { count: number; faces: number; bonus: number }
 
@@ -83,7 +84,7 @@ export const diceKey = (d: Dice) =>
 
 /** Printed form ("20d10 + 40", "1d4 − 1"). */
 export const diceText = (d: Dice) =>
-  `${d.count}d${d.faces}${d.bonus ? (d.bonus > 0 ? ` + ${d.bonus}` : ` − ${-d.bonus}`) : ''}`
+  `${d.count}d${d.faces}${d.bonus ? ` ${signedTerm(d.bonus)}` : ''}`
 
 export const averageDice = (d: Dice) =>
   Math.max(1, Math.floor((d.count * (d.faces + 1)) / 2) + d.bonus)

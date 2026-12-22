@@ -18,6 +18,8 @@ html body[data-scroll-locked] {
   --app-accent-secondary: #f6c478;
   --app-border: #4d3828;
   --app-hero: #281d14;
+  /* The edge of a field: at least 3:1 on every surface, in every theme (RYT-249). */
+  --app-field-border: color-mix(in srgb, var(--app-muted) 45%, var(--app-border));
   --app-focus: #f6c478;
   --app-on-accent: #181009;
   --gold-accent: #f6c478;
@@ -70,22 +72,50 @@ html body[data-scroll-locked] {
 .ink-seg .mantine-SegmentedControl-label[data-active]:hover {
   color: var(--app-accent);
 }
-/* Parchment: the track of a segmented control and the off switch take the theme's own warm
-   tokens, not Mantine's cool greys. */
+/* Parchment: the track of a segmented control takes the theme's own warm token, not Mantine's cool
+   grey. */
 html[data-mantine-color-scheme='light'] .mantine-SegmentedControl-root {
   background-color: var(--app-raised);
 }
-html[data-mantine-color-scheme='light']
-  .mantine-Switch-input:not(:checked)
-  + .mantine-Switch-track {
-  background-color: var(--app-raised);
+/* An unchosen radio ring or checkbox box takes the theme's muted ink in both themes (3:1
+   non-text contrast); Mantine's greys are 1.3:1 on Parchment and 1.7:1 on Hearth. A disabled one
+   keeps Mantine's faint ring. */
+.mantine-Radio-radio:not(:checked, :disabled),
+.mantine-Checkbox-input:not(:checked, :indeterminate, :disabled) {
   border-color: var(--app-muted);
 }
-/* An unchosen radio ring or checkbox box takes the theme's muted ink in both themes (3:1
-   non-text contrast); Mantine's greys are 1.3:1 on Parchment and 1.7:1 on Hearth. */
-.mantine-Radio-radio:not(:checked),
-.mantine-Checkbox-input:not(:checked):not(:indeterminate) {
-  border-color: var(--app-muted);
+/* RYT-249: a field's edge reads at 3:1 on every surface of every theme (the decorative
+   `--app-border` is about 1.3 to 1.5:1). Mantine's own rules for focus and errors still win. */
+html[data-mantine-color-scheme] .mantine-Input-wrapper[data-variant='default'] {
+  --input-bd: var(--app-field-border);
+}
+/* RYT-249: the one look of a switch. The thumb reads at 6:1 or more on its track in Hearth and
+   Parchment, off and on, and the off track carries a ring that stands out from any surface. A
+   disabled switch keeps Mantine's look. */
+.mantine-Switch-input:not(:checked, :disabled) + .mantine-Switch-track {
+  box-shadow: inset 0 0 0 1.5px var(--app-muted);
+}
+html[data-mantine-color-scheme='light']
+  .mantine-Switch-input:not(:checked, :disabled)
+  + .mantine-Switch-track {
+  background-color: var(--app-raised);
+}
+.mantine-Switch-input:not(:checked, :disabled) + .mantine-Switch-track .mantine-Switch-thumb {
+  background-color: var(--app-muted);
+  color: var(--app-surface);
+}
+.mantine-Switch-input:checked:not(:disabled) + .mantine-Switch-track .mantine-Switch-thumb {
+  background-color: var(--app-on-accent);
+  color: var(--app-accent);
+}
+/* RYT-259: a link drawn as a button centres its text in the whole height, as a <button> does by
+   itself: its 44px come from a minimum the inner box does not know about. */
+:where(a).mantine-Button-root {
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+:where(a).mantine-Button-root:where([data-block]) {
+  display: grid;
 }
 /* A placeholder that does not fit ends in an ellipsis, never in half a letter. */
 .mantine-Input-input {
@@ -158,6 +188,7 @@ html[data-mantine-color-scheme='light'] {
   --app-accent-secondary: #974d13;
   --app-border: #d8c4a8;
   --app-hero: #ecdec6;
+  --app-field-border: color-mix(in srgb, var(--app-muted) 70%, var(--app-border));
   --app-focus: #844112;
   --app-on-accent: #ffffff;
   --gold-accent: #7a4b06;
@@ -325,26 +356,6 @@ a.brand-bar {
 .preview-switch .mantine-Switch-body {
   align-items: center;
   min-height: 44px;
-}
-/* The off track must stand out from its surface in every theme (3:1 non-text contrast). */
-.preview-switch .mantine-Switch-input:not(:checked) + .mantine-Switch-track,
-.ink-switch .mantine-Switch-input:not(:checked) + .mantine-Switch-track,
-.content-switch .mantine-Switch-input:not(:checked) + .mantine-Switch-track {
-  box-shadow: inset 0 0 0 1.5px var(--app-muted);
-}
-/* The off thumb takes the same ink as the track's ring, so the switch reads as a whole on the
-   card and in the sheets (Mantine's thumb is near-white, 1.2:1 on a Parchment track). */
-.ink-switch .mantine-Switch-input:not(:checked) + .mantine-Switch-track .mantine-Switch-thumb,
-.content-switch .mantine-Switch-input:not(:checked) + .mantine-Switch-track .mantine-Switch-thumb {
-  background-color: var(--app-muted);
-  border-color: var(--app-muted);
-}
-/* RYT-246: the module and basic-set switches (create screen and Settings › Módulos activos) also
-   take the on-accent ink for the thumb when on: Mantine's white thumb is about 2:1 on Hearth's
-   amber track. */
-.ink-switch .mantine-Switch-input:checked + .mantine-Switch-track .mantine-Switch-thumb {
-  background-color: var(--app-on-accent);
-  border-color: var(--app-on-accent);
 }
 .preview-switch .mantine-Switch-label {
   font-weight: 600;
@@ -633,6 +644,10 @@ a.brand-bar {
 }
 .account-dropdown .user-email {
   color: var(--app-muted);
+}
+/* F-041: leaving a campaign reads like its neighbours and turns to danger under the hand. */
+.account-dropdown .leave-item:not([data-blocked], :hover, :focus) {
+  color: var(--app-text);
 }
 .user-copy,
 .campaign-card h2,

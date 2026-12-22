@@ -2,6 +2,7 @@ import { Checkbox } from '@mantine/core'
 import { TriangleAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { GpInput } from '@/features/inventory'
+import { MINUS } from '@/shared/lib/signed'
 import type { GoldRow, Person } from '../../domain/gold'
 import { formatGold } from '../format'
 
@@ -58,8 +59,8 @@ export function GoldPeople({
                     <span className="gd-person-purse tabular" data-short={short || undefined}>
                       {moved
                         ? t('gold.purse.after', {
-                            delta: `${row.delta > 0 ? '+' : '−'}${formatGold(Math.abs(row.delta), i18n.language)}`,
-                            after: formatGold(row.after, i18n.language).replace('-', '−'),
+                            delta: `${row.delta > 0 ? '+' : MINUS}${formatGold(Math.abs(row.delta), i18n.language)}`,
+                            after: formatGold(row.after, i18n.language),
                           })
                         : gp(person.gold)}
                     </span>

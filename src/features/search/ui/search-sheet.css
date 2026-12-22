@@ -29,7 +29,7 @@
   gap: 4px;
   padding: 4px 6px 4px var(--sx-pad);
   background: var(--app-raised);
-  border-bottom: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--app-field-border);
 }
 .sx-head:focus-within {
   box-shadow: inset 0 -2px 0 var(--app-focus);
@@ -63,7 +63,7 @@
 /* On phones the field sits beside the keyboard; it stays first in the page's order. */
 [data-phone] .sx-head {
   order: 3;
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--app-field-border);
   border-bottom: 0;
   padding-bottom: max(4px, env(safe-area-inset-bottom));
 }

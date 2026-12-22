@@ -1,10 +1,11 @@
-import { lazy, Suspense, useState } from 'react'
+import { Suspense, useState } from 'react'
+import { lazyPart } from '@/shared/lib/failed-parts'
 import { useChronicleAccess } from '../api'
 import { hadLastTime } from './last-time-memory'
 import './last-time.css'
 
 // An adornment of Grupo: when its part cannot load (no connection), the characters still open.
-const LastTimeCard = lazy(() =>
+const LastTimeCard = lazyPart(() =>
   import('./last-time-card').then(
     (module) => ({ default: module.LastTimeCard }),
     () => ({ default: () => null }),

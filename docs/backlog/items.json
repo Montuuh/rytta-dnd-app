@@ -7847,7 +7847,7 @@
       "title": "Clear defects of the audit, fixed across the application without changing any design",
       "priority": "P1",
       "owner": "fullstack",
-      "status": "planned",
+      "status": "in_progress",
       "dependsOn": ["RYT-244"],
       "sources": [
         "UX audit of December 2026 (docs/evidence/RYT-244/validation.md): the findings left open after the first three blocks."

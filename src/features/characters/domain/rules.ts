@@ -1,4 +1,5 @@
 import { encumbrance, type EquipmentSlot, type Equipped } from '@/features/inventory'
+import { signed } from '@/shared/lib/signed'
 import type { Abilities, Build, Vitals } from './sheet'
 import {
   abilityKeys,
@@ -20,7 +21,7 @@ import {
 
 export const modifier = (score: number) => Math.floor((score - 10) / 2)
 export const proficiencyBonus = (level: number) => 2 + Math.floor((Math.max(1, level) - 1) / 4)
-export const signed = (value: number) => (value >= 0 ? `+${value}` : `${value}`)
+export { signed }
 
 export type ModifierPart = {
   key: string
@@ -85,8 +86,6 @@ function hasFightingStyleDefense(build: Build) {
   })
 }
 
-const formatTerm = (value: number) => (value >= 0 ? `+${value}` : `−${Math.abs(value)}`)
-
 export function finalAbilities(build: Pick<Build, 'baseAbilities' | 'bonuses'>): Abilities {
   return Object.fromEntries(
     abilityKeys.map((key) => [key, Math.min(30, build.baseAbilities[key] + build.bonuses[key])]),
@@ -116,7 +115,7 @@ export function initiativeBreakdown(build: Build, level = 1): StatBreakdown {
   const formula = modified
     ? `${signed(dex)}${parts
         .slice(1)
-        .map((p) => formatTerm(p.value))
+        .map((p) => signed(p.value))
         .join('')}`
     : ''
   return { total, base: dex, formula, modified, parts }
@@ -318,7 +317,7 @@ export function acBreakdown(
   )
   const terms = [...formulaHeadExtras, ...extraParts]
   const modified = hasExternal && terms.length > 0
-  const formula = modified ? `${formulaHead}${terms.map((p) => formatTerm(p.value)).join('')}` : ''
+  const formula = modified ? `${formulaHead}${terms.map((p) => signed(p.value)).join('')}` : ''
 
   if (build.acOverride !== null) {
     return {
@@ -424,7 +423,7 @@ export function speedBreakdown(
   const formula = modified
     ? `${base}${parts
         .slice(1)
-        .map((p) => formatTerm(p.value))
+        .map((p) => signed(p.value))
         .join('')}`
     : ''
   return { total, base, formula, modified, parts }

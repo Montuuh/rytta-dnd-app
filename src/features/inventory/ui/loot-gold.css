@@ -3,3 +3,10 @@
   display: grid;
   gap: 12px;
 }
+/* The title keeps its words whole: with large text the button goes under it instead. */
+.loot-gold .loot-line-head {
+  flex-wrap: wrap;
+}
+.loot-gold .loot-line-name {
+  flex: 1 0 auto;
+}

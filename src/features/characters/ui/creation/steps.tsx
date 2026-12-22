@@ -90,6 +90,7 @@ import { SubclassFields } from '../sheet/subclass-fields'
 import { newRequestId } from '@/shared/lib/request-id'
 import { packWhenShared, withPack } from '../../domain/pack-label'
 import { EquipmentStep, type WizardKit } from './equipment-step'
+import { NameLine } from './name-line'
 import { useGapText } from './gap-text'
 
 /** What the wizard keeps across steps: ability scores per method, what a class change removed,
@@ -943,14 +944,9 @@ function DetailsStep(props: StepProps) {
   return (
     <Stack gap="md">
       {!session.editing && (
-        <TextInput
-          required
-          maxLength={100}
-          label={t('creation.name')}
-          value={session.name}
-          error={session.name.trim() ? undefined : t('creation.nameRequired')}
-          onChange={(event) => session.setName(event.currentTarget.value)}
-        />
+        <Group>
+          <NameLine name={session.name} onChange={session.setName} />
+        </Group>
       )}
       <BuildSummary draft={preview} title={t('wizard.review')} unarmored={!props.session.editing} />
       <Text size="sm" c="dimmed">

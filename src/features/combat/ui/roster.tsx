@@ -1,4 +1,5 @@
 import { ActionIcon, Button, Menu, Stack, Text, VisuallyHidden } from '@mantine/core'
+import { withMinus } from '@/shared/lib/signed'
 import { Modal } from '@/shared/ui/overlays'
 import { Dice5, Dices, Ellipsis, Eraser, Play, UserMinus, UserPlus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -148,7 +149,7 @@ export function JoinPreview({
   const neighbour = (combatant: Combatant | null) =>
     combatant && (
       <li>
-        <span className="combat-join-init">{combatant.initiative ?? '–'}</span>
+        <span className="combat-join-init">{withMinus(combatant.initiative ?? '–')}</span>
         <span className="combat-join-name">{combatant.name}</span>
       </li>
     )

@@ -1631,15 +1631,16 @@ export function RosterLink({ entries, dm }: { entries: Entry[]; dm: boolean }) {
             <UsersRound size={16} />
           </span>
         ) : (
-          entries.slice(0, rosterLimit).map((entry) => (
-            <span
-              key={entry.id}
-              className="roster-link-face"
-              data-active={entry.is_active || undefined}
-            >
-              {initial(entry.name)}
-            </span>
-          ))
+          entries
+            .slice(0, rosterLimit)
+            .map((entry) => (
+              <span
+                key={entry.id}
+                className="roster-link-face"
+                data-active={entry.is_active || undefined}
+                data-letter={initial(entry.name)}
+              />
+            ))
         )}
       </span>
       <span className="roster-link-label">{label}</span>

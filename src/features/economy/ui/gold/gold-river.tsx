@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ChevronDown, Coins, TriangleAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
+import { MINUS } from '@/shared/lib/signed'
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/shared/ui/kit/empty'
 import { Skeleton } from '@/shared/ui/kit/skeleton'
 import { economySnapshotQuery } from '../../api'
@@ -106,20 +107,21 @@ function Level({ level, scale, current }: { level: RiverLevel; scale: number; cu
                 aria-hidden="true"
                 style={{ width: `${(line.value / scale) * 100}%` }}
               />
-              −{gp(line.value)}
+              {MINUS}
+              {gp(line.value)}
             </td>
           </tr>
         ))}
         {outgoing.length > 0 && (
           <tr className="gd-ledger-total">
             <th scope="row">{t('gold.river.out')}</th>
-            <td className="tabular">−{gp(went)}</td>
+            <td className="tabular">{`${MINUS}${gp(went)}`}</td>
           </tr>
         )}
         <tr className="gd-ledger-net">
           <th scope="row">{t('gold.river.net')}</th>
           <td className="tabular" data-sign={net > 0 ? 'up' : net < 0 ? 'down' : 'flat'}>
-            {net > 0 ? '+' : net < 0 ? '−' : ''}
+            {net > 0 ? '+' : net < 0 ? MINUS : ''}
             {gp(Math.abs(net))}
           </td>
         </tr>
@@ -141,7 +143,7 @@ function Level({ level, scale, current }: { level: RiverLevel; scale: number; cu
         >
           {empty
             ? t('gold.river.still')
-            : `${net > 0 ? '+' : net < 0 ? '−' : ''}${gp(Math.abs(net))}`}
+            : `${net > 0 ? '+' : net < 0 ? MINUS : ''}${gp(Math.abs(net))}`}
         </span>
       </summary>
       {empty ? <p className="gd-quiet">{t('gold.river.empty')}</p> : table}

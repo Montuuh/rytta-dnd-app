@@ -494,7 +494,7 @@ export const sheetEs = {
   'sheet.deathState.dying': 'Agonizando: {{successes}} éxitos, {{failures}} fallos',
   'sheet.deathState.stable': 'Estable',
   'sheet.deathState.dead': 'Muerto',
-  'sheet.hpOpenPad': 'Puntos de golpe {{current}} de {{max}}: abrir para recibir daño o curar',
+  'sheet.hpOpenPad': '{{current}}/{{max}} puntos de golpe: abrir para recibir daño o curar',
   'sheet.hpChanged': 'PG {{from}} → {{to}}',
   'sheet.undo': 'Deshacer',
   'sheet.amountMax': 'El máximo es {{max}}.',

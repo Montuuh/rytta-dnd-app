@@ -406,10 +406,9 @@ describe('creating a campaign ready to play', () => {
   it('counts and brings the caller own private pack', async () => {
     await asUser(editor)
     const chosen = [{ pack: books, category: 'items' }]
-    // item_definitions_basic_key_check refuses a reference that starts with a digit, so the item of
-    // a pack whose ref starts with one is left out instead of aborting the creation.
+    // The pack's ref starts with a digit or a letter (RYT-248): its item comes in either way.
     const ref = books.replaceAll('-', '').slice(0, 8)
-    const expected = /^[a-z]/.test(ref) ? [`${ref}--moon-blade`] : []
+    const expected = [`${ref}--moon-blade`]
     expect(await basicCount(chosen)).toBe(expected.length)
     const own = await create({ name: 'Own', chosen })
     expect((await storeroom(own)).map((row) => row.basic_key)).toEqual(expected)

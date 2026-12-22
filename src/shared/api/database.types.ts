@@ -209,6 +209,8 @@ type PublicDatabase = Omit<GeneratedDatabase, 'public'> & {
           Returns: (Functions['list_my_invitations']['Returns'][number] & {
             character_id: string
             character_name: string
+            /** 20270224120000: Rytta username of the sender while they are a DM of the campaign. */
+            inviter_username: string | null
           })[]
         }
         change_campaign_member: Omit<Functions['change_campaign_member'], 'Args'> & {

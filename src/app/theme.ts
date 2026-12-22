@@ -56,6 +56,12 @@ export function createAppTheme(classTheme: ClassThemeId = 'default', closeLabel 
     defaultRadius: 'md',
     cursorType: 'pointer',
     components: {
+      // A-3: Mantine draws a dialog's title row as a <header>, which counts as a second banner beside
+      // the app's own. Here, not in shared/ui/overlays, so the dialogs that use Mantine directly follow.
+      ModalHeader: { defaultProps: { component: 'div' } },
+      DrawerHeader: { defaultProps: { component: 'div' } },
+      // Mantine draws the line between a menu's groups without a role: only the eye would see it.
+      MenuDivider: { defaultProps: { role: 'separator' } },
       Alert: { defaultProps: { closeButtonLabel: closeLabel } },
       Notification: { defaultProps: { closeButtonProps: { 'aria-label': closeLabel, size: 44 } } },
       Button: { defaultProps: { size: 'md' }, styles: { root: { minHeight: 44 } } },

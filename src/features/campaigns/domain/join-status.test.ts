@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { invitationSchema } from './campaign'
 import {
   campaignJoinRequestSchema,
   joinCodeSchema,
@@ -6,6 +7,7 @@ import {
   joinReason,
   joinRequestResultSchema,
   joinRequestState,
+  myJoinRequestSchema,
 } from './join-status'
 
 const id = '3f0c2c1e-8a6e-4b1e-9d1b-1f0b6b7f6a10'
@@ -84,5 +86,36 @@ describe('join statuses', () => {
     expect(joinRequestState({ status: 'accepted', expires_at: '2027-01-03T11:00:00Z' }, now)).toBe(
       'accepted',
     )
+  })
+})
+
+describe('RYT-260 the DM behind an invitation and a request', () => {
+  const at = '2099-01-01T00:00:00Z'
+  const request = {
+    id,
+    campaign_id: id,
+    campaign_name: 'La Torre de Ceniza',
+    status: 'pending',
+    created_at: at,
+    expires_at: at,
+  }
+  const invitation = {
+    id,
+    campaign_id: id,
+    campaign_name: 'La Torre de Ceniza',
+    character_id: null,
+    character_name: null,
+    email: 'player@example.com',
+    expires_at: at,
+  }
+
+  it('keeps the username, and reads a DM without one and a server without the field', () => {
+    expect(myJoinRequestSchema.parse({ ...request, dm_name: 'Enric_DM' }).dm_name).toBe('Enric_DM')
+    expect(myJoinRequestSchema.parse({ ...request, dm_name: null }).dm_name).toBeNull()
+    expect(myJoinRequestSchema.parse(request).dm_name).toBeUndefined()
+    const named = invitationSchema.parse({ ...invitation, inviter_username: 'Enric_DM' })
+    expect(named.inviter_username).toBe('Enric_DM')
+    expect(invitationSchema.parse({ ...invitation, inviter_username: null })).toBeTruthy()
+    expect(invitationSchema.parse(invitation).inviter_username).toBeUndefined()
   })
 })

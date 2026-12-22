@@ -487,7 +487,7 @@ export const sheetEn = {
   'sheet.deathState.dying': 'Dying: {{successes}} successes, {{failures}} failures',
   'sheet.deathState.stable': 'Stable',
   'sheet.deathState.dead': 'Dead',
-  'sheet.hpOpenPad': 'Hit points {{current}} of {{max}}: open to take damage or heal',
+  'sheet.hpOpenPad': '{{current}}/{{max}} hit points: open to take damage or heal',
   'sheet.hpChanged': 'HP {{from}} → {{to}}',
   'sheet.undo': 'Undo',
   'sheet.amountMax': 'The maximum is {{max}}.',

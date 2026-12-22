@@ -531,3 +531,118 @@ test('RYT-160 sections that are not modules keep their own title offline', async
     await expect(page.getByRole('switch', { name: /Vista jugador/ })).toHaveCount(0)
   }
 })
+
+test.describe('RYT-259 a part of the app that does not load', () => {
+  // Without the worker, so every part is asked of the network. Runs in WebKit too, which remembers
+  // a failed preload even after a reload.
+  test.use({ serviceWorkers: 'block' })
+
+  /** Refuses one part's file until `mend()`. */
+  async function breakPart(page: Page, name: string) {
+    let broken = true
+    await page.route(new RegExp(`/assets/${name}-[^/]+\\.js`), (route) =>
+      broken ? route.abort() : route.fallback(),
+    )
+    return () => (broken = false)
+  }
+  const failure = (page: Page) => page.locator('#main-content').getByRole('alert')
+  const markPage = (page: Page) =>
+    page.evaluate(() => ((window as unknown as { kept: boolean }).kept = true))
+  const pageKept = (page: Page) =>
+    page.evaluate(() => (window as unknown as { kept?: boolean }).kept === true)
+
+  test('a page says so in its place and Retry brings it, without a reload', async ({ page }) => {
+    await identityFixture(page, { modules: ['party', 'shops'] })
+    const mend = await breakPart(page, 'shops')
+    await page.goto(`./campaign/${campaignId}/party`)
+    await expect(page.getByText('Arin').first()).toBeVisible()
+    await markPage(page)
+    const nav = page.locator('nav.bottom-nav, nav.nav-tabs').filter({ visible: true }).first()
+    const shops = page.getByRole('link', { name: /^Tiendas/ }).filter({ visible: true })
+    if ((await shops.count()) === 0)
+      await nav.getByRole('button', { name: 'Abrir más secciones' }).click()
+    await shops.first().click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'No se ha podido abrir Tiendas.',
+    )
+    await expect(page.locator('.app-header')).toContainText('The Sunken Coast')
+    await expect(nav).toBeVisible()
+    await expectTouchTargets(page, '.part-failure button')
+    await axeClean(page)
+    // Another screen opens as ever, and coming back asks for the part again.
+    await nav.getByRole('link', { name: 'Grupo' }).click()
+    await expect(page.getByText('Arin').first()).toBeVisible()
+    await page.goBack()
+    await expect(failure(page)).toBeVisible()
+    mend()
+    const retry = failure(page).getByRole('button', { name: 'Reintentar' })
+    await retry.focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('heading', { level: 1, name: 'Tiendas' })).toBeVisible()
+    await expect(failure(page)).toHaveCount(0)
+    expect(await pageKept(page)).toBe(true)
+    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false)
+  })
+
+  test('still missing after Retry, the page is offered, and a reload brings the part', async ({
+    page,
+  }) => {
+    await identityFixture(page, { modules: ['party', 'shops'] })
+    const mend = await breakPart(page, 'shops')
+    await page.goto(`./campaign/${campaignId}/shops`)
+    await failure(page).getByRole('button', { name: 'Reintentar' }).click()
+    const reload = failure(page).getByRole('button', { name: 'Recargar' })
+    await expect(reload).toBeVisible()
+    await Promise.all([page.waitForEvent('load'), reload.click()])
+    // The browser may answer from the failure it remembers: Retry reads the file again.
+    await expect(failure(page)).toBeVisible()
+    mend()
+    await failure(page).getByRole('button', { name: 'Reintentar' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Tiendas' })).toBeVisible()
+  })
+
+  test('a layer of the campaign fails inside the frame and comes with Retry', async ({ page }) => {
+    await identityFixture(page)
+    const mend = await breakPart(page, 'ai-forge')
+    await page.goto(`./campaign/${campaignId}/party`)
+    await expect(failure(page)).toContainText('No se ha podido abrir Grupo.')
+    await expect(page.locator('.app-header')).toContainText('The Sunken Coast')
+    mend()
+    await failure(page).getByRole('button', { name: 'Reintentar' }).click()
+    await expect(page.getByText('Arin').first()).toBeVisible()
+  })
+
+  test('a page its feature loads by itself comes back with Retry too', async ({ page }) => {
+    await identityFixture(page, { modules: ['party', 'quests'] })
+    await questServer().install(page)
+    const mend = await breakPart(page, 'quests-page')
+    await page.goto(`./campaign/${campaignId}/quests`)
+    await expect(failure(page)).toContainText('No se ha podido abrir Misiones.')
+    mend()
+    await failure(page).getByRole('button', { name: 'Reintentar' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Misiones' })).toBeVisible()
+    await expect(failure(page)).toHaveCount(0)
+  })
+
+  test('a sheet that cannot load says so in a dialog, and closing it goes on', async ({ page }) => {
+    await identityFixture(page)
+    await breakPart(page, 'give-sheet')
+    await page.goto(`./campaign/${campaignId}/party?do=give`)
+    const dialog = page.getByRole('dialog', { name: 'No se ha podido abrir Dar oro.' })
+    await expect(dialog.getByRole('button', { name: 'Reintentar' })).toBeVisible()
+    await axeClean(page)
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(page.getByText('Arin').first()).toBeVisible()
+  })
+
+  test('the app itself: the first screen offers the retry', async ({ page }) => {
+    await identityFixture(page)
+    const mend = await breakPart(page, 'router')
+    await page.goto(`./campaign/${campaignId}/party`)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('No se ha podido abrir Rytta.')
+    mend()
+    await page.getByRole('button', { name: 'Reintentar' }).click()
+    await expect(page.getByText('Arin').first()).toBeVisible()
+  })
+})

@@ -178,11 +178,24 @@ async function asPlayer(
   })
   news.install(page, realtime)
   setup(news)
+  // Counts read while the page's channel is up: it joins, then reads again.
+  let read = 0
+  page.on('requestfinished', (request) => {
+    if (!request.url().includes('/rpc/news_summary')) return
+    if (realtime.joins.some((topic) => topic.includes(':signals:'))) read += 1
+  })
+  summaries.set(page, () => read)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto(path === '' ? './' : `./campaign/${campaignId}/${path}`)
   if (path !== '') await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   return { news, realtime }
 }
+/** The page hears arrivals and has read its first count: what arrives from here on is news of this
+ * visit. Anything earlier is part of the first count and shows no notice. */
+async function listening(page: Page) {
+  await expect.poll(() => summaries.get(page)?.()).toBeGreaterThan(0)
+}
+const summaries = new WeakMap<Page, () => number>()
 const bell = (page: Page) => page.locator('[data-news-bell]')
 const tray = (page: Page) => page.getByRole('dialog', { name: 'Novedades' })
 const shownCard = { card_shown_at: '2026-12-01T00:00:00Z' }
@@ -248,6 +261,7 @@ test('RYT-254 arrivals during the session fold into one notice; "Ver" opens the 
   page,
 }, info) => {
   const { news } = await asPlayer(page)
+  await listening(page)
   await expect(bell(page)).toHaveAccessibleName('Novedades')
   await bell(page).focus()
   await arrive(page, () => news.arrive('item_received', shownCard))
@@ -673,6 +687,7 @@ test('RYT-254 at 150% text the notice keeps a long name readable and "Ver" insid
   page,
 }, info) => {
   const { news } = await asPlayer(page)
+  await listening(page)
   await page.addStyleTag({ content: 'html { font-size: 150% }' })
   await bell(page).focus()
   const name = 'Espada larga de las profundidades del faro apagado, forjada +1'
@@ -764,6 +779,7 @@ for (const language of ['es', 'en'])
 
 test('RYT-254 while the notice shows, the bell is free and opens the tray', async ({ page }) => {
   const { news } = await asPlayer(page)
+  await listening(page)
   await arrive(page, () => news.arrive('quest_revealed'))
   const notice = page.locator('.nw-notice')
   await expect(notice).toBeVisible()
@@ -772,6 +788,9 @@ test('RYT-254 while the notice shows, the bell is free and opens the tray', asyn
   const noticeBox = (await notice.boundingBox())!
   // No overlap with the bell's box, and the bell is what a tap at its centre hits.
   expect(noticeBox.y).toBeGreaterThanOrEqual(bellBox.y + bellBox.height)
+  // RYT-256: nor over the tab bar, which stands under the bell on a tablet.
+  const headerBox = (await page.locator('.app-header').boundingBox())!
+  expect(noticeBox.y).toBeGreaterThanOrEqual(headerBox.y + headerBox.height)
   const hit = await bell(page).evaluate((button) => {
     const box = button.getBoundingClientRect()
     const at = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)

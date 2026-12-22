@@ -31,6 +31,8 @@
    running under "Unirme"; on a narrow screen they share the width rather than overflow. */
 .join-pin.join-pin {
   --pin-input-size-lg: max(44px, 2.75rem);
+  /* Pixels, not rem: at 150% text on a phone the row's room goes to the boxes, not to the gaps. */
+  gap: 6px;
 }
 
 @media (min-width: 30em) {
@@ -93,14 +95,6 @@
   width: 100%;
   background: var(--app-raised);
   overflow: hidden;
-}
-
-.join-cover img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
 }
 
 .join-body {
@@ -218,6 +212,12 @@
 
 .join-entry {
   max-width: 30rem;
+}
+
+@media (max-width: 47.99em) {
+  .join-page .join-entry {
+    padding: 16px;
+  }
 }
 
 .join-alert p {

@@ -1,6 +1,6 @@
-import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
-import { Button, Loader } from '@mantine/core'
-import { ArrowRight, ChevronRight, PenLine, Swords } from 'lucide-react'
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Button, Loader, UnstyledButton } from '@mantine/core'
+import { ArrowRight, ChevronDown, ChevronRight, PenLine, Swords } from 'lucide-react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Skeleton } from '@/shared/ui/kit/skeleton'
@@ -133,6 +133,42 @@ export function NowCard({
   )
 }
 
+/**
+ * RYT-256: a text of the DM's own on two lines, so a long one never moves what is under the card.
+ * When it does not fit, pressing it opens it whole; assistive technology always reads it whole.
+ */
+function TwoLines({ text, label }: { text: string; label: string }) {
+  const lines = useRef<HTMLSpanElement>(null)
+  const [cut, setCut] = useState(false)
+  const [open, setOpen] = useState(false)
+  useLayoutEffect(() => {
+    const element = lines.current
+    if (!element || open) return
+    const measure = () => setCut(element.scrollHeight > element.clientHeight + 1)
+    measure()
+    const resized = new ResizeObserver(measure)
+    resized.observe(element)
+    return () => resized.disconnect()
+  }, [text, open])
+  return (
+    <span className="dm-now-lines-of" data-cut={cut || undefined} data-open={open || undefined}>
+      <span ref={lines} className="dm-now-lines-text user-copy">
+        {text}
+      </span>
+      {cut && (
+        <UnstyledButton
+          className="dm-now-lines-toggle"
+          aria-label={label}
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          <ChevronDown size={18} aria-hidden="true" />
+        </UnstyledButton>
+      )}
+    </span>
+  )
+}
+
 function LiveLabel({ text, right }: { text: string; right?: ReactNode }) {
   return (
     <p className="dm-now-label">
@@ -255,13 +291,21 @@ function MainCard({
             </span>
           }
         />
-        {scene.trim() !== '' && <p className="dm-now-scene user-copy">{scene}</p>}
+        {scene.trim() !== '' && (
+          <p className="dm-now-scene">
+            <TwoLines key={scene} text={scene} label={t('centre.now.wholeScene')} />
+          </p>
+        )}
         {main.lastNote && (
           <p className="dm-now-note">
             <PenLine size={14} aria-hidden="true" className="dm-now-note-icon" />
-            <span>
+            <span className="dm-now-note-text">
               <span className="dm-now-note-label">{t('centre.now.lastNote')}</span>
-              <span className="user-copy">{main.lastNote}</span>
+              <TwoLines
+                key={main.lastNote}
+                text={main.lastNote}
+                label={t('centre.now.wholeNote')}
+              />
             </span>
           </p>
         )}
@@ -306,10 +350,22 @@ function MainCard({
     return (
       <div className="dm-now-card" data-state="thread">
         <LiveLabel text={t('centre.now.lastTime')} />
-        {main.nextScene.trim() !== '' && <p className="dm-now-scene user-copy">{main.nextScene}</p>}
+        {main.nextScene.trim() !== '' && (
+          <p className="dm-now-scene">
+            <TwoLines
+              key={main.nextScene}
+              text={main.nextScene}
+              label={t('centre.now.wholeScene')}
+            />
+          </p>
+        )}
         {main.pendingReward.trim() !== '' && (
-          <p className="dm-now-sub user-copy">
-            {t('centre.now.pendingReward', { reward: main.pendingReward })}
+          <p className="dm-now-sub">
+            <TwoLines
+              key={main.pendingReward}
+              text={t('centre.now.pendingReward', { reward: main.pendingReward })}
+              label={t('centre.now.wholeReward')}
+            />
           </p>
         )}
         {main.hasRecap && (

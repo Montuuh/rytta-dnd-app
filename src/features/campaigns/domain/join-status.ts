@@ -65,6 +65,8 @@ export const myJoinRequestSchema = z.object({
   status: z.enum(joinRequestStatuses),
   created_at: isoDate,
   expires_at: isoDate,
+  /** The DM's username; null without one, absent from a server before RYT-260. */
+  dm_name: z.string().nullish(),
 })
 export type MyJoinRequest = z.infer<typeof myJoinRequestSchema>
 

@@ -41,6 +41,9 @@ export const centreEn = {
   'centre.now.startError': 'The session could not be started. Try again.',
   'centre.now.otherFight_one': '{{count}} more encounter running',
   'centre.now.otherFight_other': '{{count}} more encounters running',
+  'centre.now.wholeScene': 'Show the whole scene',
+  'centre.now.wholeNote': 'Show the whole note',
+  'centre.now.wholeReward': 'Show the whole reward',
   'centre.now.openCombat': 'Open the fight',
 
   'centre.waiting.title': 'Waiting for you',

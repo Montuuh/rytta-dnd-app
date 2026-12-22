@@ -2,6 +2,7 @@ import { useRef, useState, type MouseEvent, type ReactNode, type TouchEvent } fr
 import { ActionIcon, Checkbox, Group, Text, UnstyledButton } from '@mantine/core'
 import { ArrowDown, ArrowUp, Crown, Hourglass } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { withMinus } from '@/shared/lib/signed'
 import { useLongPress } from '@/shared/ui/use-long-press'
 import { moveWithinTie, type Combatant } from '../domain/combat'
 import { sideLabel } from './helpers'
@@ -238,8 +239,10 @@ function RowBody({
         {combatant.initiative !== null && combatant.initiative !== undefined && (
           <span className="visually-hidden">{t('combat.initiative.label')} </span>
         )}
-        {combatant.initiative ?? (
+        {combatant.initiative === null || combatant.initiative === undefined ? (
           <Hourglass size={16} aria-label={t('combat.initiative.missing')} />
+        ) : (
+          withMinus(combatant.initiative)
         )}
       </span>
       {/* The token's shape and rim carry the side (RYT-043 F2: no extra side glyph, so the skull

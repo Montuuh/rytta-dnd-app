@@ -1181,18 +1181,23 @@ html:has(.bst:not([data-desk])) {
   /* Words stay whole: a name wraps at its spaces, and only a word wider than the line breaks. */
   overflow-wrap: break-word;
 }
-/* The meta line wraps rather than cutting a word: nothing in it is shortened. */
-.bst-row-meta {
+/* One line of facts: those that do not fit wrap below it, out of sight, each with its own dot. */
+.bst-dot-line {
+  display: block;
+  height: 1.35em;
+  overflow: hidden;
   font-size: var(--fs-meta);
   line-height: 1.35;
+}
+.bst-dot-line > .bst-origin {
+  white-space: nowrap;
+}
+.bst-row-meta {
   color: var(--app-muted);
-  overflow-wrap: break-word;
 }
 .bst-row-numbers {
   display: none;
-  font-size: var(--fs-meta);
   font-weight: 600;
-  line-height: 1.35;
 }
 .bst-row-stats,
 .bst-list-head-stats {
@@ -1267,12 +1272,27 @@ html:has(.bst:not([data-desk])) {
 /* A narrow list (a phone, or beside the stat block; in rem, so larger text asks for more width):
    the numbers go under the name and the challenge rating to the row's end; no headings. */
 @container (max-width: 34rem) {
-  .bst-row-main {
-    align-items: flex-start;
+  .bst-row-main:not(.bst-card-main) {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+    align-items: start;
+    row-gap: 2px;
   }
   .bst-row-art {
+    grid-row: 1 / span 3;
     align-self: center;
     width: 64px;
+  }
+  /* The lines under the name run the whole width, below the challenge rating. */
+  .bst-row-text {
+    display: contents;
+  }
+  .bst-dot-line {
+    grid-column: 2 / -1;
+  }
+  .bst-row-main > .bst-cr {
+    grid-area: 1 / 3;
+    line-height: 1.25;
   }
   .bst-row-name {
     font-size: 1.0625rem;

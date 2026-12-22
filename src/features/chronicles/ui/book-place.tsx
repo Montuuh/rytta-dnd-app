@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { lazyPart } from '@/shared/lib/failed-parts'
 import { Alert, Button, Group, Loader, Spoiler, Stack, Text } from '@mantine/core'
 import { useReducedMotion } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
@@ -59,7 +60,7 @@ import '@fontsource-variable/literata/wght-italic.css'
 import './book.css'
 import { useMissingLink } from './missing-link'
 
-const BookEditor = lazy(() => import('./book-editor'))
+const BookEditor = lazyPart(() => import('./book-editor'))
 
 const today = () => new Intl.DateTimeFormat('en-CA').format(new Date())
 

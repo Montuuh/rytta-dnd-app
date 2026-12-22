@@ -4,6 +4,7 @@ import { campaignId, identityFixture } from './fixtures/identity.ts'
 import {
   capture,
   clippedLabels,
+  expectNamesHoldText,
   expectTouchTargets,
   limitMatrix,
   placeholderRoom,
@@ -2299,4 +2300,63 @@ test('RYT-205 the column headings sort the list and are named by what they show'
     )
   expect(values).toEqual([...values].sort((a, b) => b - a))
   await audit(page)
+})
+
+test('RYT-260 a row keeps two lines under its name and no dot starts or ends one', async ({
+  page,
+}, info) => {
+  const server = combatServer()
+  server.official.north = true
+  server.used.references.push('zombie', 'abcdef12--yeti', 'adult-blue-dragon')
+  await identityFixture(page, { party: true, sheet: 'complete', modules: ['party', 'combat'] })
+  await server.install(page)
+  await page.goto(`./campaign/${campaignId}/members?panel=bestiary`)
+  await expect(page.locator('.bst-row').first()).toBeVisible({ timeout: 15_000 })
+  for (const source of ['De la campaña', 'Todas']) {
+    if (source === 'Todas') {
+      await chooseSource(page, source)
+      await expect(page.locator('.bst-row').nth(10)).toBeVisible()
+    }
+    for (const size of ['100%', '150%']) {
+      await page.evaluate((to) => (document.documentElement.style.fontSize = to), size)
+      const lines = await page.locator('.bst-row-meta, .bst-row-numbers').evaluateAll((nodes) =>
+        nodes
+          .filter((node) => node.getBoundingClientRect().height > 0)
+          .map((node) => {
+            const box = node.getBoundingClientRect()
+            // What the row shows of the line: the characters that stand inside it.
+            const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT)
+            const range = document.createRange()
+            let text = ''
+            while (walker.nextNode()) {
+              const value = walker.currentNode.nodeValue ?? ''
+              for (let at = 0; at < value.length; at++) {
+                range.setStart(walker.currentNode, at)
+                range.setEnd(walker.currentNode, at + 1)
+                const spot = range.getBoundingClientRect()
+                if (spot.width > 0 && spot.top < box.bottom - 2) text += value[at]
+              }
+            }
+            text = text.replace(/\s+/g, ' ')
+            return {
+              text,
+              tall: box.height / parseFloat(getComputedStyle(node).lineHeight),
+              wide: node.scrollWidth - node.clientWidth,
+            }
+          }),
+      )
+      expect(lines.length).toBeGreaterThan(0)
+      expect(lines.filter(({ text }) => !text || /^\s*·|·\s*$/.test(text))).toEqual([])
+      expect(lines.filter(({ tall, wide }) => tall > 1.1 || wide > 0)).toEqual([])
+      // Armour class and hit points are never the ones to give way.
+      if (phone(info))
+        expect(
+          lines
+            .filter(({ text }) => /^CA/.test(text))
+            .every(({ text }) => /^CA \d+ · PG \d+/.test(text)),
+        ).toBe(true)
+    }
+  }
+  await page.evaluate(() => (document.documentElement.style.fontSize = ''))
+  await expectNamesHoldText(page, '#main-content')
 })

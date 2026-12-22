@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import {
   ActionIcon,
   Alert,
@@ -22,7 +22,7 @@ import type { TFunction } from 'i18next'
 import { PageHead } from '@/shared/ui/page-head'
 import { RefreshControl } from '@/shared/ui/refresh-control'
 import { ArtPlate } from '@/shared/ui/art'
-import { artUrl, pickByKey } from '@/shared/ui/art-url'
+import { pickByKey } from '@/shared/ui/art-url'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { useBackToClose } from '@/shared/ui/use-back-to-close'
 import { useAuth, useSignOut } from '@/features/auth'
@@ -34,6 +34,7 @@ import {
   leftCampaignState,
   MembershipError,
   type Campaign,
+  type CampaignCover,
   type Invitation,
 } from '../domain/campaign'
 import { readCampaignVisit } from '../domain/recent-campaign'
@@ -44,6 +45,7 @@ import { LeaveCampaignDialog, LeaveCampaignItem } from './leave'
 import { CreateCampaignDialog } from './create-campaign'
 import { JoinCodeRow } from './join/join-code-sheet'
 import { WaitingRequests } from './join/waiting-card'
+import { CampaignCoverArt } from './campaign-cover'
 import { derivedCovers, storedCover } from './campaign-painting'
 import './hub.css'
 
@@ -328,6 +330,11 @@ export function CampaignHub({ campaignMark }: { campaignMark?: CampaignMark } = 
                     <Title order={3} className="user-copy">
                       {invite.campaign_name}
                     </Title>
+                    {invite.inviter_username && (
+                      <Text className="user-copy">
+                        {t('join.invitedBy', { dm: invite.inviter_username })}
+                      </Text>
+                    )}
                     <Text>
                       {invite.character_name
                         ? t('hub.invitationCharacter', { name: invite.character_name })
@@ -515,8 +522,12 @@ export function CampaignHub({ campaignMark }: { campaignMark?: CampaignMark } = 
   )
 }
 
-/** One campaign: a cover with its role and name, the description, Open, and a ⋯ menu with Open and Leave. A DM's
- * member list loads when the menu opens, to tell the only DM why they cannot leave yet. */
+/**
+ * One campaign: a cover with its role and name, the description, Open, and a ⋯ menu with Open and
+ * Leave. The whole card opens the campaign through the one link: it stretches over the card, under
+ * the ⋯ button and under the words, which stay selectable and hand their click to the link. A DM's
+ * member list loads when the menu opens, to tell the only DM why they cannot leave yet.
+ */
 function CampaignCard({
   campaign,
   cover,
@@ -525,7 +536,7 @@ function CampaignCard({
   onLeave,
 }: {
   campaign: Campaign
-  cover: string
+  cover: CampaignCover
   userId: string
   mark?: ReactNode
   onLeave: (trigger: HTMLElement) => void
@@ -533,6 +544,21 @@ function CampaignCard({
   const { t, i18n } = useTranslation()
   const [menuOpened, setMenuOpened] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
+  const link = useRef<HTMLAnchorElement>(null)
+  const openFromWords = ({ ctrlKey, metaKey, shiftKey, altKey }: MouseEvent) => {
+    // The click that ends a selection is not a request to open.
+    if (window.getSelection()?.isCollapsed === false) return
+    link.current?.dispatchEvent(
+      new window.MouseEvent('click', {
+        bubbles: true,
+        cancelable: true,
+        ctrlKey,
+        metaKey,
+        shiftKey,
+        altKey,
+      }),
+    )
+  }
   const members = useQuery({
     ...membersQuery(userId, campaign.id),
     enabled: menuOpened && campaign.role === 'dm',
@@ -547,38 +573,35 @@ function CampaignCard({
   return (
     <Paper className="campaign-card hub-card">
       <div className="hub-cover">
-        <img
-          src={artUrl(`covers/${cover}`)}
-          alt=""
-          aria-hidden="true"
-          loading="lazy"
-          decoding="async"
-          draggable={false}
-        />
+        <CampaignCoverArt cover={cover} lazy />
       </div>
       <Stack className="hub-card-body" gap="sm">
-        <div className="hub-card-identity">
-          <Title order={2} className="user-copy">
-            {campaign.name}
-          </Title>
-          {mark}
-          <Text component="span" fw={600} size="sm">
-            {t(`campaign.role.${campaign.role}`)}
-          </Text>
-          <Text size="sm" c="dimmed">
-            {date
-              ? t('activation.campaign.lastOpened', { date })
-              : t('activation.campaign.noVisit')}
-          </Text>
+        <div className="hub-card-words" onClick={openFromWords}>
+          <div className="hub-card-identity">
+            <Title order={2} className="user-copy">
+              {campaign.name}
+            </Title>
+            {mark}
+            <Text component="span" fw={600} size="sm">
+              {t(`campaign.role.${campaign.role}`)}
+            </Text>
+            <Text size="sm" c="dimmed">
+              {date
+                ? t('activation.campaign.lastOpened', { date })
+                : t('activation.campaign.noVisit')}
+            </Text>
+          </div>
+          {campaign.description && (
+            <Text c="dimmed" className="user-copy hub-card-description">
+              {campaign.description}
+            </Text>
+          )}
         </div>
-        {campaign.description && (
-          <Text c="dimmed" className="user-copy hub-card-description">
-            {campaign.description}
-          </Text>
-        )}
         <Group gap="xs" wrap="nowrap" className="hub-card-actions">
           <Button
             component={Link}
+            ref={link}
+            className="hub-card-open"
             to={`/campaign/${campaign.id}`}
             rightSection={<ArrowRight size={18} aria-hidden="true" />}
             variant="default"
@@ -595,7 +618,14 @@ function CampaignCard({
             withInitialFocusPlaceholder={false}
           >
             <Menu.Target>
-              <ActionIcon ref={trigger} variant="subtle" size={44} aria-label={more} title={more}>
+              <ActionIcon
+                ref={trigger}
+                className="hub-card-more"
+                variant="subtle"
+                size={44}
+                aria-label={more}
+                title={more}
+              >
                 <Ellipsis size={20} aria-hidden="true" />
               </ActionIcon>
             </Menu.Target>

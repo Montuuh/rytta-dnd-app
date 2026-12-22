@@ -98,6 +98,10 @@ type World = {
   joins?: number
   /** Delay every read the landing makes (ms). */
   slow?: number
+  /** RYT-256: the DM's own words, long. */
+  scene?: string
+  reward?: string
+  note?: string
 }
 
 /** Routes the reads of the landing for one state of the table. Later routes win in Playwright. */
@@ -154,8 +158,8 @@ async function world(page: Page, state: World = {}) {
     return json(route, {
       lastEncounter: null,
       privateNote: '',
-      nextScene: state.thread ? 'Bajan a la cripta del faro' : '',
-      pendingReward: state.thread ? '120 po' : '',
+      nextScene: state.thread ? (state.scene ?? 'Bajan a la cripta del faro') : '',
+      pendingReward: state.thread ? (state.reward ?? '120 po') : '',
       sharedRecap: '',
       hasSummary: Boolean(state.thread),
       revision: state.thread ? 2 : 0,
@@ -175,7 +179,7 @@ async function world(page: Page, state: World = {}) {
                 id: '7c000000-0000-4000-8000-0000000000a1',
                 session_id: live.session!.id,
                 kind: 'text',
-                body: 'Arin rompe el sello de la cripta',
+                body: state.note ?? 'Arin rompe el sello de la cripta',
                 person_id: null,
                 fact_id: null,
                 picture: null,
@@ -851,6 +855,56 @@ test.describe('slow answers and warm caches', () => {
     expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(2)
   })
 
+  test('RYT-256 a long scene, reward and last note take two lines each: the party row stays, the whole text opens', async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name === 'identity-desktop', 'phone and tablet')
+    const long = (words: string) => `${words} `.repeat(8).trim()
+    const scene = long('Bajan a la cripta del faro apagado mientras sube la marea.')
+    const note = long('Arin rompe el sello de la cripta y algo respira al otro lado.')
+    const { state } = await world(page, {
+      thread: true,
+      scene,
+      note,
+      reward: long('120 po y el anillo del farero.'),
+    })
+    await page.goto(home)
+    const card = now(page)
+    await expect(
+      page.getByRole('region', { name: 'El grupo' }).locator('.party-glance-link').first(),
+    ).toBeVisible()
+    const refresh = page.getByRole('button', { name: 'Actualizar', exact: true })
+    await refresh.focus()
+    await record(page)
+    state.session = true
+    await page.keyboard.press('Enter')
+    await expect(card).toContainText('Arin rompe el sello')
+    await page.waitForTimeout(300)
+    const tops = (await frames(page))
+      .map((frame) => frame.party)
+      .filter((top): top is number => top !== null)
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(2)
+    for (const [name, text] of [
+      ['Ver la escena entera', scene],
+      ['Ver la nota entera', note],
+    ] as const) {
+      const toggle = card.getByRole('button', { name })
+      const words = card.getByText(text)
+      const lines = () =>
+        words.evaluate((el) => el.clientHeight / parseFloat(getComputedStyle(el).lineHeight))
+      expect(Math.round(await lines())).toBe(2)
+      await expectTouchTargets(page, '.dm-now-lines-toggle:visible')
+      await toggle.focus()
+      await page.keyboard.press('Enter')
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+      expect(await lines()).toBeGreaterThan(2.5)
+      expect(await words.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true)
+      await page.keyboard.press('Enter')
+      expect(Math.round(await lines())).toBe(2)
+    }
+    await axeClean(page)
+  })
+
   test('a fight starting while the page is open: the party is in one place in every frame', async ({
     page,
   }, info) => {
@@ -1219,4 +1273,170 @@ test.describe('evidence in both schemes', () => {
       await shoot(page, `text-150-${theme}`, width(page))
     })
   }
+})
+
+test.describe('RYT-260 the shell around every screen', () => {
+  const phoneAndTablet = 'identity-desktop'
+
+  test('A-3 one banner while a drawer or a dialog is open', async ({ page }, info) => {
+    test.skip(info.project.name === phoneAndTablet, 'phone and tablet')
+    await world(page, { session: true, thread: true })
+    const banner = page.getByRole('banner')
+    const overlay = page.getByRole('dialog').first()
+    const open: [string, string, (page: Page) => Promise<void>][] = [
+      [
+        'Settings',
+        home,
+        async (page) => {
+          await page.getByRole('button', { name: /^Perfil/ }).click()
+          await page.getByRole('menuitem', { name: 'Ajustes' }).click()
+        },
+      ],
+      ['the note', home, (page) => now(page).getByRole('button', { name: 'Añadir nota' }).click()],
+      [
+        'the rehearsal',
+        home,
+        (page) => page.getByRole('button', { name: 'Ensayar en solitario' }).click(),
+      ],
+      ['Give gold', `${home}/party?do=give`, async () => {}],
+      ['the gold journal', `${home}/party?do=journal`, async () => {}],
+      ['the reward', `${home}/party?do=reward`, async () => {}],
+      ['the search', home, (page) => page.getByRole('button', { name: /^Buscar/ }).click()],
+    ]
+    for (const [name, path, act] of open) {
+      await page.goto(path)
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      await act(page)
+      await expect(overlay, name).toBeVisible()
+      // By the element too: the page behind a dialog is hidden from the accessibility tree.
+      expect(
+        await page.evaluate(
+          () =>
+            [...document.querySelectorAll('header')].filter(
+              (el) => !el.closest('main, article, aside, nav, section:not([role])'),
+            ).length,
+        ),
+        name,
+      ).toBe(1)
+      expect(await banner.count(), name).toBeLessThanOrEqual(1)
+    }
+  })
+
+  for (const theme of ['default', 'parchment'])
+    test(`RYT-249 switches and fields stand out (${theme})`, async ({ page }, info) => {
+      test.skip(info.project.name === phoneAndTablet, 'phone and tablet')
+      test.slow()
+      await page.addInitScript((theme) => localStorage.setItem('rytta-theme', theme), theme)
+      await world(page)
+      const measure = () =>
+        page.evaluate(() => {
+          const canvas = document.createElement('canvas').getContext('2d', {
+            willReadFrequently: true,
+          })!
+          const paint = (...colors: string[]) => {
+            canvas.clearRect(0, 0, 1, 1)
+            for (const color of colors) {
+              canvas.fillStyle = color
+              canvas.fillRect(0, 0, 1, 1)
+            }
+            const [r, g, b] = [...canvas.getImageData(0, 0, 1, 1).data].map((value) => {
+              const c = value / 255
+              return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+            })
+            return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+          }
+          const ratio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+          const ground = (el: Element | null): string[] =>
+            el ? [...ground(el.parentElement), getComputedStyle(el).backgroundColor] : []
+          const shown = (el: HTMLElement) => el.checkVisibility() && el.offsetWidth > 0
+          return {
+            fields: [...document.querySelectorAll<HTMLElement>('.mantine-Input-input')]
+              .filter((el) => shown(el) && !el.closest('[data-variant="unstyled"]'))
+              .filter((el) => !el.matches(':disabled'))
+              .map((el) => ({
+                what: el.getAttribute('aria-label') ?? el.id,
+                ratio: ratio(
+                  paint(...ground(el.parentElement), getComputedStyle(el).borderBottomColor),
+                  paint(...ground(el.parentElement)),
+                ),
+              })),
+            switches: [...document.querySelectorAll<HTMLInputElement>('.mantine-Switch-input')]
+              .filter((el) => shown(el.nextElementSibling as HTMLElement) && !el.disabled)
+              .map((el) => {
+                const track = el.nextElementSibling!
+                const thumb = track.querySelector('.mantine-Switch-thumb')!
+                return {
+                  what: `${el.getAttribute('aria-label') ?? el.id} ${el.checked}`,
+                  ratio: ratio(paint(...ground(thumb)), paint(...ground(track))),
+                }
+              }),
+          }
+        })
+      const seen = { fields: 0, switches: 0 }
+      for (const path of [
+        '',
+        '/members?panel=modules',
+        '/members?panel=items',
+        '/members?panel=bestiary',
+        '/combat',
+        '/session?close=1',
+        '/glossary',
+        '/party',
+      ]) {
+        await page.goto(`${home}${path}`)
+        await expect(page.locator('main h1')).toBeAttached({ timeout: 20_000 })
+        await page.waitForTimeout(800)
+        const { fields, switches } = await measure()
+        if (process.env.RYT_MEASURE) console.log(theme, path, JSON.stringify({ fields, switches }))
+        expect(
+          fields.filter((field) => field.ratio < 3),
+          path,
+        ).toEqual([])
+        expect(
+          switches.filter((control) => control.ratio < 6),
+          path,
+        ).toEqual([])
+        seen.fields += fields.length
+        seen.switches += switches.length
+      }
+      expect(seen.fields).toBeGreaterThan(3)
+      expect(seen.switches).toBeGreaterThan(8)
+    })
+
+  for (const size of ['100%', '150%'])
+    test(`RYT-259 the text of a link button stands in the middle of its height (${size})`, async ({
+      page,
+    }, info) => {
+      test.skip(info.project.name === phoneAndTablet, 'phone and tablet')
+      await world(page, { fight: true, thread: true })
+      let links = 0
+      for (const path of ['./', home, `${home}/party`, `${home}/combat`, `${home}/session`]) {
+        await page.goto(path)
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+        await page.addStyleTag({ content: `html { font-size: ${size} }` })
+        await page.waitForTimeout(400)
+        const measured = await page
+          .locator('a.mantine-Button-root:visible')
+          .evaluateAll((buttons) =>
+            buttons.map((button) => {
+              const middle = (el: Element) => {
+                const box = el.getBoundingClientRect()
+                return box.top + box.height / 2
+              }
+              return {
+                text: button.textContent,
+                off: Math.abs(
+                  middle(button) - middle(button.querySelector('.mantine-Button-label')!),
+                ),
+              }
+            }),
+          )
+        expect(
+          measured.filter((button) => button.off > 0.5),
+          path,
+        ).toEqual([])
+        links += measured.length
+      }
+      expect(links).toBeGreaterThan(3)
+    })
 })

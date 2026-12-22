@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { Suspense, useState } from 'react'
 import {
   Alert,
   Button,
@@ -21,10 +21,11 @@ import { SpendWarning } from './ai-warning'
 import { AiCampaigns } from './ai-campaigns'
 import { AiLog } from './ai-log'
 import { AiLimitsPanel } from './ai-limits'
+import { lazyPart } from '@/shared/lib/failed-parts'
 import './ai.css'
 
 // RYT-233: the AI connections feature loads on its own, never with the app shell.
-const McpUsagePanel = lazy(() =>
+const McpUsagePanel = lazyPart(() =>
   import('@/features/ai-connections').then((module) => ({ default: module.McpUsagePanel })),
 )
 

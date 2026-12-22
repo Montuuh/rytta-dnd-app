@@ -1,7 +1,13 @@
 import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { identityFixture, campaignId } from './fixtures/identity.ts'
-import { expectTouchTargets, capture, limitMatrix, expectArtPrompt } from './fixtures/audit.ts'
+import {
+  expectNamesHoldText,
+  expectTouchTargets,
+  capture,
+  limitMatrix,
+  expectArtPrompt,
+} from './fixtures/audit.ts'
 import { forgeStep, forgeToEnd, giveItem, storeAction } from './fixtures/storeroom.ts'
 
 const url = `./campaign/${campaignId}/inventory`
@@ -435,4 +441,14 @@ test('RYT-149 tap, hold, keyboard and a double tap each spend exactly one unit',
   await expect(card.getByRole('alert')).toHaveCount(0)
   await expect(card.locator('.card-result')).toContainText('Usaste 1. Te queda 1')
   expect(uses).toHaveLength(4)
+})
+
+test('RYT-260 every stack is named with the words its tile or row shows', async ({ page }) => {
+  await identityFixture(page, { player: true, sheet: 'complete', inventory: true })
+  await page.goto(url)
+  await expect(page.locator('.item-tile').first()).toBeVisible()
+  await expectNamesHoldText(page, '#main-content')
+  await page.locator('.store-view label').nth(1).click()
+  await expect(page.locator('.satchel-list .store-row').first()).toBeVisible()
+  await expectNamesHoldText(page, '#main-content')
 })

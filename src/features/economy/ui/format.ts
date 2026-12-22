@@ -1,4 +1,9 @@
+import { MINUS } from '@/shared/lib/signed'
+
 const NARROW_NBSP = '\u202f'
+
+const printed = (part: Intl.NumberFormatPart, spanish: boolean) =>
+  part.type === 'minusSign' ? MINUS : part.type === 'group' && spanish ? NARROW_NBSP : part.value
 
 /**
  * A number in the reader's locale. Spanish groups from four digits and, as the Treasury writes
@@ -11,7 +16,7 @@ export function formatNumber(value: number, language: string, maximumFractionDig
     useGrouping: spanish ? 'always' : true,
   })
     .formatToParts(value)
-    .map((part) => (part.type === 'group' && spanish ? NARROW_NBSP : part.value))
+    .map((part) => printed(part, spanish))
     .join('')
 }
 
@@ -22,8 +27,6 @@ export function formatGold(value: number, language: string) {
     ? formatNumber(rounded, language, 0)
     : new Intl.NumberFormat(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
         .formatToParts(rounded)
-        .map((part) =>
-          part.type === 'group' && language.startsWith('es') ? NARROW_NBSP : part.value,
-        )
+        .map((part) => printed(part, language.startsWith('es')))
         .join('')
 }

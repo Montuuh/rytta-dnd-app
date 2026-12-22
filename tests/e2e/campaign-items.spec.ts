@@ -2338,3 +2338,26 @@ test('RYT-184 an unreachable library shows the group error with a retry', async 
     resetItemPacks()
   }
 })
+
+test('RYT-182 Escape in the storeroom search clears it first, then closes the open pane', async ({
+  page,
+}, info) => {
+  test.skip(
+    info.project.name.endsWith('mobile'),
+    'A phone opens an item in a sheet, not beside the search',
+  )
+  await identityFixture(page, { inventory: true, party: true })
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto(url)
+  await page.locator('.store-row-main').first().click()
+  const pane = page.locator('.store-work[data-pane="open"]')
+  await expect(pane).toBeVisible()
+  const search = page.getByRole('searchbox')
+  await search.fill('e')
+  await search.press('Escape')
+  await expect(search).toHaveValue('')
+  await expect(pane).toBeVisible()
+  await search.press('Escape')
+  await expect(pane).toHaveCount(0)
+  await expect(search).toBeFocused()
+})

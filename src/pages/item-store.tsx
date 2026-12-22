@@ -574,6 +574,13 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
       value={search}
       onChange={(event) => setSearch(event.currentTarget.value)}
       onKeyDown={(event) => {
+        // Escape clears the search first, then closes the open pane; focus stays here.
+        if (event.key === 'Escape' && (search || (pane && sheetItem))) {
+          event.preventDefault()
+          if (search) setSearch('')
+          else setSheetId(null)
+          return
+        }
         // Enter opens the best match.
         if (event.key !== 'Enter' || event.nativeEvent.isComposing || !items[0]) return
         event.preventDefault()

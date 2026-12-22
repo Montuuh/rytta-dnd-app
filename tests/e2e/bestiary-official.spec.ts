@@ -338,7 +338,7 @@ test('RYT-184 a creature of another pack is used by its `<pack ref>--<key>` refe
   await expect(row).toBeVisible()
   await expect(row).toContainText('en un encuentro')
   // Several packs are enabled: the row names its pack.
-  await expect(row.locator('.bst-row-meta')).toContainText(/ · \S/)
+  await expect(row.locator('.bst-row-meta')).toContainText(/\s·\s\S/)
   await chooseSource(page, 'Todas')
   await expect(page.getByText('332 criaturas', { exact: true })).toBeVisible()
   await page.getByRole('searchbox', { name: 'Buscar criatura' }).fill('trol')

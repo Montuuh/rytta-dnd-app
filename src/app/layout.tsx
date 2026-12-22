@@ -51,6 +51,7 @@ import {
 } from '@/features/campaigns'
 import { closeOnEscapeWhileOpening } from '@/shared/ui/escape-while-opening'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
+import { PartBoundary } from '@/shared/ui/part-boundary'
 import { useBackToClose } from '@/shared/ui/use-back-to-close'
 import { artUrl } from '@/shared/ui/art-url'
 import { RecoveryDialog, UsernameDialog, useAuth, useSignOut, useUsername } from '@/features/auth'
@@ -485,6 +486,7 @@ export function Layout() {
     }
     wasSignedIn.current = !!state.user
   }, [state.user, closeSettings])
+  const pageTitleKey = documentTitleKey({ pathname, live, signedIn: state.status === 'signed-in' })
   const [ownTurn, setOwnTurn] = useState(false)
   useEffect(() => {
     const on = (event: Event) =>
@@ -502,16 +504,11 @@ export function Layout() {
       if (!withinLibrary) window.scrollTo(0, 0)
       previousPath.current = pathname
     }
-    const titleKey = documentTitleKey({
-      pathname,
-      live,
-      signedIn: state.status === 'signed-in',
-    })
-    const title = titleKey ? t(titleKey) : (campaign?.name ?? 'Rytta')
+    const title = pageTitleKey ? t(pageTitleKey) : (campaign?.name ?? 'Rytta')
     const base = title === 'Rytta' ? 'Rytta' : `${title} · Rytta`
     // RYT-126: on the Player's own turn a background tab says so (combat raises the event).
     document.title = ownTurn ? `${t('combat.turn.yours')} ${base}` : base
-  }, [pathname, t, live, state.status, settingsOpened, campaign?.name, ownTurn])
+  }, [pathname, t, pageTitleKey, settingsOpened, campaign?.name, ownTurn])
   const enterPreview = (userId: string | null, label: string | null) => {
     setPreviewUserId(userId)
     setPreviewLabel(label)
@@ -761,27 +758,6 @@ export function Layout() {
                             <Menu.Divider />
                           </>
                         )}
-                        {/* RYT-095: leaving belongs to the open campaign, in its own group above the
-                          account items; never from the DM's Player view. */}
-                        {live &&
-                          state.user &&
-                          campaign &&
-                          !fromShell &&
-                          !playerPreview &&
-                          !adminInside && (
-                            <>
-                              <Menu.Label className="user-copy">{campaign.name}</Menu.Label>
-                              <LeaveCampaignItem
-                                block={leaveBlock(campaign.role, members.data, members.isError)}
-                                onSelect={() => {
-                                  // The dialog takes focus; it hands it back to the trigger on cancel.
-                                  restoreMenuFocus.current = false
-                                  setLeaving({ id: campaign.id, name: campaign.name })
-                                }}
-                              />
-                              <Menu.Divider />
-                            </>
-                          )}
                         {/* Language and theme live only in the Settings drawer (RYT-033, RYT-069). */}
                         <Menu.Item
                           leftSection={<Settings size={18} aria-hidden="true" />}
@@ -805,6 +781,27 @@ export function Layout() {
                             </Menu.Item>
                           </>
                         )}
+                        {/* RYT-095, F-041: leaving belongs to the open campaign: its own group, last and
+                          apart from the account items; never from the DM's Player view. */}
+                        {live &&
+                          state.user &&
+                          campaign &&
+                          !fromShell &&
+                          !playerPreview &&
+                          !adminInside && (
+                            <>
+                              <Menu.Divider />
+                              <Menu.Label className="user-copy">{campaign.name}</Menu.Label>
+                              <LeaveCampaignItem
+                                block={leaveBlock(campaign.role, members.data, members.isError)}
+                                onSelect={() => {
+                                  // The dialog takes focus; it hands it back to the trigger on cancel.
+                                  restoreMenuFocus.current = false
+                                  setLeaving({ id: campaign.id, name: campaign.name })
+                                }}
+                              />
+                            </>
+                          )}
                       </Menu.Dropdown>
                     </Menu>
                   )}
@@ -840,7 +837,9 @@ export function Layout() {
               <ConnectionContext.Provider value={connection.phase}>
                 <SettingsDrawerContext.Provider value={settings.open}>
                   <RewardHost campaignId={dmTools && campaign ? campaign.id : null}>
-                    <Outlet key={state.user?.id ?? 'guest'} />
+                    <PartBoundary at={pathname} name={pageTitleKey ? t(pageTitleKey) : undefined}>
+                      <Outlet key={state.user?.id ?? 'guest'} />
+                    </PartBoundary>
                   </RewardHost>
                 </SettingsDrawerContext.Provider>
               </ConnectionContext.Provider>
@@ -874,7 +873,9 @@ export function Layout() {
               setSettingsShown(false)
             }}
           >
-            <SettingsPanel onLeave={settings.close} onDialogChange={setAccountDialog} />
+            <PartBoundary look="panel" name={t('nav.settings')}>
+              <SettingsPanel onLeave={settings.close} onDialogChange={setAccountDialog} />
+            </PartBoundary>
           </Drawer>
           {leaving && (
             <LeaveCampaignDialog

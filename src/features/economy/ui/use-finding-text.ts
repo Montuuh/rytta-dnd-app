@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { signedChange } from '@/shared/lib/signed'
 import type { Finding, Params } from '../domain/findings'
 import { formatGold, formatNumber } from './format'
 
@@ -9,10 +10,6 @@ export type FindingText = {
   fix: string
   alt: string | null
 }
-
-/** A signed percentage as the table writes it: −50, +10, 0. */
-const signed = (value: number) =>
-  value > 0 ? `+${value}` : value < 0 ? `−${Math.abs(value)}` : '0'
 
 /** Words every rule's sentences. Amounts (`…Gp`) are money in the reader's locale; names pass through. */
 export function useFindingText() {
@@ -31,7 +28,7 @@ export function useFindingText() {
     const out: Record<string, string | number> = {}
     for (const [key, value] of Object.entries(raw)) {
       if (typeof value === 'number' && key.endsWith('Gp')) out[key] = gp(value)
-      else if (typeof value === 'number' && key === 'modifier') out[key] = signed(value)
+      else if (typeof value === 'number' && key === 'modifier') out[key] = signedChange(value)
       else if (typeof value === 'number' && !Number.isInteger(value) && key !== 'count')
         out[key] = formatNumber(value, language)
       else out[key] = value

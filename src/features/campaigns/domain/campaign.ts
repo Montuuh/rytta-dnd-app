@@ -107,6 +107,8 @@ export const invitationSchema = z.object({
   character_name: z.string().nullable(),
   email: z.email(),
   expires_at: z.iso.datetime({ offset: true }),
+  /** Who invites; null without a username, absent from a server before RYT-260. */
+  inviter_username: z.string().nullish(),
 })
 export const memberSchema = z.object({
   user_id: z.uuid(),

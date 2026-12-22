@@ -1,0 +1,45 @@
+/* A part of the app that could not load, in the place it would take (RYT-259). */
+.part-failure {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 28px 20px;
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  background: var(--app-surface);
+  text-align: center;
+}
+.part-failure p,
+.part-failure-sheet p {
+  margin: 0;
+}
+.part-failure p:not(.part-failure-title) {
+  color: var(--app-muted);
+}
+.part-failure-icon {
+  color: var(--warn);
+}
+.part-failure-title {
+  margin: 0;
+  font-family: Georgia, Cambria, serif;
+  font-size: 1.15rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.part-failure-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--app-muted);
+}
+.part-failure-sheet {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+}
+.part-failure-start {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}

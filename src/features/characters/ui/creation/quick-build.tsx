@@ -3,7 +3,7 @@ import { isClassKey } from '../../domain/rules'
 import { useClassCatalog, useOriginCatalog, useOriginNames } from '../class-catalog'
 import { backgroundDefFor, offeredSpecies, speciesDefFor } from '../../domain/origin-catalog'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { Alert, Button, Group, Progress, Stack, Text, TextInput, Title } from '@mantine/core'
+import { Alert, Button, Group, Progress, Stack, Text, Title } from '@mantine/core'
 import { ArrowLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { CopyArtPrompt } from '@/shared/ui/copy-art-prompt'
@@ -15,6 +15,7 @@ import { CharacterPortrait } from '@/features/inventory'
 import { quickBackground, quickDraft } from '../../domain/quick'
 import { pickedSpells } from '../../domain/kit-review'
 import type { SheetRow } from '../../domain/sheet'
+import { NameLine } from './name-line'
 import { useCreateSheet } from './use-create-sheet'
 import type { ClassKey } from '../../domain/srd'
 import { useResourceNames } from '../resource-names'
@@ -70,17 +71,12 @@ export function QuickBuild({
   const speciesPack = packWhenShared(speciesList, originNames.name, originNames.language)
   const [speciesKey, setSpeciesKey] = useState<string | null>(null)
   const [name, setName] = useState(characterName)
-  const [renaming, setRenaming] = useState(false)
-  const nameInput = useRef<HTMLInputElement>(null)
   const [asked, setAsked] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
   const finishRef = useRef<HTMLButtonElement>(null)
   const { create, action, claim } = useCreateSheet(sheet, characterName, sheetPath)
   const groupId = useId()
   useEffect(() => heading.current?.focus(), [step])
-  useEffect(() => {
-    if (renaming) nameInput.current?.focus()
-  }, [renaming])
   const classDef = classKey ? classDefFor(catalog, classKey) : null
   const backgroundKey = classKey ? quickBackground[classKey] : null
   const backgroundDef = backgroundKey ? backgroundDefFor(origins, backgroundKey) : null
@@ -218,32 +214,7 @@ export function QuickBuild({
               editable
               emblem={classEmblem(classKey)}
             />
-            {renaming ? (
-              <TextInput
-                ref={nameInput}
-                className="grow-input"
-                label={t('creation.name')}
-                maxLength={100}
-                required
-                value={name}
-                onChange={(event) => setName(event.currentTarget.value)}
-                error={name.trim() ? undefined : t('creation.nameRequired')}
-              />
-            ) : (
-              <div className="kit-name">
-                <span className="kit-name-label">{t('creation.name')}</span>
-                <span className="kit-name-line">
-                  <span className="kit-name-value user-copy">{name}</span>
-                  <Button
-                    variant="subtle"
-                    aria-label={t('creation.nameChangeNamed')}
-                    onClick={() => setRenaming(true)}
-                  >
-                    {t('creation.nameChange')}
-                  </Button>
-                </span>
-              </div>
-            )}
+            <NameLine name={name} onChange={setName} />
           </Group>
           <CopyArtPrompt
             subject={{
@@ -323,10 +294,7 @@ export function QuickBuild({
           loading={action.isPending || claim.isPending}
           disabled={last && (!finalDraft || !name.trim() || review.preview.isPending)}
           onClick={() => {
-            if (missing) {
-              if (current === 'portrait') setRenaming(true)
-              return setAsked(true)
-            }
+            if (missing) return setAsked(true)
             if (last)
               return void (
                 finalDraft && create(finalDraft, name, review.request()).catch(() => undefined)

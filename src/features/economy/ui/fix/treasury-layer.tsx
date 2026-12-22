@@ -1,21 +1,24 @@
-import { lazy, Suspense, useMemo, type ComponentProps } from 'react'
+import { Suspense, useMemo, type ComponentProps } from 'react'
+import { lazyPart } from '@/shared/lib/failed-parts'
 import { Outlet } from 'react-router'
 import { useCampaign } from '@/features/campaigns'
 import { config } from '@/shared/lib/config'
 import { listingMarkId, TreasuryContext, type TreasuryTools } from '@/shared/ui/treasury-context'
 
 // The pieces (and the rules they run) load when a price screen first draws one.
-const Mark = lazy(() =>
+const Mark = lazyPart(() =>
   import('./listing-mark').then((module) => ({ default: module.ListingMark })),
 )
-const Fix = lazy(() => import('./listing-mark').then((module) => ({ default: module.ListingFix })))
-const Resale = lazy(() =>
+const Fix = lazyPart(() =>
+  import('./listing-mark').then((module) => ({ default: module.ListingFix })),
+)
+const Resale = lazyPart(() =>
   import('./resale-hint').then((module) => ({ default: module.ResaleHint })),
 )
-const Modifier = lazy(() =>
+const Modifier = lazyPart(() =>
   import('./resale-hint').then((module) => ({ default: module.ModifierHint })),
 )
-const Check = lazy(() =>
+const Check = lazyPart(() =>
   import('./proposal-check').then((module) => ({ default: module.ProposalCheck })),
 )
 

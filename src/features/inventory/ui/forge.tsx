@@ -17,6 +17,7 @@ import {
   UnstyledButton,
   useCombobox,
 } from '@mantine/core'
+import { signedChange } from '@/shared/lib/signed'
 import { Modal } from '@/shared/ui/overlays'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
@@ -130,23 +131,22 @@ function ForgePreview({
   const { format } = useWeightFormat()
   const p = draft.properties
   const shown = name.trim() || t('forge.unnamed')
-  const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`
   const facts = [
     draft.category === 'weapon' && p.dice
       ? `${p.dice} ${t(`inventory.damage.${p.damageType ?? 'slashing'}`)}`
       : null,
     draft.category === 'weapon' && p.attackBonus
-      ? `${signed(p.attackBonus)} ${t('inventory.forge.attackShort')}`
+      ? `${signedChange(p.attackBonus)} ${t('inventory.forge.attackShort')}`
       : null,
     draft.category === 'weapon' && p.damageBonus
-      ? `${signed(p.damageBonus)} ${t('inventory.forge.damageShort')}`
+      ? `${signedChange(p.damageBonus)} ${t('inventory.forge.damageShort')}`
       : null,
     draft.category === 'armor' ? `${t('inventory.card.armor')} ${p.base ?? 10}` : null,
     draft.category === 'shield' ? `+${p.acBonus ?? 2} ${t('inventory.card.shield')}` : null,
     draft.category !== 'shield' && p.acBonus
-      ? `${signed(p.acBonus)} ${t('inventory.forge.acShort')}`
+      ? `${signedChange(p.acBonus)} ${t('inventory.forge.acShort')}`
       : null,
-    p.speedBonus ? `${signed(p.speedBonus)} ${t('inventory.card.feet')}` : null,
+    p.speedBonus ? `${signedChange(p.speedBonus)} ${t('inventory.card.feet')}` : null,
     p.rations ? t('items.supplies.rationsEach', { count: p.rations }) : null,
     p.water ? t('items.supplies.waterEach', { count: p.water }) : null,
     p.container?.loadReductionPercent

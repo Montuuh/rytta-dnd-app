@@ -1,6 +1,17 @@
-import { BrowserRouter, Navigate, Outlet, Route, Routes, useNavigate } from 'react-router'
-import { lazy, Suspense, useEffect } from 'react'
+import {
+  BrowserRouter,
+  Navigate,
+  Outlet,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from 'react-router'
+import { Suspense, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { LoadingScreen } from '@/shared/ui/loading-screen'
+import { PartBoundary } from '@/shared/ui/part-boundary'
+import { lazyPart } from '@/shared/lib/failed-parts'
 import { Layout, SettingsRoute } from './layout'
 import {
   CampaignBoundary,
@@ -26,116 +37,103 @@ import { LegalPage } from '@/pages/legal-page'
 import { CampaignTreasuryLayer } from '@/features/economy'
 // RYT-257: the frame with its field; the results load when a hand reaches the magnifier or it is opened.
 import { SearchLayer } from '@/features/search'
+// RYT-256: the header's bell brings the news with the app, so its layer has no load of its own to fail.
+import { HubNewsMark, NewsLayer } from '@/features/news'
 
 // RYT-034: campaign pages render inside the trade layer (invitation popup, window, dock).
-const TradeLayer = lazy(() =>
+const TradeLayer = lazyPart(() =>
   import('@/features/trades').then((module) => ({ default: module.TradeLayer })),
 )
 // RYT-008: the glossary layer makes rules terms clickable on every campaign page.
-const CampaignGlossaryLayer = lazy(() =>
+const CampaignGlossaryLayer = lazyPart(() =>
   import('@/features/glossary').then((module) => ({ default: module.CampaignGlossaryLayer })),
 )
 // RYT-191 to RYT-195: the campaign's AI layer (importer, Forge, jobs and Oracle).
-const CampaignAiLayer = lazy(() =>
+const CampaignAiLayer = lazyPart(() =>
   import('@/features/ai-forge').then((module) => ({ default: module.CampaignAiLayer })),
 )
-const StandaloneGlossaryLayer = lazy(() =>
+const StandaloneGlossaryLayer = lazyPart(() =>
   import('@/features/glossary').then((module) => ({ default: module.StandaloneGlossaryLayer })),
 )
-const GlossaryPage = lazy(() =>
+const GlossaryPage = lazyPart(() =>
   import('@/features/glossary').then((module) => ({ default: module.GlossaryPage })),
 )
-const CharacterParty = lazy(() =>
+const CharacterParty = lazyPart(() =>
   import('@/features/characters').then((module) => ({ default: module.CharacterParty })),
 )
 
 // RYT-044: the Player character manager (roster and active character).
-const CharacterRosterPage = lazy(() =>
+const CharacterRosterPage = lazyPart(() =>
   import('@/features/characters').then((module) => ({ default: module.CharacterRosterPage })),
 )
 
-const CharacterSheetPage = lazy(() =>
+const CharacterSheetPage = lazyPart(() =>
   import('@/features/characters').then((module) => ({ default: module.CharacterSheetPage })),
 )
-const CharacterCreationPage = lazy(() =>
+const CharacterCreationPage = lazyPart(() =>
   import('@/features/characters').then((module) => ({ default: module.CharacterCreationPage })),
 )
 
-const DmCenterPage = lazy(() =>
+const DmCenterPage = lazyPart(() =>
   import('@/pages/dm-center-page').then((module) => ({ default: module.DmCenterPage })),
 )
 
-const InventoryPage = lazy(() =>
+const InventoryPage = lazyPart(() =>
   import('@/features/inventory').then((module) => ({ default: module.InventoryPage })),
 )
-const ShopsPage = lazy(() =>
+const ShopsPage = lazyPart(() =>
   import('@/features/shops').then((module) => ({ default: module.ShopsPage })),
 )
 
-const SessionPage = lazy(() =>
+const SessionPage = lazyPart(() =>
   import('@/pages/session-page').then((module) => ({ default: module.SessionPage })),
 )
-const CombatPage = lazy(() =>
+const CombatPage = lazyPart(() =>
   import('@/features/combat').then((module) => ({ default: module.CombatPage })),
 )
-const CombatEncounterPage = lazy(() =>
+const CombatEncounterPage = lazyPart(() =>
   import('@/features/combat').then((module) => ({ default: module.CombatEncounterPage })),
 )
-const CombatTablePage = lazy(() =>
+const CombatTablePage = lazyPart(() =>
   import('@/features/combat').then((module) => ({ default: module.CombatTablePage })),
 )
 
 // ADR 032: the tabletop editor, the Player view and the chrome-less table screen.
-const TabletopPage = lazy(() =>
+const TabletopPage = lazyPart(() =>
   import('@/features/tabletop').then((module) => ({ default: module.TabletopPage })),
 )
-const TableProjectionButton = lazy(() =>
+const LazyProjectionButton = lazyPart(() =>
   import('@/features/tabletop').then((module) => ({ default: module.TableProjectionButton })),
 )
-const TabletopScenePage = lazy(() =>
+/** An extra of the fight: when it cannot load, the fight stays. */
+const TableProjectionButton = ({ campaignId }: { campaignId: string }) => (
+  <PartBoundary look="line">
+    <LazyProjectionButton campaignId={campaignId} />
+  </PartBoundary>
+)
+const TabletopScenePage = lazyPart(() =>
   import('@/features/tabletop').then((module) => ({ default: module.TabletopScenePage })),
 )
-const TabletopTablePage = lazy(() =>
+const TabletopTablePage = lazyPart(() =>
   import('@/features/tabletop').then((module) => ({ default: module.TabletopTablePage })),
 )
 
-const AiPendingLayer = lazy(() =>
+const AiPendingLayer = lazyPart(() =>
   import('@/features/ai-connections').then((module) => ({ default: module.AiPendingLayer })),
-)
-// RYT-254: a Player's news (counts, the notice, the tray the header bell opens, the loot card).
-// News is an adornment: when its chunk cannot load (offline before the shell is cached), the
-// campaign and the hub must still open, so the layer falls back to its children and the mark to nothing.
-const PassThrough = () => <Outlet />
-const NewsLayer = lazy(() =>
-  import('@/features/news').then(
-    (module) => ({ default: module.NewsLayer }),
-    () => ({ default: PassThrough }),
-  ),
-)
-const NoMark = (_props: { campaignId: string }) => null
-const HubNewsMark = lazy(() =>
-  import('@/features/news').then(
-    (module) => ({ default: module.HubNewsMark }),
-    () => ({ default: NoMark }),
-  ),
 )
 /** RYT-254 (N11): under a Player's campaign in the hub, its news; one summary read serves all. */
 const hubNewsMark: CampaignMark = (campaign) =>
-  campaign.role === 'player' ? (
-    <Suspense fallback={null}>
-      <HubNewsMark campaignId={campaign.id} />
-    </Suspense>
-  ) : null
-const AiPendingStrip = lazy(() =>
+  campaign.role === 'player' ? <HubNewsMark campaignId={campaign.id} /> : null
+const AiPendingStrip = lazyPart(() =>
   import('@/features/ai-connections').then((module) => ({ default: module.AiPendingStrip })),
 )
-const ConsentPage = lazy(() =>
+const ConsentPage = lazyPart(() =>
   import('@/features/ai-connections').then((module) => ({ default: module.ConsentPage })),
 )
-const ConnectGuidePage = lazy(() =>
+const ConnectGuidePage = lazyPart(() =>
   import('@/features/ai-connections').then((module) => ({ default: module.ConnectGuidePage })),
 )
-const ModulePage = lazy(() =>
+const ModulePage = lazyPart(() =>
   import('@/pages/module-page').then((module) => ({ default: module.ModulePage })),
 )
 
@@ -154,7 +152,23 @@ function ItemsRedirect() {
 /** RYT-234 (P6 A): a Player's first screen is Party; their AI's waiting changes show above it. */
 function PlayerAiStrip() {
   const { role } = useCampaign()
-  return role === 'player' ? <AiPendingStrip above /> : null
+  return role === 'player' ? (
+    <PartBoundary look="line">
+      <AiPendingStrip above />
+    </PartBoundary>
+  ) : null
+}
+
+/** RYT-259: a page that cannot load says so in its own place; the layers around it stay. */
+function PageOutlet({ look = 'page' }: { look?: 'page' | 'start' }) {
+  const { t } = useTranslation()
+  const { pathname } = useLocation()
+  const title = shellTitle(pathname)
+  return (
+    <PartBoundary look={look} at={pathname} name={title ? t(title) : undefined}>
+      <Outlet />
+    </PartBoundary>
+  )
 }
 
 /** J1-17: after signing in from a deep link the callback lands on the hub; this returns there. */
@@ -190,7 +204,9 @@ export function AppRouter() {
               path="campaign/:campaignId/tabletop-table"
               element={<CampaignBoundary shellTitle={shellTitle} />}
             >
-              <Route index element={<TabletopTablePage />} />
+              <Route element={<PageOutlet look="start" />}>
+                <Route index element={<TabletopTablePage />} />
+              </Route>
             </Route>
           )}
           {/* RYT-245 (I2 A): the invitation on a tablet or TV in the middle of the table. */}
@@ -199,7 +215,9 @@ export function AppRouter() {
               path="campaign/:campaignId/invite-table"
               element={<CampaignBoundary shellTitle={shellTitle} />}
             >
-              <Route index element={<InviteTablePage />} />
+              <Route element={<PageOutlet look="start" />}>
+                <Route index element={<InviteTablePage />} />
+              </Route>
             </Route>
           )}
           <Route element={<Layout />}>
@@ -239,52 +257,57 @@ export function AppRouter() {
                               <Route element={<CampaignGlossaryLayer />}>
                                 <Route element={<SearchLayer />}>
                                   <Route element={<ChronicleLiveLayer />}>
-                                    <Route index element={<CampaignLanding />} />
-                                    <Route
-                                      path="party"
-                                      element={
-                                        <>
-                                          <PlayerAiStrip />
-                                          <CharacterParty lead={<LastTime />} />
-                                        </>
-                                      }
-                                    />
-                                    <Route path="party/roster" element={<CharacterRosterPage />} />
-                                    <Route
-                                      path="party/:characterId"
-                                      element={<CharacterSheetPage />}
-                                    />
-                                    <Route
-                                      path="party/:characterId/create"
-                                      element={<CharacterCreationPage />}
-                                    />
-                                    <Route path="members" element={<DmCenterPage />} />
-                                    <Route path="session" element={<SessionPage />} />
-                                    {/* RYT-027: the storeroom moved into the DM Command Center. */}
-                                    <Route path="items" element={<ItemsRedirect />} />
-                                    <Route path="inventory" element={<InventoryPage />} />
-                                    <Route path="shops" element={<ShopsPage />} />
-                                    <Route path="quests" element={<QuestsPage />} />
-                                    <Route path="chronicles/*" element={<ChroniclesPage />} />
-                                    <Route path="combat" element={<CombatPage />} />
-                                    <Route
-                                      path="combat/:encounterId"
-                                      element={
-                                        <CombatEncounterPage projection={TableProjectionButton} />
-                                      }
-                                    />
-                                    <Route
-                                      path="combat/:encounterId/table"
-                                      element={<CombatTablePage />}
-                                    />
-                                    <Route path="glossary" element={<GlossaryPage />} />
-                                    <Route path="glossary/:entryId" element={<GlossaryPage />} />
-                                    <Route path="tabletop" element={<TabletopPage />} />
-                                    <Route
-                                      path="tabletop/:sceneId"
-                                      element={<TabletopScenePage />}
-                                    />
-                                    <Route path="*" element={<ModulePage />} />
+                                    <Route element={<PageOutlet />}>
+                                      <Route index element={<CampaignLanding />} />
+                                      <Route
+                                        path="party"
+                                        element={
+                                          <>
+                                            <PlayerAiStrip />
+                                            <CharacterParty lead={<LastTime />} />
+                                          </>
+                                        }
+                                      />
+                                      <Route
+                                        path="party/roster"
+                                        element={<CharacterRosterPage />}
+                                      />
+                                      <Route
+                                        path="party/:characterId"
+                                        element={<CharacterSheetPage />}
+                                      />
+                                      <Route
+                                        path="party/:characterId/create"
+                                        element={<CharacterCreationPage />}
+                                      />
+                                      <Route path="members" element={<DmCenterPage />} />
+                                      <Route path="session" element={<SessionPage />} />
+                                      {/* RYT-027: the storeroom moved into the DM Command Center. */}
+                                      <Route path="items" element={<ItemsRedirect />} />
+                                      <Route path="inventory" element={<InventoryPage />} />
+                                      <Route path="shops" element={<ShopsPage />} />
+                                      <Route path="quests" element={<QuestsPage />} />
+                                      <Route path="chronicles/*" element={<ChroniclesPage />} />
+                                      <Route path="combat" element={<CombatPage />} />
+                                      <Route
+                                        path="combat/:encounterId"
+                                        element={
+                                          <CombatEncounterPage projection={TableProjectionButton} />
+                                        }
+                                      />
+                                      <Route
+                                        path="combat/:encounterId/table"
+                                        element={<CombatTablePage />}
+                                      />
+                                      <Route path="glossary" element={<GlossaryPage />} />
+                                      <Route path="glossary/:entryId" element={<GlossaryPage />} />
+                                      <Route path="tabletop" element={<TabletopPage />} />
+                                      <Route
+                                        path="tabletop/:sceneId"
+                                        element={<TabletopScenePage />}
+                                      />
+                                      <Route path="*" element={<ModulePage />} />
+                                    </Route>
                                   </Route>
                                 </Route>
                               </Route>

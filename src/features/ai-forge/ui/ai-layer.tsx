@@ -1,6 +1,6 @@
 import { Text } from '@mantine/core'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { createContext, lazy, Suspense, useContext, useMemo, useState } from 'react'
+import { createContext, Suspense, useContext, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CampaignImportLayer, loadStatus } from '@/features/ai-import'
 import { useAuth } from '@/features/auth'
@@ -17,8 +17,9 @@ import { crForParty } from '../domain/forge'
 import { ForgePanel } from './forge-panel'
 import { JobsPanel } from './jobs-panel'
 import { Propose } from './propose'
+import { lazyPart } from '@/shared/lib/failed-parts'
 
-const OracleSheet = lazy(() =>
+const OracleSheet = lazyPart(() =>
   import('@/features/ai-oracle').then((module) => ({ default: module.OracleSheet })),
 )
 

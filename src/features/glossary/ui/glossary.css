@@ -79,7 +79,7 @@
   font-size: clamp(1.15rem, 1.02rem + 0.55vw, 1.5rem);
   min-height: 58px;
   border-width: 0 0 2px;
-  border-color: var(--app-border);
+  border-color: var(--app-field-border);
   border-radius: 10px 10px 0 0;
   background: var(--app-surface);
 }

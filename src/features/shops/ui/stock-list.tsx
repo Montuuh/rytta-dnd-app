@@ -16,6 +16,7 @@ import {
   UnstyledButton,
   Drawer,
 } from '@mantine/core'
+import { signed } from '@/shared/lib/signed'
 import { useBackToClose } from '@/shared/ui/use-back-to-close'
 import { useAiTools } from '@/shared/ui/ai-tools-context'
 import { listingMarkId, useTreasury } from '@/shared/ui/treasury-context'
@@ -349,7 +350,7 @@ function ListingRow({
                         })
                       }
                     >
-                      {pct > 0 ? `+${pct}%` : `${pct}%`}
+                      {`${signed(pct)}%`}
                     </Button>
                   ))}
                 </Group>

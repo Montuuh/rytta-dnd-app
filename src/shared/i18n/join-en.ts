@@ -9,7 +9,6 @@ export const joinEn = {
   'join.code.short': 'The code has six characters.',
   'join.code.malformed': 'This link has no valid code. Type it here.',
   'join.hub.row': 'Join with a code',
-  'join.hub.waiting': 'Waiting for the DM to let you in',
   'join.cancel': 'Cancel request',
   'join.cancelLabel': 'Cancel request to {{name}}',
   'join.cancelFailed': 'The request could not be cancelled. Try again.',

@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { Suspense } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Navigate, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -22,9 +22,10 @@ import { usePendingProposalCount } from '@/features/inventory'
 import { useAuth } from '@/features/auth'
 import { useAiTools } from '@/shared/ui/ai-tools-context'
 import { ItemStore } from './item-store'
+import { lazyPart } from '@/shared/lib/failed-parts'
 
 // RYT-233: the AI connections feature loads on its own, never with the app shell.
-const CampaignAiPanel = lazy(() =>
+const CampaignAiPanel = lazyPart(() =>
   import('@/features/ai-connections').then((module) => ({ default: module.CampaignAiPanel })),
 )
 

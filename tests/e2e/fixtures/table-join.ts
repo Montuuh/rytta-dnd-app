@@ -290,6 +290,8 @@ export function tableJoinServer(options: TableJoinOptions) {
                 id: r.id,
                 campaign_id: options.campaignId,
                 campaign_name: options.campaignName,
+                // RYT-260: the DM's username, null without one.
+                dm_name: (options.dmNames ?? ['Enric'])[0] ?? null,
                 status:
                   r.status === 'pending' && Date.parse(r.expires_at) <= Date.now()
                     ? 'lapsed'

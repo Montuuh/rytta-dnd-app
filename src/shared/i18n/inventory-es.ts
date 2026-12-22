@@ -90,6 +90,7 @@ export const inventoryEs = {
   'inventory.emptyEquipped': 'Lo que llevas está equipado: míralo en Equipo.',
   'inventory.emptyView': 'Esta mochila no tiene objetos todavía.',
   'inventory.noMatches': 'Nada coincide con este filtro.',
+  'inventory.rowLabel': '{{name}}, {{kind}}, cantidad {{quantity}}, {{rarity}}',
   'inventory.tileLabel': '{{name}}, cantidad {{quantity}}, {{rarity}}',
   'inventory.catalogLabel': 'Editar {{name}} ({{rarity}})',
   'inventory.origin.player': 'Jugador',

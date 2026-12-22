@@ -391,9 +391,10 @@ test('People who would share letters get distinct monograms; the phone keeps add
     cast
       .getByRole('button', { name: new RegExp(`^${name}`) })
       .locator('.chr-mono')
-      .innerText()
+      .getAttribute('data-letters')
   const celia = await letters('Celia')
   const celina = await letters('Celina')
+  expect(celia).toBeTruthy()
   expect(celia).not.toBe(celina)
   expect(server.people().some((p) => p.name === 'Celina')).toBe(true)
   await audit(page)

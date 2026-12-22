@@ -2,6 +2,7 @@ import { stackImage, stackName } from '../domain/copy'
 import { GlossaryTerm, glossaryIds } from '@/features/glossary'
 import { useRef, useState, type ReactNode } from 'react'
 import { Stack, Text, UnstyledButton } from '@mantine/core'
+import { signed, signedTerm } from '@/shared/lib/signed'
 import { Drawer } from '@/shared/ui/overlays'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { Shield } from 'lucide-react'
@@ -38,10 +39,8 @@ const slotIcons: Record<EquipmentSlot, string> = {
   main_hand: 'sword',
   off_hand: 'shield',
 }
-const signed = (value: number) => (value >= 0 ? `+${value}` : `${value}`)
 /** The bonus of a damage line as it is read aloud: ` + 3`, ` − 1`, nothing for 0. */
-const damageBonus = (value: number) =>
-  value === 0 ? '' : value > 0 ? ` + ${value}` : ` − ${-value}`
+const damageBonus = (value: number) => (value === 0 ? '' : ` ${signedTerm(value)}`)
 
 /** One attack list for the sheet tile, the sheet block and the equipment view: callers compute
  * `lines` once with `attacks(...)` so every place shows the same numbers. */

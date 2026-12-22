@@ -113,6 +113,9 @@ those tables are created in PRE with their constraints, grants and policies, emp
 marks them `schemaOnly`. Since RYT-245 the list holds `private.campaign_join_codes`,
 `private.join_code_attempts`, `private.campaign_join_requests` and `public.join_request_signals`,
 so production table codes never work in PRE and PRE starts with its own code attempt counts.
+Since RYT-263 it also holds `private.next_sessions`, `private.next_session_answers` and
+`private.campaign_requests`: PRE never has a real address, a real date to remind anyone of, or the
+requests that set and answered it.
 
 Unsupported views, sequences/identity, partitions, foreign tables, generated columns or
 application-defined types cause preflight failure; extend and test the copier explicitly

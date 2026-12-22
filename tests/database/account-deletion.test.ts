@@ -189,6 +189,8 @@ describe('foreign keys to auth.users', () => {
       'pre_private.mcp_actions',
       'pre_private.mcp_connections',
       'pre_private.mcp_pending',
+      // RYT-263: answers to the next session leave with the account.
+      'pre_private.next_session_answers',
       'pre_private.player_news',
       'pre_private.player_news_reads',
       'pre_private.quest_reads',
@@ -205,6 +207,7 @@ describe('foreign keys to auth.users', () => {
       'private.mcp_actions',
       'private.mcp_connections',
       'private.mcp_pending',
+      'private.next_session_answers',
       'private.player_news',
       'private.player_news_reads',
       'private.quest_reads',

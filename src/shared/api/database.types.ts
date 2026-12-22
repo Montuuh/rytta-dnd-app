@@ -21,6 +21,7 @@ import type { McpFunctions } from './mcp-functions'
 import type { JoinFunctions } from './join-functions'
 import type { DmHomeFunctions } from './dm-home-functions'
 import type { NewsFunctions } from './news-functions'
+import type { NextSessionFunctions } from './next-session-functions'
 import type {
   CampaignRollSignalsTable,
   CampaignRollsTable,
@@ -204,6 +205,7 @@ type PublicDatabase = Omit<GeneratedDatabase, 'public'> & {
       JoinFunctions &
       DmHomeFunctions &
       NewsFunctions &
+      NextSessionFunctions &
       CampaignSettingsFunctions & {
         list_my_invitations: Omit<Functions['list_my_invitations'], 'Returns'> & {
           Returns: (Functions['list_my_invitations']['Returns'][number] & {

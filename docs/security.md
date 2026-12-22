@@ -322,6 +322,7 @@ server refuses when the prepared campaign set no longer matches.
   user survives, a deletion resets neither the attempt limits nor the cap of four kits.
   The account's Player news, module visits and news signals are deleted, and the account is
   cleared as the actor of other people's news (RYT-254).
+  The account's answers to the next session and its campaign request rows are deleted (RYT-263).
 - Auth: production then deletes the Auth user. Through the shared Auth foreign keys this also
   removes or nulls that user's rows in the current PRE copy, an accepted exception to environment
   isolation that can leave a PRE campaign without a DM; retained PRE backups are not touched. When
@@ -976,3 +977,45 @@ What is stored: `chronicle_chapters.shared_at` (when the title and summary were 
 
 Denial tests: `tests/database/chronicles-cover.test.ts`, public and PRE, also for an OAuth token and for
 admin access.
+
+## Next session (RYT-263, ADR 078)
+
+What is stored: `private.next_sessions` (one date per campaign: instant, zone, place, note) and
+`private.next_session_answers` (who comes, with a short note). A place is often a home address. RLS is
+on, and no role, `service_role` included, has any privilege on either table.
+
+| Caller                                                                 | `get_next_session`                                                                   | `set_next_session`, `remove_next_session` | `answer_next_session` |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------- | --------------------- |
+| Anon                                                                   | No execution                                                                         | No execution                              | No execution          |
+| Outsider, removed member, DM of another campaign, admin without access | `Forbidden`                                                                          | `Forbidden`                               | `Forbidden`           |
+| Player                                                                 | Yes, without the account ids of others, `absent`, `started` or the date that is over | `Forbidden`                               | Only for themselves   |
+| Active DM of the campaign (admin access included)                      | Yes                                                                                  | Yes                                       | `Forbidden`           |
+| OAuth token through the MCP server                                     | As its member                                                                        | `Forbidden`                               | `Forbidden`           |
+
+- `Forbidden` is the same for a campaign that does not exist, and comes before any value is looked at.
+- An answer's foreign key includes `day_revision`, so an answer for a former day cannot be stored by any
+  path. Moving the date to another day deletes the answers in the same transaction.
+- Access is checked before the campaign lock, so nobody else can hold it, and again behind it. Locks go
+  campaign, date, answers. The DM sends the date they had on screen; another one is `Stale revision`.
+- Twenty answers a minute per Player and campaign, then `Too many requests`.
+- Place and notes stay in these tables. `campaign_requests` keeps a digest of place, notes and answer for 30
+  days: the owner of the database could check a guess against it, and with an empty note yes or no is an easy
+  guess. There is no audit event, news row or
+  realtime table. Texts are checked before the constraints, whose errors would print the row in the log.
+  The DM can remove a date that is over, which erases its place at once.
+- Only a DM's opening starts the date before its hour; a Player's live note does not close the answers.
+- Players get no `started` and no moment of the start. `answers_open` does tell them the game began.
+- Accepted: `absent` is not sent to Players, but they can deduce who is absent, since the card shows a
+  character that the party list leaves out.
+- A username is sent only for a person without a character.
+- Who stops being an active Player loses their answer (trigger on `campaign_members`).
+- `delete_my_account` deletes the caller's answers and all their rows of `campaign_requests`, which only
+  they could repeat; the export has the caller's own answers and the date of the campaigns they run, with
+  the start and the zone as stored; `prune_stale_rows` deletes dates 90 days after they ended.
+- The PRE refresh copies both tables and `campaign_requests` as schema only.
+- The campaign overview of the Oracle and of the MCP server includes day, hour, zone and which characters
+  come. The place, the notes and usernames never reach an AI provider. The Oracle answers in the
+  campaigns that Rytta's administrators gave access to; the DM's switch governs connected AI apps only.
+
+Denial tests: `tests/database/next-session.test.ts` and `next-session-account.test.ts`, public and PRE.
+Not shown by PGlite, which holds one connection: two saves, or an answer and a move, at the same moment.

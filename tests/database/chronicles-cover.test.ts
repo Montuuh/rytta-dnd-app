@@ -343,12 +343,15 @@ const columnsBefore = new Map<string, string[]>()
 /** md5 of every column a table had before the migrations, over all its rows. */
 async function checksums() {
   await asSystem()
+  // RYT-263 adds one quota; every other one must stay as it was.
+  const added = "where quota <> 'next_session_answers_per_minute'"
   const sums: Record<string, string> = {}
   for (const [name, columns] of columnsBefore)
     sums[name] = (
       await db.query<{ sum: string }>(
         `select count(*) || ':' || md5(coalesce(string_agg(r.line, chr(10) order by r.line), '')) sum
-           from (select jsonb_build_array(${columns.map((c) => `t."${c}"`).join(', ')})::text line from ${name} t) r`,
+           from (select jsonb_build_array(${columns.map((c) => `t."${c}"`).join(', ')})::text line from ${name} t
+             ${name.endsWith('.quota_limits') ? added : ''}) r`,
       )
     ).rows[0]!.sum
   return sums

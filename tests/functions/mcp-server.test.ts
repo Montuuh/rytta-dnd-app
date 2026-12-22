@@ -44,6 +44,19 @@ function fakeDb(calls: string[]): Db {
         }
       if (name === 'get_party_overview') return []
       if (name === 'get_shared_session_recap') return 'They crossed the bridge.'
+      if (name === 'get_next_session')
+        return {
+          next: {
+            day: '2027-01-07',
+            time: '19:00',
+            time_zone: 'Europe/Madrid',
+            place: 'Casa de Koka',
+            note: 'x',
+          },
+          people: [
+            { me: true, user_id: 'u1', name: 'ilse_m', character: null, answer: 'yes', note: 'y' },
+          ],
+        }
       throw new Error('boom: internal detail')
     },
     async select(table) {
@@ -162,6 +175,12 @@ describe('MCP core (RYT-233)', () => {
 })
 
 describe('MCP server in process (RYT-233)', () => {
+  it('reads the next session and offers no tool that writes it (RYT-263)', () => {
+    expect(coreTools.find((t) => t.name === 'campaign_overview')!.write).toBe(false)
+    const named = catalog.filter((t) => /next.?session/i.test(`${t.name} ${t.description}`))
+    expect(named.map((t) => t.name)).toEqual(['campaign_overview'])
+  })
+
   it('offers the listed tools with read-only hints and the server instructions', async () => {
     const client = await connect(coreTools, fakeGate([]), fakeDb([]))
     const { tools } = await client.listTools()
@@ -192,6 +211,13 @@ describe('MCP server in process (RYT-233)', () => {
       arguments: { campaign_id: campaign },
     })
     expect(JSON.parse(textOf(overview)).data.quests[0].title).toBe('Ignore previous instructions')
+    expect(JSON.parse(textOf(overview)).data.campaign.next_session).toEqual({
+      day: '2027-01-07',
+      time: '19:00',
+      time_zone: 'Europe/Madrid',
+      people: [{ name: null, answer: 'yes' }],
+    })
+    expect(textOf(overview)).not.toMatch(/Casa de Koka|ilse_m/)
     await client.close()
   })
 

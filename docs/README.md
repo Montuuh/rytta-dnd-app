@@ -220,3 +220,6 @@ and [RYT-005 verification](evidence/RYT-005/validation.md).
 92. [ADR 077: the page has its shape before the application runs](decisions/077-the-page-has-its-shape-before-the-application-runs.md):
     one pure function written into the static page by the build, nothing private kept or drawn, the
     compass for the first visit (RYT-262).
+93. [ADR 078: the next session is one row, and an answer belongs to its day](decisions/078-the-next-session-is-one-row-and-an-answer-belongs-to-its-day.md):
+    a key that makes a late answer impossible, days compared where the table plays, a date that starts
+    and ends with the game, and an address with one home (RYT-263).

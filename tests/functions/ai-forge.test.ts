@@ -445,6 +445,33 @@ describe('Oracle campaign tools as the asker sees them (RYT-199)', () => {
           ],
         }
       if (name === 'get_shared_session_recap') return 'El grupo llegó a Brana.'
+      if (name === 'get_next_session')
+        return {
+          now: '2026-12-22T10:00:00Z',
+          dm: false,
+          can_answer: true,
+          next: {
+            id: 'n1',
+            day: '2027-01-07',
+            time: '19:00',
+            time_zone: 'Europe/Madrid',
+            place: 'Casa de Koka',
+            note: 'Traed dados',
+          },
+          people: [
+            {
+              me: true,
+              user_id: 'me',
+              name: 'sael_m',
+              character: { id: 'own', name: 'Sael', class_key: 'rogue' },
+              answer: 'yes',
+              note: 'Llego a las 20:00',
+            },
+            { me: false, user_id: null, name: 'bruna_m', character: null, answer: 'no', note: '' },
+            { me: false, user_id: null, name: null, character: null, answer: null, note: '' },
+          ],
+          last: null,
+        }
       if (name === 'search_campaign_items')
         return [
           { id: 'i1', name: 'Cuerda', category: 'gear', rarity: 'common', value_gp: 1 },
@@ -491,7 +518,40 @@ describe('Oracle campaign tools as the asker sees them (RYT-199)', () => {
       description: 'Minas y cultos.',
       party_level: 3,
       last_session_recap: 'El grupo llegó a Brana.',
+      // RYT-263: the date and which characters come.
+      next_session: {
+        day: '2027-01-07',
+        time: '19:00',
+        time_zone: 'Europe/Madrid',
+        people: [
+          { name: 'Sael', answer: 'yes' },
+          { name: null, answer: 'no' },
+          { name: null, answer: null },
+        ],
+      },
     })
+    // Neither where people play nor what they are called outside the game goes to a provider.
+    expect(await runTool(scope, 'campaign', {})).not.toMatch(
+      /Casa de Koka|dados|20:00|sael_m|bruna_m/,
+    )
+  })
+
+  it('has no next session without a date, or where it cannot be read', async () => {
+    const answers = [
+      () => ({ dm: true, next: null, people: [], last: { day: '2026-12-10', place: 'Casa' } }),
+      () => {
+        throw new Error('unknown function')
+      },
+    ]
+    for (const answer of answers) {
+      const db: Db = {
+        ...player,
+        rpc: async (name, args) =>
+          name === 'get_next_session' ? answer() : player.rpc(name, args),
+      }
+      const read = JSON.parse(await runTool({ ...scope, db }, 'campaign', {}))
+      expect(read).toMatchObject({ name: 'Brana', next_session: null })
+    }
   })
 
   it('shows party numbers only where the function returns them', async () => {

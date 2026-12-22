@@ -112,7 +112,7 @@ const definitions: Record<
   },
   campaign: {
     description:
-      'The campaign itself: name, description, party level and the recap of the last session the DM shared.',
+      'The campaign itself: name, description, party level, the recap of the last session the DM shared and the next session: day, hour and which characters come.',
     input_schema: { type: 'object', properties: {}, additionalProperties: false },
   },
   shops: {
@@ -427,6 +427,27 @@ async function quests(scope: ToolScope) {
     }))
 }
 
+/**
+ * The date and who comes. The place is often a home address and the notes are for the people at the
+ * table: neither goes to an AI provider, nor does the username of somebody without a character.
+ */
+async function nextSession(scope: ToolScope) {
+  const state = await scope.db
+    .rpc('get_next_session', { target_campaign: scope.campaignId })
+    .catch(() => null)
+  if (!isRecord(state) || !isRecord(state.next)) return null
+  const { day, time, time_zone } = state.next
+  return {
+    day,
+    time,
+    time_zone,
+    people: (Array.isArray(state.people) ? state.people : []).filter(isRecord).map((person) => ({
+      name: (isRecord(person.character) && text(person.character.name)) || null,
+      answer: person.answer ?? null,
+    })),
+  }
+}
+
 async function campaign(scope: ToolScope) {
   const [row] = await scope.db.select(
     'campaigns',
@@ -434,14 +455,16 @@ async function campaign(scope: ToolScope) {
     { id: scope.campaignId },
     1,
   )
-  const recap = await scope.db
-    .rpc('get_shared_session_recap', { target_campaign: scope.campaignId })
-    .catch(() => '')
+  const [recap, next] = await Promise.all([
+    scope.db.rpc('get_shared_session_recap', { target_campaign: scope.campaignId }).catch(() => ''),
+    nextSession(scope),
+  ])
   return {
     name: row?.name ?? null,
     description: text(row?.description) || null,
     party_level: row?.party_level ?? null,
     last_session_recap: text(recap).slice(0, 4_000) || null,
+    next_session: next,
   }
 }
 

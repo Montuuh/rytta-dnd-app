@@ -127,6 +127,17 @@ export function rankSearch<D extends SearchDoc>(
     else byKind.set(doc.kind, [hit])
   }
 
+  // "relámpago" asks for a spell with that name before the kind of damage. The two change places and
+  // nothing else does: whatever ranked with the damage still ranks above both.
+  const topOf = (sort: SearchDoc['sort']) =>
+    Math.max(0, ...hits.filter(({ doc }) => doc.sort === sort).map(({ score }) => score))
+  const [spell, damage] = [topOf('spell'), topOf('damage')]
+  if (spell >= answerFloor && damage >= spell)
+    for (const hit of hits)
+      if (hit.doc.sort === 'damage') hit.score -= 0.2
+      else if (hit.doc.sort === 'spell' && hit.score >= answerFloor)
+        hit.score += damage - spell - 0.1
+
   const byName = (a: D, b: D) => {
     const [one, other] = [keysOf(a).name.key, keysOf(b).name.key]
     if (one !== other) return one < other ? -1 : 1

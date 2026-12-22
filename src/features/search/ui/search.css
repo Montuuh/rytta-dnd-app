@@ -145,16 +145,11 @@
   -webkit-line-clamp: 6;
   line-clamp: 6;
 }
-/* With few numbers beside it, the text has their room. */
-.sx-answer[data-spell][data-few] > .sx-text {
-  -webkit-line-clamp: 8;
-  line-clamp: 8;
-}
 .sx-option > .sx-text {
   margin-top: 6px;
 }
 /* The text was still on its way when this was drawn: its room is kept, and what comes fits in it
-   (three lines and two facts of one; a spell, six and five). */
+   (three lines and two facts of one; a spell, fourteen lines in all, see linesInRoom). */
 .sx-answer[data-reserved] {
   min-height: calc(5 * 1.45em + 12px);
   align-content: start;
@@ -164,7 +159,7 @@
   line-clamp: 3;
 }
 .sx-answer[data-reserved][data-spell] {
-  min-height: calc(11 * 1.45em + 30px);
+  min-height: calc(14 * 1.45em + 30px);
 }
 .sx-answer[data-reserved] .sx-fact:nth-of-type(n + 7) {
   display: none;

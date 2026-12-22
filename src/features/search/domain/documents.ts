@@ -54,6 +54,7 @@ export function ruleDocs(
       ],
       words: '',
     }
+    const sort = entry.spell ? 'spell' : entry.category === 'damage' ? 'damage' : undefined
     const { homebrew } = entry
     if (homebrew)
       return {
@@ -65,6 +66,7 @@ export function ruleDocs(
     return {
       ...doc,
       kind: 'rule',
+      ...(sort && { sort }),
       text: bodies?.[entry.id]?.summary ?? '',
       source: { kind: 'rule', entry },
     }

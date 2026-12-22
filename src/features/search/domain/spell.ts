@@ -1,7 +1,12 @@
 /**
- * What a spell does, from its stat line and its text. The numbers are read out of the text because
- * the stat line lacks them: it names every kind of damage the text mentions, also the ones a spell
- * protects from, and an ability also where the target only gets better saves with it.
+ * What a spell does, from its stat line and its text.
+ *
+ * A number set apart as a fact is trusted more than prose, so a wrong one is worse than none. The
+ * stat line is always safe. What is read out of the text (attack, save, harm, area) is shown only
+ * when it cannot mean anything else: the whole text, options included, holds one candidate of that
+ * kind, and it stands in the sentence that resolves the spell when it is cast, under no condition.
+ * Anything else is left to the text, and so is all of it when the text is not one whose numbers were
+ * found to be the same in both languages (`checked`, see checked-spells.ts).
  */
 export type SpellStats = {
   time: string
@@ -13,9 +18,10 @@ export type SpellStats = {
 export type SpellParagraph = { lead: string | null; text: string }
 export type SpellEffect = {
   prose: string[]
+  /** Characters of the prose up to the end of the sentence that resolves the spell, if any. */
+  untilEffect: number
   attack: 'ranged' | 'melee' | null
-  /** More than one when the spell's options ask for different ones. */
-  save: { abilities: string[]; half: boolean } | null
+  save: { ability: string; half: boolean } | null
   damage: string | null
   area: string | null
   range: string
@@ -26,13 +32,12 @@ export type SpellEffect = {
 }
 type Language = 'es' | 'en'
 
-/** Some texts carry a stray space inside a word ("D estreza"). */
-const loose = (words: readonly string[]) => words.map((word) => [...word].join(' ?')).join('|')
+/** Some texts carry a stray space inside a word ("D estreza", "s alvación"). */
+const loose = (...words: string[]) =>
+  words.map((word) => [...word.replace(/ /g, '')].join(' ?')).join('|')
 const tidy = (words: readonly string[], found: string) =>
   words.find((word) => word.replace(/ /g, '') === found.replace(/ /g, '')) ?? found
-
-const dice = String.raw`(\d+d\d+(?: ?\+ ?\d+)?)`
-const metres = String.raw`(\d+(?:,\d+)?) m`
+const count = (text: string, pattern: RegExp) => [...text.matchAll(pattern)].length
 
 const abilities = {
   es: ['Fuerza', 'Destreza', 'Constitución', 'Inteligencia', 'Sabiduría', 'Carisma'],
@@ -42,204 +47,237 @@ const kinds = {
   es: [
     ...['de ácido', 'de frío', 'de fuego', 'de fuerza', 'de relámpago', 'de trueno', 'de veneno'],
     ...['contundente', 'cortante', 'perforante', 'necrótico', 'psíquico', 'radiante'],
-    ...['del tipo elegido', 'del tipo que elijas', 'del tipo del espíritu'],
   ],
   en: [
     ...['Acid', 'Bludgeoning', 'Cold', 'Fire', 'Force', 'Lightning', 'Necrotic', 'Piercing'],
     ...['Poison', 'Psychic', 'Radiant', 'Slashing', 'Thunder'],
   ],
 }
-
-/** After the first of a list the preposition is dropped: "de ácido, frío o fuego". */
-const bare = kinds.es.map((kind) => kind.replace(/^de /, ''))
+/** Any dice but the d20 of a roll: one more anywhere and none of them is certain. */
+const anyDice = /\d*d(?!20\b)\d+/g
+const amount = String.raw`(\d+d\d+(?: ?\+ ?\d+)?)`
 
 const words = {
   es: {
-    // In the singular: "ventaja en las tiradas de salvación de Destreza" asks for none.
-    save: new RegExp(`tirada de salvación de (${loose(abilities.es)})`),
-    half: /mitad (?:del?|de es[ea]|de est[ea]) daño|solo (?:sufr|recib)\w+ la mitad|la mitad si/,
-    // Dice before the kind, or "una cantidad de daño de fuerza igual a 4d12 más tu modificador".
-    damage: new RegExp(
-      `${dice}(?: de)? daño (${loose(kinds.es)}|adicional)(, (?:${loose(bare)})| o (?:${loose(bare)}))?|daño (${loose(kinds.es)}) igual a ${dice}( más tu modificador)?`,
+    saves: new RegExp(
+      `(?<!${loose('ventaja en')} ?(?:las |sus )?)${loose('tirada')} ?s? ?${loose('de salvación de')} ?(${loose(...abilities.es)})`,
       'g',
     ),
-    base: new RegExp(`daño base del conjuro es ${dice}`),
-    kind: new RegExp(`daño (${loose(kinds.es)})`),
-    // Harm that falls on the caster, or on whoever lights the thing, is not what the spell does.
-    aside: /\btú sufriréis\b|\bsufrirás\b|\bte causa\b|expuesto a(?:l| un) fuego/,
-    either: / o /,
-    or: ' o ',
-    and: ' y ',
+    attacks: new RegExp(`ataques? ${loose('de conjuro')}`, 'g'),
+    damage: new RegExp(`${amount}(?: de)? daño (${loose(...kinds.es)})(?![\\p{L}]|,? o )`, 'u'),
+    flat: /(?<![d\d+] ?)\b\d+ (?:puntos )?de daño/g,
+    lasting: /^hasta que (?:termine el conjuro|el conjuro termine),/i,
+    seen: /que pued(?:as|an?) (?:ver|oír)/g,
+    // When, how often or to whom: what comes before the save, the attack or the dice.
+    condition:
+      /\b(?:cuando|siempre que|cada vez|primera vez|mientras|hasta que|por cada|cada (?:dardo|rayo)|puedes|puede|si|que fallen?|no voluntari[ao]s?|turnos?|derrumb\w+)\b/iu,
+    // The outcome of the roll itself is no condition.
+    outcome: /\bsi (?:la |lo )?(?:fallan?|superan?|aciertas?)\b/giu,
+    after: /por cada|cada vez|al (?:principio|final) de/i,
+    half: /mitad del? (?:daño|ese daño)/,
+    halves: /mitad/,
+    there:
+      /\b(?:en|dentro de|de) (?:esa|esta|ese|este|la|el|dicha|dicho) (?:zona|e ?sfera|cono|cilindro|cubo|línea|área|cuadrado)|\bcentrad[ao]s? en (?:ese|el) punto/,
+    // A roll that comes round every turn is not the one of the casting.
+    everyTurn: /al (?:principio|final) de cada uno de (?:tus|sus) turnos/i,
+    // Nor is the one of an action the spell only allows later.
+    allowed: /\bpuede[sn]? (?:usar|emplear|utilizar) una acción/i,
+    limit: /exceda|mayor|hasta (?!que)|más grande/,
+    repeated: /esos puntos/,
     instant: /^Instant/,
     action: /^Acción$/,
-    acts: /tirada de salvación|ataque de conjuro|\d+d\d+/,
-    examples: /^(?:Este )?[Pp]uede ser un|^Por ejemplo/,
-    count: /\b(?:dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\b/i,
+    acts: new RegExp(
+      `${loose('tirada de salvación')}|${loose('ataque de conjuro')}|\\d+d(?!20\\b)\\d+`,
+    ),
+    rolls: new RegExp(`${loose('tirada de salvación')}|${loose('ataque de conjuro')}`),
+    somebody: /criatura|objetivo|aliad|enemig/i,
+    examples: /^(?:Este )?[Pp]uede ser un|^Por ejemplo|^Cada vez que lances este conjuro, deberás/,
+    several: /\b(?:dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\b/i,
   },
   en: {
-    save: new RegExp(`(${loose(abilities.en)}) saving throw\\b`),
-    half: /half as much|half the damage|half damage/,
-    damage: new RegExp(
-      `${dice} (?:(${loose(kinds.en)})(, (?:${loose(kinds.en)})| or (?:${loose(kinds.en)}))?[^.;]{0,60}? )?damage( of the chosen type| of the spirit’s type| of a type you choose)?|(${loose(kinds.en)}) damage equal to ${dice}( plus your)?`,
+    saves: new RegExp(
+      `(?<!dvantage on (?:[A-Z][a-z]+, )*(?:and )?)\\b(${loose(...abilities.en)}) (?:saving throws?|saves?)\\b`,
       'g',
     ),
-    base: new RegExp(`base damage is ${dice}`),
-    kind: new RegExp(`(${loose(kinds.en)}) damage`),
-    aside: /\byou (?:each )?take\b|\bteleporting with you\b|\bdamage to you\b|exposed to fire/,
-    either: / or /,
-    or: ' or ',
-    and: ' and ',
+    attacks: /spell attacks?/g,
+    damage: new RegExp(`${amount} (${loose(...kinds.en)}) damage`, 'u'),
+    flat: /(?<![d\d+] ?)\b\d+ (?:[A-Z][a-z]+ )?damage/g,
+    lasting: /^until the spell ends,/i,
+    seen: /(?:you|who) can (?:see|hear)|\bno sound can\b/g,
+    condition:
+      /\b(?:when|whenever|each time|first time|while|until|for each|each (?:dart|ray|one)|you can|can|if|unwilling|turns?|collaps\w+)\b/i,
+    outcome: /\bon a (?:failed|successful) (?:save|one)\b|\bon a hit\b/gi,
+    after: /for (?:each|every)|each time|at the (?:start|end) of/i,
+    half: /half as much damage/,
+    halves: /\bhalf\b/,
+    there:
+      /\bin (?:that|the|this) (?:area|Sphere|Cone|Cylinder|Cube|Line|square)\b|\bcentered (?:on that point|there)\b/,
+    everyTurn: /at the (?:start|end) of each of (?:your|its|their) turns/i,
+    allowed: /\bcan (?:take|use) an? (?:Magic |Bonus )?action/i,
+    limit: /no larger|up to|exceed/,
+    repeated: /those points/,
     instant: /^Instant/,
     action: /^Action$/,
-    acts: /saving throw|spell attack|\d+d\d+/,
-    examples: /^(?:It|This|The object|The target) can be an? |^For example/,
-    count: /\b(?:two|three|four|five|six|seven|eight|nine|ten)\b/i,
+    acts: /saving throw|spell attack|\d+d(?!20\b)\d+/,
+    rolls: /saving throw|spell attack/,
+    somebody: /creature|target|ally|allies|enem/i,
+    examples:
+      /^(?:It|This|The object|The target) can be an? |^For example|^Each time you cast this spell, you must/,
+    several: /\b(?:two|three|four|five|six|seven|eight|nine|ten)\b/i,
   },
 }
 
 /** What a higher slot or level adds, never an option of the spell. */
 const upgrade = /nivel superior|Mejora de truco|Higher-Level|Cantrip Upgrade/
-const sentenceEnd = /(?<=[.!?])\s+(?=[\p{Lu}¿¡«“])/u
+const sentenceEnd = /(?<=[.!?][)”»]?)\s+(?=[\p{Lu}¿¡«“])/u
 
-type Harm = { at: number; harm: string; named: boolean }
-function damageIn(sentence: string, language: Language): Harm[] {
-  const names = kinds[language]
-  return [...sentence.matchAll(words[language].damage)].map((match) => {
-    const [, before, ...rest] = match
-    // "5d8 de daño de ácido, frío, fuego…": the caster chooses, so no kind is the kind.
-    const [kindAfter, listed, chosen, kindBefore, after, bonus] =
-      language === 'es' ? [rest[0], rest[1], '', ...rest.slice(2)] : rest
-    const any = listed?.startsWith(',') ?? false
-    const harm = before
-      ? [
-          before,
-          any || !kindAfter ? '' : ` ${tidy(names, kindAfter)}${listed ?? ''}`,
-          chosen ?? '',
-        ].join('')
-      : `${after} ${tidy(names, kindBefore!)}${bonus ? ' + mod.' : ''}`
-    // "1d4 de daño adicional" on its own is a detail, not the harm the spell deals.
-    const named = Boolean(any || chosen || kindBefore || (kindAfter && kindAfter !== 'adicional'))
-    return { at: match.index, harm, named }
-  })
+const metres = String.raw`(\d+(?:,\d+)?) m`
+type Shape = [RegExp, (...parts: string[]) => string]
+const shapes: { es: Shape[]; en: Shape[] } = {
+  es: [
+    [
+      new RegExp(`cilindro\\b[^.;]{0,40}?de ${metres} de radio y ${metres} de alt\\w+`, 'g'),
+      (r, h) => `Cilindro de ${r} m de radio y ${h} m de alto`,
+    ],
+    [
+      new RegExp(`cilindro\\b[^.;]{0,40}?de ${metres} de alt\\w+ y ${metres} de radio`, 'g'),
+      (h, r) => `Cilindro de ${r} m de radio y ${h} m de alto`,
+    ],
+    [
+      new RegExp(`esfera\\b[^.;]{0,45}? de ${metres} de radio`, 'g'),
+      (r) => `Esfera de ${r} m de radio`,
+    ],
+    [new RegExp(`propaga en un radio de ${metres}`, 'g'), (r) => `Radio de ${r} m`],
+    [new RegExp(`cubo de ${metres} de lado`, 'g'), (side) => `Cubo de ${side} m de lado`],
+    [
+      new RegExp(`cuadrad[oa]\\b[^.;]{0,15}? de ${metres} de lado`, 'g'),
+      (side) => `Cuadrado de ${side} m de lado`,
+    ],
+    [new RegExp(`cono de ${metres}`, 'g'), (long) => `Cono de ${long} m`],
+    [new RegExp(`emanación (?:inmóvil )?de ${metres}`, 'g'), (far) => `Emanación de ${far} m`],
+    [
+      new RegExp(`línea (?:recta )?de ${metres} de largo y ${metres} de ancho`, 'g'),
+      (long, wide) => `Línea de ${long} × ${wide} m`,
+    ],
+    [
+      new RegExp(`línea (?:recta )?de ${metres} de ancho y ${metres} de largo`, 'g'),
+      (wide, long) => `Línea de ${long} × ${wide} m`,
+    ],
+  ],
+  en: [
+    [
+      /(\d+)-foot-radius, (\d+)-foot[- ]?(?:high|tall) Cylinder/g,
+      (r, h) => `${r}-foot-radius, ${h}-foot-high Cylinder`,
+    ],
+    [
+      /(\d+)-foot-tall, (\d+)-foot-radius Cylinder/g,
+      (h, r) => `${r}-foot-radius, ${h}-foot-high Cylinder`,
+    ],
+    [/(\d+)-foot-radius Sphere/g, (r) => `${r}-foot-radius Sphere`],
+    [/(\d+)-foot (Cube|Cone|Emanation|square)\b/g, (size, shape) => `${size}-foot ${shape}`],
+    [/(\d+)-foot-long, (\d+)-foot-wide Line/g, (long, wide) => `${long} × ${wide} foot Line`],
+    [/(\d+)-foot-wide, (\d+)-foot-long Line/g, (wide, long) => `${long} × ${wide} foot Line`],
+    [
+      /Line\b[^.]{0,20}? (\d+) feet long and (\d+) feet wide/g,
+      (long, wide) => `${long} × ${wide} foot Line`,
+    ],
+  ],
+}
+/** Any other size of something round, square or long: with one of these no area is certain. */
+const otherSize = {
+  es: /\b(?:esferas?|cilindros?|cubos?|cuadrad[oa]s?|conos?|emanación|línea|radio|círculo|muro)\b[^.;]{0,40}?\d+(?:,\d+)? c?m\b|\d+(?:,\d+)? c?m de (?:diámetro|grosor|ancho|alt\w+|largo|longitud|profundidad)/,
+  en: /\d+[- ](?:foot|feet|inch)[- ]?(?:radius|wide|long|high|tall|cube|cone|sphere|square|emanation|line|diameter|thick)|\b(?:radius|Cube|Sphere|Line)\b[^.;]{0,30}?\d+ (?:feet|foot)|\d+ feet (?:long|wide|high|tall|in diameter|on a side)/i,
 }
 
-function damageOf(
-  sentences: readonly string[],
-  both: boolean,
-  language: Language,
-  onlyNamed = false,
-): string | null {
-  const { aside, either, or, and, base, kind } = words[language]
-  const dealing = sentences.flatMap((sentence) => {
-    const found = aside.test(sentence)
-      ? []
-      : damageIn(sentence, language).filter(({ named }) => named || !onlyNamed)
-    return found.length > 0 ? [{ sentence, found }] : []
-  })
-  const [first, second] = dealing
-  if (!first) {
-    const amount = sentences.map((sentence) => base.exec(sentence)?.[1]).find(Boolean)
-    if (!amount) return null
-    const what = sentences.map((sentence) => kind.exec(sentence)?.[1]).find(Boolean)
-    return what ? `${amount} ${tidy(kinds[language], what)}` : amount
-  }
-  // An attack that also bursts says its two harms in two sentences.
-  if (both && second) return `${first.found[0]!.harm}${and}${second.found[0]!.harm}`
-  const [one, other] = first.found
-  if (!other || other.harm === one!.harm) return one!.harm
-  const between = first.sentence.slice(one!.at, other.at)
-  return `${one!.harm}${either.test(between) ? or : and}${other.harm}`
-}
-
-type Save = NonNullable<SpellEffect['save']>
-function saveIn(sentences: readonly string[], language: Language): Save | null {
-  const { save, half } = words[language]
-  const at = sentences.findIndex((sentence) => save.test(sentence))
-  if (at === -1) return null
-  return {
-    abilities: [tidy(abilities[language], save.exec(sentences[at]!)![1]!)],
-    half: sentences.slice(at).some((sentence) => half.test(sentence)),
-  }
-}
-
-const areasEs: readonly [RegExp, (...parts: string[]) => string][] = [
-  [new RegExp(`esfera\\b[^.;]{0,45}? de ${metres} de radio`), (r) => `Esfera de ${r} m de radio`],
-  [
-    new RegExp(`cilindro\\b[^.;]{0,40}?de ${metres} de radio y ${metres} de alt`),
-    (r, h) => `Cilindro de ${r} m de radio y ${h} m de alto`,
-  ],
-  [
-    new RegExp(`cilindro\\b[^.;]{0,40}?de ${metres} de alt\\w+ y ${metres} de radio`),
-    (h, r) => `Cilindro de ${r} m de radio y ${h} m de alto`,
-  ],
-  [new RegExp(`cubo de (?:hasta )?${metres} de lado`), (side) => `Cubo de ${side} m de lado`],
-  [
-    new RegExp(`cuadrad[oa]\\b[^.;]{0,15}? de ${metres} de lado`),
-    (s) => `Cuadrado de ${s} m de lado`,
-  ],
-  [new RegExp(`cono de ${metres}`), (long) => `Cono de ${long} m`],
-  [new RegExp(`emanación (?:inmóvil )?de ${metres}`), (far) => `Emanación de ${far} m`],
-  [
-    new RegExp(`línea (?:recta )?de ${metres} de largo y ${metres} de ancho`),
-    (long, wide) => `Línea de ${long} × ${wide} m`,
-  ],
-  [
-    new RegExp(`línea (?:recta )?de ${metres} de ancho y ${metres} de largo`),
-    (wide, long) => `Línea de ${long} × ${wide} m`,
-  ],
-  [new RegExp(`(?:propaga en|hasta) un radio de ${metres}`), (r) => `Radio de ${r} m`],
-]
-const areasEn: readonly [RegExp, (...parts: string[]) => string][] = [
-  [
-    /(\d+)-foot-radius, (\d+)-foot[- ]?(?:high|tall) Cylinder/,
-    (r, h) => `${r}-foot-radius, ${h}-foot-high Cylinder`,
-  ],
-  [
-    /(\d+)-foot-tall, (\d+)-foot-radius Cylinder/,
-    (h, r) => `${r}-foot-radius, ${h}-foot-high Cylinder`,
-  ],
-  [/(\d+)-foot-radius Sphere/, (r) => `${r}-foot-radius Sphere`],
-  [/(\d+)-foot (Cube|Cone|Emanation|square)\b/, (size, shape) => `${size}-foot ${shape}`],
-  [/(\d+)-foot-long, (\d+)-foot-wide Line/, (long, wide) => `${long} × ${wide} foot Line`],
-  [/(\d+)-foot-wide, (\d+)-foot-long Line/, (wide, long) => `${long} × ${wide} foot Line`],
-  [/Line\b[^.]{0,20}? (\d+) feet long and (\d+) feet wide/, (l, w) => `${l} × ${w} foot Line`],
-  [/spreading to a radius of (\d+) feet/, (r) => `${r}-foot radius`],
-]
-/** An area is said early; further on, a size is that of something the spell can also do. */
-function areaOf(sentences: readonly string[], language: Language): string | null {
-  for (const sentence of sentences.slice(0, 3))
-    for (const [pattern, say] of language === 'es' ? areasEs : areasEn) {
-      const found = pattern.exec(sentence)
-      if (found) return say(...found.slice(1).map(String))
-    }
-  return null
+/** The one area of the text and its sentence, or null when there is none or more than one. */
+function onlyArea(sentences: readonly string[], language: Language) {
+  const found: { at: number; area: string; before: string }[] = []
+  const left = sentences.map((sentence, at) =>
+    shapes[language].reduce(
+      (text, [pattern, say]) =>
+        text.replace(pattern, (...match: unknown[]) => {
+          const parts = match.slice(1).filter((part) => typeof part === 'string')
+          const index = match.find((part) => typeof part === 'number') ?? 0
+          found.push({ at, area: say(...parts.slice(0, -1)), before: text.slice(0, index) })
+          return ' '
+        }),
+      sentence,
+    ),
+  )
+  return found.length === 1 && !left.some((text) => otherSize[language].test(text))
+    ? found[0]!
+    : null
 }
 
 export function spellEffect(
   stats: SpellStats,
   paragraphs: readonly SpellParagraph[],
   language: Language,
+  checked: boolean,
 ): SpellEffect {
   const say = words[language]
   const sentencesOf = (text: string) => text.trim().split(sentenceEnd).filter(Boolean)
   const own = paragraphs.flatMap(({ lead, text }) => (lead === null ? sentencesOf(text) : []))
-  const options = paragraphs.flatMap(({ lead, text }) =>
-    lead === null || upgrade.test(lead) ? [] : [sentencesOf(text)],
+  const everything = paragraphs.flatMap(({ lead, text }) =>
+    lead !== null && upgrade.test(lead) ? [] : sentencesOf(text),
   )
-  const attack = stats.attack ?? null
-  const optional = options.flatMap((option) => saveIn(option, language) ?? [])
-  const asked = [...new Set(optional.flatMap((save) => save.abilities))]
-  const save =
-    saveIn(own, language) ??
-    (asked.length > 0
-      ? { abilities: asked, half: optional.length === 1 && optional[0]!.half }
-      : null)
-  const damage =
-    damageOf(own, attack !== null && save !== null, language) ??
-    // What an option deals counts when somebody has to resist it: a mishap does not.
-    (attack !== null || save !== null ? damageOf(options.flat(), false, language, true) : null)
-  const instant = say.instant.test(stats.duration)
+  const whole = everything.join(' ')
 
+  const conditional = (text: string) =>
+    say.condition.test(text.replace(say.outcome, '').replace(say.seen, ''))
+  /** The sentence of the only match in the whole text, when nothing before it sets a condition. */
+  const only = (pattern: RegExp) => {
+    if (!checked || count(whole, pattern) !== 1) return null
+    const at = own.findIndex((sentence) => count(sentence, pattern) === 1)
+    if (at === -1) return null
+    const [match] = own[at]!.matchAll(pattern)
+    const before = own[at]!.slice(0, match!.index)
+    const next = own[at]!.slice(match!.index + match![0].length, match!.index + 100)
+    if (conditional(before) || say.everyTurn.test(next)) return null
+    const previous = own[at - 1] ?? ''
+    return say.everyTurn.test(previous) || say.allowed.test(previous) ? null : { at, match: match! }
+  }
+  const attacked = stats.attack ? only(say.attacks) : null
+  const attack = attacked && !say.after.test(own[attacked.at]!) ? stats.attack! : null
+  const saved = only(say.saves)
+
+  // The harm is said with the roll or right after it.
+  const rolls = [attack && attacked, saved].flatMap((roll) => (roll ? [roll.at] : []))
+  const harmful = own.findIndex((sentence) => count(sentence, anyDice) > 0)
+  const harm = harmful === -1 ? null : say.damage.exec(own[harmful]!)
+  const dealt =
+    harm !== null &&
+    count(whole, anyDice) === 1 &&
+    count(whole, say.flat) === 0 &&
+    rolls.some((at) => harmful === at || harmful === at + 1) &&
+    !conditional(own[harmful]!.slice(0, harm.index)) &&
+    !say.after.test(own[harmful]!.slice(harm.index))
+  const outcome = saved ? own.slice(saved.at).join(' ') : ''
+  const half = say.half.test(outcome)
+  // A half of something else ("half the initial damage") makes the harm a longer story.
+  const damage =
+    dealt && (half || !say.halves.test(outcome))
+      ? `${harm[1]!} ${tidy(kinds[language], harm[2]!)}`
+      : null
+  const save = saved && {
+    ability: tidy(abilities[language], saved.match[1]!),
+    half: half && damage !== null,
+  }
+
+  // The area is that of whoever has to save, or of a spell that is nothing but its area.
+  const place = checked ? onlyArea(everything, language) : null
+  const affects =
+    place !== null &&
+    own[place.at] === everything[place.at] &&
+    !say.limit.test(place.before) &&
+    !conditional(place.before.replace(say.lasting, '')) &&
+    !say.repeated.test(own[place.at]!) &&
+    (saved
+      ? place.at === saved.at || (place.at < saved.at && say.there.test(own[saved.at]!))
+      : place.at === 0 && !say.acts.test(whole))
+  const area = affects ? place.area : null
+
+  const instant = say.instant.test(stats.duration)
   // Only a blast opens with how it looks: its harm and how it is dealt stand in the facts, and the
   // text goes straight to who suffers it, when the next sentence says so. Anything else keeps its
   // first sentence, which is what the spell does; so does a blast that opens saying how many.
@@ -247,29 +285,44 @@ export function spellEffect(
   const flourish =
     instant &&
     damage !== null &&
-    (attack !== null || save !== null) &&
     rest.length > 0 &&
     say.acts.test(rest[0]!) &&
     // "It makes a saving throw" needs to know who.
     !/^(?:It|They) /.test(rest[0]!) &&
     !say.acts.test(first) &&
-    !say.count.test(first)
-  // A list of what it may be aimed at would push what happens to it out of the card.
+    !say.several.test(first)
+  // A list of what it may be aimed at, or what the next casting needs, would push what happens out
+  // of the card.
   const told = (flourish ? rest : own).filter(
     (sentence, at) => at === 0 || !say.examples.test(sentence),
   )
+  // Nor does the reader need every measure of a web or a wall before what it does to somebody: when
+  // all there is between is the thing itself, the text goes on where somebody has to roll.
+  const acting = told.findIndex((sentence) => say.rolls.test(sentence))
+  const far =
+    acting > 1 &&
+    told.slice(0, acting).join(' ').length > farAway &&
+    !told.slice(1, acting).some((sentence) => say.somebody.test(sentence))
+  const prose = far ? [told[0]!, '[…]', ...told.slice(acting)] : told
+  const effectAt = prose.findIndex((sentence) => say.rolls.test(sentence))
   const time = stats.time.split(',')[0]!
   return {
+    // What a higher slot adds is for the rule itself.
     prose: [
-      ...told,
-      ...paragraphs.flatMap(({ lead, text }) => (lead === null ? [] : [`${lead} ${text}`])),
+      ...prose,
+      ...paragraphs.flatMap(({ lead, text }) =>
+        lead === null || upgrade.test(lead) ? [] : [`${lead} ${text}`],
+      ),
     ],
+    untilEffect: effectAt === -1 ? 0 : prose.slice(0, effectAt + 1).join(' ').length,
     attack,
     save,
     damage,
-    area: areaOf(own, language),
+    area,
     range: stats.range,
     duration: instant ? null : stats.duration,
     time: say.action.test(time) ? null : time,
   }
 }
+/** About as many characters as the shortest card shows. */
+const farAway = 200

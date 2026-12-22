@@ -36,6 +36,8 @@ export type SearchDoc = {
   /** Longer text, a last resort: it never makes a best match. */
   text: string
   mark?: SearchMark
+  /** A spell is likelier meant than the kind of damage its name mentions. */
+  sort?: 'spell' | 'damage'
 }
 
 /** What a result is made of, for its answer, its second line and where it leads. */

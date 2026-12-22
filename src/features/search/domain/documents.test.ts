@@ -127,6 +127,18 @@ describe('RYT-257 documents: rules', () => {
       expect(find(docs, query, 'player'), query).toHaveLength(1)
   })
 
+  it('answers a kind of damage with the spell named after it', () => {
+    const lightning = entry({ id: 'damage.lightning', category: 'damage', name: 'Relámpago' })
+    const bolt = entry({
+      id: 'spell.lightning-bolt',
+      category: 'spell',
+      name: 'Relámpago en línea',
+      spell: { level: 3, school: 'evocation', classes: [], concentration: false, ritual: false },
+    } as unknown as Partial<GlossaryEntry>)
+    const docs = ruleDocs({ entries: [lightning, bolt] }, null)
+    expect(find(docs, 'relampago', 'player').map((doc) => doc.id)).toEqual([bolt.id, lightning.id])
+  })
+
   it('keeps house rules as their own kind', () => {
     const homebrew = {
       id: uuid(5),

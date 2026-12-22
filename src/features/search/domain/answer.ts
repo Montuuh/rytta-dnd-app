@@ -7,7 +7,8 @@ import {
   type HomebrewEntry,
 } from '@/features/glossary'
 import { formatGp } from '@/shared/lib/money'
-import { spellEffect } from './spell'
+import { isChecked, paragraphsOf } from './checked-spells'
+import { spellEffect, type SpellEffect } from './spell'
 import { line, type SearchText } from './text'
 import type { SearchEntry } from './types'
 
@@ -18,6 +19,8 @@ export type SearchAnswer = {
   headword: string
   text: SearchText | null
   facts: AnswerFact[]
+  /** Lines of `text` to show, when it needs more than most. */
+  lines?: number
   /** The rule's text has not loaded: only its name shows until it does. */
   partial: boolean
 }
@@ -29,8 +32,8 @@ export type AnswerContext = {
   nameOf: (id: string) => string | null
 }
 
-/** More than eight lines hold, so the card's own clamp is what the reader sees. */
-const longestText = 480
+/** More than fourteen lines hold, so the card's own clamp is what the reader sees. */
+const longestText = 620
 function cut(text: string): string {
   if (text.length <= longestText) return text
   const short = text.slice(0, longestText)
@@ -56,22 +59,38 @@ function ruleFacts(entry: GlossaryEntry, body: EntryBody): AnswerFact[] {
     .map(([key, value]) => ({ label: line(`glossary.fact.${key}`), value: stripInline(value) }))
 }
 
+/** Characters that surely fit in a line of the narrowest card. */
+const lineOfText = 28
+const linesOfText = { least: 6, most: 14 }
+/** The fewer numbers a spell shows, the more of its text; always up to where it says its effect. */
+function spellLines({ attack, save, damage, area, untilEffect }: SpellEffect): number {
+  const numbers = [attack, save, damage, area].filter((fact) => fact !== null).length
+  const { least, most } = linesOfText
+  return Math.min(most, Math.max(least, most - 2 * numbers, Math.ceil(untilEffect / lineOfText)))
+}
+
+/** Lines kept for a spell whose text is still on its way, and the facts that show in them. */
+const roomKept = { lines: 14, facts: 5 }
+/** The lines a text that arrived late has in the room kept for it, beside its facts. */
+export const linesInRoom = ({ lines, facts }: SearchAnswer): number | undefined =>
+  lines && Math.min(lines, roomKept.lines - Math.min(roomKept.facts, facts.length))
+
 /** The numbers of a spell beside what it does: how it is resisted, its harm, where and how long. */
-function spellAnswer(body: EntryBody, language: string): Pick<SearchAnswer, 'text' | 'facts'> {
+function spellAnswer(
+  entry: GlossaryEntry,
+  body: EntryBody,
+  language: string,
+): Pick<SearchAnswer, 'text' | 'facts' | 'lines'> {
   if (!body.spell) return { text: null, facts: [] }
-  const paragraphs = body.blocks.flatMap((block) =>
-    block.t === 'p'
-      ? [{ lead: block.lead ? stripInline(block.lead) : null, text: stripInline(block.x) }]
-      : [],
-  )
-  const effect = spellEffect(body.spell, paragraphs, language === 'en' ? 'en' : 'es')
+  const read = language === 'en' ? 'en' : 'es'
+  const effect = spellEffect(body.spell, paragraphsOf(body), read, isChecked(entry, body, read))
   const { attack, save, damage, area, range, duration, time } = effect
   const facts: (AnswerFact | null)[] = [
     attack && { label: line('search.fact.attack'), value: line(`search.attack.${attack}`) },
     save && {
       label: line('search.fact.save'),
       value: line(save.half ? 'search.save.half' : 'search.save.plain', {
-        abilities: save.abilities.join(' / '),
+        abilities: save.ability,
       }),
     },
     damage && { label: line('search.fact.damage'), value: damage },
@@ -83,6 +102,7 @@ function spellAnswer(body: EntryBody, language: string): Pick<SearchAnswer, 'tex
   return {
     text: opening(effect.prose),
     facts: facts.filter((fact) => fact !== null),
+    lines: spellLines(effect),
   }
 }
 
@@ -123,7 +143,7 @@ export function answerOf(entry: SearchEntry, context: AnswerContext): SearchAnsw
           : line('search.label.spell', { level: spell.level })
       if (!body) return answer(label, { partial: context.bodies === null })
       return spell
-        ? answer(label, spellAnswer(body, context.language))
+        ? answer(label, spellAnswer(rule, body, context.language))
         : answer(label, { text: stripInline(body.summary), facts: ruleFacts(rule, body) })
     }
     case 'house':

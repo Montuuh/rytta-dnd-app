@@ -737,6 +737,41 @@ test('a rule whose text cannot load is still found, and only its text is asked f
   await expect(notice).toHaveCount(0)
 })
 
+test('the answer of a spell reaches its effect', async ({ page }) => {
+  await searchTable(page)
+  await page.goto(home)
+  await openSearch(page)
+  for (const [query, name, effect] of [
+    // The first one of a visit may still be waiting for its text.
+    ['telaraña', 'Telaraña', 'tendrá el estado de apresada'],
+    ['patron hipnotico', 'Patrón hipnótico', 'tendrán el estado de hechizadas'],
+    ['despertar', 'Despertar', 'obtiene una Inteligencia de 10'],
+    ['invocacion instantanea', 'Invocación instantánea', 'aparecerá en tu mano'],
+  ] as const) {
+    await field(page).fill(query)
+    const best = options(page).first()
+    await expect(best).toContainText(name)
+    await expect(best).toContainText(effect)
+    const hidden = await best.locator('.sx-answer > .sx-text').evaluate((node, words) => {
+      const text = node.firstChild!
+      const range = document.createRange()
+      const at = text.textContent!.indexOf(words)
+      range.setStart(text, at)
+      range.setEnd(text, at + words.length)
+      return range.getBoundingClientRect().bottom - node.getBoundingClientRect().bottom
+    }, effect)
+    expect(hidden, name).toBeLessThanOrEqual(2)
+  }
+})
+
+test('a kind of damage answers with the spell of that name', async ({ page }) => {
+  await searchTable(page)
+  await page.goto(home)
+  await openSearch(page)
+  await field(page).fill('relampago')
+  await expect(options(page).first()).toContainText('Conjuro nivel 3')
+})
+
 test('the DM finds every screen, and a group opens with every row it counted', async ({ page }) => {
   await searchTable(page, { as: 'dm', modules: ['party'] })
   await page.goto(home)

@@ -3,169 +3,297 @@ import rows from '../../../../tests/fixtures/srd/glossary/index.json'
 import spanish from '../../../../tests/fixtures/srd/glossary/es.json'
 import english from '../../../../tests/fixtures/srd/glossary/en.json'
 import { entryBodySchema, type EntryBody, type GlossaryEntry } from '@/features/glossary'
-import { answerOf } from './answer'
-import type { SearchText } from './text'
+import { answerOf, linesInRoom } from './answer'
+import { isChecked, markOf, paragraphsOf } from './checked-spells'
+import { spellEffect, type SpellEffect } from './spell'
+import { line } from './text'
 import type { SearchEntry } from './types'
 
 const parsed = (bodies: Record<string, unknown>): Record<string, EntryBody> =>
   Object.fromEntries(
     Object.entries(bodies)
       .filter(([id]) => id.startsWith('spell.'))
-      .map(([id, body]) => [id, entryBodySchema.parse(body)]),
+      .map(([id, body]) => [id.replace('spell.', ''), entryBodySchema.parse(body)]),
   )
 const library = { es: parsed(spanish), en: parsed(english) }
 type Language = keyof typeof library
+const languages = ['es', 'en'] as const
 const ids = Object.keys(library.es)
 
-const bare = (id: string) => id.replace('spell.', '')
-const plain = (text: string) => text.replace(/\*+/g, '')
-const main = (body: EntryBody) =>
-  body.blocks.flatMap((block) => (block.t === 'p' && !block.lead ? [plain(block.x)] : [])).join(' ')
-const whole = (body: EntryBody) =>
-  body.blocks.flatMap((block) => (block.t === 'p' ? [plain(block.x)] : [])).join(' ')
+const read = (id: string, language: Language) => {
+  const body = library[language][id]!
+  return spellEffect(body.spell!, paragraphsOf(body), language, true)
+}
+const main = (id: string, language: Language) =>
+  paragraphsOf(library[language][id]!)
+    .filter(({ lead }) => lead === null)
+    .map(({ text }) => text)
+    .join(' ')
 
-/** The answer of one spell, its facts by name. */
-function answer(id: string, language: Language) {
-  const row = rows.find((one) => one.id === id)!
+/** The same fact in one language: abilities and kinds by their English name, sizes in feet. */
+const inEnglish: Record<string, string> = {
+  Fuerza: 'Strength',
+  Destreza: 'Dexterity',
+  Constitución: 'Constitution',
+  Inteligencia: 'Intelligence',
+  Sabiduría: 'Wisdom',
+  Carisma: 'Charisma',
+  'de ácido': 'Acid',
+  'de frío': 'Cold',
+  'de fuego': 'Fire',
+  'de fuerza': 'Force',
+  'de relámpago': 'Lightning',
+  'de trueno': 'Thunder',
+  'de veneno': 'Poison',
+  contundente: 'Bludgeoning',
+  cortante: 'Slashing',
+  perforante: 'Piercing',
+  necrótico: 'Necrotic',
+  psíquico: 'Psychic',
+  radiante: 'Radiant',
+}
+const shapeNames: [RegExp, string][] = [
+  [/^Cilindro|Cylinder$/, 'Cylinder'],
+  [/^Cubo|Cube$/, 'Cube'],
+  [/^Cuadrado|square$/, 'square'],
+  [/^Cono|Cone$/, 'Cone'],
+  [/^Emanación|Emanation$/, 'Emanation'],
+  [/^Línea|Line$/, 'Line'],
+  // "Se propaga en un radio de 18 m" is the English 60-foot-radius Sphere.
+  [/^Esfera|^Radio|Sphere$/, 'Sphere'],
+]
+function facts({ attack, save, damage, area }: SpellEffect, language: Language) {
+  const word = (text: string) => inEnglish[text] ?? text
+  const [, dice = '', kind = ''] = damage?.match(/^(\d+d\d+(?: \+ \d+)?) (.+)$/) ?? []
+  const feet = (area?.match(/\d+(?:,\d+)?/g) ?? []).map((size) => {
+    const value = Number(size.replace(',', '.'))
+    return Math.round(language === 'es' ? value / 0.3 : value)
+  })
+  return {
+    attack,
+    save: save && `${word(save.ability)}${save.half ? ', half' : ''}`,
+    damage: damage && `${dice} ${word(kind)}`,
+    area: area && `${shapeNames.find(([name]) => name.test(area))![1]} ${feet.join(' x ')}`,
+  }
+}
+const table = ids.map((id) => ({
+  id,
+  es: facts(read(id, 'es'), 'es'),
+  en: facts(read(id, 'en'), 'en'),
+}))
+
+describe('RYT-257 the numbers read out of a spell’s text', () => {
+  it('are the same in both languages for the 339 spells of the SRD', () => {
+    expect(table).toHaveLength(339)
+    for (const { id, es, en } of table) expect(es, id).toEqual(en)
+  })
+
+  it('stand, every one of them, in the sentence that resolves the spell', () => {
+    const resolves = {
+      es: /tirada de s ?alvación de|ataque de conjuro/,
+      en: /saving throw|spell attack/,
+    }
+    for (const language of languages)
+      for (const id of ids) {
+        const { attack, save, damage, area } = read(id, language)
+        const sentences = main(id, language).split(/(?<=[.!?])\s+/)
+        const roll = sentences.findIndex((sentence) => resolves[language].test(sentence))
+        const [near, after] = [sentences.slice(roll, roll + 1), sentences.slice(roll, roll + 5)]
+        const name = `${id} (${language})`
+        if (attack || save) expect(roll, name).toBeGreaterThanOrEqual(0)
+        if (save && !attack) expect(near[0]!.replace(/ /g, ''), name).toContain(save.ability)
+        // The only dice of the whole text, said with the roll or right after it.
+        if (damage) {
+          expect(after.slice(0, 2).join(' '), name).toContain(damage.match(/\d+d\d+/)![0])
+          expect(main(id, language).match(/\d+d(?!20\b)\d+/g), name).toHaveLength(1)
+        }
+        if (area)
+          for (const size of area.match(/\d+(?:,\d+)?/g)!)
+            expect(sentences.slice(0, Math.max(roll, 0) + 1).join(' '), name).toContain(size)
+      }
+  })
+
+  it('say half on a save whenever the harm is shown and the text halves it', () => {
+    const halves = { es: /mitad/, en: /\bhalf\b/ }
+    for (const language of languages)
+      for (const id of ids) {
+        const { save, damage } = read(id, language)
+        if (save && damage)
+          expect(save.half, `${id} (${language})`).toBe(halves[language].test(main(id, language)))
+        if (save && !damage) expect(save.half, id).toBe(false)
+      }
+  })
+
+  it('are left out when they could mean something else', () => {
+    // The cloud's 18 m are not the bolt's reach, and a storm adds dice.
+    expect(facts(read('call-lightning', 'es'), 'es')).toMatchObject({ damage: null, area: null })
+    for (const id of ['arcane-hand', 'earthquake', 'moonbeam', 'web', 'heat-metal'])
+      expect(facts(read(id, 'es'), 'es'), id).toEqual({
+        attack: null,
+        save: null,
+        damage: null,
+        area: null,
+      })
+    for (const id of ['vitriolic-sphere', 'flame-strike', 'ice-knife', 'dragons-breath'])
+      expect(read(id, 'en').damage, id).toBeNull()
+    // The save that ends it, not one against it.
+    expect(read('power-word-stun', 'es').save).toBeNull()
+    // The bite comes round every turn.
+    expect(read('faithful-hound', 'es')).toMatchObject({ save: null, damage: null })
+    // The flame is thrown, and the breath let out, with a later action.
+    expect(read('produce-flame', 'es')).toMatchObject({ attack: null, damage: null })
+    expect(read('dragons-breath', 'es')).toMatchObject({ save: null, area: null })
+    // Advantage on a save asks for none.
+    for (const id of ['haste', 'beacon-of-hope', 'gaseous-form'])
+      expect(read(id, 'es').save, id).toBeNull()
+  })
+
+  it('are these, and any change of them is read by a person', async () => {
+    const lines = table
+      .filter(({ es }) => Object.values(es).some(Boolean))
+      .map(({ id, es }) =>
+        [id, es.attack, es.save, es.damage, es.area].map((fact) => fact ?? '-').join(' | '),
+      )
+    const count = (fact: 'attack' | 'save' | 'damage' | 'area') =>
+      table.filter(({ es }) => es[fact]).length
+    await expect(
+      [
+        'spell | attack | save | damage | area (feet)',
+        ...lines,
+        '',
+        `attack ${count('attack')}, save ${count('save')}, damage ${count('damage')}, area ${count('area')}, spells ${lines.length} of ${table.length}`,
+        '',
+      ].join('\n'),
+    ).toMatchFileSnapshot('./__fixtures__/spell-facts.txt')
+  })
+})
+
+describe('RYT-257 the numbers of a text nobody compared', () => {
+  const fireball = library.es.fireball!
+  const edited = (from: string, to: string): EntryBody => ({
+    ...fireball,
+    blocks: fireball.blocks.map((block) =>
+      block.t === 'p' ? { ...block, x: block.x.replace(from, to) } : block,
+    ),
+  })
+  const labels = (entryId: string, body: EntryBody, language: Language = 'es') =>
+    card('fireball', language, { entryId, body }).facts.map(({ label }) => label)
+  const structured = [line('search.fact.range')]
+
+  it('marks exactly the texts of the SRD that read the same in both languages', async () => {
+    const marked = table
+      .filter(
+        ({ es, en }) =>
+          Object.values(es).some(Boolean) && JSON.stringify(es) === JSON.stringify(en),
+      )
+      .map(
+        ({ id }) => `  "spell.${id}": ["${markOf(library.es[id]!)}", "${markOf(library.en[id]!)}"]`,
+      )
+    await expect(`{\n${marked.join(',\n')}\n}\n`).toMatchFileSnapshot('./checked-spells.json')
+    expect(isChecked({ id: 'spell.fireball', source: 'srd' }, fireball, 'es')).toBe(true)
+    expect(labels('spell.fireball', fireball)).toContainEqual(line('search.fact.damage'))
+  })
+
+  it('of another pack are left to its text, which gets their room', () => {
+    // The very text of the SRD, 8d6 and all: what counts is whose it is.
+    const answer = card('fireball', 'es', { entryId: 'spell.a1b2c3d4--fireball', body: fireball })
+    expect(answer.facts.map(({ label }) => label)).toEqual(structured)
+    expect(String(answer.text)).toContain('8d6')
+    expect(answer.lines).toBe(14)
+  })
+
+  it('are gone from a spell of the SRD as soon as its text changes, in that language', () => {
+    expect(labels('spell.fireball', edited('8d6', '10d6'))).toEqual(structured)
+    expect(labels('spell.fireball', edited('objetos', 'enseres'))).toEqual(structured)
+    // A text that only exists in the other language is not the one compared either.
+    for (const fact of ['save', 'damage', 'area'] as const)
+      expect(labels('spell.fireball', library.en.fireball!)).not.toContainEqual(
+        line(`search.fact.${fact}`),
+      )
+  })
+})
+
+const card = (
+  id: string,
+  language: Language,
+  over: { entryId?: string; body?: EntryBody } = {},
+) => {
+  const row = rows.find((one) => one.id === `spell.${id}`)!
   const entry = {
-    id,
+    id: over.entryId ?? row.id,
     category: 'spell',
     source: 'srd',
     name: row[language],
     spell: { level: 1, school: 'evocation', classes: [], concentration: false, ritual: false },
   } as unknown as GlossaryEntry
-  const { text, facts } = answerOf(
+  return answerOf(
     { id, kind: 'rule', name: entry.name, source: { kind: 'rule', entry } } as SearchEntry,
-    { language, bodies: library[language], nameOf: () => null },
+    {
+      language,
+      bodies: { [entry.id]: over.body ?? library[language][id]! },
+      nameOf: () => null,
+    },
   )
-  const read = (value: SearchText) =>
-    typeof value === 'string' ? value : `${value.key} ${Object.values(value.params).join(' ')}`
-  return {
-    text: String(text),
-    facts: Object.fromEntries(
-      facts.map(({ label, value }) => [
-        read(label).trim().replace('search.fact.', ''),
-        read(value).trim(),
-      ]),
-    ),
-  }
 }
 
-/** Read one by one: the first sentence is how the blast looks, and nothing it says is lost. */
-const flourishes = [
-  ...['acid-arrow', 'acid-splash', 'befuddlement', 'burning-hands', 'chromatic-orb'],
-  ...['circle-of-death', 'cone-of-cold', 'dissonant-whispers', 'eldritch-blast'],
-  ...['finger-of-death', 'fire-bolt', 'fireball', 'flame-strike', 'freezing-sphere', 'harm'],
-  ...['ice-knife', 'ice-storm', 'lightning-bolt', 'poison-spray', 'ray-of-frost'],
-  ...['ray-of-sickness', 'sacred-flame', 'shatter', 'shocking-grasp', 'sorcerous-burst'],
-  ...['starry-wisp', 'sunburst', 'thunderwave', 'vicious-mockery', 'vitriolic-sphere'],
-]
-/** The target only gets better saves with these: they ask for none. */
-const saveIsAGift = ['beacon-of-hope', 'gaseous-form', 'haste']
-/** Dice of harm that is not what the spell does: to its caster, to a burning web, taken away. */
-const harmAside = [
-  ...['contact-other-plane', 'dimension-door', 'meld-into-stone', 'web'],
-  ...['ray-of-enfeeblement', 'resistance'],
-]
+describe('RYT-257 the text of a spell', () => {
+  const firstOf = (id: string, language: Language) => main(id, language).split(/(?<=[.!?:])\s/)[0]!
 
-describe.each(['es', 'en'] as const)('RYT-257 the answer of every spell (%s)', (language) => {
-  const all = ids.map((id) => ({
-    id: bare(id),
-    body: library[language][id]!,
-    ...answer(id, language),
-  }))
-
-  it('covers the 339 spells of the SRD', () => expect(all).toHaveLength(339))
-
-  it('keeps the first sentence, which says what the spell does', () => {
-    const firstOf = (body: EntryBody) => main(body).split(/(?<=[.!?:])\s/)[0]!
-    const lost = all.filter(({ body, text }) => !text.startsWith(firstOf(body))).map(({ id }) => id)
-    expect(lost.sort()).toEqual([...flourishes].sort())
-  })
-
-  it('starts at who suffers it when it leaves out how a blast looks', () => {
-    const acts = language === 'es' ? /salvación|ataque de conjuro/ : /saving throw|spell attack/
-    for (const { id, text } of all.filter((one) => flourishes.includes(one.id)))
-      expect(text.split(/(?<=[.!?])\s/)[0], id).toMatch(acts)
-  })
-
-  it('says that you must attack', () => {
-    const attacks = all.filter(({ body }) => body.spell?.attack)
-    expect(attacks).toHaveLength(21)
-    for (const { id, facts, body } of attacks)
-      expect(facts.attack, id).toBe(`search.attack.${body.spell!.attack}`)
-  })
-
-  it('says what the target saves with, and only when it has to', () => {
-    const silent = all
-      .filter(({ body, facts }) => body.spell?.save && !facts.save)
-      .map(({ id }) => id)
-    expect(silent).toEqual(saveIsAGift)
-    for (const { id, facts, body } of all.filter((one) => one.facts.save))
-      for (const ability of facts.save!.replace(/^\S+ /, '').split(' / '))
-        expect(whole(body).replace(/ /g, ''), id).toContain(ability)
-  })
-
-  it('says the harm with the dice of the text', () => {
-    const harm =
-      language === 'es'
-        ? /\d+d\d+[^.]{0,30}daño|daño[^.]{0,40}\d+d\d+/
-        : /\d+d\d+[^.]{0,30}damage|damage[^.]{0,40}\d+d\d+/
-    const silent = all
-      .filter(({ body, facts }) => harm.test(main(body)) && !facts.damage)
-      .map(({ id }) => id)
-    expect(silent.sort()).toEqual([...harmAside].sort())
-    for (const { id, facts, body } of all)
-      for (const dice of facts.damage?.match(/\d+d\d+/g) ?? [])
-        expect(whole(body), id).toContain(dice)
-  })
-
-  it('says its range always, and how long it lasts unless it is over at once', () => {
-    for (const { id, facts, body } of all) {
-      expect(facts.range, id).toBe(body.spell!.range)
-      expect(Boolean(facts.duration), id).toBe(!/^Instant/.test(body.spell!.duration))
-    }
-  })
-})
-
-describe('RYT-257 the numbers of a spell', () => {
-  it.each([
-    ['fireball', { damage: '8d6 de fuego', area: 'Esfera de 6 m de radio' }],
-    ['fire-bolt', { attack: 'search.attack.ranged', damage: '1d10 de fuego' }],
-    ['ice-knife', { damage: '1d10 perforante y 2d6 de frío', save: 'search.save.plain Destreza' }],
-    ['spirit-guardians', { damage: '3d8 radiante o 3d8 necrótico' }],
-    ['arcane-sword', { damage: '4d12 de fuerza + mod.' }],
-    // The caster chooses among five kinds.
-    ['glyph-of-warding', { damage: '5d8' }],
-    ['delayed-blast-fireball', { damage: '12d6 de fuego', area: 'Esfera de 6 m de radio' }],
-    // The stat line says Strength, which the target only gets better at.
-    ['conjure-animals', { save: 'search.save.plain Destreza' }],
-    ['symbol', { save: 'search.save.plain Sabiduría / Constitución' }],
-    ['lightning-bolt', { area: 'Línea de 30 × 1,5 m', save: 'search.save.half Destreza' }],
-    ['shield', { time: 'Reacción', duration: '1 asalto' }],
-  ])('%s', (id, facts) => expect(answer(`spell.${id}`, 'es').facts).toMatchObject(facts))
-
-  it('names no kind of harm for a spell that protects from it', () => {
-    for (const id of ['stoneskin', 'aura-of-life', 'mind-blank'])
-      expect(answer(`spell.${id}`, 'es').facts.damage).toBeUndefined()
-  })
-
-  it.each([
-    ['knock', 'Elige un objeto que puedas ver dentro del alcance. Un objetivo que'],
-    [
-      'arcane-lock',
-      'Tocas una puerta, ventana, portón, recipiente o trampilla cerrados y se cierra',
-    ],
-    [
-      'freedom-of-movement',
-      'Tocas a una criatura voluntaria. Hasta que termine el conjuro, el mov',
-    ],
-    ['mage-hand', 'Conjuras una mano espectral flotante'],
-    ['nondetection', 'Hasta que termine el conjuro, escondes'],
-    ['phantom-steed', 'Una criatura equina'],
-    ['fire-bolt', 'Haz un ataque de conjuro a distancia'],
-    ['fireball', 'Todas las criaturas situadas en una esfera de 6 m de radio'],
-  ])('%s says what it does', (id, start) =>
-    expect(answer(`spell.${id}`, 'es').text.startsWith(start)).toBe(true),
+  it.each(languages)(
+    'keeps its first sentence, unless it is how a blast looks (%s)',
+    (language) => {
+      const left = ids.filter(
+        (id) => !String(card(id, language).text).startsWith(firstOf(id, language)),
+      )
+      // Read one by one: nothing they say is lost, and their harm stands beside the text.
+      expect(left.sort()).toEqual(
+        [
+          ...['acid-splash', 'befuddlement', 'burning-hands', 'circle-of-death', 'cone-of-cold'],
+          ...['dissonant-whispers', 'eldritch-blast', 'finger-of-death', 'fire-bolt', 'fireball'],
+          ...['freezing-sphere', 'harm', 'lightning-bolt', 'poison-spray', 'ray-of-frost'],
+          ...['ray-of-sickness', 'sacred-flame', 'shatter', 'shocking-grasp', 'starry-wisp'],
+          ...['thunderwave', 'vicious-mockery'],
+        ].sort(),
+      )
+      for (const id of left) expect(read(id, language).damage, id).not.toBeNull()
+    },
   )
+
+  it.each([
+    ['web', 'tendrá el estado de apresada'],
+    ['hypnotic-pattern', 'tendrán el estado de hechizadas'],
+    ['awaken', 'El objetivo obtiene una Inteligencia de 10'],
+    ['instant-summons', 'podrás emplear una acción de magia'],
+    ['true-polymorph', 'La criatura adopta la forma'],
+    ['power-word-stun', 'tendrá el estado de aturdido'],
+    ['wall-of-fire', '5d8 de daño de fuego'],
+    ['knock', 'se abre'],
+    ['arcane-lock', 'se cierra mágicamente'],
+    ['freedom-of-movement', 'no se ve afectado por el terreno difícil'],
+    ['mage-hand', 'Conjuras una mano espectral'],
+    ['call-lightning', '3d10 de daño de relámpago'],
+    ['arcane-sword', 'ataque de conjuro cuerpo a cuerpo'],
+    ['scorching-ray', 'por cada rayo'],
+  ])('%s reaches its effect inside the lines it is given', (id, effect) => {
+    const answer = card(id, 'es')
+    const { text, lines } = answer
+    const at = String(text).indexOf(effect)
+    expect(at).toBeGreaterThanOrEqual(0)
+    // At 390 px a line holds 28 characters or more.
+    expect(at + effect.length).toBeLessThanOrEqual(lines! * 28)
+    // The first one of a visit arrives late and has only the room kept for it.
+    expect(at + effect.length).toBeLessThanOrEqual(linesInRoom(answer)! * 28)
+  })
+
+  it('a spell with no numbers gets as far as what comes of it', () => {
+    const { text, lines } = card('instant-summons', 'es')
+    const effect = 'aparecerá en tu mano'
+    expect(String(text).indexOf(effect) + effect.length).toBeLessThanOrEqual(lines! * 28)
+  })
+
+  it('shows where it skips from what a spell makes to what it does', () => {
+    expect(String(card('web', 'es').text)).toMatch(
+      /^Conjuras una masa de telarañas [^.]*\. \[…\] La/,
+    )
+  })
 })

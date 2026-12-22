@@ -14,7 +14,11 @@ const doc = (kind: SearchKind, name: string, over: Partial<SearchDoc> = {}): Sea
   ...over,
 })
 const rules = index.map((row) =>
-  doc('rule', row.es, { id: row.id, also: [row.en, ...((row as { sa?: string[] }).sa ?? [])] }),
+  doc('rule', row.es, {
+    id: row.id,
+    also: [row.en, ...((row as { sa?: string[] }).sa ?? [])],
+    sort: row.cat === 'spell' || row.cat === 'damage' ? row.cat : undefined,
+  }),
 )
 const go = [
   doc('go', 'Bestiario', { words: 'monstruos criaturas enemigos bestias' }),
@@ -53,6 +57,31 @@ describe('RYT-257 ranking: the best match', () => {
 
   it('5. matches every word on its own', () => {
     expect(rank(rules, 'bola fuego').best?.id).toBe('spell.fireball')
+  })
+
+  it('5b. is a spell named with the word before the kind of damage', () => {
+    for (const [query, id] of [
+      ['relampago', 'spell.lightning-bolt'],
+      ['relámpago', 'spell.lightning-bolt'],
+      ['acido', 'spell.acid-arrow'],
+      ['fire', 'spell.fireball'],
+      ['cold', 'spell.cone-of-cold'],
+    ] as const) {
+      const result = rank(rules, query)
+      expect(result.best?.id, query).toBe(id)
+      expect(
+        result.groups
+          .flatMap(({ rows }) => rows.map((row) => row.id))
+          .some((one) => one.startsWith('damage.')),
+        query,
+      ).toBe(true)
+    }
+    // No spell has the word, or something else is called just that.
+    expect(rank(rules, 'fuego').best?.id).toBe('hazard.burning')
+    expect(rank(rules, 'necrotico').best?.id).toBe('damage.necrotic')
+    expect(rank(rules, 'fuerza').best?.id).toBe('ability.strength')
+    const named = doc('character', 'Relámpago')
+    expect(rank([...rules, named], 'relampago').best).toBe(named)
   })
 
   it('6. also lists what shares one word, below every full match', () => {

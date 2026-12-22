@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { campaignModules, dmPanelIcons } from '@/features/campaigns'
 import { Skeleton } from '@/shared/ui/kit/skeleton'
 import type { SearchDocs } from '../data/types'
-import { answerOf, glossOf, type SearchAnswer } from '../domain/answer'
+import { answerOf, glossOf, linesInRoom, type SearchAnswer } from '../domain/answer'
 import { markLabel } from '../domain/text'
 import type { SearchEntry, SearchEntryOf, SearchKind } from '../domain/types'
 import { nameParts } from './hits'
@@ -77,13 +77,13 @@ function Answer({
 }) {
   const say = useSearchText()
   const [reserved] = useState(answer.partial && !failed)
+  const shown = reserved ? linesInRoom(answer) : answer.lines
   return (
     <div
       className="sx-answer"
       data-reserved={reserved || undefined}
       data-spell={spell || undefined}
       data-failed={(answer.partial && failed) || undefined}
-      data-few={answer.facts.length < 3 || undefined}
     >
       {answer.partial ? (
         failed ? null : (
@@ -95,7 +95,14 @@ function Answer({
         )
       ) : (
         <>
-          {answer.text && <p className="sx-text user-copy">{say(answer.text)}</p>}
+          {answer.text && (
+            <p
+              className="sx-text user-copy"
+              style={shown ? { WebkitLineClamp: shown, lineClamp: shown } : undefined}
+            >
+              {say(answer.text)}
+            </p>
+          )}
           {answer.facts.map((fact, at) => (
             <p key={at} className="sx-fact">
               <span className="sx-margin">{say(fact.label)}</span>

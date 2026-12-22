@@ -10,7 +10,7 @@ export const distanceEn = {
   'distance.short.ft': 'ft',
   'distance.short.sq': 'squares',
   'distance.label': '{{name}} ({{unit}})',
-  'distance.notWhole': '{{value}} is not in whole feet. Try {{low}} or {{high}}.',
+  'distance.notWhole': '{{value}} cannot be saved. Try {{low}} or {{high}}.',
   'distance.unit.m': 'metres',
   'distance.unit.ft': 'feet',
   'distance.unit.sq': 'squares',

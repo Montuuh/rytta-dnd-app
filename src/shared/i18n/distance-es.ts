@@ -10,7 +10,7 @@ export const distanceEs = {
   'distance.short.ft': 'pies',
   'distance.short.sq': 'casillas',
   'distance.label': '{{name}} ({{unit}})',
-  'distance.notWhole': '{{value}} no da pies enteros. Prueba con {{low}} o {{high}}.',
+  'distance.notWhole': '{{value}} no se puede guardar. Prueba con {{low}} o {{high}}.',
   'distance.unit.m': 'metros',
   'distance.unit.ft': 'pies',
   'distance.unit.sq': 'casillas',

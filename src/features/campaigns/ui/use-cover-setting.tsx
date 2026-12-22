@@ -21,7 +21,8 @@ export type CoverAsk = {
   over?: CampaignCover | null
 }
 type Failure = CoverAsk & { reason: 'offline' | 'forbidden' | 'unavailable' }
-type Done = CoverChange & { undone: boolean }
+/** `kept`: an undo that wrote nothing, because the cover had changed since. */
+type Done = CoverChange & { undone: boolean; kept?: boolean }
 
 const noticeId = 'campaign-cover'
 const noticeShown = () =>
@@ -57,11 +58,12 @@ export function useCoverSetting() {
   const opener = useRef<() => HTMLElement | null>(() => null)
   // The cover moved, here or from another device: an answer from before is not this change's.
   useEffect(() => request.current.forget(), [campaign.cover])
-  /** Asks the server, not this page: it may be closed, or behind. */
-  const moved = async (over: CampaignCover | null) => {
+  /** The painting chosen since `over`, or null. It asks the server, not this page: it may be closed,
+   * or behind. */
+  const chosenSince = async (over: CampaignCover | null) => {
     const list = await client.fetchQuery({ ...campaignsQuery(state.user!.id), staleTime: 0 })
     const now = list.find((entry) => entry.id === campaign.id)
-    return now !== undefined && now.cover !== over
+    return now && now.cover !== over ? hubPainting(list, now) : null
   }
 
   const paintingOf = (cover: CampaignCover | null) =>
@@ -90,10 +92,12 @@ export function useCoverSetting() {
         </div>
       ),
     })
+  const textOf = ({ cover, kept }: Done) =>
+    t(kept ? 'start.cover.already' : 'start.cover.changed', { name: nameOf(cover) })
   const sayDone = (result: Done) => {
     const undoable = !result.undone && result.previous !== result.cover
     say(
-      t('start.cover.changed', { name: nameOf(result.cover) }),
+      textOf(result),
       undoable ? { target: result.previous, undo: true, over: result.cover } : undefined,
     )
   }
@@ -111,8 +115,14 @@ export function useCoverSetting() {
     try {
       for (;;) {
         setWanted(now)
-        if (now.over !== undefined && (await moved(now.over))) {
-          if (!next.current) break
+        const since = now.over === undefined ? null : await chosenSince(now.over)
+        if (since) {
+          if (!next.current) {
+            const result = { cover: since, previous: since, undone: true, kept: true }
+            setDone(result)
+            if (!open.current) sayDone(result)
+            break
+          }
           now = next.current
           next.current = null
           continue
@@ -151,7 +161,7 @@ export function useCoverSetting() {
     failure,
     /** What the sheet says: the last change, with the way back while it is still the cover. */
     line: done && {
-      text: t('start.cover.changed', { name: nameOf(done.cover) }),
+      text: textOf(done),
       undo:
         !done.undone && done.previous !== done.cover && done.cover === campaign.cover
           ? { target: done.previous, undo: true, over: done.cover }

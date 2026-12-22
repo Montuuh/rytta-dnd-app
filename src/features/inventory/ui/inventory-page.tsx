@@ -150,7 +150,15 @@ export function InventoryPage() {
       <Stack>
         <PageHead title={t('module.inventory')} />
         <Paper p="xl">
-          <Text>{t(dm ? 'inventory.noCharacters' : 'characters.emptyPlayer')}</Text>
+          <Text>
+            {t(
+              dm
+                ? 'inventory.noCharacters'
+                : realDm
+                  ? 'characters.emptyPlayer'
+                  : 'inventory.noCharacterOwn',
+            )}
+          </Text>
         </Paper>
       </Stack>
     )

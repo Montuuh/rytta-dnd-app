@@ -19,6 +19,7 @@ export const startEn = {
   'start.cover.swamp': 'Swamp',
   'start.cover.underdark': 'Underdark',
   'start.cover.changed': 'Cover: {{name}}',
+  'start.cover.already': 'The cover had already changed to {{name}}.',
   'start.cover.error.offline': 'No connection. Try again when it is back.',
   'start.cover.error.forbidden': 'Only a DM of this campaign can change the cover.',
   'start.cover.error.unavailable': 'The cover could not be changed.',

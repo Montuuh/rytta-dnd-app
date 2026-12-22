@@ -19,6 +19,7 @@ export const startEs = {
   'start.cover.swamp': 'Pantano',
   'start.cover.underdark': 'Subsuelo',
   'start.cover.changed': 'Portada: {{name}}',
+  'start.cover.already': 'La portada ya había cambiado a {{name}}.',
   'start.cover.error.offline': 'Sin conexión. Reintenta cuando vuelva.',
   'start.cover.error.forbidden': 'Solo un DM de la campaña puede cambiar la portada.',
   'start.cover.error.unavailable': 'No se pudo cambiar la portada.',

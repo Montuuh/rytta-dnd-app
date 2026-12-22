@@ -221,6 +221,23 @@ test('Players with the module off see a clear note instead of the glossary page'
   await expect(page.getByRole('searchbox')).toHaveCount(0)
 })
 
+test('RYT-262 on a laptop a link to an entry moves the index to its row and not the page', async ({
+  page,
+}) => {
+  test.skip(narrow(page), 'The index and the entry share the screen from 62em.')
+  await identityFixture(page, { modules: ['party', 'glossary'] })
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto(`${glossaryUrl}/rule.long-rest`)
+  await expect(page.locator('article.gl-entry').getByRole('heading', { level: 2 })).toBeVisible()
+  const row = page.locator('.gl-row[data-entry-id="rule.long-rest"]')
+  await expect(row).toBeInViewport({ ratio: 1 })
+  // The row keeps its place for a while as the sections around it are drawn.
+  await page.waitForTimeout(900)
+  await expect(row).toBeInViewport({ ratio: 1 })
+  expect(await page.evaluate(() => scrollY)).toBe(0)
+  await expect(page.getByRole('heading', { level: 1 })).toBeInViewport()
+})
+
 test('a Player creates, edits and deletes campaign homebrew; house rules join SRD entries', async ({
   page,
 }, info) => {

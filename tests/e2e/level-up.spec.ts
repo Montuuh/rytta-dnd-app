@@ -143,7 +143,7 @@ test('RYT-180 the DM raises the party level in one tap, undoes it, and sees who 
   await raise.click()
   const marks = page.locator('.party-line-mark[data-kind="levelup"]')
   await expect(marks).toHaveCount(3)
-  await expect(marks.first()).toHaveText('Puede subir a nivel 6')
+  await expect(marks.first()).toContainText('Puede subir a nivel 6')
   await audit(page, info.outputPath('party-level-below.png'))
 })
 

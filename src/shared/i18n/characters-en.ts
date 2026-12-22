@@ -5,7 +5,6 @@ export const charactersEn = {
   'shell.chooseCharacter': 'Character',
   'shell.noCharacter': 'No character',
   'shell.linked': 'Character: {{name}}',
-  'shell.previewAs': '{{name}} view',
   'account.home': 'My account',
   'account.profile': 'Profile',
   'account.menu': 'Open settings menu',

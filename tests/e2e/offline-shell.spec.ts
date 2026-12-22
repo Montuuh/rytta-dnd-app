@@ -36,6 +36,20 @@ async function shellReady(page: Page) {
       }),
     )
     .toBe(1)
+  // The worker stores what the page loaded before it took over (the English texts among them)
+  // when the page tells it: only then does a reload without signal find all of it.
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const loaded = performance
+          .getEntriesByType('resource')
+          .map(({ name }) => name)
+          .filter((name) => /\/assets\/[^?]+\.(?:js|css)$/.test(name))
+        const held = await Promise.all(loaded.map((url) => caches.match(url, { ignoreVary: true })))
+        return loaded.filter((_, at) => !held[at])
+      }),
+    )
+    .toEqual([])
 }
 
 test('RYT-128 a reload without signal opens the app with its offline line, then recovers', async ({

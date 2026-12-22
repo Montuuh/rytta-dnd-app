@@ -273,6 +273,9 @@
 .party-line-mark[data-kind='condition'] {
   color: var(--danger);
 }
+.party-line-mark[data-kind='exhaustion'] {
+  color: var(--exhaustion-accent);
+}
 
 .party-line-values {
   display: none;
@@ -475,7 +478,8 @@
     grid-template-areas:
       'face name name ac chevron more'
       'face role role ac chevron more'
-      'face hp bar ac chevron more'
+      'face hp hp ac chevron more'
+      'face bar bar ac chevron more'
       'face marks marks marks marks marks';
     column-gap: 8px;
   }

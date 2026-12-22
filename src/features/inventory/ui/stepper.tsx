@@ -1,4 +1,4 @@
-import { useId, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Input } from '@mantine/core'
 import { Minus, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -59,7 +59,8 @@ export function Stepper({
   pad?: boolean
   required?: boolean
   /** Why a number inside the limits cannot be applied, or `null`. It is said on leaving the field,
-   * which then shows the value it still has: "1" on its way to "10,5" is not an error. */
+   * which then has the value it had before the typing, not the "3" of a refused "3,1": "1" on its
+   * way to "10,5" is not an error. */
   refuse?: (value: number) => string | null
   /** Why a value was lowered or raised to the edge ("Solo quedan 3"); defaults to "Máximo 999". */
   minMessage?: string
@@ -82,6 +83,7 @@ export function Stepper({
   const [edge, setEdge] = useState<Edge | null>(null)
   const [touched, setTouched] = useState(false)
   const [refusal, setRefusal] = useState<string | null>(null)
+  const held = useRef(value)
   // An outside change (a reset, a linked field, a server clamp) replaces the text; the field's own
   // edits already match the value and keep what was typed ("2,50", "12,").
   if (seen !== value) {
@@ -128,6 +130,10 @@ export function Stepper({
       setText(raw)
       setEdge(null)
       setRefusal(refused)
+      if (held.current !== value) {
+        setSeen(held.current)
+        onChange(held.current)
+      }
       return
     }
     if (clamped.limit || reading.truncated)
@@ -147,6 +153,7 @@ export function Stepper({
     const current = value ?? min
     const snapped = Math.round((current + delta) / step) * step
     const clamped = clampAmount(Number(snapped.toFixed(6)), min, max, decimals)
+    held.current = clamped.value
     apply(clamped.value, write(clamped.value), null)
   }
   const less = useLongPress(
@@ -211,7 +218,10 @@ export function Stepper({
           disabled={disabled}
           placeholder={placeholder}
           value={text}
-          onFocus={(event) => event.currentTarget.select()}
+          onFocus={(event) => {
+            held.current = value
+            event.currentTarget.select()
+          }}
           onChange={(event) => type(event.currentTarget.value)}
           onBlur={settle}
           onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {

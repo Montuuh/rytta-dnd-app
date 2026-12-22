@@ -14,7 +14,7 @@ import { Link } from 'react-router'
 import { indexLetter, type GlossaryEntry } from '../domain/catalog'
 import { stripInline } from '../domain/inline'
 import type { EntryBodies } from '../domain/types'
-import { showTopOf } from '@/shared/ui/scroll-parent'
+import { scrollParent, showTopOf } from '@/shared/ui/scroll-parent'
 import { centreUntilSettled } from '@/shared/ui/centre-until-settled'
 import { Windowed } from '@/shared/ui/windowed'
 import { CategoryIcon } from './icons'
@@ -178,7 +178,7 @@ export const EntryIndex = forwardRef<HTMLDivElement, EntryIndexProps>(function E
     if (!row) return
     job.current = null
     if (todo.focus) row.focus()
-    else centreUntilSettled(row)
+    else centreUntilSettled(row, 'center', scrollParent(row))
   })
   // A deep link to an entry scrolls the index to its row once.
   const scrolledTo = useRef<string | null>(null)

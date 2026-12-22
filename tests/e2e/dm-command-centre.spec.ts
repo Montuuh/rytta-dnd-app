@@ -698,6 +698,8 @@ test.describe('the landing as a whole', () => {
     await world(page, { thread: true, joins: 1 })
     await page.goto(home)
     await expect(now(page)).toContainText('La última vez')
+    // Each block reads on its own: the order is walked once all of them are there.
+    await expect(page.getByRole('button', { name: 'Aceptar', exact: true })).toBeVisible()
     await page.locator('#main-content').focus()
     const order: string[] = []
     for (let step = 0; step < 40; step++) {
@@ -1656,10 +1658,33 @@ test.describe('RYT-262 the cover of the campaign', () => {
       fixture.campaignRows().find((row) => row.id === campaignId) as { cover?: string | null }
     stored().cover = 'swamp'
     await notice(page).getByRole('button', { name: 'Deshacer' }).click()
-    await expect(notice(page)).toHaveCount(0)
-    // Read once more, and nothing written: theirs is the one that stays.
-    await page.waitForTimeout(500)
+    // Read once more, and nothing written: theirs is the one that stays, and the notice says so.
+    await expect(notice(page)).toContainText('La portada ya había cambiado a Pantano.')
+    await expect(notice(page).getByRole('button', { name: 'Deshacer' })).toHaveCount(0)
     expect(stored().cover).toBe('swamp')
+    expect(asked(fixture)).toEqual([otherThan(before)])
+  })
+
+  test('Deshacer in the sheet says which cover stays when another DM chose one since', async ({
+    page,
+  }) => {
+    const { fixture } = await world(page)
+    await page.goto(home)
+    await openCovers(page)
+    const before = await paintingIn(covers(page).locator('[aria-checked="true"]'))
+    await cover(page, otherThan(before)).click()
+    const undo = sheet(page).getByRole('button', { name: 'Deshacer' })
+    await expect(undo).toBeVisible()
+    const stored = fixture.campaignRows().find((row) => row.id === campaignId) as {
+      cover?: string | null
+    }
+    stored.cover = 'swamp'
+    await undo.click()
+    await expect(sheet(page).getByRole('status')).toHaveText(
+      'La portada ya había cambiado a Pantano.',
+    )
+    await expect(undo).toHaveCount(0)
+    await expect(cover(page, 'swamp')).toBeChecked()
     expect(asked(fixture)).toEqual([otherThan(before)])
   })
 

@@ -19,11 +19,12 @@ describe('typed distances', () => {
     expect(wholeFeet(30.5, 'ft')).toBeNull()
   })
 
-  it('names the whole feet on both sides', () => {
-    expect(feetAround(10, 'm')).toEqual([33, 34])
-    expect(feetAround(11, 'm')).toEqual([36, 37])
-    expect(feetAround(-1, 'm')).toEqual([-4, -3])
-    expect(feetAround(6.5, 'sq')).toEqual([32, 33])
+  it('offers the squares on both sides, or whole feet to who reads feet', () => {
+    expect(feetAround(10, 'm')).toEqual([30, 35])
+    expect(feetAround(3.1, 'm')).toEqual([10, 15])
+    expect(feetAround(181, 'm')).toEqual([600, 605])
+    expect(feetAround(6.5, 'sq')).toEqual([30, 35])
+    expect(feetAround(30.5, 'ft')).toEqual([30, 31])
   })
 
   it('writes field text without thousands marks', () => {

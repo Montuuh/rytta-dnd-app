@@ -597,6 +597,10 @@ test('RYT-262 with several Players the choice opens from the menu and from the s
 
   await openByKeyboard(page)
   await field(page).fill('vista jugador')
+  // Enter chooses the row that is marked: there is none until the results are drawn.
+  await expect(
+    switcher(page).getByRole('option', { name: /Ver como jugador/, selected: true }),
+  ).toBeVisible()
   await page.keyboard.press('Enter')
   await expect(choice).toBeVisible()
   await expect.poll(() => page.url()).not.toContain('do=')

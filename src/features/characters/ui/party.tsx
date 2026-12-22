@@ -65,7 +65,7 @@ export function CharacterParty({ lead }: { lead?: ReactNode }) {
   const { state } = useAuth()
   const campaign = useCampaign()
   const portraits = useCampaignPortraits(campaign.id)
-  const { playerPreview, previewUserId, previewLabel } = useCampaignView()
+  const { playerPreview, previewUserId } = useCampaignView()
   const dm = campaign.role === 'dm'
   const filterUserId = dm ? undefined : (previewUserId ?? state.user!.id)
   const query = useQuery(charactersQuery(state.user!.id, campaign.id, filterUserId))
@@ -169,13 +169,7 @@ export function CharacterParty({ lead }: { lead?: ReactNode }) {
             updatedAt={Math.max(query.dataUpdatedAt, overview.dataUpdatedAt)}
           />
         }
-      >
-        {playerPreview && previewLabel && (
-          <Text c="dimmed" mt="xs">
-            {t('shell.previewAs', { name: previewLabel })}
-          </Text>
-        )}
-      </PageHead>
+      />
       {lead}
       <PullToRefresh onRefresh={refresh} />
       <StaleLine queries={[query, overview, summaries, members, dmRoster]} />

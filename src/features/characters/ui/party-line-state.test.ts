@@ -36,9 +36,23 @@ const live = (over: Partial<PartyMember> = {}): PartyMember => ({
   ...over,
 })
 const state = (over: Partial<Parameters<typeof partyLineState>[0]> = {}) =>
-  partyLineState({ summary: summary(), live: live(), partyLevel: null, open: false, ...over })
+  partyLineState({
+    summary: summary(),
+    live: live(),
+    exhaustion: 0,
+    partyLevel: null,
+    open: false,
+    ...over,
+  })
 
 describe('RYT-262 the DM line of a character', () => {
+  it('says the exhaustion of a finished character only while there is any', () => {
+    expect(state().exhaustion).toBeNull()
+    expect(state({ exhaustion: 2 }).exhaustion).toBe(2)
+    expect(
+      state({ exhaustion: 2, summary: summary({ status: 'draft' }), live: undefined }).exhaustion,
+    ).toBeNull()
+  })
   it('draws who a finished character is, the life and the armour', () => {
     expect(state()).toEqual({
       classKey: 'cleric',
@@ -49,6 +63,7 @@ describe('RYT-262 the DM line of a character', () => {
       conditions: [],
       moreConditions: [],
       concentration: null,
+      exhaustion: null,
       levelUp: null,
       sharesLive: true,
     })

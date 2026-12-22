@@ -419,7 +419,6 @@ test('Party owns character assignment and Player preview hides DM actions', asyn
   await expect(page.getByRole('status').filter({ hasText: 'Ves lo que ve Arin' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Nuevo personaje', exact: true })).toHaveCount(0)
   await expect(page.getByRole('button', { name: /Más acciones para/ })).toHaveCount(0)
-  await expect(page.getByText('Vista de Arin')).toBeVisible()
   await expect(page.getByText('Este jugador todavía no tiene personaje.')).toBeVisible()
   await capture(page, info.outputPath('player-preview.png'))
   expect(f.calls.filter((c) => c.method === 'change_campaign_member')).toHaveLength(0)
@@ -777,6 +776,9 @@ test('RYT-097 the DM creates from the head and changes counters on the line', as
   await expect(page.getByLabel('Nombre del personaje')).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(create).toBeFocused()
+  // RYT-262: the closed line says the exhaustion there is, and nothing where there is none.
+  const tired = page.locator('.party-line-mark[data-kind="exhaustion"]')
+  await expect(tired).toHaveText(['Cansancio 2'])
   const bea = await unfold(page, 'Bea')
   await expect(bea.getByText('Jugador: Bea P.', { exact: true })).toBeVisible()
   await expect(
@@ -792,6 +794,7 @@ test('RYT-097 the DM creates from the head and changes counters on the line', as
     .getByRole('button', { name: '3 · Subir cansancio a nivel 3 · Bea', exact: true })
     .click()
   await expect(bea.locator('.exhaustion-pip[data-filled]')).toHaveCount(3)
+  await expect(tired).toHaveText(['Cansancio 3'])
   await expect
     .poll(() => f.calls.filter((c) => c.method === 'set_character_resources').length)
     .toBe(3)

@@ -25,6 +25,8 @@ export type PartyLineState = {
   /** Conditions behind "+n"; empty on an open line, which names them all. */
   moreConditions: Condition[]
   concentration: string | null
+  /** Its level while a finished character has any, or null. */
+  exhaustion: number | null
   /** The level the character can go up to, or null. */
   levelUp: number | null
   /** Whether the party sees the live state; null until the overview arrives. */
@@ -39,11 +41,13 @@ export type PartyLineState = {
 export function partyLineState({
   summary,
   live,
+  exhaustion,
   partyLevel,
   open,
 }: {
   summary: SheetSummary | undefined
   live: PartyMember | undefined
+  exhaustion: number
   partyLevel: number | null
   open: boolean
 }): PartyLineState {
@@ -73,6 +77,7 @@ export function partyLineState({
     conditions: conditions.slice(0, shown),
     moreConditions: conditions.slice(shown),
     concentration: live?.concentration?.trim() || null,
+    exhaustion: complete && exhaustion > 0 ? exhaustion : null,
     levelUp: live?.below_party_level ? partyLevel : null,
     sharesLive: live?.shares_live ?? null,
   }

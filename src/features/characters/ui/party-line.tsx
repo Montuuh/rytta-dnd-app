@@ -7,6 +7,7 @@ import {
   ChevronDown,
   Ellipsis,
   EyeOff,
+  Flame,
   Link2,
   Maximize2,
   PackagePlus,
@@ -74,11 +75,17 @@ export function DmLine({
   const campaign = useCampaign()
   const [open, setOpen] = useState(false)
   const line = useRef<HTMLElement>(null)
-  const state = partyLineState({ summary, live, partyLevel: campaign.party_level, open })
+  const resources = character.character_resources
+  const state = partyLineState({
+    summary,
+    live,
+    exhaustion: resources.exhaustion,
+    partyLevel: campaign.party_level,
+    open,
+  })
   const nameId = `character-${character.id}`
   const panelId = `party-open-${character.id}`
   const sheetPath = `/campaign/${campaign.id}/party/${character.id}`
-  const resources = character.character_resources
   // What unfolds under the bottom bar or the end of the screen comes into sight.
   const reveal = (behavior: ScrollBehavior) =>
     line.current?.scrollIntoView({ block: 'nearest', behavior })
@@ -244,11 +251,12 @@ function Life({ life }: { life: PartyLineState['life'] }) {
   )
 }
 
-/** The level-up that waits, concentration and conditions: an icon and its word each. */
+/** The level-up that waits, concentration, conditions and exhaustion: an icon and its word each. */
 function Marks({ name, state }: { name: string; state: PartyLineState }) {
-  const { t } = useTranslation()
-  const { levelUp, concentration, conditions, moreConditions } = state
-  if (levelUp === null && !concentration && conditions.length === 0) return null
+  const { t, i18n } = useTranslation()
+  const { levelUp, concentration, conditions, moreConditions, exhaustion } = state
+  if (levelUp === null && !concentration && conditions.length === 0 && exhaustion === null)
+    return null
   return (
     <div className="party-line-marks">
       {levelUp !== null && (
@@ -289,6 +297,12 @@ function Marks({ name, state }: { name: string; state: PartyLineState }) {
             </li>
           )}
         </ul>
+      )}
+      {exhaustion !== null && (
+        <p className="party-line-mark" data-kind="exhaustion">
+          <Flame size={14} aria-hidden="true" />
+          {t('characters.exhaustion')} {exhaustion.toLocaleString(i18n.language)}
+        </p>
       )}
     </div>
   )

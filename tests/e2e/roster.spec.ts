@@ -34,6 +34,12 @@ async function axeAndTargets(page: Page) {
 }
 const rosterPath = `./campaign/${campaignId}/party/roster`
 
+test('RYT-262 the inventory of a Player without a character speaks to them', async ({ page }) => {
+  await identityFixture(page, { player: true, noCharacters: true, inventory: true })
+  await page.goto(`./campaign/${campaignId}/inventory`)
+  await expect(page.getByText('Aún no tienes personaje en esta campaña.')).toBeVisible()
+})
+
 test('a Player without characters is guided to create the first one', async ({ page }, info) => {
   const f = await identityFixture(page, { player: true, noCharacters: true })
   await page.goto(`./campaign/${campaignId}`)

@@ -2383,7 +2383,14 @@ test('RYT-262 an item’s speed bonus steps by a square in metres and refuses pa
   await expect(bonus).toHaveValue('1,5')
   await bonus.fill('2')
   await bonus.blur()
-  await expect(editor.getByText('2 m no da pies enteros. Prueba con 1,8 m o 2,1 m.')).toBeVisible()
+  await expect(editor.getByText('2 m no se puede guardar. Prueba con 1,5 m o 3 m.')).toBeVisible()
+  await expect(bonus).toHaveValue('1,5')
+  // The start of a refused number is a distance by itself ("3"): it does not stay as the bonus.
+  await bonus.click()
+  await bonus.pressSequentially('3,1')
+  await expect(bonus).toHaveValue('3,1')
+  await bonus.blur()
+  await expect(editor.getByText('3,1 m no se puede guardar. Prueba con 3 m o 4,5 m.')).toBeVisible()
   await expect(bonus).toHaveValue('1,5')
   await bonus.fill('3')
   await expect(editor.getByRole('region', { name: 'Vista previa del objeto' })).toContainText(

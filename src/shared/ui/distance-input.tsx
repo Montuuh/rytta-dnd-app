@@ -1,5 +1,5 @@
 import { NumberInput } from '@mantine/core'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { distanceStep, fromFeet } from '@/shared/lib/distance'
 import { wholeFeet } from '@/shared/lib/distance-input'
@@ -8,8 +8,9 @@ import { useDistanceField } from '@/shared/lib/use-distance-field'
 /**
  * RYT-262: a distance typed in the reader's unit and stored in whole feet. A value that is not
  * whole feet, or past `max`, is refused with a message on leaving the field. A `required` field
- * then shows the value it still has; an optional one keeps the text and holds `null`, so a form
- * that needs the value cannot be saved with the previous one unnoticed.
+ * then has the value it had before the typing, never the start of what was refused ("3" of "31");
+ * an optional one keeps the text and holds `null`, so a form that needs the value cannot be saved
+ * with the previous one unnoticed.
  */
 export function DistanceInput({
   label,
@@ -37,6 +38,7 @@ export function DistanceInput({
   const [seen, setSeen] = useState({ feet, unit })
   const [refusal, setRefusal] = useState<string | null>(null)
   const [left, setLeft] = useState(false)
+  const held = useRef(feet)
   // An outside change or another unit replaces the text; the field's own edits keep what was typed.
   if (seen.feet !== feet || seen.unit !== unit) {
     setSeen({ feet, unit })
@@ -68,7 +70,7 @@ export function DistanceInput({
         const value = typeof next === 'number' ? next : next.trim() === '' ? null : Number(next)
         if (value === null || !Number.isFinite(value)) {
           setRefusal(null)
-          if (!required) emit(null)
+          emit(required ? held.current : null)
           return
         }
         const whole = wholeFeet(value, unit)
@@ -80,7 +82,10 @@ export function DistanceInput({
               : null
         setRefusal(reason)
         if (reason === null) emit(whole)
-        else if (!required) emit(null)
+        else emit(required ? held.current : null)
+      }}
+      onFocus={() => {
+        held.current = feet
       }}
       onBlur={() => {
         setLeft(true)

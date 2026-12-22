@@ -1,4 +1,4 @@
-import { fromFeet, toFeet, type DistanceUnit } from './distance'
+import { FEET_PER_SQUARE, fromFeet, toFeet, type DistanceUnit } from './distance'
 
 // Typed distances: read in the reader's unit and kept only when they are whole feet, the only
 // thing stored. 9 m is 30 ft; 10 m is 33.33 ft and is refused, never rounded.
@@ -9,10 +9,11 @@ export const wholeFeet = (value: number, unit: DistanceUnit): number | null => {
   return Math.abs(fromFeet(feet, unit) - value) < 1e-9 ? feet : null
 }
 
-/** The whole feet just under and over a value that is not one. */
+/** The feet to offer in place of a refused value: the squares on both sides, or whole feet. */
 export const feetAround = (value: number, unit: DistanceUnit): [number, number] => {
-  const near = toFeet(value, unit)
-  return fromFeet(near, unit) > value ? [near - 1, near] : [near, near + 1]
+  const step = unit === 'ft' ? 1 : FEET_PER_SQUARE
+  const low = Math.floor(value / fromFeet(step, unit) + 1e-9) * step
+  return [low, low + step]
 }
 
 /** Text for a field: no thousands marks, so what it shows can be read back. */

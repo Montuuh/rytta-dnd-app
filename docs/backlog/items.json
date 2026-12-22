@@ -5623,7 +5623,7 @@
       "title": "DM command centre: the small findings left open by the bestiary and storeroom delivery",
       "priority": "P3",
       "owner": "frontend",
-      "status": "planned",
+      "status": "review",
       "dependsOn": ["RYT-181"],
       "sources": [
         "Owner request, 25 November 2026: open a ticket with the minor points left open by RYT-181.",
@@ -5646,7 +5646,7 @@
         "npm run test:e2e",
         "Captures of each fixed state; independent UI review"
       ],
-      "evidence": ["docs/evidence/RYT-182/validation.md"]
+      "evidence": ["docs/evidence/RYT-182/validation.md", "docs/evidence/RYT-260/validation.md"]
     },
     {
       "id": "RYT-183",
@@ -7535,7 +7535,7 @@
       "title": "Pack items whose reference starts with a digit can enter the storeroom",
       "priority": "P2",
       "owner": "backend",
-      "status": "planned",
+      "status": "review",
       "dependsOn": ["RYT-246"],
       "sources": [
         "RYT-246 validation record (docs/evidence/RYT-246/validation.md, Found on the way)."
@@ -7552,14 +7552,14 @@
         "npm run check",
         "hosted migration history compared before applying"
       ],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-260/validation.md"]
     },
     {
       "id": "RYT-249",
       "title": "Switch and input contrast across the application: one switch style and an input border that meets 3:1",
       "priority": "P2",
       "owner": "frontend",
-      "status": "planned",
+      "status": "review",
       "dependsOn": ["RYT-246"],
       "sources": [
         "RYT-246 gave the module switches a shared style with the thumb at 6:1 or more against its track in both themes.",
@@ -7577,14 +7577,14 @@
         "npm run test:e2e",
         "independent UI review PASS"
       ],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-260/validation.md"]
     },
     {
       "id": "RYT-250",
       "title": "The loot drawer's gold title stays readable at large text",
       "priority": "P3",
       "owner": "frontend",
-      "status": "planned",
+      "status": "review",
       "dependsOn": ["RYT-244"],
       "sources": [
         "RYT-244 UI review, finding F-042 (docs/evidence/RYT-244/validation.md): at 390 px with 150% text the \"Oro\" title of the gold line in the loot drawer is squeezed to one letter per line."
@@ -7600,7 +7600,7 @@
         "npm run test:e2e",
         "independent UI review PASS"
       ],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-260/validation.md"]
     },
     {
       "id": "RYT-251",
@@ -7656,7 +7656,7 @@
       "title": "Small leftovers of joining a table: the DM's name, wider code boxes and the campaign on the sign-in page",
       "priority": "P3",
       "owner": "fullstack",
-      "status": "planned",
+      "status": "review",
       "dependsOn": ["RYT-245"],
       "sources": [
         "RYT-245 validation record (docs/evidence/RYT-245/validation.md, left open and Not verified)."
@@ -7665,7 +7665,7 @@
       "acceptance": [
         "The waiting card names the DM; my_join_requests returns it without exposing private fields; denial tests still pass.",
         "The code boxes on /unirse are at least 44 px wide at 390 px with 150% text.",
-        "Arriving from a join link while signed out, the sign-in page names the campaign without leaking private data.",
+        "Dropped on 22 December 2026: the sign-in page does not name the campaign to someone who arrives signed out. ADR 069 shows the campaign after signing in, on the confirmation screen.",
         "390px and tablet, both themes, keyboard, axe clean; independent UI review PASS on the current source."
       ],
       "validation": [
@@ -7674,7 +7674,7 @@
         "npm run test:e2e",
         "independent UI review PASS"
       ],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-260/validation.md"]
     },
     {
       "id": "RYT-254",
@@ -7748,7 +7748,7 @@
       "title": "Leftovers of the notices tray and the DM landing: a long scene moves the party row, the notice over the tab bar on tablets",
       "priority": "P3",
       "owner": "fullstack",
-      "status": "planned",
+      "status": "review",
       "dependsOn": ["RYT-254", "RYT-255"],
       "sources": ["UI review reports of RYT-254 and RYT-255, 21 December 2026."],
       "scope": "Two points the UI reviews of RYT-254 and RYT-255 left open without blocking. On the DM landing, with a very long next scene and last note the main card grows and the party row moves down 46 to 67 px when a session opens. At 820 px the notice of an arrival covers half of the tab bar for eight seconds. The news part of the application is loaded lazily in the router although the header already brings it in: when that request fails the bell stays away and the bar dots stay lit until a reload. In Crónicas, the Álbum overflows sideways on a phone at 150% text (earlier than these tickets, found by the UI review of RYT-258).",
@@ -7760,7 +7760,7 @@
         "UI review passes."
       ],
       "validation": ["npm run check", "e2e at 820 and 390", "UI review"],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-260/validation.md"]
     },
     {
       "id": "RYT-257",
@@ -7830,7 +7830,7 @@
       "title": "On iPhone and Safari a part of the application that failed to load can be retried",
       "priority": "P2",
       "owner": "fullstack",
-      "status": "planned",
+      "status": "review",
       "dependsOn": ["RYT-257"],
       "sources": ["Build and design critique of RYT-257 and RYT-258, 22 December 2026."],
       "scope": "Safari remembers a failed module preload even after a reload, so when a lazily loaded part of the application does not arrive (a weak signal at the table) that part stays unavailable until the browser forgets it. RYT-257 found it and handles it for the search with src/shared/lib/failed-parts.ts; the application's other lazy parts still have it. Also in reach: link buttons across the application draw their text slightly high, which belongs in the shared styles.",
@@ -7840,14 +7840,14 @@
         "The text of link buttons is centred in its height everywhere, checked at 390 and 820 at normal and 150% text."
       ],
       "validation": ["npm run check", "e2e at 820 and 390", "UI review"],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-260/validation.md"]
     },
     {
       "id": "RYT-260",
       "title": "Clear defects of the audit, fixed across the application without changing any design",
       "priority": "P1",
       "owner": "fullstack",
-      "status": "in_progress",
+      "status": "review",
       "dependsOn": ["RYT-244"],
       "sources": [
         "UX audit of December 2026 (docs/evidence/RYT-244/validation.md): the findings left open after the first three blocks."
@@ -7858,7 +7858,7 @@
         "The name of the DM who invites is their Rytta username only, never an email or a sign-in name; database tests prove who can read it.",
         "A-1 and A-3: every control's accessible name contains its visible words, and one banner remains while a drawer is open, checked by a sweep over the main screens.",
         "F-032 and F-039 are checked in a browser and closed or fixed.",
-        "The acceptance criteria of RYT-182, RYT-248, RYT-249, RYT-250, RYT-253, RYT-256 and RYT-259 are met and those tickets are closed with this evidence.",
+        "The acceptance criteria of RYT-182, RYT-248, RYT-249, RYT-250, RYT-253, RYT-256 and RYT-259 are met, or the record says which point was dropped or accepted and why, and those tickets are closed with this evidence.",
         "No screen changes its design beyond these points."
       ],
       "validation": [
@@ -7867,6 +7867,27 @@
         "e2e at 820 and 390",
         "UI review"
       ],
+      "evidence": ["docs/evidence/RYT-260/validation.md"]
+    },
+    {
+      "id": "RYT-261",
+      "title": "Album viewer: Back closes one thing at a time and the focus stays inside",
+      "priority": "P3",
+      "owner": "frontend",
+      "status": "planned",
+      "dependsOn": ["RYT-260"],
+      "sources": [
+        "UI review of RYT-260, 22 December 2026: three points seen in the album viewer, older than that ticket."
+      ],
+      "scope": "After removing a picture on the phone, the first Back closes the details and the viewer together and the second leaves Crónicas. In Chromium the focus falls on the page's body after a removal, with the viewer still open. Closing the viewer with its button and then pressing Back opens the picture again, and Undo after a removal and Back opens it too. Within a moment of a removal, two quick presses (Back twice, Back and close, Back and an arrow) can open the viewer again or undo the step, because the viewer asks again for the next picture; seen on a phone size, more often on a slow one. Non-goals: the look of the viewer.",
+      "acceptance": [
+        "On a phone each Back closes one layer: the details, then the viewer, then the page, also after a removal.",
+        "After a removal the focus is on a control of the viewer or its details.",
+        "A viewer closed by its button does not open again with Back, nor with Undo.",
+        "Two quick presses right after a removal are both respected, and the removal is still sent.",
+        "Each point has a test that fails before its fix, in Chromium and WebKit; UI review passes."
+      ],
+      "validation": ["npm run check", "e2e at 820 and 390", "UI review"],
       "evidence": []
     }
   ]

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-21",
+  "updatedAt": "2026-12-22",
   "items": [
     {
       "id": "RYT-000",
@@ -7607,7 +7607,7 @@
       "title": "Change a campaign's cover after creation",
       "priority": "P3",
       "owner": "fullstack",
-      "status": "in_progress",
+      "status": "review",
       "dependsOn": ["RYT-246"],
       "sources": [
         "RYT-246 stores a cover chosen at creation; Settings has no way to change it (owner's decision K7: a separate ticket)."
@@ -7624,14 +7624,14 @@
         "npm run test:e2e",
         "independent UI review PASS"
       ],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-262/validation.md"]
     },
     {
       "id": "RYT-252",
       "title": "Starting equipment and carried weight: a character with the starting kit is not encumbered from the first minute",
       "priority": "P2",
       "owner": "fullstack",
-      "status": "in_progress",
+      "status": "review",
       "dependsOn": ["RYT-247"],
       "sources": [
         "RYT-247 validation record: with the starting kit a low-Strength character is encumbered from the first minute (a quick Ranger drops from 30 to 20 feet)."
@@ -7649,7 +7649,7 @@
         "npm run test:e2e",
         "independent UI review PASS"
       ],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-262/validation.md"]
     },
     {
       "id": "RYT-253",
@@ -7895,7 +7895,7 @@
       "title": "Screen-by-screen polish: the compact party, Nota in the bar, distances in metres, the edit line, loading with shape, the entry, the Player view and the words for ending a session",
       "priority": "P1",
       "owner": "fullstack",
-      "status": "in_progress",
+      "status": "review",
       "dependsOn": ["RYT-260"],
       "sources": [
         "UX audit of December 2026 (docs/evidence/RYT-244/validation.md): the findings that needed a design decision.",
@@ -7914,6 +7914,67 @@
         "npm run check",
         "PGlite denial tests for the cover",
         "e2e at 820 and 390",
+        "UI review"
+      ],
+      "evidence": ["docs/evidence/RYT-262/validation.md"]
+    },
+    {
+      "id": "RYT-263",
+      "title": "The next session: the DM sets the date, the table says who comes, and the night starts and ends with it",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "in_progress",
+      "dependsOn": ["RYT-255", "RYT-258"],
+      "sources": [
+        "UX audit of December 2026 (docs/evidence/RYT-244/validation.md), decision P9: the module \"Próxima sesión\".",
+        "docs/evidence/RYT-263/design.md: the owner's answers of 22 December 2026."
+      ],
+      "scope": "The ten decisions of the design record: a date with hour, place and note set by the DM, moving it to another day, the answers of the table, the card in Grupo, \"Ahora\" in the command centre, the last step of closing a session, leaving absent who said no, and adding it to a calendar. Non-goals: a usual day or recurrence, voting on dates, a minimum to play, a calendar subscription, notices on the phone (RYT-264).",
+      "acceptance": [
+        "Each decision of the design record is built as written, on phone and tablet, in both themes and languages; any difference is written in the validation record.",
+        "Only the campaign's DM sets, moves or removes the date; each member answers only for themselves; denial tests for anon, outsider, player and cross-campaign DM.",
+        "Moving it to another day erases the answers in the same operation, and an answer given to the former day is never counted for the new one.",
+        "The date reads the same day and hour for the whole table, with the time zone stored with it.",
+        "A character is left absent only when the DM touches it, and Deshacer brings it back.",
+        "Keyboard, focus, 150% text and axe clean on every changed screen; UI review passes."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "e2e at 820 and 390",
+        "security review",
+        "UI review"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "RYT-264",
+      "title": "Notices on the phone: your turn, what you were given, the next session and who asks to join",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "in_progress",
+      "dependsOn": ["RYT-254", "RYT-263"],
+      "sources": [
+        "UX audit of December 2026 (docs/evidence/RYT-244/validation.md), decision P9: the module \"Avisos en el móvil\".",
+        "docs/evidence/RYT-264/design.md: the owner's answers of 22 December 2026."
+      ],
+      "scope": "The eight decisions of the design record: sending the four kinds of notice, what the lock screen says, where it is offered, the steps on iPhone and iPad, one notice per turn, the switches of the device, the reminders and what reaches the DM. Non-goals: emails, notices for every kind of news, switches per campaign, a tray for the DM.",
+      "acceptance": [
+        "Each decision of the design record is built as written; any difference is written in the validation record.",
+        "Nobody receives a notice without having asked for it on that device, and signing out, leaving the campaign or being removed stops them.",
+        "A notice never says what was given, how much, or that a hidden creature acts.",
+        "A notice goes only to who may know what it says, checked in the database when it is written; denial tests for anon, outsider, player and cross-campaign DM.",
+        "The keys that sign the notices never reach the browser, the repository or a log.",
+        "Whether a notice was sent never delays or breaks the operation that caused it.",
+        "Keyboard, focus, 150% text and axe clean on every changed screen; UI review passes.",
+        "What needs a real phone is tried on a real phone or written as not verified."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "tests of the sender",
+        "e2e at 820 and 390",
+        "security review",
         "UI review"
       ],
       "evidence": []

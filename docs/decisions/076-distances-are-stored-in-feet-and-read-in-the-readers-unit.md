@@ -17,7 +17,8 @@ Spanish rulebooks use metres (audit finding F-016). The owner answered an option
 3. **The unit follows the language until the reader chooses:** metres in Spanish, feet in English. The
    choice is kept on the device for the signed-in account, as the weight unit is.
 4. **Fields work in the reader's unit and store feet.** A step is one square. A field nobody changed
-   keeps the exact feet it had. A value that is not a whole number of feet is refused with a message.
+   keeps the exact feet it had. A value that is not a whole number of feet is refused: the message
+   offers the squares on both sides, and a field that must have a value goes back to the one it had.
 5. **Only structured numbers are converted.** Long texts of rules, spells, creatures and prose keep
    what their book says. A wrong number is worse than a number in another unit.
 6. **On the map, the ruler gives the chosen unit first and the squares after.** With squares chosen,

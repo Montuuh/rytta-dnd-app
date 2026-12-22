@@ -236,6 +236,15 @@ test('RYT-262 on a laptop a link to an entry moves the index to its row and not 
   await expect(row).toBeInViewport({ ratio: 1 })
   expect(await page.evaluate(() => scrollY)).toBe(0)
   await expect(page.getByRole('heading', { level: 1 })).toBeInViewport()
+  // A letter moves the index too, under the strip of letters.
+  await page.locator('.gl-thumbs').getByRole('button', { name: 'R', exact: true }).click()
+  const letter = page.locator('.gl-letter').filter({ hasText: /^R$/ })
+  await expect(letter).toBeFocused()
+  await page.waitForTimeout(900)
+  await expect(letter).toBeInViewport({ ratio: 1 })
+  expect(await page.evaluate(() => scrollY)).toBe(0)
+  const [strip, head] = [await page.locator('.gl-thumbs').boundingBox(), await letter.boundingBox()]
+  expect(head!.y).toBeGreaterThanOrEqual(strip!.y + strip!.height - 1)
 })
 
 test('a Player creates, edits and deletes campaign homebrew; house rules join SRD entries', async ({

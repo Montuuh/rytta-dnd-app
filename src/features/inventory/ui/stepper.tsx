@@ -2,6 +2,7 @@ import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'rea
 import { Input } from '@mantine/core'
 import { Minus, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { sayRefusal } from '@/shared/ui/refusal'
 import { useLongPress } from '@/shared/ui/use-long-press'
 import { clampAmount, formatAmount, readAmount, separatorOf } from '../domain/amount'
 import './amount-stepper.css'
@@ -84,6 +85,7 @@ export function Stepper({
   const [touched, setTouched] = useState(false)
   const [refusal, setRefusal] = useState<string | null>(null)
   const held = useRef(value)
+  const reasonLine = useRef<HTMLParagraphElement>(null)
   // An outside change (a reset, a linked field, a server clamp) replaces the text; the field's own
   // edits already match the value and keep what was typed ("2,50", "12,").
   if (seen !== value) {
@@ -141,7 +143,10 @@ export function Stepper({
     else apply(clamped.value, raw)
   }
   const settle = () => {
-    if (refusal) setEdge('refused')
+    if (refusal && edge !== 'refused') {
+      setEdge('refused')
+      sayRefusal(() => reasonLine.current)
+    }
     if (value === null) {
       if (required) apply(min)
       else setText('')
@@ -231,6 +236,10 @@ export function Stepper({
             } else if (event.key === 'ArrowDown') {
               event.preventDefault()
               nudge(-step)
+            } else if (event.key === 'Enter' && refusal && edge !== 'refused') {
+              // Enter would go on with the form without leaving the field.
+              event.preventDefault()
+              settle()
             }
           }}
         />
@@ -249,7 +258,13 @@ export function Stepper({
           <Plus size={18} aria-hidden="true" />
         </button>
       </div>
-      <p id={reasonId} className="amount-reason" aria-live="polite" data-edge={edge ?? undefined}>
+      <p
+        ref={reasonLine}
+        id={reasonId}
+        className="amount-reason"
+        aria-live="polite"
+        data-edge={edge ?? undefined}
+      >
         {reason}
       </p>
     </Input.Wrapper>

@@ -1657,7 +1657,10 @@ test.describe('RYT-262 the cover of the campaign', () => {
     const stored = () =>
       fixture.campaignRows().find((row) => row.id === campaignId) as { cover?: string | null }
     stored().cover = 'swamp'
-    await notice(page).getByRole('button', { name: 'Deshacer' }).click()
+    await notice(page).getByRole('button', { name: 'Deshacer' }).focus()
+    await page.keyboard.press('Enter')
+    // What opened the sheet is on the other page: the keyboard stays on this one.
+    await expect(page.locator('#main-content')).toBeFocused()
     // Read once more, and nothing written: theirs is the one that stays, and the notice says so.
     await expect(notice(page)).toContainText('La portada ya había cambiado a Pantano.')
     await expect(notice(page).getByRole('button', { name: 'Deshacer' })).toHaveCount(0)
@@ -1679,12 +1682,14 @@ test.describe('RYT-262 the cover of the campaign', () => {
       cover?: string | null
     }
     stored.cover = 'swamp'
-    await undo.click()
+    await undo.focus()
+    await page.keyboard.press('Enter')
     await expect(sheet(page).getByRole('status')).toHaveText(
       'La portada ya había cambiado a Pantano.',
     )
     await expect(undo).toHaveCount(0)
     await expect(cover(page, 'swamp')).toBeChecked()
+    await expect(cover(page, 'swamp')).toBeFocused()
     expect(asked(fixture)).toEqual([otherThan(before)])
   })
 
@@ -1784,6 +1789,8 @@ test.describe('RYT-262 the cover of the campaign', () => {
     // The replayed answer still knows what there was before.
     await sheet(page).getByRole('button', { name: 'Deshacer' }).click()
     await expect(cover(page, before)).toBeChecked()
+    // Checked at once, saved after: the refusal below is for the next change, not for this one.
+    await expect(sheet(page).getByRole('status')).toHaveText(`Portada: ${names[before]}`)
 
     fixture.failNextCover('Forbidden')
     await cover(page, chosen).click()

@@ -313,7 +313,7 @@ export const EntryIndex = forwardRef<HTMLDivElement, EntryIndexProps>(function E
             onClick={() => {
               pin(letter)
               const target = document.getElementById(letterId(letter))
-              if (target) centreUntilSettled(target, 'start')
+              if (target) centreUntilSettled(target, 'start', scrollParent(target))
               target?.focus({ preventScroll: true })
             }}
           >

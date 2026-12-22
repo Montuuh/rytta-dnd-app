@@ -1,8 +1,9 @@
 /**
- * Scrolls an element reached by a link or a jump into place and keeps it there while the sections around it replace their
- * estimated spacers with real rows, until the user takes over the scroll (or ~650 ms pass).
- * A number holds the element's top that many pixels below the top of the window instead. Inside
- * `within`, a list that scrolls on its own, that list moves and the page only as much as the end of the list needs.
+ * Scrolls an element reached by a link or a jump into place and keeps it there while the sections
+ * around it replace their estimated spacers with real rows, until the user takes over the scroll (or
+ * ~650 ms pass). A number holds the element's top that many pixels below the top of the window
+ * instead. Inside `within`, a list that scrolls on its own, that list moves, and the page only as
+ * much as the end of the list needs.
  */
 export function centreUntilSettled(
   row: HTMLElement,
@@ -20,7 +21,10 @@ export function centreUntilSettled(
     if (!row.isConnected) return stop()
     if (within) {
       const [own, list] = [row.getBoundingClientRect(), within.getBoundingClientRect()]
-      within.scrollTop += own.top + own.height / 2 - (list.top + list.height / 2)
+      within.scrollTop +=
+        block === 'start'
+          ? own.top - list.top - parseFloat(getComputedStyle(row).scrollMarginTop)
+          : own.top + own.height / 2 - (list.top + list.height / 2)
       row.scrollIntoView({ block: 'nearest' })
     } else if (typeof block === 'number')
       window.scrollBy(0, row.getBoundingClientRect().top - block)

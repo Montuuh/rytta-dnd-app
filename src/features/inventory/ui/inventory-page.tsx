@@ -11,7 +11,7 @@ import {
 } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { Backpack, BookOpen, Shirt } from 'lucide-react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import {
@@ -159,6 +159,16 @@ export function InventoryPage() {
                   : 'inventory.noCharacterOwn',
             )}
           </Text>
+          {!dm && !realDm && (campaign.player_modules ?? []).includes('party') && (
+            <Button
+              component={Link}
+              to={`/campaign/${campaign.id}/party`}
+              variant="default"
+              mt="md"
+            >
+              {t('inventory.goToParty')}
+            </Button>
+          )}
         </Paper>
       </Stack>
     )

@@ -84,7 +84,12 @@ export function useCoverSetting() {
               retry={ask.retry}
               onPress={() => {
                 notifications.hide(noticeId)
-                focusWhenReady(() => opener.current(), { leaving: '.mantine-Notification-root' })
+                // The settings may be on a page already left: the keyboard goes to this one.
+                const back = opener.current()
+                focusWhenReady(() => back ?? document.getElementById('main-content'), {
+                  preventScroll: !back,
+                  leaving: '.mantine-Notification-root',
+                })
                 void run(ask)
               }}
             />

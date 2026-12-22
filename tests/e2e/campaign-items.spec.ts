@@ -2392,6 +2392,27 @@ test('RYT-262 an item’s speed bonus steps by a square in metres and refuses pa
   await bonus.blur()
   await expect(editor.getByText('3,1 m no se puede guardar. Prueba con 3 m o 4,5 m.')).toBeVisible()
   await expect(bonus).toHaveValue('1,5')
+  // It is the last field of its step: the reason comes into sight, and the press that left the
+  // field does not take the step with it. Enter says it as well.
+  const heading = editor.getByRole('list', { name: 'Pasos' }).locator('[aria-current="step"]')
+  await bonus.fill('10')
+  await editor.locator('.forge-modal-body, .forge-main').evaluateAll((all) => {
+    for (const area of all) area.scrollTop = area.scrollHeight
+  })
+  await editor.getByRole('button', { name: 'Siguiente', exact: true }).click()
+  const reason = editor.getByText('10 m no se puede guardar. Prueba con 9 m o 10,5 m.')
+  await expect(reason).toBeInViewport({ ratio: 0.95 })
+  await expect(heading).toContainText('Tipo y reglas')
+  const [line, bar] = [
+    await reason.boundingBox(),
+    await editor.locator('.forge-dock').boundingBox(),
+  ]
+  expect(line!.y + line!.height).toBeLessThanOrEqual(bar!.y + 1)
+  await bonus.fill('2')
+  await bonus.press('Enter')
+  await expect(editor.getByText('2 m no se puede guardar. Prueba con 1,5 m o 3 m.')).toBeVisible()
+  await expect(heading).toContainText('Tipo y reglas')
+  await expect(bonus).toHaveValue('1,5')
   await bonus.fill('3')
   await expect(editor.getByRole('region', { name: 'Vista previa del objeto' })).toContainText(
     '+3 m',

@@ -1238,6 +1238,10 @@ main h3 {
   border-top: 1px solid var(--app-border);
   z-index: 2;
 }
+/* The reason of a refused value is brought over the bar and the tabs of the phone. */
+.creation-wizard .mantine-InputWrapper-error {
+  scroll-margin-bottom: calc(var(--bottom-nav-h, 0px) + 6rem);
+}
 .creation-wizard .mantine-Checkbox-body,
 .character-sheet .mantine-Checkbox-body {
   min-height: 44px;

@@ -34,10 +34,15 @@ export function CoverSheet({
   const { failure, line, pending } = setting
   // The pressed action leaves with its line: the keyboard goes to the painting that is on.
   const act = (ask: CoverAsk) => {
-    void setting.run(ask)
+    const answered = setting.run(ask)
+    const chosen = () =>
+      body.current?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')
     requestAnimationFrame(() => {
-      if (focusLost('.cover-line'))
-        body.current?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')?.focus()
+      if (!focusLost('.cover-line')) return
+      chosen()?.focus()
+      const from = document.activeElement
+      // An undo may end on the painting another DM chose since.
+      void answered.then(() => focusWhenReady(chosen, { from, leaving: null }))
     })
   }
   return (

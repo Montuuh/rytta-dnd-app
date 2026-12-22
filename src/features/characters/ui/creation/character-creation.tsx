@@ -46,6 +46,7 @@ import { useKitReview } from './use-kit-review'
 import { useKitClaim, type CreatedState } from './use-create-sheet'
 import { useCharacterLabels } from '../labels'
 import { LeaveDialog } from '../leave-guard'
+import { refusalJustSaid } from '@/shared/ui/refusal'
 import { useLeaveGuard } from '@/shared/ui/use-leave-guard'
 import { useResourceNames } from '../resource-names'
 import { useSubmitGuard } from '../use-submit-guard'
@@ -393,6 +394,7 @@ function Wizard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [library, libraryWait])
   const advance = (skipGaps = false) => {
+    if (refusalJustSaid()) return
     if (!skipGaps && openGaps.length > 0) {
       setGapRound((round) => round + 1)
       return setGapAsk(true)
@@ -411,6 +413,7 @@ function Wizard({
       })
   }
   const goTo = (position: number) => {
+    if (refusalJustSaid()) return
     setAttempt(null)
     setGapAsk(false)
     setIndex(position)

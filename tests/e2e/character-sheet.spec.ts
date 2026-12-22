@@ -1622,6 +1622,21 @@ test('RYT-262 the wizard refuses a speed that is not whole feet and keeps the on
   await speed.blur()
   await expect(page.getByText('31 m no se puede guardar. Prueba con 30 m o 31,5 m.')).toBeVisible()
   await expect(speed).toHaveValue('9')
+  // Over the most it can be, it says so and offers nothing beyond it.
+  await speed.fill('61')
+  await speed.blur()
+  await expect(page.getByText('Máximo 60 m', { exact: false })).toBeVisible()
+  // The press on "Siguiente" that leaves the field stays, with the reason over the bar.
+  await speed.fill('10')
+  await page.getByRole('button', { name: 'Siguiente', exact: true }).click()
+  const reason = page.getByText('10 m no se puede guardar. Prueba con 9 m o 10,5 m.')
+  await expect(reason).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Combate')
+  const [line, bar] = [
+    await reason.boundingBox(),
+    await page.locator('.wizard-actions').boundingBox(),
+  ]
+  expect(line!.y + line!.height).toBeLessThanOrEqual(bar!.y)
   await speed.fill('7,5')
   await speed.blur()
   await expect(page.getByText('no se puede guardar', { exact: false })).toHaveCount(0)

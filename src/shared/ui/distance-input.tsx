@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { distanceStep, fromFeet } from '@/shared/lib/distance'
 import { wholeFeet } from '@/shared/lib/distance-input'
 import { useDistanceField } from '@/shared/lib/use-distance-field'
+import { sayRefusal } from './refusal'
 
 /**
  * RYT-262: a distance typed in the reader's unit and stored in whole feet. A value that is not
@@ -39,6 +40,7 @@ export function DistanceInput({
   const [refusal, setRefusal] = useState<string | null>(null)
   const [left, setLeft] = useState(false)
   const held = useRef(feet)
+  const wrapper = useRef<HTMLDivElement>(null)
   // An outside change or another unit replaces the text; the field's own edits keep what was typed.
   if (seen.feet !== feet || seen.unit !== unit) {
     setSeen({ feet, unit })
@@ -50,9 +52,16 @@ export function DistanceInput({
     setSeen({ feet: next, unit })
     onChange(next)
   }
+  const leave = () => {
+    if (!left && refusal)
+      sayRefusal(() => wrapper.current?.querySelector('.mantine-InputWrapper-error') ?? null)
+    setLeft(true)
+    if (required) setRaw(written())
+  }
   return (
     <NumberInput
       hideControls
+      wrapperProps={{ ref: wrapper }}
       label={named(label)}
       withAsterisk={withAsterisk}
       min={0}
@@ -75,10 +84,10 @@ export function DistanceInput({
         }
         const whole = wholeFeet(value, unit)
         const reason =
-          whole === null
-            ? notWhole(value)
-            : whole > max
-              ? t('amount.max', { value: format(max) })
+          value > fromFeet(max, unit)
+            ? t('amount.max', { value: format(max) })
+            : whole === null
+              ? notWhole(value)
               : null
         setRefusal(reason)
         if (reason === null) emit(whole)
@@ -87,9 +96,12 @@ export function DistanceInput({
       onFocus={() => {
         held.current = feet
       }}
-      onBlur={() => {
-        setLeft(true)
-        if (required) setRaw(written())
+      onBlur={leave}
+      onKeyDown={(event) => {
+        if (event.key !== 'Enter' || left || !refusal) return
+        // Enter would go on with the form without leaving the field.
+        event.preventDefault()
+        leave()
       }}
     />
   )

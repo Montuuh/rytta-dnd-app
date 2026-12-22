@@ -38,6 +38,7 @@ import {
   type Translations,
 } from '@/shared/lib/translations'
 import { fromPounds, toPounds } from '@/shared/lib/weight'
+import { refusalJustSaid } from '@/shared/ui/refusal'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { ViewerButton } from '@/shared/ui/picture-window'
 import { catalogueSearchQuery } from '../api'
@@ -514,6 +515,7 @@ export function Forge({
   // A new step puts focus on its first field; a touch screen focuses the step itself instead, so
   // the keyboard does not cover the step for a field most items leave as it is.
   const goTo = (index: number) => {
+    if (refusalJustSaid()) return
     setStep(index)
     setVisited((current) => Math.max(current, index))
     const touch = window.matchMedia('(pointer: coarse)').matches
@@ -1187,6 +1189,7 @@ export function Forge({
             className="forge-form"
             onSubmit={(event) => {
               event.preventDefault()
+              if (refusalJustSaid()) return
               // Enter in a field of a new item moves on; the last step, or an edit, saves.
               if (!free && step < 2) {
                 if (!stepIssue(step)) goTo(step + 1)

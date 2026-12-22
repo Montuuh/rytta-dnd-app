@@ -38,6 +38,8 @@ test('RYT-262 the inventory of a Player without a character speaks to them', asy
   await identityFixture(page, { player: true, noCharacters: true, inventory: true })
   await page.goto(`./campaign/${campaignId}/inventory`)
   await expect(page.getByText('Aún no tienes personaje en esta campaña.')).toBeVisible()
+  await page.getByRole('link', { name: 'Ir a Grupo' }).click()
+  await expect(page.getByRole('button', { name: 'Crear mi personaje' })).toBeVisible()
 })
 
 test('a Player without characters is guided to create the first one', async ({ page }, info) => {

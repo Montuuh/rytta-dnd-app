@@ -118,8 +118,14 @@ const TabletopTablePage = lazyPart(() =>
   import('@/features/tabletop').then((module) => ({ default: module.TabletopTablePage })),
 )
 
-const AiPendingLayer = lazyPart(() =>
+const LazyAiPendingLayer = lazyPart(() =>
   import('@/features/ai-connections').then((module) => ({ default: module.AiPendingLayer })),
+)
+/** An extra of the campaign: when it cannot load, its pages stay. */
+const AiPendingLayer = () => (
+  <PartBoundary fallback={<Outlet />}>
+    <LazyAiPendingLayer />
+  </PartBoundary>
 )
 /** RYT-254 (N11): under a Player's campaign in the hub, its news; one summary read serves all. */
 const hubNewsMark: CampaignMark = (campaign) =>

@@ -2304,7 +2304,10 @@ test('RYT-205 the column headings sort the list and are named by what they show'
 
 test('RYT-260 a press on a creature that closes an open menu does not open the creature', async ({
   page,
+  hasTouch,
 }) => {
+  const press = (x: number, y: number) =>
+    hasTouch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y)
   const server = combatServer()
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await identityFixture(page, { party: true, sheet: 'complete', modules: ['party', 'combat'] })
@@ -2313,11 +2316,11 @@ test('RYT-260 a press on a creature that closes an open menu does not open the c
   await page.locator('.bst-toolbar-search').getByRole('button').last().click()
   await expect(page.getByRole('menu')).toBeVisible()
   const spot = (await page.locator('.bst-row-main, .bst-card-main').nth(1).boundingBox())!
-  await page.touchscreen.tap(spot.x + 30, spot.y + spot.height / 2)
+  await press(spot.x + 30, spot.y + spot.height / 2)
   await expect(page.getByRole('menu')).toHaveCount(0)
   await page.waitForTimeout(400)
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await page.touchscreen.tap(spot.x + 30, spot.y + spot.height / 2)
+  await press(spot.x + 30, spot.y + spot.height / 2)
   await expect(page.getByRole('dialog')).toBeVisible()
 })
 

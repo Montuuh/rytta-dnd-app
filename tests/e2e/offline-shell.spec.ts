@@ -612,6 +612,18 @@ test.describe('RYT-259 a part of the app that does not load', () => {
     await expect(page.getByText('Arin').first()).toBeVisible()
   })
 
+  test('an extra of the campaign that cannot load leaves its pages', async ({ page }) => {
+    await identityFixture(page)
+    await breakPart(page, 'ai-connections')
+    for (const path of ['party', 'members', '']) {
+      await page.goto(`./campaign/${campaignId}/${path}`)
+      const title = page.getByRole('heading', { level: 1 })
+      await expect(title).toBeAttached()
+      await expect(title).not.toContainText('No se ha podido')
+      await expect(failure(page)).toHaveCount(0)
+    }
+  })
+
   test('a page its feature loads by itself comes back with Retry too', async ({ page }) => {
     await identityFixture(page, { modules: ['party', 'quests'] })
     await questServer().install(page)

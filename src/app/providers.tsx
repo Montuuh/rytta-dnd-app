@@ -8,6 +8,7 @@ import { classThemes, getClassTheme, themeScheme, useClassTheme } from '@/shared
 import { AuthProvider } from '@/features/auth'
 import { holdDismissingPresses } from '@/shared/ui/dismissing-press'
 import { PartBoundary } from '@/shared/ui/part-boundary'
+import { acceptTrueMinus } from '@/shared/ui/true-minus'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -52,6 +53,7 @@ export function Providers({ children }: PropsWithChildren) {
   const classTheme = useClassTheme()
   const { t } = useTranslation()
   useEffect(holdDismissingPresses, [])
+  useEffect(acceptTrueMinus, [])
   const closeLabel = t('common.close')
   const theme = useMemo(() => createAppTheme(classTheme, closeLabel), [classTheme, closeLabel])
   return (

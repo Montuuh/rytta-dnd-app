@@ -1939,6 +1939,7 @@ for (const theme of ['tavern', 'parchment'] as const)
 
 test('RYT-260 the whole card opens its campaign; the menu and selecting text do not', async ({
   page,
+  hasTouch,
 }) => {
   await identityFixture(page)
   const description = 'Un reino hundido espera bajo la marea.'
@@ -1977,7 +1978,9 @@ test('RYT-260 the whole card opens its campaign; the menu and selecting text do 
 
   // A press outside only closes the menu, by touch or mouse; the next one opens the campaign.
   const cover = card.locator('.hub-cover')
-  for (const press of ['tap', 'click', 'hold'] as const) {
+  for (const press of hasTouch
+    ? (['tap', 'click', 'hold'] as const)
+    : (['click', 'hold'] as const)) {
     await more.click()
     await expect(menu).toBeVisible()
     await cover.scrollIntoViewIfNeeded()
@@ -1990,7 +1993,8 @@ test('RYT-260 the whole card opens its campaign; the menu and selecting text do 
     await expect(page, press).not.toHaveURL(inside)
   }
   const spot = (await cover.boundingBox())!
-  await page.touchscreen.tap(spot.x + 20, spot.y + spot.height / 2)
+  if (hasTouch) await page.touchscreen.tap(spot.x + 20, spot.y + spot.height / 2)
+  else await page.mouse.click(spot.x + 20, spot.y + spot.height / 2)
   await expect(page).toHaveURL(inside)
   await page.goto('./')
 

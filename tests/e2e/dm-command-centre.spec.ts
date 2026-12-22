@@ -1322,6 +1322,33 @@ test.describe('RYT-260 the shell around every screen', () => {
     }
   })
 
+  test('a press that closes a menu still reaches the navigation and the small controls of a row', async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name === 'identity-mobile', 'the side navigation, from 820px')
+    await world(page)
+    await page.goto(`${home}/members`)
+    const menu = page.getByRole('menu')
+    await page.getByRole('button', { name: /^Perfil/ }).click()
+    await expect(menu).toBeVisible()
+    await page
+      .locator('.dm-side-nav')
+      .getByRole('link', { name: /^Almacén/ })
+      .click()
+    await expect(page).toHaveURL(/panel=items/)
+    await expect(menu).toHaveCount(0)
+
+    // And a small control of a row.
+    await page.goto(`${home}/members?panel=members`)
+    await page.getByRole('button', { name: /^Perfil/ }).click()
+    await expect(menu).toBeVisible()
+    const actions = page.getByRole('button', { name: /^Acciones de / }).last()
+    const at = (await actions.boundingBox())!
+    await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2)
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await expect(menu).toHaveCount(0)
+  })
+
   for (const theme of ['default', 'parchment'])
     test(`RYT-249 switches and fields stand out (${theme})`, async ({ page }, info) => {
       test.skip(info.project.name === phoneAndTablet, 'phone and tablet')

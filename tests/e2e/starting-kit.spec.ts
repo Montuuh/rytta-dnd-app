@@ -895,7 +895,7 @@ test.describe('the sheet after the kit', () => {
     const bar = page.getByRole('region', { name: 'Editando la ficha' })
     await page.getByRole('combobox', { name: 'Clase', exact: true }).click()
     await page.getByRole('option', { name: 'Guerrero' }).click()
-    await bar.getByRole('button', { name: 'Guardar cambios' }).click()
+    await bar.getByRole('button', { name: 'Guardar' }).click()
     await expect(page.getByRole('alert').filter({ hasText: 'El DM puede deshacerlo' })).toHaveText(
       'La clase y el trasfondo se quedan como están: el equipo inicial llegó con ellos. El DM puede deshacerlo para que los cambies.',
     )
@@ -1141,7 +1141,7 @@ test.describe('the sheet after the kit', () => {
   /** What the sheet shows of a Ranger's kit, read without any reload. */
   async function expectRangerKit(page: Page) {
     await expect(page.getByRole('button', { name: /Clase de Armadura 15/ })).toBeVisible()
-    await expect(page.getByRole('button', { name: /Velocidad 20 pies/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: /Velocidad 6 m/ })).toBeVisible()
     await expect(page.locator('.panel-tile').filter({ hasText: 'Ataques' })).toContainText(
       'Cimitarra +5',
     )

@@ -1,6 +1,13 @@
 import { test, expect, type Locator, type Page, type TestInfo } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { beaId, campaignId, characterId, identityFixture, playerId } from './fixtures/identity.ts'
+import {
+  beaId,
+  campaignId,
+  characterId,
+  dmId,
+  identityFixture,
+  playerId,
+} from './fixtures/identity.ts'
 import { capture, expectTouchTargets, expectArtPrompt } from './fixtures/audit.ts'
 import { combatServer } from './fixtures/combat.ts'
 import { tabletopServer } from './fixtures/tabletop.ts'
@@ -24,6 +31,14 @@ async function audit(page: Page, scope = 'body', exclude?: string) {
   let builder = new AxeBuilder({ page }).include(scope).withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
   if (exclude) builder = builder.exclude(exclude)
   expect((await builder.analyze()).violations).toEqual([])
+}
+
+/** RYT-262: the distance unit is the signed-in account's choice; without one, metres in Spanish. */
+async function chooseUnit(page: Page, unit: 'm' | 'ft' | 'sq', who: string = dmId) {
+  await page.addInitScript(
+    ([key, value]) => localStorage.setItem(key!, value!),
+    [`rytta.distance-unit:${who}`, unit],
+  )
 }
 
 async function prepare(
@@ -326,9 +341,9 @@ test('RYT-055 the DM sets up the table, generates a dungeon and works the map', 
   await page.mouse.down()
   await page.mouse.move(sx + square * 3, sy + square * 1, { steps: 6 })
   await page.mouse.up()
-  await expect(page.locator('.tt-readout-feet')).toHaveText('15 pies')
+  await expect(page.locator('.tt-readout-feet')).toHaveText('4,5 m')
   await expect(page.locator('.tt-readout-squares')).toHaveText('3 casillas')
-  await expect(page.getByRole('status').filter({ hasText: '15 pies, 3 casillas.' })).toHaveCount(1)
+  await expect(page.getByRole('status').filter({ hasText: '4,5 m, 3 casillas.' })).toHaveCount(1)
   await evidence(page, info, 'measure')
 
   // A free token from the Tokens panel; keyboard moves and hides it.
@@ -698,7 +713,7 @@ test('RYT-055 the table screen shows only what the table may see', async ({ page
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('Enter')
-  await expect(surface.locator('.tt-tape-feet')).toHaveText('10 pies')
+  await expect(surface.locator('.tt-tape-feet')).toHaveText('3 m')
   await expect(table.locator('.tt-table-distance')).toBeInViewport({ ratio: 1 })
   await page.keyboard.press('Escape')
   await expect(ruler).toBeFocused()
@@ -741,7 +756,7 @@ test('RYT-055 the table screen shows only what the table may see', async ({ page
   })
   const plate = page.getByRole('region', { name: 'Historia en la mesa' })
   await expect(plate.getByRole('heading', { name: 'El vado' })).toBeVisible()
-  await expect(table.locator('.tt-tape-feet')).toHaveText('15 pies')
+  await expect(table.locator('.tt-tape-feet')).toHaveText('4,5 m')
   await evidence(page, info, 'table')
   void sceneId
   expect(errors).toEqual([])
@@ -779,7 +794,7 @@ test('RYT-055 Players read the scene on the table only while the module is open'
   await page.mouse.down()
   await page.mouse.move(world.x + 10.5 * sq, world.y + 3.5 * sq, { steps: 6 })
   await page.mouse.up()
-  await expect(page.locator('.tt-readout-feet')).toHaveText('35 pies')
+  await expect(page.locator('.tt-readout-feet')).toHaveText('10,5 m')
   await audit(page, 'main', '.tt-world')
   void playerId
 })
@@ -1082,6 +1097,7 @@ test('RYT-101 the DM places a party character and grants map actions without an 
 })
 
 test('RYT-101 pointer ruler, door and five-foot area controls', async ({ page }, info) => {
+  await chooseUnit(page, 'ft')
   const { server } = await prepare(page)
   const id = seedScene(server)
   await page.goto(`./campaign/${campaignId}/tabletop/${id}`)
@@ -1099,6 +1115,7 @@ test('RYT-101 pointer ruler, door and five-foot area controls', async ({ page },
   await page.mouse.move(x + square * 3, y, { steps: 6 })
   await page.mouse.up()
   await expect(page.locator('.tt-readout-feet')).toHaveText('15 pies')
+  await expect(page.locator('.tt-readout-squares')).toHaveText('3 casillas')
   await board.focus()
   await page.keyboard.press('v')
   const door = board.locator('.tt-door')
@@ -1116,6 +1133,90 @@ test('RYT-101 pointer ruler, door and five-foot area controls', async ({ page },
   await expect(radius).toHaveValue(String(initial))
   if (process.env.RYT_EVIDENCE)
     await page.screenshot({ path: `docs/evidence/RYT-101/map-tools-${size(info)}.png` })
+})
+
+for (const [unit, first, second, radiusLabel, step, typed] of [
+  ['m', '4,5 m', '3 casillas', 'Radio (metros)', 1.5, '10,5'],
+  ['ft', '15 pies', '3 casillas', 'Radio (pies)', 5, '35'],
+  ['sq', '3 casillas', '4,5 m', 'Radio (casillas)', 1, '7'],
+] as const)
+  test(`RYT-262 the map reads and takes distances in ${unit}, and keeps feet and squares`, async ({
+    page,
+  }, info) => {
+    await chooseUnit(page, unit)
+    const { server } = await prepare(page)
+    const id = seedScene(server)
+    await page.goto(`./campaign/${campaignId}/tabletop/${id}`)
+    const board = page.locator('.tt-viewport')
+    await expect(board).toBeVisible()
+    await board.focus()
+    await page.keyboard.press('m')
+    const world = await page.locator('.tt-world').boundingBox()
+    const square = world!.width / 20
+    const [x, y] = [world!.x + square * 3.5, world!.y + square * 3.5]
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x + square * 3, y, { steps: 6 })
+    await page.mouse.up()
+    // The chosen unit first; squares second, or the language's own unit when squares are the choice.
+    await expect(page.locator('.tt-readout-feet')).toHaveText(first)
+    await expect(page.locator('.tt-readout-squares')).toHaveText(second)
+    await expect(page.locator('.tt-tape-feet')).toHaveText(first)
+    await expect(page.locator('.tt-tape-squares')).toHaveText(second)
+    await expect(page.getByRole('status').filter({ hasText: `${first}, ${second}.` })).toHaveCount(
+      1,
+    )
+
+    // An area's size takes the reader's unit, one square a step.
+    await board.focus()
+    await page.keyboard.press('a')
+    const radius = page.getByRole('textbox', { name: radiusLabel, exact: true })
+    await expect(radius).toBeVisible()
+    const number = (text: string) => Number(text.replace(',', '.'))
+    const initial = number(await radius.inputValue())
+    await page.getByRole('button', { name: `Sumar a ${radiusLabel}`, exact: true }).click()
+    expect(number(await radius.inputValue())).toBeCloseTo(initial + step, 5)
+    await page.getByRole('button', { name: `Restar a ${radiusLabel}`, exact: true }).click()
+    expect(number(await radius.inputValue())).toBeCloseTo(initial, 5)
+
+    // The sight range is typed in the unit and stored in squares: 35 ft, 10,5 m and 7 squares agree.
+    if (phone(info)) {
+      await page.getByRole('button', { name: 'Paneles', exact: true }).click()
+      await page.getByRole('menuitem', { name: 'Escena', exact: true }).click()
+    } else await page.getByRole('button', { name: 'Escena', exact: true }).click()
+    await page.getByRole('switch', { name: 'Visión del grupo' }).click()
+    const vision = page.getByRole('textbox', {
+      name: `Alcance de visión (${unit === 'm' ? 'metros' : unit === 'ft' ? 'pies' : 'casillas'})`,
+    })
+    await vision.focus()
+    await vision.press('ControlOrMeta+a')
+    await vision.pressSequentially(typed, { delay: 80 })
+    await vision.press('Enter')
+    await expect
+      .poll(() => (server.scenes[0]!.visibility as { radius: number } | undefined)?.radius)
+      .toBe(7)
+    await expect(vision).toHaveValue(typed)
+  })
+
+test('RYT-262 the ruler on the DM and Player screens follows English feet', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('rytta-language', 'en'))
+  const { server } = await prepare(page)
+  const id = seedScene(server)
+  await page.goto(`./campaign/${campaignId}/tabletop/${id}`)
+  const board = page.locator('.tt-viewport')
+  await expect(board).toBeVisible()
+  await board.focus()
+  await page.keyboard.press('m')
+  const world = await page.locator('.tt-world').boundingBox()
+  const square = world!.width / 20
+  const [x, y] = [world!.x + square * 3.5, world!.y + square * 3.5]
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + square * 3, y + square * 2, { steps: 6 })
+  await page.mouse.up()
+  await expect(page.locator('.tt-readout-feet')).toHaveText('15 ft')
+  await expect(page.locator('.tt-readout-squares')).toHaveText('3 squares')
+  await expect(page.getByRole('status').filter({ hasText: '15 ft, 3 squares.' })).toHaveCount(1)
 })
 
 test('RYT-101 Player measures seven squares by drag, touch and keyboard', async ({
@@ -1158,17 +1259,17 @@ test('RYT-101 Player measures seven squares by drag, touch and keyboard', async 
   await page.mouse.down()
   await page.mouse.move(endX, y, { steps: 7 })
   await page.mouse.up()
-  await expect(readout).toHaveText('35 pies')
+  await expect(readout).toHaveText('10,5 m')
   await clear.click()
   await page.touchscreen.tap(x, y)
   await page.touchscreen.tap(endX, y)
-  await expect(readout).toHaveText('35 pies')
+  await expect(readout).toHaveText('10,5 m')
   await clear.click()
   await board.focus()
   await page.keyboard.press('Enter')
   for (let i = 0; i < 7; i++) await page.keyboard.press('ArrowRight')
   await page.keyboard.press('Enter')
-  await expect(readout).toHaveText('35 pies')
+  await expect(readout).toHaveText('10,5 m')
   await page.keyboard.press('Escape')
   await expect(measure).toBeFocused()
 })
@@ -1211,12 +1312,13 @@ for (const language of ['es', 'en'])
         .poll(() => (server.scenes[0]!.visibility as { vision: boolean } | undefined)?.vision)
         .toBe(true)
       const radius = page.getByRole('textbox', {
-        name: language === 'es' ? 'Alcance de visión (pies)' : 'Sight range (feet)',
+        name: language === 'es' ? 'Alcance de visión (metros)' : 'Sight range (feet)',
       })
       await radius.focus()
       await radius.press('ControlOrMeta+a')
-      await radius.pressSequentially('120', { delay: 100 })
-      await expect(radius).toHaveValue('120')
+      // 120 feet, written in the reader's unit: 36 m in Spanish.
+      await radius.pressSequentially(language === 'es' ? '36' : '120', { delay: 100 })
+      await expect(radius).toHaveValue(language === 'es' ? '36' : '120')
       await radius.press('Enter')
       await expect.poll(() => (server.scenes[0]!.visibility as { radius: number }).radius).toBe(24)
       const lighting = page.getByRole('switch', {
@@ -1286,6 +1388,11 @@ for (const language of ['es', 'en'])
         .getByRole('button', { name: language === 'es' ? 'Apagar luz' : 'Extinguish light' })
         .click()
       await expect.poll(() => token.data.light_on).toBe(false)
+      await expect(
+        playerPage.getByRole('button', {
+          name: language === 'es' ? 'Revelar entorno (9 m)' : 'Reveal surroundings (30 ft)',
+        }),
+      ).toBeVisible()
       await playerPage.getByRole('button', { name: /Revelar entorno|Reveal surroundings/ }).focus()
       await playerPage.keyboard.press('Enter')
       await expect(
@@ -1385,7 +1492,7 @@ test('RYT-126 one invalid token does not blank the map, and a scene change clear
       },
     },
   })
-  await expect(table.locator('.tt-tape-feet')).toHaveText('15 pies', { timeout: 15_000 })
+  await expect(table.locator('.tt-tape-feet')).toHaveText('4,5 m', { timeout: 15_000 })
   server.act('set_tabletop_live', {
     target_campaign: campaignId,
     request_id: 'scene-2',

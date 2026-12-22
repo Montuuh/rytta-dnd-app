@@ -22,13 +22,14 @@ import type { TFunction } from 'i18next'
 import { PageHead } from '@/shared/ui/page-head'
 import { RefreshControl } from '@/shared/ui/refresh-control'
 import { ArtPlate } from '@/shared/ui/art'
-import { pickByKey } from '@/shared/ui/art-url'
+import { CampaignGaps } from '@/shared/ui/page-frame'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { useBackToClose } from '@/shared/ui/use-back-to-close'
 import { useAuth, useSignOut } from '@/features/auth'
 import { SupervisedCampaigns, useAdminStatus } from '@/features/admin'
 import { config } from '@/shared/lib/config'
 import { campaignsQuery, invitationsQuery, membersQuery, useCampaignAction } from '../api'
+import { myJoinRequestsQuery } from '../join-api'
 import {
   leaveBlock,
   leftCampaignState,
@@ -46,23 +47,11 @@ import { CreateCampaignDialog } from './create-campaign'
 import { JoinCodeRow } from './join/join-code-sheet'
 import { WaitingRequests } from './join/waiting-card'
 import { CampaignCoverArt } from './campaign-cover'
-import { derivedCovers, storedCover } from './campaign-painting'
+import { hubPaintings } from './campaign-painting'
 import './hub.css'
 
-/** A cover per campaign, stable for a given id; neighbours in the grid never share one. */
-function coversFor(campaigns: readonly Campaign[]) {
-  const picked: number[] = []
-  for (const [position, campaign] of campaigns.entries()) {
-    let index = pickByKey(
-      campaign.id,
-      derivedCovers.map((_, at) => at),
-    )
-    // A two-column grid puts the previous two entries next to this one.
-    while (picked.slice(-2).includes(index)) index = (index + 1) % derivedCovers.length
-    picked[position] = index
-  }
-  return picked.map((index) => derivedCovers[index]!)
-}
+/** How long the cards wait for what may stand above them, once they are here. */
+const aboveWaitMs = 1000
 
 /** "Expires today" or tomorrow when it is near, the date otherwise. */
 function expiryText(iso: string, t: TFunction, language: string) {
@@ -202,6 +191,21 @@ export function CampaignHub({ campaignMark }: { campaignMark?: CampaignMark } = 
     data: campaignsQueryResult.data?.filter((campaign) => !adminIds.has(campaign.id)),
   }
   const invitations = useQuery(invitationsQuery(user.id))
+  // Invitations and my own requests stand above the cards: all come in together, so none pushes the
+  // others down. A slow or failing one does not hold the campaigns for long.
+  const requests = useQuery(myJoinRequestsQuery(user.id))
+  const listed = !campaigns.isPending
+  const [late, setLate] = useState(false)
+  useEffect(() => {
+    if (!listed) return
+    const timer = window.setTimeout(() => setLate(true), aboveWaitMs)
+    return () => window.clearTimeout(timer)
+  }, [listed])
+  const waitsFor = (query: { isPending: boolean; fetchStatus: string; failureCount: number }) =>
+    query.isPending && query.fetchStatus !== 'paused' && query.failureCount === 0
+  const waiting =
+    campaigns.isPending ||
+    (!campaigns.isError && !late && (waitsFor(invitations) || waitsFor(requests)))
   const respond = useCampaignAction()
   const [opened, setOpened] = useState(false)
   const [decline, setDecline] = useState<Invitation | null>(null)
@@ -277,7 +281,7 @@ export function CampaignHub({ campaignMark }: { campaignMark?: CampaignMark } = 
     !campaigns.isError && campaigns.data?.length === 0 && invitations.isSuccess && !invitesPending
   // A pending invitation is the first thing to do; creating a campaign steps back.
   const createVariant = invitesPending ? 'default' : 'filled'
-  const coverList = coversFor(campaigns.data ?? [])
+  const paintings = hubPaintings(campaigns.data ?? [])
   const invitationsPanel = (
     <Paper component="section" aria-labelledby="invitations-heading" p={{ base: 'md', sm: 'xl' }}>
       <Stack gap="lg">
@@ -423,22 +427,23 @@ export function CampaignHub({ campaignMark }: { campaignMark?: CampaignMark } = 
         </Alert>
       )}
       <StaleLine queries={[campaigns, invitations]} />
-      {invitesPending && invitationsPanel}
+      {!waiting && invitesPending && invitationsPanel}
       {/* RYT-245: my requests to join a table, until its DM answers. */}
-      <WaitingRequests userId={user.id} />
+      {!waiting && <WaitingRequests userId={user.id} />}
       <QueryFeedback
-        pending={campaigns.isPending}
+        pending={waiting}
+        shape={<CampaignGaps />}
         error={!showsData(campaigns)}
         retry={refresh}
         cause={campaigns.error}
       />
-      {showsData(campaigns) && campaigns.data && campaigns.data.length > 0 && (
+      {!waiting && showsData(campaigns) && campaigns.data && campaigns.data.length > 0 && (
         <SimpleGrid cols={{ base: 1, sm: 2 }}>
           {campaigns.data.map((campaign, position) => (
             <CampaignCard
               key={campaign.id}
               campaign={campaign}
-              cover={storedCover(campaign) ?? coverList[position]!}
+              cover={paintings[position]!}
               userId={user.id}
               mark={campaignMark?.(campaign)}
               onLeave={(trigger) => setLeaving({ campaign, trigger })}
@@ -447,7 +452,7 @@ export function CampaignHub({ campaignMark }: { campaignMark?: CampaignMark } = 
         </SimpleGrid>
       )}
       <SupervisedCampaigns />
-      {showEmpty && (
+      {!waiting && showEmpty && (
         <Paper p={{ base: 'lg', sm: 'xl' }} className="hub-empty">
           <ArtPlate name="empty/campaigns" size={144} />
           <Stack gap="xs" align="flex-start">
@@ -466,7 +471,7 @@ export function CampaignHub({ campaignMark }: { campaignMark?: CampaignMark } = 
           </Stack>
         </Paper>
       )}
-      {!invitesPending && !showEmpty && invitationsPanel}
+      {!waiting && !invitesPending && !showEmpty && invitationsPanel}
       <CreateCampaignDialog opened={opened} onClose={() => setOpened(false)} />
       <Modal
         opened={!!decline}

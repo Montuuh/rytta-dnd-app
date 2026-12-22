@@ -77,12 +77,14 @@ html[data-mantine-color-scheme='light'] .cov-episode {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+.cov-front .live-quill.mantine-Button-root,
 .mantine-ActionIcon-root.cov-add {
   flex: none;
   border-color: rgb(255 246 226 / 0.55);
   background: rgb(20 15 11 / 0.72);
   color: #fff6e2;
 }
+.cov-front .live-quill.mantine-Button-root:hover,
 .mantine-ActionIcon-root.cov-add:hover {
   background: rgb(20 15 11 / 0.9);
 }

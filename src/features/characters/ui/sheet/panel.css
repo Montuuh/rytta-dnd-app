@@ -298,6 +298,9 @@ span.sheet-inspiration {
   flex-wrap: wrap;
   gap: 3px 6px;
 }
+.sheet-stat-unit {
+  font-size: 0.875rem;
+}
 .sheet-stat-formula {
   font-family: var(--mantine-font-family);
   font-size: 0.78rem;
@@ -412,6 +415,8 @@ span.sheet-inspiration {
 }
 .sheet-statcell .sheet-stat-stack {
   align-items: center;
+  justify-content: center;
+  text-align: center;
 }
 .sheet-statline .stat-breakdown-trigger {
   justify-content: center;
@@ -794,48 +799,129 @@ span.sheet-inspiration {
   font-variant-numeric: tabular-nums;
 }
 
-/* Edit bar and dock */
-.panel-editbar {
-  position: static;
-  display: grid;
-  gap: 4px 12px;
-  grid-template-columns: minmax(0, 1fr);
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: var(--app-raised);
-  border: 2px solid var(--app-accent);
+/* RYT-262 the sheet's header: "Nota" joins it during a session. Without room for its words the way
+   back keeps its arrow (they stay for assistive technology); with large text the header takes two
+   rows instead. Sizes in rem, so both follow the reader's text. */
+.sheet-header {
+  container: sheet-header / inline-size;
 }
-.panel-editbar-hint a {
+.sheet-header .sheet-back {
+  flex: 1 1 0;
+  max-width: max-content;
+}
+.sheet-header .sheet-header-actions {
+  margin-inline-start: auto;
+}
+@container sheet-header (min-width: 17.01rem) and (max-width: 27rem) {
+  .sheet-header:has(.live-quill) .sheet-back .mantine-Button-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .sheet-header:has(.live-quill) .sheet-back .mantine-Button-section {
+    margin: 0;
+  }
+}
+@container sheet-header (max-width: 17rem) {
+  .sheet-header:has(.live-quill) .sheet-back {
+    flex-basis: 100%;
+  }
+  .sheet-header .sheet-header-actions {
+    gap: 4px;
+  }
+}
+
+/* The edit line: one row fixed to the bottom, over the phone's bottom bar or the keyboard. */
+:root:has(.edit-line) {
+  --edit-line-bottom: max(var(--edit-line-nav, 0px), var(--edit-line-keyboard, 0px));
+  scroll-padding-bottom: calc(var(--edit-line-h, 64px) + var(--edit-line-bottom) + 16px);
+}
+.panel-sheet[data-editing] {
+  padding-bottom: calc(var(--edit-line-h, 64px) + var(--edit-line-keyboard, 0px));
+}
+.edit-line {
+  container: edit-line / inline-size;
+  position: fixed;
+  z-index: 110;
+  inset-inline: 0;
+  bottom: var(--edit-line-bottom);
+  padding-block: 8px max(8px, env(safe-area-inset-bottom));
+  background: var(--app-raised);
+  border-top: 1px solid var(--app-accent);
+}
+.edit-line-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: 1360px;
+  margin-inline: auto;
+  padding-inline: 28px;
+}
+.edit-line-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-end: auto;
+  font-weight: 600;
+}
+.edit-line-title svg {
   color: var(--app-accent);
 }
-.panel-editbar-actions {
-  justify-content: flex-end;
+.edit-line-error {
+  flex-basis: 100%;
+  color: var(--danger);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  line-height: 1.35;
 }
-.panel-editbar-title:focus-visible {
-  outline: 3px solid var(--app-focus);
-  outline-offset: 2px;
+.edit-line-action.mantine-Button-root {
+  height: auto;
+  min-height: 44px;
+  padding: 6px 16px;
 }
-.panel-editbar-end {
-  display: flex;
-  justify-content: flex-end;
-  padding: 12px 0;
-  border-top: 1px solid var(--app-border);
+.edit-line-action[aria-busy] .mantine-Button-label {
+  color: transparent;
 }
-@media (min-width: 48em) {
-  .panel-editbar {
-    position: sticky;
-    top: 8px;
-    z-index: 5;
-    grid-template-columns: minmax(0, 1fr) auto;
+.edit-line-action .mantine-Loader-root {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  color: var(--app-on-accent);
+}
+@media (max-width: 47.99em) {
+  .has-bottom-nav .edit-line {
+    padding-bottom: 8px;
   }
-  .panel-editbar-end {
+  .edit-line-action.mantine-Button-root {
+    padding-inline: 14px;
+  }
+}
+@media (max-width: 61.99em) {
+  .edit-line-inner {
+    padding-inline: 16px;
+  }
+}
+/* Large text on a phone: still one row. */
+@container edit-line (max-width: 17rem) {
+  .edit-line-title {
+    font-size: 0.8125rem;
+  }
+  .edit-line-title svg {
     display: none;
   }
-  .panel-editbar-actions {
-    grid-row: 1 / span 2;
-    grid-column: 2;
-    align-self: center;
+  .edit-line-action.edit-line-action.mantine-Button-root {
+    padding-inline: 8px;
+    font-size: 0.8125rem;
   }
+}
+/* What else floats at the bottom of the screen waits above the line. */
+html body:has(.edit-line) :is(.update-notice, .trade-dock) {
+  bottom: calc(var(--edit-line-h, 64px) + var(--edit-line-bottom) + 10px);
 }
 .panel-dock {
   display: flex;
@@ -870,13 +956,11 @@ span.sheet-inspiration {
   padding-inline: 4px;
 }
 
-.panel-wrap-button,
 .creation-wizard .wizard-actions .mantine-Button-root {
   height: auto;
   min-height: 44px;
   padding-block: 6px;
 }
-.panel-wrap-button .mantine-Button-label,
 .creation-wizard .wizard-actions .mantine-Button-label {
   white-space: normal;
   overflow: visible;
@@ -896,12 +980,6 @@ span.sheet-inspiration {
 .panel-danger-button.panel-danger-button {
   color: var(--danger);
   border-color: var(--danger);
-}
-/* Tablets: the sticky edit bar never hides the control that keyboard focus moves to. */
-@media (min-width: 48em) {
-  :root:has(.panel-sheet[data-editing]) {
-    scroll-padding-top: 220px;
-  }
 }
 .panel-sheet .mantine-Switch-body,
 .panel-sheet .mantine-Checkbox-body,

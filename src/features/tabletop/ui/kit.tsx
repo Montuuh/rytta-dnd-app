@@ -4,7 +4,9 @@ import { useTranslation } from 'react-i18next'
 import { Ellipsis } from 'lucide-react'
 import { NumberDial, TileGroup } from '@/features/combat'
 import { areaShapes, damageTypes } from '../domain/model'
+import { snapFeet } from '../domain/distance'
 import { measurePath, type Point } from '../domain/geometry'
+import { useDistanceDial, useRouteText } from './distance'
 import {
   phoneTools,
   toolIcons,
@@ -149,9 +151,9 @@ export function MeasureReadout({
   onShare: (value: boolean) => void
   onClear: () => void
 }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const route = measurePath(points)
-  const list = new Intl.ListFormat(i18n.language, { type: 'unit', style: 'narrow' })
+  const text = useRouteText()(route)
   return (
     <>
       <div className="tt-readout">
@@ -159,17 +161,8 @@ export function MeasureReadout({
           <span className="tt-readout-hint">{t('tabletop.measure.hint')}</span>
         ) : (
           <>
-            <span className="tt-readout-feet">
-              {t('tabletop.measure.feet', { count: route.feet })}
-            </span>
-            <span className="tt-readout-squares">
-              {route.segments.length > 1
-                ? t('tabletop.measure.segments', {
-                    list: list.format(route.segments.map((s) => String(s * 5))),
-                    count: route.squares,
-                  })
-                : t('tabletop.measure.squares', { count: route.squares })}
-            </span>
+            <span className="tt-readout-feet">{text.primary}</span>
+            <span className="tt-readout-squares">{text.detail}</span>
           </>
         )}
       </div>
@@ -227,6 +220,7 @@ export function AreaOptions({
   onChange: (value: AreaSettings) => void
 }) {
   const { t } = useTranslation()
+  const { dial, unitName } = useDistanceDial()
   return (
     <>
       <TileGroup
@@ -262,32 +256,19 @@ export function AreaOptions({
             : value.shape === 'cube'
               ? 'tabletop.area.side'
               : 'tabletop.area.length',
+          { unit: unitName },
         )}
-        value={value.size}
-        step={5}
-        min={5}
-        max={500}
-        onChange={(size) =>
-          onChange({
-            ...value,
-            size: typeof size === 'number' ? Math.round(size / 5) * 5 || 5 : value.size,
-          })
-        }
+        {...dial(value.size, { min: 5, max: 500 }, (feet) =>
+          onChange({ ...value, size: snapFeet(feet) }),
+        )}
       />
       {value.shape === 'line' && (
         <NumberDial
           className="tt-dial"
-          label={t('tabletop.area.width')}
-          value={value.width}
-          step={5}
-          min={5}
-          max={100}
-          onChange={(width) =>
-            onChange({
-              ...value,
-              width: typeof width === 'number' ? Math.round(width / 5) * 5 || 5 : value.width,
-            })
-          }
+          label={t('tabletop.area.width', { unit: unitName })}
+          {...dial(value.width, { min: 5, max: 100 }, (feet) =>
+            onChange({ ...value, width: snapFeet(feet) }),
+          )}
         />
       )}
       {/* One control, so the strip stays one row: the swatch shows the colour, the word names it. */}

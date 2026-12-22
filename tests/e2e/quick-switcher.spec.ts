@@ -3,6 +3,16 @@ import AxeBuilder from '@axe-core/playwright'
 import { campaignId, identityFixture } from './fixtures/identity.ts'
 import { combatServer } from './fixtures/combat.ts'
 import { expectTouchTargets, placeholderRoom } from './fixtures/audit.ts'
+import {
+  askPlayerView,
+  enterPlayerView,
+  leavePlayerView,
+  playerChoice,
+  playerLine,
+  profileMenu,
+  settlePlayerView,
+  wayBack,
+} from './fixtures/player-view.ts'
 
 // RYT-179: the DM's places and actions by keyboard (Ctrl+K, "/", the header control) and the
 // deep-link actions (`?do=new`, `?do=loot`) that the pages consume once. Since RYT-257 they are
@@ -245,16 +255,14 @@ test('the DM in Player view keeps the search, loses the places and gets them bac
   await dmPage(page, { party: false, linkedPlayer: true })
   await page.goto(home)
   await expect(trigger(page)).toBeVisible()
-  await page.getByRole('switch', { name: 'Vista jugador', exact: true }).click()
-  await expect(page.getByText('Viendo como jugador · Arin')).toBeVisible()
+  await enterPlayerView(page)
   await openByKeyboard(page)
   await expect(field(page)).toBeFocused()
   await page.waitForTimeout(500)
   await expect(switcher(page).getByRole('group', { name: 'Paneles' })).toHaveCount(0)
   await page.keyboard.press('Escape')
   await expect(switcher(page)).toHaveCount(0)
-  await page.getByRole('switch', { name: 'Vista jugador', exact: true }).click()
-  await expect(page.getByText('Viendo como jugador · Arin')).toHaveCount(0)
+  await leavePlayerView(page)
   await openByKeyboard(page)
   await expect(switcher(page).getByRole('group', { name: 'Paneles' })).toBeVisible()
 })
@@ -534,4 +542,70 @@ test('on the home a failed party, waiting or session read says so with a retry i
   await expect(party.getByRole('alert')).toHaveCount(0)
   await expect(page.getByRole('region', { name: 'Te esperan' }).getByRole('alert')).toHaveCount(0)
   await expect(now.getByRole('button', { name: 'Reintentar' })).toHaveCount(0)
+})
+
+test('RYT-262 the search enters the Player view once, on the page where the DM is', async ({
+  page,
+}) => {
+  await dmPage(page, { party: false, linkedPlayer: true })
+  await page.goto(`${home}/combat`)
+  await openByKeyboard(page)
+  await field(page).fill('ver como')
+  await expect(switcher(page).getByRole('option').first()).toContainText('Ver como jugador')
+  await page.keyboard.press('Enter')
+  await settlePlayerView(page)
+  await expect(wayBack(page)).toBeFocused()
+  await expect.poll(() => route(page)).toMatch(/\/combat$/)
+  // The line stays from page to page, and the profile menu offers the way back too.
+  await page.getByRole('link', { name: 'Grupo' }).first().click()
+  await expect(playerLine(page)).toHaveCount(1)
+  await profileMenu(page).click()
+  await expect(page.getByRole('menuitem', { name: 'Ver como jugador' })).toHaveCount(0)
+  await page.getByRole('menuitem', { name: 'Volver a vista DM' }).click()
+  await expect(playerLine(page)).toHaveCount(0)
+  await expect(profileMenu(page)).toBeFocused()
+  // A reload does not enter it again.
+  await page.reload()
+  await expect(trigger(page)).toBeVisible()
+  await expect(playerLine(page)).toHaveCount(0)
+})
+
+test('RYT-262 with several Players the choice opens from the menu and from the search, and may be given up', async ({
+  page,
+}) => {
+  await dmPage(page)
+  await page.goto(`${home}/combat`)
+  const choice = playerChoice(page)
+  const audit = async () => {
+    const axe = new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+    expect((await axe.analyze()).violations.map(({ id }) => id)).toEqual([])
+  }
+  await askPlayerView(page)
+  await expect(choice.getByRole('button', { name: 'Arin', exact: true })).toBeFocused()
+  await expectTouchTargets(choice, 'button')
+  await audit()
+  await page.keyboard.press('Escape')
+  await expect(choice).toHaveCount(0)
+  await expect(profileMenu(page)).toBeFocused()
+  await expect(playerLine(page)).toHaveCount(0)
+  // Back closes it and stays on the page.
+  await askPlayerView(page)
+  await expect(choice).toBeVisible()
+  await page.goBack()
+  await expect(choice).toHaveCount(0)
+  expect(route(page)).toMatch(/\/combat$/)
+
+  await openByKeyboard(page)
+  await field(page).fill('vista jugador')
+  await page.keyboard.press('Enter')
+  await expect(choice).toBeVisible()
+  await expect.poll(() => page.url()).not.toContain('do=')
+  await settlePlayerView(page)
+  await expect(wayBack(page)).toBeFocused()
+  await expectTouchTargets(playerLine(page), 'button')
+  for (const size of ['100%', '150%']) {
+    await page.evaluate((to) => (document.documentElement.style.fontSize = to), size)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
+  await audit()
 })

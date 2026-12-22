@@ -100,6 +100,7 @@ export function Satchel({
     <div className="satchel-view">
       <Balance
         load={carriedLoad(stacks, definitions)}
+        stacks={stacks}
         strength={strength}
         definitions={definitions}
       />

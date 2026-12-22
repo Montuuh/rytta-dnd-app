@@ -417,6 +417,7 @@ button.combat-row-main:focus-visible {
   border: 1px solid var(--app-accent);
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
   z-index: 50;
+  container-type: inline-size;
 }
 /* rem-based minimums: with large text the next button wraps under the name instead of
    covering it. */
@@ -451,6 +452,49 @@ button.combat-row-main:focus-visible {
 }
 .combat-turn-next {
   flex: 1 1 9.5rem;
+}
+.combat-turn-next-short {
+  display: none;
+}
+/* RYT-262: with "Nota" in a narrow bar the turn's button gives up its second word, never its name. */
+@container (max-width: 32rem) {
+  .combat-turn-bar:has(.live-quill) .combat-turn-next-long {
+    display: none;
+  }
+  .combat-turn-bar:has(.live-quill) .combat-turn-next-short {
+    display: inline;
+  }
+  .combat-turn-bar:has(.live-quill) .combat-turn-next {
+    flex: 1 0 auto;
+    padding-inline: 10px 6px;
+    font-size: 1rem;
+  }
+  .combat-turn-bar:has(.live-quill) .combat-turn-next .mantine-Button-section {
+    margin-inline-start: 4px;
+  }
+  .combat-turn-bar:has(.live-quill) .combat-turn-prev {
+    width: 44px;
+    min-width: 44px;
+  }
+  .combat-turn-bar:has(.live-quill) .combat-turn-now {
+    flex-basis: 5.25rem;
+    padding-inline: 2px;
+  }
+  /* The button's name says these lines whole. */
+  .combat-turn-bar:has(.live-quill) .combat-turn-now-word {
+    display: none;
+  }
+  .combat-turn-bar:has(.live-quill) .combat-turn-after {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 30em) {
+  .combat-turn-bar:has(.live-quill) {
+    column-gap: 6px;
+    padding-inline: 8px;
+  }
 }
 @media (min-width: 48em) {
   .combat-turn-bar {
@@ -2444,6 +2488,14 @@ button.combat-row-main:focus-visible {
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.75rem 1rem;
+}
+.combat-table-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.combat-table-tools:empty {
+  display: none;
 }
 .combat-table-screen {
   min-height: 44px;

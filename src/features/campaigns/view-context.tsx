@@ -4,11 +4,9 @@ export type CampaignView = {
   playerPreview: boolean
   previewUserId: string | null
   previewLabel: string | null
-  enterPreview?: (userId: string | null, label: string | null) => void
-  exitPreview?: () => void
-  /** RYT-246: "Ver como jugador" in Settings › Módulos activos: the header toggle's Player view
-   * (one Player: that preview; several: the picker; none: the anonymous Player view), opened on
-   * the Player's landing. */
+  /** "Ver como jugador" in Settings › Módulos activos (RYT-246): the same Player view as the profile
+   * menu and the search (one Player: that preview; several: the choice; none: the anonymous one),
+   * opened on the Player's landing. */
   requestPlayerPreview?: () => void
 }
 

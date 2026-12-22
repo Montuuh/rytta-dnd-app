@@ -1,10 +1,6 @@
 import type { charactersEn } from './characters-en'
 export const charactersEs = {
   'shell.menu': 'Menú',
-  'shell.playerView': 'Vista jugador',
-  'shell.dmView': 'Volver a DM',
-  'shell.choosePlayerView': 'Ver como jugador',
-  'shell.noPlayers': 'No hay jugadores en la mesa.',
   'shell.link': 'Vincular personaje',
   'shell.choosePlayer': 'Jugador existente',
   'shell.chooseCharacter': 'Personaje',

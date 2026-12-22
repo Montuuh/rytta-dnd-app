@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { campaignId } from './identity.ts'
+import { askPlayerView, settlePlayerView } from './player-view.ts'
 
 // RYT-258: every way out of a page where something is half written, for the summary's editor and the
 // session's close. Kept on this device the person goes and is told so once; not kept, they are asked.
@@ -31,7 +32,6 @@ export type Way = {
   left: (page: Page) => Promise<void>
 }
 const at = (page: Page, path: RegExp) => expect(page).toHaveURL(path)
-const banner = (page: Page) => page.getByText(/^Viendo como jugador/)
 
 export const waysOut: readonly Way[] = [
   {
@@ -51,14 +51,8 @@ export const waysOut: readonly Way[] = [
   {
     name: 'the Player view',
     phone: false,
-    leave: (page) => page.getByRole('switch', { name: 'Vista jugador', exact: true }).click(),
-    left: async (page) => {
-      const picker = page.getByRole('dialog', { name: 'Ver como jugador' })
-      await expect(banner(page).or(picker)).toBeVisible()
-      if (await picker.isVisible())
-        await picker.getByRole('button', { name: 'Arin', exact: true }).click()
-      await expect(banner(page)).toBeVisible()
-    },
+    leave: askPlayerView,
+    left: (page) => settlePlayerView(page),
   },
   {
     name: 'a jump from the search',

@@ -1,5 +1,6 @@
 import { Text, Title } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
+import { useDistanceFormat } from '@/shared/lib/use-distance'
 import {
   finalAbilities,
   initiative,
@@ -30,6 +31,7 @@ export function BuildSummary({
   unarmored?: boolean
 }) {
   const { t } = useTranslation()
+  const { format: distance } = useDistanceFormat()
   const labels = useCharacterLabels()
   const trackerLabel = useTrackerLabel()
   const { build, level } = draft
@@ -79,7 +81,7 @@ export function BuildSummary({
           <dd>
             {t('creation.basics', {
               init: signed(initiative(build)),
-              speed: build.speed,
+              speed: distance(build.speed),
               prof: signed(proficiencyBonus(level)),
               pp: passivePerception(build, level),
             })}

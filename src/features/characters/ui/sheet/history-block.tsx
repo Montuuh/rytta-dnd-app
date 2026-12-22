@@ -2,6 +2,7 @@ import { Button, Stack, Text } from '@mantine/core'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { ArrowUp, Coins, HeartPulse, ScrollText, Sparkles, UserRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { useDistanceFormat } from '@/shared/lib/use-distance'
 import { useTrackerLabel } from '../resource-names'
 import { useAuth } from '@/features/auth'
 import { QueryFeedback } from '@/features/campaigns'
@@ -116,9 +117,10 @@ export function HistoryBlock({
 
 function useHistoryText(build: Build) {
   const { t, i18n } = useTranslation()
+  const { format: distance } = useDistanceFormat()
   const trackerLabel = useTrackerLabel()
-  const number = (value: number | null) =>
-    value === null ? '—' : value.toLocaleString(i18n.language)
+  const number = (field: string, value: number | null) =>
+    value === null ? '—' : field === 'speed' ? distance(value) : value.toLocaleString(i18n.language)
   const fieldLabel = (field: string) =>
     field.startsWith('trackerMax:')
       ? t('panel.history.trackerMax', { name: field.slice(11) })
@@ -167,8 +169,8 @@ function useHistoryText(build: Build) {
         case 'number':
           return t('panel.history.change', {
             field: fieldLabel(line.field),
-            before: number(line.before),
-            after: number(line.after),
+            before: number(line.field, line.before),
+            after: number(line.field, line.after),
           })
         case 'text':
           return t('panel.history.change', {

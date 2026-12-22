@@ -20,13 +20,14 @@ Parchment; every theme owns one scheme (RYT-069, ADR 034).
 
 Semantic tokens live in src/app/styles.css and feed Mantine variables. Avoid hardcoded
 light backgrounds or white text on pale dark-mode accents. The header has no left sidebar.
-Row 1 shows the logo, the RYTTA brand and the campaign name, plus a DM `Player view` switch
-and a unified Profile menu (My campaigns, App setup, Sign out). Theme and language are changed
+Row 1 shows the logo, the RYTTA brand and the campaign name, plus the search and a unified Profile
+menu (My campaigns, the open campaign's own group, Settings, Sign out). The DM enters the Player
+view from that group, from the search or from Active modules (RYT-262). Theme and language are changed
 only in the Settings drawer (RYT-033, RYT-069, ADR 021, ADR 034). Tablets and laptops show reachable modules in a second row: one non-wrapping,
 scrollable line. Phones (< 48em) use a fixed bottom bar with up to five destinations; when
 there are more, the extras go in a `More` drawer. Planned modules are never navigation items.
-They fold into the campaign home `Coming soon` accordion and the DM module switch list. A
-sticky banner marks the Player preview. All controls have 44px targets. Preferences persist
+They fold into the campaign home `Coming soon` accordion and the DM module switch list. One thin
+sticky line under the header marks the Player preview and leads back. All controls have 44px targets. Preferences persist
 locally and remain usable in memory if storage is blocked (ADR 015).
 
 ## Type scale and layout

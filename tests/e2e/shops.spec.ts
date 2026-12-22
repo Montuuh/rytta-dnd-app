@@ -84,6 +84,7 @@ test('a Player buys a cart in an auto shop and finds it in the RYT-004 inventory
   const cart = page.getByRole('dialog', { name: 'Carrito' })
   await expect(cart.locator('.balance-change').first()).toContainText('120 po')
   await expect(cart.locator('.balance-change').first()).toContainText('35 po')
+  await expect(cart).not.toContainText(/\d (pies|ft)\b/)
   await audit(page, info.outputPath('cart.png'))
   await cart.getByRole('button', { name: 'Comprar por 85 po' }).click()
   await expect(

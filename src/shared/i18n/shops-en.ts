@@ -346,9 +346,8 @@ export const shopsEn = {
   'shop.picker.hint': 'Switch shop, {{count}} available',
   'shop.picker.label': 'Available shops',
   'cart.load.light': '{{carried}} of {{max}} · Unencumbered',
-  'cart.load.encumbered': '{{carried}} of {{max}} · Encumbered: −{{penalty}} ft',
-  'cart.load.heavy':
-    '{{carried}} of {{max}} · Heavily encumbered: −{{penalty}} ft and disadvantage',
+  'cart.load.encumbered': '{{carried}} of {{max}} · Encumbered: −{{penalty}}',
+  'cart.load.heavy': '{{carried}} of {{max}} · Heavily encumbered: −{{penalty}} and disadvantage',
   'cart.load.over': '{{carried}} of {{max}} · Over capacity',
   'admin.listing.noMatch': 'There is no “{{search}}” in your storeroom.',
   'admin.listing.createNamed': 'Create “{{name}}”',

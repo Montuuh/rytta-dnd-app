@@ -22,6 +22,7 @@ import {
   useCampaignView,
   useIsRealDm,
 } from '@/features/campaigns'
+import { NoteSlot } from '@/shared/ui/note-slot'
 import { inventoryQuery, proposalsQuery, rosterQuery, useInventoryAction } from '../api'
 import { isPersonal, stackName } from '../domain/copy'
 import { canEquip, equippedBySlot, slotsFor } from '../domain/equipment'
@@ -275,6 +276,7 @@ export function InventoryPage() {
             {character.name}
           </Text>
         </div>
+        <NoteSlot place="head" />
       </header>
       {data && <PurseBar name={character.name} gold={data.gold} />}
       {dm && visibleRoster.length > 1 && (

@@ -3,6 +3,7 @@ import { GlossaryTerm, glossaryIds } from '@/features/glossary'
 import { useRef, useState, type ReactNode } from 'react'
 import { Stack, Text, UnstyledButton } from '@mantine/core'
 import { signed, signedTerm } from '@/shared/lib/signed'
+import { useDistanceFormat } from '@/shared/lib/use-distance'
 import { Drawer } from '@/shared/ui/overlays'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { Shield } from 'lucide-react'
@@ -54,6 +55,7 @@ export function AttackLines({
   renderRoll?: (line: Attack, part: 'hit' | 'damage' | 'versatile', content: ReactNode) => ReactNode
 }) {
   const { t } = useTranslation()
+  const { range } = useDistanceFormat()
   if (lines.length === 0)
     return (
       <Text size="sm" c="dimmed">
@@ -121,7 +123,7 @@ export function AttackLines({
                   )}
                 </>
               )}
-              {line.range ? ` · ${line.range} ${t('inventory.card.feet')}` : ''}
+              {line.range ? ` · ${range(line.range)}` : ''}
             </span>
             <span className="attack-breakdown">{hitParts}</span>
           </li>

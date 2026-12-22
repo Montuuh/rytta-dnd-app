@@ -4,6 +4,7 @@ import { campaignId, characterId, identityFixture } from './fixtures/identity.ts
 import { questServer } from './fixtures/quests.ts'
 import { combatServer } from './fixtures/combat.ts'
 import { capture, expectTouchTargets, limitMatrix } from './fixtures/audit.ts'
+import { playerLine, profileMenu } from './fixtures/player-view.ts'
 
 // RYT-128 and RYT-013 run against the production subpath build with its service worker.
 test.use({ serviceWorkers: 'allow' })
@@ -528,7 +529,12 @@ test('RYT-160 sections that are not modules keep their own title offline', async
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(new RegExp(`^${title}`))
     await expect(page.locator('.offline-placeholder')).toBeVisible()
     // Nothing is offered with the kept campaign: no Player view without the members.
-    await expect(page.getByRole('switch', { name: /Vista jugador/ })).toHaveCount(0)
+    await expect(playerLine(page)).toHaveCount(0)
+    if (path === 'tabletop-table') continue
+    await profileMenu(page).click()
+    await expect(page.getByRole('menuitem', { name: 'Ajustes' })).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: 'Ver como jugador' })).toHaveCount(0)
+    await page.keyboard.press('Escape')
   }
 })
 

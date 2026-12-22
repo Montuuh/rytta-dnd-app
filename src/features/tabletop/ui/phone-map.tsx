@@ -12,6 +12,9 @@ import {
   WifiOff,
 } from 'lucide-react'
 import { CombatantToken, useFreshness, type Combatant } from '@/features/combat'
+import type { measurePath } from '../domain/geometry'
+import { NoteSlot } from '@/shared/ui/note-slot'
+import { useRouteText } from './distance'
 
 type StripProps = {
   campaignId: string
@@ -150,6 +153,9 @@ export function PhoneStrip({
           )}
         </>
       )}
+      <div className="tt-pm-note">
+        <NoteSlot place="head" />
+      </div>
       {stale && (
         <p className="tt-pm-offline" role="status">
           <WifiOff size={16} aria-hidden="true" />
@@ -165,16 +171,17 @@ export function PhoneStrip({
  * that sits at the same corner when the phone is on its side stacks above it instead of covering it).
  */
 export function PhoneChip({
-  feet,
+  route,
   canClear,
   onClear,
 }: {
-  /** The route's length, or null while there is nothing to read yet. */
-  feet: number | null
+  /** The measured route, or null while there is nothing to read yet. */
+  route: ReturnType<typeof measurePath> | null
   canClear: boolean
   onClear: () => void
 }) {
   const { t } = useTranslation()
+  const text = useRouteText()
   const chip = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const node = chip.current
@@ -197,9 +204,9 @@ export function PhoneChip({
   }, [])
   return (
     <div className="tt-pm-chip" ref={chip}>
-      {feet !== null ? (
+      {route ? (
         <span className="tt-readout-feet" aria-live="polite">
-          {t('tabletop.measure.feet', { count: feet })}
+          {text(route).primary}
         </span>
       ) : (
         <span>{t('tabletop.phone.measureHint')}</span>

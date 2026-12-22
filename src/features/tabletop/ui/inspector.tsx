@@ -4,6 +4,8 @@ import { Button, Select, Switch, Textarea, TextInput } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import { Crosshair, Move, RotateCcw, RotateCw, Sparkles, Trash2, X } from 'lucide-react'
 import { SizeScale, TileGroup, type Combatant } from '@/features/combat'
+import { useDistanceFormat } from '@/shared/lib/use-distance'
+import { feetOfSquares } from '../domain/distance'
 import { areaCells, caughtTokens, sizeSquares } from '../domain/geometry'
 import {
   ambiences,
@@ -371,6 +373,7 @@ function EventFields({
   busy,
 }: InspectorProps & { item: ItemOf<'event'> }) {
   const { t, i18n } = useTranslation()
+  const { format } = useDistanceFormat()
   const actions: EventActions = item.secret?.actions ?? {}
   // Firing swaps "Activate" for "Reset" (and back): the focus moves to the key that replaces the
   // one pressed, so the keyboard stays in the inspector instead of falling to the page.
@@ -406,7 +409,7 @@ function EventFields({
       : '',
     actions.reveal_radius
       ? t('tabletop.event.does.radius', {
-          feet: t('tabletop.measure.feet', { count: actions.reveal_radius * 5 }),
+          distance: format(feetOfSquares(actions.reveal_radius)),
         })
       : '',
     actions.show_hidden ? t('tabletop.event.does.hidden') : '',
@@ -497,10 +500,7 @@ function EventFields({
             onChange={(r) => save({ ...actions, reveal_radius: Number(r ?? 0) || undefined })}
             data={['0', '2', '4', '6', '8', '12'].map((r) => ({
               value: r,
-              label:
-                r === '0'
-                  ? t('tabletop.event.none')
-                  : t('tabletop.measure.feet', { count: Number(r) * 5 }),
+              label: r === '0' ? t('tabletop.event.none') : format(feetOfSquares(Number(r))),
             }))}
             comboboxProps={{ zIndex: 420 }}
           />

@@ -2,6 +2,7 @@ import { test, expect, type Locator, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { campaignId, identityFixture } from './fixtures/identity.ts'
 import { capture, clippedLabels, expectTouchTargets, limitMatrix } from './fixtures/audit.ts'
+import { enterPlayerView, playerChoice, settlePlayerView } from './fixtures/player-view.ts'
 
 // RYT-246: a new campaign is ready to play. Runs at 390px and 820px on the identity fixture.
 const evidence = 'docs/evidence/ui-review/ryt-246'
@@ -125,8 +126,7 @@ test('RYT-246 creates in two steps by touch; Esencial shows Players three module
   expect(f.campaignStart.startOf(newCampaign)?.starter_count).toBeGreaterThan(0)
 
   // The Player view of the new campaign shows exactly the three modules of Esencial.
-  await page.getByRole('switch', { name: 'Vista jugador', exact: true }).click()
-  await expect(page.getByText(/^Viendo como jugador/)).toBeVisible()
+  await enterPlayerView(page, null)
   const nav = page.getByRole('navigation', { name: 'Navegación principal' })
   for (const module of ['Grupo', 'Inventario', 'Combate'])
     await expect(nav.getByText(module, { exact: true })).toBeVisible()
@@ -767,7 +767,7 @@ test('RYT-246 Módulos activos: three presets on top, the switches grouped, one 
   await preview.focus()
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(new RegExp(`/campaign/${campaignId}/party$`))
-  await expect(page.getByText('Viendo como jugador · Arin')).toBeVisible()
+  await settlePlayerView(page)
   const nav = page.getByRole('navigation', { name: 'Navegación principal' })
   for (const module of ['Grupo', 'Inventario', 'Combate'])
     await expect(nav.getByText(module, { exact: true })).toBeVisible()
@@ -782,18 +782,18 @@ test('RYT-246 Ver como jugador: the anonymous view with no Player, the picker wi
   await page.goto(`./campaign/${campaignId}/members?panel=modules`)
   await modulesPanel(page).getByRole('button', { name: 'Ver como jugador', exact: true }).click()
   await expect(page).toHaveURL(new RegExp(`/campaign/${campaignId}/party$`))
-  await expect(page.getByText('Viendo como jugador', { exact: true })).toBeVisible()
+  await expect(page.getByText('Ves lo que ve un jugador', { exact: true })).toBeVisible()
 })
 
 test('RYT-246 Ver como jugador with several Players opens the picker', async ({ page }) => {
   await identityFixture(page, { party: true })
   await page.goto(`./campaign/${campaignId}/members?panel=modules`)
   await modulesPanel(page).getByRole('button', { name: 'Ver como jugador', exact: true }).click()
-  const picker = page.getByRole('dialog', { name: 'Ver como jugador' })
+  const picker = playerChoice(page)
   await expect(picker).toBeVisible()
   await picker.getByRole('button', { name: 'Bea P.', exact: true }).click()
   await expect(page).toHaveURL(new RegExp(`/campaign/${campaignId}/party$`))
-  await expect(page.getByText('Viendo como jugador · Bea P.')).toBeVisible()
+  await settlePlayerView(page, 'Bea P.')
 })
 
 test('RYT-246 Prepara tu mesa at 2 de 5; a line ticks; the next one is the only filled action', async ({

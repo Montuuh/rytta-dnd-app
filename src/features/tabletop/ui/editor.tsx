@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react'
 import { Button, Menu } from '@mantine/core'
+import { NoteSlot } from '@/shared/ui/note-slot'
 import { Drawer } from '@/shared/ui/overlays'
 import { useMediaQuery } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
@@ -65,6 +66,7 @@ import { PropIcon } from './prop-art'
 import { decodePictures, pictureCount, pictureUrls, variantOf } from './sprites'
 import { preparedView, savePreparedView } from './prepared-view'
 import { TableProjectionButton } from './projection'
+import { useRouteText } from './distance'
 import { AreaOptions, FogOptions, MeasureReadout, OptionStrip, ToolKit } from './kit'
 import { MeasureTape, PingRipple, TableFrame } from './overlays'
 import { AudioPanel, PropsPanel, ScenePanel, StoryPanel, TokensPanel } from './panels'
@@ -203,6 +205,7 @@ function EditorBody({
   onLeave: () => void
 }) {
   const { t } = useTranslation()
+  const routeText = useRouteText()
   const { scene, items, live } = view
   const onTable = live.scene_id === scene.id
   const [tool, setToolState] = useState<Tool>('select')
@@ -501,7 +504,7 @@ function EditorBody({
     setMeasure(unique)
     if (unique.length > 1) {
       const result = measurePath(unique)
-      say(t('tabletop.measure.announce', { feet: result.feet, squares: result.squares }))
+      say(routeText(result).spoken)
       if (share)
         live_({ kind: 'live', patch: { measure: { points: unique as [number, number][] } } })
     } else say(t('tabletop.measure.started'))
@@ -1501,6 +1504,9 @@ function EditorBody({
         <h1 className="tt-title" tabIndex={-1}>
           {scene.name}
         </h1>
+        <div className="tt-head-note">
+          <NoteSlot place="head" />
+        </div>
         {onTable ? (
           <span className="tt-seal-line">
             <span className="tt-seal" aria-hidden="true">

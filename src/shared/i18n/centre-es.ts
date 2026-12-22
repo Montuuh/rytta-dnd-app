@@ -19,7 +19,7 @@ export const centreEs = {
   'centre.now.elapsedLabel': 'Desde hace {{time}}',
   'centre.now.lastNote': 'Última nota',
   'centre.now.addNote': 'Añadir nota',
-  'centre.now.closeSession': 'Cerrar sesión',
+  'centre.now.closeSession': 'Terminar la partida de hoy',
   'centre.now.lastTime': 'La última vez',
   'centre.now.pendingReward': 'Recompensa pendiente: {{reward}}',
   'centre.now.readRecap': 'Leer el resumen',

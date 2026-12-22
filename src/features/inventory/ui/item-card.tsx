@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { GlossaryTerm, GlossaryText, glossaryIds } from '@/features/glossary'
 import { ActionIcon, Alert, Drawer, Group, Menu, Stack, Text, UnstyledButton } from '@mantine/core'
-import { signedChange } from '@/shared/lib/signed'
+import { signedChange, signedWith } from '@/shared/lib/signed'
+import { useDistanceFormat } from '@/shared/lib/use-distance'
 import { DrawerRoot } from '@/shared/ui/overlays'
 import { usePhone } from '@/shared/ui/use-viewport'
 import {
@@ -82,6 +83,7 @@ export function ItemCard({
 }) {
   const { t, i18n } = useTranslation()
   const { format } = useWeightFormat()
+  const distance = useDistanceFormat()
   const phone = usePhone()
   const [amount, setAmount] = useState<number | null>(1)
   // RYT-149: discarding and sharing open under the seal, one at a time.
@@ -157,10 +159,7 @@ export function ItemCard({
   if (props.damageBonus)
     facts.push([t('inventory.forge.damageBonus'), signedChange(props.damageBonus)])
   if (props.speedBonus)
-    facts.push([
-      t('inventory.forge.speedBonus'),
-      `${signedChange(props.speedBonus)} ${t('inventory.card.feet')}`,
-    ])
+    facts.push([t('inventory.forge.speedBonus'), signedWith(props.speedBonus, distance.format)])
   if (props.dice)
     facts.push([
       t('inventory.card.damage'),
@@ -194,8 +193,7 @@ export function ItemCard({
         </span>
       )),
     ])
-  if (props.range)
-    facts.push([t('inventory.card.range'), `${props.range} ${t('inventory.card.feet')}`])
+  if (props.range) facts.push([t('inventory.card.range'), distance.range(props.range)])
   if (props.stealthDisadvantage)
     facts.push([
       t('inventory.card.stealth'),

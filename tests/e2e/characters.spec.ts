@@ -12,6 +12,14 @@ import { expectNamesHoldText, expectTouchTargets, capture, limitMatrix } from '.
 import { combatServer } from './fixtures/combat.ts'
 import { shopsFixture } from './fixtures/shops.ts'
 import type { Page } from '@playwright/test'
+import {
+  askPlayerView,
+  leavePlayerView,
+  playerLine,
+  profileMenu,
+  settlePlayerView,
+  wayBack,
+} from './fixtures/player-view.ts'
 
 /** RYT-025 moved secondary character actions into a per-card "More actions" menu. */
 async function characterAction(page: Page, name: string, item: string, es = true) {
@@ -19,6 +27,14 @@ async function characterAction(page: Page, name: string, item: string, es = true
     .getByRole('button', { name: es ? `Más acciones para ${name}` : `More actions for ${name}` })
     .click()
   await page.getByRole('menuitem', { name: item, exact: true }).click()
+}
+
+/** RYT-262: the DM's counters unfold from the character's line. */
+async function unfold(page: Page, name: string) {
+  const line = page.getByRole('article', { name, exact: true })
+  await line.getByRole('button', { name, exact: true }).click()
+  await expect(line.locator('.party-line-panel')).toBeVisible()
+  return line
 }
 
 for (const language of ['es', 'en'] as const)
@@ -41,6 +57,7 @@ for (const language of ['es', 'en'] as const)
       await page.addStyleTag({ content: 'html { font-size: 150%; }' })
       const es = language === 'es'
       for (const screen of ['party', 'link', 'assigned', 'unlink', 'members', 'invite']) {
+        if (screen === 'link') await unfold(page, 'Arin')
         if (screen === 'link')
           await characterAction(page, 'Arin', es ? 'Vincular jugador' : 'Link Player', es)
         if (screen === 'assigned') {
@@ -180,20 +197,21 @@ test('DM creates before assignment, edits whole homebrew units and recovers from
     .getByRole('dialog')
     .getByRole('button', { name: 'Crear personaje', exact: true })
     .click()
-  const card = page.getByRole('article', { name: 'New hero', exact: true })
+  const card = await unfold(page, 'New hero')
   await expect(card.getByText('Sin jugador')).toBeVisible()
   await expect(card.getByRole('button', { name: 'Invitar jugador' })).toHaveCount(0)
-  const arin = page.getByRole('article', { name: 'Arin', exact: true })
-  await arin.getByRole('button', { name: /Editar oro de Arin/ }).click()
+  const arin = await unfold(page, 'Arin')
+  const gold = arin.getByRole('button', { name: /Editar oro de Arin/ })
+  await gold.click()
   await page.getByRole('textbox', { name: 'Oro', exact: true }).fill('26')
   await page.getByRole('button', { name: 'Guardar oro' }).click()
-  await expect(arin.getByText('26', { exact: true })).toBeVisible()
+  await expect(gold).toHaveText('26')
   await characterAction(page, 'Arin', 'Editar recursos')
   await page.getByRole('textbox', { name: 'Oro', exact: true }).fill('98')
   await page.getByRole('button', { name: 'Aumentar Oro', exact: true }).click()
   await page.getByRole('textbox', { name: 'Agotamiento', exact: true }).fill('12')
   await page.getByRole('button', { name: 'Guardar recursos' }).click()
-  await expect(arin.getByText('99', { exact: true })).toBeVisible()
+  await expect(gold).toHaveText('99')
   await characterAction(page, 'Arin', 'Editar recursos')
   f.staleResources()
   await page.getByRole('textbox', { name: 'Oro', exact: true }).fill('100')
@@ -202,7 +220,7 @@ test('DM creates before assignment, edits whole homebrew units and recovers from
   await expect(page.getByRole('button', { name: 'Guardar recursos' })).toBeDisabled()
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Actualizar', exact: true }).click()
-  await expect(arin.getByText('70', { exact: true })).toBeVisible()
+  await expect(gold).toHaveText('70')
 })
 
 test('Profile menu: Enter opens it, Escape closes it and focus returns to the trigger', async ({
@@ -339,16 +357,21 @@ test('maximum valid resources remain readable within cards at 150% text', async 
   fixture.maxResources()
   await page.goto(`./campaign/${campaignId}/party`)
   await expect(page.getByRole('heading', { name: 'Arin', exact: true })).toBeVisible()
+  const arin = await unfold(page, 'Arin')
+  const gold = (9_999_999_999.99).toLocaleString('es', { minimumFractionDigits: 2 })
+  // At normal text a tablet also has the value in the line itself.
+  if (page.viewportSize()!.width >= 768)
+    await expect(arin.locator('.party-line-values')).toContainText(gold)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await capture(page, info.outputPath('max-resources-100.png'))
   await page.addStyleTag({ content: 'html { font-size: 150%; }' })
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   expect(
     await page
-      .locator('.party-ledger-cell')
+      .locator('.party-counter')
       .evaluateAll((cells) => cells.every((el) => el.scrollWidth <= el.clientWidth)),
   ).toBe(true)
-  await expect(page.locator('.party-ledger-value').first()).toHaveText(
-    (9_999_999_999.99).toLocaleString('es', { minimumFractionDigits: 2 }),
-  )
+  await expect(arin.getByRole('button', { name: /Editar oro de Arin/ })).toHaveText(gold)
   await capture(page, info.outputPath('max-resources-150.png'))
 })
 
@@ -368,7 +391,7 @@ test('Party owns character assignment and Player preview hides DM actions', asyn
     .getByRole('link', { name: 'Grupo', exact: true })
     .click()
   await expect(page.getByRole('heading', { name: 'Arin', exact: true })).toBeVisible()
-  const card = page.getByRole('article', { name: 'Arin', exact: true })
+  const card = await unfold(page, 'Arin')
   // Keyboard: open the card menu, pick the action, Escape returns focus to the menu trigger.
   const more = card.getByRole('button', { name: 'Más acciones para Arin', exact: true })
   await more.focus()
@@ -391,19 +414,16 @@ test('Party owns character assignment and Player preview hides DM actions', asyn
   await expect(page.getByText('CAMPAÑA ACTUAL')).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Volver a mi cuenta', exact: true })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Invitar jugador', exact: true })).toHaveCount(0)
-  // A single Player enters the preview directly; the banner makes the mode unmistakable.
-  await page.getByRole('switch', { name: 'Vista jugador', exact: true }).click()
-  await expect(
-    page.getByRole('status').filter({ hasText: 'Viendo como jugador · Arin' }),
-  ).toBeVisible()
+  // A single Player enters the preview directly; the line under the header says so.
+  await askPlayerView(page)
+  await expect(page.getByRole('status').filter({ hasText: 'Ves lo que ve Arin' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Nuevo personaje', exact: true })).toHaveCount(0)
   await expect(page.getByRole('button', { name: /Más acciones para/ })).toHaveCount(0)
   await expect(page.getByText('Vista de Arin')).toBeVisible()
   await expect(page.getByText('Este jugador todavía no tiene personaje.')).toBeVisible()
   await capture(page, info.outputPath('player-preview.png'))
   expect(f.calls.filter((c) => c.method === 'change_campaign_member')).toHaveLength(0)
-  await page.getByRole('button', { name: 'Volver a vista DM', exact: true }).click()
-  await expect(page.getByRole('switch', { name: 'Vista jugador', exact: true })).not.toBeChecked()
+  await leavePlayerView(page)
   await expect(page.getByRole('button', { name: 'Más acciones para Arin' })).toBeVisible()
 })
 
@@ -485,7 +505,7 @@ test('RYT-025 navigation and exhaustion track adapt to phones and laptops', asyn
     'aria-current',
     'page',
   )
-  const arin = page.getByRole('article', { name: 'Arin', exact: true })
+  const arin = await unfold(page, 'Arin')
   await arin
     .getByRole('button', { name: '2 · Subir agotamiento a nivel 2 · Arin', exact: true })
     .click()
@@ -508,7 +528,7 @@ test('RYT-025 keyboard focus stays on steppers, preview switch and More drawer c
 }) => {
   await identityFixture(page)
   await page.goto(`./campaign/${campaignId}/party`)
-  const arin = page.getByRole('article', { name: 'Arin', exact: true })
+  const arin = await unfold(page, 'Arin')
   const gold = arin.getByRole('button', { name: /Editar oro de Arin/ })
   await gold.focus()
   await page.keyboard.press('Enter')
@@ -530,14 +550,16 @@ test('RYT-025 keyboard focus stays on steppers, preview switch and More drawer c
   await expect(pip).toBeFocused()
   await expect(pip).toHaveAccessibleName('1 · Bajar agotamiento a nivel 0 · Arin')
 
-  const preview = page.getByRole('switch', { name: 'Vista jugador', exact: true })
-  await preview.focus()
-  await page.keyboard.press('Space')
-  const exit = page.getByRole('button', { name: 'Volver a vista DM', exact: true })
-  await exit.focus()
+  // Entering gives focus to the way back; leaving returns it to the profile button.
+  await profileMenu(page).focus()
   await page.keyboard.press('Enter')
-  await expect(preview).toBeFocused()
-  await expect(preview).not.toBeChecked()
+  await page.getByRole('menuitem', { name: 'Ver como jugador' }).focus()
+  await page.keyboard.press('Enter')
+  await settlePlayerView(page)
+  await expect(wayBack(page)).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(playerLine(page)).toHaveCount(0)
+  await expect(profileMenu(page)).toBeFocused()
 
   // RYT-035: planned modules cannot be enabled, so they never reach Player navigation.
   await page.goto(`./campaign/${campaignId}/members?panel=modules`)
@@ -678,6 +700,8 @@ test('RYT-031 DM toggles live sharing per character with a labelled 44px control
 }, info) => {
   const f = await identityFixture(page, { party: true, sheet: 'complete' })
   await page.goto(`./campaign/${campaignId}/party`)
+  await unfold(page, 'Cato')
+  await unfold(page, 'Bea')
   // RYT-035: a labelled switch ("En vivo") instead of an icon-only toggle.
   const cato = page.getByRole('switch', { name: 'En vivo · Cato', exact: true })
   await expect(cato).not.toBeChecked()
@@ -707,6 +731,7 @@ test('RYT-031 DM opens the per-character history from the sheet; Players do not 
 }, info) => {
   await identityFixture(page, { party: true, sheet: 'complete' })
   await page.goto(`./campaign/${campaignId}/party`)
+  await unfold(page, 'Arin')
   // Navigating before the toggle's request answers would drop it, and its history entry with it.
   const shared = page.waitForResponse((response) =>
     response.url().includes('/rpc/set_character_live_sharing'),
@@ -737,7 +762,7 @@ test('RYT-070 the assigned Player also reads the history of their sheet', async 
   await expect(page.getByRole('dialog', { name: 'Historial' })).toContainText('Solo lectura')
 })
 
-test('RYT-097 the DM creates from the head and changes counters on the plate', async ({
+test('RYT-097 the DM creates from the head and changes counters on the line', async ({
   page,
 }, info) => {
   const errors: string[] = []
@@ -752,17 +777,17 @@ test('RYT-097 the DM creates from the head and changes counters on the plate', a
   await expect(page.getByLabel('Nombre del personaje')).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(create).toBeFocused()
-  const bea = page.getByRole('article', { name: 'Bea', exact: true })
+  const bea = await unfold(page, 'Bea')
   await expect(bea.getByText('Jugador: Bea P.', { exact: true })).toBeVisible()
   await expect(
     bea.getByRole('img', { name: '9 de 24 puntos de golpe, +3 temporales' }),
   ).toBeVisible()
   await expect(bea.getByRole('img', { name: 'Clase de armadura 16' })).toBeVisible()
-  // Water, rations and exhaustion change on the plate through the resource RPC.
+  // Water, rations and exhaustion change on the line through the resource RPC.
   await bea.getByRole('button', { name: 'Aumentar Raciones de agua · Bea', exact: true }).click()
-  await expect(bea.locator('.party-ledger-cell[data-kind="water_units"]')).toContainText('10')
+  await expect(bea.locator('.party-counter[data-kind="water_units"]')).toContainText('10')
   await bea.getByRole('button', { name: 'Reducir Raciones de comida · Bea', exact: true }).click()
-  await expect(bea.locator('.party-ledger-cell[data-kind="rations"]')).toContainText('7')
+  await expect(bea.locator('.party-counter[data-kind="rations"]')).toContainText('7')
   await bea
     .getByRole('button', { name: '3 · Subir agotamiento a nivel 3 · Bea', exact: true })
     .click()
@@ -772,10 +797,162 @@ test('RYT-097 the DM creates from the head and changes counters on the plate', a
     .toBe(3)
   await axeAndTargets(page)
   await capture(page, info.outputPath('ryt-097-dm.png'))
-  // The name on the art leads to the sheet.
-  await bea.getByRole('link', { name: 'Bea', exact: true }).click()
+  await bea.getByRole('link', { name: 'Abrir la ficha de Bea', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Bea', level: 1 })).toBeVisible()
   expect(errors).toEqual([])
+})
+
+/** Five characters of the DM: Arin and Maren are unfinished sheets, Bea has five conditions and
+ * Cato shares nothing. */
+async function fiveCharacters(page: Page) {
+  const f = await identityFixture(page, { party: true, free: ['Oriol', 'Maren'] })
+  f.vitalsOf(beaId)!.conditions = ['poisoned', 'prone', 'restrained', 'stunned', 'blinded']
+  f.vitalsOf(catoId)!.concentration = 'Sanar'
+  f.vitalsOf(catoId)!.conditions = ['charmed']
+  return f
+}
+
+test('RYT-262 the DM reads five characters on one phone screen, shared or not', async ({
+  page,
+}) => {
+  await fiveCharacters(page)
+  await page.goto(`./campaign/${campaignId}/party`)
+  const line = (name: string) => page.getByRole('article', { name, exact: true })
+  await expect(line('Bea').getByRole('list', { name: 'Estados de Bea' })).toBeVisible()
+  await expect(line('Bea')).toContainText('+2')
+  await expect(
+    line('Bea').getByRole('img', { name: '9 de 24 puntos de golpe, +3 temporales' }),
+  ).toBeVisible()
+  // Cato shares nothing with the party; the DM still reads it.
+  await expect(line('Cato')).toContainText('Concentración: Sanar')
+  await expect(line('Cato').getByRole('list')).toContainText('Hechizado')
+  // A draft says so in place of the life, and finishing it needs no unfolding.
+  await expect(line('Maren')).toContainText('Ficha sin terminar')
+  await expect(line('Maren').getByRole('button', { name: 'Terminar ficha' })).toBeVisible()
+  await expect(page.locator('.party-line-panel:visible')).toHaveCount(0)
+  const wide = page.viewportSize()!.width >= 768
+  await expect(line('Bea').locator('.party-line-values')).toBeVisible({ visible: wide })
+  const bar = page.locator('.bottom-nav')
+  const end = (await bar.isVisible()) ? (await bar.boundingBox())!.y : page.viewportSize()!.height
+  const last = (await page.locator('.party-line').last().boundingBox())!
+  expect(await page.evaluate(() => scrollY)).toBe(0)
+  expect(last.y + last.height).toBeLessThanOrEqual(end)
+  await axeAndTargets(page)
+})
+
+test('RYT-262 several lines stay open while the party polls, by touch and by keyboard', async ({
+  page,
+}) => {
+  const f = await fiveCharacters(page)
+  await page.goto(`./campaign/${campaignId}/party`)
+  const toggle = (name: string) => page.getByRole('button', { name, exact: true })
+  await expect(toggle('Arin')).toHaveAttribute('aria-expanded', 'false')
+  // The whole line is the press area, not only the name.
+  const cato = page.getByRole('article', { name: 'Cato', exact: true })
+  await cato.getByRole('img', { name: /Clase de armadura/ }).click({ force: true })
+  await expect(toggle('Cato')).toHaveAttribute('aria-expanded', 'true')
+  await toggle('Bea').focus()
+  await page.keyboard.press('Enter')
+  await expect(toggle('Bea')).toHaveAttribute('aria-expanded', 'true')
+  await expect(toggle('Bea')).toBeFocused()
+  // An open line names every condition.
+  await expect(
+    page.getByRole('list', { name: 'Estados de Bea' }).getByRole('listitem'),
+  ).toHaveCount(5)
+  const polls = () => f.calls.filter((call) => call.method === 'get_party_overview').length
+  const before = polls()
+  await expect.poll(polls, { timeout: 15_000 }).toBeGreaterThan(before)
+  await expect(page.locator('.party-line-panel:visible')).toHaveCount(2)
+  // The page can be longer than the screen now, and the last line opens into sight.
+  await toggle('Maren').click()
+  const panel = page
+    .getByRole('article', { name: 'Maren', exact: true })
+    .locator('.party-line-panel')
+  const bar = page.locator('.bottom-nav')
+  await expect
+    .poll(async () => {
+      const box = (await panel.boundingBox())!
+      const end = (await bar.isVisible())
+        ? (await bar.boundingBox())!.y
+        : page.viewportSize()!.height
+      return box.height > 100 && box.y + box.height <= end + 1
+    })
+    .toBe(true)
+  await axeAndTargets(page)
+  // Closed, nothing of what was unfolded takes the focus: the name, the line's menu, the next name.
+  await toggle('Bea').press('Space')
+  await expect(toggle('Bea')).toHaveAttribute('aria-expanded', 'false')
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'Más acciones para Bea' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(toggle('Cato')).toBeFocused()
+  await expect(page.getByRole('switch', { name: 'En vivo · Cato' })).toBeVisible()
+})
+
+for (const theme of ['parchment', 'wizard', 'sorcerer'] as const)
+  test(`RYT-262 axe is clean on the DM's lines in ${theme} at 150% text`, async ({
+    page,
+  }, info) => {
+    limitMatrix(info, theme === 'parchment')
+    await page.addInitScript((id) => localStorage.setItem('rytta-theme', id), theme)
+    await fiveCharacters(page)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto(`./campaign/${campaignId}/party`)
+    await unfold(page, 'Bea')
+    await axeAndTargets(page)
+    await page.addStyleTag({ content: 'html { font-size: 150%; }' })
+    await axeAndTargets(page)
+  })
+
+test('RYT-262 an open line opens the portrait viewer; a closed one is a single press area', async ({
+  page,
+}) => {
+  await identityFixture(page, { party: true, sheet: 'complete' })
+  await page.route('**/rest/v1/rpc/list_character_portraits', (route) =>
+    route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify([{ character_id: beaId, portrait_path: `${campaignId}/${beaId}.png` }]),
+    }),
+  )
+  await page.goto(`./campaign/${campaignId}/party`)
+  const bea = page.getByRole('article', { name: 'Bea', exact: true })
+  const portrait = bea.getByRole('button', { name: 'Ver el retrato de Bea', exact: true })
+  await expect(bea.locator('.portrait-plate-open')).toBeVisible()
+  await expect(bea.locator('.party-line-face')).toHaveAttribute('inert')
+  await bea.locator('.portrait-plate-open').click({ force: true })
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(bea.getByRole('button', { name: 'Bea', exact: true })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  )
+  await expect(bea.locator('.party-line-face')).not.toHaveAttribute('inert')
+  await portrait.click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(portrait).toBeFocused()
+})
+
+test('RYT-262 a change that fails after its line is closed still says so', async ({ page }) => {
+  await identityFixture(page, { party: true, sheet: 'complete' })
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  for (const method of ['set_character_live_sharing', 'set_character_resources'])
+    await page.route(`**/rest/v1/rpc/${method}`, async (route) => {
+      await held
+      await route.fulfill({ status: 500, json: { message: 'boom' } })
+    })
+  await page.goto(`./campaign/${campaignId}/party`)
+  const bea = await unfold(page, 'Bea')
+  await bea.getByRole('button', { name: 'Aumentar Raciones de agua · Bea', exact: true }).click()
+  await bea.getByRole('switch', { name: 'En vivo · Bea' }).press('Space')
+  await bea.getByRole('button', { name: 'Bea', exact: true }).click()
+  await expect(bea.locator('.party-line-panel')).toBeHidden()
+  release()
+  await expect(page.getByRole('alert')).toHaveCount(2)
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'No se pudo cambiar la visibilidad' }),
+  ).toBeVisible()
 })
 
 test('RYT-097 a teammate portrait opens the viewer and Escape returns to it', async ({ page }) => {
@@ -868,6 +1045,8 @@ for (const [role, screens] of [
           page.locator('#main-content').getByRole('heading').filter({ visible: true }).first(),
         ).toBeVisible()
         await page.waitForLoadState('networkidle')
+        // RYT-262: an open line of the DM's party has more controls than a closed one.
+        if (role === 'dm' && screen === '/party') await unfold(page, 'Bea')
         await expectNamesHoldText(page, '#main-content')
       })
   })

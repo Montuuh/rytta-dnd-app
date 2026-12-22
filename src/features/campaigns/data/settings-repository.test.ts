@@ -61,6 +61,28 @@ describe('campaign settings repository', () => {
     ).toBeNull()
   })
 
+  it('sets the cover, gives back the derived one and answers what it replaced', async () => {
+    const { client, rpc } = fakeClient({ data: { cover: 'frost', previous: null } })
+    expect(
+      await createCampaignSettingsRepository(client).setCampaignCover(campaign, 'frost', request),
+    ).toEqual({ cover: 'frost', previous: null })
+    expect(rpc).toHaveBeenCalledWith('set_campaign_cover', {
+      target_campaign: campaign,
+      new_cover: 'frost',
+      request_id: request,
+    })
+    const back = fakeClient({ data: { cover: null, previous: 'frost' } })
+    await createCampaignSettingsRepository(back.client).setCampaignCover(campaign, null, request)
+    expect(back.rpc).toHaveBeenCalledWith(
+      'set_campaign_cover',
+      expect.objectContaining({ new_cover: null }),
+    )
+    await expect(
+      createCampaignSettingsRepository(client).setCampaignCover(campaign, 'moon' as never, request),
+    ).rejects.toThrow()
+    expect(rpc).toHaveBeenCalledTimes(1)
+  })
+
   it('refuses invalid input before calling the server', async () => {
     const { client, rpc } = fakeClient({ data: 4 })
     const repo = createCampaignSettingsRepository(client)

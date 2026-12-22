@@ -5,6 +5,7 @@ import { expectTouchTargets } from './fixtures/audit.ts'
 import { combatServer } from './fixtures/combat.ts'
 import { tabletopServer } from './fixtures/tabletop.ts'
 import { openInApp } from './fixtures/navigate.ts'
+import { enterPlayerView, playerLine, wayBack } from './fixtures/player-view.ts'
 
 // RYT-132 (ADR 046): on a phone the Player's map is the page. At 820px the page layout stays.
 const evidenceDir = 'docs/evidence/ui-review/ryt-132'
@@ -616,7 +617,7 @@ test('RYT-132 measuring works by touch on the phone map', async ({ page }, info)
   const [x, y] = [at.x + at.width / 2, at.y + sq / 2]
   await page.touchscreen.tap(x, y)
   await page.touchscreen.tap(x + 2 * sq, y)
-  await expect(page.locator('.tt-pm-chip .tt-readout-feet')).toHaveText('10 pies')
+  await expect(page.locator('.tt-pm-chip .tt-readout-feet')).toHaveText('3 m')
   await page.getByRole('button', { name: 'Borrar la medida' }).click()
   await expect(page.locator('.tt-pm-chip .tt-readout-feet')).toHaveCount(0)
 })
@@ -692,17 +693,16 @@ for (const view of [{ width: 390, height: 844 }, landscape])
     seedScene(server)
     fixture.openRest('long', { user: dmId, character: null })
     await page.goto(`./campaign/${campaignId}/party`)
-    await page.getByRole('switch', { name: 'Vista jugador', exact: true }).click()
-    await expect(page.getByText('Viendo como jugador · Arin')).toBeVisible()
+    await enterPlayerView(page)
     await openInApp(page, `campaign/${campaignId}/tabletop`)
     await expect(page.locator('.tt-pm')).toBeVisible({ timeout: 15_000 })
-    const preview = page.locator('.preview-banner')
+    const preview = playerLine(page)
     const rest = page.getByRole('region', { name: 'Descanso del grupo' })
     const update = page.locator('.update-notice')
     await expect(preview).toBeVisible()
     await expect(rest).toBeVisible()
     await expect(update).toBeVisible()
-    const leave = page.getByRole('button', { name: 'Volver a vista DM' })
+    const leave = wayBack(page)
     await leave.click({ trial: true })
     // No notice paints over another, and the Player's view is still left in one tap.
     const boxes = await Promise.all(
@@ -755,13 +755,12 @@ test('RYT-132 a DM in the Player view can still leave it from the phone map', as
   const { server } = await prepare(page, { player: false, party: false })
   seedScene(server)
   await page.goto(`./campaign/${campaignId}/party`)
-  await page.getByRole('switch', { name: 'Vista jugador', exact: true }).click()
-  await expect(page.getByText('Viendo como jugador · Arin')).toBeVisible()
+  await enterPlayerView(page)
   await openInApp(page, `campaign/${campaignId}/tabletop`)
   await expect(page.locator('.tt-pm')).toBeVisible({ timeout: 15_000 })
-  const leave = page.getByRole('button', { name: 'Volver a vista DM' })
+  const leave = wayBack(page)
   await expect(leave).toBeVisible()
-  await expectTouchTargets(page.locator('.preview-banner'), 'button:visible')
+  await expectTouchTargets(playerLine(page), 'button:visible')
   await expectReachable(page)
   await leave.click()
   await expect(page.locator('.tt-pm')).toHaveCount(0)
@@ -965,8 +964,7 @@ test('RYT-135 on its side the update notice stacks above the measure readout and
   const { server } = await prepare(page, { player: false, party: false })
   seedScene(server)
   await page.goto(`./campaign/${campaignId}/party`)
-  await page.getByRole('switch', { name: 'Vista jugador', exact: true }).click()
-  await expect(page.getByText('Viendo como jugador · Arin')).toBeVisible()
+  await enterPlayerView(page)
   await openInApp(page, `campaign/${campaignId}/tabletop`)
   await expect(page.locator('.tt-pm')).toBeVisible({ timeout: 15_000 })
   const update = page.locator('.update-notice')

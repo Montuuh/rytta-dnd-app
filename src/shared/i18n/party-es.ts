@@ -14,6 +14,8 @@ export const partyEs = {
   'party.liveConcentration': 'Concentración: {{spell}}',
   'party.liveNoSheet': 'Estado aún no disponible',
   'party.acShort': 'CA',
+  'party.openSheet': 'Abrir la ficha',
+  'party.openSheetOf': 'Abrir la ficha de {{name}}',
   'party.water': 'Agua',
   'party.rations': 'Raciones',
   'party.newCharacter': 'Personaje',

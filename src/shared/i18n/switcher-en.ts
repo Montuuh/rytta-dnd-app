@@ -19,4 +19,5 @@ export const switcherEn = {
   'switcher.kw.reward': 'reward gold money how much give prize',
   'switcher.kw.loot': 'loot treasure give distribute items',
   'switcher.kw.setLevel': 'level party set characters',
+  'switcher.kw.viewPlayer': 'player view table preview',
 } as const

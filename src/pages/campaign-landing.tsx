@@ -243,16 +243,6 @@ function DmHome() {
   }
   const view = dmNow(input)
 
-  // The floating Note button would repeat "Añadir nota" while the session is on the card.
-  const hideNoteButton = tools?.hideButton
-  const sessionShown =
-    view.main.kind === 'session' || view.lines.some((line) => line.kind === 'session')
-  useEffect(() => {
-    if (!hideNoteButton) return
-    hideNoteButton(sessionShown)
-    return () => hideNoteButton(false)
-  }, [hideNoteButton, sessionShown])
-
   // Held decisions (R2): shown at once, sent when the five seconds pass.
   const join = useJoinAction()
   const rest = useRestAction(campaign.id)

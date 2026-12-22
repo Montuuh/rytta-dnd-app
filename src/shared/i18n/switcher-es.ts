@@ -21,4 +21,5 @@ export const switcherEs = {
   'switcher.kw.reward': 'recompensa oro dinero cuanto dar premio',
   'switcher.kw.loot': 'botin tesoro entregar repartir objetos',
   'switcher.kw.setLevel': 'nivel grupo fijar personajes',
+  'switcher.kw.viewPlayer': 'vista jugador mesa previsualizar',
 } satisfies Record<keyof typeof switcherEn, string>

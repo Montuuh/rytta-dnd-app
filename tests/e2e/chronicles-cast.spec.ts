@@ -4,6 +4,7 @@ import { campaignId, identityFixture } from './fixtures/identity.ts'
 import { capture, expectTouchTargets, limitMatrix } from './fixtures/audit.ts'
 import { andyId, celiaId, chronicleServer } from './fixtures/chronicles.ts'
 import { coverCampaign } from './fixtures/chronicles-cover.ts'
+import { enterPlayerView } from './fixtures/player-view.ts'
 
 // RYT-213: Crónicas and its cast. The whole table writes people, statuses and milestones by
 // episode, with history and restore; DM-only rows and the DM note never reach a Player.
@@ -239,7 +240,7 @@ test('RYT-213 the DM previewing as a Player sees exactly what a Player would', a
   await page.goto(`${chronicles}/cast`)
   const cast = page.getByRole('navigation', { name: 'Reparto' })
   await expect(cast.getByText('Gobta')).toBeVisible()
-  await page.getByRole('switch', { name: 'Vista jugador', exact: true }).click()
+  await enterPlayerView(page, null)
   await cast.getByRole('button', { name: /^Andy/ }).click()
   const card = page.getByRole('article', { name: 'Andy' })
   await expect(card.getByText('Was cursed by the nobles')).toHaveCount(0)
@@ -259,7 +260,7 @@ test('RYT-213 the DM previewing as a Player sees the module closed while Players
   await chronicleServer({ dm: true }).install(page)
   await page.goto(`${chronicles}/cast`)
   await expect(page.getByRole('navigation', { name: 'Reparto' })).toBeVisible()
-  await page.getByRole('switch', { name: 'Vista jugador', exact: true }).click()
+  await enterPlayerView(page, null)
   await expect(page.getByText('El DM todavía no ha abierto las Crónicas.')).toBeVisible()
 })
 

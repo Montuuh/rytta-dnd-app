@@ -17,7 +17,11 @@ import {
   UnstyledButton,
   useCombobox,
 } from '@mantine/core'
-import { signedChange } from '@/shared/lib/signed'
+import { signedChange, signedWith } from '@/shared/lib/signed'
+import { distanceStep, fromFeet } from '@/shared/lib/distance'
+import { wholeFeet } from '@/shared/lib/distance-input'
+import { useDistanceFormat } from '@/shared/lib/use-distance'
+import { useDistanceField } from '@/shared/lib/use-distance-field'
 import { Modal } from '@/shared/ui/overlays'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
@@ -129,6 +133,7 @@ function ForgePreview({
 }) {
   const { t, i18n } = useTranslation()
   const { format } = useWeightFormat()
+  const { format: distance } = useDistanceFormat()
   const p = draft.properties
   const shown = name.trim() || t('forge.unnamed')
   const facts = [
@@ -146,7 +151,7 @@ function ForgePreview({
     draft.category !== 'shield' && p.acBonus
       ? `${signedChange(p.acBonus)} ${t('inventory.forge.acShort')}`
       : null,
-    p.speedBonus ? `${signedChange(p.speedBonus)} ${t('inventory.card.feet')}` : null,
+    p.speedBonus ? signedWith(p.speedBonus, distance) : null,
     p.rations ? t('items.supplies.rationsEach', { count: p.rations }) : null,
     p.water ? t('items.supplies.waterEach', { count: p.water }) : null,
     p.container?.loadReductionPercent
@@ -372,6 +377,7 @@ export function Forge({
   onClose: () => void
 }) {
   const { t, i18n } = useTranslation()
+  const speedField = useDistanceField()
   const language: Language = i18n.language.startsWith('en') ? 'en' : 'es'
   const other: Language = language === 'en' ? 'es' : 'en'
   const dm = mode === 'dm'
@@ -951,12 +957,18 @@ export function Forge({
               onChange={(value) => setProps({ acBonus: value ? value : undefined })}
             />
             <Stepper
-              label={t('inventory.forge.speedBonus')}
-              min={-30}
-              max={60}
-              step={5}
-              value={p.speedBonus ?? 0}
-              onChange={(value) => setProps({ speedBonus: value ? value : undefined })}
+              label={speedField.label(t('inventory.forge.speedBonus'))}
+              min={fromFeet(-30, speedField.unit)}
+              max={fromFeet(60, speedField.unit)}
+              step={distanceStep(speedField.unit)}
+              decimalScale={1}
+              value={fromFeet(p.speedBonus ?? 0, speedField.unit)}
+              refuse={(value) =>
+                wholeFeet(value, speedField.unit) === null ? speedField.notWhole(value) : null
+              }
+              onChange={(value) =>
+                setProps({ speedBonus: wholeFeet(value ?? 0, speedField.unit) || undefined })
+              }
             />
           </SimpleGrid>
         </fieldset>

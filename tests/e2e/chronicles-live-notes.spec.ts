@@ -5,9 +5,10 @@ import { capture, expectTouchTargets, limitMatrix } from './fixtures/audit.ts'
 import { andyId, celiaId, chronicleServer } from './fixtures/chronicles.ts'
 import { bookServer } from './fixtures/chronicles-book.ts'
 import { liveNoteIds, liveServer } from './fixtures/chronicles-live.ts'
+import { combatServer } from './fixtures/combat.ts'
 
-// RYT-218: live notes. A Note button on the campaign screens while a session is open (and on the
-// play screens before it); the Libro keeps the whole session sheet; notes taken offline wait on the
+// RYT-218: live notes. A Note button in the campaign screens' headers and in the turn bar (RYT-262)
+// while a session is open (and on the play screens before it); the Libro keeps the whole session sheet; notes taken offline wait on the
 // device and go once, in order; the session close gains a Chapter step that drafts one chapter;
 // the pen holder may ask the Forge for prose, shown unsaved until used.
 const phone = (name: string) => name.endsWith('mobile')
@@ -70,7 +71,7 @@ async function open(page: Page, options: { dm?: boolean; open?: boolean; forge?:
 }
 
 const bookUrl = `./campaign/${campaignId}/chronicles/book`
-const quill = (page: Page) => page.locator('button.live-quill')
+const quill = (page: Page) => page.locator('button.live-quill:visible')
 
 for (const [language, theme] of [
   ['es', 'default'],
@@ -98,9 +99,9 @@ for (const [language, theme] of [
     await expect(slip.locator('.live-log > li.is-dm')).toContainText(es ? 'solo DM' : 'DM only')
     await expect(slip).toContainText(es ? 'Hito de Andy:' : 'Andy’s milestone:')
     await expect(
-      slip.getByRole('link', { name: es ? 'Cerrar la sesión' : 'Close the session' }),
+      slip.getByRole('link', { name: es ? 'Terminar la partida de hoy' : 'Finish today’s game' }),
     ).toBeVisible()
-    // The book's own screen has no floating button: the sheet is right here.
+    // The book's own screen has no Note button: the sheet is right here.
     await expect(quill(page)).toHaveCount(0)
     await audit(page)
     await capture(page, info.outputPath(`live-slip-${language}-${theme}.png`))
@@ -158,7 +159,7 @@ test('RYT-218 a Player writes from the Note button: no DM-only note reaches them
   await expect(slip).not.toContainText('mintió sobre el barco')
   await expect(slip).toContainText('nos guiña un ojo')
   // Players close nothing.
-  await expect(slip.getByRole('link', { name: 'Cerrar la sesión' })).toHaveCount(0)
+  await expect(slip.getByRole('link', { name: 'Terminar la partida de hoy' })).toHaveCount(0)
 })
 
 test('RYT-218 a refused note is dealt with from the Note sheet', async ({ page }, info) => {
@@ -173,12 +174,13 @@ test('RYT-218 a refused note is dealt with from the Note sheet', async ({ page }
   await sheet.getByRole('textbox', { name: 'Nota' }).fill('Llega tarde')
   await sheet.getByRole('button', { name: 'Anotar' }).click()
   await expect(sheet).toBeHidden()
-  await expect(quill(page)).toContainText('1 sin enviar')
+  await expect(quill(page)).toHaveAccessibleName('Nota, 1 sin enviar')
+  await expect(quill(page).locator('.live-count')).toHaveText('1')
 
   await quill(page).click()
   const row = sheet.locator('.live-log > li.is-failed')
   await expect(row).toContainText('Llega tarde')
-  await expect(row).toContainText('Sin enviar: la sesión se cerró')
+  await expect(row).toContainText('Sin enviar: la partida ya había terminado')
   // Another try would meet the same refusal: only Descartar.
   await expect(row.getByRole('button', { name: 'Reintentar' })).toHaveCount(0)
   await audit(page, '[role="dialog"]')
@@ -188,7 +190,8 @@ test('RYT-218 a refused note is dealt with from the Note sheet', async ({ page }
   await expect(row).toHaveCount(0)
   await page.keyboard.press('Escape')
   await expect(quill(page)).toBeFocused()
-  await expect(quill(page)).not.toContainText('sin enviar')
+  await expect(quill(page)).toHaveAccessibleName('Nota')
+  await expect(quill(page).locator('.live-count')).toHaveCount(0)
 })
 
 test('RYT-218 notes taken offline wait on the device and arrive once, in order', async ({
@@ -207,7 +210,8 @@ test('RYT-218 notes taken offline wait on the device and arrive once, in order',
     await sheet.getByRole('button', { name: 'Anotar' }).click()
     await expect(sheet).toBeHidden()
   }
-  await expect(quill(page)).toContainText('2 por enviar')
+  await expect(quill(page)).toHaveAccessibleName('Nota, 2 por enviar')
+  await expect(quill(page).locator('.live-count')).toHaveText('2')
   // The sheet lists what waits on this device.
   await quill(page).click()
   const waiting = page.getByRole('dialog').locator('.live-log > li.is-waiting')
@@ -227,7 +231,7 @@ test('RYT-218 notes taken offline wait on the device and arrive once, in order',
     .filter((c) => c.method === 'add_chronicle_live_note')
     .map((c) => (c.body.payload as { body: string }).body)
   expect(sent).toEqual(['Primera nota', 'Segunda nota'])
-  await expect(quill(page)).not.toContainText('por enviar')
+  await expect(quill(page)).toHaveAccessibleName('Nota')
   // Another reconnect sends nothing again.
   await page.evaluate(() => window.dispatchEvent(new Event('online')))
   await page.waitForTimeout(300)
@@ -288,11 +292,11 @@ test('RYT-218 the session close drafts one chapter from the chosen notes', async
   await expect(page.getByText('Sin capítulo, las notas siguen abiertas')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Terminar sin capítulo' })).toBeVisible()
   // Closing is a focused task: the Note button steps aside.
-  await expect(quill(page)).toBeHidden()
+  await expect(quill(page)).toHaveCount(0)
   await audit(page)
   await capture(page, info.outputPath('live-close-chapter.png'))
-  await page.getByRole('button', { name: 'Guardar y cerrar' }).click()
-  await expect(page.getByText('Sesión cerrada')).toBeVisible()
+  await page.getByRole('button', { name: 'Guardar y terminar' }).click()
+  await expect(page.getByText('Partida terminada')).toBeVisible()
   const close = live.calls.filter((c) => c.method === 'close_chronicle_session')
   expect(close).toHaveLength(1)
   expect(close[0]!.body.payload).toMatchObject({
@@ -388,4 +392,79 @@ test('RYT-218 the pen holder asks for prose and nothing is saved until it is use
   await expect.poll(saved).toBe(1)
   await expect(page.getByText('La propuesta queda guardada como versión nueva.')).toBeVisible()
   await expect(proposal).toBeHidden()
+})
+
+test('RYT-262 Nota ends the title’s row and holds at 360 px and 150% text', async ({
+  page,
+}, info) => {
+  await open(page, { dm: true })
+  for (const [size, text] of [
+    [info.project.use.viewport!.width, '100%'],
+    [360, '100%'],
+    [360, '150%'],
+  ] as const) {
+    if (!phone(info.project.name) && size === 360) continue
+    await page.setViewportSize({ width: size, height: 844 })
+    for (const path of ['session', 'party', 'quests', 'chronicles/cast', 'glossary', 'combat']) {
+      await page.goto(`./campaign/${campaignId}/${path}`)
+      await page.evaluate((value) => (document.documentElement.style.fontSize = value), text)
+      const note = quill(page)
+      await expect(note).toHaveCount(1)
+      const button = (await note.boundingBox())!
+      const title = (await page.getByRole('heading', { level: 1 }).boundingBox())!
+      expect(button.height).toBeGreaterThanOrEqual(44)
+      expect(button.x + button.width).toBeLessThanOrEqual(size)
+      // One row at the usual size; large text may send it under a title whose word needs the width.
+      if (text === '100%') {
+        expect(button.y).toBeLessThan(title.y + title.height)
+        expect(button.x).toBeGreaterThanOrEqual(title.x + 40)
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      )
+      // It belongs to the page: it leaves with the header instead of floating over the content.
+      expect(await note.evaluate((node) => getComputedStyle(node).position)).not.toBe('fixed')
+    }
+  }
+  // On phones a DM panel's page heading is only read aloud: no unseen button takes the keyboard.
+  await page.goto(`./campaign/${campaignId}/members?panel=modules`)
+  await expect(page.getByRole('heading', { level: 1 })).toBeAttached()
+  await expect(quill(page)).toHaveCount(phone(info.project.name) ? 0 : 1)
+})
+
+test('RYT-262 in a fight Nota sits by the turn, and the sheet returns there when the fight ends', async ({
+  page,
+}, info) => {
+  await open(page, { dm: true })
+  const fight = combatServer()
+  await fight.install(page)
+  fight.seedActive()
+  await page.goto(`./campaign/${campaignId}/combat/${fight.encounters[0]!.id}?view=console`)
+  const bar = page.getByRole('region', { name: 'Controles de turno' })
+  const note = bar.getByRole('button', { name: 'Nota' })
+  await expect(note).toBeVisible()
+  await expect(quill(page)).toHaveCount(1)
+  // The turn's button may show one word; its name is whole.
+  const next = bar.getByRole('button', { name: 'Siguiente turno' })
+  await expect(next).toHaveText(
+    phone(info.project.name) ? /^Siguiente turnoSiguiente$/ : /^Siguiente turno/,
+  )
+  await expect(next.locator('.combat-turn-next-short')).toBeVisible({
+    visible: phone(info.project.name),
+  })
+  const [a, b] = [(await note.boundingBox())!, (await next.boundingBox())!]
+  expect(a.x + a.width).toBeLessThanOrEqual(b.x)
+  expect(Math.abs(a.y + a.height / 2 - (b.y + b.height / 2))).toBeLessThanOrEqual(4)
+  await expectTouchTargets(bar, 'button:visible')
+
+  await note.focus()
+  await page.keyboard.press('Enter')
+  const sheet = page.getByRole('dialog', { name: 'Nota · episodio 10' })
+  await expect(sheet).toBeVisible()
+  // Ended from another device while the DM writes: the turn bar is gone when the sheet closes.
+  fight.encounters[0]!.status = 'ended'
+  await expect(bar).toHaveCount(0, { timeout: 15_000 })
+  await page.keyboard.press('Escape')
+  await expect(sheet).toBeHidden()
+  await expect(quill(page)).toBeFocused()
 })

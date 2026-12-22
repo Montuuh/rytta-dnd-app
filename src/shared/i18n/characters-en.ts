@@ -1,9 +1,5 @@
 export const charactersEn = {
   'shell.menu': 'Menu',
-  'shell.playerView': 'Player view',
-  'shell.dmView': 'Return to DM',
-  'shell.choosePlayerView': 'View as player',
-  'shell.noPlayers': 'No players at this table.',
   'shell.link': 'Link character',
   'shell.choosePlayer': 'Existing Player',
   'shell.chooseCharacter': 'Character',

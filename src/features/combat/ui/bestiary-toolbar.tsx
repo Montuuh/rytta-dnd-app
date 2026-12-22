@@ -72,7 +72,7 @@ export function Toolbar({
   activeFilters,
   count,
   total,
-  menu,
+  add,
   order,
   setOrder,
   onFirst,
@@ -88,8 +88,8 @@ export function Toolbar({
   count: number
   /** How many creatures the whole bestiary has: the search says so, whatever the source. */
   total: number
-  /** The phone's `···` menu, at the end of the search row. */
-  menu?: ReactNode
+  /** RYT-262: the "+" that makes or imports a creature, beside the field. */
+  add?: ReactNode
   /** RYT-205: the order, set from the Sort button beside Filters; it is not a filter. */
   order: BestiaryOrder
   setOrder: (order: BestiaryOrder) => void
@@ -387,6 +387,8 @@ export function Toolbar({
             ) : undefined
           }
         />
+        {/* Beside the field at every width: when the tools take a row of their own, it stays. */}
+        {!phone && add}
         <div className="bst-toolbar-tools">
           <SegmentedControl
             className="bst-view ink-seg"
@@ -416,7 +418,7 @@ export function Toolbar({
           />
           {!phone && sortControl}
           {!phone && filterControl}
-          {menu}
+          {phone && add}
         </div>
       </div>
       <div className="bst-toolbar">

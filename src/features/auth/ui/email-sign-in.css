@@ -1,16 +1,12 @@
-/* RYT-157: email sign-in. The landing button sits on the painted hero (fixed cream ink); the
- * sheet and dialog use the theme tokens. */
-.landing-copy .landing-email {
-  --button-bg: transparent;
-  --button-hover: rgb(245 235 214 / 0.14);
-  --button-color: #f5ebd6;
-  --button-bd: 1px solid rgb(245 235 214 / 0.6);
-  min-height: 48px;
+/* RYT-157: email sign-in. The landing's second way in, and the sheet or dialog it opens. */
+.landing-email.mantine-Button-root {
+  border-color: var(--app-field-border);
+  background: transparent;
+  color: var(--app-text);
 }
 
-.landing-copy .landing-email.mantine-Button-root,
-.landing-copy .landing-email .mantine-Button-label {
-  color: #f5ebd6;
+.landing-email.mantine-Button-root:hover {
+  background: var(--app-raised);
 }
 
 .email-auth-sheet {

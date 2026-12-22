@@ -16,7 +16,9 @@ import { Focus, Heart, Pencil, Shield, Sparkles, Swords, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { GlossaryTerm } from '@/features/glossary'
 import { PortraitPlate } from '@/features/inventory'
-import { withMinus } from '@/shared/lib/signed'
+import { FEET_PER_SQUARE } from '@/shared/lib/distance'
+import { signedWith, withMinus } from '@/shared/lib/signed'
+import { useDistanceFormat } from '@/shared/lib/use-distance'
 import {
   chooseBackground,
   chooseClass,
@@ -37,6 +39,7 @@ import {
   passivePerception,
   proficiencyBonus,
   signed,
+  speedFormula,
   type StatBreakdown,
 } from '../../domain/rules'
 import { classDefFor, offeredClasses, subclassesFor } from '../../domain/class-catalog'
@@ -78,14 +81,15 @@ function StatPopover({
   title,
   breakdown,
   signedBase,
-  suffix = '',
+  write = String,
   children,
 }: {
   label: string
   title: string
   breakdown: StatBreakdown
   signedBase?: boolean
-  suffix?: string
+  /** Writes a size without its sign; the plain number by default. */
+  write?: (size: number) => string
   children: ReactNode
 }) {
   const { t } = useTranslation()
@@ -154,14 +158,18 @@ function StatPopover({
                 <dt className="user-copy">{part.label ?? t(part.labelKey as 'panel.mod.base')}</dt>
                 <dd>
                   {index === 0 && !signedBase
-                    ? `${withMinus(part.value)}${suffix}`
-                    : `${signed(part.value)}${suffix}`}
+                    ? withMinus(write(part.value))
+                    : signedWith(part.value, write)}
                 </dd>
               </div>
             ))}
             <div className="stat-breakdown-row stat-breakdown-total">
               <dt>{t('panel.mod.total')}</dt>
-              <dd>{`${signedBase ? signed(breakdown.total) : withMinus(breakdown.total)}${suffix}`}</dd>
+              <dd>
+                {signedBase
+                  ? signedWith(breakdown.total, write)
+                  : withMinus(write(breakdown.total))}
+              </dd>
             </div>
           </dl>
         </div>
@@ -176,6 +184,10 @@ export function SheetHero(props: HeroProps) {
   const classEmblem = useClassEmblemOf()
   const { t } = useTranslation()
   const { build, vitals, maxHp, level, canEdit, editing, pending, locked, commit, speed } = props
+  const distance = useDistanceFormat()
+  // The unit is written smaller and may go under its figure: "casillas" is wider than the cell.
+  const [speedFigure, speedUnit] = distance.format(speed.total).split('\u00a0')
+  const speedNote = speed.modified && speedFormula(speed.parts, distance.value)
   const [mode, setMode] = useState<HpMode | null>(null)
   const [undo, setUndo] = useState<{ before: Vitals; text: string } | null>(null)
   // RYT-134: the marker just ended by hand, offered back for a few seconds.
@@ -440,20 +452,17 @@ export function SheetHero(props: HeroProps) {
               <StatPopover
                 label={t('panel.breakdownAria', {
                   stat: t('sheet.speed'),
-                  value: shownStat(
-                    t('sheet.speedValue', { value: speed.total }),
-                    speed.modified && speed.formula,
-                  ),
+                  value: shownStat(distance.format(speed.total), speedNote),
                 })}
                 title={t('sheet.speed')}
                 breakdown={speed}
-                suffix={` ${t('inventory.card.feet')}`}
+                write={distance.format}
               >
                 <span className="sheet-stat-stack">
-                  <span>{t('sheet.speedValue', { value: speed.total })}</span>
-                  {speed.modified && speed.formula && (
-                    <span className="sheet-stat-formula">{speed.formula}</span>
-                  )}
+                  <span>
+                    {speedFigure} <span className="sheet-stat-unit">{speedUnit}</span>
+                  </span>
+                  {speedNote && <span className="sheet-stat-formula">{speedNote}</span>}
                 </span>
               </StatPopover>
             </dd>
@@ -831,6 +840,7 @@ function EditIdentity({ build, name, change }: HeroProps) {
 /** Edit mode: AC bonus/override, speed and level steppers plus the maximum HP. */
 function EditStats(props: HeroProps) {
   const { t } = useTranslation()
+  const { format } = useDistanceFormat()
   const { build, level, maxHp, ac } = props
   const automaticAc = ac.autoTotal ?? defaultArmorClass(build, props.equipped, level)
   return (
@@ -906,12 +916,16 @@ function EditStats(props: HeroProps) {
             <Stepper
               label={t('sheet.speed')}
               name={t('panel.speedName')}
-              value={build.speed}
+              // One square a press; a speed between two squares goes to the next one.
+              value={build.speed / FEET_PER_SQUARE}
               min={0}
-              max={200}
-              onChange={(value) =>
-                props.change((draft) => ({ ...draft, build: { ...draft.build, speed: value } }))
-              }
+              max={200 / FEET_PER_SQUARE}
+              format={(squares) => format(Math.round(squares * FEET_PER_SQUARE))}
+              onChange={(squares) => {
+                const up = squares > build.speed / FEET_PER_SQUARE
+                const speed = FEET_PER_SQUARE * (up ? Math.floor(squares) : Math.ceil(squares))
+                props.change((draft) => ({ ...draft, build: { ...draft.build, speed } }))
+              }}
             />
           </dd>
         </div>

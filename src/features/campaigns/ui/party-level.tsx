@@ -26,8 +26,8 @@ type Notice =
   | { kind: 'back'; level: number | null }
 
 /**
- * RYT-130, RYT-180, RYT-232: the DM sets the party level here, a strip at the top of the Party
- * view: the level, Raise to the next one and Another level. Players whose finished character is below it
+ * RYT-130, RYT-180, RYT-232, RYT-262: the DM sets the party level here, one quiet line over the
+ * party: the level, Raise to the next one and Another level. Players whose finished character is below it
  * get the guided level-up on their sheet; no sheet changes until its Player confirms. A change
  * saves at once and leaves a status line with Undo; there is no confirmation. Every change and
  * every Undo is one idempotent request: retrying after a failure repeats the same request id, so
@@ -127,8 +127,8 @@ export function PartyLevelControl({
   }, [failedAt])
 
   // The control that was pressed can leave (no level above 20, no Undo after Undo): the main
-  // action takes the focus, as it is visible on every screen; the heading (hidden on phones) is
-  // the fallback when there is none, so focus never drops to the page.
+  // action takes the focus; the heading is the fallback when there is none, so focus never drops to
+  // the page.
   useEffect(() => {
     if (!notice) return
     const active = document.activeElement
@@ -155,14 +155,6 @@ export function PartyLevelControl({
       ? reason
       : 'unavailable'
   const retryable = errorKey === 'unavailable' || errorKey === 'request-mismatch'
-  const statusLine =
-    current === null
-      ? t('partyLevel.statusUnset')
-      : standing && standing.total > 0
-        ? standing.below > 0
-          ? t('partyLevel.below', { count: standing.total, below: standing.below })
-          : t('partyLevel.allUp')
-        : null
   const noticeText = !notice
     ? ''
     : notice.kind === 'back'
@@ -174,22 +166,21 @@ export function PartyLevelControl({
         : t('partyLevel.saved', { level: notice.level })
 
   return (
-    <section aria-labelledby="party-level-title" className="party-level">
+    <section aria-label={t('dm.panelLevel')} className="party-level">
       <div className="party-level-row">
-        <span className="party-level-numeral" aria-hidden="true">
-          {current ?? '–'}
-        </span>
-        <div className="party-level-head">
-          <h2 id="party-level-title" className="party-level-title" ref={heading} tabIndex={-1}>
-            {t('dm.panelLevel')}
-            <span className="visually-hidden"> {current ?? t('partyLevel.unset')}</span>
-          </h2>
-          {statusLine && <p className="party-level-status">{statusLine}</p>}
-        </div>
+        <h2 className="party-level-title" ref={heading} tabIndex={-1}>
+          {current === null ? t('partyLevel.none') : t('partyLevel.current', { level: current })}
+        </h2>
+        {current !== null && standing !== null && standing.below > 0 && (
+          <p className="party-level-status">
+            {t('partyLevel.below', { count: standing.total, below: standing.below })}
+          </p>
+        )}
         <div className="party-level-actions">
           {raiseTo !== null && (
             <Button
               ref={raiseButton}
+              variant="subtle"
               aria-disabled={pending || resting || undefined}
               aria-busy={pending || undefined}
               leftSection={pending ? <Loader size={16} aria-hidden="true" /> : undefined}
@@ -206,6 +197,7 @@ export function PartyLevelControl({
           )}
           <Button
             variant="subtle"
+            className="party-level-another"
             aria-expanded={more}
             aria-controls="party-level-more"
             rightSection={

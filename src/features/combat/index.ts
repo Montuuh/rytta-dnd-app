@@ -1,5 +1,6 @@
 export { CombatEncounterPage, CombatPage, CombatTablePage } from './ui/combat-page'
 export { BestiaryPanel } from './ui/bestiary'
+export { BestiaryMenu } from './ui/official-bestiary'
 export { combatStateQuery, encountersQuery, useCombatRealtime } from './api'
 // ADR 032: the tabletop draws combatants with the combat token.
 export { CombatantToken, Token } from './ui/token'

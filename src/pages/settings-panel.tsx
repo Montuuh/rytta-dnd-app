@@ -7,6 +7,7 @@ import {
   Eye,
   Feather,
   Flame,
+  Grid3x3,
   HandFist,
   HandHeart,
   Languages,
@@ -25,6 +26,12 @@ import { Suspense, useEffect, useId, useRef, type CSSProperties, type ReactNode 
 import { useTranslation } from 'react-i18next'
 import { useLanguageSwitch } from '@/shared/i18n/use-language-switch'
 import { config } from '@/shared/lib/config'
+import {
+  defaultDistanceUnit,
+  setDistanceUnit,
+  useStoredDistanceUnit,
+  type DistanceUnit,
+} from '@/shared/lib/distance'
 import {
   defaultWeightUnit,
   setWeightUnit,
@@ -312,38 +319,38 @@ function LanguagePicker({ labelledBy, describedBy }: { labelledBy: string; descr
 }
 
 /**
- * RYT-104: the unit for item weights and loads, per account. "By language" forgets the choice,
- * so the unit follows the interface language again (kg in Spanish, lb in English).
+ * RYT-104/262: a unit, per account. "By language" forgets the choice, so the unit follows the
+ * interface language again; it carries the language glyph and the unit it gives today is its hint.
  */
-function WeightPicker({ labelledBy, describedBy }: { labelledBy: string; describedBy?: string }) {
-  const { t, i18n } = useTranslation()
-  const stored = useStoredWeightUnit()
-  const current = stored ?? 'auto'
-  // "By language" carries the language glyph; the unit it gives today is its hint.
-  const options: { value: WeightUnit | 'auto'; label: string; hint: string; mark: ReactNode }[] = [
-    {
-      value: 'auto',
-      label: t('settings.weightAuto'),
-      hint: t('settings.weightAutoHint', { unit: defaultWeightUnit(i18n.language) }),
-      mark: <Languages size={20} strokeWidth={1.8} />,
-    },
-    { value: 'kg', label: t('settings.weightKg'), hint: t('settings.weightKgHint'), mark: 'kg' },
-    { value: 'lb', label: t('settings.weightLb'), hint: t('settings.weightLbHint'), mark: 'lb' },
-  ]
+function UnitPicker<Unit extends string>({
+  name,
+  stored,
+  options,
+  onChoose,
+  labelledBy,
+  describedBy,
+}: {
+  name: string
+  stored: Unit | null
+  options: { value: Unit | null; label: string; hint: string; mark: ReactNode }[]
+  onChoose: (unit: Unit | null) => void
+  labelledBy: string
+  describedBy?: string
+}) {
   return (
     <div
       role="radiogroup"
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
-      className="language-picker weight-picker"
+      className="language-picker"
     >
       {options.map(({ value, label, hint, mark }) => (
         <ChoiceCard
-          key={value}
-          name="weight-unit"
-          value={value}
-          checked={current === value}
-          onSelect={() => setWeightUnit(value === 'auto' ? null : value)}
+          key={value ?? 'auto'}
+          name={name}
+          value={value ?? 'auto'}
+          checked={stored === value}
+          onSelect={() => onChoose(value)}
           label={label}
           hint={hint}
           className="language-card"
@@ -354,6 +361,80 @@ function WeightPicker({ labelledBy, describedBy }: { labelledBy: string; describ
         </ChoiceCard>
       ))}
     </div>
+  )
+}
+
+const byLanguage = <Languages size={20} strokeWidth={1.8} />
+
+function WeightPicker(ids: { labelledBy: string; describedBy?: string }) {
+  const { t, i18n } = useTranslation()
+  return (
+    <UnitPicker<WeightUnit>
+      {...ids}
+      name="weight-unit"
+      stored={useStoredWeightUnit()}
+      onChoose={setWeightUnit}
+      options={[
+        {
+          value: null,
+          label: t('settings.weightAuto'),
+          hint: t('settings.weightAutoHint', { unit: defaultWeightUnit(i18n.language) }),
+          mark: byLanguage,
+        },
+        {
+          value: 'kg',
+          label: t('settings.weightKg'),
+          hint: t('settings.weightKgHint'),
+          mark: 'kg',
+        },
+        {
+          value: 'lb',
+          label: t('settings.weightLb'),
+          hint: t('settings.weightLbHint'),
+          mark: 'lb',
+        },
+      ]}
+    />
+  )
+}
+
+function DistancePicker(ids: { labelledBy: string; describedBy?: string }) {
+  const { t, i18n } = useTranslation()
+  return (
+    <UnitPicker<DistanceUnit>
+      {...ids}
+      name="distance-unit"
+      stored={useStoredDistanceUnit()}
+      onChoose={setDistanceUnit}
+      options={[
+        {
+          value: null,
+          label: t('settings.distanceAuto'),
+          hint: t('settings.distanceAutoHint', {
+            unit: t(`distance.unit.${defaultDistanceUnit(i18n.language)}`),
+          }),
+          mark: byLanguage,
+        },
+        {
+          value: 'm',
+          label: t('settings.distanceM'),
+          hint: t('settings.distanceMHint'),
+          mark: 'm',
+        },
+        {
+          value: 'ft',
+          label: t('settings.distanceFt'),
+          hint: t('settings.distanceFtHint'),
+          mark: 'ft',
+        },
+        {
+          value: 'sq',
+          label: t('settings.distanceSq'),
+          hint: t('settings.distanceSqHint'),
+          mark: <Grid3x3 size={20} strokeWidth={1.8} />,
+        },
+      ]}
+    />
   )
 }
 
@@ -386,6 +467,9 @@ export function SettingsPanel({
       </Section>
       <Section title={t('settings.weight')} help={t('settings.weightHelp')}>
         {(ids) => <WeightPicker {...ids} />}
+      </Section>
+      <Section title={t('settings.distance')} help={t('settings.distanceHelp')}>
+        {(ids) => <DistancePicker {...ids} />}
       </Section>
       <Text className="settings-saved">{t('preferences.saved')}</Text>
       {state.user && !demo && (

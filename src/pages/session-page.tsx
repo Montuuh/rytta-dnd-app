@@ -154,7 +154,7 @@ function DmJournal() {
               </Stack>
             </Paper>
           ) : (
-            <Text>{t('session.empty')}</Text>
+            <JournalExample />
           )}
           {/* After a close that told the episode, reading it is next and this one steps back. */}
           <Button w="fit-content" variant={closed && told ? 'default' : 'filled'} onClick={enter}>
@@ -163,6 +163,32 @@ function DmJournal() {
         </>
       )}
     </Stack>
+  )
+}
+
+/** RYT-262 (B10): what finishing a game keeps, under the names the journal gives it. */
+function JournalExample() {
+  const { t } = useTranslation()
+  const promises = usePromiseTools()
+  const lines = [
+    [t('session.last'), t('session.example.last')],
+    [t(promises ? 'promises.session.title' : 'session.pending'), t('session.example.pending')],
+    [t('session.scene'), t('session.example.scene')],
+    [t('session.note'), t('session.example.note')],
+    [t('cover.lastTime'), t('session.example.lastTime')],
+  ] as const
+  return (
+    <section className="session-example" aria-labelledby="session-example">
+      <h2 id="session-example">{t('session.example')}</h2>
+      <dl>
+        {lines.map(([label, text]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{text}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   )
 }
 
@@ -454,6 +480,7 @@ function CloseSession({
   return (
     <Stack maw={760} className="session-closing">
       <PageHead
+        note={false}
         eyebrow={t('session.close')}
         title={
           step < 3

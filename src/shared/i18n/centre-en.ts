@@ -17,7 +17,7 @@ export const centreEn = {
   'centre.now.elapsedLabel': 'For {{time}}',
   'centre.now.lastNote': 'Last note',
   'centre.now.addNote': 'Add note',
-  'centre.now.closeSession': 'Close session',
+  'centre.now.closeSession': 'Finish today’s game',
   'centre.now.lastTime': 'Last time',
   'centre.now.pendingReward': 'Reward pending: {{reward}}',
   'centre.now.readRecap': 'Read the recap',

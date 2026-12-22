@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Alert, Button, Checkbox, Group, Switch, Text } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import { NumberDial } from '@/features/combat'
+import { useDistanceFormat } from '@/shared/lib/use-distance'
 import { useTabletopAction } from '../api'
 import {
   mapEffects,
@@ -11,10 +12,16 @@ import {
   type Scene,
   type Visibility,
 } from '../domain/model'
+import { feetOfSquares, squaresOfFeet } from '../domain/distance'
 import { effectTokens, lightRadius } from '../domain/visibility'
+import { useDistanceDial } from './distance'
+
+/** What the Player's "reveal" effect opens around their token: six squares. */
+const revealFeet = feetOfSquares(6)
 
 export function VisibilitySettings({ campaignId, scene }: { campaignId: string; scene: Scene }) {
   const { t } = useTranslation()
+  const { dial, unitName } = useDistanceDial()
   const action = useTabletopAction(campaignId)
   const v = scene.visibility
   const save = (settings: Partial<Pick<Visibility, 'vision' | 'lighting' | 'radius'>>) =>
@@ -37,15 +44,10 @@ export function VisibilitySettings({ campaignId, scene }: { campaignId: string; 
       {v?.vision && (
         <NumberDial
           key={scene.id}
-          commitOnBlur
-          label={t('tabletop.visibility.radius')}
-          value={v.radius * 5}
-          min={5}
-          max={120}
-          step={5}
-          onChange={(n) => {
-            if (typeof n === 'number' && n >= 5 && n <= 120) save({ radius: Math.round(n / 5) })
-          }}
+          label={t('tabletop.visibility.radius', { unit: unitName })}
+          {...dial(feetOfSquares(v.radius), { min: 5, max: 120 }, (feet) => {
+            if (feet >= 5 && feet <= 120) save({ radius: squaresOfFeet(feet) })
+          })}
         />
       )}
       <p className="tt-note">{t('tabletop.visibility.help')}</p>
@@ -69,6 +71,7 @@ export function LightFields({
   characterLinked: boolean
 }) {
   const { t } = useTranslation()
+  const { dial, unitName } = useDistanceDial()
   const radius = lightRadius(item)
   const save = (data: Record<string, unknown>) =>
     onPatch({ id: item.id, data: { ...item.data, ...data } })
@@ -82,15 +85,10 @@ export function LightFields({
       />
       <NumberDial
         key={item.id}
-        commitOnBlur
-        label={t('tabletop.visibility.lightRadius')}
-        value={radius * 5}
-        min={0}
-        max={120}
-        step={5}
-        onChange={(n) => {
-          if (typeof n === 'number') save({ light_radius: Math.round(n / 5) })
-        }}
+        label={t('tabletop.visibility.lightRadius', { unit: unitName })}
+        {...dial(feetOfSquares(radius), { min: 0, max: 120 }, (feet) =>
+          save({ light_radius: squaresOfFeet(feet) }),
+        )}
       />
       {item.kind === 'token' && characterLinked && (
         <>
@@ -126,6 +124,7 @@ export function PlayerEffects({
   lighting: boolean
 }) {
   const { t } = useTranslation()
+  const { format } = useDistanceFormat()
   const action = useTabletopAction(campaignId)
   const [retry, setRetry] = useState<Parameters<typeof action.mutate>[0] | null>(null)
   const tokens = effectTokens(items, lighting)
@@ -155,7 +154,9 @@ export function PlayerEffects({
                     })
                   }
                 >
-                  {t(`tabletop.visibility.${effect}`)}
+                  {effect === 'reveal'
+                    ? t('tabletop.visibility.reveal', { distance: format(revealFeet) })
+                    : t(`tabletop.visibility.${effect}`)}
                 </Button>
               ))}
             {lighting &&

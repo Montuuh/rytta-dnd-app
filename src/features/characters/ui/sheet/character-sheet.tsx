@@ -1,29 +1,16 @@
 import { slotsLeft } from '../../domain/sorcery'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
-  ActionIcon,
-  Alert,
-  Button,
-  Group,
-  Loader,
-  Paper,
-  Stack,
-  Text,
-  Title,
-  Tooltip,
-} from '@mantine/core'
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
+import { ActionIcon, Alert, Button, Group, Paper, Stack, Text, Title, Tooltip } from '@mantine/core'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  ArrowLeft,
-  Check,
-  ChevronRight,
-  MessageCircleQuestion,
-  Moon,
-  Pencil,
-  SlidersHorizontal,
-  Sunset,
-  X,
-} from 'lucide-react'
+import { ArrowLeft, ChevronRight, MessageCircleQuestion, Moon, Pencil, Sunset } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { config } from '@/shared/lib/config'
@@ -58,6 +45,7 @@ import {
   SheetAttacks,
 } from '@/features/inventory'
 import { RestRequestDialog, type RecoveryView } from '@/features/rest'
+import { NoteSlot } from '@/shared/ui/note-slot'
 import { RefreshControl } from '@/shared/ui/refresh-control'
 import { newRequestId } from '@/shared/lib/request-id'
 import { charactersQuery, playLockQuery, sheetQuery, useSheetAction } from '../../api'
@@ -99,12 +87,14 @@ import { useCharacterLabels } from '../labels'
 import { AbilityStrip } from './abilities'
 import { CastDialog, type CastHeld, type CastTarget } from './cast-dialog'
 import { ConditionsBlock, FeaturesBlock, NotesBlock, SkillsBlock, SpellsBlock } from './blocks'
+import { EditLine } from './edit-line'
 import { SheetHero } from './hero'
 import { HistoryBlock } from './history-block'
 import { LibraryPicker, type LibraryTab } from './library'
 import type { PanelNotice, PanelProps } from './panel-types'
 import { PersonaliseDrawer } from './personalise'
 import { ResourcesBlock } from './resources-block'
+import { SheetMenu } from './sheet-menu'
 import { BlockSheet } from './widgets'
 import './panel.css'
 
@@ -297,6 +287,7 @@ function SheetPanel({
   const realDm = useIsRealDm()
   // RYT-194 (P13 A): the Oracle reads only its member's own characters, so it is offered there.
   const openOracle = useAiTools()?.openOracle
+  const client = useQueryClient()
   const action = useSheetAction(campaign.id)
   // RYT-134: a cast keeps its own error and pending state, shown inside its dialog.
   const castAction = useSheetAction(campaign.id)
@@ -320,6 +311,14 @@ function SheetPanel({
   const equipped = useMemo(() => equippedBySlot(stacks ?? [], definitions), [stacks, definitions])
   const carried = useMemo(() => carriedTenths(stacks ?? [], definitions), [stacks, definitions])
   const [draft, setDraft] = useState<SheetDraft | null>(null)
+  // The saved sheet this draft started from. The page keeps reading the server while editing, so
+  // the revision alone would let a draft replace another device's changes without a word.
+  const [base, setBase] = useState<SheetDraft | null>(null)
+  const [conflict, setConflict] = useState(false)
+  const conflictAt = useRef(0)
+  const [nameAsked, setNameAsked] = useState(false)
+  const [menu, setMenu] = useState(false)
+  const menuButton = useRef<HTMLButtonElement>(null)
   const [notice, setNotice] = useState<PanelNotice | null>(null)
   const [open, setOpen] = useState<TileKey | null>(null)
   const [personalise, setPersonalise] = useState(false)
@@ -373,7 +372,6 @@ function SheetPanel({
   const shownVitals = optimistic ?? vitals
   const restOpener = useRef<HTMLElement | null>(null)
   const pencil = useRef<HTMLButtonElement>(null)
-  const editHeading = useRef<HTMLParagraphElement>(null)
   const editing = draft !== null
   // RYT-130: the DM raised the party level above this finished character; its Player levels up.
   const levelUpDue =
@@ -493,8 +491,14 @@ function SheetPanel({
   const shown = draft ?? saved
   const build = shown.build
   const shownName = shown.name ?? character.name
-  const dirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(saved)
-  useLeaveGuard(dirty, setLeaving)
+  const dirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(base ?? saved)
+  const askLeave = useCallback((route: string) => {
+    // The guard stops the click before the menu hears it; the dialog then returns focus here.
+    if (document.activeElement?.closest('[role="menu"]')) menuButton.current?.focus()
+    setMenu(false)
+    setLeaving(route)
+  }, [])
+  useLeaveGuard(dirty, askLeave)
   // RYT-247: a "Te falta" line that opened the library may leave while it is open. On closing,
   // focus goes to the line in its place, else the card's heading, else the quiet line or the name.
   const libraryFrom = useRef<{ kind: string; index: number } | null>(null)
@@ -531,20 +535,27 @@ function SheetPanel({
     setLastLibraryTab(tab)
     setLibraryTab(tab)
   }
-  const focusAfter = useRef<'bar' | 'pencil' | null>(null)
+  const focusAfter = useRef<'sheet' | 'pencil' | null>(null)
   useEffect(() => {
-    if (focusAfter.current === 'bar' && editing) editHeading.current?.focus()
+    // Its name heads the fields that can now change; a field itself would raise the keyboard.
+    if (focusAfter.current === 'sheet' && editing) document.getElementById('sheet-name')?.focus()
     if (focusAfter.current === 'pencil' && !editing) pencil.current?.focus()
     focusAfter.current = null
   }, [editing])
   const startEditing = () => {
     setNotice(null)
-    focusAfter.current = 'bar'
+    action.reset()
+    setConflict(false)
+    setNameAsked(false)
+    focusAfter.current = 'sheet'
+    setBase(saved)
     setDraft(saved)
+    say(t('panel.editing'))
   }
   // The pencil comes back when editing ends; focus returns to it instead of the page.
   const stopEditing = () => {
     focusAfter.current = 'pencil'
+    setAnnounce('')
     setDraft(null)
   }
 
@@ -561,6 +572,32 @@ function SheetPanel({
     }
   }
   const validName = shownName.trim().length > 0
+  /** From here on the draft answers to the sheet as the server has it now. */
+  const rebase = () => {
+    const fresh = client.getQueryData(
+      sheetQuery(state.user!.id, campaign.id, character.id).queryKey,
+    )
+    if (fresh?.sheet.build) setBase(fromSheet(fresh.sheet, fresh.sheet.build, fresh.character.name))
+  }
+  const warnConflict = () => {
+    rebase()
+    conflictAt.current = Date.now()
+    setConflict(true)
+  }
+  const saveDraft = () => {
+    if (!draft || action.isPending || submit.busy) return
+    if (!validName) return setNameAsked(true)
+    // The second tap of a double tap is not the answer to a warning it could not have read.
+    if (conflict && Date.now() - conflictAt.current < 1000) return
+    const now = JSON.stringify(saved)
+    // Equal to the draft: this draft did arrive, only its answer was lost.
+    if (now !== JSON.stringify(base) && now !== JSON.stringify(progress(draft))) {
+      action.reset()
+      return warnConflict()
+    }
+    setConflict(false)
+    void save(draft, 'sheet.saved', stopEditing)
+  }
   const save = async (next: SheetDraft, done?: PanelNotice, then?: () => void) => {
     // One write at a time: controls stay focusable while saving and taps wait for the result.
     // The guard is a ref, so a double tap cannot slip a second request in before the next render.
@@ -602,6 +639,8 @@ function SheetPanel({
             requestId: submit.idFor(key),
           })
           submit.done(key)
+          // Should the name fail now, the sheet's own change is not another device's.
+          if (nameChanged) rebase()
         }
         if (nameChanged) {
           const key = `rename:${nextName}`
@@ -639,8 +678,9 @@ function SheetPanel({
       }
       setNotice(synced ? 'panel.synced' : (done ?? 'sheet.saved'))
       then?.()
-    } catch {
+    } catch (error) {
       // Mutation state exposes error feedback inside the panel alert.
+      if (draft && error instanceof Error && error.message === 'stale') warnConflict()
     }
   }
   // Said once the write has succeeded, and again even when the words repeat: the region is
@@ -1057,12 +1097,16 @@ function SheetPanel({
         {syncInfo ? ` ${syncInfo}.` : ''}
       </Alert>
     ) : null
+  const errorText =
+    editing && conflict ? t('panel.staleDraft') : action.isError ? t(errorKey) : null
+  // With a sheet open the error shows inside it instead (never behind, never twice).
+  const pageError = open === null && !personalise && libraryTab === null ? errorText : null
   const errorAlert =
     action.isError || syncedNote ? (
       <>
         {action.isError && (
           <Alert color="red" role="alert" mb="md">
-            {t(errorKey)}
+            {errorText}
           </Alert>
         )}
         {syncedNote}
@@ -1099,7 +1143,7 @@ function SheetPanel({
   return (
     <DiceProvider campaignId={campaign.id} characterId={character.id} canRoll={canEdit && !editing}>
       <Stack gap="md" className="character-sheet panel-sheet" data-editing={editing || undefined}>
-        <Group justify="space-between" wrap="nowrap" gap="xs" className="sheet-header">
+        <Group gap="xs" className="sheet-header">
           {back}
           <Group gap="xs" wrap="nowrap" className="sheet-header-actions">
             <RefreshControl
@@ -1107,6 +1151,7 @@ function SheetPanel({
               fetching={refresh.fetching}
               updatedAt={refresh.updatedAt}
             />
+            <NoteSlot place="head" />
             {canEdit && !editing && (
               <Tooltip label={t('panel.edit')} events={{ hover: true, focus: true, touch: true }}>
                 <ActionIcon
@@ -1122,36 +1167,23 @@ function SheetPanel({
                 </ActionIcon>
               </Tooltip>
             )}
+            {canEdit && (
+              <SheetMenu
+                name={character.name}
+                opened={menu}
+                onChange={setMenu}
+                trigger={menuButton}
+                wizardPath={`${characterPath}/create?mode=full`}
+                onPersonalise={editing ? undefined : () => setPersonalise(true)}
+              />
+            )}
           </Group>
         </Group>
-        {editing && (
-          <div className="panel-editbar" role="region" aria-label={t('panel.editing')}>
-            <Text fw={600} ref={editHeading} tabIndex={-1} className="panel-editbar-title">
-              {t('panel.editing')}
-            </Text>
-            <Text size="sm" c="dimmed" className="panel-editbar-hint">
-              {t('panel.editingHint')}{' '}
-              <Link to={`${characterPath}/create?mode=full`}>{t('panel.fullWizard')}</Link>
-            </Text>
-            <EditActions
-              pending={action.isPending}
-              disabled={!validName}
-              onCancel={() => {
-                // A dirty draft asks first, as leaving the page does.
-                if (dirty) return setCancelAsk(true)
-                action.reset()
-                stopEditing()
-              }}
-              onSave={() => void save(draft, 'sheet.saved', stopEditing)}
-            />
-          </div>
-        )}
         <StaleLine queries={[...loaded, inventory, partyList]} />
         <StaleLine queries={[inventory]} missing text={t('sheet.inventoryMissing')} />
-        {/* With a sheet open the error shows inside it instead (never behind, never twice). */}
-        {action.isError && open === null && !personalise && libraryTab === null && (
+        {pageError && !editing && (
           <Alert color="red" role="alert">
-            {t(errorKey)}
+            {pageError}
           </Alert>
         )}
         <div aria-live="polite" className="visually-hidden-live">
@@ -1276,22 +1308,6 @@ function SheetPanel({
             </ul>
           </section>
         </div>
-        {editing && (
-          // Phones: the edit bar scrolls away with the page; the same actions wait at the end.
-          <div className="panel-editbar-end" role="group" aria-label={t('panel.editing')}>
-            <EditActions
-              pending={action.isPending}
-              disabled={!validName}
-              onCancel={() => {
-                // A dirty draft asks first, as leaving the page does.
-                if (dirty) return setCancelAsk(true)
-                action.reset()
-                stopEditing()
-              }}
-              onSave={() => void save(draft, 'sheet.saved', stopEditing)}
-            />
-          </div>
-        )}
         {canEdit && !editing && (
           <div className="panel-dock" role="group" aria-label={t('sheet.rest')}>
             {(['short', 'long'] as const).map((kind) => (
@@ -1317,21 +1333,6 @@ function SheetPanel({
                 {t(kind === 'short' ? 'sheet.shortRest' : 'sheet.longRest')}
               </Button>
             ))}
-            <Tooltip
-              label={t('sheet.personaliseHint')}
-              events={{ hover: true, focus: true, touch: true }}
-            >
-              <ActionIcon
-                size={44}
-                variant="default"
-                className="panel-dock-personalise"
-                aria-label={t('panel.personalise')}
-                aria-haspopup="dialog"
-                onClick={() => setPersonalise(true)}
-              >
-                <SlidersHorizontal size={20} aria-hidden="true" />
-              </ActionIcon>
-            </Tooltip>
             {locked && (
               <Text size="sm" c="dimmed" id="panel-rest-locked" className="panel-dock-note">
                 {t('panel.restLocked')}
@@ -1442,48 +1443,21 @@ function SheetPanel({
         <Text size="sm" c="dimmed" className="srd-license">
           {t('srd.license')}
         </Text>
+        {editing && (
+          <EditLine
+            pending={action.isPending}
+            error={nameAsked && !validName ? t('creation.nameRequired') : pageError}
+            onCancel={() => {
+              // A dirty draft asks first, as leaving the page does.
+              if (dirty) return setCancelAsk(true)
+              action.reset()
+              stopEditing()
+            }}
+            onSave={saveDraft}
+          />
+        )}
       </Stack>
     </DiceProvider>
-  )
-}
-
-/** Cancel and save for edit mode (the bar at the top and its copy at the end on phones). */
-function EditActions({
-  pending,
-  disabled,
-  onCancel,
-  onSave,
-}: {
-  pending: boolean
-  disabled?: boolean
-  onCancel: () => void
-  onSave: () => void
-}) {
-  const { t } = useTranslation()
-  const blocked = pending || Boolean(disabled)
-  return (
-    <Group gap="xs" className="panel-editbar-actions">
-      <Button
-        variant="default"
-        className="panel-wrap-button"
-        leftSection={<X size={16} aria-hidden="true" />}
-        aria-disabled={pending || undefined}
-        onClick={() => !pending && onCancel()}
-      >
-        {t('action.cancel')}
-      </Button>
-      <Button
-        className="panel-wrap-button"
-        leftSection={
-          pending ? <Loader size={16} aria-hidden="true" /> : <Check size={16} aria-hidden="true" />
-        }
-        aria-disabled={blocked || undefined}
-        aria-busy={pending || undefined}
-        onClick={() => !blocked && onSave()}
-      >
-        {t('panel.saveChanges')}
-      </Button>
-    </Group>
   )
 }
 

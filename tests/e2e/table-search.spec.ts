@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expectTouchTargets, limitMatrix, placeholderRoom } from './fixtures/audit.ts'
 import { campaignId, dmId, playerId, rulePackState } from './fixtures/identity.ts'
 import { searchTable, secrets } from './fixtures/table-search.ts'
+import { enterPlayerView } from './fixtures/player-view.ts'
 
 // RYT-257: one search for the whole table, from the header of every campaign screen. What it may
 // show is what the reader's own pages show: each kind has a denial test with a word that exists
@@ -224,9 +225,7 @@ test('the DM in Player view searches as that Player, whatever the DM had loaded'
   await page.keyboard.press('Escape')
   await expect(search(page)).toHaveCount(0)
 
-  await page.getByRole('switch', { name: 'Vista jugador', exact: true }).click()
-  await page.getByRole('button', { name: 'Arin', exact: true }).click()
-  await expect(page.getByText('Viendo como jugador · Arin')).toBeVisible()
+  await enterPlayerView(page)
   await openSearch(page)
   await expect(page.getByRole('link', { name: 'Explorar todas las reglas' })).toBeVisible()
   await page.waitForTimeout(600)

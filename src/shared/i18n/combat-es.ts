@@ -45,7 +45,7 @@ export const combatEs = {
   'combat.flow.end': 'Terminar combate',
   'combat.flow.endTitle': '¿Terminar este combate?',
   'combat.flow.endActing': 'Actúa ahora: {{name}}',
-  'combat.session.close': 'Cerrar sesión de juego',
+  'combat.session.close': 'Terminar la partida de hoy',
   'combat.target.damage': 'Daño a {{name}}',
   'combat.target.heal': 'Curar a {{name}}',
   'combat.target.condition': 'Estados de {{name}}',
@@ -63,6 +63,7 @@ export const combatEs = {
   'combat.flow.initiativeHint':
     'Cada jugador escribe su total en su dispositivo. Tira por las criaturas o escribe cada valor.',
   'combat.turn.next': 'Siguiente turno',
+  'combat.turn.nextShort': 'Siguiente',
   'combat.turn.prev': 'Turno anterior',
   'combat.turn.now': 'Ahora',
   'combat.turn.upNext': 'Después',

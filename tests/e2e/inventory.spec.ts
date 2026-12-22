@@ -452,3 +452,30 @@ test('RYT-260 every stack is named with the words its tile or row shows', async 
   await expect(page.locator('.satchel-list .store-row').first()).toBeVisible()
   await expectNamesHoldText(page, '#main-content')
 })
+
+test('RYT-262 a loaded satchel names what weighs most and the penalty in the reader’s unit', async ({
+  page,
+}) => {
+  const fixture = await identityFixture(page, { player: true, sheet: 'complete', inventory: true })
+  const bow = fixture.inventory.definitions.find((d) => d.name === 'Espada larga')!
+  bow.properties = { ...(bow.properties as Record<string, unknown>), range: '150/600' }
+  const heavy = fixture.inventory.definitions.find((d) => d.name === 'Flecha')!
+  const load = page.locator('.balance')
+  await page.goto(url)
+  await expect(load).toContainText('Sin penalización')
+  await expect(load).not.toContainText('pesa')
+  heavy.name = 'Paquete de explorador'
+  heavy.weight_lb =
+    90 / fixture.inventory.stacks.find((s) => s.definition_id === heavy.id)!.quantity
+  await page.reload()
+  await expect(load).toContainText('Cargado: −3 m')
+  await expect(load).toContainText('Paquete de explorador pesa más que todo lo demás junto.')
+  // The announced line keeps to the load; the reason is said once, outside it.
+  await expect(load.locator('[aria-live]')).not.toContainText('pesa')
+  // A tie of weights names both.
+  bow.weight_lb = 90
+  await page.reload()
+  await expect(load).toContainText(/Lo que más pesa: .+ y .+\./)
+  await page.getByRole('button', { name: /^Espada larga/ }).click()
+  await expect(page.getByRole('dialog')).toContainText('45/180 m')
+})

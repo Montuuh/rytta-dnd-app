@@ -1,6 +1,7 @@
 import { Alert, Button, Group, Loader, Text } from '@mantine/core'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import type { ReactNode } from 'react'
 import { WifiOff } from 'lucide-react'
 import { MembershipError } from '../domain/campaign'
 import { causeOf } from './load-cause'
@@ -13,6 +14,7 @@ export function QueryFeedback({
   retry,
   cause,
   secondary = false,
+  shape,
 }: {
   pending: boolean
   error: boolean
@@ -20,8 +22,19 @@ export function QueryFeedback({
   cause?: unknown
   /** A section beside the screen's main content: offline it is one quiet line, not a second card. */
   secondary?: boolean
+  /** Drawn while it loads, in the place of what is coming; the words are then only heard. */
+  shape?: ReactNode
 }) {
   const { t } = useTranslation()
+  if (pending && shape)
+    return (
+      <>
+        <p role="status" className="visually-hidden">
+          {t('common.loading')}
+        </p>
+        {shape}
+      </>
+    )
   if (pending)
     return (
       <Group role="status">

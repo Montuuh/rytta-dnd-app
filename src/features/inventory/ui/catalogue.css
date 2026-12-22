@@ -285,6 +285,16 @@
 .balance-relief.is-idle svg {
   color: var(--app-muted);
 }
+.balance-relief.is-cause {
+  color: var(--app-text);
+}
+.balance-relief.is-cause svg {
+  color: var(--app-accent);
+}
+/* Only the first line has to clear the numbers under the track. */
+.balance-relief + .balance-relief {
+  margin-top: 6px;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .forge-second-chevron {

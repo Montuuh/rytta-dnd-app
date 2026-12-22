@@ -1,6 +1,12 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { identityFixture, campaignId, characterId, sampleSheet } from './fixtures/identity.ts'
+import {
+  identityFixture,
+  campaignId,
+  characterId,
+  playerId,
+  sampleSheet,
+} from './fixtures/identity.ts'
 import { expectNamesHoldText, expectTouchTargets, capture, limitMatrix } from './fixtures/audit.ts'
 
 const sheetUrl = `./campaign/${campaignId}/party/${characterId}`
@@ -136,7 +142,7 @@ test('RYT-072 quick sheet: class, species, portrait and kit, then the sheet', as
     .getByText('Humano', { exact: true })
     .click()
   await expect(page.getByRole('radio', { name: /^Humano/ })).toBeChecked()
-  await expect(page.getByText('30 pies · ', { exact: false }).first()).toBeVisible()
+  await expect(page.getByText('9 m · ', { exact: false }).first()).toBeVisible()
   await page.getByRole('button', { name: 'Siguiente' }).click()
   // RYT-247: the name was given in the chooser; step 3 shows it and changes it in place.
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Retrato')
@@ -277,12 +283,13 @@ test('DM sees every sheet and Party summaries, edits in place; unknown character
   await identityFixture(page, { sheet: 'complete' })
   await page.goto(`./campaign/${campaignId}/party`)
   await expect(page.getByText('Bardo de nivel 5')).toBeVisible()
-  // RYT-097: the DM plate reads HP as one meter and its name opens the sheet.
+  // RYT-262: the DM's line reads HP as one meter and unfolds the way into the sheet.
   await expect(
     page.getByRole('img', { name: '30 de 38 puntos de golpe, +5 temporales' }),
   ).toBeVisible()
   await capture(page, info.outputPath('party-summary.png'))
-  await page.getByRole('link', { name: 'Arin', exact: true }).click()
+  await page.getByRole('button', { name: 'Arin', exact: true }).click()
+  await page.getByRole('link', { name: 'Abrir la ficha de Arin', exact: true }).click()
   // RYT-073 (P12): the pencil edits the sheet in place and saves once.
   const pencil = page.getByRole('button', { name: 'Editar la ficha' })
   await pencil.click()
@@ -291,7 +298,7 @@ test('DM sees every sheet and Party summaries, edits in place; unknown character
   await page.getByRole('button', { name: 'Subir nivel' }).click()
   await page.getByRole('button', { name: 'Subir puntuación de Sabiduría' }).click()
   await audit(page, info.outputPath('sheet-edit.png'))
-  await bar.getByRole('button', { name: 'Guardar cambios' }).click()
+  await bar.getByRole('button', { name: 'Guardar' }).click()
   await expect(bar).toHaveCount(0)
   await expect(page.getByText('Bardo de nivel 6', { exact: false })).toBeVisible()
   await page.goto(`./campaign/${campaignId}/party/40000000-0000-4000-8000-000000000099`)
@@ -325,8 +332,11 @@ test('RYT-071/073 personalise blocks and resources, add from the library, read t
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto(sheetUrl)
   await expect(page.locator('.hp-current')).toHaveText('30')
-  const personalise = page.getByRole('button', { name: 'Personalizar la ficha' })
-  await personalise.click()
+  // RYT-262: it waits in the header's "⋯", and only there.
+  await expect(page.getByRole('button', { name: 'Personalizar la ficha' })).toHaveCount(0)
+  const more = page.getByRole('button', { name: 'Más acciones para Arin' })
+  await more.click()
+  await page.getByRole('menuitem', { name: 'Personalizar la ficha' }).click()
   const drawer = page.getByRole('dialog', { name: 'Personalizar la ficha' })
   await drawer.getByRole('switch', { name: 'Notas' }).dispatchEvent('click')
   await expect(page.getByRole('button', { name: /^Notas/ })).toHaveCount(0)
@@ -339,7 +349,7 @@ test('RYT-071/073 personalise blocks and resources, add from the library, read t
   await drawer.getByRole('button', { name: 'Añadir recurso' }).click()
   await expect(page.getByRole('button', { name: /^Recursos/ })).toContainText('Suerte')
   await page.keyboard.press('Escape')
-  await expect(personalise).toBeFocused()
+  await expect(more).toBeFocused()
   await page.getByRole('button', { name: /^Conjuros/ }).click()
   await page.getByRole('button', { name: 'Añadir desde la biblioteca' }).click()
   const library = page.getByRole('dialog', { name: 'Biblioteca' })
@@ -795,7 +805,7 @@ test('RYT-101 blank sheet keeps species and background optional and lets the pla
   for (let i = 0; i < 4; i++)
     await page.getByRole('button', { name: 'Subir puntuación de Sabiduría' }).click()
   await page.getByRole('button', { name: 'Subir Bonificador a la CA' }).click()
-  await bar.getByRole('button', { name: 'Guardar cambios' }).click()
+  await bar.getByRole('button', { name: 'Guardar' }).click()
   await expect(bar).toHaveCount(0)
 
   await expect(page.getByRole('heading', { level: 1, name: 'Kaelen Senda' })).toBeVisible()
@@ -804,8 +814,8 @@ test('RYT-101 blank sheet keeps species and background optional and lets the pla
 
   const acButton = page.getByRole('button', { name: /Clase de Armadura 16/i })
   await expect(acButton).toContainText('10+3+2+1')
-  const speedButton = page.getByRole('button', { name: /Velocidad 40 pies/ })
-  await expect(speedButton).toContainText('30+10')
+  const speedButton = page.getByRole('button', { name: /Velocidad 12 m/ })
+  await expect(speedButton).toContainText('9+3')
 
   await acButton.click()
   const acTooltip = page.locator('.stat-breakdown')
@@ -853,16 +863,17 @@ test('RYT-101 equipped gear, attack bonuses and encumbrance flow into sheet brea
   await page.getByRole('button', { name: 'Editar la ficha' }).click()
   const bar = page.getByRole('region', { name: 'Editando la ficha' })
   await page.getByRole('switch', { name: 'Fijar CA manual' }).click()
-  await bar.getByRole('button', { name: 'Guardar cambios' }).click()
+  await bar.getByRole('button', { name: 'Guardar' }).click()
   await expect(bar).toHaveCount(0)
 
   const acButton = page.getByRole('button', { name: /Clase de Armadura 16/i })
   await expect(acButton).toContainText('13+2+1')
-  const speedButton = page.getByRole('button', { name: /Velocidad 20 pies/ })
-  await expect(speedButton).toContainText('30−10')
+  const speedButton = page.getByRole('button', { name: /Velocidad 6 m/ })
+  await expect(speedButton).toContainText('9−3')
 
   await speedButton.click()
   await expect(page.locator('.stat-breakdown')).toContainText('Cargado (peso > 5 × FUE)')
+  await expect(page.locator('.stat-breakdown')).toContainText('−3 m')
   await page.keyboard.press('Escape')
 
   // J2-28: the tile and the block read one list, and the block labels attack and damage.
@@ -1214,7 +1225,7 @@ test('RYT-124 a double tap on Save changes saves once without a false conflict',
   await page.goto(sheetUrl)
   await page.getByRole('button', { name: 'Editar la ficha' }).click()
   await page.getByRole('button', { name: 'Subir velocidad' }).click()
-  await tapTwice(page.getByRole('button', { name: 'Guardar cambios' }).first())
+  await tapTwice(page.getByRole('button', { name: 'Guardar', exact: true }))
   await expect(page.getByRole('region', { name: 'Editando la ficha' })).toHaveCount(0)
   expect(saves).toHaveLength(1)
   await expect(page.getByRole('alert')).toHaveCount(0)
@@ -1416,15 +1427,15 @@ test('RYT-124 Cancel on a dirty draft asks before discarding', async ({ page }) 
   await page.goto(sheetUrl)
   await page.getByRole('button', { name: 'Editar la ficha' }).click()
   // Nothing changed yet: Cancel just closes.
-  await page.getByRole('button', { name: 'Cancelar' }).first().click()
+  await page.getByRole('button', { name: 'Cancelar' }).click()
   await expect(page.getByRole('region', { name: 'Editando la ficha' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Editar la ficha' }).click()
   await page.getByRole('button', { name: 'Subir velocidad' }).click()
-  await page.getByRole('button', { name: 'Cancelar' }).first().click()
+  await page.getByRole('button', { name: 'Cancelar' }).click()
   const dialog = page.getByRole('dialog', { name: '¿Descartar los cambios?' })
   await dialog.getByRole('button', { name: 'Seguir editando' }).click()
   await expect(page.getByRole('region', { name: 'Editando la ficha' })).toBeVisible()
-  await page.getByRole('button', { name: 'Cancelar' }).first().click()
+  await page.getByRole('button', { name: 'Cancelar' }).click()
   await dialog.getByRole('button', { name: 'Descartar cambios' }).click()
   await expect(page.getByRole('region', { name: 'Editando la ficha' })).toHaveCount(0)
 })
@@ -1542,4 +1553,282 @@ test('RYT-260 the sheet writes one minus sign and its controls are named with wh
     ].flatMap((text) => text.match(/(?<![\p{L}\p{N}])-\d+/gu) ?? []),
   )
   expect(hyphens).toEqual([])
+})
+
+for (const [unit, before, after] of [
+  [null, '9 m', '10,5 m'],
+  ['ft', '30 pies', '35 pies'],
+  ['sq', '6 casillas', '7 casillas'],
+] as const)
+  test(`RYT-262 the speed reads and changes in ${unit ?? 'the language’s unit'}, and is stored in feet`, async ({
+    page,
+  }) => {
+    if (unit)
+      await page.addInitScript(
+        ([key, value]) => localStorage.setItem(key!, value!),
+        [`rytta.distance-unit:${playerId}`, unit],
+      )
+    await identityFixture(page, { player: true, sheet: 'complete' })
+    const speeds: unknown[] = []
+    page.on('request', (request) => {
+      if (request.url().includes('/rpc/save_character_sheet'))
+        speeds.push(/"speed":(\d+)/.exec(request.postData() ?? '')?.[1])
+    })
+    await page.goto(sheetUrl)
+    await expect(
+      page.getByRole('button', { name: new RegExp(`Velocidad ${before}`) }),
+    ).toBeVisible()
+    await page.getByRole('button', { name: 'Editar la ficha' }).click()
+    const stepper = page.getByRole('group', { name: 'Velocidad', exact: true })
+    await expect(stepper).toContainText(before)
+    await stepper.getByRole('button', { name: 'Subir velocidad' }).click()
+    await expect(stepper).toContainText(after)
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+    await expect(page.getByRole('button', { name: new RegExp(`Velocidad ${after}`) })).toBeVisible()
+    expect(speeds).toEqual(['35'])
+    await page.getByRole('button', { name: /^Historial/ }).click()
+    await expect(page.getByRole('dialog', { name: 'Historial' })).toContainText(
+      `Velocidad: ${before} → ${after}`,
+    )
+  })
+
+test('RYT-262 the wizard refuses a speed that is not whole feet and keeps the one it had', async ({
+  page,
+}) => {
+  await openFullWizard(page)
+  await pickClass(page, /Guerrero/)
+  await next(page)
+  await page.getByLabel('Especie').selectOption('human')
+  await expect(page.getByText('Velocidad 9 m. Rasgos:', { exact: false })).toBeVisible()
+  await page.getByLabel('Trasfondo').selectOption('soldier')
+  // Each step may name choices left open: here they are left open on purpose.
+  for (const step of ['Características', 'Habilidades', 'Combate']) {
+    await next(page)
+    const heading = page.getByRole('heading', { level: 1 })
+    const gap = page.getByRole('button', { name: 'Continuar sin elegir' })
+    await expect(gap.or(heading.filter({ hasText: step })).first()).toBeVisible()
+    if (await gap.isVisible()) await gap.click()
+    await expect(heading).toHaveText(step)
+  }
+  const speed = page.getByRole('textbox', { name: 'Velocidad (m)' })
+  await expect(speed).toHaveValue('9')
+  await speed.fill('10')
+  await speed.blur()
+  await expect(
+    page.getByText('Prueba con 9,9 m o 10,2 m: se guarda en pies enteros.'),
+  ).toBeVisible()
+  await expect(speed).toHaveValue('9')
+  await speed.fill('7,5')
+  await speed.blur()
+  await expect(page.getByText('se guarda en pies enteros', { exact: false })).toHaveCount(0)
+  await expect(speed).toHaveValue('7,5')
+})
+
+/** RYT-262 (B4): the sheet is edited with one line fixed to the bottom of the screen. */
+const editLine = (page: Page) => page.getByRole('region', { name: 'Editando la ficha' })
+const pencilOf = (page: Page) => page.getByRole('button', { name: 'Editar la ficha' })
+
+for (const player of [true, false])
+  test(`RYT-262 the edit line stays at hand and hides nothing (${player ? 'Player' : 'DM'})`, async ({
+    page,
+  }, info) => {
+    await identityFixture(page, { player, sheet: 'complete' })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto(sheetUrl)
+    await pencilOf(page).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Arin' })).toBeFocused()
+    await expect(page.locator('[aria-live]').getByText('Editando la ficha')).toHaveCount(1)
+    const line = editLine(page)
+    await expect(page.getByRole('button', { name: 'Guardar', exact: true })).toHaveCount(1)
+    await expect(page.getByRole('button', { name: 'Cancelar' })).toHaveCount(1)
+    const nav = page.locator('.bottom-nav')
+    const floor = (await nav.isVisible())
+      ? (await nav.boundingBox())!.y
+      : page.viewportSize()!.height
+    const bottomOf = async () => {
+      const box = (await line.boundingBox())!
+      return Math.round(box.y + box.height)
+    }
+    expect(await bottomOf()).toBe(Math.round(floor))
+    // Every control the keyboard reaches is clear of the line, both ways.
+    const covered = () =>
+      page.evaluate(() => {
+        const active = document.activeElement as HTMLElement
+        const top = document.querySelector('.edit-line')!.getBoundingClientRect().top
+        if (!active.closest('.panel-sheet') || active.closest('.edit-line')) return null
+        const box = active.getBoundingClientRect()
+        return box.height < top && box.bottom > top + 1 ? active.outerHTML.slice(0, 160) : null
+      })
+    for (const key of ['Tab', 'Shift+Tab'])
+      for (let step = 0; step < 45; step++) {
+        await page.keyboard.press(key)
+        expect(await covered()).toBeNull()
+      }
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    expect(await bottomOf()).toBe(Math.round(floor))
+    const last = (await page.locator('.srd-license').boundingBox())!
+    expect(last.y + last.height).toBeLessThanOrEqual((await line.boundingBox())!.y)
+    await audit(page, info.outputPath('edit-line.png'))
+    await page.getByRole('button', { name: 'Cancelar' }).click()
+    await expect(line).toHaveCount(0)
+    await expect(pencilOf(page)).toBeFocused()
+  })
+
+test('RYT-262 the edit line rises with the on-screen keyboard and the field stays above it', async ({
+  page,
+}) => {
+  // Headless browsers have no on-screen keyboard: the visual viewport says what it would.
+  await page.addInitScript(() => {
+    const viewport = window.visualViewport!
+    let keyboard = 0
+    Object.defineProperty(viewport, 'height', { get: () => window.innerHeight - keyboard })
+    Object.assign(window, {
+      raiseKeyboard: (height: number) => {
+        keyboard = height
+        viewport.dispatchEvent(new Event('resize'))
+      },
+    })
+  })
+  await identityFixture(page, { player: true, sheet: 'complete' })
+  await page.goto(sheetUrl)
+  await pencilOf(page).click()
+  const raise = (height: number) =>
+    page.evaluate(
+      (value) =>
+        (window as unknown as { raiseKeyboard: (height: number) => void }).raiseKeyboard(value),
+      height,
+    )
+  const name = page.getByLabel('Nombre del personaje')
+  await name.evaluate((field) => {
+    field.focus({ preventScroll: true })
+    window.scrollBy(0, field.getBoundingClientRect().bottom - window.innerHeight + 150)
+  })
+  await raise(320)
+  const line = editLine(page)
+  const bottom = page.viewportSize()!.height - 320
+  await expect
+    .poll(async () => {
+      const box = (await line.boundingBox())!
+      return Math.round(box.y + box.height)
+    })
+    .toBe(bottom)
+  const field = (await name.boundingBox())!
+  expect(field.y + field.height).toBeLessThanOrEqual((await line.boundingBox())!.y)
+  await raise(0)
+  await expect
+    .poll(async () => {
+      const box = (await line.boundingBox())!
+      return Math.round(box.y + box.height)
+    })
+    .toBeGreaterThan(bottom)
+})
+
+test('RYT-262 the full wizard waits in the menu, behind the unsaved-changes question', async ({
+  page,
+}) => {
+  await identityFixture(page, { player: true, sheet: 'complete' })
+  await page.goto(sheetUrl)
+  const more = page.getByRole('button', { name: 'Más acciones para Arin' })
+  const wizard = page.getByRole('menuitem', { name: 'Asistente completo' })
+  await more.click()
+  await expect(wizard).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(more).toBeFocused()
+  await pencilOf(page).click()
+  await page.getByRole('button', { name: 'Subir velocidad' }).click()
+  await more.press('Enter')
+  await expect(page.getByRole('menuitem')).toHaveCount(1)
+  await wizard.press('Enter')
+  const ask = page.getByRole('dialog', { name: '¿Salir sin guardar?' })
+  await expect(ask).toBeVisible()
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  await ask.getByRole('button', { name: 'Seguir editando' }).click()
+  await expect(ask).toHaveCount(0)
+  await expect(more).toBeFocused()
+  await expect(editLine(page)).toBeVisible()
+  await more.click()
+  await wizard.click()
+  await ask.getByRole('button', { name: 'Descartar y salir' }).click()
+  await expect(page).toHaveURL(/\/create\?mode=full/)
+})
+
+/** The line says it, on screen, and nothing else on the page repeats it. */
+async function expectSaidInLine(page: Page, text: string | RegExp) {
+  await expect(page.getByRole('alert')).toHaveCount(1)
+  await expect(editLine(page).getByRole('alert')).toHaveText(text)
+  await expect(editLine(page).getByRole('alert')).toBeInViewport({ ratio: 1 })
+}
+
+test('RYT-262 a save that fails or lacks a name says so in the line', async ({ page }) => {
+  await identityFixture(page, { player: true, sheet: 'complete' })
+  await page.goto(sheetUrl)
+  await pencilOf(page).click()
+  const save = page.getByRole('button', { name: 'Guardar', exact: true })
+  const name = page.getByLabel('Nombre del personaje')
+  await name.fill('')
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await save.click()
+  await expectSaidInLine(page, 'El personaje necesita un nombre.')
+  await name.fill('Arin')
+  await page.getByRole('button', { name: 'Subir velocidad' }).click()
+  await page.route('**/rpc/save_character_sheet', (route) => route.abort())
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await save.click()
+  await expectSaidInLine(page, /^No se pudo guardar/)
+  await page.unroute('**/rpc/save_character_sheet')
+  await save.click()
+  await expect(editLine(page)).toHaveCount(0)
+})
+
+for (const known of [false, true])
+  test(`RYT-262 another device's change is not replaced without saying it (${known ? 'already read' : 'found on saving'})`, async ({
+    page,
+  }) => {
+    const fixture = await identityFixture(page, { player: true, sheet: 'complete' })
+    const saves = savesOf(page)
+    await page.goto(sheetUrl)
+    await pencilOf(page).click()
+    await page.getByRole('button', { name: 'Subir velocidad' }).click()
+    fixture.setSheetDex(18)
+    if (known) {
+      const read = page.waitForResponse((response) =>
+        response.url().includes('/rest/v1/character_sheets'),
+      )
+      await page.getByRole('button', { name: 'Actualizar' }).click()
+      await read
+      await expect(page.getByRole('button', { name: 'Actualizar' })).not.toHaveAttribute(
+        'aria-busy',
+        'true',
+      )
+    }
+    const save = page.getByRole('button', { name: 'Guardar', exact: true })
+    await tapTwice(save)
+    await expectSaidInLine(
+      page,
+      'La ficha ha cambiado en otro dispositivo. Si guardas otra vez, se queda tu versión; si cancelas, la otra.',
+    )
+    expect(saves).toHaveLength(known ? 0 : 1)
+    await page.waitForTimeout(1100)
+    await save.click()
+    await expect(editLine(page)).toHaveCount(0)
+    expect(saves).toHaveLength(known ? 1 : 2)
+  })
+
+test('RYT-262 with 150% text on a narrow phone the header and the edit line still fit', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await page.addInitScript(() =>
+    addEventListener('DOMContentLoaded', () => {
+      document.documentElement.style.fontSize = '150%'
+    }),
+  )
+  await identityFixture(page, { player: true, sheet: 'complete' })
+  await page.goto(sheetUrl)
+  await pencilOf(page).click()
+  const tops = await editLine(page)
+    .getByRole('button')
+    .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().top))
+  expect(new Set(tops).size).toBe(1)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })

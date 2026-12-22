@@ -263,7 +263,7 @@ test('RYT-171 species, backgrounds and feats edit in their own forms', async ({ 
   await page.goto(`./library/${srdLibraryPackId}/species`)
   await page.getByRole('link', { name: /^Goliat/ }).click()
   await expect(page.getByRole('heading', { level: 2, name: 'Goliat' })).toBeFocused()
-  await expect(page.getByRole('textbox', { name: 'Velocidad (pies)' })).toHaveValue('35')
+  await expect(page.getByRole('textbox', { name: 'Velocidad (m)' })).toHaveValue('10,5')
   await expect(page.getByRole('textbox', { name: 'Rasgo (español)' }).first()).toHaveValue(
     'Linaje gigante',
   )
@@ -274,7 +274,15 @@ test('RYT-171 species, backgrounds and feats edit in their own forms', async ({ 
   await page.getByRole('button', { name: 'Nueva entrada' }).click()
   await page.getByRole('textbox', { name: 'Nombre (español)' }).fill('Tritón')
   await page.getByRole('textbox', { name: 'Nombre (inglés)' }).fill('Triton')
-  await page.getByRole('textbox', { name: 'Velocidad (pies)' }).fill('30')
+  // RYT-262: 10 m is not a whole number of feet; it is said and cannot be saved as anything else.
+  const speed = page.getByRole('textbox', { name: 'Velocidad (m)' })
+  await speed.fill('10')
+  await speed.blur()
+  await expect(
+    page.getByText('Prueba con 9,9 m o 10,2 m: se guarda en pies enteros.'),
+  ).toBeVisible()
+  await expect(speed).toHaveValue('10')
+  await speed.fill('9')
   await page.getByRole('button', { name: 'Añadir rasgo' }).click()
   await page.getByRole('textbox', { name: 'Rasgo (español)' }).fill('Emisario del mar')
   await page.getByRole('textbox', { name: 'Rasgo (inglés)' }).fill('Emissary of the Sea')
@@ -996,4 +1004,30 @@ test('RYT-184 a published cover is saved without its picture when removed, and a
   await page.getByRole('button', { name: /Publicar versión 2/ }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('listitem').filter({ hasText: 'Portada' })).toHaveText('Portada')
+})
+
+test('RYT-262 a weapon range is typed in the reader’s unit and saved in feet', async ({ page }) => {
+  await identityFixture(page)
+  const server = libraryServer({ srd: true })
+  await server.install(page)
+  const longbow = () => server.entries().find((e) => e.kind === 'item' && e.key === 'longbow')!
+  expect(longbow().data).toMatchObject({ index: { properties: { range: '150/600' } } })
+  await page.goto(`./library/${srdLibraryPackId}/item`)
+  await page.getByRole('searchbox').fill('arco largo')
+  await page.getByRole('link', { name: /^Arco largo/ }).click()
+  const range = page.getByRole('textbox', { name: 'Distancia (m)' })
+  await expect(range).toHaveValue('45/180')
+  // A half that is not whole feet is named, and the entry is not saved with it.
+  await range.fill('45/181')
+  await expect(
+    page.getByText('Prueba con 180,9 m o 181,2 m: se guarda en pies enteros.'),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click({ force: true })
+  expect(longbow().data).toMatchObject({ index: { properties: { range: '150/600' } } })
+  await range.fill('45')
+  await expect(page.getByText('Usa normal/largo, por ejemplo 24/96.')).toBeVisible()
+  await range.fill('7,5/30')
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await expect(page.getByRole('status').filter({ hasText: /Guardado/ })).toBeVisible()
+  expect(longbow().data).toMatchObject({ index: { properties: { range: '25/100' } } })
 })

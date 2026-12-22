@@ -7,10 +7,11 @@ export const panelEs = {
   'panel.increase': 'Subir {{label}}',
   'panel.edit': 'Editar la ficha',
   'panel.editing': 'Editando la ficha',
-  'panel.editingHint':
-    'Cambia la clase, la especie, el trasfondo y los valores aquí mismo y guarda una vez. Para repasarlo paso a paso, usa el',
-  'panel.fullWizard': 'asistente completo',
-  'panel.saveChanges': 'Guardar cambios',
+  'panel.editingShort': 'Editando',
+  'panel.fullWizard': 'Asistente completo',
+  'panel.save': 'Guardar',
+  'panel.staleDraft':
+    'La ficha ha cambiado en otro dispositivo. Si guardas otra vez, se queda tu versión; si cancelas, la otra.',
   'panel.synced': 'Guardado. Rytta ha puesto al día los rasgos y recursos de tu clase.',
   'panel.leaveTitle': '¿Salir sin guardar?',
   'panel.leaveBody': 'Tienes cambios sin guardar en esta ficha. Si sales, se descartan.',
@@ -261,7 +262,7 @@ export const panelEs = {
   'creation.factOrigin': 'Origen',
   'creation.factBasics': 'Básicos',
   'creation.basics':
-    'Iniciativa {{init}}, velocidad {{speed}} pies, competencia {{prof}}, Percepción pasiva {{pp}}',
+    'Iniciativa {{init}}, velocidad {{speed}}, competencia {{prof}}, Percepción pasiva {{pp}}',
   'creation.noResourcesYet': 'Ninguno por ahora',
   'creation.library.loading': 'Cargando las reglas de la campaña para terminar el personaje…',
   'creation.library.error':
@@ -325,7 +326,7 @@ export const panelEs = {
   'creation.noSkillsYet': 'Ninguna elegida',
   'creation.spellCount_one': '{{count}} conjuro',
   'creation.spellCount_other': '{{count}} conjuros',
-  'creation.speciesLine': '{{speed}} pies · {{traits}}',
+  'creation.speciesLine': '{{speed}} · {{traits}}',
   'creation.chooseClass': 'Elige una clase para continuar.',
   'creation.chooseSpecies': 'Elige una especie para continuar.',
   'panel.libraryNoneInClass':

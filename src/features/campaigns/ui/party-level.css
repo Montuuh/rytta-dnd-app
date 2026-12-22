@@ -1,37 +1,30 @@
-/* RYT-180, RYT-232 party level: a strip at the top of the DM's Party view. The level as a large
-   numeral, what it means for the party beside it, one filled action and a disclosure for any other
-   level. Changes save at once; the status line after a save offers Undo. */
+/* RYT-180, RYT-232, RYT-262 party level: one quiet line over the DM's party. The level, who is
+   below it, the next level as a text action and a disclosure for any other level. Changes save at
+   once; the status line after a save offers Undo. */
 .party-level {
   display: grid;
-  gap: 10px;
+  gap: 6px;
   position: relative;
   min-width: 0;
+  max-width: 80rem;
   container: party-level / inline-size;
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--app-accent) 7%, var(--app-surface));
-  border: 1px solid color-mix(in srgb, var(--app-accent) 38%, var(--app-border));
 }
 
+/* The level and its actions share the line; who is below goes under them on a phone. */
 .party-level-row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px 14px;
-}
-
-.party-level-head {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
+  gap: 0 12px;
 }
 
 .party-level-title {
   margin: 0;
-  font-family: var(--mantine-font-family-headings);
-  font-size: var(--fs-h3, 1.25rem);
-  font-weight: 600;
-  line-height: 1.2;
+  font-family: inherit;
+  font-size: var(--fs-meta);
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--app-muted);
 }
 
 .party-level-title:focus-visible {
@@ -39,18 +32,9 @@
   outline-offset: 2px;
 }
 
-.party-level-numeral {
-  grid-row: span 2;
-  min-width: 1.2ch;
-  font-family: var(--mantine-font-family-headings);
-  font-size: 3rem;
-  line-height: 1;
-  text-align: center;
-  color: var(--app-accent);
-  font-variant-numeric: tabular-nums;
-}
-
 .party-level-status {
+  order: 1;
+  flex: 1 0 100%;
   margin: 0;
   font-size: var(--fs-meta);
   color: var(--app-muted);
@@ -60,16 +44,23 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  margin-inline: auto -8px;
+}
+.party-level-actions .mantine-Button-root {
+  padding-inline: 8px;
+  font-size: var(--fs-meta);
+}
+.party-level-actions .mantine-Button-root:not(.party-level-another) {
+  color: var(--app-accent);
+}
+.party-level-another.mantine-Button-root {
+  color: var(--app-muted);
 }
 
-/* Wide enough: the actions stand at the end of the row, beside the title. */
 @container party-level (min-width: 36rem) {
-  .party-level-row {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-  .party-level-numeral {
-    grid-row: auto;
+  .party-level-status {
+    order: 0;
+    flex: 0 1 auto;
   }
 }
 
@@ -139,7 +130,7 @@
   margin-block: -8px;
   font-size: var(--fs-meta);
 }
-/* In the strip the empty status line takes no room; it stays in the tree to announce a save. */
+/* The empty status line takes no room; it stays in the tree to announce a save. */
 .party-level-notice:not(:has(button)):has([role='status']:empty) {
   position: absolute;
   width: 1px;

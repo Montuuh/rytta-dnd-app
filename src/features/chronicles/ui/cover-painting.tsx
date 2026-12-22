@@ -3,6 +3,7 @@ import { Title } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import { campaignPainting, useCampaign } from '@/features/campaigns'
 import { artUrl } from '@/shared/ui/art-url'
+import { NoteSlot } from '@/shared/ui/note-slot'
 import type { CoverView } from '../domain/cover'
 import { AddToChronicle } from './add-sheet'
 import { authorName } from './words'
@@ -37,6 +38,7 @@ export function CoverPainting({ view }: { view: CoverView }) {
             t('cover.by', { names: new Intl.ListFormat(i18n.language).format(names) })}
         </p>
       </div>
+      <NoteSlot place="head" />
       {view.kind === 'ready' && view.add && <AddToChronicle episode={view.tell} />}
     </header>
   )

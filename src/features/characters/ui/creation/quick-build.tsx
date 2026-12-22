@@ -6,6 +6,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Alert, Button, Group, Progress, Stack, Text, Title } from '@mantine/core'
 import { ArrowLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { useDistanceFormat } from '@/shared/lib/use-distance'
 import { CopyArtPrompt } from '@/shared/ui/copy-art-prompt'
 import '../sheet/panel.css'
 import { Link } from 'react-router'
@@ -46,6 +47,7 @@ export function QuickBuild({
 }) {
   const classEmblem = useClassEmblemOf()
   const { t } = useTranslation()
+  const { format: distance } = useDistanceFormat()
   const campaign = useCampaign()
   const library = useSrdLibrary()
   const names = useResourceNames()
@@ -185,7 +187,7 @@ export function QuickBuild({
               <span className="choice-tile-name user-copy">{originNames.name(def)}</span>
               <span className="choice-tile-meta">
                 {t('creation.speciesLine', {
-                  speed: def.speed,
+                  speed: distance(def.speed),
                   traits: def.traits
                     .slice(0, 2)
                     .map((trait) => originNames.name(trait))

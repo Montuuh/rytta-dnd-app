@@ -21,7 +21,7 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import { Modal } from '@/shared/ui/overlays'
 import { afterOverlayEntriesSettle } from '@/shared/ui/use-back-to-close'
-import { ArrowLeft, Ellipsis, FileInput, PawPrint, Plus, X } from 'lucide-react'
+import { ArrowLeft, FileInput, PawPrint, Plus, X } from 'lucide-react'
 import { useImportLauncher } from '@/shared/ui/import-launcher-context'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router'
@@ -63,7 +63,7 @@ import { useEncounterAdd } from './encounter-add'
 import { useRunner } from './helpers'
 import { recallEncounter } from './last-encounter'
 import { NewCreatureDialog } from './new-creature'
-import { OfficialDialog, PacksMenuItem, PacksMissing, type OfficialAsk } from './official-bestiary'
+import { BestiaryMenu, OfficialDialog, PacksMissing, type OfficialAsk } from './official-bestiary'
 import { RunnerError } from './parts'
 import { QuickDialog } from './quick-creature'
 import './bestiary.css'
@@ -671,6 +671,46 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
     />
   ) : null
 
+  const startCreating = (target: HTMLElement | null) => {
+    opener.current = target
+    setCreating(true)
+  }
+  // RYT-262: without an importer there is one way in, so the "+" is it.
+  const addControl = importer ? (
+    <Menu position="bottom-end" width={288} withinPortal zIndex={420}>
+      <Menu.Target>
+        <ActionIcon size={48} className="bst-add" aria-label={t('bestiary.addMenu')}>
+          <Plus size={20} aria-hidden="true" />
+        </ActionIcon>
+      </Menu.Target>
+      <Menu.Dropdown className="bst-add-menu" maw="calc(100vw - 24px)">
+        <Menu.Item
+          leftSection={<PawPrint size={18} aria-hidden="true" />}
+          onClick={() => startCreating(document.querySelector<HTMLElement>('.bst-add'))}
+        >
+          {t('bestiary.new')}
+          <span className="bst-add-hint">{t('bestiary.newHint')}</span>
+        </Menu.Item>
+        <Menu.Item
+          leftSection={<FileInput size={18} aria-hidden="true" />}
+          onClick={() => importer.open('creature')}
+        >
+          {t('bestiary.import')}
+          <span className="bst-add-hint">{t('bestiary.importHint')}</span>
+        </Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
+  ) : (
+    <ActionIcon
+      size={48}
+      className="bst-add"
+      aria-label={t('bestiary.new')}
+      onClick={(event) => startCreating(event.currentTarget)}
+    >
+      <Plus size={20} aria-hidden="true" />
+    </ActionIcon>
+  )
+
   return (
     <section
       aria-labelledby="bestiary-heading"
@@ -679,13 +719,14 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
       data-desk={(!phone && !flow) || undefined}
       style={workHeight ? ({ '--bst-work-height': `${workHeight}px` } as CSSProperties) : undefined}
     >
-      <div className={!encounterId && !empty ? 'bst-head is-quiet' : 'bst-head'}>
+      <div className={phone && !encounterId && !empty ? 'bst-head is-quiet' : 'bst-head'}>
         <div className="bst-head-title">
           <Group gap="xs" wrap="nowrap">
             <PawPrint size={20} className="feature-icon" aria-hidden="true" />
             <Title order={encounterId ? 1 : 2} id="bestiary-heading">
               {t('bestiary.title')}
             </Title>
+            {!phone && !encounterId && <BestiaryMenu campaignId={campaignId} />}
           </Group>
           {targetEncounter && (
             <Text fw={650} className="bst-context-name">
@@ -705,15 +746,12 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
                 {t(targetEncounter ? 'bestiary.context.back' : 'bestiary.context.backList')}
               </Button>
             )}
-            {/* Nothing to list yet: a new creature is the way in. Otherwise it is in the ··· menu. */}
+            {/* Nothing to list yet: a new creature is the way in. Otherwise it is in the "+". */}
             {empty && (
               <Button
                 variant="outline"
                 leftSection={<Plus size={16} aria-hidden="true" />}
-                onClick={(event) => {
-                  opener.current = event.currentTarget
-                  setCreating(true)
-                }}
+                onClick={(event) => startCreating(event.currentTarget)}
               >
                 {t('bestiary.new')}
               </Button>
@@ -749,42 +787,7 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
           total={catalog.items.length}
           order={order}
           setOrder={setOrder}
-          menu={
-            !encounterId ? (
-              <Menu position="bottom-end" withinPortal zIndex={420}>
-                <Menu.Target>
-                  <ActionIcon
-                    variant="default"
-                    size={48}
-                    className="bst-head-menu"
-                    aria-label={t('bestiary.headMenu')}
-                  >
-                    <Ellipsis size={20} aria-hidden="true" />
-                  </ActionIcon>
-                </Menu.Target>
-                <Menu.Dropdown>
-                  <Menu.Item
-                    leftSection={<Plus size={16} aria-hidden="true" />}
-                    onClick={() => {
-                      opener.current = document.querySelector<HTMLElement>('.bst-head-menu')
-                      setCreating(true)
-                    }}
-                  >
-                    {t('bestiary.new')}
-                  </Menu.Item>
-                  {importer && (
-                    <Menu.Item
-                      leftSection={<FileInput size={16} aria-hidden="true" />}
-                      onClick={() => importer.open('creature')}
-                    >
-                      {t('aiImport.open')}
-                    </Menu.Item>
-                  )}
-                  {!catalog.pending && !noPacks && <PacksMenuItem campaignId={campaignId} />}
-                </Menu.Dropdown>
-              </Menu>
-            ) : undefined
-          }
+          add={encounterId ? undefined : addControl}
           onFirst={() => document.querySelector<HTMLElement>('.bst-row-main')?.focus()}
           onEnter={() => {
             // Enter right after typing: the list may still be a frame behind the field.

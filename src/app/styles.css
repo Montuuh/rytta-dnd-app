@@ -344,26 +344,6 @@ a.brand-bar {
   justify-content: flex-end;
   gap: 10px;
 }
-.preview-switch {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 10px;
-  border-radius: 999px;
-  border: 1px solid var(--app-border);
-  background: var(--app-raised);
-}
-.preview-switch .mantine-Switch-body {
-  align-items: center;
-  min-height: 44px;
-}
-.preview-switch .mantine-Switch-label {
-  font-weight: 600;
-  font-size: var(--fs-meta);
-  color: var(--app-text);
-  padding-inline-start: 8px;
-  cursor: pointer;
-}
 .top-notices {
   position: sticky;
   top: 0;
@@ -463,24 +443,66 @@ a.brand-bar {
   font-family: Georgia, Cambria, serif;
   font-size: 1.15rem;
 }
-.preview-banner {
+/* RYT-262: one thin opaque line while the DM looks as a Player; its way back is the only one on the
+   phone's map. The focus ring stays inside: there the notices scroll and would cut it. */
+.preview-line {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  min-height: 44px;
+  padding-inline-start: max(16px, calc((100% - var(--content-max)) / 2 + 24px));
+  background: color-mix(in srgb, var(--app-accent) 13%, var(--app-bg));
+  border-bottom: 1px solid color-mix(in srgb, var(--app-accent) 55%, transparent);
+  color: var(--app-text);
+  font-size: var(--fs-meta);
+}
+.preview-line-text {
+  align-self: center;
+  padding-block: 6px;
+}
+.preview-line-back {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 16px;
+  color: var(--app-accent);
+  font-size: inherit;
+  font-weight: 700;
+}
+.preview-line-back:hover {
+  text-decoration: underline;
+}
+.preview-line-back:focus-visible {
+  outline-offset: -3px;
+}
+@media (min-width: 48em) {
+  .preview-line {
+    justify-content: flex-start;
+    gap: 8px;
+  }
+}
+.preview-choice {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.preview-choice > li + li {
+  border-top: 1px solid var(--app-border);
+}
+.preview-choice-row {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  padding: 8px max(16px, calc((100% - var(--content-max)) / 2 + 24px));
-  background: var(--warn-soft);
-  backdrop-filter: blur(10px);
-  border-bottom: 2px solid var(--app-accent);
-  color: var(--app-text);
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-weight: 600;
 }
-.preview-banner > svg {
-  color: var(--app-accent);
-  flex-shrink: 0;
+.preview-choice-row:hover {
+  background: var(--app-hover);
 }
-.preview-banner-text {
-  flex: 1 1 12rem;
-  min-width: 0;
+.preview-choice-row:focus-visible {
+  outline-offset: -3px;
 }
 .profile-trigger-btn {
   min-width: 44px;
@@ -4174,6 +4196,15 @@ html[data-mantine-color-scheme='light'] .order-counter {
 .page-head-main .eyebrow {
   margin-bottom: 6px;
 }
+/* RYT-262: "Nota" beside the title. */
+.page-head-title {
+  display: flex;
+  align-items: center;
+  gap: 4px 16px;
+}
+.page-head-title > h1 {
+  min-width: 0;
+}
 .page-head-lede {
   margin-top: 6px;
   max-width: 62ch;
@@ -4227,11 +4258,6 @@ html[data-mantine-color-scheme='light'] .order-counter {
     width: 36px;
     height: 36px;
   }
-  /* Phones: the switch is icon-only so the campaign name keeps the header; the input keeps
-     its full accessible name and a tooltip, and its input grows to a 44px hit area. */
-  .preview-switch {
-    padding: 0 6px;
-  }
   /* These controls hold a glyph and no text: at large text the name gets the room, not them.
      Mantine writes the sizes in rem on the element itself, hence !important. */
   .header-actions .mantine-ActionIcon-root {
@@ -4243,24 +4269,10 @@ html[data-mantine-color-scheme='light'] .order-counter {
     pointer-events: none;
     translate: calc(1rem - 16px) calc(16px - 1rem);
   }
-  .preview-switch .mantine-Switch-root {
-    --switch-width: 46px !important;
-    --switch-height: 24px !important;
-    --switch-thumb-size: 18px !important;
-  }
   /* A third line before a long name is cut; the header grows only for the names that need it. */
   .header-campaign-name {
     -webkit-line-clamp: 3;
     line-clamp: 3;
-  }
-  .preview-switch .mantine-Switch-label {
-    display: none;
-  }
-  .preview-switch .mantine-Switch-input {
-    z-index: 2;
-    inset: -12px -6px;
-    width: calc(100% + 12px);
-    height: calc(100% + 24px);
   }
 }
 .sheet-identity {
@@ -4293,6 +4305,9 @@ html[data-mantine-color-scheme='light'] .order-counter {
 }
 .inventory-head .user-copy {
   font-weight: 600;
+}
+.inventory-head .live-quill {
+  margin-inline-start: auto;
 }
 /* RYT-035 commerce: a one-line purse, scrolling kind chips on phones, roomier order cards. */
 .order-grid {
@@ -4443,6 +4458,20 @@ html[data-mantine-color-scheme='light'] .order-counter {
   .page-head-main {
     grid-column: 1;
     grid-row: 1;
+  }
+  /* "Nota" ends the title's row, and goes under it only when the title's longest word needs it. */
+  .page-head-title {
+    flex-wrap: wrap;
+    column-gap: 8px;
+  }
+  .page-head-title > h1 {
+    flex: 1 1 min-content;
+  }
+  .page-head-title > .live-quill {
+    margin-block: -4px;
+  }
+  .page-head-main:only-child {
+    grid-column: 1 / -1;
   }
   .page-head-actions {
     display: contents;

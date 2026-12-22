@@ -4,6 +4,7 @@ import { campaignId, characterId, dmId, identityFixture, playerId } from './fixt
 import { newsServer } from './fixtures/news.ts'
 import { capture, expectTouchTargets, limitMatrix } from './fixtures/audit.ts'
 import { lighthouseId, questServer } from './fixtures/quests.ts'
+import { enterPlayerView, leavePlayerView } from './fixtures/player-view.ts'
 
 // RYT-006: the quest journal. Players read published quests by status, with a quiet mark on what
 // changed since they last opened them; the DM writes, reveals objectives one by one and publishes.
@@ -368,16 +369,15 @@ test('RYT-006 leaving by navigation, Back or Escape asks before unsaved changes 
 test('RYT-006 switching to the Player view and back keeps unsaved edits', async ({
   page,
 }, info) => {
-  test.skip(phone(info.project.name), 'The sheet covers the header switch on phones')
+  test.skip(phone(info.project.name), 'The sheet covers the header on phones')
   await identityFixture(page, { modules: ['party', 'quests'] })
   await questServer({ dm: true }).install(page)
   await page.goto(`${journal}?quest=${lighthouseId}`)
   const editor = page.locator('form.quest-editor')
   await editor.getByLabel('Título').fill('The darker lighthouse')
-  const preview = page.getByRole('switch', { name: /Vista jugador/ })
-  await preview.click()
+  await enterPlayerView(page, null)
   await expect(page.getByRole('article', { name: 'The dark lighthouse' })).toBeVisible()
-  await preview.click()
+  await leavePlayerView(page)
   await expect(editor.getByLabel('Título')).toHaveValue('The darker lighthouse')
   await expect(editor.getByText('Cambios sin guardar')).toBeVisible()
 })

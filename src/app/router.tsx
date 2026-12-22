@@ -7,9 +7,11 @@ import {
   useLocation,
   useNavigate,
 } from 'react-router'
-import { Suspense, useEffect } from 'react'
+import { Suspense, useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { LoadingScreen } from '@/shared/ui/loading-screen'
+import { LoadingPage, LoadingScreen } from '@/shared/ui/loading-screen'
+import { rememberOpened } from '@/shared/lib/boot-shape'
 import { PartBoundary } from '@/shared/ui/part-boundary'
 import { lazyPart } from '@/shared/lib/failed-parts'
 import { Layout, SettingsRoute } from './layout'
@@ -18,6 +20,7 @@ import {
   CampaignHub,
   InviteTablePage,
   JoinPage,
+  campaignsQuery,
   useCampaign,
   type CampaignMark,
 } from '@/features/campaigns'
@@ -172,8 +175,45 @@ function PageOutlet({ look = 'page' }: { look?: 'page' | 'start' }) {
   const title = shellTitle(pathname)
   return (
     <PartBoundary look={look} at={pathname} name={title ? t(title) : undefined}>
-      <Outlet />
+      {look === 'page' ? <WaitingOutlet part={pathname.split('/')[3]} /> : <Outlet />}
     </PartBoundary>
+  )
+}
+
+/**
+ * RYT-262: a part that is still loading leaves the frame, its header and navigation where they are
+ * and waits as the page's shape. One boundary per section: a navigation is a transition, which
+ * would keep the last page on screen, as if the tap had done nothing, until the part arrived.
+ */
+function WaitingOutlet({ part }: { part: string | undefined }) {
+  return (
+    <Suspense key={part ?? ''} fallback={<LoadingPage />}>
+      <Outlet />
+    </Suspense>
+  )
+}
+
+function FrameOutlet() {
+  const { pathname } = useLocation()
+  return <WaitingOutlet part={pathname.split('/')[1]} />
+}
+
+/**
+ * The campaign inside the app's frame: the page's shape until the list first answers. The boundary
+ * stays mounted under it: mounting it again after a failed read would ask again, without end.
+ */
+function CampaignEntry() {
+  const { state } = useAuth()
+  const { isPending, fetchStatus } = useQuery(campaignsQuery(state.user!.id))
+  // Without signal the list is paused: the campaign kept on the device takes the page (RYT-160).
+  const waiting = isPending && fetchStatus !== 'paused'
+  return (
+    <>
+      {waiting && <LoadingPage />}
+      <div style={{ display: waiting ? 'none' : 'contents' }}>
+        <CampaignBoundary shellTitle={shellTitle} />
+      </div>
+    </>
   )
 }
 
@@ -199,6 +239,14 @@ const shellTitle = (pathname: string) => documentTitleKey({ pathname, live: true
 export function AppRouter() {
   const { state } = useAuth()
   const live = config.VITE_DATA_MODE === 'supabase'
+  // Until the session is first known the opening screen goes on alone: the app's frame would come
+  // with a visitor's header and change it at once. A later check happens inside the frame.
+  const known = state.status !== 'loading'
+  const [opened, setOpened] = useState(known)
+  if (known && !opened) setOpened(true)
+  useEffect(() => {
+    if (known) rememberOpened()
+  }, [known])
   return (
     <BrowserRouter basename={routerBasename(import.meta.env.BASE_URL)}>
       <RestoreReturnTo />
@@ -226,93 +274,103 @@ export function AppRouter() {
               </Route>
             </Route>
           )}
+          {!opened &&
+            ['settings', '*'].map((path) => (
+              <Route key={path} path={path} element={<LoadingScreen />} />
+            ))}
           <Route element={<Layout />}>
-            {/* RYT-069: Settings is a drawer; old links open it over the home screen. */}
-            <Route path="settings" element={<SettingsRoute />} />
-            {/* RYT-115: public documents, reachable signed out, so they sit before the gate. */}
-            <Route path="privacy" element={<LegalPage kind="privacy" />} />
-            <Route path="terms" element={<LegalPage kind="terms" />} />
-            {live && state.status !== 'signed-in' ? (
-              <Route
-                path="*"
-                element={state.status === 'loading' ? <LoadingScreen /> : <SignInPage />}
-              />
-            ) : (
-              <>
+            <Route element={<FrameOutlet />}>
+              {/* RYT-069: Settings is a drawer; old links open it over the home screen. */}
+              <Route path="settings" element={<SettingsRoute />} />
+              {/* RYT-115: public documents, reachable signed out, so they sit before the gate. */}
+              <Route path="privacy" element={<LegalPage kind="privacy" />} />
+              <Route path="terms" element={<LegalPage kind="terms" />} />
+              {live && state.status !== 'signed-in' ? (
                 <Route
-                  index
+                  path="*"
                   element={
-                    live ? (
-                      <CampaignHub campaignMark={hubNewsMark} />
-                    ) : (
-                      <Navigate to="/glossary" replace />
-                    )
+                    state.status === 'loading' ? <LoadingScreen shape="compass" /> : <SignInPage />
                   }
                 />
-
-                {live && (
+              ) : (
+                <>
                   <Route
-                    path="campaign/:campaignId"
-                    element={<CampaignBoundary shellTitle={shellTitle} />}
-                  >
-                    <Route element={<AiPendingLayer />}>
-                      <Route element={<NewsLayer />}>
-                        <Route element={<TradeLayer />}>
-                          <Route element={<CampaignAiLayer />}>
-                            <Route element={<CampaignTreasuryLayer />}>
-                              <Route element={<CampaignGlossaryLayer />}>
-                                <Route element={<SearchLayer />}>
-                                  <Route element={<ChronicleLiveLayer />}>
-                                    <Route element={<PageOutlet />}>
-                                      <Route index element={<CampaignLanding />} />
-                                      <Route
-                                        path="party"
-                                        element={
-                                          <>
-                                            <PlayerAiStrip />
-                                            <CharacterParty lead={<LastTime />} />
-                                          </>
-                                        }
-                                      />
-                                      <Route
-                                        path="party/roster"
-                                        element={<CharacterRosterPage />}
-                                      />
-                                      <Route
-                                        path="party/:characterId"
-                                        element={<CharacterSheetPage />}
-                                      />
-                                      <Route
-                                        path="party/:characterId/create"
-                                        element={<CharacterCreationPage />}
-                                      />
-                                      <Route path="members" element={<DmCenterPage />} />
-                                      <Route path="session" element={<SessionPage />} />
-                                      {/* RYT-027: the storeroom moved into the DM Command Center. */}
-                                      <Route path="items" element={<ItemsRedirect />} />
-                                      <Route path="inventory" element={<InventoryPage />} />
-                                      <Route path="shops" element={<ShopsPage />} />
-                                      <Route path="quests" element={<QuestsPage />} />
-                                      <Route path="chronicles/*" element={<ChroniclesPage />} />
-                                      <Route path="combat" element={<CombatPage />} />
-                                      <Route
-                                        path="combat/:encounterId"
-                                        element={
-                                          <CombatEncounterPage projection={TableProjectionButton} />
-                                        }
-                                      />
-                                      <Route
-                                        path="combat/:encounterId/table"
-                                        element={<CombatTablePage />}
-                                      />
-                                      <Route path="glossary" element={<GlossaryPage />} />
-                                      <Route path="glossary/:entryId" element={<GlossaryPage />} />
-                                      <Route path="tabletop" element={<TabletopPage />} />
-                                      <Route
-                                        path="tabletop/:sceneId"
-                                        element={<TabletopScenePage />}
-                                      />
-                                      <Route path="*" element={<ModulePage />} />
+                    index
+                    element={
+                      live ? (
+                        <CampaignHub campaignMark={hubNewsMark} />
+                      ) : (
+                        <Navigate to="/glossary" replace />
+                      )
+                    }
+                  />
+
+                  {live && (
+                    <Route path="campaign/:campaignId" element={<CampaignEntry />}>
+                      <Route element={<AiPendingLayer />}>
+                        <Route element={<NewsLayer />}>
+                          <Route element={<TradeLayer />}>
+                            <Route element={<CampaignAiLayer />}>
+                              <Route element={<CampaignTreasuryLayer />}>
+                                <Route element={<CampaignGlossaryLayer />}>
+                                  <Route element={<SearchLayer />}>
+                                    <Route element={<ChronicleLiveLayer />}>
+                                      <Route element={<PageOutlet />}>
+                                        <Route index element={<CampaignLanding />} />
+                                        <Route
+                                          path="party"
+                                          element={
+                                            <>
+                                              <PlayerAiStrip />
+                                              <CharacterParty lead={<LastTime />} />
+                                            </>
+                                          }
+                                        />
+                                        <Route
+                                          path="party/roster"
+                                          element={<CharacterRosterPage />}
+                                        />
+                                        <Route
+                                          path="party/:characterId"
+                                          element={<CharacterSheetPage />}
+                                        />
+                                        <Route
+                                          path="party/:characterId/create"
+                                          element={<CharacterCreationPage />}
+                                        />
+                                        <Route path="members" element={<DmCenterPage />} />
+                                        <Route path="session" element={<SessionPage />} />
+                                        {/* RYT-027: the storeroom moved into the DM Command Center. */}
+                                        <Route path="items" element={<ItemsRedirect />} />
+                                        <Route path="inventory" element={<InventoryPage />} />
+                                        <Route path="shops" element={<ShopsPage />} />
+                                        <Route path="quests" element={<QuestsPage />} />
+                                        <Route path="chronicles/*" element={<ChroniclesPage />} />
+                                        <Route path="combat" element={<CombatPage />} />
+                                        <Route
+                                          path="combat/:encounterId"
+                                          element={
+                                            <CombatEncounterPage
+                                              projection={TableProjectionButton}
+                                            />
+                                          }
+                                        />
+                                        <Route
+                                          path="combat/:encounterId/table"
+                                          element={<CombatTablePage />}
+                                        />
+                                        <Route path="glossary" element={<GlossaryPage />} />
+                                        <Route
+                                          path="glossary/:entryId"
+                                          element={<GlossaryPage />}
+                                        />
+                                        <Route path="tabletop" element={<TabletopPage />} />
+                                        <Route
+                                          path="tabletop/:sceneId"
+                                          element={<TabletopScenePage />}
+                                        />
+                                        <Route path="*" element={<ModulePage />} />
+                                      </Route>
                                     </Route>
                                   </Route>
                                 </Route>
@@ -322,40 +380,40 @@ export function AppRouter() {
                         </Route>
                       </Route>
                     </Route>
+                  )}
+                  {/* RYT-245: a table link or a typed code; signed out, the gate keeps the address. */}
+                  {live && (
+                    <>
+                      <Route path="unirse" element={<JoinPage />} />
+                      <Route path="unirse/:code" element={<JoinPage />} />
+                    </>
+                  )}
+                  {/* RYT-233, RYT-237: AI connection consent and the guide to connect an AI app. */}
+                  {live && (
+                    <>
+                      <Route path="oauth/consent" element={<ConsentPage />} />
+                      <Route path="connect-ai" element={<ConnectGuidePage />} />
+                    </>
+                  )}
+                  {/* RYT-093: the content library, for editor accounts (the database decides). */}
+                  {live && (
+                    <>
+                      <Route path="admin" element={<AdminPage />} />
+                      <Route path="library" element={<LibraryPage />} />
+                      <Route path="library/:packId" element={<LibraryPage />} />
+                      <Route path="library/:packId/:kind" element={<LibraryPage />} />
+                      <Route path="library/:packId/:kind/:entryId" element={<LibraryPage />} />
+                    </>
+                  )}
+                  {/* The SRD glossary also works outside a campaign (demo and account home). */}
+                  <Route element={<StandaloneGlossaryLayer />}>
+                    <Route path="glossary" element={<GlossaryPage />} />
+                    <Route path="glossary/:entryId" element={<GlossaryPage />} />
                   </Route>
-                )}
-                {/* RYT-245: a table link or a typed code; signed out, the gate keeps the address. */}
-                {live && (
-                  <>
-                    <Route path="unirse" element={<JoinPage />} />
-                    <Route path="unirse/:code" element={<JoinPage />} />
-                  </>
-                )}
-                {/* RYT-233, RYT-237: AI connection consent and the guide to connect an AI app. */}
-                {live && (
-                  <>
-                    <Route path="oauth/consent" element={<ConsentPage />} />
-                    <Route path="connect-ai" element={<ConnectGuidePage />} />
-                  </>
-                )}
-                {/* RYT-093: the content library, for editor accounts (the database decides). */}
-                {live && (
-                  <>
-                    <Route path="admin" element={<AdminPage />} />
-                    <Route path="library" element={<LibraryPage />} />
-                    <Route path="library/:packId" element={<LibraryPage />} />
-                    <Route path="library/:packId/:kind" element={<LibraryPage />} />
-                    <Route path="library/:packId/:kind/:entryId" element={<LibraryPage />} />
-                  </>
-                )}
-                {/* The SRD glossary also works outside a campaign (demo and account home). */}
-                <Route element={<StandaloneGlossaryLayer />}>
-                  <Route path="glossary" element={<GlossaryPage />} />
-                  <Route path="glossary/:entryId" element={<GlossaryPage />} />
-                </Route>
-                <Route path="*" element={<ModulePage />} />
-              </>
-            )}
+                  <Route path="*" element={<ModulePage />} />
+                </>
+              )}
+            </Route>
           </Route>
         </Routes>
       </Suspense>

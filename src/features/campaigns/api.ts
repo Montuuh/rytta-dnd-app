@@ -1,11 +1,18 @@
-import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
+import { notifyManager, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth'
 import { config } from '@/shared/lib/config'
 import { slowPollMs } from '@/shared/lib/live-poll'
-import type { CampaignRepository, ChosenContent, CreateCampaignInput } from './domain/campaign'
+import type {
+  Campaign,
+  CampaignCover,
+  CampaignRepository,
+  ChosenContent,
+  CreateCampaignInput,
+} from './domain/campaign'
+import type { CoverChange } from './domain/campaign-cover'
 import { syncCampaignShells } from './domain/campaign-shell'
 import { CampaignStartError, chosenKey, type StartChange } from './domain/campaign-start'
-import { setDiceSettings, setPartyLevel } from './data/settings-repository'
+import { setCampaignCover, setDiceSettings, setPartyLevel } from './data/settings-repository'
 import { CampaignSettingsError, type DiceSettings } from './domain/settings'
 
 async function repository(): Promise<CampaignRepository> {
@@ -184,6 +191,35 @@ export function useSetPartyLevel(campaignId: string) {
       await client.invalidateQueries({ queryKey: ['private', userId] })
     },
   })
+}
+
+/**
+ * RYT-262: the DM sets the campaign's cover (null: the one derived from it). A plain function, not a
+ * mutation, because the undo notice calls it after the sheet that made the change has gone. The
+ * campaign lists take the answer once it is stored: a poll already on its way is dropped, as it may
+ * bring the cover from before, and the list is read again. It resolves when the screens have
+ * the new cover, so whoever showed it while it was being saved can let go without a flash.
+ */
+export function useChangeCampaignCover(campaignId: string) {
+  const { state, controller } = useAuth()
+  const userId = state.user?.id
+  const client = useQueryClient()
+  return async (cover: CampaignCover | null, requestId: string): Promise<CoverChange> => {
+    const same = () => Boolean(userId) && controller?.getSnapshot().user?.id === userId
+    if (!navigator.onLine || !same()) throw new CampaignSettingsError('unavailable')
+    const change = await setCampaignCover(campaignId, cover, requestId)
+    if (!same()) return change
+    const queryKey = ['private', userId, 'campaigns']
+    await client.cancelQueries({ queryKey })
+    client.setQueriesData<Campaign[]>({ queryKey }, (list) =>
+      list?.map((campaign) =>
+        campaign.id === campaignId ? { ...campaign, cover: change.cover } : campaign,
+      ),
+    )
+    void client.invalidateQueries({ queryKey })
+    await new Promise<void>((resolve) => notifyManager.schedule(resolve))
+    return change
+  }
 }
 
 /**

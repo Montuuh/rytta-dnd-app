@@ -5,6 +5,7 @@ import { capture, expectTouchTargets } from './fixtures/audit.ts'
 import { goldServer } from './fixtures/gold.ts'
 import { coverCampaign } from './fixtures/chronicles-cover.ts'
 import { liveServer } from './fixtures/chronicles-live.ts'
+import { enterPlayerView } from './fixtures/player-view.ts'
 
 /** The close ends in the episode (RYT-258): a campaign with a chronicle nobody has begun. */
 async function chronicle(page: Page) {
@@ -48,7 +49,21 @@ test('RYT-145 the DM can skip combat, grant loot, and carry private notes and th
     return r.fulfill({ json: { revision: saved.revision } })
   })
   await page.goto(url)
-  await page.getByRole('button', { name: 'Cerrar sesión de juego', exact: true }).click()
+  // RYT-262: a journal nobody has written shows an example, named as one, with the journal's labels.
+  const example = page.getByRole('region', { name: 'Ejemplo' })
+  await expect(example.getByRole('term')).toHaveText([
+    'Último encuentro',
+    'Prometido al grupo',
+    'Próxima escena',
+    'Cabo suelto privado',
+    'La última vez',
+  ])
+  expect(
+    (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze())
+      .violations,
+  ).toEqual([])
+  await capture(page, info.outputPath('session-example.png'))
+  await page.getByRole('button', { name: 'Terminar la partida de hoy', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Revisar combate' })).toBeFocused()
   await page.getByRole('button', { name: 'Omitir' }).click()
   await page.getByRole('button', { name: 'Prometer una recompensa' }).click()
@@ -77,9 +92,11 @@ test('RYT-145 the DM can skip combat, grant loot, and carry private notes and th
   ).toEqual([])
   await expectTouchTargets(page, 'main button:visible')
   await capture(page, info.outputPath('session-wizard.png'))
-  await page.getByRole('button', { name: 'Guardar y cerrar' }).click()
-  await expect(page.getByText('Sesión cerrada')).toBeVisible()
+  await page.getByRole('button', { name: 'Guardar y terminar' }).click()
+  await expect(page.getByText('Partida terminada')).toBeVisible()
   await page.reload()
+  await expect(page.getByText('El molino', { exact: true })).toBeVisible()
+  await expect(example).toHaveCount(0)
   for (const value of ['El molino', 'El cuervo es un espía', 'Dos monedas para Bea'])
     await expect(page.getByText(value, { exact: true })).toBeVisible()
   const other = await browser.newContext({ baseURL: info.project.use.baseURL })
@@ -96,7 +113,7 @@ test('RYT-145 the DM can skip combat, grant loot, and carry private notes and th
     await expect(player.getByText('El cuervo es un espía')).toHaveCount(0)
     await expect(player.getByText('El molino')).toHaveCount(0)
     expect(dmReads).toBe(0)
-    await page.getByRole('button', { name: 'Cerrar sesión de juego', exact: true }).click()
+    await page.getByRole('button', { name: 'Terminar la partida de hoy', exact: true }).click()
     await page.getByRole('button', { name: 'Omitir', exact: true }).click()
     await page.getByRole('button', { name: 'Omitir', exact: true }).click()
     // A changed step can no longer be skipped, only gone on from.
@@ -111,7 +128,7 @@ test('RYT-145 the DM can skip combat, grant loot, and carry private notes and th
     const writes = () =>
       server.book.calls.filter((c) => c.method === 'write_chronicle_summary').length
     expect(writes()).toBe(1)
-    await page.getByRole('button', { name: 'Guardar y cerrar' }).click()
+    await page.getByRole('button', { name: 'Guardar y terminar' }).click()
     await expect(page.getByText('El cuervo es un espía', { exact: true })).toBeVisible()
     expect(writes()).toBe(1)
     await player.reload()
@@ -148,7 +165,7 @@ test('RYT-145 a stale close keeps the DM draft and offers the current saved vers
   await page.getByLabel('Cabo suelto privado').fill('Cambio desde el móvil')
   await page.getByRole('button', { name: 'Siguiente' }).click()
   await page.getByRole('textbox', { name: 'Resumen para la mesa' }).fill('Llegasteis al río')
-  await page.getByRole('button', { name: 'Guardar y cerrar' }).click()
+  await page.getByRole('button', { name: 'Guardar y terminar' }).click()
   await expect(page.getByRole('alert')).toContainText('Tus cambios siguen aquí')
   await expect(page.getByRole('textbox', { name: 'Resumen para la mesa' })).toHaveValue(
     'Llegasteis al río',
@@ -156,7 +173,7 @@ test('RYT-145 a stale close keeps the DM draft and offers the current saved vers
   await page.getByRole('button', { name: 'Atrás' }).click()
   await expect(page.getByLabel('Cabo suelto privado')).toHaveValue('Cambio desde el móvil')
   await page
-    .getByRole('button', { name: 'Descartar mi borrador y cargar la sesión guardada' })
+    .getByRole('button', { name: 'Descartar mi borrador y cargar el diario guardado' })
     .click()
   await page.getByRole('button', { name: 'Siguiente' }).click()
   await page.getByRole('button', { name: 'Siguiente' }).click()
@@ -179,13 +196,7 @@ test('RYT-145 the DM can read the published recap in player preview', async ({ p
     }),
   )
   await page.goto(`./campaign/${campaignId}/members`)
-  await page.getByRole('switch', { name: 'Vista jugador', exact: true }).click()
-  const picker = page.getByRole('dialog', { name: 'Ver como jugador' })
-  const banner = page.getByText('Viendo como jugador · Arin')
-  await expect(banner.or(picker)).toBeVisible()
-  if (await picker.isVisible())
-    await picker.getByRole('button', { name: 'Arin', exact: true }).click()
-  await expect(banner).toBeVisible()
+  await enterPlayerView(page)
   await page.getByRole('link', { name: 'RYTTA The Sunken Coast · Inicio' }).click()
   let dmReads = 0
   page.on('request', (r) => {
@@ -220,8 +231,8 @@ test('RYT-145 a failed save can be retried with the same request and private not
   await page.getByRole('button', { name: 'Siguiente' }).click()
   await page.getByLabel('Cabo suelto privado').fill('Llave oculta')
   await page.getByRole('button', { name: 'Siguiente' }).click()
-  await page.getByRole('button', { name: 'Guardar y cerrar' }).click()
+  await page.getByRole('button', { name: 'Guardar y terminar' }).click()
   await expect(page.getByRole('alert')).toContainText('Tus cambios siguen aquí')
-  await page.getByRole('button', { name: 'Guardar y cerrar' }).click()
-  await expect(page.getByText('Sesión cerrada')).toBeVisible()
+  await page.getByRole('button', { name: 'Guardar y terminar' }).click()
+  await expect(page.getByText('Partida terminada')).toBeVisible()
 })

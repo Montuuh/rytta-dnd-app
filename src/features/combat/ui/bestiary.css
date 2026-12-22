@@ -189,8 +189,9 @@ html:has(.bst:not([data-desk])) {
   flex: 1 1 0;
   min-width: 5rem;
 }
-/* The ··· button is as tall as the field and Filters at any text size. */
-.bst-toolbar-tools > .mantine-ActionIcon-root {
+/* The "+" is as tall as the field and Filters at any text size. */
+.bst-toolbar-search .bst-add {
+  flex: none;
   --ai-size: var(--bst-control) !important;
 }
 /* The filters in force: one muted line with a Clear button (the shared filter line). */
@@ -1014,6 +1015,16 @@ html:has(.bst:not([data-desk])) {
 .bst-head-menu {
   flex: none;
 }
+.bst-add-menu .mantine-Menu-itemLabel {
+  font-weight: 600;
+}
+.bst-add-hint {
+  display: block;
+  font-size: var(--fs-meta);
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--app-muted);
+}
 .bst-filter-button[data-active] {
   color: var(--app-accent);
   box-shadow: var(--select-underline);
@@ -1724,7 +1735,7 @@ button.bst-thumb:focus-visible {
   gap: 12px;
 }
 
-/* The head has no visible content: the phone bar or the panel menu names the panel, the heading stays
+/* On phones the command centre's bar names the panel and holds its menu: the heading stays
    for assistive technology and the head takes no space (the pane starts that much higher). */
 .bst-head.is-quiet {
   position: absolute;

@@ -1,4 +1,4 @@
-import { test, expect, type Page, type Route } from '@playwright/test'
+import { test, expect, type Locator, type Page, type Route } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { beaId, campaignId, characterId, identityFixture, peerId } from './fixtures/identity.ts'
 import { dmHomeOrder, dmHomeServer } from './fixtures/dm-home.ts'
@@ -352,7 +352,7 @@ test.describe('Ahora', () => {
     await expectTouchTargets(page, 'main a:visible, main button:visible')
   })
 
-  test('a session open: elapsed time, last note, filled Añadir nota, Cerrar sesión to the close', async ({
+  test('a session open: elapsed time, last note, filled Añadir nota, Terminar la partida de hoy to the close', async ({
     page,
   }, info) => {
     test.skip(info.project.name === 'identity-desktop', 'phone and tablet')
@@ -364,14 +364,16 @@ test.describe('Ahora', () => {
     await expect(card).toContainText('Desde hace 1 h 20')
     await expect(card).toContainText('Arin rompe el sello de la cripta')
     await expect(card).toContainText('Bajan a la cripta del faro')
-    await expect(card.getByRole('link', { name: 'Cerrar sesión' })).toHaveAttribute(
+    await expect(card.getByRole('link', { name: 'Terminar la partida de hoy' })).toHaveAttribute(
       'href',
       /\/session\?close=1$/,
     )
     // On a phone the two actions stack full width: no label breaks inside half a button.
     if (width(page) < 768) {
       const add = await card.getByRole('button', { name: 'Añadir nota' }).boundingBox()
-      const close = await card.getByRole('link', { name: 'Cerrar sesión' }).boundingBox()
+      const close = await card
+        .getByRole('link', { name: 'Terminar la partida de hoy' })
+        .boundingBox()
       expect(close!.y).toBeGreaterThan(add!.y + add!.height - 1)
       expect(Math.abs(close!.width - add!.width)).toBeLessThanOrEqual(1)
     }
@@ -379,7 +381,7 @@ test.describe('Ahora', () => {
     await expect(card.getByText('Oriol quiere unirse')).toHaveCount(0)
     await expect(waiting(page).getByText('Oriol quiere unirse')).toBeVisible()
     expect(await filledControls(page)).toEqual(['Añadir nota'])
-    // The floating Note button would repeat the card's action.
+    // The Note button would repeat the card's action.
     await expect(page.locator('.live-quill')).toHaveCount(0)
     await card.getByRole('button', { name: 'Añadir nota' }).click()
     await expect(page.getByRole('dialog')).toBeVisible()
@@ -636,14 +638,14 @@ test.describe('the landing as a whole', () => {
     await expect(page.locator('.dm-side-nav .dm-nav-count')).toHaveCount(0)
   })
 
-  test('Ajustes de la campaña opens the seven with their values; Escape gives focus back', async ({
+  test('Ajustes de la campaña opens the cover and the seven with their values; Escape gives focus back', async ({
     page,
   }, info) => {
     test.skip(info.project.name === 'identity-desktop', 'the side list holds them from 1200 px')
     await world(page)
     await page.goto(home)
     const row = page.getByRole('button', { name: 'Ajustes de la campaña' })
-    await expect(row).toHaveAccessibleDescription('Miembros, Tesorería, Módulos activos y 4 más')
+    await expect(row).toHaveAccessibleDescription('Portada, Miembros, Tesorería y 5 más')
     await row.click()
     const sheet = page.getByRole('dialog', { name: 'Ajustes de la campaña' })
     await expect(sheet.getByRole('link')).toHaveCount(7)
@@ -1427,7 +1429,7 @@ test.describe('RYT-260 the shell around every screen', () => {
         seen.switches += switches.length
       }
       expect(seen.fields).toBeGreaterThan(3)
-      expect(seen.switches).toBeGreaterThan(8)
+      expect(seen.switches).toBeGreaterThan(7)
     })
 
   for (const size of ['100%', '150%'])
@@ -1496,4 +1498,355 @@ test.describe('RYT-260 the shell around every screen', () => {
       }
     }
   })
+})
+
+test.describe('RYT-262 the cover of the campaign', () => {
+  const names = {
+    city: 'Ciudad',
+    coast: 'Costa',
+    desert: 'Desierto',
+    forest: 'Bosque',
+    frost: 'Hielo',
+    mountains: 'Montañas',
+    swamp: 'Pantano',
+    underdark: 'Subsuelo',
+  } as const
+  type Name = keyof typeof names
+  type Fixture = Awaited<ReturnType<typeof identityFixture>>
+  const asked = (fixture: Fixture) =>
+    fixture.calls
+      .filter((call) => call.method === 'set_campaign_cover')
+      .map((call) => call.body.new_cover)
+  const requestIds = (fixture: Fixture) =>
+    fixture.calls
+      .filter((call) => call.method === 'set_campaign_cover')
+      .map((call) => call.body.request_id)
+  const paintingIn = async (scope: Locator) =>
+    ((await scope.locator('.campaign-cover-art').getAttribute('src')) ?? '').match(
+      /covers\/(\w+)\.webp/,
+    )![1] as Name
+  const settingsButton = (page: Page) => page.getByRole('button', { name: 'Ajustes de la campaña' })
+  const settings = (page: Page) => page.getByRole('dialog', { name: 'Ajustes de la campaña' })
+  const sheet = (page: Page) => page.getByRole('dialog', { name: 'Portada', exact: true })
+  const covers = (page: Page) => sheet(page).getByRole('radiogroup', { name: 'Portada' })
+  const cover = (page: Page, name: Name) =>
+    covers(page).getByRole('radio', { name: names[name], exact: true })
+  const notice = (page: Page) => page.locator('.mantine-Notification-root')
+  /** The row of the settings sheet, or the entry of the side list from 1200 px. */
+  const entry = (page: Page) =>
+    width(page) < 1200
+      ? settings(page).getByRole('button', { name: /^Portada/ })
+      : page.locator('.dm-side-nav').getByRole('button', { name: /^Portada/ })
+  async function openCovers(page: Page) {
+    if (width(page) < 1200) await settingsButton(page).click()
+    await entry(page).click()
+    await expect(covers(page).getByRole('radio')).toHaveCount(8)
+  }
+  /** A cover other than the one drawn now. */
+  const otherThan = (now: Name): Name => (now === 'frost' ? 'coast' : 'frost')
+
+  test('the DM changes it with one touch, undoes it to what there was, and My campaigns follows', async ({
+    page,
+  }) => {
+    const { fixture } = await world(page)
+    await page.goto('./')
+    // Nobody chose a cover yet: the settings show the painting My campaigns draws for it.
+    const card = page.locator('.hub-cover').first()
+    const before = await paintingIn(card)
+    await page.goto(home)
+    if (width(page) < 1200) await settingsButton(page).click()
+    await expect(entry(page)).toHaveAccessibleName(`Portada ${names[before]}`)
+    expect(await paintingIn(entry(page))).toBe(before)
+    if (width(page) < 1200)
+      // First of the settings, above Miembros.
+      await expect(settings(page).locator('.dm-rows > li').first()).toContainText('Portada')
+    else
+      await expect(
+        page.getByRole('list', { name: 'Ajustes' }).getByRole('listitem').first(),
+      ).toContainText('Portada')
+    if (width(page) >= 1200) {
+      // The painting stands at the end of its line, as tall a row as the others.
+      const [own, next] = await Promise.all(
+        [
+          entry(page),
+          page.locator('.dm-side-nav').getByRole('link', { name: 'Módulos activos' }),
+        ].map((row) => row.boundingBox()),
+      )
+      expect(own!.height).toBe(next!.height)
+    }
+    await entry(page).click()
+    await expect(cover(page, before)).toBeChecked()
+    await expect(cover(page, before)).toBeFocused()
+
+    const chosen = otherThan(before)
+    await cover(page, chosen).click()
+    await expect(cover(page, chosen)).toBeChecked()
+    await expect(sheet(page).getByRole('status')).toHaveText(`Portada: ${names[chosen]}`)
+    expect(asked(fixture)).toEqual([chosen])
+    await axeClean(page)
+    await expectTouchTargets(sheet(page), 'button:visible')
+    // The one that is on is not asked for again.
+    await cover(page, chosen).click()
+    expect(asked(fixture)).toEqual([chosen])
+
+    await sheet(page).getByRole('button', { name: 'Deshacer' }).click()
+    await expect(sheet(page).getByRole('status')).toHaveText(`Portada: ${names[before]}`)
+    await expect(cover(page, before)).toBeChecked()
+    await expect(cover(page, before)).toBeFocused()
+    await expect(sheet(page).getByRole('button', { name: 'Deshacer' })).toHaveCount(0)
+    // Undo gives back exactly what was stored: nothing, so the painting is derived again.
+    expect(asked(fixture)).toEqual([chosen, null])
+
+    await cover(page, chosen).click()
+    await expect(sheet(page).getByRole('status')).toHaveText(`Portada: ${names[chosen]}`)
+    await page.goto('./')
+    await expect.poll(() => paintingIn(card)).toBe(chosen)
+  })
+
+  test('Back closes one sheet at a time; outside, a notice keeps Deshacer', async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name === 'identity-desktop', 'one sheet from 1200 px')
+    const { fixture } = await world(page)
+    await page.goto(home)
+    await openCovers(page)
+    const before = await paintingIn(covers(page).locator('[aria-checked="true"]'))
+    await cover(page, otherThan(before)).click()
+    await expect(sheet(page).getByRole('button', { name: 'Deshacer' })).toBeVisible()
+
+    await page.goBack()
+    await expect(sheet(page)).toHaveCount(0)
+    await expect(settings(page)).toBeVisible()
+    await expect(entry(page)).toBeFocused()
+    expect(await paintingIn(entry(page))).toBe(otherThan(before))
+    await expect(notice(page)).toHaveCount(0)
+    // Opened again, the change can still be undone from the sheet.
+    await entry(page).click()
+    await expect(sheet(page).getByRole('button', { name: 'Deshacer' })).toBeVisible()
+    await sheet(page).getByRole('button', { name: 'Volver' }).click()
+    await expect(entry(page)).toBeFocused()
+
+    await page.goBack()
+    await expect(settings(page)).toHaveCount(0)
+    await expect(settingsButton(page)).toBeFocused()
+    await expect(page).toHaveURL(new RegExp(`${campaignId}$`))
+    await expect(notice(page)).toContainText(`Portada: ${names[otherThan(before)]}`)
+    await expectTouchTargets(notice(page), 'button:visible')
+    await notice(page).getByRole('button', { name: 'Deshacer' }).click()
+    await expect(notice(page)).toContainText(`Portada: ${names[before]}`)
+    await expect(notice(page).getByRole('button', { name: 'Deshacer' })).toHaveCount(0)
+    await expect(settingsButton(page)).toBeFocused()
+    expect(asked(fixture)).toEqual([otherThan(before), null])
+  })
+
+  test('the cross closes everything, and the focus is on what opened it', async ({ page }) => {
+    await world(page)
+    await page.goto(home)
+    await openCovers(page)
+    await expect(sheet(page).getByRole('button', { name: 'Volver' })).toHaveCount(
+      width(page) < 1200 ? 1 : 0,
+    )
+    await sheet(page).getByRole('button', { name: 'Cerrar' }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(width(page) < 1200 ? settingsButton(page) : entry(page)).toBeFocused()
+    await expect(notice(page)).toHaveCount(0)
+    // Nothing of the two sheets is left in the history: Back leaves the page.
+    await page.waitForTimeout(700)
+    expect(
+      await page.evaluate(
+        () => (history.state as { ryttaOverlays?: string[] } | null)?.ryttaOverlays ?? [],
+      ),
+    ).toEqual([])
+  })
+
+  test('keyboard: the arrows only move, Enter chooses, Escape closes one at a time', async ({
+    page,
+  }) => {
+    const { fixture } = await world(page)
+    await page.goto(home)
+    const wide = width(page) >= 1200
+    if (!wide) {
+      await settingsButton(page).focus()
+      await page.keyboard.press('Enter')
+      await expect(settings(page)).toBeVisible()
+    }
+    await entry(page).focus()
+    await page.keyboard.press('Enter')
+    await expect(covers(page).getByRole('radio', { checked: true })).toBeFocused()
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('ArrowDown')
+    const reached = await paintingIn(page.locator(':focus'))
+    await expect(cover(page, reached)).not.toBeChecked()
+    expect(asked(fixture)).toEqual([])
+    await page.keyboard.press('Enter')
+    await expect(cover(page, reached)).toBeChecked()
+    await expect(sheet(page).getByRole('button', { name: 'Deshacer' })).toBeVisible()
+    expect(asked(fixture)).toEqual([reached])
+    await page.keyboard.press('Tab')
+    await expect(sheet(page).getByRole('button', { name: 'Deshacer' })).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(sheet(page)).toHaveCount(0)
+    await expect(entry(page)).toBeFocused()
+    if (!wide) {
+      await expect(settings(page)).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(settings(page)).toHaveCount(0)
+      await expect(settingsButton(page)).toBeFocused()
+    }
+    await expect(notice(page).getByRole('button', { name: 'Deshacer' })).toBeVisible()
+  })
+
+  test('without connection nothing changes and Reintentar saves it', async ({ page, context }) => {
+    const { fixture } = await world(page)
+    await page.goto(home)
+    await openCovers(page)
+    const before = await paintingIn(covers(page).locator('[aria-checked="true"]'))
+    const chosen = otherThan(before)
+    await context.setOffline(true)
+    await cover(page, chosen).click()
+    await expect(sheet(page).getByRole('alert')).toHaveText(
+      'Sin conexión. Reintenta cuando vuelva.',
+    )
+    await expect(cover(page, before)).toBeChecked()
+    expect(asked(fixture)).toEqual([])
+    await context.setOffline(false)
+    await sheet(page).getByRole('button', { name: 'Reintentar' }).click()
+    await expect(cover(page, chosen)).toBeChecked()
+    await expect(sheet(page).getByRole('status')).toHaveText(`Portada: ${names[chosen]}`)
+    expect(asked(fixture)).toEqual([chosen])
+  })
+
+  test('an answer that got lost is asked again with the same request; a refusal has no retry', async ({
+    page,
+  }) => {
+    const { fixture } = await world(page)
+    await page.goto(home)
+    await openCovers(page)
+    const before = await paintingIn(covers(page).locator('[aria-checked="true"]'))
+    const chosen = otherThan(before)
+    fixture.failNextCover('Unavailable', true)
+    await cover(page, chosen).click()
+    await expect(sheet(page).getByRole('alert')).toHaveText('No se pudo cambiar la portada.')
+    await axeClean(page)
+    await sheet(page).getByRole('button', { name: 'Reintentar' }).click()
+    await expect(sheet(page).getByRole('status')).toHaveText(`Portada: ${names[chosen]}`)
+    const [first, second] = requestIds(fixture)
+    expect(second).toBe(first)
+    // The replayed answer still knows what there was before.
+    await sheet(page).getByRole('button', { name: 'Deshacer' }).click()
+    await expect(cover(page, before)).toBeChecked()
+
+    fixture.failNextCover('Forbidden')
+    await cover(page, chosen).click()
+    await expect(sheet(page).getByRole('alert')).toHaveText(
+      'Solo un DM de la campaña puede cambiar la portada.',
+    )
+    await expect(cover(page, before)).toBeChecked()
+    await expect(sheet(page).getByRole('button', { name: 'Reintentar' })).toHaveCount(0)
+  })
+
+  test('a list read from before the change never brings the old cover back; the last touch wins', async ({
+    page,
+  }) => {
+    await page.clock.install()
+    const { fixture } = await world(page)
+    await page.goto(home)
+    await openCovers(page)
+    const before = await paintingIn(covers(page).locator('[aria-checked="true"]'))
+    const chosen = otherThan(before)
+    // The poll left before the change and answers after it, with the cover of then.
+    const stale = structuredClone(fixture.campaignRows())
+    let release = () => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    let late = 0
+    await page.route('**/rest/v1/rpc/list_my_campaigns_with_modules', async (route) => {
+      if (late++ > 0) return route.fallback()
+      await held
+      return json(route, stale).catch(() => undefined)
+    })
+    await page.clock.fastForward(61_000)
+    await expect.poll(() => late).toBe(1)
+    await page.route('**/rest/v1/rpc/set_campaign_cover', async (route) => {
+      await later(300)
+      return route.fallback()
+    })
+    // Every painting the entry draws from now on.
+    await entry(page).evaluate((node) => {
+      const seen: string[] = []
+      ;(window as unknown as { seen: string[] }).seen = seen
+      const read = () => {
+        const src = node.querySelector('.campaign-cover-art')?.getAttribute('src') ?? ''
+        if (seen.at(-1) !== src) seen.push(src)
+        requestAnimationFrame(read)
+      }
+      read()
+    })
+    await cover(page, 'swamp').click()
+    await cover(page, chosen).click()
+    await expect(sheet(page).getByRole('status')).toHaveText(`Portada: ${names[chosen]}`)
+    release()
+    await page.waitForTimeout(600)
+    const seen = await page.evaluate(() => (window as unknown as { seen: string[] }).seen)
+    expect(seen.map((src) => src.match(/covers\/(\w+)/)![1])).toEqual([before, 'swamp', chosen])
+    expect(asked(fixture)).toEqual(['swamp', chosen])
+    await expect(cover(page, chosen)).toBeChecked()
+  })
+
+  test('150% text: the names are whole, nothing scrolls sideways and the line stays in sight', async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== 'identity-mobile', 'phone only')
+    await world(page)
+    await page.goto(home)
+    await page.addStyleTag({ content: 'html { font-size: 150% !important; }' })
+    await openCovers(page)
+    await cover(page, 'underdark').click()
+    await expect(sheet(page).getByRole('button', { name: 'Deshacer' })).toBeInViewport({ ratio: 1 })
+    expect(
+      await sheet(page).evaluate(
+        (node) =>
+          [node, ...node.querySelectorAll<HTMLElement>('.cover-card-name, .cover-line')].filter(
+            (el) => el.scrollWidth > el.clientWidth + 1,
+          ).length,
+      ),
+    ).toBe(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    if (process.env.RYT_EVIDENCE)
+      await page.screenshot({ path: 'docs/evidence/ui-review/ryt-262/cover-large-text-390.png' })
+  })
+
+  test('a Player has no such setting', async ({ page }) => {
+    await identityFixture(page, { player: true })
+    await page.goto(home)
+    await expect(page).toHaveURL(/\/party$/)
+    await expect(page.getByRole('button', { name: /^Portada/ })).toHaveCount(0)
+  })
+
+  for (const theme of ['default', 'parchment'])
+    test(`capture the cover (${theme})`, async ({ page }) => {
+      test.skip(!process.env.RYT_EVIDENCE, 'evidence only')
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await page.addInitScript((value) => localStorage.setItem('rytta-theme', value), theme)
+      await world(page, { thread: true })
+      const shot = (name: string) =>
+        page.screenshot({
+          path: `docs/evidence/ui-review/ryt-262/cover-${name}-${theme}-${width(page)}.png`,
+        })
+      await page.goto(home)
+      await expect(now(page)).toContainText('La última vez')
+      if (width(page) < 1200) {
+        await settingsButton(page).click()
+        await expect(entry(page).locator('[data-ready]')).toBeVisible()
+        await shot('settings')
+      } else await shot('side-list')
+      await entry(page).click()
+      await expect(covers(page).locator('[data-ready]')).toHaveCount(8)
+      await shot('sheet')
+      await cover(page, 'frost').click()
+      await expect(sheet(page).getByRole('button', { name: 'Deshacer' })).toBeVisible()
+      await shot('changed')
+      await sheet(page).getByRole('button', { name: 'Cerrar' }).click()
+      await expect(notice(page)).toBeVisible()
+      await shot('notice')
+    })
 })

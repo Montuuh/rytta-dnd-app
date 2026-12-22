@@ -1164,6 +1164,10 @@ export async function identityFixture(
   const partyRequests = new Map<string, { actor: string; payload: string; result: number | null }>()
   const levelUpRequests = new Map<string, { actor: string; payload: string; revision: number }>()
   let nextPartyLevelError: string | null = null
+  // RYT-262: the cover RPC, its replays and a one-shot failure (`lost`: saved, the answer never comes).
+  type CoverAnswer = { cover: string | null; previous: string | null }
+  const coverRequests = new Map<string, { actor: string; payload: string; result: CoverAnswer }>()
+  let nextCoverError: { message: string; lost: boolean } | null = null
   let nextLevelUpError: string | null = null
   let sent: { id: string; email: string; expires_at: string }[] = []
   const characterEvents: {
@@ -1670,6 +1674,29 @@ export async function identityFixture(
       )
       partyRequests.set(String(body.request_id), { actor, payload, result: level })
       return respond(level)
+    }
+    if (method === 'set_campaign_cover') {
+      const target = campaigns.find((c) => c.id === body.target_campaign)
+      const dm =
+        target?.id === campaignId
+          ? members.find((m) => m.user_id === actor)?.role === 'dm'
+          : target?.role === 'dm' && actor === currentId
+      if (!target || !dm) return respond({ code: '42501', message: 'Forbidden' }, 403)
+      const cover = body.new_cover === null ? null : String(body.new_cover)
+      const payload = JSON.stringify([body.target_campaign, cover])
+      const prior = coverRequests.get(String(body.request_id))
+      if (prior)
+        return prior.actor === actor && prior.payload === payload
+          ? respond(prior.result)
+          : respond({ code: '22023', message: 'Request mismatch' }, 400)
+      const failure = nextCoverError
+      nextCoverError = null
+      if (failure && !failure.lost)
+        return respond({ message: failure.message }, failure.message === 'Unavailable' ? 503 : 403)
+      const result = { cover, previous: (target as { cover?: string | null }).cover ?? null }
+      campaigns = campaigns.map((c) => (c.id === target.id ? { ...c, cover } : c))
+      coverRequests.set(String(body.request_id), { actor, payload, result })
+      return failure ? respond({ message: failure.message }, 503) : respond(result)
     }
     // RYT-133: the dice settings, the roll log and what each account may read of it.
     const diceMember = () => {
@@ -2681,6 +2708,12 @@ export async function identityFixture(
     /** RYT-130: the next set_party_level fails (nothing applied) with this server message. */
     failNextPartyLevel: (message = 'Unavailable') => {
       nextPartyLevelError = message
+    },
+    /** RYT-262: the campaign list as it is stored now. */
+    campaignRows: () => campaigns,
+    /** RYT-262: the next set_campaign_cover fails; `lost` stores it first, as a dropped answer does. */
+    failNextCover: (message = 'Unavailable', lost = false) => {
+      nextCoverError = { message, lost }
     },
     /** RYT-130: the next apply_level_up fails (nothing applied) with this server message. */
     failNextLevelUp: (message = 'Unavailable') => {

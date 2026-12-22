@@ -4,11 +4,13 @@ import { useTranslation } from 'react-i18next'
 import { UNSAFE_NavigationContext } from 'react-router'
 import { afterOverlayEntriesSettle, useBackToClose } from './use-back-to-close'
 
-/** How a page is left: any move of the router (a link, a jump), Back, or the Player view switch. */
+/** How a page is left: any move of the router (a link, a jump), Back, or the Player view. */
 export type WayOut = 'route' | 'back' | 'view'
 
-/** The header's switch and the preview's own way back: they change who looks, not the address. */
-const viewControls = '.preview-switch, .preview-banner button'
+/** The page that holds its ways out, for the one that does not go through the router. */
+let holdView: ((go: () => void) => void) | null = null
+/** Enters or leaves the Player view: it changes who looks, not the address, and may be held too. */
+export const changeView = (go: () => void) => (holdView ? holdView(go) : go())
 
 type Router = {
   push: (...args: never[]) => void
@@ -67,24 +69,12 @@ export function useWaysOut(holding: boolean, ask: (way: WayOut, go: () => void) 
 
   useEffect(() => {
     if (!held) return
-    const onClick = (event: MouseEvent) => {
-      if (passing.current || !(event.target instanceof Element)) return
-      const root = event.target.closest(viewControls)
-      const control = root?.matches('button') ? root : root?.querySelector('input')
-      if (!(control instanceof HTMLElement)) return
-      event.preventDefault()
-      event.stopPropagation()
-      asked.current('view', () => {
-        passing.current = true
-        control.click()
-        passing.current = false
-      })
-    }
+    const hold = (go: () => void) => asked.current('view', go)
+    holdView = hold
     const onUnload = (event: BeforeUnloadEvent) => event.preventDefault()
-    document.addEventListener('click', onClick, true)
     window.addEventListener('beforeunload', onUnload)
     return () => {
-      document.removeEventListener('click', onClick, true)
+      if (holdView === hold) holdView = null
       window.removeEventListener('beforeunload', onUnload)
     }
   }, [held])

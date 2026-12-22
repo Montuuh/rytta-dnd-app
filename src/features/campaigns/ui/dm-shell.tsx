@@ -7,12 +7,14 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { closeOnEscapeWhileOpening } from '@/shared/ui/escape-while-opening'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
+import { NoteSlot } from '@/shared/ui/note-slot'
 import { Drawer } from '@/shared/ui/overlays'
 import { PageHead } from '@/shared/ui/page-head'
 import { afterOverlayEntriesSettle } from '@/shared/ui/use-back-to-close'
 import { sentInvitationsQuery } from '../api'
 import { useCampaign } from '../campaign-context'
 import { dmPanelGroups, dmPlaceHref, type DmPanel, type DmPlace } from '../domain/dm-panels'
+import { CoverNavEntry } from './cover-setting'
 import { dmGroupLabels, dmPanelIcons, dmPanelLabels } from './dm-panel-meta'
 import './dm-center.css'
 
@@ -30,6 +32,7 @@ export function DmCenterShell({
   pendingInvitations,
   sideNav = 'always',
   refresh,
+  panelMenu,
   children,
 }: {
   current: DmPlace
@@ -42,6 +45,8 @@ export function DmCenterShell({
   sideNav?: 'always' | 'wide'
   /** The refresh control, only where it refetches what is on screen. */
   refresh?: ReactNode
+  /** RYT-262: the panel's own `···`, at the end of the phone bar's title. */
+  panelMenu?: ReactNode
   children: ReactNode
 }) {
   const { t } = useTranslation()
@@ -126,20 +131,24 @@ export function DmCenterShell({
               <ChevronLeft size={18} aria-hidden="true" />
               {t('dm.backHome')}
             </Link>
+            <NoteSlot place="head" />
             {refresh && <div className="dm-phone-refresh">{refresh}</div>}
           </div>
-          <UnstyledButton
-            ref={switcher}
-            className="dm-switcher"
-            aria-haspopup="dialog"
-            aria-expanded={sheetOpen}
-            aria-label={`${t(dmPanelLabels[panel])}, ${t('dm.switchPanel')}`}
-            onClick={openSheet}
-          >
-            <PanelIcon size={20} aria-hidden="true" className="dm-switcher-icon" />
-            <span className="dm-switcher-name">{t(dmPanelLabels[panel])}</span>
-            <ChevronDown size={20} aria-hidden="true" className="dm-switcher-chevron" />
-          </UnstyledButton>
+          <div className="dm-phone-bar-title">
+            <UnstyledButton
+              ref={switcher}
+              className="dm-switcher"
+              aria-haspopup="dialog"
+              aria-expanded={sheetOpen}
+              aria-label={`${t(dmPanelLabels[panel])}, ${t('dm.switchPanel')}`}
+              onClick={openSheet}
+            >
+              <PanelIcon size={20} aria-hidden="true" className="dm-switcher-icon" />
+              <span className="dm-switcher-name">{t(dmPanelLabels[panel])}</span>
+              <ChevronDown size={20} aria-hidden="true" className="dm-switcher-chevron" />
+            </UnstyledButton>
+            {panelMenu}
+          </div>
         </div>
       )}
       <div className="dm-shell-body">
@@ -210,6 +219,8 @@ function DmNavList({
             {t(dmGroupLabels[group.key])}
           </p>
           <ul aria-labelledby={`${id}-${group.key}`} className="dm-nav-list">
+            {/* RYT-262: the cover opens its sheet from here; on phones it is in the home's settings. */}
+            {group.key === 'settings' && !onChoose && <CoverNavEntry />}
             {group.panels.map((panel) => {
               const Icon = dmPanelIcons[panel]
               const pending = description(panel)

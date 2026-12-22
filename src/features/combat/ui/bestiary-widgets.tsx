@@ -278,6 +278,7 @@ export function NumberDial({
   ariaLabel,
   className,
   step: increment = 1,
+  decimals = false,
   commitOnBlur = false,
 }: {
   label: ReactNode
@@ -293,10 +294,12 @@ export function NumberDial({
   autoFocus?: boolean
   className?: string
   step?: number
+  /** One decimal place, written with the language's separator (distances in metres). */
+  decimals?: boolean
   /** Keep a typed value local until Enter or focus leaves the dial. Buttons commit immediately. */
   commitOnBlur?: boolean
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [draft, setDraft] = useState<number | string | null>(null)
   const displayed = draft ?? value
   const name = ariaLabel ?? (typeof label === 'string' ? label : '')
@@ -321,7 +324,9 @@ export function NumberDial({
       classNames={{ input: 'bst-dial-input', label: 'bst-dial-label' }}
       hideControls
       step={increment}
-      allowDecimal={false}
+      allowDecimal={decimals}
+      decimalScale={decimals ? 1 : undefined}
+      decimalSeparator={decimals ? ((1.1).toLocaleString(i18n.language)[1] ?? '.') : undefined}
       min={min}
       max={max}
       clampBehavior="blur"

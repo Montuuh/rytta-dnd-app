@@ -1,5 +1,5 @@
-/* RYT-112 landing. The hero is a painted scene under a dark scrim, so its ink is fixed cream in
- * both themes; the capability lists below use the theme tokens. */
+/* RYT-262 landing: the painting keeps its own light in every theme and no words on it; the plate
+ * under it (beside it from a tablet up) uses the theme tokens. */
 .landing {
   display: grid;
   gap: 24px;
@@ -8,70 +8,58 @@
 }
 
 .landing-hero {
-  position: relative;
-  isolation: isolate;
+  display: grid;
   overflow: hidden;
-  border-radius: var(--mantine-radius-lg);
   border: 1px solid var(--app-border);
-  background: #140f0b;
-  color: #f5ebd6;
-  min-height: 30rem;
-  display: flex;
-  align-items: flex-start;
+  border-radius: var(--mantine-radius-lg);
+  background: var(--app-surface);
 }
 
-.landing-art,
+.landing-art {
+  display: block;
+  position: relative;
+  min-width: 0;
+  /* What the plate leaves of a phone's height, so the three ways in stay in sight. */
+  height: clamp(140px, calc(100svh - 446px), 360px);
+  background: #140f0b;
+}
+
 .landing-art img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  z-index: -2;
-}
-
-.landing-art img {
   object-fit: cover;
   object-position: center bottom;
 }
 
-.landing-hero::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(
-    to bottom,
-    rgb(20 15 11 / 0.94) 0,
-    rgb(20 15 11 / 0.84) 48%,
-    rgb(20 15 11 / 0.18) 100%
-  );
-}
-
-.landing-copy {
+.landing-plate {
   display: grid;
-  justify-items: start;
-  gap: 14px;
-  padding: 24px 20px 28px;
-  max-width: 34rem;
+  align-content: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 20px 20px 12px;
+  border-top: 1px solid color-mix(in srgb, var(--app-accent) 45%, var(--app-border));
 }
 
-.landing-emblem {
-  border-color: rgb(245 235 214 / 0.35);
-}
-
-.landing-copy h1 {
+.landing-plate p {
   margin: 0;
-  color: #f5ebd6;
-  font-size: var(--fs-h1);
-  line-height: 1.1;
 }
 
 .landing-lede {
-  margin: 0;
-  color: #f5ebd6;
-  font-size: var(--fs-body);
-  line-height: 1.5;
+  font-family: Georgia, Cambria, serif;
+  font-size: var(--fs-h3);
+  line-height: 1.4;
   text-wrap: pretty;
+}
+
+.landing-help {
+  margin-block: -4px 4px;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
 }
 
 /* RYT-245: the visitor arrived through a table link. */
@@ -79,77 +67,38 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0;
-  color: #f5ebd6;
-  font-size: var(--fs-body);
   font-weight: 650;
 }
 
 .landing-join svg {
   flex: none;
-  color: #f6c478;
+  color: var(--app-accent);
 }
 
-.landing-note {
-  margin: 0;
-  color: #e3d3b6;
-  font-size: var(--fs-meta);
-}
-
-.landing-copy .landing-alert {
-  width: 100%;
-}
-
-.landing-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.landing-actions .landing-example {
-  --button-hover: rgb(245 235 214 / 0.14);
-  --button-color: #f5ebd6;
-  --button-hover-color: #f5ebd6;
-  --button-bd: 1px solid rgb(245 235 214 / 0.6);
-  min-height: 48px;
-}
-
-.landing-copy .landing-example.mantine-Button-root,
-.landing-copy .landing-example .mantine-Button-label {
-  color: #f5ebd6;
-  border-color: rgb(245 235 214 / 0.65);
-}
-
-/* Google's neutral button: white fill, grey outline, dark ink. */
-.landing-copy .sign-in-google {
+/* The one filled action, in the colours Google gives its button: white on dark, black on light. */
+.landing-plate .sign-in-google {
   --button-bg: #ffffff;
   --button-hover: #f1ece4;
   --button-color: #1f1f1f;
   --button-bd: 1px solid #747775;
-  min-height: 48px;
   font-weight: 600;
 }
 
-.landing-copy .sign-in-google.mantine-Button-root,
-.landing-copy .sign-in-google .mantine-Button-label {
-  color: #1f1f1f;
+html[data-mantine-color-scheme='light'] .landing-plate .sign-in-google {
+  --button-bg: #131314;
+  --button-hover: #2b2b2d;
+  --button-color: #e3e3e3;
+  --button-bd: 1px solid #8e918f;
 }
 
-.landing-copy .landing-retry.mantine-Button-root {
-  color: #f5ebd6;
-}
-
-.landing-copy .landing-retry {
-  --button-bg: transparent;
-  --button-hover: rgb(245 235 214 / 0.14);
-  --button-color: #f5ebd6;
-  --button-bd: 1px solid rgb(245 235 214 / 0.6);
-}
-
-/* The page focus colour can be too dark on the scrim in light themes. */
-.landing-hero :focus-visible {
-  outline: 3px solid #f6c478;
-  outline-offset: 3px;
+.landing-example {
+  justify-self: center;
+  min-height: 44px;
+  padding-inline: 8px;
+  color: var(--app-accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 .landing-uses {
@@ -193,41 +142,68 @@
 
 @media (min-width: 48em) {
   .landing-hero {
-    min-height: 26rem;
-    align-items: center;
+    min-height: 30rem;
   }
-  .landing-hero::before {
-    background: linear-gradient(
-      to right,
-      rgb(20 15 11 / 0.92) 0,
-      rgb(20 15 11 / 0.8) 45%,
-      rgb(20 15 11 / 0.1) 85%
-    );
+
+  .landing-plate {
+    padding: 32px;
   }
-  .landing-art img {
-    object-position: center;
+
+  .landing-lede {
+    margin-bottom: 8px;
+    font-size: var(--fs-h2);
+    line-height: 1.3;
   }
-  .landing-copy {
-    padding: 40px 40px;
-  }
+
   .landing-uses {
     grid-template-columns: 1fr 1fr;
   }
 }
 
-/* A phone held sideways: the sign-in button must clear the fold, so the hero loses its height
- * and padding and the emblem (decorative) steps aside. */
-@media (max-height: 480px) {
+/* Side by side: from a tablet up, and on a phone held sideways, where the way in must clear the
+ * fold. The wide painting shows its candle and its dice. */
+@media (min-width: 48em), (max-height: 480px) and (orientation: landscape) {
   .landing-hero {
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  }
+
+  .landing-art {
+    height: auto;
+  }
+
+  .landing-art img {
+    object-position: 18% center;
+  }
+
+  .landing-plate {
+    border-top: 0;
+    border-inline-start: 1px solid color-mix(in srgb, var(--app-accent) 45%, var(--app-border));
+  }
+}
+
+@media (max-height: 480px) and (orientation: landscape) {
+  .landing-hero {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
     min-height: 0;
   }
 
-  .landing-copy {
+  .landing-plate {
     gap: 8px;
-    padding: 14px 20px 16px;
+    padding: 12px 20px;
   }
 
-  .landing-copy .landing-emblem {
-    display: none;
+  .landing-lede {
+    margin: 0;
+    font-size: var(--fs-body);
+    line-height: 1.35;
+  }
+}
+
+/* An upright phone: the painting runs from edge to edge under the header. */
+@media (max-width: 47.99em) and (min-height: 481px) {
+  .landing-hero {
+    margin: -16px -16px 0;
+    border-width: 0 0 1px;
+    border-radius: 0;
   }
 }

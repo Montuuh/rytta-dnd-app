@@ -59,7 +59,8 @@ const conditions = (list: readonly IdleCondition[]): SearchOption[] =>
   list.map((condition) => ({ id: `condition:${condition.id}`, type: 'condition', condition }))
 
 function goBlocks(entries: readonly SearchEntryOf<'go'>[]): SearchBlock[] {
-  const of = (place: string) => entries.filter(({ source }) => source.place === place)
+  const of = (place: string) =>
+    entries.filter(({ source }) => source.place === place && !source.typed)
   const block = (id: string, label: SearchText, list: SearchEntryOf<'go'>[]): SearchBlock[] =>
     list.length > 0 ? [{ id, label, part: 'places', options: rows(list) }] : []
   return [

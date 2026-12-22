@@ -9,6 +9,7 @@ import {
   reserveIds,
 } from './fixtures/identity.ts'
 import { expectNamesHoldText, expectTouchTargets } from './fixtures/audit.ts'
+import { enterPlayerView } from './fixtures/player-view.ts'
 
 // RYT-044: Player character roster, first-character onboarding, limit of four and the
 // active character that alone appears in Party.
@@ -326,7 +327,7 @@ test('English light roster', async ({ page }, info) => {
 test('the DM Player preview shows the roster read-only', async ({ page }) => {
   const f = await identityFixture(page, { linkedPlayer: true, reserve: ['Bram'] })
   await page.goto(`./campaign/${campaignId}/party`)
-  await page.getByRole('switch', { name: 'Vista jugador', exact: true }).click()
+  await enterPlayerView(page)
   await page.getByRole('link', { name: 'Mis personajes, 2 en total' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Personajes de Arin' })).toBeVisible()
   await expect(page.getByRole('radio')).toHaveCount(0)
@@ -551,7 +552,7 @@ test('RYT-096 the DM and the DM Player view never list free characters', async (
     page.getByRole('heading', { level: 1, name: 'Personajes de los jugadores' }),
   ).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Personajes libres' })).toHaveCount(0)
-  await page.getByRole('switch', { name: 'Vista jugador', exact: true }).click()
+  await enterPlayerView(page)
   await expect(page.getByRole('heading', { level: 1, name: 'Personajes de Arin' })).toBeVisible()
   await expect(page.getByRole('button', { name: /Jugar con/ })).toHaveCount(0)
   expect(f.calls.filter((c) => c.method === 'list_claimable_characters')).toHaveLength(0)

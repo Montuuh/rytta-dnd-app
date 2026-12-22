@@ -70,7 +70,7 @@ for (const [language, theme] of [
     await expect(
       page.getByText(
         es
-          ? 'Velocidad 30 pies. Rasgos: Anfibio, Emisario del mar.'
+          ? 'Velocidad 9 m. Rasgos: Anfibio, Emisario del mar.'
           : 'Speed 30 ft. Traits: Amphibious, Emissary of the Sea.',
       ),
     ).toBeVisible()

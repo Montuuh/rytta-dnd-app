@@ -1,5 +1,5 @@
 import { encumbrance, type EquipmentSlot, type Equipped } from '@/features/inventory'
-import { signed } from '@/shared/lib/signed'
+import { signed, signedWith } from '@/shared/lib/signed'
 import type { Abilities, Build, Vitals } from './sheet'
 import {
   abilityKeys,
@@ -348,6 +348,12 @@ export const defaultArmorClass = (
   level = 1,
 ) => acBreakdown(build, equipped, level).total
 
+/** The sum behind a changed speed, "30+10−10": parts in feet, each written by `write`. */
+export const speedFormula = (parts: ModifierPart[], write: (feet: number) => string = String) =>
+  parts
+    .map((part, index) => (index === 0 ? write(part.value) : signedWith(part.value, write)))
+    .join('')
+
 export function speedBreakdown(
   build: Build,
   level = 1,
@@ -420,12 +426,7 @@ export function speedBreakdown(
     parts.reduce((sum, part) => sum + part.value, 0),
   )
   const modified = parts.length > 1
-  const formula = modified
-    ? `${base}${parts
-        .slice(1)
-        .map((p) => signed(p.value))
-        .join('')}`
-    : ''
+  const formula = modified ? speedFormula(parts) : ''
   return { total, base, formula, modified, parts }
 }
 export function spellcasting(build: Build, level: number) {

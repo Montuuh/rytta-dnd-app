@@ -155,6 +155,7 @@ const settingsMessages: [string, CampaignSettingsReason][] = [
   // RYT-142: the declared initiative modifier is above what the sheet allows.
   ['Initiative bonus', 'bonus-too-high'],
   ['Invalid level', 'invalid'],
+  ['Invalid cover', 'invalid'],
   ['Invalid settings', 'invalid'],
   ['Invalid roll', 'invalid'],
   ['Invalid request', 'invalid'],

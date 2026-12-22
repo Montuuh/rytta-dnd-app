@@ -79,7 +79,11 @@ test('the headers and the hashed boot script reach the browser as generated', as
 
   // The boot script still sets the theme before the app runs: block every bundle and look.
   await page.route('**/assets/**', (route) => route.abort())
-  await page.addInitScript(() => localStorage.setItem('rytta-theme', 'druid'))
+  await page.addInitScript(() => {
+    localStorage.setItem('rytta-theme', 'druid')
+    localStorage.setItem('rytta-opened', '1')
+    localStorage.setItem('sb-rytta-test-auth-token', '{}')
+  })
   const violations = await watch(page)
   await page.goto('./')
   await expect(page.locator('html')).toHaveAttribute('data-rytta-theme', 'druid')
@@ -87,6 +91,9 @@ test('the headers and the hashed boot script reach the browser as generated', as
   expect(
     await page.evaluate(() => document.documentElement.style.getPropertyValue('--boot-bg')),
   ).toBe('#0c110b')
+  // RYT-262: and it decides what this device sees while the app opens.
+  await expect(page.locator('html')).toHaveAttribute('data-boot', 'hub')
+  await expect(page.locator('.page-shape-card')).toHaveCount(2)
   expect(violations).toEqual([])
 })
 

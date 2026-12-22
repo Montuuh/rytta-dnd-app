@@ -9,7 +9,7 @@ import {
   useCampaign,
   useCampaignView,
 } from '@/features/campaigns'
-import { BestiaryPanel } from '@/features/combat'
+import { BestiaryMenu, BestiaryPanel } from '@/features/combat'
 import { CampaignContentPanel } from '@/features/campaign-content'
 import {
   characterRosterQuery,
@@ -24,6 +24,7 @@ import { useAiTools } from '@/shared/ui/ai-tools-context'
 import { ItemStore } from './item-store'
 import { lazyPart } from '@/shared/lib/failed-parts'
 import { PartBoundary } from '@/shared/ui/part-boundary'
+import { usePhone } from '@/shared/ui/use-viewport'
 
 // RYT-233: the AI connections feature loads on its own, never with the app shell.
 const CampaignAiPanel = lazyPart(() =>
@@ -46,6 +47,7 @@ function DmCenter() {
   const campaign = useCampaign()
   const { state } = useAuth()
   const { playerPreview } = useCampaignView()
+  const phone = usePhone()
   const [params] = useSearchParams()
   const dm = campaign.role === 'dm' && !playerPreview
   const encounter = params.get('panel') === 'bestiary' ? params.get('encounter') : null
@@ -61,6 +63,8 @@ function DmCenter() {
     <CampaignMembers
       itemsPanel={dm ? <ItemStore campaignId={campaign.id} /> : undefined}
       bestiaryPanel={dm ? <BestiaryPanel campaignId={campaign.id} /> : undefined}
+      // From 48em the panel shows its own title, with the menu beside it.
+      bestiaryMenu={dm && phone ? <BestiaryMenu campaignId={campaign.id} /> : undefined}
       contentPanel={
         dm ? (
           <>

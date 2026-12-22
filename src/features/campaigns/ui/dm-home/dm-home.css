@@ -293,6 +293,10 @@
 .dm-now-action {
   min-height: 44px;
 }
+/* A long label at large text folds in the middle, as the button beside it is centred. */
+.dm-now-action .mantine-Button-label {
+  text-align: center;
+}
 
 .dm-now-error {
   display: flex;

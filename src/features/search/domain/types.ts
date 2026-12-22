@@ -62,7 +62,14 @@ export type SearchSource =
       sold: { listingId: string; shop: string; price: number } | null
     }
   | { kind: 'character'; characterId: string; className: string; sheet: boolean }
-  | { kind: 'go'; to: string; icon: LucideIcon; place: 'panel' | 'action' | 'screen' }
+  | {
+      kind: 'go'
+      to: string
+      icon: LucideIcon
+      place: 'panel' | 'action' | 'screen'
+      /** Found by typing only: the list before typing has to fit above a phone's keyboard. */
+      typed?: true
+    }
 export type StoreRarity = 'common' | 'uncommon' | 'rare' | 'very_rare' | 'legendary' | 'artifact'
 
 /** A document of one kind with the source of that kind. */

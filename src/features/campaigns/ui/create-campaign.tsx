@@ -10,7 +10,6 @@ import { Modal } from '@/shared/ui/overlays'
 import { Skeleton } from '@/shared/ui/kit/skeleton'
 import { afterOverlayEntriesSettle, useBackToClose } from '@/shared/ui/use-back-to-close'
 import { usePhone } from '@/shared/ui/use-viewport'
-import { artUrl } from '@/shared/ui/art-url'
 import { newRequestId } from '@/shared/lib/request-id'
 import { useAuth } from '@/features/auth'
 import {
@@ -35,6 +34,7 @@ import {
   type ModulePreset,
   type ShippedModuleKey,
 } from '../domain/module-presets'
+import { CoverPicker } from './cover-picker'
 import { campaignModules, moduleGroups } from './module-catalog'
 import './create-campaign.css'
 
@@ -280,36 +280,13 @@ export function CreateCampaignDialog({
               minRows={2}
               {...form.getInputProps('description')}
             />
-            <Radio.Group
+            <CoverPicker
+              look="choose"
               label={t('start.create.cover')}
               description={t(`start.cover.${cover}`)}
               value={cover}
-              onChange={(next) => {
-                const found = campaignCovers.find((name) => name === next)
-                if (found) setCover(found)
-              }}
-            >
-              <div className="create-covers">
-                {campaignCovers.map((name) => (
-                  <Radio.Card
-                    key={name}
-                    value={name}
-                    className="create-cover"
-                    withBorder={false}
-                    aria-label={t(`start.cover.${name}`)}
-                    // One stop in the tab order; the arrow keys move between covers.
-                    tabIndex={cover === name ? 0 : -1}
-                  >
-                    <img src={artUrl(`covers/${name}`)} alt="" decoding="async" />
-                    {cover === name && (
-                      <span className="create-cover-seal" aria-hidden="true">
-                        <Check size={14} strokeWidth={3} />
-                      </span>
-                    )}
-                  </Radio.Card>
-                ))}
-              </div>
-            </Radio.Group>
+              onPick={setCover}
+            />
           </div>
         ) : (
           <div className="create-fields">

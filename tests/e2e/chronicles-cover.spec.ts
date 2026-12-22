@@ -12,6 +12,7 @@ import {
   coverPictureId,
   nineEpisodes,
 } from './fixtures/chronicles-cover.ts'
+import { enterPlayerView } from './fixtures/player-view.ts'
 
 // RYT-258: Crónicas opens on its cover and grows with the table. What shows in each state is decided
 // and tested in src/features/chronicles/domain (shelf, cover); here the screens draw it.
@@ -662,13 +663,7 @@ test('the DM previewing as a Player sees no place that only DM-only things fill'
   expect(await tabNames(page)).toEqual(['Portada', 'Álbum', 'Reparto'])
   await expect(page.locator('.cov-step[data-state="done"]')).toHaveCount(0)
 
-  await page.getByRole('switch', { name: 'Vista jugador', exact: true }).click()
-  const picker = page.getByRole('dialog', { name: 'Ver como jugador' })
-  const banner = page.getByText('Viendo como jugador · Arin')
-  await expect(banner.or(picker)).toBeVisible()
-  if (await picker.isVisible())
-    await picker.getByRole('button', { name: 'Arin', exact: true }).click()
-  await expect(banner).toBeVisible()
+  await enterPlayerView(page)
   await page.getByRole('link', { name: 'Crónicas' }).first().click()
   await expect(page.getByRole('list', { name: 'Primeros pasos' })).toBeVisible()
   await expect(places(page)).toHaveCount(0)

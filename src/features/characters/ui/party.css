@@ -1,6 +1,6 @@
-/* RYT-097 Party led by portraits. The Player's own character and the DM's characters are plates
-   with the name on the art; teammates are 4:5 portrait cards. Widgets carry the meaning (HP
-   meter, AC seal, exhaustion dots and pips, the purse ledger); no pills. Tokens only. */
+/* RYT-097 Party led by portraits. The Player's own character is a plate with the name on the art;
+   teammates are 4:5 portrait cards. Widgets carry the meaning (HP meter, AC seal, exhaustion dots,
+   the purse ledger); no pills. Tokens only. The DM's lines are in party-line.css. */
 
 .party-vitals,
 .party-mate {
@@ -51,22 +51,6 @@
   hyphens: auto;
   text-wrap: balance;
 }
-/* The name link reaches 44px without moving the lines around it. */
-.party-plate-name-link {
-  display: inline-block;
-  min-inline-size: 44px;
-  padding-block: 8px;
-  margin-block: -8px;
-  pointer-events: auto;
-  color: inherit;
-  text-decoration: none;
-  border-radius: 4px;
-}
-.party-plate-name-link:hover {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.18em;
-}
 .party-plate-sub {
   margin: 0;
   font-size: var(--fs-meta);
@@ -112,12 +96,9 @@
 }
 .party-hp-now {
   font-family: Georgia, Cambria, serif;
-  font-size: var(--fs-stat);
+  font-size: clamp(2.4rem, 2.1rem + 1.2vw, 3rem);
   line-height: 1;
   color: var(--app-text);
-}
-.party-vitals[data-size='lg'] .party-hp-now {
-  font-size: clamp(2.4rem, 2.1rem + 1.2vw, 3rem);
 }
 .party-hp-max {
   margin-inline-start: -3px;
@@ -175,13 +156,6 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--app-muted);
-}
-.party-vitals[data-size='md'] .party-seal-shield {
-  width: 2.9rem;
-  height: 2.9rem;
-}
-.party-vitals[data-size='md'] .party-seal-value {
-  font-size: 1.15rem;
 }
 
 /* Read-only exhaustion: flame, label and six dots filled in the danger colour. */
@@ -309,39 +283,6 @@
   font-variant-numeric: lining-nums tabular-nums;
   overflow-wrap: anywhere;
 }
-.party-ledger-steps {
-  display: inline-flex;
-  gap: 6px;
-}
-/* Gold opens its editor: the value and a pencil key under it (where the other columns keep
-   their steppers) are one control. */
-.party-gold-button {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  max-width: 100%;
-  min-width: 44px;
-  padding: 0 4px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.party-gold-key {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--mantine-radius-default, 8px);
-  color: var(--gold-accent);
-  background: var(--mantine-color-default);
-  border: 1px solid var(--mantine-color-default-border);
-}
-.party-gold-button:hover .party-gold-key {
-  background: var(--mantine-color-default-hover);
-}
 /* Narrow or enlarged text: the ledger becomes rows (label, value, controls). */
 @container plate-body (max-width: 19rem) {
   .party-ledger {
@@ -359,8 +300,7 @@
     border-inline-start: 0;
     border-top: 1px solid var(--app-border);
   }
-  .party-ledger dd,
-  .party-gold-button {
+  .party-ledger dd {
     grid-auto-flow: column;
     justify-items: end;
     align-items: center;
@@ -650,8 +590,7 @@ html[data-mantine-color-scheme='light'] .party-mate[data-hidden] .portrait-plate
     var(--app-raised);
 }
 .party-plate-art .portrait-plate-monogram,
-.party-mate-art .portrait-plate-monogram,
-.party-dm-face .portrait-plate-monogram {
+.party-mate-art .portrait-plate-monogram {
   display: grid;
   place-items: center;
   width: 1.75em;
@@ -679,92 +618,7 @@ html[data-mantine-color-scheme='light'] .party-mate[data-hidden] .portrait-plate
   border: 1px solid color-mix(in srgb, var(--app-text) 20%, transparent);
 }
 
-/* --- DM: one plate per character with counters. --- */
-.party-dm-grid {
-  display: grid;
-  gap: 16px;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-}
-@media (min-width: 48em) {
-  .party-dm-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (min-width: 75em) {
-  .party-dm-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-.party-dm {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  border-radius: 16px;
-  overflow: hidden;
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
-}
-/* RYT-230: the square portrait stands whole beside who the character is. */
-.party-dm-top {
-  display: grid;
-  grid-template-columns: 96px minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 12px;
-  padding: 14px 6px 0 14px;
-}
-.party-dm-face {
-  --plate-ratio: 100%;
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--app-accent) 35%, var(--app-border));
-}
-.party-dm-face .portrait-plate-open img {
-  object-position: 50% 50%;
-}
-.party-dm-face .portrait-plate-empty {
-  background: var(--app-raised);
-}
-.party-dm-face .portrait-plate-monogram {
-  font-size: 2rem;
-}
-.party-dm-who {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-  padding-top: 2px;
-}
-.party-dm-name.mantine-Title-root {
-  margin: 0;
-  font-size: var(--fs-h3, 1.25rem);
-  line-height: 1.15;
-  overflow-wrap: break-word;
-  hyphens: auto;
-}
-/* The name opens the sheet: a 44px tall target without growing the row. */
-.party-dm-name .party-plate-name-link {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 44px;
-  padding-block: 0;
-  margin-block: -10px;
-}
-.party-dm-levelup {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 2px 0 0;
-  font-size: var(--fs-meta);
-  font-weight: 700;
-  color: var(--app-accent);
-}
-.party-dm-levelup svg {
-  flex-shrink: 0;
-}
-.party-dm-body {
-  padding: 12px 14px 14px;
-  gap: 12px;
-}
+/* --- The DM's page head. The lines of the DM are in party-line.css. --- */
 .page-head:has(.party-head-actions) .page-head-main {
   flex: 1 1 auto;
 }
@@ -791,87 +645,6 @@ html[data-mantine-color-scheme='light'] .party-mate[data-hidden] .portrait-plate
     flex: 1 1 10rem;
   }
 }
-.party-dm-owner {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  margin: 0;
-  font-size: var(--fs-meta);
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.party-dm-owner svg {
-  flex-shrink: 0;
-  color: var(--app-accent);
-}
-.party-dm-owner[data-free] {
-  font-weight: 500;
-  font-style: italic;
-  color: var(--app-muted);
-}
-.party-dm-owner[data-free] svg {
-  color: var(--app-muted);
-}
-.party-dm-more.mantine-ActionIcon-root {
-  margin-inline-end: -8px;
-}
-.party-dm-exhaustion {
-  display: grid;
-  gap: 8px;
-}
-.party-dm-exhaustion-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  font-size: var(--fs-meta);
-  color: var(--app-muted);
-}
-.party-dm-exhaustion-head svg {
-  color: var(--exhaustion-accent);
-}
-.party-dm-exhaustion-value {
-  margin-inline-start: auto;
-  font-family: Georgia, Cambria, serif;
-  font-size: 1.15rem;
-  color: var(--app-text);
-  font-variant-numeric: lining-nums tabular-nums;
-}
-.party-dm-exhaustion-value span {
-  font-size: var(--fs-meta);
-  color: var(--app-muted);
-}
-.party-dm-exhaustion .exhaustion-pips {
-  display: grid;
-  grid-template-columns: repeat(6, 44px);
-  gap: 6px;
-}
-.party-dm-exhaustion .exhaustion-pip {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border-radius: 12px;
-  border: 2px solid var(--app-border);
-  background: var(--app-bg);
-  color: var(--app-muted);
-  font: inherit;
-  font-weight: 700;
-  font-size: var(--fs-meta);
-  font-variant-numeric: lining-nums tabular-nums;
-  cursor: pointer;
-}
-.party-dm-exhaustion .exhaustion-pip[data-filled] {
-  background: var(--exhaustion-soft);
-  border-color: var(--exhaustion-accent);
-  color: var(--exhaustion-accent);
-}
-.party-dm-exhaustion .exhaustion-pip:hover:not([data-filled]) {
-  border-color: color-mix(in srgb, var(--exhaustion-accent) 55%, var(--app-border));
-}
-
 /* A sheet still being made: a quiet note and its one action. */
 .party-draft {
   display: flex;
@@ -890,34 +663,7 @@ html[data-mantine-color-scheme='light'] .party-mate[data-hidden] .portrait-plate
   color: var(--app-muted);
 }
 
-/* --- Shared controls (live sharing switch, steppers, the editor rows). --- */
-.live-share-toggle {
-  flex-shrink: 0;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-}
-.live-share-toggle .mantine-Switch-body {
-  align-items: center;
-  min-height: 44px;
-}
-.live-share-toggle .mantine-Switch-track {
-  margin-block: auto;
-}
-.live-share-toggle .mantine-Switch-labelWrapper {
-  display: flex;
-  align-items: center;
-}
-.live-share-toggle .mantine-Switch-label {
-  font-size: var(--fs-meta);
-  font-weight: 600;
-  white-space: nowrap;
-  color: var(--app-text);
-  cursor: pointer;
-}
-.live-share-toggle:not([data-on]) .mantine-Switch-label {
-  color: var(--app-muted);
-}
+/* --- Steppers and the editor's rows. --- */
 .stepper-btn {
   min-width: 44px;
   min-height: 44px;
@@ -926,8 +672,7 @@ html[data-mantine-color-scheme='light'] .party-mate[data-hidden] .portrait-plate
   -webkit-user-select: none;
 }
 /* Pending controls keep focus (aria-disabled) but read as unavailable. */
-.stepper-btn[data-inert],
-.exhaustion-pip[aria-disabled='true'] {
+.stepper-btn[data-inert] {
   opacity: 0.5;
   cursor: not-allowed;
 }

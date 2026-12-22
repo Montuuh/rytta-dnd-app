@@ -5,10 +5,11 @@ export const panelEn = {
   'panel.increase': 'Raise {{label}}',
   'panel.edit': 'Edit the sheet',
   'panel.editing': 'Editing the sheet',
-  'panel.editingHint':
-    'Change class, species, background and values in place and save once. To go through it step by step, use the',
-  'panel.fullWizard': 'full wizard',
-  'panel.saveChanges': 'Save changes',
+  'panel.editingShort': 'Editing',
+  'panel.fullWizard': 'Full wizard',
+  'panel.save': 'Save',
+  'panel.staleDraft':
+    'This sheet changed on another device. Save again to keep your version, or cancel to keep the other one.',
   'panel.synced': 'Saved. Your class features and resources were brought up to date.',
   'panel.leaveTitle': 'Leave without saving?',
   'panel.leaveBody': 'You have unsaved changes on this sheet. Leaving discards them.',
@@ -257,7 +258,7 @@ export const panelEn = {
   'creation.factOrigin': 'Origin',
   'creation.factBasics': 'Basics',
   'creation.basics':
-    'Initiative {{init}}, speed {{speed}} ft, proficiency {{prof}}, passive Perception {{pp}}',
+    'Initiative {{init}}, speed {{speed}}, proficiency {{prof}}, passive Perception {{pp}}',
   'creation.noResourcesYet': 'None yet',
   'creation.library.loading': 'Loading the campaign’s rules to finish the character…',
   'creation.library.error':
@@ -320,7 +321,7 @@ export const panelEn = {
   'creation.noSkillsYet': 'None chosen',
   'creation.spellCount_one': '{{count}} spell',
   'creation.spellCount_other': '{{count}} spells',
-  'creation.speciesLine': '{{speed}} ft · {{traits}}',
+  'creation.speciesLine': '{{speed}} · {{traits}}',
   'creation.chooseClass': 'Choose a class to continue.',
   'creation.chooseSpecies': 'Choose a species to continue.',
   'panel.libraryNoneInClass':

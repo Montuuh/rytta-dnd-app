@@ -1,5 +1,6 @@
 import {
   Coins,
+  Eye,
   Gift,
   LayoutDashboard,
   Plus,
@@ -18,6 +19,7 @@ import {
   type DmPlace,
 } from '@/features/campaigns'
 import type { SearchEntryOf, SearchRole } from './types'
+import { viewPlayerAction } from './view-player'
 
 /** The actions a DM repeats: the panel that runs each one and the `?do=` it consumes once. */
 const actions = [
@@ -35,7 +37,7 @@ const actions = [
 
 const places: readonly DmPlace[] = ['home', ...dmPanels]
 type ModuleEntry = (typeof campaignModules)[number]
-type ActionId = (typeof actions)[number]['id'] | 'reward' | 'setLevel'
+type ActionId = (typeof actions)[number]['id'] | 'reward' | 'setLevel' | 'viewPlayer'
 
 /** The names of the places and actions, and the words that find them without being shown. */
 export type GoKey =
@@ -44,6 +46,7 @@ export type GoKey =
   | (typeof actions)[number]['label']
   | 'switcher.reward'
   | 'switcher.setLevel'
+  | 'start.preview'
   | `switcher.kw.${DmPlace | ActionId}`
   | ModuleEntry['label']
   | `search.kw.${ModuleEntry['key']}`
@@ -53,7 +56,7 @@ export type GoInput = {
   campaignId: string
   /** The modules open to Players. */
   modules: readonly string[]
-  /** Where the reader is: a reward opens over that screen. */
+  /** Where the reader is: a reward and the Player view open on that screen. */
   pathname: string
   search: string
   t: (key: GoKey) => string
@@ -111,10 +114,13 @@ export function goDocs(input: GoInput): SearchEntryOf<'go'>[] {
       place: 'action',
     }),
   )
-  const asked = new URLSearchParams(input.search)
-  asked.set('do', 'reward')
+  const here = (run: string) => {
+    const asked = new URLSearchParams(input.search)
+    asked.set('do', run)
+    return `${input.pathname}?${asked.toString()}`
+  }
   const reward = doc('action-reward', 'switcher.reward', 'switcher.kw.reward', {
-    to: `${input.pathname}?${asked.toString()}`,
+    to: here('reward'),
     icon: Coins,
     place: 'action',
   })
@@ -123,5 +129,11 @@ export function goDocs(input: GoInput): SearchEntryOf<'go'>[] {
     icon: TrendingUp,
     place: 'action',
   })
-  return [...panels, invite!, loot!, reward, ...creations, setLevel, ...screens]
+  const viewPlayer = doc('action-viewPlayer', 'start.preview', 'switcher.kw.viewPlayer', {
+    to: here(viewPlayerAction),
+    icon: Eye,
+    place: 'action',
+    typed: true,
+  })
+  return [...panels, invite!, loot!, reward, ...creations, setLevel, viewPlayer, ...screens]
 }

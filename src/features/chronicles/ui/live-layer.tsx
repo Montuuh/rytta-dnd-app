@@ -1,11 +1,12 @@
-import { useEffect, useEffectEvent, useMemo, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { notifications } from '@mantine/notifications'
 import { useQuery } from '@tanstack/react-query'
-import { Feather } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Outlet, useLocation } from 'react-router'
 import { useCampaign } from '@/features/campaigns'
 import { config } from '@/shared/lib/config'
+import { focusWhenReady } from '@/shared/ui/focus-when-ready'
+import { NoteSlotContext, type NotePlace } from '@/shared/ui/note-slot-context'
 import { Drawer } from '@/shared/ui/overlays'
 import { chroniclesQuery, useChronicleAccess } from '../api'
 import { playerView } from '../domain/chronicle'
@@ -14,6 +15,7 @@ import { useCloseSession, useLive, useLiveQueue, useOpenSession, type SentNote }
 import { LiveContext, type LiveTools } from './live-context'
 import { NoteComposer } from './live-composer'
 import { NoteLog } from './live-log'
+import { NoteButton } from './note-button'
 import { UndoLine } from './undo-line'
 import './live.css'
 
@@ -23,9 +25,18 @@ const playScreen = (pathname: string) =>
 const bookScreen = (pathname: string) => /\/chronicles\/book(\/|$)/.test(pathname)
 
 /**
- * RYT-218 (S1 A): the campaign's live notes. While a session is open a Note button sits on every
- * campaign screen; on the play screens it is there before the first note too. The Libro shows the
- * whole session sheet instead of the button.
+ * Where the keyboard goes when the sheet closes: the button that opened it, or the Note button that
+ * stands in its place now (the fight ended meanwhile), or the page.
+ */
+const returnTo = (opener: HTMLElement | null) =>
+  [opener, ...document.querySelectorAll<HTMLElement>('.live-quill')].find(
+    (button) => button?.isConnected && button.getClientRects().length > 0,
+  ) ?? document.getElementById('main-content')
+
+/**
+ * RYT-218 (S1 A): the campaign's live notes. While a session is open the screens draw a Note button
+ * in the place they keep for it (`NoteSlot`); on the play screens it is there before the first note
+ * too. The Libro shows the whole session sheet instead of the button.
  */
 export function ChronicleLiveLayer() {
   const { open, campaign, userId } = useChronicleAccess()
@@ -45,7 +56,6 @@ function LiveNotes() {
   const queue = useLiveQueue()
   const close = useCloseSession()
   const start = useOpenSession()
-  const [buttonHidden, hideButton] = useState(false)
   const waiting = queue.queue.filter((n) => !n.failed).length
   const failed = queue.queue.length - waiting
   const dm = campaign.role === 'dm' && live.data?.dm === true
@@ -92,48 +102,38 @@ function LiveNotes() {
     if (queue.sent) announce(queue.sent)
   }, [queue.sent])
 
+  const opener = useRef<HTMLElement | null>(null)
+  const openSheet = useCallback((from?: HTMLElement) => {
+    const active = document.activeElement
+    opener.current = from ?? (active instanceof HTMLElement ? active : null)
+    setSheet(true)
+  }, [])
+  const closeSheet = () => {
+    setSheet(false)
+    focusWhenReady(() => returnTo(opener.current), { preventScroll: true })
+  }
   const tools = useMemo<LiveTools>(
-    () => ({ live, queue, people, dm, close, start, hideButton, openSheet: () => setSheet(true) }),
-    [live, queue, people, dm, close, start],
+    () => ({ live, queue, people, dm, close, start, openSheet: () => openSheet() }),
+    [live, queue, people, dm, close, start, openSheet],
   )
-  const shown =
-    !book && !buttonHidden && (session !== null || queue.queue.length > 0 || playScreen(pathname))
+  const shown = !book && (session !== null || queue.queue.length > 0 || playScreen(pathname))
+  const slot = useCallback(
+    (place: NotePlace) =>
+      shown ? (
+        <NoteButton place={place} waiting={waiting} failed={failed} onOpen={openSheet} />
+      ) : null,
+    [shown, waiting, failed, openSheet],
+  )
 
   return (
     <LiveContext.Provider value={tools}>
-      <Outlet />
-      {shown && (
-        // Mounted while its sheet is open, so the sheet gives focus back to it on close.
-        <button
-          type="button"
-          className={sheet ? 'live-quill is-away' : 'live-quill'}
-          inert={sheet}
-          onClick={() => setSheet(true)}
-          aria-label={
-            waiting
-              ? t('live.openWaiting', { count: waiting })
-              : failed
-                ? t('live.openFailed', { count: failed })
-                : undefined
-          }
-        >
-          <Feather aria-hidden="true" />
-          <span>{t('live.button')}</span>
-          {waiting > 0 && (
-            <span className="live-count" aria-hidden="true">
-              {t('live.waitingCount', { count: waiting })}
-            </span>
-          )}
-          {waiting === 0 && failed > 0 && (
-            <span className="live-count" aria-hidden="true">
-              {t('live.failedCount', { count: failed })}
-            </span>
-          )}
-        </button>
-      )}
+      <NoteSlotContext.Provider value={slot}>
+        <Outlet />
+      </NoteSlotContext.Provider>
       <Drawer
         opened={sheet}
-        onClose={() => setSheet(false)}
+        onClose={closeSheet}
+        returnFocus={false}
         position="bottom"
         size="auto"
         title={
@@ -161,7 +161,7 @@ function LiveNotes() {
           autoFocus
           onNote={async (payload, picture) => {
             await queue.add(payload, picture)
-            setSheet(false)
+            closeSheet()
           }}
         />
       </Drawer>

@@ -20,6 +20,8 @@ import {
   speciesIndexSchema,
   speciesSizes,
 } from '@/features/characters'
+import { useDistanceFormat } from '@/shared/lib/use-distance'
+import { DistanceInput } from '@/shared/ui/distance-input'
 import { draftsQuery, libraryQuery } from '../api'
 import { indexOf } from '../domain/forms'
 import { srdSlug } from '../domain/srd'
@@ -97,6 +99,7 @@ export function SpeciesFields({
 }) {
   const { t } = useTranslation()
   const [index, setIndex] = useIndex(entry, onChange)
+  const { format: distance } = useDistanceFormat()
   const traits = namedList(index.traits)
   const choices = Array.isArray(index.choices)
     ? (index.choices as { trait: string; options: Named[] }[])
@@ -135,20 +138,17 @@ export function SpeciesFields({
   return (
     <>
       <div className="lib-grid-fields">
-        <NumberInput
+        <DistanceInput
           label={t('library.origins.speed')}
           withAsterisk
-          min={0}
           max={120}
-          step={5}
-          hideControls
-          value={typeof index.speed === 'number' ? index.speed : ''}
+          feet={typeof index.speed === 'number' ? index.speed : null}
           error={
             invalid.has('speed') && (revealed || index.speed !== undefined)
-              ? t('library.origins.speedError')
+              ? t('library.origins.speedError', { max: distance(120) })
               : undefined
           }
-          onChange={(value) => setIndex({ speed: typeof value === 'number' ? value : undefined })}
+          onChange={(speed) => setIndex({ speed: speed ?? undefined })}
         />
         <Select
           label={t('library.origins.size')}

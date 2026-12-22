@@ -18,9 +18,6 @@ export type LiveTools = {
   close: ReturnType<typeof useCloseSession>
   /** RYT-255: the DM opens a session before its first note ("Empezar sesión"). */
   start: ReturnType<typeof useOpenSession>
-  /** RYT-255: a screen that offers the notes itself hides the floating Note button meanwhile;
-   * it must show it again (`false`) when it unmounts. */
-  hideButton: (hidden: boolean) => void
 }
 
 export const LiveContext = createContext<LiveTools | null>(null)

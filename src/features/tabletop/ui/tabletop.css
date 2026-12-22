@@ -69,6 +69,18 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* RYT-262: "Nota" sits right after the title (about 92px, 44px high). While it is there the title
+   asks for less room, so the note stays on the title's row at 360px and at 150% text; the other
+   actions wrap under it as they always did. */
+.tt-head-note {
+  flex: none;
+}
+.tt-head-note:empty {
+  display: none;
+}
+.tt-head:has(.tt-head-note:not(:empty)) .tt-title {
+  flex-basis: 6rem;
+}
 .tt-head-actions {
   display: flex;
   gap: 0.5rem;
@@ -3281,6 +3293,21 @@ html.tt-pm-mode {
     border-left: 0;
   }
 }
+/* With the note on the row (92px more), the round goes first and "next" gets a row of its own before
+   the turn's name is squeezed: both turn lines stay whole. */
+@container (max-width: 30rem) {
+  .tt-pm-strip:has(.tt-pm-note:not(:empty)) .tt-pm-round {
+    display: none;
+  }
+}
+@container (max-width: 27rem) {
+  .tt-pm-strip:has(.tt-pm-note:not(:empty)) .tt-pm-next {
+    order: 4;
+    flex: 1 0 100%;
+    padding: 0 0.5rem 0.25rem 2.75rem;
+    border-left: 0;
+  }
+}
 .tt-pm-name {
   margin: 0;
   overflow: hidden;
@@ -3294,6 +3321,21 @@ html.tt-pm-mode {
 .tt-pm-next .tt-pm-name {
   font-size: 0.9375rem;
   font-weight: 600;
+}
+/* RYT-262: "Nota" ends the first row of the strip (about 92px). Without it the strip is as it was. */
+.tt-pm-note {
+  flex: none;
+  order: 3;
+  padding-right: 0.25rem;
+}
+.tt-pm-note:empty {
+  display: none;
+}
+.tt-pm-next {
+  order: 2;
+}
+.tt-pm-offline {
+  order: 5;
 }
 .tt-pm-offline {
   display: flex;

@@ -13,6 +13,7 @@ import { ChevronsRight, EyeOff, Hourglass, Pencil } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { TurnKey, turnKey } from './turn-key'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
+import { NoteSlot } from '@/shared/ui/note-slot'
 import {
   canEndTurn,
   canRollDeathSave,
@@ -140,10 +141,13 @@ function TableDisplayBody({
             )}
           </Group>
         </div>
-        {(status === 'active' || status === 'initiative') &&
-          // RYT-131: every member opens the same chrome-less table screen from here.
-          // (the DM has it in the bar above both views).
-          !isDm && <TableScreenLink campaignId={campaignId} />}
+        <div className="combat-table-tools">
+          <NoteSlot place="head" />
+          {(status === 'active' || status === 'initiative') &&
+            // RYT-131: every member opens the same chrome-less table screen from here.
+            // (the DM has it in the bar above both views).
+            !isDm && <TableScreenLink campaignId={campaignId} />}
+        </div>
       </header>
       <RunnerError error={error} trigger={trigger} onClose={clear} />
 

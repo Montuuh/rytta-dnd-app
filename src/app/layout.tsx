@@ -7,17 +7,7 @@ import {
   type ComponentType,
   type ReactNode,
 } from 'react'
-import {
-  Button,
-  Drawer,
-  Menu,
-  Popover,
-  Stack,
-  Switch,
-  Text,
-  UnstyledButton,
-  VisuallyHidden,
-} from '@mantine/core'
+import { Button, Drawer, Menu, Stack, Text, UnstyledButton, VisuallyHidden } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import {
   Eye,
@@ -30,7 +20,7 @@ import {
   ShieldCheck,
   UserRound,
 } from 'lucide-react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { modules } from './modules'
 import { documentTitleKey } from './document-title'
@@ -52,7 +42,10 @@ import {
 import { closeOnEscapeWhileOpening } from '@/shared/ui/escape-while-opening'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { PartBoundary } from '@/shared/ui/part-boundary'
-import { useBackToClose } from '@/shared/ui/use-back-to-close'
+import { openerOf } from '@/shared/ui/opener'
+import { Modal } from '@/shared/ui/overlays'
+import { afterOverlayEntriesSettle, useBackToClose } from '@/shared/ui/use-back-to-close'
+import { changeView } from '@/shared/ui/use-ways-out'
 import { artUrl } from '@/shared/ui/art-url'
 import { RecoveryDialog, UsernameDialog, useAuth, useSignOut, useUsername } from '@/features/auth'
 import { RestBanner, RestProvider } from '@/features/rest'
@@ -66,6 +59,7 @@ import {
   SearchCatcher,
   SearchTrigger,
   useSearchStore,
+  viewPlayerAction,
 } from '@/features/search'
 import { ConnectionStatus, ConnectionStrip } from './connection'
 import { useConnection } from './use-connection'
@@ -349,6 +343,17 @@ function BrandLink({
   )
 }
 
+/** Asked for and not entered yet: the members may still load, or a Player has to be chosen. */
+type AskedView = {
+  scope: string
+  /** RYT-246: from Settings, the Player view opens where a Player lands. */
+  landing: boolean
+  choosing: boolean
+  /** Where focus returns when the choice is given up; the page without it. */
+  opener: HTMLElement | null
+}
+const onScreen = (node: HTMLElement | null) => (node?.getClientRects().length ? node : null)
+
 /** What the device keeps of each account: all of it goes, or all but the account signed in. */
 function forgetKept(keep?: string) {
   forgetCampaignShells(keep)
@@ -368,7 +373,7 @@ export function Layout() {
   const [previewScope, setPreviewScope] = useState<string | null>(null)
   const [previewUserId, setPreviewUserId] = useState<string | null>(null)
   const [previewLabel, setPreviewLabel] = useState<string | null>(null)
-  const [pickerOpened, setPickerOpened] = useState(false)
+  const [askedView, setAskedView] = useState<AskedView | null>(null)
   // RYT-095: the campaign being left from the profile menu (kept while the caches drop).
   const [leaving, setLeaving] = useState<{ id: string; name: string } | null>(null)
   const [opened, { open, close }] = useDisclosure(false)
@@ -381,8 +386,7 @@ export function Layout() {
   if (settingsOpened && !settingsShown) setSettingsShown(true)
   useBackToClose(settingsOpened, settings.close)
   const menuButton = useRef<HTMLButtonElement>(null)
-  const previewSwitch = useRef<HTMLInputElement>(null)
-  const previewLanding = useRef(false)
+  const previewBack = useRef<HTMLButtonElement>(null)
   const navigate = useNavigate()
   const restoreMenuFocus = useRef(false)
   const stopEarlyEscape = useRef(() => {})
@@ -405,6 +409,7 @@ export function Layout() {
     })
   }
   const { pathname } = useLocation()
+  const [params, setParams] = useSearchParams()
   const campaignId = pathname.match(/^\/campaign\/([^/]+)/)?.[1]
   const campaigns = useQuery({
     ...campaignsQuery(state.user?.id ?? ''),
@@ -439,10 +444,7 @@ export function Layout() {
     ...membersQuery(state.user?.id ?? '', campaignId ?? ''),
     enabled: live && !!state.user && !!campaignId && campaign?.role === 'dm' && !fromShell,
   })
-  const previewPlayers =
-    !members.isError && members.data
-      ? members.data.filter((member) => member.role === 'player')
-      : []
+  const previewPlayers = members.data?.filter((member) => member.role === 'player') ?? []
   const entries = useNavEntries(campaign, playerPreview, fromShell)
   // The DM's own tools: never in Player view or on a kept campaign shell.
   const dmTools = live && !!state.user && campaign?.role === 'dm' && !playerPreview && !fromShell
@@ -509,48 +511,83 @@ export function Layout() {
     // RYT-126: on the Player's own turn a background tab says so (combat raises the event).
     document.title = ownTurn ? `${t('combat.turn.yours')} ${base}` : base
   }, [pathname, t, pageTitleKey, settingsOpened, campaign?.name, ownTurn])
-  const enterPreview = (userId: string | null, label: string | null) => {
+  const enterPreview = (userId: string | null, label: string | null, landing: boolean) => {
+    // Read now: the menu or the dialog that asked is closing, and focus may still be inside it.
+    const leaving = [...document.querySelectorAll('[role="menu"], [role="dialog"]')]
     setPreviewUserId(userId)
     setPreviewLabel(label)
     setPreviewScope(scope)
-    setPickerOpened(false)
-    // RYT-246: asked from Settings, the Player view opens where a Player lands.
-    if (previewLanding.current && campaignId) navigate(`/campaign/${campaignId}`)
-    previewLanding.current = false
+    setAskedView(null)
+    if (landing && campaignId) navigate(`/campaign/${campaignId}`)
+    focusWhenReady(() => previewBack.current, { preventScroll: true, leaving })
   }
-  const exitPreview = () => {
-    setPreviewScope(null)
-    setPreviewUserId(null)
-    setPreviewLabel(null)
-    // The banner that may hold focus unmounts; keep the keyboard user on the switch.
-    requestAnimationFrame(() => previewSwitch.current?.focus())
+  const exitPreview = () =>
+    changeView(() => {
+      setPreviewScope(null)
+      setPreviewUserId(null)
+      setPreviewLabel(null)
+      // The line that holds focus unmounts. The map of a phone has no header to go back to.
+      focusWhenReady(() => onScreen(menuButton.current) ?? mainRef.current, { preventScroll: true })
+    })
+  const viewAsPlayer = (landing: boolean, opener: HTMLElement | null) =>
+    setAskedView({ scope, landing, opener, choosing: false })
+  // RYT-262: the campaign search asks through the address, once.
+  const canPreview = campaign?.role === 'dm' && !fromShell
+  const viewInAddress = canPreview && params.get('do') === viewPlayerAction
+  const viewAsked =
+    askedView?.scope === scope && !askedView.choosing && !viewInAddress && !members.isPending
+  const settleView = useRef(() => {})
+  const askInAddress = useRef(() => {})
+  useEffect(() => {
+    // One Player is entered at once, several are chosen from, none is the view of any Player.
+    settleView.current = () => {
+      const [only] = previewPlayers
+      if (previewPlayers.length > 1) setAskedView((asked) => asked && { ...asked, choosing: true })
+      else enterPreview(only?.user_id ?? null, only?.display_name ?? null, !!askedView?.landing)
+    }
+    askInAddress.current = () => {
+      if (!playerPreview) viewAsPlayer(false, null)
+    }
+  })
+  useEffect(() => {
+    if (!viewInAddress) return
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current)
+        next.delete('do')
+        return next
+      },
+      { replace: true },
+    )
+    askInAddress.current()
+  }, [viewInAddress, setParams])
+  useEffect(() => {
+    if (viewAsked) settleView.current()
+  }, [viewAsked])
+  const choosePlayer = (userId: string, label: string) => {
+    const landing = !!askedView?.landing
+    setAskedView(null)
+    // The dialog gives its history entry back before the page underneath changes.
+    void afterOverlayEntriesSettle().then(() => enterPreview(userId, label, landing))
   }
-  const togglePreview = (checked: boolean) => {
-    if (!checked) return exitPreview()
-    const only = previewPlayers.length === 1 ? previewPlayers[0] : undefined
-    if (only) enterPreview(only.user_id, only.display_name)
-    else setPickerOpened(true)
+  const giveUpChoosing = () => {
+    const opener = askedView?.opener ?? null
+    setAskedView(null)
+    focusWhenReady(() => onScreen(opener) ?? mainRef.current, { preventScroll: true })
   }
-  // RYT-246: "Ver como jugador" in Settings acts like the toggle, and with no Player at the table
-  // opens the anonymous Player view instead of an empty picker.
-  const requestPlayerPreview = () => {
-    previewLanding.current = true
-    if (previewPlayers.length > 1) {
-      // The picker hangs from the header toggle: bring the header into view first.
-      window.scrollTo(0, 0)
-      setPickerOpened(true)
-    } else enterPreview(previewPlayers[0]?.user_id ?? null, previewPlayers[0]?.display_name ?? null)
-  }
+  const canLeave = live && !!campaign && !fromShell && !playerPreview && !adminInside
   return (
     <CampaignViewContext.Provider
       value={{
         playerPreview,
         previewUserId: playerPreview ? previewUserId : null,
         previewLabel: playerPreview ? previewLabel : null,
-        enterPreview,
-        exitPreview,
-        requestPlayerPreview:
-          campaign?.role === 'dm' && !fromShell ? requestPlayerPreview : undefined,
+        requestPlayerPreview: canPreview
+          ? () => {
+              const opener = openerOf()
+              changeView(() => viewAsPlayer(true, opener))
+            }
+          : undefined,
       }}
     >
       <RestProvider campaignId={live && campaign && !fromShell ? campaign.id : null}>
@@ -604,68 +641,6 @@ export function Layout() {
                   {/* RYT-254: a Player's news; it shows only where the news layer serves them. */}
                   {live && campaign?.role === 'player' && !playerPreview && (
                     <NewsBell campaignId={campaign.id} />
-                  )}
-                  {campaign?.role === 'dm' && !fromShell && (
-                    <Popover
-                      opened={pickerOpened}
-                      onDismiss={() => {
-                        previewLanding.current = false
-                        setPickerOpened(false)
-                      }}
-                      position="bottom-end"
-                      withinPortal
-                      withRoles={false}
-                      trapFocus
-                      returnFocus={false}
-                      onExitTransitionEnd={() => previewSwitch.current?.focus()}
-                    >
-                      <Popover.Target>
-                        <div className="preview-switch">
-                          <Switch
-                            ref={previewSwitch}
-                            size="md"
-                            checked={playerPreview}
-                            onChange={(event) => togglePreview(event.currentTarget.checked)}
-                            label={t('shell.playerSwitch')}
-                            aria-label={t('shell.playerSwitch')}
-                            aria-describedby="player-switch-hint"
-                            title={t('shell.playerSwitchHint')}
-                            thumbIcon={<Eye size={12} aria-hidden="true" />}
-                          />
-                          <span id="player-switch-hint" className="visually-hidden">
-                            {t('shell.playerSwitchHint')}
-                          </span>
-                        </div>
-                      </Popover.Target>
-                      <Popover.Dropdown
-                        maw="calc(100vw - 32px)"
-                        role="dialog"
-                        aria-label={t('shell.choosePlayerView')}
-                      >
-                        <Stack gap={4}>
-                          <Text size="sm" fw={600}>
-                            {t('shell.choosePlayerView')}
-                          </Text>
-                          {previewPlayers.length === 0 ? (
-                            <Text size="sm" c="dimmed">
-                              {t('shell.noPlayers')}
-                            </Text>
-                          ) : (
-                            previewPlayers.map((member) => (
-                              <Button
-                                key={member.user_id}
-                                variant="subtle"
-                                justify="flex-start"
-                                className="user-copy"
-                                onClick={() => enterPreview(member.user_id, member.display_name)}
-                              >
-                                {member.display_name}
-                              </Button>
-                            ))
-                          )}
-                        </Stack>
-                      </Popover.Dropdown>
-                    </Popover>
                   )}
                   {!state.user ? (
                     // Signed out the profile menu would hold one item: open Settings directly.
@@ -755,6 +730,26 @@ export function Layout() {
                                 {t('library.title')}
                               </Menu.Item>
                             )}
+                            {/* What the DM does in the open campaign is its own group, with its name. */}
+                            {campaign && canPreview && (
+                              <>
+                                <Menu.Divider />
+                                <Menu.Label className="user-copy">{campaign.name}</Menu.Label>
+                                <Menu.Item
+                                  leftSection={<Eye size={18} aria-hidden="true" />}
+                                  onClick={() => {
+                                    if (playerPreview) return exitPreview()
+                                    changeView(() => {
+                                      // The Player view takes focus, or the dialog to choose one.
+                                      restoreMenuFocus.current = false
+                                      viewAsPlayer(false, menuButton.current)
+                                    })
+                                  }}
+                                >
+                                  {t(playerPreview ? 'shell.exitPreview' : 'start.preview')}
+                                </Menu.Item>
+                              </>
+                            )}
                             <Menu.Divider />
                           </>
                         )}
@@ -779,29 +774,25 @@ export function Layout() {
                             >
                               {t('auth.signOut')}
                             </Menu.Item>
+                            {/* RYT-095, F-041: leaving the campaign is last and apart. */}
+                            {campaign && canLeave && (
+                              <>
+                                <Menu.Divider />
+                                {!canPreview && (
+                                  <Menu.Label className="user-copy">{campaign.name}</Menu.Label>
+                                )}
+                                <LeaveCampaignItem
+                                  block={leaveBlock(campaign.role, members.data, members.isError)}
+                                  onSelect={() => {
+                                    // The dialog takes focus; it hands it back to the trigger on cancel.
+                                    restoreMenuFocus.current = false
+                                    setLeaving({ id: campaign.id, name: campaign.name })
+                                  }}
+                                />
+                              </>
+                            )}
                           </>
                         )}
-                        {/* RYT-095, F-041: leaving belongs to the open campaign: its own group, last and
-                          apart from the account items; never from the DM's Player view. */}
-                        {live &&
-                          state.user &&
-                          campaign &&
-                          !fromShell &&
-                          !playerPreview &&
-                          !adminInside && (
-                            <>
-                              <Menu.Divider />
-                              <Menu.Label className="user-copy">{campaign.name}</Menu.Label>
-                              <LeaveCampaignItem
-                                block={leaveBlock(campaign.role, members.data, members.isError)}
-                                onSelect={() => {
-                                  // The dialog takes focus; it hands it back to the trigger on cancel.
-                                  restoreMenuFocus.current = false
-                                  setLeaving({ id: campaign.id, name: campaign.name })
-                                }}
-                              />
-                            </>
-                          )}
                       </Menu.Dropdown>
                     </Menu>
                   )}
@@ -817,16 +808,20 @@ export function Layout() {
             <div className="top-notices">
               {live && <ConnectionStrip phase={connection.phase} retry={connection.retry} />}
               {playerPreview && (
-                <div className="preview-banner" role="status">
-                  <Eye size={18} aria-hidden="true" />
-                  <Text size="sm" fw={600} className="user-copy preview-banner-text">
+                <div className="preview-line">
+                  <span className="preview-line-text user-copy" role="status">
                     {previewLabel
-                      ? t('shell.previewBanner', { name: previewLabel })
-                      : t('shell.previewBannerGeneric')}
-                  </Text>
-                  <Button size="compact-md" variant="filled" onClick={exitPreview}>
-                    {t('shell.exitPreview')}
-                  </Button>
+                      ? t('shell.previewLine', { name: previewLabel })
+                      : t('shell.previewLineGeneric')}
+                  </span>
+                  <UnstyledButton
+                    ref={previewBack}
+                    className="preview-line-back"
+                    aria-label={t('shell.exitPreview')}
+                    onClick={exitPreview}
+                  >
+                    {t('shell.previewBack')}
+                  </UnstyledButton>
                 </div>
               )}
               {live && campaign && !fromShell && <AdminBanner campaignId={campaign.id} />}
@@ -877,6 +872,29 @@ export function Layout() {
               <SettingsPanel onLeave={settings.close} onDialogChange={setAccountDialog} />
             </PartBoundary>
           </Drawer>
+          <Modal
+            opened={askedView?.choosing === true && askedView.scope === scope}
+            onClose={giveUpChoosing}
+            title={t('start.preview')}
+            size="xs"
+            centered
+            returnFocus={false}
+            closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
+          >
+            <ul className="preview-choice">
+              {previewPlayers.map((member, at) => (
+                <li key={member.user_id}>
+                  <UnstyledButton
+                    className="preview-choice-row user-copy"
+                    data-autofocus={at === 0 || undefined}
+                    onClick={() => choosePlayer(member.user_id, member.display_name)}
+                  >
+                    {member.display_name}
+                  </UnstyledButton>
+                </li>
+              ))}
+            </ul>
+          </Modal>
           {leaving && (
             <LeaveCampaignDialog
               campaign={leaving}

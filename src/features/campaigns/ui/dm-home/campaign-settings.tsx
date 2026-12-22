@@ -9,7 +9,9 @@ import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { Drawer } from '@/shared/ui/overlays'
 import { afterOverlayEntriesSettle } from '@/shared/ui/use-back-to-close'
 import { dmPlaceHref, type DmPanel } from '../../domain/dm-panels'
+import { CoverRow, CoverSheet } from '../cover-setting'
 import { dmPanelIcons, dmPanelLabels } from '../dm-panel-meta'
+import { useCoverSetting } from '../use-cover-setting'
 import { HomeRow } from './home-blocks'
 import './dm-home.css'
 
@@ -25,7 +27,8 @@ const named = 3
 
 /**
  * RYT-255 (M8): the campaign's settings folded into one row that opens them in a sheet: from the
- * bottom on a phone, from the right from 48em. Each keeps its current value.
+ * bottom on a phone, from the right from 48em. Each keeps its current value. The cover comes first
+ * (RYT-262) and opens its eight paintings over this sheet; Back and Escape close one at a time.
  */
 export function CampaignSettingsBlock({
   campaignId,
@@ -39,12 +42,25 @@ export function CampaignSettingsBlock({
   const wide = useMediaQuery('(min-width: 48em)')
   const [open, setOpen] = useState(false)
   const opener = useRef<HTMLButtonElement>(null)
+  const cover = useCoverSetting()
+  const [coverOpen, setCoverOpen] = useState(false)
+  const coverRow = useRef<HTMLButtonElement>(null)
   const stopEarlyEscape = useRef<() => void>(() => {})
   useEffect(() => () => stopEarlyEscape.current(), [])
-  const close = () => {
+  const leave = () => {
     setOpen(false)
+    setCoverOpen(false)
     stopEarlyEscape.current()
-    focusWhenReady(() => opener.current)
+    cover.left(() => opener.current)
+  }
+  const close = () => {
+    leave()
+    focusWhenReady(() => opener.current, { leaving: '[role="dialog"]' })
+  }
+  const backToSettings = () => {
+    setCoverOpen(false)
+    stopEarlyEscape.current()
+    focusWhenReady(() => coverRow.current)
   }
   // A choice closes the sheet first and then navigates, so its history entry is given back
   // before the panel's address lands.
@@ -52,17 +68,16 @@ export function CampaignSettingsBlock({
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
       return
     event.preventDefault()
-    setOpen(false)
-    stopEarlyEscape.current()
+    leave()
     void afterOverlayEntriesSettle().then(() => navigate(dmPlaceHref(campaignId, panel)))
   }
-  const labels = rows.map((row) => t(dmPanelLabels[row.panel]))
+  const labels = [t('start.create.cover'), ...rows.map((row) => t(dmPanelLabels[row.panel]))]
   const summary = t('centre.settings.summary', {
     names: labels.slice(0, named).join(', '),
     count: Math.max(0, labels.length - named),
   })
   return (
-    // From 75em the side list of panels holds the seven: this row is not drawn there.
+    // From 75em the side list of panels holds them all: this row is not drawn there.
     <section aria-labelledby="dm-home-settings" className="dm-home-block dm-in-side-nav">
       <h2 id="dm-home-settings" className="visually-hidden">
         {t('centre.settings.title')}
@@ -97,9 +112,22 @@ export function CampaignSettingsBlock({
         className="dm-settings-sheet"
         data-position={wide ? 'right' : 'bottom'}
         returnFocus={false}
+        // One Escape, one sheet.
+        closeOnEscape={!coverOpen}
         closeButtonProps={{ 'aria-label': t('panel.close'), size: 44 }}
       >
         <ul className="dm-rows dm-rows-settings">
+          <CoverRow
+            setting={cover}
+            buttonRef={coverRow}
+            expanded={coverOpen}
+            onOpen={() => {
+              cover.opened()
+              setCoverOpen(true)
+              stopEarlyEscape.current()
+              stopEarlyEscape.current = closeOnEscapeWhileOpening(backToSettings)
+            }}
+          />
           {rows.map(({ panel, value, count, description }) => (
             <HomeRow
               key={panel}
@@ -114,6 +142,7 @@ export function CampaignSettingsBlock({
           ))}
         </ul>
       </Drawer>
+      <CoverSheet opened={coverOpen} setting={cover} onBack={backToSettings} onClose={close} />
     </section>
   )
 }

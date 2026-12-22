@@ -61,6 +61,8 @@
         document.documentElement.dataset.mantineColorScheme = scheme
         document.documentElement.style.setProperty('--boot-bg', background)
         document.querySelector('meta[name="theme-color"]').content = background
+        // What to show while the app opens: the build writes the decision here (boot-shape.ts).
+        /* boot-shape */
       } catch {
         /* Spanish and dark are already set on the document. */
       }
@@ -129,6 +131,15 @@
         <a href="%BASE_URL%terms/">Condiciones de uso</a>
       </nav>
     </div>
+    <!-- boot-frames -->
+    <script>
+      // A device that has opened the app before sees the page's shape instead of the compass.
+      {
+        const { boot } = document.documentElement.dataset
+        const frame = document.querySelector(`template[data-for="${boot}"]`)
+        if (frame) document.getElementById('root').replaceChildren(frame.content.cloneNode(true))
+      }
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

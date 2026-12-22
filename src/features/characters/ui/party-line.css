@@ -1,0 +1,622 @@
+/* RYT-262 (B1): the DM's party, one line per character that unfolds in place. The line is a
+   container: from 44rem of its own width (a tablet at normal text) it becomes table-like columns
+   shared by every line and adds water, rations and gold; under 20rem (enlarged text) it stacks. */
+.party-lines {
+  /* Close to the level line over it: together they are the head of the list. */
+  margin-top: -12px;
+  container: party-lines / inline-size;
+  max-width: 80rem;
+  min-width: 0;
+}
+.party-dm-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border-top: 1px solid var(--app-border);
+}
+.party-line {
+  min-width: 0;
+  border-bottom: 1px solid var(--app-border);
+  scroll-margin-block: 5rem 0.75rem;
+}
+.party-line[data-open] {
+  margin-inline: -12px;
+  padding-inline: 12px;
+  background: var(--app-surface);
+  box-shadow: inset 2px 0 0 var(--app-accent);
+}
+.party-line-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto auto 18px 44px;
+  grid-template-areas:
+    'face name hp ac chevron more'
+    'face role role ac chevron more'
+    'face bar bar ac chevron more'
+    'face marks marks marks marks marks';
+  align-items: center;
+  column-gap: 10px;
+  padding-block: 9px;
+}
+
+/* The name is the button; its press area and its focus ring are the whole line. The menu, the
+   draft's action and the portrait of an open line sit above that area. */
+.party-line-name.mantine-Title-root {
+  grid-area: name;
+  min-width: 0;
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+/* The padding makes the button itself 44px tall; the margin gives that room back to the line. */
+.party-line-toggle {
+  display: block;
+  min-width: 44px;
+  max-width: 100%;
+  margin-block: -12px;
+  padding: 12px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.party-line-toggle::after {
+  content: '';
+  position: absolute;
+  inset: 0 -4px;
+  border-radius: 8px;
+}
+.party-line-toggle:focus-visible {
+  outline: none;
+}
+.party-line-toggle:focus-visible::after {
+  outline: 3px solid var(--app-focus);
+  outline-offset: -3px;
+}
+@media (hover: hover) {
+  .party-line-toggle:hover::after {
+    background: color-mix(in srgb, var(--app-text) 4%, transparent);
+  }
+}
+.party-line-more.mantine-ActionIcon-root,
+.party-line-draft .mantine-Button-root {
+  position: relative;
+  z-index: 1;
+}
+.party-line-more.mantine-ActionIcon-root {
+  grid-area: more;
+  margin-inline-start: -4px;
+}
+
+.party-line-face {
+  grid-area: face;
+  position: relative;
+  pointer-events: none;
+}
+.party-line-face .portrait-plate {
+  --plate-ratio: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--app-border);
+}
+.party-line-face .portrait-plate-content > * {
+  pointer-events: none;
+}
+.party-line-face .portrait-plate-open img {
+  object-position: 50% 50%;
+}
+.party-line-face .portrait-plate-empty {
+  background: var(--app-raised);
+}
+.party-line-face .portrait-plate-blank {
+  padding: 0;
+}
+/* In px, as the square is: enlarged text keeps two initials inside. */
+.party-line-face .portrait-plate-monogram {
+  font-size: 20px;
+}
+/* The class painting fills the square, as a portrait does. */
+.party-line-face .portrait-plate-emblem {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  box-shadow: none;
+}
+.party-line-zoom {
+  display: none;
+}
+.party-line[data-open] .party-line-face:has(.portrait-plate-open) {
+  z-index: 1;
+  pointer-events: auto;
+}
+.party-line[data-open] .portrait-plate:not([data-empty]) + .party-line-zoom {
+  position: absolute;
+  inset: auto -3px -3px auto;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 1px solid var(--app-border);
+  background: var(--app-surface);
+  color: var(--app-text);
+  pointer-events: none;
+}
+
+.party-line-role {
+  grid-area: role;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--fs-meta);
+  line-height: 1.3;
+  color: var(--app-muted);
+  overflow-wrap: anywhere;
+}
+
+/* The life: the number beside the name and the bar under both. */
+.party-line-life {
+  display: contents;
+}
+.party-line-hp {
+  grid-area: hp;
+  font-size: var(--fs-meta);
+  white-space: nowrap;
+  color: var(--app-muted);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.party-line-now {
+  font-family: var(--mantine-font-family-headings);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--app-text);
+}
+.party-line-temp {
+  margin-inline-start: 4px;
+  font-weight: 600;
+  color: var(--water-accent);
+}
+.party-line-meter.party-meter {
+  grid-area: bar;
+  height: 6px;
+  margin-block: 5px 2px;
+}
+.party-line-draft {
+  grid-area: bar;
+  min-width: 0;
+}
+.party-line-row:has(.party-line-draft) {
+  grid-template-areas:
+    'face name name name chevron more'
+    'face bar bar bar bar bar';
+}
+.party-line-draft .party-draft {
+  gap: 0 8px;
+}
+.party-line-draft .mantine-Button-root {
+  padding-inline: 10px;
+}
+
+.party-line-ac {
+  grid-area: ac;
+  position: relative;
+  /* Positioned, so it paints over the press area: taps go through it. */
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  font-family: var(--mantine-font-family-headings);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.party-line-ac svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--app-accent);
+}
+.party-line-ac > span {
+  position: relative;
+  margin-top: -2px;
+}
+
+.party-line-marks,
+.party-line-conditions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  min-width: 0;
+}
+.party-line-marks {
+  grid-area: marks;
+  margin-top: 3px;
+}
+.party-line-conditions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.party-line-mark {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--fs-meta);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.party-line-mark svg {
+  flex: none;
+  margin-top: 0.18em;
+}
+.party-line-mark[data-kind='levelup'] {
+  font-weight: 600;
+  color: var(--app-accent);
+}
+.party-line-mark[data-kind='concentration'] {
+  color: var(--water-accent);
+}
+.party-line-mark[data-kind='condition'] {
+  color: var(--danger);
+}
+
+.party-line-values {
+  display: none;
+  margin: 0;
+}
+.party-line-chevron {
+  grid-area: chevron;
+  color: var(--app-muted);
+}
+.party-line[data-open] .party-line-chevron {
+  rotate: 180deg;
+  color: var(--app-accent);
+}
+
+/* --- What unfolds. --- */
+.party-line-panel {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+}
+.party-line-panel[hidden] {
+  display: none;
+}
+.party-line-unfolded {
+  min-width: 0;
+  min-height: 0;
+  border-top: 1px solid var(--app-border);
+}
+.party-counters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  margin: 0;
+  padding-block: 10px 6px;
+}
+.party-counter {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+.party-counter[data-kind='gold'] {
+  --kind: var(--gold-accent);
+}
+.party-counter[data-kind='water_units'] {
+  --kind: var(--water-accent);
+}
+.party-counter[data-kind='rations'] {
+  --kind: var(--rations-accent);
+}
+.party-counter[data-kind='exhaustion'] {
+  --kind: var(--exhaustion-accent);
+}
+.party-counter dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-meta);
+  color: var(--app-muted);
+}
+.party-counter dt svg {
+  flex: none;
+  color: var(--kind);
+}
+.party-counter dd {
+  min-width: 0;
+  margin: 0;
+}
+.party-counter-of {
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--app-text);
+}
+.party-counter-steps,
+.party-counter-gold {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+.party-counter-value {
+  min-width: 0;
+  font-family: var(--mantine-font-family-headings);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--app-text);
+  font-variant-numeric: lining-nums tabular-nums;
+  overflow-wrap: anywhere;
+}
+.party-counter-gold {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.party-counter-key {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--mantine-radius-default, 8px);
+  color: var(--gold-accent);
+  background: var(--mantine-color-default);
+  border: 1px solid var(--mantine-color-default-border);
+}
+@media (hover: hover) {
+  .party-counter-gold:hover .party-counter-key {
+    background: var(--mantine-color-default-hover);
+  }
+}
+.exhaustion-pips {
+  display: grid;
+  grid-template-columns: repeat(3, 44px);
+  gap: 6px;
+}
+.exhaustion-pip {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 12px;
+  border: 2px solid var(--app-border);
+  background: var(--app-bg);
+  color: var(--app-muted);
+  font: inherit;
+  font-weight: 700;
+  font-size: var(--fs-meta);
+  font-variant-numeric: lining-nums tabular-nums;
+  cursor: pointer;
+}
+.exhaustion-pip[data-filled] {
+  background: var(--exhaustion-soft);
+  border-color: var(--exhaustion-accent);
+  color: var(--exhaustion-accent);
+}
+.exhaustion-pip:hover:not([data-filled]) {
+  border-color: color-mix(in srgb, var(--exhaustion-accent) 55%, var(--app-border));
+}
+
+.party-line-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  padding-bottom: 6px;
+}
+.party-line-foot > .party-quiet-link {
+  padding-inline: 0;
+  margin-inline-start: auto;
+}
+/* On a phone the switch and the sheet share the row and whose character it is goes under them. */
+.party-line-owner {
+  flex: 1 0 100%;
+  order: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--fs-meta);
+  overflow-wrap: anywhere;
+}
+.party-line-owner svg {
+  flex: none;
+  color: var(--app-muted);
+}
+.party-line-owner[data-free] {
+  color: var(--app-muted);
+}
+.live-share-toggle .mantine-Switch-body {
+  align-items: center;
+  min-height: 44px;
+}
+.live-share-toggle .mantine-Switch-labelWrapper {
+  display: flex;
+  align-items: center;
+}
+.live-share-toggle .mantine-Switch-label {
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--app-text);
+  cursor: pointer;
+}
+.live-share-toggle:not([data-on]) .mantine-Switch-label {
+  color: var(--app-muted);
+}
+
+/* Enlarged text or a very narrow phone: the life under the name, the counters as rows. */
+@container party-lines (max-width: 20rem) {
+  .party-line-row {
+    grid-template-columns: 48px auto minmax(0, 1fr) auto 18px 44px;
+    grid-template-areas:
+      'face name name ac chevron more'
+      'face role role ac chevron more'
+      'face hp bar ac chevron more'
+      'face marks marks marks marks marks';
+    column-gap: 8px;
+  }
+  .party-line-row:has(.party-line-draft) {
+    grid-template-areas:
+      'face name name name chevron more'
+      'face bar bar bar bar bar';
+  }
+  .party-counters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .party-counter {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .party-counter dt {
+    flex-wrap: wrap;
+  }
+}
+
+@container party-lines (min-width: 44rem) {
+  .party-dm-grid {
+    grid-template-columns:
+      52px minmax(0, 1.15fr) minmax(0, 1.25fr) auto minmax(0, 1.15fr) auto auto auto
+      18px 44px;
+    column-gap: 14px;
+  }
+  .party-line {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+  }
+  .party-line-row,
+  .party-line-row:has(.party-line-draft) {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    grid-template-areas:
+      'face name life ac marks water rations gold chevron more'
+      'face role life ac marks water rations gold chevron more';
+    column-gap: 14px;
+    padding-block: 7px;
+  }
+  .party-line-name.mantine-Title-root {
+    align-self: end;
+  }
+  .party-line-name.mantine-Title-root:not(:has(+ .party-line-role)) {
+    grid-row: 1 / -1;
+    align-self: center;
+  }
+  .party-line-role {
+    align-self: start;
+  }
+  .party-line-face .portrait-plate-emblem {
+    width: 52px;
+    height: 52px;
+  }
+  .party-line-life {
+    grid-area: life;
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+  }
+  .party-line-life > .party-line-hp,
+  .party-line-life > .party-line-meter {
+    grid-area: auto;
+    margin: 0;
+  }
+  .party-line-draft {
+    grid-row: 1 / -1;
+    grid-column: life-start / marks-end;
+  }
+  .party-line-draft .party-draft {
+    justify-content: flex-start;
+  }
+  .party-line-marks {
+    margin: 0;
+  }
+  .party-line-marks,
+  .party-line-conditions {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+  .party-line-values {
+    grid-row: 1 / -1;
+    grid-column: water-start / gold-end;
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: center;
+  }
+  .party-line-values > div {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .party-line-values dt {
+    display: flex;
+    color: var(--app-muted);
+  }
+  .party-line-values dd {
+    margin: 0;
+    font-size: var(--fs-meta);
+    font-weight: 600;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  .party-line-panel {
+    grid-column: 1 / -1;
+  }
+  .party-line-owner {
+    flex: 0 1 auto;
+    order: 0;
+  }
+  .party-line-foot > .party-quiet-link {
+    order: 1;
+  }
+  .party-counters {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    gap: 18px 24px;
+  }
+  .party-counter-steps,
+  .party-counter-gold {
+    justify-content: flex-start;
+  }
+  .party-counter[data-kind='exhaustion'] .exhaustion-pips {
+    grid-template-columns: repeat(6, 44px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .party-line-chevron {
+    transition: rotate 180ms ease-out;
+  }
+  .party-line-panel:not([hidden]) {
+    animation: party-line-unfold 180ms ease-out;
+  }
+  .party-line-panel:not([hidden]) > .party-line-unfolded {
+    animation: party-line-clip 180ms;
+  }
+}
+@keyframes party-line-unfold {
+  from {
+    grid-template-rows: minmax(0, 0fr);
+  }
+}
+@keyframes party-line-clip {
+  from,
+  to {
+    overflow: hidden;
+  }
+}

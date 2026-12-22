@@ -19,6 +19,26 @@ describe('localization contract', () => {
         [],
       )
   })
+  it('ends a game with the same words everywhere, and never with the account’s (RYT-262, B10)', () => {
+    const doors = [
+      'session.close',
+      'live.close',
+      'combat.session.close',
+      'centre.now.closeSession',
+    ] as const
+    expect(new Set(doors.map((key) => es[key]))).toEqual(new Set(['Terminar la partida de hoy']))
+    expect(new Set(doors.map((key) => en[key]))).toEqual(new Set(['Finish today’s game']))
+    expect(es['auth.signOut']).toBe('Cerrar sesión')
+    const closing =
+      /cerrar? (la )?sesi[oó]n|sesi[oó]n (se )?cerr|clos\w* (the |game )?session|session (was )?closed/i
+    for (const catalog of [es, en])
+      expect(
+        Object.entries(catalog).filter(
+          ([key, value]) =>
+            /^(session|live|combat|centre|chronicles)\./.test(key) && closing.test(value),
+        ),
+      ).toEqual([])
+  })
   it('uses Spanish for absent or unsupported preferences', () => {
     for (const value of [null, '', 'fr', 'es']) expect(normalizeLanguage(value)).toBe('es')
     expect(normalizeLanguage('en')).toBe('en')

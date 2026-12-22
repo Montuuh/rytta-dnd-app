@@ -37,6 +37,7 @@ export function EmailSignIn() {
         className="landing-email"
         variant="outline"
         size="md"
+        fullWidth
         leftSection={<Mail size={18} aria-hidden="true" />}
         aria-haspopup="dialog"
         onClick={() => {

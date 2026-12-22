@@ -47,7 +47,9 @@ import {
 } from '../api'
 import { resourceSchema, type Character } from '../domain/character'
 import { partyTeammates } from '../domain/party'
-import { DmPlate, HeroPlate, TeammateCard, type ResourceError } from './party-plates'
+import type { ResourceError } from './party-counters'
+import { DmLine } from './party-line'
+import { HeroPlate, TeammateCard } from './party-plates'
 import { PlayerAssignmentEditor } from './player-assignment'
 import { ArchiveDialog, FirstCharacter, RosterLink } from './roster'
 import { useBackToClose } from '@/shared/ui/use-back-to-close'
@@ -115,7 +117,7 @@ export function CharacterParty({ lead }: { lead?: ReactNode }) {
   >(null)
   const [shareError, setShareError] = useState(false)
   const [resourceError, setResourceError] = useState<ResourceError>(null)
-  // RYT-044: the DM archives unassigned characters from their plate menu.
+  // RYT-044: the DM archives unassigned characters from their line's menu.
   const [archiving, setArchiving] = useState<Character | null>(null)
   const [archivedNotice, setArchivedNotice] = useState<string | null>(null)
   const archivedNoticeRef = useRef<HTMLDivElement>(null)
@@ -276,26 +278,28 @@ export function CharacterParty({ lead }: { lead?: ReactNode }) {
         />
       )}
       {showsData(query) && characters.length > 0 && dm && (
-        <div className="party-dm-grid">
-          {characters.map((character) => (
-            <DmPlate
-              key={character.id}
-              character={character}
-              summary={summaries.data?.find((item) => item.character_id === character.id)}
-              live={overview.data?.find((item) => item.id === character.id)}
-              portrait={portraits.get(character.id) ?? null}
-              owner={ownerName(character)}
-              onAssign={(target) => open({ kind: 'assignment', character }, target)}
-              onResources={(target) => open({ kind: 'resources', character }, target)}
-              onArchive={(target) => {
-                opener.current = target
-                setArchiving(character)
-              }}
-              onShareError={() => setShareError(true)}
-              onShareSaved={() => setShareError(false)}
-              onResourceError={setResourceError}
-            />
-          ))}
+        <div className="party-lines">
+          <div className="party-dm-grid">
+            {characters.map((character) => (
+              <DmLine
+                key={character.id}
+                character={character}
+                summary={summaries.data?.find((item) => item.character_id === character.id)}
+                live={overview.data?.find((item) => item.id === character.id)}
+                portrait={portraits.get(character.id) ?? null}
+                owner={ownerName(character)}
+                onAssign={(target) => open({ kind: 'assignment', character }, target)}
+                onResources={(target) => open({ kind: 'resources', character }, target)}
+                onArchive={(target) => {
+                  opener.current = target
+                  setArchiving(character)
+                }}
+                onShareError={() => setShareError(true)}
+                onShareSaved={() => setShareError(false)}
+                onResourceError={setResourceError}
+              />
+            ))}
+          </div>
         </div>
       )}
       {showsData(query) && showTeammates && (
@@ -359,7 +363,7 @@ export function CharacterParty({ lead }: { lead?: ReactNode }) {
           onArchived={(text) => {
             setArchiving(null)
             setArchivedNotice(text)
-            // The plate is gone; continue from the outcome message once it is on the page.
+            // The line is gone; continue from the outcome message once it is on the page.
             focusWhenReady(() => archivedNoticeRef.current)
           }}
         />

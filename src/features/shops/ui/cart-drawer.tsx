@@ -3,6 +3,7 @@ import { Drawer } from '@/shared/ui/overlays'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { ArrowRight, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { useDistanceFormat } from '@/shared/lib/use-distance'
 import { encumbrance, Stepper, useItemPicture, useWeightFormat } from '@/features/inventory'
 import { localizedName } from '@/shared/lib/translations'
 import {
@@ -42,6 +43,7 @@ export function CartDrawer(props: Props) {
   const { t, i18n } = useTranslation()
   const gp = useGp()
   const { format: weight } = useWeightFormat()
+  const { format: distance } = useDistanceFormat()
   const phone = usePhone()
   const approval = groups.some(({ shop }) => shop.mode === 'approval')
   const immediate = groups.some(({ shop }) => shop.mode === 'auto')
@@ -253,7 +255,7 @@ export function CartDrawer(props: Props) {
                     : t(`cart.load.${load.status}`, {
                         carried: weight(load.pounds, 1),
                         max: weight(load.thresholds.max, 1),
-                        penalty: load.speedPenalty,
+                        penalty: distance(load.speedPenalty),
                       })}
                 </Text>
               </span>

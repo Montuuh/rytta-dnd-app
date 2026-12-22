@@ -21,7 +21,8 @@
 .amount-row[data-edge='max'] {
   border-color: var(--app-accent);
 }
-.amount-row[data-edge='digits'] {
+.amount-row[data-edge='digits'],
+.amount-row[data-edge='refused'] {
   border-color: var(--danger);
 }
 .amount-row[data-disabled] {
@@ -103,7 +104,8 @@
 .amount-reason:empty {
   margin: 0;
 }
-.amount-reason[data-edge='digits'] {
+.amount-reason[data-edge='digits'],
+.amount-reason[data-edge='refused'] {
   color: var(--danger);
 }
 @media (prefers-reduced-motion: reduce) {

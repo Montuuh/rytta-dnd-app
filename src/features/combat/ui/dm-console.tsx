@@ -14,6 +14,7 @@ import {
   VisuallyHidden,
 } from '@mantine/core'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
+import { NoteSlot } from '@/shared/ui/note-slot'
 import { Drawer, Modal } from '@/shared/ui/overlays'
 import { useMediaQuery, useReducedMotion } from '@mantine/hooks'
 import {
@@ -59,7 +60,7 @@ import { CombatantToken } from './token'
 
 type Panel = 'detail' | 'log' | 'add'
 
-/** Other floating controls (the Note button) sit above the turn bar, which grows with text. */
+/** The floating errors sit above the turn bar, which grows with text. */
 function holdTurnBarHeight(node: HTMLDivElement | null) {
   if (!node || typeof ResizeObserver === 'undefined') return
   const root = document.documentElement
@@ -545,6 +546,7 @@ function DmConsoleBody({
             </Group>
           </div>
           <Group gap="xs" wrap="nowrap">
+            {status !== 'active' && <NoteSlot place="head" />}
             <Menu position="bottom-end" withInitialFocusPlaceholder={false}>
               <Menu.Target>
                 <ActionIcon
@@ -730,6 +732,7 @@ function DmConsoleBody({
           <ActionIcon
             variant="default"
             size={52}
+            className="combat-turn-prev"
             aria-label={t('combat.turn.prev')}
             data-disabled={prevBlocked || undefined}
             aria-disabled={prevBlocked || undefined}
@@ -766,21 +769,30 @@ function DmConsoleBody({
             {active && <CombatantToken combatant={active} size={36} />}
             <span className="combat-turn-lines">
               <Text size="xs" c="dimmed" component="span" display="block">
-                {t('combat.turn.now')} · {t('combat.round', { round: encounter.round })}
+                <span className="combat-turn-now-word">{t('combat.turn.now')} · </span>
+                {t('combat.round', { round: encounter.round })}
               </Text>
               <Text fw={800} className="combat-turn-name" component="span" display="block">
                 {active?.name ?? '—'}
               </Text>
               {upNext && (
-                <Text size="xs" c="dimmed" component="span" display="block">
+                <Text
+                  size="xs"
+                  c="dimmed"
+                  component="span"
+                  display="block"
+                  className="combat-turn-after"
+                >
                   {t('combat.turn.upNext')}: {upNext.name}
                 </Text>
               )}
             </span>
           </UnstyledButton>
+          <NoteSlot place="turn" />
           <Button
             size="lg"
             className="combat-turn-next"
+            aria-label={t('combat.turn.next')}
             rightSection={<ChevronRight size={20} aria-hidden="true" />}
             data-disabled={pending || undefined}
             aria-disabled={pending || undefined}
@@ -794,7 +806,8 @@ function DmConsoleBody({
                 })
             }}
           >
-            {t('combat.turn.next')}
+            <span className="combat-turn-next-long">{t('combat.turn.next')}</span>
+            <span className="combat-turn-next-short">{t('combat.turn.nextShort')}</span>
           </Button>
         </div>
       )}

@@ -44,7 +44,7 @@ export const combatEn = {
   'combat.flow.end': 'End combat',
   'combat.flow.endTitle': 'End this combat?',
   'combat.flow.endActing': 'Acting now: {{name}}',
-  'combat.session.close': 'Close game session',
+  'combat.session.close': 'Finish today’s game',
   'combat.target.damage': 'Damage {{name}}',
   'combat.target.heal': 'Heal {{name}}',
   'combat.target.condition': 'Conditions for {{name}}',
@@ -62,6 +62,7 @@ export const combatEn = {
   'combat.flow.initiativeHint':
     'Players enter their own totals on their devices. Roll for the creatures or type each value.',
   'combat.turn.next': 'Next turn',
+  'combat.turn.nextShort': 'Next',
   'combat.turn.prev': 'Previous turn',
   'combat.turn.now': 'Now',
   'combat.turn.upNext': 'Up next',

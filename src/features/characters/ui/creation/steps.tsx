@@ -87,6 +87,8 @@ import { BuildSummary } from './build-summary'
 import { SpeciesOptions } from './species-options'
 import { ClassPicker } from './class-picker'
 import { SubclassFields } from '../sheet/subclass-fields'
+import { useDistanceFormat } from '@/shared/lib/use-distance'
+import { DistanceInput } from '@/shared/ui/distance-input'
 import { newRequestId } from '@/shared/lib/request-id'
 import { packWhenShared, withPack } from '../../domain/pack-label'
 import { EquipmentStep, type WizardKit } from './equipment-step'
@@ -306,6 +308,7 @@ function ClassStep(props: StepProps) {
 
 function OriginStep(props: StepProps) {
   const { t } = useTranslation()
+  const { format: distance } = useDistanceFormat()
   const update = useBuild(props)
   const { build } = props.draft
   // RYT-171: species and backgrounds come from the campaign's packs.
@@ -357,7 +360,7 @@ function OriginStep(props: StepProps) {
       {speciesDef && (
         <Text size="sm" c="dimmed">
           {t('wizard.speciesGrants', {
-            speed: speciesDef.speed,
+            speed: distance(speciesDef.speed),
             traits: speciesDef.traits.map((trait) => names.name(trait)).join(', '),
           })}
         </Text>
@@ -686,21 +689,12 @@ function CombatStep(props: StepProps) {
           }
         />
       )}
-      <NumberInput
-        hideControls
+      <DistanceInput
+        required
         label={t('wizard.speed')}
-        min={0}
         max={200}
-        step={5}
-        allowDecimal={false}
-        allowNegative={false}
-        value={draft.build.speed}
-        onChange={(value) =>
-          update((current) => ({
-            ...current,
-            speed: Math.min(200, Math.max(0, asInt(value, current.speed))),
-          }))
-        }
+        feet={draft.build.speed}
+        onChange={(speed) => update((current) => ({ ...current, speed: speed ?? current.speed }))}
       />
     </Stack>
   )

@@ -43,13 +43,13 @@ test('the gear opens the Settings drawer over the page; toggles live there', asy
   expect(box.width).toBeLessThanOrEqual(481)
   expect(box.width).toBeLessThan(width)
   // RYT-069: language first, then the theme; the theme carries its own scheme. RYT-104 adds the
-  // weight unit after them: by language (the default), kg or lb.
-  await expect(settings.getByRole('radiogroup')).toHaveCount(3)
+  // weight unit after them: by language (the default), kg or lb. RYT-262: distances beside it.
+  await expect(settings.getByRole('radiogroup')).toHaveCount(4)
   const groups = await settings
     .getByRole('radiogroup')
     .evaluateAll((list) => list.map((el) => el.getAttribute('class')))
-  expect(groups).toEqual(['language-picker', 'theme-picker', 'language-picker weight-picker'])
-  for (const group of ['Tema', 'Idioma', 'Peso'])
+  expect(groups).toEqual(['language-picker', 'theme-picker', 'language-picker', 'language-picker'])
+  for (const group of ['Tema', 'Idioma', 'Peso', 'Distancias'])
     await expect(settings.getByRole('radiogroup', { name: group })).toBeVisible()
   const weight = settings.getByRole('radiogroup', { name: 'Peso' })
   await expect(weight.getByRole('radio')).toHaveCount(3)
@@ -61,6 +61,23 @@ test('the gear opens the Settings drawer over the page; toggles live there', asy
   await weight.getByText('Según el idioma', { exact: true }).click()
   await expect(weight.getByRole('radio', { name: /Según el idioma/ })).toBeChecked()
   expect(await page.evaluate(() => localStorage.getItem('rytta.weight-unit'))).toBeNull()
+  const distance = settings.getByRole('radiogroup', { name: 'Distancias' })
+  await expect(distance.getByRole('radio')).toHaveCount(4)
+  await expect(distance.getByRole('radio', { name: 'Según el idioma' })).toBeChecked()
+  await expect(distance).toContainText('Ahora metros')
+  const storedUnit = () => page.evaluate(() => localStorage.getItem('rytta.distance-unit'))
+  for (const [label, unit] of [
+    ['Metros', 'm'],
+    ['Pies', 'ft'],
+    ['Casillas', 'sq'],
+  ] as const) {
+    await distance.getByText(label, { exact: true }).click()
+    await expect(distance.getByRole('radio', { name: label })).toBeChecked()
+    expect(await storedUnit()).toBe(unit)
+  }
+  await distance.getByText('Según el idioma', { exact: true }).click()
+  await expect(distance.getByRole('radio', { name: 'Según el idioma' })).toBeChecked()
+  expect(await storedUnit()).toBeNull()
   const themes = settings.getByRole('radiogroup', { name: 'Tema' })
   await expect(themes.getByRole('group', { name: 'Oscuros' }).getByRole('radio')).toHaveCount(10)
   await expect(themes.getByRole('group', { name: 'Claros' }).getByRole('radio')).toHaveCount(4)

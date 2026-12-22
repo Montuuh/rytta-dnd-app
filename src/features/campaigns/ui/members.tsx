@@ -64,6 +64,7 @@ type SheetTarget = { kind: 'member'; userId: string } | { kind: 'invitation'; id
 export function CampaignMembers({
   itemsPanel,
   bestiaryPanel,
+  bestiaryMenu,
   contentPanel,
   treasuryPanel,
   aiPanel,
@@ -75,6 +76,8 @@ export function CampaignMembers({
 }: {
   itemsPanel?: ReactNode
   bestiaryPanel?: ReactNode
+  /** RYT-262: the bestiary's `···`, for the phone bar that names the panel. */
+  bestiaryMenu?: ReactNode
   /** RYT-162: the packs this campaign uses, composed by the page like the bestiary. */
   contentPanel?: ReactNode
   /** RYT-208: the Treasury, composed by the page like the bestiary (DM only). */
@@ -561,6 +564,7 @@ export function CampaignMembers({
         <DmCenterShell
           current={activePanel}
           pendingProposals={pendingProposals}
+          panelMenu={activePanel === 'bestiary' ? bestiaryMenu : undefined}
           refresh={
             activePanel === 'treasury'
               ? treasuryRefresh

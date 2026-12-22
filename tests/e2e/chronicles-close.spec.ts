@@ -13,6 +13,7 @@ import {
   refuseStorage,
   waysOut,
 } from './fixtures/leaving.ts'
+import { enterPlayerView, leavePlayerView } from './fixtures/player-view.ts'
 
 // RYT-258 (H5, H9): closing the session tells its episode, once and in one place, and the whole
 // table reads it as "La última vez" in Grupo and on the cover. The server's rules are verified in
@@ -92,7 +93,7 @@ const step = async (page: Page) => {
 const box = (page: Page) => page.getByRole('textbox', { name: 'Resumen para la mesa' })
 const title = (page: Page) => page.getByRole('textbox', { name: 'Título' })
 const save = (page: Page) =>
-  page.getByRole('button', { name: /^(Guardar y cerrar|Guardando…|Reintentar guardado)$/ })
+  page.getByRole('button', { name: /^(Guardar y terminar|Guardando…|Reintentar guardado)$/ })
 const clash = (page: Page) =>
   page.getByRole('region', { name: /mientras escribías|no se ha guardado/ })
 const journalHeading = (page: Page) => page.getByRole('heading', { name: 'Diario de sesión' })
@@ -165,7 +166,7 @@ test('RYT-258 without a live session the close tells the episode, and Grupo and 
   await shot(page, 'close-plain', info)
   await save(page).click()
   await expect(journalHeading(page)).toBeFocused()
-  await expect(page.getByText('Sesión cerrada')).toBeVisible()
+  await expect(page.getByText('Partida terminada')).toBeVisible()
   expect(server.journal.saved).toHaveLength(1)
   expect(server.journal.saved[0]!.shared_recap).toBeNull()
   expect(writes(server)).toHaveLength(1)
@@ -233,12 +234,12 @@ test('RYT-258 a second close in a row leaves the first summary as it was', async
   await expect(journalHeading(page)).toBeFocused()
 
   // Another session, closed on the same episode: it gets a chapter of its own.
-  await page.locator('button.live-quill').click()
+  await page.locator('button.live-quill:visible').click()
   const sheet = page.getByRole('dialog')
   await sheet.getByRole('textbox', { name: 'Nota' }).fill('Volvimos a por Orsa.')
   await sheet.getByRole('button', { name: 'Anotar' }).click()
   await expect(sheet).toBeHidden()
-  await page.getByRole('button', { name: 'Cerrar sesión de juego', exact: true }).click()
+  await page.getByRole('button', { name: 'Terminar la partida de hoy', exact: true }).click()
   await step(page)
   await expect(page.getByRole('heading', { level: 1, name: 'Episodio 4' })).toBeFocused()
   await page.getByRole('textbox', { name: 'Episodio' }).fill('3')
@@ -280,7 +281,7 @@ test('RYT-258 a Player told it first: the box opens with their text and says who
   await expect(box(page)).toBeFocused()
   await expect(box(page)).toHaveValue(story)
   await save(page).click()
-  await expect(both).toContainText('Con cualquiera de los dos se cierra la sesión.')
+  await expect(both).toContainText('Con cualquiera de los dos termina la partida de hoy.')
   await both.getByRole('button', { name: 'Quedarme con el suyo' }).click()
   const ask = page.getByRole('dialog', { name: '¿Descartar lo escrito?' })
   await expect(ask).toContainText('Se queda su texto y el tuyo se borra.')
@@ -409,7 +410,7 @@ test('RYT-258 with Crónicas off Players read that summary and only that', async
   }
 
   // Unticked, the text is the DM's alone.
-  await page.getByRole('button', { name: 'Cerrar sesión de juego', exact: true }).click()
+  await page.getByRole('button', { name: 'Terminar la partida de hoy', exact: true }).click()
   await step(page)
   await expect(share).toBeChecked()
   await share.uncheck()
@@ -429,7 +430,7 @@ test('RYT-258 the journal’s old recap stays whole, and only the DM takes it ba
   await expect(page.getByText(text, { exact: true })).toBeVisible()
   await shot(page, 'close-old-recap', info)
   // A close that tells nothing leaves it alone.
-  await page.getByRole('button', { name: 'Cerrar sesión de juego', exact: true }).click()
+  await page.getByRole('button', { name: 'Terminar la partida de hoy', exact: true }).click()
   await step(page)
   await save(page).click()
   await expect(journalHeading(page)).toBeFocused()
@@ -506,7 +507,7 @@ test('RYT-258 the notes may stay open: the journal closes without the episode', 
   await step(page)
   await page.getByRole('button', { name: 'Terminar sin capítulo' }).click()
   await expect(journalHeading(page)).toBeFocused()
-  await expect(page.getByText('Sesión cerrada')).toBeVisible()
+  await expect(page.getByText('Partida terminada')).toBeVisible()
   expect(server.journal.saved).toHaveLength(1)
   expect(closes(server)).toHaveLength(0)
   expect(server.live.notes().some((note) => note.id === liveNoteIds.ship)).toBe(true)
@@ -689,7 +690,7 @@ test('RYT-258 the journal’s steps come back too, and discarding starts over', 
   await page.getByRole('button', { name: 'Atrás' }).click()
   await expect(journalHeading(page)).toBeFocused()
   await expect(keptNotice(page)).toHaveCount(0)
-  await page.getByRole('button', { name: 'Cerrar sesión de juego', exact: true }).click()
+  await page.getByRole('button', { name: 'Terminar la partida de hoy', exact: true }).click()
   await page.getByRole('button', { name: 'Siguiente' }).click()
   await page.getByRole('button', { name: 'Siguiente' }).click()
   await page.getByLabel('Próxima escena').fill('El molino')
@@ -848,7 +849,7 @@ test('RYT-258 not kept and saved, the close ends as always', async ({ page }) =>
   await expect(journalHeading(page)).toBeFocused()
   expect(await lost()).toBe(0)
   await expect(question(page)).toHaveCount(0)
-  await expect(page.getByText('Sesión cerrada')).toBeVisible()
+  await expect(page.getByText('Partida terminada')).toBeVisible()
   expect(closes(server)).toHaveLength(1)
 })
 
@@ -857,7 +858,7 @@ test('RYT-258 the browser’s Back from the close gives the keyboard to the jour
 }) => {
   await dmPage(page)
   await page.goto(`${home}/session`)
-  await page.getByRole('button', { name: 'Cerrar sesión de juego', exact: true }).click()
+  await page.getByRole('button', { name: 'Terminar la partida de hoy', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Revisar combate' })).toBeFocused()
   await page.getByRole('button', { name: 'Siguiente' }).click()
   const lost = await watchFocus(page)
@@ -875,16 +876,7 @@ test('RYT-258 with Crónicas off, the Player view reads what a Player reads and 
   await page.goto(`${home}/party`)
   const card = page.locator('.last-time-card')
   await expect(card).toHaveAccessibleName(/episodio 2/)
-  const look = async () => {
-    await page.getByRole('switch', { name: 'Vista jugador', exact: true }).click()
-    const banner = page.getByText(/^Viendo como jugador/)
-    const picker = page.getByRole('dialog', { name: 'Ver como jugador' })
-    await expect(banner.or(picker)).toBeVisible()
-    if (await picker.isVisible())
-      await picker.getByRole('button', { name: 'Arin', exact: true }).click()
-    await expect(banner).toBeVisible()
-  }
-  await look()
+  await enterPlayerView(page)
   // Nothing was shared: no card, and the page says there is nothing to read.
   await expect(page.getByRole('heading', { level: 1, name: 'Grupo' })).toBeVisible()
   await expect(card).toHaveCount(0)
@@ -895,10 +887,10 @@ test('RYT-258 with Crónicas off, the Player view reads what a Player reads and 
 
   // The first one is shared, the second is not: the first, whole.
   server.book.saveAs(vera, coverChapterId(1), { shared_at: new Date().toISOString() })
-  await page.getByRole('button', { name: 'Volver a vista DM' }).click()
+  await leavePlayerView(page)
   await go(page, '/party')
   await page.reload()
-  await look()
+  await enterPlayerView(page)
   await expect(card).toHaveAccessibleName(/episodio 1: La posada sin puerta/)
   await card.click()
   await expect(page).toHaveURL(/\/session$/)
@@ -912,12 +904,7 @@ test('RYT-258 with Crónicas off and nothing shared, the Player view reads the j
 }) => {
   await dmPage(page, { modules: ['party'], recap: { text: 'Os quedasteis en la lonja.' } })
   await page.goto(`${home}/party`)
-  await page.getByRole('switch', { name: 'Vista jugador', exact: true }).click()
-  const banner = page.getByText(/^Viendo como jugador/)
-  const picker = page.getByRole('dialog', { name: 'Ver como jugador' })
-  await expect(banner.or(picker)).toBeVisible()
-  if (await picker.isVisible())
-    await picker.getByRole('button', { name: 'Arin', exact: true }).click()
+  await enterPlayerView(page)
   await expect(page.locator('.last-time-card')).toHaveAccessibleName(
     'La última vez. Os quedasteis en la lonja.',
   )

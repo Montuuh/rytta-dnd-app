@@ -6,7 +6,7 @@ import { useLongPress } from '@/shared/ui/use-long-press'
 import { clampAmount, formatAmount, readAmount, separatorOf } from '../domain/amount'
 import './amount-stepper.css'
 
-type Edge = 'min' | 'max' | 'digits'
+type Edge = 'min' | 'max' | 'digits' | 'refused'
 
 /**
  * RYT-125: the one numeric field of inventory, shops and trades. A 44px −/value/+ row whose text
@@ -33,6 +33,7 @@ export function Stepper({
   description,
   pad = false,
   required = false,
+  refuse,
   minMessage,
   maxMessage,
   lessLabel,
@@ -57,6 +58,9 @@ export function Stepper({
   /** Gold: a value with decimals shows all of them once settled (35,50). */
   pad?: boolean
   required?: boolean
+  /** Why a number inside the limits cannot be applied, or `null`. It is said on leaving the field,
+   * which then shows the value it still has: "1" on its way to "10,5" is not an error. */
+  refuse?: (value: number) => string | null
   /** Why a value was lowered or raised to the edge ("Solo quedan 3"); defaults to "Máximo 999". */
   minMessage?: string
   maxMessage?: string
@@ -77,6 +81,7 @@ export function Stepper({
   const [seen, setSeen] = useState(value)
   const [edge, setEdge] = useState<Edge | null>(null)
   const [touched, setTouched] = useState(false)
+  const [refusal, setRefusal] = useState<string | null>(null)
   // An outside change (a reset, a linked field, a server clamp) replaces the text; the field's own
   // edits already match the value and keep what was typed ("2,50", "12,").
   if (seen !== value) {
@@ -89,10 +94,12 @@ export function Stepper({
   const apply = (next: number | null, shown = write(next), reached: Edge | null = null) => {
     setText(shown)
     setEdge(reached)
+    setRefusal(null)
     setTouched(true)
     if (next !== value) onChange(next)
   }
   const type = (raw: string) => {
+    setRefusal(null)
     const reading = readAmount(raw, separator, decimals)
     if (reading.kind === 'invalid') {
       setEdge('digits')
@@ -116,11 +123,19 @@ export function Stepper({
     const clamped = clampAmount(reading.value, min, max, decimals)
     // A whole-number field cannot keep "2,5": it is cut to 2 and says why instead of silently.
     const cut = reading.truncated && decimals === 0
+    const refused = refuse?.(clamped.value) ?? null
+    if (refused) {
+      setText(raw)
+      setEdge(null)
+      setRefusal(refused)
+      return
+    }
     if (clamped.limit || reading.truncated)
       apply(clamped.value, write(clamped.value), clamped.limit ?? (cut ? 'digits' : null))
     else apply(clamped.value, raw)
   }
   const settle = () => {
+    if (refusal) setEdge('refused')
     if (value === null) {
       if (required) apply(min)
       else setText('')
@@ -146,13 +161,15 @@ export function Stepper({
   const atMax = value !== null && value >= max
   const field = label
   const reason =
-    edge === 'digits'
-      ? t('amount.digits')
-      : edge === 'max' || (touched && atMax && maxMessage)
-        ? (maxMessage ?? t('amount.max', { value: write(max) }))
-        : edge === 'min'
-          ? (minMessage ?? t('amount.min', { value: write(min) }))
-          : ''
+    edge === 'refused'
+      ? (refusal ?? '')
+      : edge === 'digits'
+        ? t('amount.digits')
+        : edge === 'max' || (touched && atMax && maxMessage)
+          ? (maxMessage ?? t('amount.max', { value: write(max) }))
+          : edge === 'min'
+            ? (minMessage ?? t('amount.min', { value: write(min) }))
+            : ''
   const buttons = {
     less: longPress ? less : { onClick: () => nudge(-step) },
     more: longPress ? more : { onClick: () => nudge(step) },

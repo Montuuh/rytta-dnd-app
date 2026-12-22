@@ -20,6 +20,7 @@ import {
   storeAction,
   storeMenu,
 } from './fixtures/storeroom.ts'
+import { enterPlayerView } from './fixtures/player-view.ts'
 // RYT-027: /items redirects into the DM Command Center storeroom tab.
 const url = `./campaign/${campaignId}/items`
 
@@ -210,7 +211,7 @@ for (const language of ['es', 'en'] as const)
       expect(fixture.inventory.definitions).toHaveLength(1)
       expect(fixture.inventory.stacks).toHaveLength(0)
       expect(fixture.inventory.definitions[0]!.image_path).toMatch(/^pre\//)
-      await expect(page.locator('main img')).toBeVisible()
+      await expect(page.locator('.store-row img')).toBeVisible()
       await audit(page, info.outputPath('catalogue.png'))
       await page.reload()
       await expect(page.locator('.store-row').filter({ hasText: 'Moonstone' })).toBeVisible()
@@ -261,6 +262,8 @@ test('direct gold accepts zero, Escape cancels and stale edits cannot overwrite 
 }, info) => {
   const f = await identityFixture(page)
   await page.goto(`./campaign/${campaignId}/party`)
+  // RYT-262: the counters unfold from the character's line.
+  await page.getByRole('button', { name: 'Arin', exact: true }).click()
   const gold = page.getByRole('button', { name: /Editar oro de Arin/ })
   await gold.click()
   await page.getByRole('textbox', { name: 'Oro', exact: true }).fill('12345')
@@ -285,8 +288,7 @@ test('the DM in Player view can equip and unequip the previewed Player character
 }) => {
   await identityFixture(page, { linkedPlayer: true, inventory: true, sheet: 'complete' })
   await page.goto(`./campaign/${campaignId}/inventory?character=${characterId}&view=equipment`)
-  await page.getByRole('switch', { name: 'Vista jugador', exact: true }).click()
-  await expect(page.getByText('Viendo como jugador · Arin')).toBeVisible()
+  await enterPlayerView(page)
   const torso = page.getByRole('button', { name: 'Torso: Armadura de cuero', exact: true })
   await expect(torso).toBeEnabled()
   await torso.click()
@@ -1769,13 +1771,16 @@ test('RYT-181 Parchment paints the segmented control track and the off switch wi
   await page.addInitScript(() => localStorage.setItem('rytta-color-scheme', 'light'))
   await identityFixture(page, { inventory: true, party: true, sheet: 'complete' })
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto(url)
+  await page.goto(`./campaign/${campaignId}/members?panel=modules`)
+  const toggle = page.getByRole('switch', { name: /: visible para jugadores$/, checked: false })
+  await expect(toggle.first()).toBeVisible()
   const raised = await painted(page, '--app-raised')
-  const toggle = page.getByRole('switch', { name: 'Vista jugador', exact: true })
-  await expect(toggle).not.toBeChecked()
   expect(
-    await toggle.evaluate((input) => getComputedStyle(input.nextElementSibling!).backgroundColor),
+    await toggle
+      .first()
+      .evaluate((input) => getComputedStyle(input.nextElementSibling!).backgroundColor),
   ).toBe(raised)
+  await page.goto(url)
   await page.getByRole('button', { name: 'Filtros', exact: true }).click()
   const track = page
     .getByRole('dialog', { name: 'Filtros', exact: true })
@@ -2360,4 +2365,35 @@ test('RYT-182 Escape in the storeroom search clears it first, then closes the op
   await search.press('Escape')
   await expect(pane).toHaveCount(0)
   await expect(search).toBeFocused()
+})
+
+test('RYT-262 an item’s speed bonus steps by a square in metres and refuses part of a foot', async ({
+  page,
+}) => {
+  await identityFixture(page, { inventory: true, catalogue: true })
+  await page.goto(url)
+  await storeAction(page, 'new')
+  const editor = page.getByRole('dialog')
+  await editor.getByRole('textbox', { name: 'Nombre', exact: true }).fill('Botas ligeras')
+  await forgeStep(editor, 'Tipo y reglas')
+  await editor.getByRole('combobox', { name: 'Dónde se lleva' }).selectOption('feet')
+  const name = 'Bonificador al movimiento (m)'
+  const bonus = editor.getByRole('textbox', { name, exact: true })
+  await editor.getByRole('button', { name: `${name}: uno más`, exact: true }).click()
+  await expect(bonus).toHaveValue('1,5')
+  await bonus.fill('2')
+  await bonus.blur()
+  await expect(
+    editor.getByText('Prueba con 1,8 m o 2,1 m: se guarda en pies enteros.'),
+  ).toBeVisible()
+  await expect(bonus).toHaveValue('1,5')
+  await bonus.fill('3')
+  await expect(editor.getByRole('region', { name: 'Vista previa del objeto' })).toContainText(
+    '+3 m',
+  )
+  await forgeToEnd(editor)
+  const saved = page.waitForRequest((request) => /"speedBonus":/.test(request.postData() ?? ''))
+  await editor.getByRole('button', { name: 'Forjar objeto', exact: true }).click()
+  expect((await saved).postData()).toContain('"speedBonus":10')
+  await expect(await openItem(page, 'Botas ligeras')).toContainText('+3 m')
 })

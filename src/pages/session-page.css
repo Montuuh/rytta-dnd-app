@@ -51,3 +51,45 @@ html:has(.session-closing) {
   border-radius: 0 8px 8px 0;
   background: var(--app-raised);
 }
+
+/* RYT-262: the journal nobody has written yet, filled in faint ink so it is not taken for real. */
+.session-example {
+  max-width: 44rem;
+  padding-block: 10px;
+  border-block: 1px solid var(--app-border);
+}
+.session-example h2 {
+  margin: 0 0 6px;
+  font-family: var(--mantine-font-family);
+  font-size: var(--fs-tag);
+  font-weight: 600;
+  color: var(--app-muted);
+}
+.session-example dl {
+  margin: 0;
+}
+.session-example dl > div {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  column-gap: 12px;
+}
+.session-example :is(dt, dd) {
+  margin: 0;
+  padding-block: 6px;
+}
+.session-example dt {
+  font-size: var(--fs-tag);
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: end;
+  color: var(--app-muted);
+}
+/* One rule down the page, as the margin of a notebook. */
+.session-example dd {
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid color-mix(in srgb, var(--danger) 55%, transparent);
+  font-family: var(--mantine-font-family-headings);
+  font-style: italic;
+  line-height: 1.4;
+  color: color-mix(in srgb, var(--app-text) 68%, var(--app-bg));
+}

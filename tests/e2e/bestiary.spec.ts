@@ -82,10 +82,9 @@ async function pick(page: Page, name: RegExp) {
   await page.getByRole('button', { name }).first().click()
 }
 
-/** New creature: an entry of the `···` menu beside Filters, at every width. */
+/** New creature: the "+" beside the search; without an importer it opens the form at once. */
 async function newCreature(page: Page) {
-  await page.getByRole('button', { name: 'Más acciones del bestiario' }).click()
-  await page.getByRole('menuitem', { name: 'Nueva criatura' }).click()
+  await page.getByRole('button', { name: 'Nueva criatura', exact: true }).click()
 }
 
 /** An entry of the stat block's `···` menu. */
@@ -500,7 +499,7 @@ test('the list reads like an index and the filters in force are one muted line w
   await audit(page)
   await evidence(page, info, 'active-filters', 'RYT-050')
   if (phone(info)) {
-    // The head keeps its rows: the search, the view and the menu side by side; the source, Sort
+    // The head keeps its rows: the search, the view and the "+" side by side; the source, Sort
     // and Filters under them; the list starts right under the lines.
     const tops = (selectors: string[]) =>
       page.evaluate(
@@ -508,7 +507,7 @@ test('the list reads like an index and the filters in force are one muted line w
           list.map((selector) => document.querySelector(selector)!.getBoundingClientRect().top),
         selectors,
       )
-    const first = await tops(['#bestiary-search', '.bst-view', '.bst-head-menu'])
+    const first = await tops(['#bestiary-search', '.bst-view', '.bst-add'])
     expect(Math.max(...first) - Math.min(...first)).toBeLessThan(12)
     const second = await tops(['.bst-source-select', '.bst-sort-button', '.bst-filter-button'])
     expect(Math.max(...second) - Math.min(...second)).toBeLessThan(12)
@@ -1405,7 +1404,10 @@ test('RYT-181 on a phone the first screen shows rows of one tab stop each', asyn
   expect(strip.x).toBeGreaterThan(count.x + count.width - 1)
   expect(Math.abs(strip.y + strip.height / 2 - (count.y + count.height / 2))).toBeLessThan(20)
   await audit(page)
-  await expectTouchTargets(page, '.bst-row-main:visible, .bst-head-menu, .bst-filter-button')
+  await expectTouchTargets(
+    page,
+    '.bst-row-main:visible, .bst-head-menu, .bst-add, .bst-filter-button',
+  )
   await evidence(page, info, 'first-screen', 'RYT-181')
 })
 
@@ -2313,7 +2315,7 @@ test('RYT-260 a press on a creature that closes an open menu does not open the c
   await identityFixture(page, { party: true, sheet: 'complete', modules: ['party', 'combat'] })
   await server.install(page)
   await openBestiary(page)
-  await page.locator('.bst-toolbar-search').getByRole('button').last().click()
+  await page.locator('.bst-head-menu').click()
   await expect(page.getByRole('menu')).toBeVisible()
   const spot = (await page.locator('.bst-row-main, .bst-card-main').nth(1).boundingBox())!
   await press(spot.x + 30, spot.y + spot.height / 2)
@@ -2381,4 +2383,56 @@ test('RYT-260 a row keeps two lines under its name and no dot starts or ends one
   }
   await page.evaluate(() => (document.documentElement.style.fontSize = ''))
   await expectNamesHoldText(page, '#main-content')
+})
+
+test('RYT-262 the "+" beside the search makes or imports a creature, and the packs sit by the title', async ({
+  page,
+}, info) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await identityFixture(page, { party: true, sheet: 'complete', modules: ['party', 'combat'] })
+  await combatServer().install(page)
+  await page.route(/\/rest\/v1\/rpc\/ai_my_status$/, (route) =>
+    route.fulfill({
+      json: { assistants: ['importer'], campaign_spent_usd: 0, campaign_cap_usd: 30 },
+    }),
+  )
+  await openBestiary(page)
+  const add = page.getByRole('button', { name: 'Añadir una criatura', exact: true })
+  await add.focus()
+  await page.keyboard.press('Enter')
+  const menu = page.getByRole('menu', { name: 'Añadir una criatura' })
+  await expect(menu.getByRole('menuitem')).toHaveCount(2)
+  await expect(menu.getByRole('menuitem', { name: /^Nueva criatura/ })).toContainText(
+    'Rápida, desde el SRD o por arquetipo',
+  )
+  await expectTouchTargets(menu, '[role="menuitem"]')
+  await menu.getByRole('menuitem', { name: /^Nueva criatura/ }).click()
+  const dialog = page.getByRole('dialog', { name: '¿Cómo quieres empezar?' })
+  await expect(dialog).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(add).toBeFocused()
+  await add.click()
+  await menu.getByRole('menuitem', { name: /^Importar/ }).click()
+  await expect(page.getByRole('dialog', { name: 'Importar' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
+  // One "···", on the title's row and out of the search's, with the packs alone.
+  const more = page.getByRole('button', { name: 'Más acciones del bestiario' })
+  await expect(more).toHaveCount(1)
+  const title = phone(info)
+    ? page.locator('.dm-switcher')
+    : page.getByRole('heading', { name: 'Bestiario', exact: true })
+  for (const size of ['100%', '150%']) {
+    await page.evaluate((to) => (document.documentElement.style.fontSize = to), size)
+    const [dots, name, search] = await Promise.all(
+      [more, title, page.locator('#bestiary-search')].map(async (el) => (await el.boundingBox())!),
+    )
+    expect(Math.abs(dots!.y + dots!.height / 2 - name!.y - name!.height / 2), size).toBeLessThan(12)
+    expect(dots!.y + dots!.height, size).toBeLessThanOrEqual(search!.y)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
+  await more.click()
+  await expect(page.getByRole('menuitem')).toHaveText(['Paquetes de criaturas'])
 })

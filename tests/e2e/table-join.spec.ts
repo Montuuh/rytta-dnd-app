@@ -78,7 +78,7 @@ test('RYT-245 a table link signed out: email sign-in, confirm, wait, the DM acce
   await page.goto(link)
   // The sign-in page keeps the address and says why the visitor is here.
   await expect(page.getByText('Inicia sesión para unirte a la mesa.')).toBeVisible()
-  await audit(page, info, 'sign-in', page.locator('.landing-copy'))
+  await audit(page, info, 'sign-in', page.locator('.landing-plate'))
   await signInWithEmail(page)
 
   // I3 A: the table, who invites, who is already in; the address is the same link.
@@ -425,6 +425,21 @@ const listening = (realtime: { joins: string[] }) =>
   expect
     .poll(() => realtime.joins.some((topic) => topic.includes(`join:campaign:${campaignId}`)))
     .toBe(true)
+/**
+ * Opens a DM screen that is listening and has read the requests once. Whoever asks before that
+ * first read counts as already waiting, without a notice, and a signal during it is not read again
+ * until the next poll.
+ */
+async function openListening(
+  page: Page,
+  realtime: { joins: string[] },
+  path = `./campaign/${campaignId}/party`,
+) {
+  const firstRead = page.waitForResponse('**/rpc/list_campaign_join_requests')
+  await page.goto(path)
+  await (await firstRead).finished()
+  await listening(realtime)
+}
 /** The buttons painted in the accent fill inside `scope`: one per view. */
 const filledIn = (scope: Locator) =>
   scope.evaluate((root) => {
@@ -583,8 +598,7 @@ test('RYT-245 DM: a request arrives live wherever the DM is, stays on the home a
 }, info) => {
   const { server, realtime } = await dmSetup(page)
   // On any campaign screen but the landing: a notice with both answers, under the header.
-  await page.goto(`./campaign/${campaignId}/party`)
-  await listening(realtime)
+  await openListening(page, realtime)
   server.ask(luciaId)
   const notice = page
     .locator('.mantine-Notification-root')
@@ -633,8 +647,7 @@ test('RYT-245 DM: a request arrives live wherever the DM is, stays on the home a
   ])
 
   // RYT-255: on the landing "Te esperan" is the one place: a row answered in place, no notice.
-  await page.goto(`./campaign/${campaignId}`)
-  await listening(realtime)
+  await openListening(page, realtime, `./campaign/${campaignId}`)
   server.ask(ivanId)
   const row = page
     .getByRole('region', { name: 'Te esperan' })
@@ -645,8 +658,7 @@ test('RYT-245 DM: a request arrives live wherever the DM is, stays on the home a
   await expect(page.locator('.mantine-Notification-root')).toHaveCount(0)
 
   // In Members the request is a card above the list; it survives a reload.
-  await page.goto(membersUrl)
-  await listening(realtime)
+  await openListening(page, realtime, membersUrl)
   await expect(page.locator('.member-row', { hasText: 'Lucía' })).toBeVisible()
   server.ask(ivanId)
   const cards = page.getByRole('region', { name: 'Quieren unirse' })
@@ -671,8 +683,7 @@ test('RYT-245 DM: a request arrives live wherever the DM is, stays on the home a
 
 test('RYT-245 DM: refusing, and a full table keeps the request', async ({ page }, info) => {
   const { server, realtime } = await dmSetup(page, { seats: 1 })
-  await page.goto(membersUrl)
-  await listening(realtime)
+  await openListening(page, realtime, membersUrl)
   server.ask(luciaId)
   server.ask(ivanId)
   const cards = page.getByRole('region', { name: 'Quieren unirse' })
@@ -937,9 +948,8 @@ test('RYT-245 DM: 150% text at 390, English and the light Parchment theme', asyn
   }
   const suffix = tablet ? 'en-light' : '150-light'
   // The notice on a campaign screen (the landing answers requests in its own list).
-  await page.goto(`./campaign/${campaignId}/party`)
+  await openListening(page, realtime)
   await large()
-  await listening(realtime)
   server.ask(luciaId)
   const notice = page
     .locator('.mantine-Notification-root')
@@ -995,9 +1005,8 @@ test('RYT-245 DM: at 150% text a long name wraps in the notice and nothing is cu
 }, info) => {
   const { server, realtime } = await dmSetup(page)
   // Any campaign screen but the landing, which answers requests in its own list (RYT-255).
-  await page.goto(`./campaign/${campaignId}/party`)
+  await openListening(page, realtime)
   await page.addStyleTag({ content: 'html { font-size: 150% }' })
-  await listening(realtime)
   server.ask(longId)
   const notice = page
     .locator('.mantine-Notification-root')

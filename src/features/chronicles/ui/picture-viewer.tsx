@@ -17,7 +17,7 @@ import {
 } from '@/shared/ui/image-zoom'
 import { Drawer, Modal } from '@/shared/ui/overlays'
 import { usePhone } from '@/shared/ui/use-viewport'
-import { useBackToClose } from '@/shared/ui/use-back-to-close'
+import { afterOverlayEntriesSettle, useBackToClose } from '@/shared/ui/use-back-to-close'
 import { useAlbumWrites } from '../album-api'
 import { portraitOf, type Album, type Picture } from '../domain/album'
 import type { Chronicle } from '../domain/chronicle'
@@ -135,13 +135,30 @@ export function PictureViewer({
     return () => window.removeEventListener('keydown', onKey, { capture: true })
   }, [])
 
+  // Told once the picture on screen is another one, or the viewer closes.
+  const onLeave = useRef<(() => void) | null>(null)
+  useEffect(
+    () => () => {
+      onLeave.current?.()
+      onLeave.current = null
+    },
+    [picture.id],
+  )
   const remove = async (target: Picture) => {
     setConfirming(null)
+    // The confirmation gives its history entry back first: that step back would bring the address of
+    // the removed picture again, and the viewer would close.
+    await afterOverlayEntriesSettle()
     // The viewer moves on first: the removed picture leaves the list it shows.
     const at = pictures.findIndex((p) => p.id === target.id)
     const neighbour = pictures[at + 1] ?? pictures[at - 1]
-    if (neighbour) onShow(neighbour.id)
-    else onClose()
+    if (neighbour) {
+      const left = new Promise<void>((resolve) => (onLeave.current = resolve))
+      onShow(neighbour.id)
+      // The address changes in its own time: taken out before that, the picture would read as a link
+      // to one that is gone, and the viewer would close.
+      await left
+    } else onClose()
     try {
       const saved = await writes.remove.mutateAsync({
         id: target.id,

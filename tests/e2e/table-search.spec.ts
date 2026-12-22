@@ -435,8 +435,8 @@ test('a result, the rules page and a rule’s own page lead there, and Back retu
   await page.goto(`${home}/party`)
   await openSearch(page)
   await field(page).fill('luces en el faro')
-  await expect(options(page).first()).toContainText('Luces en el faro')
-  await page.keyboard.press('Enter')
+  // By its name: a kind that arrives late goes below what is already on screen.
+  await options(page).filter({ hasText: 'Luces en el faro' }).click()
   await expect(search(page)).toHaveCount(0)
   await expect.poll(() => route(page)).toMatch(/\/quests/)
   await expectFocusNeverLost(page, 'a result')

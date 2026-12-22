@@ -302,16 +302,21 @@ test('RYT-239 folding the party leaves one node, merges its threads and is kept 
   // m8: no other label or line is over it: a tap there reaches the merged label or its own line,
   // raised with the open faction, and both open Rose.
   const mergedLabel = page.getByRole('button', { name: 'Abrir a Rose: 2 hilos de Plot' })
-  const box = (await mergedLabel.boundingBox())!
-  const hit = await page.evaluate(
-    ([x, y]) => {
-      const el = document.elementFromPoint(x!, y!)
-      if (el?.closest('.thr-label[data-merged]')) return 'label'
-      return el?.closest('.react-flow__edge')?.getAttribute('data-id') ?? 'other'
-    },
-    [box.x + box.width / 2, box.y + box.height / 2],
-  )
-  expect(hit === 'label' || (hit.startsWith('merged-') && hit.includes(pid('75b2')))).toBe(true)
+  // The map moves to the faction first: a tap is for what is there once it is still.
+  await expect
+    .poll(async () => {
+      const hit = await mergedLabel.evaluate(async (label) => {
+        const before = label.getBoundingClientRect()
+        await new Promise((resolve) => setTimeout(resolve, 150))
+        const box = label.getBoundingClientRect()
+        if (box.x !== before.x || box.y !== before.y) return 'moving'
+        const el = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+        if (el?.closest('.thr-label[data-merged]')) return 'label'
+        return el?.closest('.react-flow__edge')?.getAttribute('data-id') ?? 'other'
+      })
+      return hit === 'label' || (hit.startsWith('merged-') && hit.includes(pid('75b2')))
+    })
+    .toBe(true)
   await mergedLabel.click({ force: true })
   await expect(page.getByRole('article', { name: 'Rose' })).toBeVisible()
 })

@@ -426,7 +426,11 @@ test('RYT-145 preparation targets and focus remain usable at 150% text', async (
   const prep = page.getByRole('region', { name: 'Preparación de la sesión' })
   for (const name of ['Preparar encuentro', 'Duplicar borrador']) {
     const trigger = prep.getByRole('button', { name })
-    await trigger.focus()
+    // The page may still be drawing: the button that takes focus is the one that stays.
+    await expect(async () => {
+      await trigger.focus()
+      await expect(trigger).toBeFocused({ timeout: 300 })
+    }).toPass()
     await page.keyboard.press('Enter')
     const dialog = page.getByRole('dialog', { name })
     await expect(dialog).toBeVisible()

@@ -37,12 +37,13 @@ async function recordFrames(page: Page) {
     window.newsArrivals = []
     // Every text the polite region takes, to prove a repeat is spoken again.
     window.newsSpoken = []
+    // Each region on its own: another one that is empty is not this one being emptied.
+    const last = new WeakMap<Element, string>()
     new MutationObserver(() => {
       for (const region of document.querySelectorAll('[aria-live="polite"]')) {
         const text = region.textContent ?? ''
-        if (text.startsWith('Novedades:') && window.newsSpoken.at(-1) !== text)
-          window.newsSpoken.push(text)
-        if (text === '' && window.newsSpoken.at(-1) !== '') window.newsSpoken.push('')
+        if (text.startsWith('Novedades:') && last.get(region) !== text) window.newsSpoken.push(text)
+        last.set(region, text)
       }
     }).observe(document, { subtree: true, childList: true, characterData: true })
     let pressed = false

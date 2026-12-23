@@ -80,7 +80,9 @@ export const legalEn = {
 
   'legal.privacy.third.title': 'Third parties',
   'legal.privacy.third.p1':
-    'Google (sign-in with Google), Supabase (database, sign-in and file storage), Brevo (account emails), Cloudflare (page hosting and the Turnstile bot check) and GitHub (page hosting during the transition) process data as described above. In campaigns with AI assistants enabled, the text of what you ask for (a description, a question to the Oracle, a document you import) is sent to Anthropic, which provides the model, to answer it; Rytta keeps only the cost of each request, not its text. The 3D dice, the illustrations and the rules text are part of the app and load from the same site; they send your data to no one.',
+    'Google (sign-in with Google), Supabase (database, sign-in and file storage), Brevo (account emails), Cloudflare (page hosting and the Turnstile bot check) and GitHub (page hosting during the transition) process data as described above. In campaigns with AI assistants enabled, the text of what you ask for (a description, a question to the Oracle, a document you import) is sent to Anthropic, which provides the model, to answer it; Rytta keeps only the cost of each request, not its text. To answer you, the Oracle also sends the campaign data it needs, such as sheets, quests, or the day of the next session and which characters are coming. Never the place where you play. The 3D dice, the illustrations and the rules text are part of the app and load from the same site; they send your data to no one.',
+  'legal.privacy.third.p2':
+    'If you turn on notices on a device, the notice service of your browser (Google, Apple, Mozilla or Microsoft) delivers them: it receives the technical address of that browser and the encrypted notice, which it cannot read. You stop receiving them when you turn them off in Settings or sign out.',
 
   'legal.privacy.changes.title': 'Changes to this policy',
   'legal.privacy.changes.p1':

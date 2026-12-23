@@ -82,7 +82,8 @@ the sender's own code; Rytta's server was not in it.
 
 ## Before opening it in production
 
-1. The owner approves the sentence of the privacy policy about push services.
+1. Done on 23 December 2026: the owner approved the sentence of the privacy policy about push services (`77cca564`). It has
+   to be published with the web.
 2. The trial on an iPhone and an Android phone, with the owner's account as a pilot
    (`private.push_settings.pilots`). An iPhone cannot reach the test schema.
 3. `update private.push_settings set open_from = now(), pilots = '{}';` in production.

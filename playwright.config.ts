@@ -37,6 +37,8 @@ export default defineConfig({
   // A cold page boot under a full parallel run can pass the 5s default; waiting longer never
   // weakens an assertion.
   expect: { timeout: 10_000 },
+  // The long journeys take 10 s alone and up to 45 s in a full run on this machine.
+  timeout: 60_000,
   reporter: [['list'], ['html', { open: 'never' }]],
   // RYT-128: the offline shell worker is off for every spec except the one that tests it, so caching
   // never changes what another spec sees.

@@ -857,6 +857,27 @@ for (const [width, text] of [
     expect(await hidden()).toBe(0)
   })
 
+test('RYT-263 the page stays where the DM scrolled it when the row grows', async ({
+  page,
+  context,
+}, info) => {
+  test.skip(!phone(info), 'phones')
+  await closing(page)
+  await page.goto(closePage)
+  await lastStep(page)
+  await week(page).click()
+  await expect(block(page).getByRole('button', { name: 'Cambiar' })).toBeFocused()
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.waitForTimeout(200)
+  const said = page.locator('.session-foot').getByRole('status')
+  for (const offline of [true, false]) {
+    await context.setOffline(offline)
+    await expect(said).toHaveCount(offline ? 1 : 0)
+    await page.waitForTimeout(300)
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  }
+})
+
 test('RYT-263 finishing without a chapter ends the game too, and says when it could not', async ({
   page,
 }) => {

@@ -122,6 +122,20 @@ test('the dialog never takes the words of whoever is writing', async ({ page }) 
   await expect(dialog).toBeVisible()
 })
 
+test('after a sheet closes the dialog leaves a quiet moment', async ({ page }) => {
+  await identityFixture(page, { username: null })
+  await page.goto(`./campaign/${campaignId}/party`)
+  await page.getByRole('button', { name: 'Buscar' }).click()
+  await expect(page.getByRole('dialog').getByRole('combobox')).toBeFocused()
+  await page.waitForTimeout(1500)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.waitForTimeout(900)
+  const dialog = page.getByRole('dialog', { name: 'Elige tu nombre de usuario' })
+  await expect(dialog).toHaveCount(0)
+  await expect(dialog).toBeVisible()
+})
+
 test('"Later" and Escape close it until the next sign-in', async ({ page }) => {
   await identityFixture(page, { username: null })
   await page.goto('./')

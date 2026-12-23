@@ -44,18 +44,15 @@ export function UsernameDialog({
   const [since] = useState(() => performance.now())
   const missing = username.data === null
   useEffect(() => {
-    if (!missing) return
-    let quiet = true
-    let timer = window.setTimeout(
-      function ask() {
-        if (!inUse() && quiet) return setWaited(true)
-        timer = window.setTimeout(ask, quietMs)
-        quiet = !inUse()
-      },
-      promptDelayMs - (performance.now() - since),
-    )
-    return () => window.clearTimeout(timer)
-  }, [missing, since])
+    if (!missing || waited) return
+    let used = performance.now()
+    const timer = window.setInterval(() => {
+      const now = performance.now()
+      if (inUse()) used = now
+      if (now - used >= quietMs && now - since >= promptDelayMs) setWaited(true)
+    }, 250)
+    return () => window.clearInterval(timer)
+  }, [missing, since, waited])
   // Once the dialog asked, the name arriving in the cache means it was just saved here.
   const [asked, setAsked] = useState(false)
   if (username.data === null && !asked && !later && !suspended && waited) setAsked(true)

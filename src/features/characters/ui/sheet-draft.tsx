@@ -18,7 +18,7 @@ export function SheetDraft({
   /** The sheet already has a class: it goes on in the full wizard. */
   started: boolean
   path: string
-  /** In a list, where every line may offer it. */
+  /** In a list, where every line may offer it, or while another action of the page comes first. */
   quiet?: boolean
 }) {
   const { t } = useTranslation()

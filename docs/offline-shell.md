@@ -26,6 +26,7 @@ returns (P3 A).
   the version notice's Reload asks it to take over (bounded to 3 s) and the old caches are deleted
   when it activates. Navigations never come from the cache while online, so a stale shell cannot
   load.
+- The same worker shows the notices on the phone (next section). They leave nothing in its caches.
 - Development servers never register the worker. Browser tests block it except
   `tests/e2e/offline-shell.spec.ts`.
 
@@ -36,6 +37,35 @@ returns (P3 A).
 - Everyone: remove the `offlineShell` plugin and the `registerOfflineShell` call in `src/main.tsx`,
   and publish a `sw.js` that unregisters itself:
   `self.addEventListener('install', () => self.skipWaiting()); self.addEventListener('activate', () => self.registration.unregister())`.
+
+## Notices on the phone
+
+RYT-264, [ADR 079](decisions/079-notices-on-the-phone.md). The worker's part is
+`scripts/lib/push-worker.mts`; the page's is `src/features/push`.
+
+- **A push** shows its notice in the place of the last with the same tag. With Rytta on screen it shows
+  none, except on Apple, which takes a silent push for a fault and revokes: there it is shown and closed
+  at once (`always`, decided by the server from the address). Data that cannot be read is a plain "Rytta"
+  that opens the app, treated as on Apple because the browser is not known. On Apple the former notice of
+  the tag is closed first; elsewhere the tag replaces it, and closing first would make it ring again.
+- **A touch** brings a window to the front (visible, then in that campaign, then any; a shared table
+  screen last) and sends `rytta-open` to its page, which answers at once and goes by a link of the
+  router: a page with unsaved work asks as with any link. What was typed in a dialog or a form without a
+  guard of its own is asked for by `OpenFromNotice` (`src/app/router.tsx`). A window that does not answer in 3 s, or
+  that the browser does not bring forward, is never moved: the screen opens in another one.
+- **Addresses**: only a campaign's start, party, combat, tabletop and inventory (`appPath`). The worker
+  checks when it shows and when it is touched, and the page again. Anything else opens the start.
+- **The worker in use must know how to show a notice.** Before subscribing, the page asks it
+  `rytta-push?`. One of a former build says nothing: the newer one is asked to take over
+  (`activateNewerShell`) and asked again; without an answer nobody subscribes.
+- **What the device keeps**: `rytta.push:<user>` in localStorage, the id of its device and its switches.
+  Without it an opening asks the server nothing about notices. `rytta.push.loose` is there while a subscription may exist that
+  the server does not know: the next opening ends it.
+- **Signing out** ends the subscription and closes the notices before the session ends, in 2 s at most,
+  also without signal; a session found to be over does the same. An account that finds a subscription it
+  has no mark for ends it before anything else: it is of whoever used the browser before.
+- The status bar's silhouette on Android, `public/icons/badge-96.png`, comes from
+  `node scripts/icons/cut-badge.mjs`.
 
 ## Connection state
 

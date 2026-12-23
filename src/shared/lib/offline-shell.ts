@@ -41,6 +41,32 @@ export function registerOfflineShell(base: string, production: boolean) {
 }
 
 /**
+ * RYT-264: asks the worker that runs a question through a port. False when there is none, or it is
+ * of a build that does not know the question and says nothing.
+ */
+export async function askShell(question: string, timeoutMs = 1000): Promise<boolean> {
+  if (!('serviceWorker' in navigator)) return false
+  const { port1, port2 } = new MessageChannel()
+  let timer: number | undefined
+  const silence = new Promise<boolean>((resolve) => {
+    timer = window.setTimeout(() => resolve(false), timeoutMs)
+  })
+  const answer = navigator.serviceWorker.ready.then(
+    (registration) =>
+      new Promise<boolean>((resolve) => {
+        port1.onmessage = (event) => resolve(event.data === true)
+        registration.active?.postMessage(question, [port2])
+      }),
+  )
+  try {
+    return await Promise.race([answer, silence])
+  } finally {
+    window.clearTimeout(timer)
+    port1.close()
+  }
+}
+
+/**
  * Before the version notice reloads: let the newer worker take over so the next load drops the
  * old build's cache. Bounded, so Reload never hangs; navigations go to the network first anyway.
  */

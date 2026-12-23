@@ -21,6 +21,57 @@
   box-shadow: inset 3px 0 0 color-mix(in srgb, var(--app-accent) 55%, var(--app-border));
 }
 
+/* The date is what the card is for between games: the edge of a live one, on the plain surface. */
+.dm-now-card[data-state='date'] {
+  gap: 14px;
+  border-color: color-mix(in srgb, var(--app-accent) 55%, var(--app-border));
+  box-shadow: inset 3px 0 0 var(--app-accent);
+}
+
+.dm-now-pending {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--app-border);
+}
+
+.dm-now-pending-title {
+  display: block;
+  margin: 0;
+  color: var(--app-muted);
+  font:
+    italic 400 1rem/1.25 Georgia,
+    Cambria,
+    serif;
+}
+
+.dm-now-pending-reward {
+  color: var(--app-muted);
+}
+
+.dm-now-pending-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: 56px;
+  margin-bottom: -8px;
+  color: var(--app-text);
+  text-decoration: none;
+}
+
+.dm-now-pending-row > svg {
+  color: var(--app-accent);
+}
+
+.dm-now-pending-one {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
 .dm-now-card[data-state='fight'],
 .dm-now-card[data-state='session'] {
   border-color: color-mix(in srgb, var(--app-accent) 55%, var(--app-border));
@@ -129,17 +180,25 @@
   min-width: 0;
 }
 
-/* The calm states keep one height, so opening a session moves nothing under the thumb. */
-.dm-now-card[data-state='thread'],
-.dm-now-card[data-state='session'],
-.dm-now-card[data-state='first'] {
-  min-block-size: 16.5rem;
+/* The calm states keep one height with their thin line (RYT-263: "sin fecha" goes when a session
+   opens), so opening a session moves nothing under the thumb. The card takes what the line leaves. */
+.dm-now-stack:has(> :is([data-state='thread'], [data-state='session'], [data-state='first'])) {
+  grid-template-rows: 1fr;
+  min-block-size: 18rem;
+}
+
+/* On the day of the game it takes the place of the date, taller than any of them. */
+.dm-now-stack:has(.next-away) {
+  min-block-size: 0;
+}
+
+.dm-now-card:is([data-state='thread'], [data-state='session'], [data-state='first']) {
   align-content: start;
 }
 
 /* A text on its two lines (RYT-256): room for a last note as long, in every calm state alike. */
-.dm-now-card:is([data-state='thread'], [data-state='session']):has(.dm-now-lines-of[data-cut]) {
-  min-block-size: 19.5rem;
+.dm-now-stack:has(> :is([data-state='thread'], [data-state='session']) .dm-now-lines-of[data-cut]) {
+  min-block-size: 21.25rem;
 }
 
 .dm-now-text {
@@ -298,6 +357,11 @@
   text-align: center;
 }
 
+/* Why the button beside it does not start: a line of its own above both. */
+.dm-now-actions > .dm-now-error {
+  flex-basis: 100%;
+}
+
 .dm-now-error {
   display: flex;
   flex-wrap: wrap;
@@ -346,6 +410,11 @@
   flex: 1 1 9rem;
   min-width: 0;
   display: grid;
+}
+
+/* Two short lines beside its action on a phone, rather than the action on a row of its own. */
+.dm-line-date > .dm-line-text {
+  flex-basis: 8rem;
 }
 
 .dm-line-title {

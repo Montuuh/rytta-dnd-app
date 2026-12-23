@@ -101,4 +101,19 @@ describe('offline shell build output', () => {
     expect(source).not.toMatch(/supabase|authorization/i)
     expect(() => new Function(source.replace(/^\/\*.*\*\/$/m, ''))).not.toThrow()
   })
+
+  it('RYT-264 shows notices and opens their screen, and keeps nothing of them', () => {
+    const source = serviceWorkerSource({ buildId: 'b1', base: '/', shell: ['/'] })
+    const listeners = [...source.matchAll(/self\.addEventListener\('([a-z]+)'/g)].map((m) => m[1])
+    expect(listeners).toEqual([
+      'install',
+      'activate',
+      'message',
+      'fetch',
+      'push',
+      'notificationclick',
+    ])
+    const notices = source.slice(source.indexOf('const appPath'))
+    expect(notices).not.toMatch(/caches|indexedDB|fetch\(/)
+  })
 })

@@ -79,6 +79,17 @@
   line-clamp: var(--last-time-lines);
 }
 
+/* RYT-263: at the foot of the next session's card, inside its frame. */
+.party-lead[data-date] .last-time-card {
+  border: 0;
+  border-top: 1px solid var(--app-border);
+  border-radius: 0 0 12px 12px;
+  background: var(--app-raised);
+}
+.party-lead[data-date] .last-time-card:focus-visible {
+  outline-offset: -3px;
+}
+
 /* The page that reads it whole when Crónicas is off (T3) */
 .last-summary {
   display: grid;

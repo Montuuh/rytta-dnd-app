@@ -10,6 +10,7 @@ type TitleInput = {
 /** Routes whose title is not their module's name. Order matters: first match wins. */
 const routeTitles = [
   { pattern: '/session', key: 'session.journal' },
+  { pattern: '/next-session', key: 'next.title' },
   // The table screen under the miniatures (RYT-160: also its offline title).
   { pattern: '/tabletop-table', key: 'module.tabletop' },
   // RYT-245: the table invitation (also its offline title).

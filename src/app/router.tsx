@@ -1,5 +1,6 @@
 import {
   BrowserRouter,
+  Link,
   Navigate,
   Outlet,
   Route,
@@ -7,7 +8,8 @@ import {
   useLocation,
   useNavigate,
 } from 'react-router'
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
+import { MantineThemeProvider } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { LoadingPage, LoadingScreen } from '@/shared/ui/loading-screen'
@@ -26,10 +28,15 @@ import {
 } from '@/features/campaigns'
 import { documentTitleKey } from './document-title'
 import { takeReturnTo, useAuth } from '@/features/auth'
+import { followNoticeTaps, somethingWritten } from '@/features/push'
+import { focusWhenReady } from '@/shared/ui/focus-when-ready'
+import { UnsavedDialog } from '@/shared/ui/unsaved-dialog'
+import { afterOverlayEntriesSettle } from '@/shared/ui/use-back-to-close'
 import { LibraryPage } from '@/features/content-library'
 import { AdminPage } from '@/features/admin'
 import { QuestsPage } from '@/features/quests'
 import { ChroniclesPage, ChronicleLiveLayer, LastTime } from '@/features/chronicles'
+import { NextSessionLead, NextSessionPage } from '@/features/next-session'
 import { config } from '@/shared/lib/config'
 import { routeOf, routerBasename } from '@/shared/lib/app-path'
 import { SignInPage } from '@/pages/sign-in-page'
@@ -233,6 +240,72 @@ function RestoreReturnTo() {
   return null
 }
 
+/** Over whatever is open: every sheet and dialog of the app, whose layers end at 420. */
+const overAll = {
+  components: {
+    Modal: { defaultProps: { zIndex: 500, portalProps: { reuseTargetNode: false } } },
+  },
+}
+
+/**
+ * RYT-264: a touched notice goes to its screen as a link of the page would, so a page with unsaved
+ * work asks first (`useLeaveGuard`, `useWaysOut`); for what was typed where nobody asks, this does.
+ */
+function OpenFromNotice() {
+  const link = useRef<HTMLAnchorElement>(null)
+  const writing = useRef<Element | null>(null)
+  const questioned = useRef(false)
+  const [going, setGoing] = useState<{ route: string } | null>(null)
+  const [asking, setAsking] = useState<{ route: string; at: number; open: boolean } | null>(null)
+  useEffect(
+    () =>
+      followNoticeTaps(
+        () => routeOf(window.location.href, window.location.origin, import.meta.env.BASE_URL),
+        (route) => {
+          if (!somethingWritten()) return setGoing({ route })
+          // A second notice changes where the open question leads; it is not a second one.
+          if (!questioned.current) writing.current = document.activeElement
+          questioned.current = true
+          setAsking((last) =>
+            last?.open ? { ...last, route } : { route, at: (last?.at ?? 0) + 1, open: true },
+          )
+        },
+      ),
+    [],
+  )
+  // After the link has its address.
+  useEffect(() => {
+    if (going) link.current?.click()
+  }, [going])
+  const close = () => {
+    questioned.current = false
+    setAsking((last) => last && { ...last, open: false })
+  }
+  return (
+    <>
+      <Link ref={link} to={going?.route ?? '/'} hidden aria-hidden="true" tabIndex={-1} />
+      {asking && (
+        // Mounted with each question, so that it lies after the sheet it asks about.
+        <MantineThemeProvider theme={overAll} key={asking.at}>
+          <UnsavedDialog
+            opened={asking.open}
+            onStay={() => {
+              close()
+              const back = writing.current
+              if (back instanceof HTMLElement)
+                focusWhenReady(() => (back.isConnected ? back : null))
+            }}
+            onGo={() => {
+              close()
+              void afterOverlayEntriesSettle().then(() => setGoing({ route: asking.route }))
+            }}
+          />
+        </MantineThemeProvider>
+      )}
+    </>
+  )
+}
+
 /** RYT-160: the title of an offline section of a kept campaign, as its document title. */
 const shellTitle = (pathname: string) => documentTitleKey({ pathname, live: true, signedIn: true })
 
@@ -250,6 +323,7 @@ export function AppRouter() {
   return (
     <BrowserRouter basename={routerBasename(import.meta.env.BASE_URL)}>
       <RestoreReturnTo />
+      <OpenFromNotice />
       <Suspense fallback={<LoadingScreen />}>
         <Routes>
           {/* The table screen lies under the miniatures: no app chrome around the map. */}
@@ -322,7 +396,9 @@ export function AppRouter() {
                                           element={
                                             <>
                                               <PlayerAiStrip />
-                                              <CharacterParty lead={<LastTime />} />
+                                              <CharacterParty
+                                                lead={<NextSessionLead last={<LastTime />} />}
+                                              />
                                             </>
                                           }
                                         />
@@ -340,6 +416,7 @@ export function AppRouter() {
                                         />
                                         <Route path="members" element={<DmCenterPage />} />
                                         <Route path="session" element={<SessionPage />} />
+                                        <Route path="next-session" element={<NextSessionPage />} />
                                         {/* RYT-027: the storeroom moved into the DM Command Center. */}
                                         <Route path="items" element={<ItemsRedirect />} />
                                         <Route path="inventory" element={<InventoryPage />} />

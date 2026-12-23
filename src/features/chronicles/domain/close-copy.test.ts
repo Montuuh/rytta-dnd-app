@@ -7,6 +7,7 @@ import {
   resumeStep,
   writeCloseCopy,
   type ChapterStepDraft,
+  type ChosenDate,
   type CloseCopy,
 } from './close-copy'
 import type { LiveSession } from './live'
@@ -52,6 +53,18 @@ const copy = (over: Partial<CloseCopy> = {}): CloseCopy => ({
   ...over,
 })
 
+const chosen: ChosenDate = {
+  draft: {
+    day: '2027-01-14',
+    time: '19:00',
+    zone: 'Europe/Madrid',
+    place: 'Casa de Koka',
+    note: '',
+  },
+  requestId: id(7),
+  seen: { id: id(6), revision: 3 },
+}
+
 describe('whether the close has something unsaved', () => {
   it('any journal field changed, until the journal is saved', () => {
     expect(closeUnsaved(copy())).toBe(false)
@@ -65,6 +78,11 @@ describe('whether the close has something unsaved', () => {
   it('a summary the DM typed, also after the journal is saved; the notes’ own draft is not', () => {
     expect(closeUnsaved(copy({ chapter: step({ typed: null }) }))).toBe(false)
     expect(closeUnsaved(copy({ chapter: step(), journalSaved: true }))).toBe(true)
+  })
+  it('a next date the DM chose, also after the journal is saved (RYT-263)', () => {
+    expect(closeUnsaved(copy({ next: null }))).toBe(false)
+    expect(closeUnsaved(copy({ next: chosen }))).toBe(true)
+    expect(closeUnsaved(copy({ next: chosen, journalSaved: true }))).toBe(true)
   })
 })
 
@@ -121,6 +139,9 @@ describe('the copy on this device', () => {
     expect(readCloseCopy('u1', 'c1')).toEqual({ ...kept, chapter: { ...step(), back: true } })
     expect(readCloseCopy('u2', 'c1')).toBeNull()
     expect(readCloseCopy('u1', 'c2')).toBeNull()
+    // The date comes back with its request, so a retry never sets it twice.
+    writeCloseCopy('u1', 'c1', { ...kept, next: chosen })
+    expect(readCloseCopy('u1', 'c1')?.next).toEqual(chosen)
     clearCloseCopy('u1', 'c1')
     expect(map.size).toBe(0)
     map.set('rytta.session.close.u1.c1', '{"step":9}')

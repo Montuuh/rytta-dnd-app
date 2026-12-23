@@ -695,3 +695,134 @@ test.describe('RYT-259 a part of the app that does not load', () => {
     await expect(dialog).toHaveCount(0)
   })
 })
+
+test.describe('RYT-264 notices on the phone', () => {
+  const cachedUrls = (page: Page) =>
+    page.evaluate(async () => {
+      const urls: string[] = []
+      for (const name of await caches.keys())
+        for (const request of await (await caches.open(name)).keys()) urls.push(request.url)
+      return urls.sort()
+    })
+  /** What the worker says to the page of a touched notice; answers what the page replies. */
+  const touch = (page: Page, path: string, stay: string[] = []) =>
+    page.evaluate(
+      ({ path, stay }) =>
+        new Promise<unknown>((resolve) => {
+          const { port1, port2 } = new MessageChannel()
+          port1.onmessage = (event) => resolve(event.data)
+          setTimeout(() => resolve('silence'), 2000)
+          const data = { type: 'rytta-open', path, stay }
+          navigator.serviceWorker.dispatchEvent(
+            new MessageEvent('message', { data, ports: [port2] }),
+          )
+        }),
+      { path, stay },
+    )
+  const campaign = `/campaign/${campaignId}`
+  const asking = (page: Page) => page.getByRole('dialog', { name: '¿Descartar lo escrito?' })
+
+  test('a push reaches the worker and leaves nothing in the caches', async ({ page, context }) => {
+    await context.grantPermissions(['notifications'])
+    await identityFixture(page)
+    await page.goto('./')
+    await expect(page.getByRole('heading', { name: 'Mis campañas', exact: true })).toBeVisible()
+    await shellReady(page)
+    expect(
+      await page.evaluate(
+        () =>
+          new Promise((resolve) => {
+            const { port1, port2 } = new MessageChannel()
+            port1.onmessage = (event) => resolve(event.data)
+            navigator.serviceWorker.controller!.postMessage('rytta-push?', [port2])
+          }),
+      ),
+    ).toBe(true)
+    const before = await cachedUrls(page)
+    const cdp = await context.newCDPSession(page)
+    const registered = new Promise<string>((resolve) =>
+      cdp.on('ServiceWorker.workerRegistrationUpdated', ({ registrations }) => {
+        if (registrations[0]) resolve(registrations[0].registrationId)
+      }),
+    )
+    await cdp.send('ServiceWorker.enable')
+    const registrationId = await registered
+    // `always`: shown and closed, whether or not this browser says that the page is visible.
+    const message = {
+      v: 1,
+      title: 'Te toca, Bruna',
+      body: 'La Puerta de Sal',
+      lang: 'es',
+      tag: `turn:${campaignId}`,
+      path: `${campaign}/combat`,
+      stay: [],
+      renotify: true,
+      always: true,
+    }
+    for (const data of [JSON.stringify(message), '{unreadable'])
+      await cdp.send('ServiceWorker.deliverPushMessage', {
+        origin: new URL(page.url()).origin,
+        registrationId,
+        data,
+      })
+    await page.waitForTimeout(500)
+    expect(await cachedUrls(page)).toEqual(before)
+  })
+
+  test('a touched notice goes to its screen, and nowhere that is not ours', async ({ page }) => {
+    await identityFixture(page)
+    await page.goto(`.${campaign}/party`)
+    await expect(page.getByText('Arin').first()).toBeVisible()
+    await page.evaluate(() => Object.assign(window, { samePage: true }))
+    for (const foreign of [
+      'https://evil.test/',
+      '//evil.test/x',
+      '/admin',
+      `${campaign}/members`,
+    ]) {
+      expect(await touch(page, foreign)).toBe(true)
+      await expect(page).toHaveURL(new RegExp(`${campaign}/party$`))
+    }
+    expect(await touch(page, `${campaign}/inventory?character=${characterId}`)).toBe(true)
+    await expect(page).toHaveURL(new RegExp(`${campaign}/inventory\\?character=${characterId}$`))
+    // Already where it leads.
+    expect(await touch(page, campaign, [`${campaign}/inventory`])).toBe(true)
+    await expect(page).toHaveURL(/\/inventory/)
+    expect(await page.evaluate(() => 'samePage' in window)).toBe(true)
+  })
+
+  test('what is half written in a sheet is asked for before a notice leaves it', async ({
+    page,
+  }) => {
+    await identityFixture(page)
+    await page.goto(`.${campaign}/party`)
+    await page.getByRole('button', { name: 'Nuevo personaje', exact: true }).click()
+    const field = page.getByLabel('Nombre del personaje')
+    await field.fill('Tomás')
+    expect(await touch(page, `${campaign}/inventory`)).toBe(true)
+    await expect(asking(page)).toBeVisible()
+    await axeClean(page)
+    await page.getByRole('button', { name: 'Seguir escribiendo' }).click()
+    await expect(asking(page)).toHaveCount(0)
+    await expect(field).toHaveValue('Tomás')
+    await expect(field).toBeFocused()
+    await expect(page).toHaveURL(/\/party/)
+    await touch(page, `${campaign}/inventory`)
+    await asking(page).getByRole('button', { name: 'Descartar' }).click()
+    await expect(page).toHaveURL(/\/inventory$/)
+  })
+
+  test('a page that guards its changes asks by itself, once', async ({ page }) => {
+    await identityFixture(page, { modules: ['party', 'quests'] })
+    await questServer({ dm: true }).install(page)
+    await page.goto(`.${campaign}/quests`)
+    await page.getByRole('button', { name: 'Nueva misión' }).click()
+    await page.locator('form.quest-editor').getByLabel('Título').fill('La Puerta de Sal')
+    expect(await touch(page, `${campaign}/party`)).toBe(true)
+    await expect(
+      page.getByRole('dialog', { name: '¿Descartar los cambios sin guardar?' }),
+    ).toBeVisible()
+    await expect(asking(page)).toHaveCount(0)
+    await expect(page).toHaveURL(/\/quests/)
+  })
+})

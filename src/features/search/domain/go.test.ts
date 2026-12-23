@@ -54,7 +54,7 @@ describe('RYT-257 "Ir a"', () => {
     const screens = go({ modules: [] }).filter(({ source }) => source.place === 'screen')
     expect(screens.map(({ name }) => name)).toEqual([
       ...['Grupo', 'Inventario', 'Tiendas', 'Misiones', 'Crónicas'],
-      ...['Combate', 'Mesa', 'Glosario'],
+      ...['Combate', 'Mesa', 'Glosario', 'Próxima sesión'],
     ])
     const best = (query: string) => rankSearch(go(), query, { role: 'dm' }).best?.name
     for (const [query, name] of [
@@ -68,12 +68,25 @@ describe('RYT-257 "Ir a"', () => {
       expect(best(query!)).toBe(name)
   })
 
+  it('finds the next session by its name and by asking when: the DM’s page, a Player’s card', () => {
+    for (const [role, to] of [
+      ['dm', '/campaign/c1/next-session'],
+      ['player', '/campaign/c1/party'],
+    ] as const)
+      for (const query of ['proxima sesion', 'fecha', 'calendario', 'cuando jugamos'])
+        expect(rankSearch(go({ role }), query, { role }).best?.source).toMatchObject({ to })
+    // Without Grupo a Player has no card to be led to.
+    const closed = go({ role: 'player', modules: ['inventory'] })
+    expect(closed.map(({ name }) => name)).toEqual(['Inventario'])
+  })
+
   it('gives a Player the screens they have open and nothing of the DM (S5)', () => {
     const screens = go({ role: 'player' })
     expect(screens.map((doc) => [doc.name, doc.source.to, doc.source.place])).toEqual([
       ['Grupo', '/campaign/c1/party', 'screen'],
       ['Inventario', '/campaign/c1/inventory', 'screen'],
       ['Glosario', '/campaign/c1/glossary', 'screen'],
+      ['Próxima sesión', '/campaign/c1/party', 'screen'],
     ])
     expect(go({ role: 'player', modules: [] })).toEqual([])
   })

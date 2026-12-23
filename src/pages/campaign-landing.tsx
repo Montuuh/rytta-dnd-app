@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Navigate } from 'react-router'
+import { Navigate, useLocation, useNavigate } from 'react-router'
 import { Button } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import {
@@ -57,6 +57,14 @@ import {
   type Combatant,
 } from '@/features/combat'
 import { useTreasuryAlerts } from '@/features/economy'
+import {
+  AwayLines,
+  awayOf,
+  DmDateBlock,
+  nextPhase,
+  useNextSession,
+  type NextSession,
+} from '@/features/next-session'
 import { useRestAction, useRestPanel } from '@/features/rest'
 import type { ShopAction } from '@/features/shops'
 import { config } from '@/shared/lib/config'
@@ -96,6 +104,41 @@ function useMinuteClock() {
 
 const shownName = (combatant: Combatant) => combatant.public_name ?? combatant.name
 
+const undated: NextSession = {
+  now: '',
+  dm: true,
+  can_answer: false,
+  next: null,
+  people: [],
+  last: null,
+}
+
+/** Tells that the parts beside it, loaded on demand, are here. */
+function Arrived({ tell }: { tell: () => void }) {
+  useEffect(tell, [tell])
+  return null
+}
+
+/** What a page that leads back here did: said once, and not again on a reload. */
+function useSaidOnArrival(say: (text: string) => void) {
+  const { state, pathname } = useLocation()
+  const navigate = useNavigate()
+  const said = (state as { nextSession?: unknown } | null)?.nextSession
+  const latest = useRef({ say, navigate })
+  useEffect(() => {
+    latest.current = { say, navigate }
+  })
+  useEffect(() => {
+    if (typeof said !== 'string') return
+    // The live region has to be there before its words.
+    const timer = window.setTimeout(() => {
+      latest.current.say(said)
+      void latest.current.navigate(pathname, { replace: true, state: null })
+    }, 150)
+    return () => window.clearTimeout(timer)
+  }, [said, pathname])
+}
+
 /** Whose turn it is and the next two who act, as the table screen names them (R4). */
 function turnOf(combatants: readonly Combatant[] | undefined) {
   if (!combatants) return { turn: null, after: [] }
@@ -125,8 +168,8 @@ function failureOf(error: unknown): HeldFailure {
 
 /**
  * RYT-255: the DM's first screen. Left (or first on a phone): "Ahora", the party and "Te
- * esperan"; right: "Prepara tu mesa", the shortcuts and the campaign settings, with a place kept
- * for the next session. What "Ahora" shows is decided by `dmNow` alone.
+ * esperan"; right: "Prepara tu mesa", the shortcuts and the campaign settings. What "Ahora" shows,
+ * the next session's date too (RYT-263), is decided by `dmNow` alone.
  */
 function DmHome() {
   const { t, i18n } = useTranslation()
@@ -149,6 +192,7 @@ function DmHome() {
   const home = useQuery(dmHomeQuery(userId, campaign.id))
   const joinRequests = useOpenJoinRequests(campaign.id, true)
   const party = useQuery(partyOverviewQuery(userId, campaign.id))
+  const next = useNextSession(campaign.id)
   const treasury = useTreasuryAlerts(campaign.id, home.isSuccess)
   const { state: restState, suppressBanner } = useRestPanel()
   const tools = useLiveTools()
@@ -208,6 +252,9 @@ function DmHome() {
           after: combat.data ? after : [],
         }
       : null
+  const [dateParts, setDateParts] = useState(false)
+  const [datePartsHere] = useState(() => () => setDateParts(true))
+  const phase = next.data ? nextPhase(next.data.next, next.now) : 'none'
   const input: DmNowInput = {
     encounter: encounters.isPending
       ? 'loading'
@@ -240,6 +287,19 @@ function DmHome() {
       name: request.display_name,
       at: request.created_at,
     })),
+    next: demo
+      ? 'off'
+      : next.data
+        ? phase === 'none'
+          ? null
+          : // Drawn whole at once: the card never grows under the thumb as its parts arrive.
+            dateParts
+            ? { phase, away: awayOf(next.data) }
+            : 'loading'
+        : // Read again every half minute: one that failed stays failed until it is read.
+          next.isError || next.errorUpdateCount > 0
+          ? 'error'
+          : 'loading',
   }
   const view = dmNow(input)
   const sessionShown =
@@ -283,6 +343,7 @@ function DmHome() {
     await cache.invalidateQueries({ queryKey: ['private', userId, 'campaign', campaign.id] })
   }
   const [result, setResult] = useState('')
+  useSaidOnArrival(setResult)
   const held = useHeldCommits({
     send,
     reason: (error) => {
@@ -366,6 +427,8 @@ function DmHome() {
         {
           onSuccess: () => {
             startRequest.current = null
+            // The date has begun with it.
+            void next.refetch()
             focusWhenReady('#dm-home-now')
           },
         },
@@ -452,7 +515,7 @@ function DmHome() {
     { panel: 'audit' },
   ]
 
-  const queries = [encounters, home, party, continuity, joinRequests]
+  const queries = [encounters, home, party, continuity, joinRequests, next]
   const refresh = (
     <RefreshControl
       onRefresh={() => {
@@ -516,9 +579,30 @@ function DmHome() {
                   fight: () => void encounters.refetch(),
                   session: () => void tools?.live.refetch(),
                   thread: () => void continuity.refetch(),
+                  next: () => void next.refetch(),
                 }}
                 first={first}
                 headingId="dm-home-now"
+                date={
+                  next.data && (
+                    <PartBoundary look="line" name={t('next.title')}>
+                      <Suspense fallback={null}>
+                        <DmDateBlock state={next.data} now={next.now} />
+                      </Suspense>
+                    </PartBoundary>
+                  )
+                }
+                prepareHref={prepHref.session}
+                setDateHref={`/campaign/${campaign.id}/next-session`}
+                renderAway={(away) =>
+                  next.data && (
+                    <PartBoundary look="line" name={t('next.title')}>
+                      <Suspense fallback={null}>
+                        <AwayLines lines={away} people={next.data.people} />
+                      </Suspense>
+                    </PartBoundary>
+                  )
+                }
                 renderSettle={(line) => {
                   const row = drawnLines.find(
                     (candidate) => candidate.key === `rest:${line.rest.id}`,
@@ -565,8 +649,6 @@ function DmHome() {
           </div>
 
           <div className="dm-home-side">
-            {/* The next-session module takes this place when it ships. */}
-            <div data-slot="next-session" className="dm-home-next" hidden />
             {prep && (
               <TablePrepCard
                 lines={prep}
@@ -595,6 +677,14 @@ function DmHome() {
             <CampaignSettingsBlock campaignId={campaign.id} rows={settingRows} />
           </div>
         </div>
+        {/* The date's parts load beside its read, before the card needs them. */}
+        <PartBoundary fallback={<Arrived tell={datePartsHere} />}>
+          <Suspense fallback={null}>
+            <DmDateBlock state={undated} now={0} />
+            <AwayLines lines={[]} people={[]} />
+            <Arrived tell={datePartsHere} />
+          </Suspense>
+        </PartBoundary>
         <p className="visually-hidden" role="status" aria-live="polite">
           {arrived}
         </p>

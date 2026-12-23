@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
 import { Alert, Button, Checkbox, NumberInput, Paper, Stack, Text } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { useQuery } from '@tanstack/react-query'
@@ -70,6 +70,8 @@ export type SessionChapterStepProps = {
   unkept: boolean
   /** The text goes on in the editor: the close keeps no copy of its own, and `go` leaves it. */
   onHandedOver: (go: () => void) => void
+  /** What the page asks besides the episode, under it: never while two texts are in sight. */
+  after?: ReactNode
 }
 
 /**
@@ -140,6 +142,7 @@ export function SessionChapterStep(props: SessionChapterStepProps) {
           <Waiting />
         )}
       </Paper>
+      {props.after}
       <div className="session-foot">
         <div className="session-actions">
           {props.onBack && (
@@ -190,6 +193,7 @@ function Closing({
   safe,
   unkept,
   onHandedOver,
+  after,
   tools,
   live,
   chronicle,
@@ -605,6 +609,7 @@ function Closing({
           )}
         </Stack>
       </Paper>
+      {after}
       <div className="session-foot">
         {line}
         <div className="session-actions">

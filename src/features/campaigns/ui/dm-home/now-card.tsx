@@ -1,10 +1,10 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Button, Loader, UnstyledButton } from '@mantine/core'
-import { ArrowRight, ChevronDown, ChevronRight, PenLine, Swords } from 'lucide-react'
+import { ArrowRight, CalendarDays, ChevronDown, ChevronRight, PenLine, Swords } from 'lucide-react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Skeleton } from '@/shared/ui/kit/skeleton'
-import type { DmNowLine, DmNowMain, DmNowView } from '../../domain/dm-now'
+import type { DmNowAway, DmNowLine, DmNowMain, DmNowView } from '../../domain/dm-now'
 import { QueryFeedback } from '../feedback'
 import './dm-home.css'
 
@@ -28,6 +28,10 @@ export function NowCard({
   first,
   renderSettle,
   headingId,
+  date,
+  prepareHref,
+  setDateHref,
+  renderAway,
 }: {
   view: DmNowView
   campaignId: string
@@ -38,8 +42,14 @@ export function NowCard({
   elapsed: (openedAt: string) => Elapsed
   start: { run: () => void; pending: boolean; failed: boolean }
   onAddNote: () => void
-  retry: { fight: () => void; session: () => void; thread: () => void }
+  retry: Retry
   first: FirstSession
+  /** RYT-263: the next session's date and who comes. */
+  date: ReactNode
+  prepareHref: string
+  setDateHref: string
+  /** Who said they are not coming, to be left absent in place. */
+  renderAway: (away: readonly DmNowAway[]) => ReactNode
   /** The "Ahora" heading (focusable with tabIndex -1): where focus goes when the card changes. */
   headingId: string
   /** A rest line, settled in place like a "Te esperan" row. */
@@ -52,15 +62,23 @@ export function NowCard({
   // new state's action (one more Enter must not act). Loading the page never moves focus.
   const stack = useRef<HTMLDivElement>(null)
   const focusInside = useRef(false)
-  const shownKind = useRef(view.main.kind)
+  // A date that arrives, its day, an answer that changes or a retry replace controls too.
+  const { main } = view
+  const kind = [
+    main.kind,
+    main.kind === 'date' && main.today,
+    main.kind === 'session' && main.away.map((line) => line.characterId).join(' '),
+    view.lines.some((line) => line.kind === 'no-date' && line.error),
+  ].join('/')
+  const shownKind = useRef(kind)
   useLayoutEffect(() => {
-    const changed = shownKind.current !== view.main.kind
-    shownKind.current = view.main.kind
+    const changed = shownKind.current !== kind
+    shownKind.current = kind
     const active = document.activeElement
     if (!changed || !focusInside.current) return
     if (active && active !== document.body && active.isConnected) return
     document.getElementById(headingId)?.focus()
-  }, [view.main.kind, headingId])
+  }, [kind, headingId])
   return (
     <div
       className="dm-now-stack"
@@ -84,6 +102,9 @@ export function NowCard({
         onAddNote={onAddNote}
         retry={retry}
         first={first}
+        date={date}
+        prepareHref={prepareHref}
+        renderAway={renderAway}
       />
       {view.lines.length > 0 && (
         <ul className="dm-now-lines">
@@ -106,6 +127,33 @@ export function NowCard({
                 </li>
               )
             }
+            if (line.kind === 'no-date')
+              return (
+                <li key="no-date" className="dm-line dm-line-date">
+                  <span className="dm-line-icon" aria-hidden="true">
+                    <CalendarDays size={16} />
+                  </span>
+                  <span className="dm-line-text" role={line.error ? 'alert' : undefined}>
+                    <span className="dm-line-title">
+                      {t(line.error ? 'next.error.read' : 'next.noDateLine')}
+                    </span>
+                  </span>
+                  {line.error ? (
+                    <Button variant="subtle" className="dm-line-action" onClick={retry.next}>
+                      {t('common.retry')}
+                    </Button>
+                  ) : (
+                    <Button
+                      component={Link}
+                      to={setDateHref}
+                      variant="subtle"
+                      className="dm-line-action"
+                    >
+                      {t('next.set')}
+                    </Button>
+                  )}
+                </li>
+              )
             return (
               <li key="other-fight" className="dm-line">
                 <span className="dm-line-icon" aria-hidden="true">
@@ -179,6 +227,13 @@ function LiveLabel({ text, right }: { text: string; right?: ReactNode }) {
   )
 }
 
+type Retry = {
+  fight: () => void
+  session: () => void
+  thread: () => void
+  next: () => void
+}
+
 function MainCard({
   main,
   filled,
@@ -190,6 +245,9 @@ function MainCard({
   onAddNote,
   retry,
   first,
+  date,
+  prepareHref,
+  renderAway,
 }: {
   main: DmNowMain
   filled: DmNowView['filled']
@@ -199,8 +257,11 @@ function MainCard({
   elapsed: (openedAt: string) => Elapsed
   start: { run: () => void; pending: boolean; failed: boolean }
   onAddNote: () => void
-  retry: { fight: () => void; session: () => void; thread: () => void }
+  retry: Retry
   first: FirstSession
+  date: ReactNode
+  prepareHref: string
+  renderAway: (away: readonly DmNowAway[]) => ReactNode
 }) {
   const { t } = useTranslation()
   const nameId = useId()
@@ -291,6 +352,7 @@ function MainCard({
             </span>
           }
         />
+        {main.away.length > 0 && renderAway(main.away)}
         {scene.trim() !== '' && (
           <p className="dm-now-scene">
             <TwoLines key={scene} text={scene} label={t('centre.now.wholeScene')} />
@@ -343,8 +405,73 @@ function MainCard({
       base={base}
       run={start}
       retry={retry.session}
+      label={t(main.kind === 'date' && main.today ? 'next.begin' : 'centre.now.startSession')}
     />
   )
+
+  if (main.kind === 'date') {
+    const { thread, today } = main
+    const trouble = main.threadError && (
+      <div className="dm-now-trouble">
+        <QueryFeedback pending={false} error secondary retry={retry.thread} />
+      </div>
+    )
+    const left = thread && [
+      thread.nextScene.trim(),
+      thread.pendingReward.trim() &&
+        t('centre.now.pendingReward', { reward: thread.pendingReward.trim() }),
+    ]
+    if (today)
+      return (
+        <div className="dm-now-card" data-state="date">
+          {date}
+          {startAction}
+          {trouble}
+          {left && (
+            <Link to={`${base}/session`} className="dm-now-pending dm-now-pending-row">
+              <span>
+                <span className="dm-now-pending-title">{t('next.pending')}</span>
+                <span className="dm-now-pending-one user-copy">{left.find(Boolean)}</span>
+              </span>
+              <ChevronRight size={20} aria-hidden="true" />
+            </Link>
+          )}
+        </div>
+      )
+    const step = filled === 'prep' ? first.prep : null
+    return (
+      <div className="dm-now-card" data-state="date">
+        {date}
+        {trouble}
+        {left && (
+          <div className="dm-now-pending">
+            <h3 className="dm-now-pending-title">{t('next.pending')}</h3>
+            {left[0] && (
+              <TwoLines key={left[0]} text={left[0]} label={t('centre.now.wholeScene')} />
+            )}
+            {left[1] && (
+              <span className="dm-now-pending-reward">
+                <TwoLines key={left[1]} text={left[1]} label={t('centre.now.wholeReward')} />
+              </span>
+            )}
+          </div>
+        )}
+        <div className="dm-now-actions">
+          <Button
+            component={Link}
+            to={step?.href ?? prepareHref}
+            variant="filled"
+            className="dm-now-action"
+            rightSection={step && <ArrowRight size={18} aria-hidden="true" />}
+            data-now-action={step ? 'prep' : 'prepare'}
+          >
+            {step?.label ?? t('next.prepare')}
+          </Button>
+          {startAction}
+        </div>
+      </div>
+    )
+  }
 
   if (main.kind === 'thread')
     return (
@@ -417,12 +544,14 @@ function StartAction({
   base,
   run,
   retry,
+  label,
 }: {
   start: 'offer' | 'retry' | 'hidden'
   filled: boolean
   base: string
   run: { run: () => void; pending: boolean; failed: boolean }
   retry: () => void
+  label: string
 }) {
   const { t } = useTranslation()
   if (start === 'hidden')
@@ -458,7 +587,7 @@ function StartAction({
         }}
         data-now-action="start"
       >
-        {t('centre.now.startSession')}
+        {label}
       </Button>
     </>
   )

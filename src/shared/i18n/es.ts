@@ -55,6 +55,8 @@ import { distanceEs } from './distance-es'
 import { centreEs } from './centre-es'
 import { newsEs } from './news-es'
 import { searchEs } from './search-es'
+import { nextSessionEs } from './next-session-es'
+import { noticesEs } from './notices-es'
 
 import { sessionEs } from './session-es'
 
@@ -66,6 +68,8 @@ export const es = {
   ...centreEs,
   ...newsEs,
   ...searchEs,
+  ...nextSessionEs,
+  ...noticesEs,
   ...legalEs,
   ...adminEs,
   ...adminAiEs,

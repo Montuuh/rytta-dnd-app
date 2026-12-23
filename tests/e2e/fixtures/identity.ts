@@ -7,6 +7,8 @@ import { campaignStartMock } from './campaign-start.ts'
 import { tableJoinRpc } from './table-join.ts'
 import { startingKitRpc } from './starting-kit.ts'
 import { newsMethods, newsRpc } from './news.ts'
+import { nextSessionMethods, nextSessionRpc } from './next-session.ts'
+import { noticesMethods, noticesRpc } from './notices.ts'
 import {
   createDiceStore,
   type DiceMode,
@@ -1277,6 +1279,13 @@ export async function identityFixture(
     const respond = (data: unknown, status = 200) =>
       route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) })
     if (newsMethods.has(method)) return newsRpc(page, method, body, actor, respond)
+    // RYT-264: notices on the phone (fixtures/notices.ts); closed unless a spec installs them.
+    if (noticesMethods.has(method)) return noticesRpc(page, method, body, actor, respond)
+    // RYT-263: the next session (fixtures/next-session.ts); no date unless a spec installs one.
+    if (nextSessionMethods.has(method)) {
+      const dm = members.find((m) => m.user_id === actor)?.role === 'dm'
+      return nextSessionRpc(page, method, body, { actor, dm }, respond)
+    }
     if (await (await import('./dm-home.ts')).dmHomeRoute(page, route, method, body)) return
     // RYT-245: table codes and join requests (fixtures/table-join.ts).
     const joinReply = tableJoinRpc(page, method, body, actor, campaigns)

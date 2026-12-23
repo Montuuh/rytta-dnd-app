@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { closeNextSchema } from '@/features/next-session'
 import { clearDevice, readDevice, writeDevice } from '@/shared/lib/device-data'
 import { liveSessionSchema, type LiveSession } from './live'
 import { summaryBaseSchema, summaryTextSchema } from './summary-draft'
@@ -31,6 +32,12 @@ const journalSchema = z.object({
 })
 export type CloseJournal = z.infer<typeof journalSchema>
 
+/** RYT-263: the next date the DM chose here, over the one there was then. It is sent last. */
+const chosenDateSchema = closeNextSchema.extend({
+  seen: z.object({ id: z.uuid(), revision: z.number().int() }).nullable(),
+})
+export type ChosenDate = z.infer<typeof chosenDateSchema>
+
 const copySchema = z.object({
   at: z.number(),
   step: z.number().int().min(0).max(3),
@@ -39,6 +46,8 @@ const copySchema = z.object({
   journal: journalSchema,
   journalSaved: z.boolean(),
   chapter: chapterStepSchema.nullable(),
+  /** Left out by a copy from before RYT-263. */
+  next: chosenDateSchema.nullable().optional(),
 })
 export type CloseCopy = z.infer<typeof copySchema>
 
@@ -50,7 +59,9 @@ export const sameJournal = (a: CloseJournal, b: CloseJournal) =>
 
 /** Whether leaving now would leave something behind. */
 export const closeUnsaved = (close: Omit<CloseCopy, 'at' | 'step'>) =>
-  (!close.journalSaved && !sameJournal(close.journal, close.base)) || Boolean(close.chapter?.typed)
+  (!close.journalSaved && !sameJournal(close.journal, close.base)) ||
+  Boolean(close.chapter?.typed) ||
+  Boolean(close.next)
 
 /**
  * The journal's steps as they come back. Untouched, they follow what the server has now, so a

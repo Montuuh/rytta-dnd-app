@@ -8,6 +8,7 @@ import { GlossaryTerm, glossaryIds } from '@/features/glossary'
 import { PortraitPlate } from '@/features/inventory'
 import { TradeButton } from '@/features/trades'
 import { formatGp } from '@/shared/lib/money'
+import { useMainActionClaimed } from '@/shared/ui/main-action'
 import type { Character } from '../domain/character'
 import { hpTone, teammateLive, type PartyMember } from '../domain/party'
 import type { Condition } from '../domain/srd'
@@ -42,6 +43,7 @@ export function HeroPlate({
   const nameId = `character-${character.id}`
   const complete = summary?.status === 'complete' ? summary : null
   const exhaustion = character.character_resources.exhaustion
+  const claimed = useMainActionClaimed()
   return (
     <article className="party-hero" aria-labelledby={nameId}>
       <div className="party-hero-inner">
@@ -80,6 +82,7 @@ export function HeroPlate({
               character={character}
               started={Boolean(summary.class_label)}
               path={sheetPath}
+              quiet={claimed}
             />
           )}
           <div className="party-hero-status">
@@ -93,6 +96,7 @@ export function HeroPlate({
               <Button
                 component={Link}
                 to={sheetPath}
+                variant={claimed ? 'default' : 'filled'}
                 className="party-hero-sheet"
                 leftSection={<ScrollText size={18} aria-hidden="true" />}
                 aria-describedby={nameId}

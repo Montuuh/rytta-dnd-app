@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next'
 import { TurnKey, turnKey } from './turn-key'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { NoteSlot } from '@/shared/ui/note-slot'
+import { ReminderSlot } from '@/shared/ui/reminder-slot'
 import {
   canEndTurn,
   canRollDeathSave,
@@ -189,6 +190,7 @@ function TableDisplayBody({
           </div>
           <Text className="combat-table-help">{t('combat.turn.hiddenHelp')}</Text>
           {ownStrip && <OwnStrip combatant={ownStrip} effects={state.effects} />}
+          {ownInOrder && <ReminderSlot place="turn" />}
         </div>
       )}
 
@@ -273,6 +275,7 @@ function TableDisplayBody({
             </p>
           )}
           {ownStrip && <OwnStrip combatant={ownStrip} effects={state.effects} />}
+          {ownInOrder && !yours && <ReminderSlot place="turn" />}
         </div>
       )}
 

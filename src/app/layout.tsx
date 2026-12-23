@@ -52,6 +52,7 @@ import { RestBanner, RestProvider } from '@/features/rest'
 import { useContentEditor } from '@/features/content-library'
 import { AdminBanner, useAdminStatus } from '@/features/admin'
 import { NewsBell, newsServedOn, useNewsDots } from '@/features/news'
+import { NoticesLayer, type NoticeSwitch } from '@/features/push'
 import { forgetGlossaryRecents } from '@/features/glossary'
 import {
   forgetSearches,
@@ -384,6 +385,9 @@ export function Layout() {
   // RYT-115: the account dialog inside the drawer takes Escape first.
   const [accountDialog, setAccountDialog] = useState(false)
   if (settingsOpened && !settingsShown) setSettingsShown(true)
+  // RYT-264: Settings opened to change a notice, and the line of the page that asked.
+  const [noticeAsked, setNoticeAsked] = useState<NoticeSwitch | null>(null)
+  const noticeLine = useRef<() => HTMLElement | null>(() => null)
   useBackToClose(settingsOpened, settings.close)
   const menuButton = useRef<HTMLButtonElement>(null)
   const previewBack = useRef<HTMLButtonElement>(null)
@@ -832,9 +836,19 @@ export function Layout() {
               <ConnectionContext.Provider value={connection.phase}>
                 <SettingsDrawerContext.Provider value={settings.open}>
                   <RewardHost campaignId={dmTools && campaign ? campaign.id : null}>
-                    <PartBoundary at={pathname} name={pageTitleKey ? t(pageTitleKey) : undefined}>
-                      <Outlet key={state.user?.id ?? 'guest'} />
-                    </PartBoundary>
+                    <NoticesLayer
+                      on={live && !!state.user && campaign?.role === 'player' && !fromShell}
+                      at={`${state.user?.id}:${pathname}`}
+                      openSettings={(kind, line) => {
+                        noticeLine.current = line
+                        setNoticeAsked(kind)
+                        settings.open()
+                      }}
+                    >
+                      <PartBoundary at={pathname} name={pageTitleKey ? t(pageTitleKey) : undefined}>
+                        <Outlet key={state.user?.id ?? 'guest'} />
+                      </PartBoundary>
+                    </NoticesLayer>
                   </RewardHost>
                 </SettingsDrawerContext.Provider>
               </ConnectionContext.Provider>
@@ -864,12 +878,18 @@ export function Layout() {
                   page?.querySelector<HTMLElement>('h1') ??
                   page
                 target?.focus()
-              } else menuButton.current?.focus()
+              } else (noticeLine.current() ?? menuButton.current)?.focus()
+              noticeLine.current = () => null
+              setNoticeAsked(null)
               setSettingsShown(false)
             }}
           >
             <PartBoundary look="panel" name={t('nav.settings')}>
-              <SettingsPanel onLeave={settings.close} onDialogChange={setAccountDialog} />
+              <SettingsPanel
+                onLeave={settings.close}
+                onDialogChange={setAccountDialog}
+                notice={noticeAsked}
+              />
             </PartBoundary>
           </Drawer>
           <Modal

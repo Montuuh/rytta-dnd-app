@@ -64,11 +64,22 @@ export class AuthController {
   private adapter: AuthAdapter
   private clearPrivate: () => void
   private forgetDevice: () => void
-  /** forgetDevice runs only when the user signs out, not when a session expires. */
-  constructor(adapter: AuthAdapter, clearPrivate: () => void, forgetDevice: () => void = () => {}) {
+  private beforeSignOut: () => Promise<void>
+  /**
+   * forgetDevice runs only when the user signs out, not when a session expires. beforeSignOut
+   * (RYT-264) ends what this browser still receives for the account: when signing out, before the
+   * session ends, and also once a session is found to be over. It must settle by itself.
+   */
+  constructor(
+    adapter: AuthAdapter,
+    clearPrivate: () => void,
+    forgetDevice: () => void = () => {},
+    beforeSignOut: () => Promise<void> = async () => {},
+  ) {
     this.adapter = adapter
     this.clearPrivate = clearPrivate
     this.forgetDevice = forgetDevice
+    this.beforeSignOut = beforeSignOut
   }
   getSnapshot = () => this.snapshot
   subscribe = (listener: () => void) => {
@@ -96,12 +107,14 @@ export class AuthController {
           latest = user
           return
         }
-        if (!this.loggingOut)
-          this.publish(
-            user,
-            !user ? (this.snapshot.user ? 'expired' : this.snapshot.issue) : null,
-            Boolean(user && this.snapshot.recovery && this.snapshot.user?.id === user.id),
-          )
+        if (this.loggingOut) return
+        const expired = !user && this.snapshot.user !== null
+        this.publish(
+          user,
+          !user ? (expired ? 'expired' : this.snapshot.issue) : null,
+          Boolean(user && this.snapshot.recovery && this.snapshot.user?.id === user.id),
+        )
+        if (expired) void this.beforeSignOut().catch(() => {})
       })
       let timer: ReturnType<typeof setTimeout> | undefined
       try {
@@ -113,6 +126,8 @@ export class AuthController {
         ])
         const user = latest === undefined ? initial.user : latest
         this.publish(user, null, initial.recovery && user?.id === initial.user?.id)
+        // The session ended while the app was closed.
+        if (!user) void this.beforeSignOut().catch(() => {})
       } catch (error) {
         this.publish(null, error instanceof AuthFailure ? error.issue : 'connection')
       } finally {
@@ -146,6 +161,7 @@ export class AuthController {
     this.forgetDevice()
     this.publish(null)
     try {
+      await this.beforeSignOut().catch(() => {})
       await this.adapter.signOut()
     } catch {
       this.publish(null, 'sign-out')

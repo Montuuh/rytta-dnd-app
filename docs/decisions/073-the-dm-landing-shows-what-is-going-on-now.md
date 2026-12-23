@@ -91,3 +91,18 @@ On the thread of the last session, whether there is a summary to read comes from
 `get_session_continuity`, and its link opens the cover of Crónicas instead of the journal
 ([ADR 075](075-chronicles-opens-on-a-cover-and-grows-with-the-table.md)). `dmNow` is unchanged and the
 landing makes no new request.
+
+## Addendum: the date of the next session is part of "Ahora" (RYT-263, 2026-12-23)
+
+The place kept in the side column for the next session is gone. Between games "Ahora" is the date, with
+who comes and what was left from the last time, and `dmNow` stays the only place that decides it
+([ADR 078](078-the-next-session-is-one-row-and-an-answer-belongs-to-its-day.md)):
+
+- a date ahead: "Preparar" is the filled action, or the first pending step of "Prepara tu mesa" while that
+  list shows, and "Empezar sesión" stays outlined;
+- the day of the date: "Empezar" is the filled action;
+- no date: the card is the one of before, with a thin line under it to set one;
+- a session open on its day: a line for each character whose Player said no.
+
+The landing reads one thing more, every 30 seconds while it is on screen: 20.3 requests a minute at rest,
+under the limit of 26.3.

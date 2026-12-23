@@ -602,7 +602,7 @@ test.describe('the landing as a whole', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Centro de mando DM')
   })
 
-  test('two columns from 820 with no side list; the slot for the next session is kept', async ({
+  test('two columns from 820 with no side list; the next session has no place of its own there', async ({
     page,
   }, info) => {
     test.skip(info.project.name === 'identity-mobile', 'tablet and laptop')
@@ -612,7 +612,9 @@ test.describe('the landing as a whole', () => {
     const main = await page.locator('.dm-home-main').boundingBox()
     const side = await page.locator('.dm-home-side').boundingBox()
     expect(side!.x).toBeGreaterThan(main!.x + main!.width - 1)
-    await expect(page.locator('[data-slot="next-session"]')).toHaveCount(1)
+    // RYT-263: the date is in Ahora, or its thin line under the card.
+    await expect(page.locator('.dm-home-main')).toContainText('Próxima sesión: sin fecha')
+    await expect(page.locator('.dm-home-side')).not.toContainText('Próxima sesión')
     const sideNav = page.locator('.dm-side-nav')
     const table = page.getByRole('region', { name: 'En la mesa' })
     const settings = page.getByRole('button', { name: 'Ajustes de la campaña' })
@@ -713,7 +715,8 @@ test.describe('the landing as a whole', () => {
     }
     const at = (text: string) => order.findIndex((label) => label.includes(text))
     expect(at('Empezar sesión')).toBeGreaterThanOrEqual(0)
-    expect(at('Empezar sesión')).toBeLessThan(at('Aceptar'))
+    expect(at('Empezar sesión')).toBeLessThan(at('Poner la fecha'))
+    expect(at('Poner la fecha')).toBeLessThan(at('Aceptar'))
     expect(at('Aceptar')).toBeLessThan(at('Abrir la mesa'))
     expect(at('Abrir la mesa')).toBeLessThan(at('Ajustes de la campaña'))
   })
@@ -843,7 +846,8 @@ test.describe('slow answers and warm caches', () => {
     await expect(
       page.getByRole('region', { name: 'El grupo' }).locator('.party-glance-link').first(),
     ).toBeVisible()
-    const before = await now(page).locator('.dm-now-card').boundingBox()
+    // RYT-263: with its thin line; "sin fecha" leaves its room to the card of the open session.
+    const before = await now(page).locator('.dm-now-stack').boundingBox()
     const refresh = page.getByRole('button', { name: 'Actualizar', exact: true })
     await refresh.focus()
     await record(page)
@@ -851,7 +855,7 @@ test.describe('slow answers and warm caches', () => {
     await page.keyboard.press('Enter')
     await expect(now(page)).toContainText('Arin rompe el sello de la cripta')
     await page.waitForTimeout(300)
-    const after = await now(page).locator('.dm-now-card').boundingBox()
+    const after = await now(page).locator('.dm-now-stack').boundingBox()
     expect(Math.abs(after!.height - before!.height)).toBeLessThanOrEqual(2)
     const tops = (await frames(page))
       .map((frame) => frame.party)
@@ -1657,7 +1661,11 @@ test.describe('RYT-262 the cover of the campaign', () => {
     const stored = () =>
       fixture.campaignRows().find((row) => row.id === campaignId) as { cover?: string | null }
     stored().cover = 'swamp'
-    await notice(page).getByRole('button', { name: 'Deshacer' }).focus()
+    // Arriving at a page gives focus to its content, a moment after the address changes.
+    const undo = notice(page).getByRole('button', { name: 'Deshacer' })
+    await expect(page.locator('#main-content')).toBeFocused()
+    await undo.focus()
+    await expect(undo).toBeFocused()
     await page.keyboard.press('Enter')
     // What opened the sheet is on the other page: the keyboard stays on this one.
     await expect(page.locator('#main-content')).toBeFocused()
@@ -1826,16 +1834,18 @@ test.describe('RYT-262 the cover of the campaign', () => {
       await later(300)
       return route.fallback()
     })
-    // Every painting the entry draws from now on.
+    // Every painting the entry draws from now on, by its changes: the frames of a fixed clock may be
+    // further apart than the two touches.
     await entry(page).evaluate((node) => {
       const seen: string[] = []
       ;(window as unknown as { seen: string[] }).seen = seen
       const read = () => {
         const src = node.querySelector('.campaign-cover-art')?.getAttribute('src') ?? ''
         if (seen.at(-1) !== src) seen.push(src)
-        requestAnimationFrame(read)
       }
       read()
+      const drawn = { subtree: true, childList: true, attributes: true }
+      new MutationObserver(read).observe(node, drawn)
     })
     await cover(page, 'swamp').click()
     await cover(page, chosen).click()

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   dmNow,
+  type DmNowAway,
   type DmNowEncounter,
   type DmNowInput,
   type DmNowJoin,
+  type DmNowNext,
   type DmNowView,
 } from './dm-now'
 
@@ -33,7 +35,11 @@ const base: DmNowInput = {
   prepShowing: false,
   rest: null,
   joins: [],
+  next: 'off',
 }
+const sael: DmNowAway = { characterId: 'c1', name: 'Sael', state: 'offer' }
+const ahead: DmNowNext = { phase: 'ahead', away: [sael] }
+const today: DmNowNext = { phase: 'today', away: [sael] }
 const now = (over: Partial<DmNowInput>) => dmNow({ ...base, ...over })
 const kinds = (view: DmNowView) => view.lines.map((line) => line.kind)
 
@@ -99,6 +105,7 @@ describe('RYT-255 Ahora: one row of the state table each', () => {
       openedAt: session.openedAt,
       lastNote: session.lastNote,
       fightError: false,
+      away: [],
     })
     expect(view.filled).toBe('add-note')
     expect(view.lines).toEqual([])
@@ -173,6 +180,118 @@ describe('RYT-255 Ahora: one row of the state table each', () => {
   })
 })
 
+describe('RYT-263 Ahora with the next session: one row of the state table each', () => {
+  const noDate = (error = false) => ({ kind: 'no-date', error, action: 'set-date' })
+  const states: DmNowInput['next'][] = [null, 'loading', 'error', 'off', ahead, today]
+
+  it('1. a fight is the same whatever the date says', () => {
+    const plain = now({ encounter: fight, session, rest })
+    for (const next of states) expect(now({ encounter: fight, session, rest, next })).toEqual(plain)
+  })
+
+  it('2. an open session without a date is the card of always, without a line for it', () => {
+    expect(now({ session, next: null })).toEqual(now({ session }))
+  })
+
+  it('3. an open session on its day offers to leave absent who is not coming', () => {
+    const view = now({ session, next: today, rest })
+    expect(view.main).toMatchObject({ kind: 'session', away: [sael] })
+    expect(view.filled).toBe('add-note')
+    expect(kinds(view)).toEqual(['rest'])
+    // Also when the encounters could not be read.
+    expect(now({ session, next: today, encounter: 'error' }).main).toMatchObject({
+      kind: 'session',
+      fightError: true,
+      away: [sael],
+    })
+  })
+
+  it('4. an open session on any other day, or without knowing the date, offers nothing', () => {
+    for (const next of [ahead, 'loading', 'error'] as const)
+      expect(now({ session, next })).toEqual(now({ session }))
+  })
+
+  it('5. the date in flight holds the skeleton', () => {
+    expect(now({ next: 'loading' })).toMatchObject({
+      main: { kind: 'loading' },
+      filled: null,
+      lines: [],
+    })
+  })
+
+  it('6. a date ahead leads, with what is left to prepare and Preparar filled', () => {
+    const view = now({ next: ahead, rest, joins: [oriol] })
+    expect(view.main).toEqual({
+      kind: 'date',
+      today: false,
+      thread,
+      threadError: false,
+      start: 'offer',
+    })
+    expect(view.filled).toBe('prepare')
+    expect(view.lines).toEqual([])
+    expect(view.waiting).toEqual({ rest, joins: [oriol] })
+  })
+
+  it('6b. a last session with nothing left to do leaves no pending block, summary or not', () => {
+    for (const none of [null, emptyThread, { ...emptyThread, hasRecap: true }])
+      expect(now({ next: ahead, thread: none }).main).toMatchObject({ kind: 'date', thread: null })
+  })
+
+  it('6c. a failed session read leaves Preparar filled and Empezar behind its retry', () => {
+    const view = now({ next: ahead, session: 'error' })
+    expect(view.main).toMatchObject({ kind: 'date', start: 'retry' })
+    expect(view.filled).toBe('prepare')
+  })
+
+  it('7. while the prep card shows, its next step is the filled one', () => {
+    const view = now({ next: ahead, prepShowing: true })
+    expect(view.main).toMatchObject({ kind: 'date', today: false })
+    expect(view.filled).toBe('prep')
+  })
+
+  it('8. on its day Empezar is filled, with the prep card or without it', () => {
+    for (const prepShowing of [false, true]) {
+      const view = now({ next: today, prepShowing })
+      expect(view.main).toMatchObject({ kind: 'date', today: true, start: 'offer' })
+      expect(view.filled).toBe('start')
+      expect(view.lines).toEqual([])
+    }
+  })
+
+  it('9. on its day a failed session read asks to retry before starting', () => {
+    const view = now({ next: today, session: 'error' })
+    expect(view.main).toMatchObject({ kind: 'date', today: true, start: 'retry' })
+    expect(view.filled).toBeNull()
+  })
+
+  it('10. without a date the card is the one of always and a thin line sets it', () => {
+    for (const over of [{}, { thread: emptyThread }, { thread: emptyThread, prepShowing: true }])
+      expect(now({ ...over, next: null })).toEqual({ ...now(over), lines: [noDate()] })
+  })
+
+  it('11. a date that could not be read is said in that line, and nothing waits for it', () => {
+    for (const over of [{}, { thread: emptyThread }])
+      expect(now({ ...over, next: 'error' })).toEqual({ ...now(over), lines: [noDate(true)] })
+  })
+
+  it('12. a failed read of the last session does not take the date away', () => {
+    const view = now({ next: ahead, thread: 'error' })
+    expect(view.main).toMatchObject({ kind: 'date', thread: null, threadError: true })
+    expect(view.filled).toBe('prepare')
+  })
+
+  it('13. without knowing whether there is a fight, the error comes before any date', () => {
+    for (const next of states)
+      expect(now({ encounter: 'error', next })).toEqual(now({ encounter: 'error' }))
+  })
+
+  it('14. without a live layer nothing speaks of dates', () => {
+    expect(now({ next: 'off' }).lines).toEqual([])
+    expect(now({ next: 'off' }).main.kind).toBe('thread')
+  })
+})
+
 describe('RYT-255 Ahora: the rest of the input space', () => {
   it('R4: a hidden creature acting or next is never named', () => {
     const view = now({
@@ -215,6 +334,7 @@ describe('RYT-255 Ahora: properties', () => {
   const encounters: DmNowInput['encounter'][] = ['loading', 'error', null, fight]
   const sessions: DmNowInput['session'][] = ['loading', 'error', 'off', null, session]
   const threads: DmNowInput['thread'][] = ['loading', 'error', null, emptyThread, thread]
+  const nexts: DmNowInput['next'][] = ['loading', 'error', 'off', null, ahead, today]
   const all: DmNowInput[] = []
   for (const encounter of encounters)
     for (const s of sessions)
@@ -223,15 +343,17 @@ describe('RYT-255 Ahora: properties', () => {
           for (const otherLive of [0, 2])
             for (const r of [null, rest])
               for (const joins of [[], [oriol], [lucia, oriol]])
-                all.push({
-                  encounter,
-                  session: s,
-                  thread: t,
-                  prepShowing,
-                  otherLive,
-                  rest: r,
-                  joins,
-                })
+                for (const next of nexts)
+                  all.push({
+                    encounter,
+                    session: s,
+                    thread: t,
+                    prepShowing,
+                    otherLive,
+                    rest: r,
+                    joins,
+                    next,
+                  })
 
   it('never puts a join request under Ahora', () => {
     for (const input of all) expect(kinds(dmNow(input))).not.toContain('join')
@@ -256,10 +378,11 @@ describe('RYT-255 Ahora: properties', () => {
       if (view.main.kind === 'loading' || view.main.kind === 'error') expect(view.filled).toBeNull()
       const start = 'start' in view.main ? view.main.start : null
       if (start === 'retry' || start === 'hidden')
-        expect(view.filled === null || view.filled === 'prep').toBe(true)
+        expect([null, 'prep', 'prepare']).toContain(view.filled)
       if (view.main.kind === 'fight') expect(view.filled).toBe('continue')
       if (view.main.kind === 'session') expect(view.filled).toBe('add-note')
-      if (view.filled === 'prep') expect(view.main.kind).toBe('first')
+      if (view.filled === 'prep') expect(['first', 'date']).toContain(view.main.kind)
+      if (view.filled === 'prepare') expect(view.main).toMatchObject({ kind: 'date', today: false })
     }
   })
 

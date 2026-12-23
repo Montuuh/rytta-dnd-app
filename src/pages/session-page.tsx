@@ -1,4 +1,5 @@
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { notifications } from '@mantine/notifications'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Alert,
@@ -38,6 +39,15 @@ import {
   type ClosedEpisode,
 } from '@/features/chronicles'
 import { LootDrawer, catalogueQuery } from '@/features/inventory'
+import {
+  CloseNextDate,
+  dayIn,
+  NextSessionError,
+  nextSessionKey,
+  useSetNextSession,
+  whenText,
+  type NextSessionReason,
+} from '@/features/next-session'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { Modal } from '@/shared/ui/overlays'
 import { PageHead } from '@/shared/ui/page-head'
@@ -58,6 +68,106 @@ export function SessionPage() {
   return campaign.role === 'dm' ? <DmJournal key={campaign.id} /> : <LastSummaryPage />
 }
 
+/** RYT-263: the next date the DM chose while closing, over the one there was then. */
+type ChosenDate = NonNullable<NonNullable<ReturnType<typeof readCloseCopy>>['next']>
+
+/**
+ * Sends the chosen date once the game is finished. It stands apart from the close: a failure undoes
+ * nothing, and it is said wherever the DM has gone meanwhile.
+ */
+function useChosenDate(campaignId: string) {
+  const { t, i18n } = useTranslation()
+  const set = useSetNextSession(campaignId)
+  const [chosen, setChosen] = useState<ChosenDate | null>(null)
+  const [saved, setSaved] = useState('')
+  const [failure, setFailure] = useState<NextSessionReason | null>(null)
+  const here = useRef(false)
+  useEffect(() => {
+    here.current = true
+    return () => {
+      here.current = false
+    }
+  }, [])
+  const reset = (date: ChosenDate | null) => {
+    setChosen(date)
+    setSaved('')
+    setFailure(null)
+  }
+  /** Answers whether it was kept. A second try repeats the request: the date is never set twice. */
+  const deliver = async (date: ChosenDate) => {
+    try {
+      const state = await set.mutateAsync(date)
+      const message = t('next.saved', { when: whenText(state.next ?? date.draft, i18n) })
+      if (!here.current) notifications.show({ message })
+      setFailure(null)
+      setSaved(message)
+      return true
+    } catch (error) {
+      if (!here.current)
+        notifications.show({
+          color: 'red',
+          autoClose: false,
+          message: t('next.error.afterClose'),
+        })
+      setFailure(error instanceof NextSessionError ? error.reason : 'unavailable')
+      return false
+    }
+  }
+  return {
+    send: (date: ChosenDate) => {
+      reset(date)
+      void deliver(date)
+    },
+    retry: async () => chosen !== null && !set.isPending && deliver(chosen),
+    forget: () => reset(null),
+    saved,
+    sending: set.isPending,
+    failure,
+  }
+}
+
+function DateFailure({
+  date,
+  onSaved,
+}: {
+  date: ReturnType<typeof useChosenDate>
+  onSaved: () => void
+}) {
+  const { t } = useTranslation()
+  const campaign = useCampaign()
+  const { failure } = date
+  // Asked again it would be refused for the same reason: the DM sees to the date instead.
+  const settled = failure === 'stale' || failure === 'date'
+  return (
+    <Alert color="red" role="alert">
+      <Text size="sm">
+        {t('next.error.afterClose')}
+        {settled && ` ${t(failure === 'stale' ? 'next.error.stale' : 'next.error.past')}`}
+      </Text>
+      <Group gap="sm" mt="sm">
+        {!settled && (
+          <Button
+            variant="default"
+            mih={44}
+            aria-disabled={date.sending || undefined}
+            onClick={() => void date.retry().then((kept) => kept && onSaved())}
+          >
+            {t('common.retry')}
+          </Button>
+        )}
+        <Button
+          component={Link}
+          to={`/campaign/${campaign.id}/next-session`}
+          variant="default"
+          mih={44}
+        >
+          {t(failure === 'stale' ? 'next.error.see' : 'next.set')}
+        </Button>
+      </Group>
+    </Alert>
+  )
+}
+
 function DmJournal() {
   const campaign = useCampaign()
   const promises = usePromiseTools()
@@ -68,6 +178,7 @@ function DmJournal() {
   const [closed, setClosed] = useState(false)
   // The episode the close told, to open from the journal.
   const [told, setTold] = useState<ClosedEpisode>(null)
+  const nextDate = useChosenDate(campaign.id)
   const [reloadKey, setReloadKey] = useState(0)
   const userId = useAuth().state.user!.id
   const encounterId = params.get('encounter')
@@ -85,6 +196,7 @@ function DmJournal() {
   }, [editing])
   const enter = () => {
     setClosed(false)
+    nextDate.forget()
     setParams({ close: '1' })
   }
   if (editing && saved.data)
@@ -99,17 +211,27 @@ function DmJournal() {
           clearCloseCopy(userId, campaign.id)
           setReloadKey((value) => value + 1)
         }}
-        onExit={(completed, episode) => {
+        onExit={(completed, episode, date) => {
           setClosed(completed)
           setTold(episode ?? null)
           setParams({}, { replace: true })
+          if (date) nextDate.send(date)
         }}
+        onDate={nextDate.send}
       />
     )
   return (
     <Stack>
       <PageHead title={t('session.journal')} headingRef={journalHeading} />
-      {closed && <Text role="status">{t('session.closed')}</Text>}
+      {closed && (
+        <div role="status">
+          <Text>{t('session.closed')}</Text>
+          {nextDate.saved && <Text>{nextDate.saved}</Text>}
+        </div>
+      )}
+      {closed && nextDate.failure && (
+        <DateFailure date={nextDate} onSaved={() => journalHeading.current?.focus()} />
+      )}
       {closed && told && (
         <Button component={Link} w="fit-content" className="session-told" to={told.href}>
           {t('session.openEpisode', { number: told.episode })}
@@ -348,11 +470,14 @@ function CloseSession({
   requestedEncounter,
   onReload,
   onExit,
+  onDate,
 }: {
   saved: SessionContinuity
   requestedEncounter: string | null
   onReload: () => Promise<void>
-  onExit: (completed: boolean, told?: ClosedEpisode) => void
+  /** The chosen date goes with the exit: the close itself never waits for it. */
+  onExit: (completed: boolean, told?: ClosedEpisode, date?: ChosenDate | null) => void
+  onDate: (date: ChosenDate) => void
 }) {
   const { t, i18n } = useTranslation()
   const campaign = useCampaign()
@@ -380,6 +505,11 @@ function CloseSession({
   const [nextScene, setScene] = useState(first.journal.nextScene)
   // RYT-258 (H5): the close always ends in the episode, where its summary lives.
   const [chapter, setChapter] = useState<ChapterStepDraft | null>(copy?.chapter ?? null)
+  // RYT-263 (F7): sent after everything else. One kept until its day went by is not offered again.
+  const [nextDate, setNextDate] = useState<ChosenDate | null>(() => {
+    const kept = copy?.next
+    return kept && kept.draft.day >= dayIn(Date.now(), kept.draft.zone) ? kept : null
+  })
   const [giving, setGiving] = useState(false)
   const [delivered, setDelivered] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -423,6 +553,7 @@ function CloseSession({
     journal: { encounterId, pendingReward, privateNote, nextScene },
     journalSaved,
     chapter,
+    next: nextDate,
   }
   const unsaved = closeUnsaved(written)
   const snapshot = JSON.stringify([step, written])
@@ -459,7 +590,7 @@ function CloseSession({
     else finish(leaving.go)
   }
   // "Descartarlo" drops what came back; written on since, it takes a yes.
-  const words = JSON.stringify([written.journal, chapter?.typed?.text ?? null])
+  const words = JSON.stringify([written.journal, chapter?.typed?.text ?? null, nextDate?.draft])
   const [cameBack] = useState(words)
   const [restarting, setRestarting] = useState(false)
   const startOver = () => {
@@ -470,6 +601,7 @@ function CloseSession({
     setNote(fresh.privateNote)
     setScene(fresh.nextScene)
     setChapter(null)
+    setNextDate(null)
     setJournalSaved(false)
     setRestored(null)
     if (step !== 0) setStep(0)
@@ -611,11 +743,29 @@ function CloseSession({
               onBack={journalSaved ? undefined : () => setStep(2)}
               safe={safe}
               unkept={holding}
-              onHandedOver={finish}
+              onHandedOver={(go) =>
+                // The game is closed all the same: the date goes, and a notice says how it went.
+                finish(() => {
+                  go()
+                  if (nextDate) onDate(nextDate)
+                })
+              }
               onDone={(told) => {
                 void cache.invalidateQueries(sessionContinuityQuery(state.user!.id, campaign.id))
-                finish(() => onExit(true, told))
+                // Tonight's date ends with the game, also where nobody is looking at it now.
+                void cache.invalidateQueries({
+                  queryKey: nextSessionKey(userId, campaign.id),
+                  refetchType: 'all',
+                })
+                finish(() => onExit(true, told, nextDate))
               }}
+              after={
+                <PartBoundary look="line" name={t('next.title')}>
+                  <Suspense fallback={<div style={{ minHeight: '10.5rem' }} />}>
+                    <CloseNextDate value={nextDate} onChange={setNextDate} />
+                  </Suspense>
+                </PartBoundary>
+              }
             />
           </Suspense>
         </PartBoundary>

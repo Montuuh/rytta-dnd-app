@@ -23,6 +23,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { Suspense, useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useLanguageSwitch } from '@/shared/i18n/use-language-switch'
 import { config } from '@/shared/lib/config'
@@ -39,6 +40,8 @@ import {
   type WeightUnit,
 } from '@/shared/lib/weight'
 import { AccountSection, UsernameSettings, useAuth } from '@/features/auth'
+import { campaignsQuery } from '@/features/campaigns'
+import { NoticesSettings, usePushSettings, type NoticeSwitch } from '@/features/push'
 import { LegalLinks } from './legal-page'
 import './settings-panel.css'
 
@@ -438,6 +441,28 @@ function DistancePicker(ids: { labelledBy: string; describedBy?: string }) {
   )
 }
 
+/** RYT-264 (A6): the notices of this device. Closed, there is no section and nothing is asked. */
+function NoticesSection({
+  userId,
+  focus,
+  onDialogChange,
+}: {
+  userId: string
+  focus: NoticeSwitch | null
+  onDialogChange?: (opened: boolean) => void
+}) {
+  const open = usePushSettings().state.at !== 'hidden'
+  const campaigns = useQuery({ ...campaignsQuery(userId), enabled: open }).data
+  return (
+    <NoticesSettings
+      directs={campaigns?.some(({ role }) => role === 'dm') ?? false}
+      focus={focus}
+      onDialogChange={onDialogChange}
+      frame={(title, content) => <Section title={title}>{() => content}</Section>}
+    />
+  )
+}
+
 /**
  * RYT-069: the settings content, shown in the right-hand Settings drawer (app/layout.tsx).
  * The signed-in account's username (RYT-078) comes first, then language and the theme tiles.
@@ -445,9 +470,12 @@ function DistancePicker(ids: { labelledBy: string; describedBy?: string }) {
 export function SettingsPanel({
   onLeave,
   onDialogChange,
+  notice = null,
 }: {
   onLeave?: () => void
   onDialogChange?: (opened: boolean) => void
+  /** RYT-264: opened to change this notice. */
+  notice?: NoticeSwitch | null
 } = {}) {
   const { t } = useTranslation()
   const { state } = useAuth()
@@ -465,6 +493,9 @@ export function SettingsPanel({
       <Section title={t('settings.theme')} help={t('settings.themeHelp')}>
         {(ids) => <ThemePicker {...ids} />}
       </Section>
+      {state.user && !demo && (
+        <NoticesSection userId={state.user.id} focus={notice} onDialogChange={onDialogChange} />
+      )}
       <Section title={t('settings.weight')} help={t('settings.weightHelp')}>
         {(ids) => <WeightPicker {...ids} />}
       </Section>

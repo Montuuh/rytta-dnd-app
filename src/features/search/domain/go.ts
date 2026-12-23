@@ -1,4 +1,5 @@
 import {
+  CalendarDays,
   Coins,
   Eye,
   Gift,
@@ -47,6 +48,8 @@ export type GoKey =
   | 'switcher.reward'
   | 'switcher.setLevel'
   | 'start.preview'
+  | 'next.title'
+  | 'switcher.kw.nextSession'
   | `switcher.kw.${DmPlace | ActionId}`
   | ModuleEntry['label']
   | `search.kw.${ModuleEntry['key']}`
@@ -93,7 +96,15 @@ export function goDocs(input: GoInput): SearchEntryOf<'go'>[] {
         place: 'screen',
       }),
     )
-  if (input.role === 'player') return screens
+  // RYT-263: where the DM sets the date and where a Player answers, whose card is in Grupo.
+  const nextSession = (path: string) =>
+    doc('screen-next-session', 'next.title', 'switcher.kw.nextSession', {
+      to: `/campaign/${campaignId}${path}`,
+      icon: CalendarDays,
+      place: 'screen',
+    })
+  if (input.role === 'player')
+    return input.modules.includes('party') ? [...screens, nextSession('/party')] : screens
 
   const panels = places.map((place) =>
     doc(
@@ -135,5 +146,8 @@ export function goDocs(input: GoInput): SearchEntryOf<'go'>[] {
     place: 'action',
     typed: true,
   })
-  return [...panels, invite!, loot!, reward, ...creations, setLevel, viewPlayer, ...screens]
+  return [
+    ...[...panels, invite!, loot!, reward, ...creations, setLevel, viewPlayer],
+    ...[...screens, nextSession('/next-session')],
+  ]
 }

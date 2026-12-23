@@ -2381,6 +2381,9 @@ test('RYT-262 an item’s speed bonus steps by a square in metres and refuses pa
   const bonus = editor.getByRole('textbox', { name, exact: true })
   await editor.getByRole('button', { name: `${name}: uno más`, exact: true }).click()
   await expect(bonus).toHaveValue('1,5')
+  // The empty reason keeps the gap it will need, so the form does not grow by it when it speaks.
+  const empty = editor.locator('.amount-reason:empty').first()
+  expect(await empty.evaluate((line) => line.getBoundingClientRect().height)).toBe(4)
   await bonus.fill('2')
   await bonus.blur()
   await expect(editor.getByText('2 m no se puede guardar. Prueba con 1,5 m o 3 m.')).toBeVisible()
@@ -2403,11 +2406,13 @@ test('RYT-262 an item’s speed bonus steps by a square in metres and refuses pa
   const reason = editor.getByText('10 m no se puede guardar. Prueba con 9 m o 10,5 m.')
   await expect(reason).toBeInViewport({ ratio: 0.95 })
   await expect(heading).toContainText('Tipo y reglas')
-  const [line, bar] = [
+  // Whole inside the area that scrolls: the bar under it starts some pixels lower.
+  const [line, area] = [
     await reason.boundingBox(),
-    await editor.locator('.forge-dock').boundingBox(),
+    await editor.locator('.forge-layout').boundingBox(),
   ]
-  expect(line!.y + line!.height).toBeLessThanOrEqual(bar!.y)
+  // Half a pixel is rounding; what was lost was one or two.
+  expect(line!.y + line!.height).toBeLessThanOrEqual(area!.y + area!.height + 0.5)
   // "+" pressed right after a refused number is a press like any other.
   await bonus.fill('2')
   await editor.locator('.forge-modal-body, .forge-main').evaluateAll((all) => {

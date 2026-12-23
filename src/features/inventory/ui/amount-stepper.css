@@ -101,8 +101,11 @@
   font-weight: 600;
   color: var(--app-text);
 }
+/* Its gap stays while it is empty: a form that scrolled to its end does not grow by it when the
+   reason comes. Padding, because the margins of an empty line fold into its neighbours'. */
 .amount-reason:empty {
   margin: 0;
+  padding-top: 4px;
 }
 .amount-reason[data-edge='digits'],
 .amount-reason[data-edge='refused'] {

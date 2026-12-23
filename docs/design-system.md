@@ -908,3 +908,23 @@ hand-built.
 - **Player view line** (`preview-line`): one thin line under the header with a single way back.
 - **Creating beside a search**: "+" beside the field, with a menu when there are two ways; "⋯" by the title
   keeps what is not creating.
+
+## The next session (RYT-263, ADR 078)
+
+- **The date plate** (`DatePlate`) is a leaf torn from a calendar: weekday, number, month. It is one image
+  with the whole date as its name. Struck for the day that no longer counts, dashed with a calendar when
+  there is no date, and with "hoy" on the day itself. It is not a badge: it appears once per card.
+- **The hour** (`When`) is the largest text of the card, with the place under it and how many days are left.
+  Days are counted in the zone of the session. Who reads it from another zone gets their own hour below.
+- **Who comes** (`WhoComes`) is a row of faces. The answer is a shape and a word, never colour alone: a tick,
+  a cross, or a dashed ring with an empty circle. The notes of the others go under the faces.
+- **An answer folds.** "Voy" is filled only while it is the question of the page. Once answered it is one line
+  with "Cambiar", and the sheet or the inventory below has its filled action back (`useClaimMainAction`,
+  `useMainActionClaimed` in `src/shared/ui/main-action.ts`). Use the pair whenever a card above asks for
+  an answer.
+- **A card keeps its room** while its answer is read, from the size it had last time on that device, so
+  nothing under it moves. Without a date there is no card and no gap.
+- **The month grid** (`month-grid.tsx`) is for choosing one day: Monday first, one stop of the keyboard, arrows
+  by day and week, Page Up and Page Down by month. Past days are passed over. Cells are 44 px or more.
+- **What a change erases is said before the button**, in the same place and only when it is true: moving the
+  date to another day clears the answers; another hour or place does not and says nothing.

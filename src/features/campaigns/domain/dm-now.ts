@@ -8,6 +8,9 @@
  * - `session`: the open chronicle session. `off` when there is no live layer (demo mode).
  * - `thread`: what the last session record left (next scene, reward, a shared recap).
  * - `prepShowing`: "Prepara tu mesa" is on the page.
+ * - `next`: the next session's date (RYT-263). `ahead` leads the card between games and `today` starts
+ *   the game; null without a date. `away` are the characters of who said they are not coming, offered
+ *   to be left absent while that day's session is open.
  * - `rest`, `joins`: a rest request and the join requests. A rest belongs to the moment: during a
  *   fight or an open session it is a thin line under the card, otherwise it waits in "Te esperan".
  *   Join requests (like orders and proposals) always wait in "Te esperan". Each appears once.
@@ -28,6 +31,9 @@ export type DmNowThread = { nextScene: string; pendingReward: string; hasRecap: 
 export type DmNowRest = { id: string; kind: 'short' | 'long'; requester: string | null }
 export type DmNowJoin = { id: string; name: string; at: string }
 
+export type DmNowAway = { characterId: string; name: string; state: 'offer' | 'away' }
+export type DmNowNext = { phase: 'ahead' | 'today'; away: readonly DmNowAway[] }
+
 export type DmNowInput = {
   encounter: DmNowEncounter | null | 'loading' | 'error'
   otherLive: number
@@ -36,6 +42,7 @@ export type DmNowInput = {
   prepShowing: boolean
   rest: DmNowRest | null
   joins: readonly DmNowJoin[]
+  next: DmNowNext | null | 'loading' | 'error' | 'off'
 }
 
 /**
@@ -59,7 +66,21 @@ export type DmNowMain =
       /** Null while initiative is rolled or the combat state is not read yet. */
       turn: DmNowTurn | null
     }
-  | { kind: 'session'; openedAt: string; lastNote: string | null; fightError: boolean }
+  | {
+      kind: 'session'
+      openedAt: string
+      lastNote: string | null
+      fightError: boolean
+      away: readonly DmNowAway[]
+    }
+  | {
+      kind: 'date'
+      today: boolean
+      /** What the last session left to do; null when it left nothing. */
+      thread: DmNowThread | null
+      threadError: boolean
+      start: DmNowStart
+    }
   | {
       kind: 'thread'
       nextScene: string
@@ -73,8 +94,9 @@ export type DmNowLine =
   | { kind: 'session'; openedAt: string; action: 'add-note' }
   | { kind: 'other-fight'; count: number; action: 'open-combat' }
   | { kind: 'rest'; rest: DmNowRest; action: 'settle' }
+  | { kind: 'no-date'; error: boolean; action: 'set-date' }
 
-export type DmNowFilled = 'continue' | 'add-note' | 'start' | 'prep'
+export type DmNowFilled = 'continue' | 'add-note' | 'start' | 'prep' | 'prepare'
 
 export type DmNowView = {
   main: DmNowMain
@@ -102,8 +124,9 @@ function startOf(session: DmNowInput['session']): DmNowStart {
   return 'offer'
 }
 
-const hasThread = (thread: DmNowThread) =>
-  thread.nextScene.trim() !== '' || thread.pendingReward.trim() !== '' || thread.hasRecap
+const hasPending = (thread: DmNowThread) =>
+  thread.nextScene.trim() !== '' || thread.pendingReward.trim() !== ''
+const hasThread = (thread: DmNowThread) => hasPending(thread) || thread.hasRecap
 
 /** The thin lines of a live card: only what belongs to the moment (at most three). */
 function liveLines(input: DmNowInput, sessionLine: DmNowSession | null) {
@@ -121,8 +144,18 @@ const calm = (input: DmNowInput) => ({
   waiting: { rest: input.rest, joins: [...input.joins].sort(byAge) },
 })
 
+/** Between games without a date, or without knowing it: the thin line where it is set. */
+const undated = (input: DmNowInput): ReturnType<typeof calm> => ({
+  ...calm(input),
+  lines:
+    input.next === null || input.next === 'error'
+      ? [{ kind: 'no-date', error: input.next === 'error', action: 'set-date' }]
+      : [],
+})
+
 export function dmNow(input: DmNowInput): DmNowView {
   const { encounter, session, thread } = input
+  const next = typeof input.next === 'object' ? input.next : null
   const openSession = typeof session === 'object' && session !== null ? session : null
 
   if (encounter === 'loading') return { main: { kind: 'loading' }, filled: null, ...calm(input) }
@@ -148,6 +181,7 @@ export function dmNow(input: DmNowInput): DmNowView {
         openedAt: openSession.openedAt,
         lastNote: openSession.lastNote,
         fightError: encounter === 'error',
+        away: next?.phase === 'today' ? next.away : [],
       },
       filled: 'add-note',
       ...liveLines(input, null),
@@ -155,10 +189,21 @@ export function dmNow(input: DmNowInput): DmNowView {
   }
 
   if (encounter === 'error') return { main: { kind: 'error' }, filled: null, ...calm(input) }
-  if (session === 'loading' || thread === 'loading')
+  if (session === 'loading' || thread === 'loading' || input.next === 'loading')
     return { main: { kind: 'loading' }, filled: null, ...calm(input) }
 
   const start = startOf(session)
+  if (next) {
+    const today = next.phase === 'today'
+    const left = typeof thread === 'object' && thread !== null && hasPending(thread) ? thread : null
+    const ready: DmNowFilled | null = start === 'offer' ? 'start' : null
+    return {
+      main: { kind: 'date', today, thread: left, threadError: thread === 'error', start },
+      filled: today ? ready : input.prepShowing ? 'prep' : 'prepare',
+      ...calm(input),
+    }
+  }
+
   if (thread !== 'error' && thread !== null && hasThread(thread)) {
     return {
       main: {
@@ -169,7 +214,7 @@ export function dmNow(input: DmNowInput): DmNowView {
         start,
       },
       filled: start === 'offer' ? 'start' : null,
-      ...calm(input),
+      ...undated(input),
     }
   }
 
@@ -178,6 +223,6 @@ export function dmNow(input: DmNowInput): DmNowView {
   return {
     main: { kind: 'first', start, threadError: thread === 'error' },
     filled,
-    ...calm(input),
+    ...undated(input),
   }
 }

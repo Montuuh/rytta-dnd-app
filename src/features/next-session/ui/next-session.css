@@ -1,0 +1,324 @@
+/* RYT-263: the pieces the Player's card, "Ahora", the close and the calendar sheet share: the date
+   plate, the hour beside it and who comes. Semantic tokens; the leaf alone is paper in every theme. */
+
+/* ---------- The plate ---------- */
+.next-plate {
+  --plate-leaf: #f0d6a4;
+  --plate-ink: #24150a;
+  position: relative;
+  display: grid;
+  flex: none;
+  justify-items: center;
+  align-content: center;
+  width: 6rem;
+  height: 7rem;
+  color: var(--plate-ink);
+  line-height: 1;
+}
+.next-plate[data-look='plain'],
+.next-plate[data-look='today'] {
+  background:
+    radial-gradient(120% 90% at 20% 8%, rgb(255 244 214 / 0.75), transparent 60%),
+    linear-gradient(transparent 55%, rgb(120 70 20 / 0.24)), var(--plate-leaf);
+  /* Torn along the top, worn at the corners. */
+  clip-path: polygon(
+    0 3%,
+    5% 0,
+    12% 2.5%,
+    21% 0.5%,
+    30% 3%,
+    41% 1%,
+    50% 2.8%,
+    60% 0.3%,
+    71% 2.6%,
+    80% 0.8%,
+    90% 3%,
+    100% 1%,
+    100% 97%,
+    97% 100%,
+    3% 100%,
+    0 97%
+  );
+}
+.next-plate-word {
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+.next-plate-day {
+  margin: 0.125rem 0 0.375rem;
+  font:
+    700 3.5rem/0.98 Georgia,
+    Cambria,
+    serif;
+  font-variant-numeric: lining-nums;
+}
+.next-plate[data-look='today'] .next-plate-word:first-child {
+  margin-bottom: 0.0625rem;
+  padding: 0.3125rem 0.875rem 0.375rem;
+  border-radius: 4px;
+  background: var(--plate-ink);
+  color: var(--plate-leaf);
+}
+.next-plate[data-look='today'] .next-plate-day {
+  font-size: 3.125rem;
+}
+/* The day that no longer stands. */
+.next-plate[data-look='off'] {
+  border: 1.5px solid var(--app-border);
+  border-radius: 7px;
+  color: var(--app-muted);
+}
+.next-plate[data-look='off']::after {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 1.5px) 0.5rem auto;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--danger);
+  rotate: -12deg;
+}
+.next-plate[data-look='empty'] {
+  border: 1.5px dashed var(--app-field-border);
+  border-radius: 7px;
+  color: var(--app-muted);
+}
+.next-plate[data-size='small'] {
+  width: 4.5rem;
+  height: 4.75rem;
+}
+.next-plate[data-size='small'] .next-plate-word {
+  font-size: 0.75rem;
+}
+.next-plate[data-size='small'] .next-plate-day {
+  margin: 0.0625rem 0 0.25rem;
+  font-size: 2rem;
+}
+.next-moved > span {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.next-moved svg {
+  flex: none;
+  color: var(--app-accent);
+}
+
+/* ---------- The hour beside it ---------- */
+.next-when {
+  container-type: inline-size;
+  min-width: 0;
+}
+.next-when-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.next-when-main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  min-width: 0;
+}
+.next-when[data-look='moved'] .next-when-main {
+  column-gap: 0.75rem;
+}
+.next-when-text {
+  display: grid;
+  flex: 1;
+  gap: 0.125rem;
+  min-width: 0;
+  line-height: 1.35;
+}
+.next-when-label {
+  margin: 0;
+  color: var(--app-muted);
+  font:
+    italic 400 1rem/1.25 Georgia,
+    Cambria,
+    serif;
+}
+.next-when-hour,
+.next-when-none {
+  font:
+    700 2.125rem/1.1 Georgia,
+    Cambria,
+    serif;
+  font-variant-numeric: lining-nums;
+}
+.next-when-hour {
+  white-space: nowrap;
+}
+.next-when-none {
+  font-size: 1.625rem;
+}
+/* AM and PM are read, not looked for: small, the hour fits beside the plate in English too. */
+.next-when-hour > small {
+  font-size: 0.6em;
+}
+.next-when[data-look='moved'] .next-when-hour {
+  font-size: 1.625rem;
+}
+.next-when-place {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.next-when-place > svg {
+  flex: none;
+  margin-top: 0.1875rem;
+  color: var(--app-accent);
+}
+.next-when-aside {
+  color: var(--app-muted);
+  font-size: 0.9375rem;
+}
+.next-when-note {
+  margin: 0.625rem 0 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+/* A small phone keeps the plate beside the hour; large text puts it above. */
+@container (max-width: 14.5rem) {
+  .next-when-main {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .next-when-text {
+    flex: none;
+    width: 100%;
+  }
+}
+@container (max-width: 20.25rem) {
+  .next-when[data-look='moved'] .next-when-main {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .next-when[data-look='moved'] .next-when-text {
+    flex: none;
+    width: 100%;
+  }
+}
+
+/* ---------- Who comes ---------- */
+.next-who {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.next-who ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.next-who-faces {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(4.25rem, 1fr));
+  gap: 0.75rem 0;
+}
+.next-who-faces > li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  min-width: 0;
+  padding-inline: 2px;
+  line-height: 1.2;
+  text-align: center;
+}
+.next-who-name {
+  max-width: 100%;
+  margin-top: 0.3125rem;
+  overflow: hidden;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.next-who-word {
+  color: var(--app-muted);
+  font-size: 0.8125rem;
+}
+.next-who-word[data-answer='yes'] {
+  color: var(--success);
+  font-weight: 700;
+}
+.next-who-word[data-answer='no'] {
+  color: var(--danger);
+  font-weight: 700;
+}
+.next-who .next-who-notes {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.9375rem;
+}
+.next-who-notes > li {
+  overflow-wrap: anywhere;
+}
+
+.next-face {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 62px;
+  height: 62px;
+}
+.next-face-ring {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: 2px solid transparent;
+  border-radius: 50%;
+}
+.next-face-ring > .portrait-medallion {
+  width: 54px;
+  height: 54px;
+}
+/* The ring says the answer here, in place of the medallion's own. */
+.next-face .portrait-medallion {
+  border: 0;
+  box-shadow: none;
+}
+.next-face[data-answer='yes'] .next-face-ring {
+  border: 2.5px solid var(--success);
+}
+.next-face[data-answer='none'] .next-face-ring {
+  border: 2px dashed var(--app-muted);
+}
+.next-face[data-answer='none'] .portrait-medallion {
+  filter: saturate(0.55);
+  opacity: 0.72;
+}
+.next-face[data-answer='no'] .portrait-medallion {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+.next-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--app-surface);
+}
+.next-mark[data-answer='yes'] {
+  background: var(--success);
+  color: var(--app-bg);
+}
+.next-mark[data-answer='no'] {
+  border: 2px solid var(--danger);
+  color: var(--danger);
+}
+.next-mark[data-answer='none'] {
+  border: 3px solid var(--app-muted);
+}
+.next-face > .next-mark {
+  position: absolute;
+  right: -5px;
+  bottom: -3px;
+  box-shadow: 0 0 0 2.5px var(--app-surface);
+}

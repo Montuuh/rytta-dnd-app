@@ -79,6 +79,33 @@ describe('storageOf', () => {
     expect(media.mediaPublicBase()).toBe('https://media.example')
   })
 
+  it('asks the Worker for a copy with the person’s session and says why it was refused', async () => {
+    const media = await load(configured)
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ Key: 'k' }), { status: 200 }))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ message: 'Payload too large' }), { status: 413 }),
+      )
+      .mockRejectedValueOnce(new TypeError('network'))
+    vi.stubGlobal('fetch', fetch)
+    const storage = media.storageOf(session('t') as never)
+    const from = { bucket: 'paintings', path: 'items/basic/rope.webp' }
+    expect((await storage.copy(from, 'public/c/f/full.webp')).error).toBeNull()
+    const [url, init] = fetch.mock.calls[0]!
+    expect(url).toBe('https://files.example/storage/v1/object/copy')
+    expect(init).toMatchObject({
+      method: 'POST',
+      headers: { Authorization: 'Bearer t', 'Content-Type': 'application/json' },
+    })
+    expect(JSON.parse(init.body)).toEqual({ from, to: 'public/c/f/full.webp' })
+    expect((await storage.copy(from, 'x')).error).toEqual({
+      message: 'Payload too large',
+      statusCode: '413',
+    })
+    expect((await storage.copy(from, 'x')).error?.message).toBe('unavailable')
+  })
+
   it('refuses without a session before calling the Worker', async () => {
     const media = await load(configured)
     const fetch = vi.fn()

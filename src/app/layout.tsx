@@ -69,6 +69,7 @@ import { ConnectionContext } from '@/shared/lib/connection-context'
 import { isTableDisplay } from '@/shared/lib/table-display'
 import { SettingsPanel } from '@/pages/settings-panel'
 import { RewardHost } from './reward-host'
+import { StashHost } from './stash-host'
 import { useSearchShortcuts } from './use-search-shortcuts'
 
 /**
@@ -845,19 +846,24 @@ export function Layout() {
               <ConnectionContext.Provider value={connection.phase}>
                 <SettingsDrawerContext.Provider value={settings.open}>
                   <RewardHost campaignId={dmTools && campaign ? campaign.id : null}>
-                    <NoticesLayer
-                      on={live && !!state.user && campaign?.role === 'player' && !fromShell}
-                      at={`${state.user?.id}:${pathname}`}
-                      openSettings={(kind, line) => {
-                        noticeLine.current = line
-                        setNoticeAsked(kind)
-                        settings.open()
-                      }}
-                    >
-                      <PartBoundary at={pathname} name={pageTitleKey ? t(pageTitleKey) : undefined}>
-                        <Outlet key={state.user?.id ?? 'guest'} />
-                      </PartBoundary>
-                    </NoticesLayer>
+                    <StashHost campaignId={dmTools && campaign ? campaign.id : null}>
+                      <NoticesLayer
+                        on={live && !!state.user && campaign?.role === 'player' && !fromShell}
+                        at={`${state.user?.id}:${pathname}`}
+                        openSettings={(kind, line) => {
+                          noticeLine.current = line
+                          setNoticeAsked(kind)
+                          settings.open()
+                        }}
+                      >
+                        <PartBoundary
+                          at={pathname}
+                          name={pageTitleKey ? t(pageTitleKey) : undefined}
+                        >
+                          <Outlet key={state.user?.id ?? 'guest'} />
+                        </PartBoundary>
+                      </NoticesLayer>
+                    </StashHost>
                   </RewardHost>
                 </SettingsDrawerContext.Provider>
               </ConnectionContext.Provider>

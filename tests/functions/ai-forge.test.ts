@@ -472,6 +472,30 @@ describe('Oracle campaign tools as the asker sees them (RYT-199)', () => {
           ],
           last: null,
         }
+      if (name === 'get_stash')
+        return {
+          gold: 146,
+          me: { character_id: 'own', name: 'Sael', gold: 3, here: true },
+          lots: [
+            {
+              quantity: 2,
+              custom_name: null,
+              notes: 'Del pozo',
+              definition: {
+                name: 'Rope',
+                translations: { es: { name: 'Cuerda' } },
+                description: 'Cáñamo.',
+              },
+            },
+            {
+              quantity: 1,
+              custom_name: null,
+              definition: { name: 'Rope', translations: { es: { name: 'Cuerda' } } },
+            },
+            { quantity: 1, custom_name: 'Alba', definition: { name: 'Lantern' } },
+          ],
+          moves: [{ kind: 'left', who: { name: 'Bruna' } }],
+        }
       if (name === 'search_campaign_items')
         return [
           { id: 'i1', name: 'Cuerda', category: 'gear', rarity: 'common', value_gp: 1 },
@@ -529,11 +553,45 @@ describe('Oracle campaign tools as the asker sees them (RYT-199)', () => {
           { name: null, answer: null },
         ],
       },
+      // RYT-265: what the group keeps together, by name.
+      stash: {
+        gold: 146,
+        items: [
+          { name: 'Cuerda', quantity: 3 },
+          { name: 'Alba (Lantern)', quantity: 1 },
+        ],
+      },
     })
     // Neither where people play nor what they are called outside the game goes to a provider.
     expect(await runTool(scope, 'campaign', {})).not.toMatch(
       /Casa de Koka|dados|20:00|sael_m|bruna_m/,
     )
+    // Nor the notes of a thing, nor who left it.
+    expect(await runTool(scope, 'campaign', {})).not.toMatch(/pozo|Bruna|Cáñamo/)
+  })
+
+  it('names at most eighty things of the stash, and answers without it where it cannot be read', async () => {
+    const withStash = async (answer: () => unknown) => {
+      const db: Db = {
+        ...player,
+        rpc: async (name, args) => (name === 'get_stash' ? answer() : player.rpc(name, args)),
+      }
+      return JSON.parse(await runTool({ ...scope, db }, 'campaign', {})) as { stash: unknown }
+    }
+    const lots = Array.from({ length: 90 }, (_, i) => ({
+      quantity: 1,
+      definition: { name: `Cosa ${i}` },
+    }))
+    const full = (await withStash(() => ({ gold: 0, lots }))).stash as {
+      items: unknown[]
+      more: number
+    }
+    expect([full.items.length, full.more]).toEqual([80, 10])
+    expect((await withStash(() => ({ gold: 0, lots: [] }))).stash).toEqual({ gold: 0, items: [] })
+    const failed = await withStash(() => {
+      throw new Error('unknown function')
+    })
+    expect(failed).toMatchObject({ name: 'Brana', stash: null })
   })
 
   it('has no next session without a date, or where it cannot be read', async () => {

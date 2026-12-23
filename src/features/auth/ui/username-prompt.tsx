@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Button, Group, Modal, Skeleton, Text } from '@mantine/core'
 import { Check, LoaderCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { inUse } from '@/shared/ui/in-use'
 import { useBackToClose } from '@/shared/ui/use-back-to-close'
 import { useAuth } from '../auth-context'
 import { suggestUsername } from '../domain/username'
@@ -11,13 +12,6 @@ import { laterKey, readLater } from '../domain/username-later'
 
 const promptDelayMs = 2500
 const quietMs = 1500
-const fields = 'input:not([type="checkbox"], [type="radio"]), textarea, select, [contenteditable]'
-/** Something the person may be using: a field, or an open dialog, sheet or menu. */
-const inUse = () =>
-  document.activeElement?.matches(fields) ||
-  [...document.querySelectorAll('[role="dialog"], [role="alertdialog"], [role="menu"]')].some(
-    (overlay) => overlay.getClientRects().length > 0,
-  )
 
 /**
  * RYT-078: on every sign-in, a dialog asks for a username while the account has none. "Later"

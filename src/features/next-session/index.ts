@@ -2,6 +2,7 @@ import { lazyPart } from '@/shared/lib/failed-parts'
 
 // RYT-263: the next session. The lead sits in the frame of Grupo; the rest loads where it is used.
 export { NextSessionLead } from './ui/next-session-lead'
+export { PersonFace } from './ui/who-comes'
 export const NextSessionPage = lazyPart(() =>
   import('./ui/next-session-page').then((module) => ({ default: module.NextSessionPage })),
 )

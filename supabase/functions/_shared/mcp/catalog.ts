@@ -80,7 +80,7 @@ export const coreTools: ToolDefinition[] = [
     toolset: 'core',
     write: false,
     description:
-      'The campaign at a glance: name, description, party level, the recap of the last session the DM shared, the next session (day, hour and which characters come; it is set in Rytta only), the party (class, level and the health their players share) and the quest journal as the member sees it.',
+      'The campaign at a glance: name, description, party level, the recap of the last session the DM shared, the next session (day, hour and which characters come; it is set in Rytta only), the stash (the gold and the things the group keeps together; anyone at the table may take them, in Rytta only), the party (class, level and the health their players share) and the quest journal as the member sees it.',
     input: z.object({ campaign_id: campaignId, language }),
     run: async (context, args) => {
       const s = scope(context, args)

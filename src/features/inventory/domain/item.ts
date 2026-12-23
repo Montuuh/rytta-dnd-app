@@ -177,6 +177,19 @@ export const eventSchema = z.object({
 })
 export type InventoryEvent = z.infer<typeof eventSchema>
 
+/**
+ * RYT-265: what went to or came from the group's stash is written as `trade_in` and `trade_out`, the
+ * kinds a tab of before knows, with this mark: whoever reads them looks at it first.
+ */
+export const stashSide = (event: Pick<InventoryEvent, 'kind' | 'after_value'>) =>
+  !event.after_value.stash
+    ? null
+    : event.kind === 'trade_in'
+      ? ('took' as const)
+      : event.kind === 'trade_out'
+        ? ('left' as const)
+        : null
+
 const suppliesSchema = z.object({
   rations: z.number().int(),
   water: z.number().int(),

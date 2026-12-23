@@ -75,6 +75,11 @@ test('RYT-145 the DM can skip combat, grant loot, and carry private notes and th
   await page.getByRole('button', { name: 'Repartir objetos ahora' }).click()
   const loot = page.getByRole('dialog')
   await loot.getByRole('button', { name: /Poción de curación/ }).click()
+  // RYT-265: from the journal too, a line starts for the stash.
+  await expect(loot.getByRole('button', { name: 'Al alijo', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
   await loot.getByRole('button', { name: 'Arin', exact: true }).click()
   // One fixed action delivers and closes the view.
   await loot.getByRole('button', { name: 'Entregar 1 objeto' }).click()

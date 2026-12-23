@@ -337,6 +337,7 @@ describe('reading and marking', () => {
       seen: false,
       card_pending: true,
       undone: false,
+      away: false,
     })
   })
 

@@ -230,6 +230,12 @@ export const economyEn = {
   'economy.f.D3.item.headline': '{{item}} ({{rarityLower}}) arrives early for level {{level}}',
   'economy.f.D3.item.evidence': '{{character}} carries it; level {{level}} expects lower rarities.',
   'economy.f.D3.item.fix': 'Keep it for later or swap it for a lower rarity.',
+  'economy.f.D3.stash.headline': '{{item}} ({{rarityLower}}) arrives early for level {{level}}',
+  'economy.f.D3.stash.evidence': 'It is in the stash; level {{level}} expects lower rarities.',
+  'economy.f.D3.stash.fix': 'Keep it for later or swap it for a lower rarity.',
+  'economy.river.noLevel': 'No level',
+  'economy.moves.toStash': 'Into the stash',
+  'economy.moves.fromStash': 'From the stash',
   'economy.f.D4.rich.headline': 'The party can buy almost anything',
   'economy.f.D4.rich.evidence':
     'The median purse is {{purseGp}}, {{times}} times the dearest item on sale ({{dearestGp}}).',

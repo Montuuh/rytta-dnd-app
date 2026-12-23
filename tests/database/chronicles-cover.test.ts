@@ -343,9 +343,10 @@ const columnsBefore = new Map<string, string[]>()
 /** md5 of every column a table had before the migrations, over all its rows. */
 async function checksums() {
   await asSystem()
-  // RYT-263 adds one quota and RYT-264 two; every other one must stay as it was.
+  // RYT-263 and RYT-265 add one quota each, RYT-264 two and RYT-266 three; every other one must stay.
   const added = `where quota not in ('next_session_answers_per_minute', 'push_per_device_per_hour',
-    'push_per_device_and_campaign_per_hour')`
+    'push_per_device_and_campaign_per_hour', 'stash_lots_per_campaign', 'shows_per_campaign',
+    'shown_mb_per_campaign', 'shows_per_minute')`
   const sums: Record<string, string> = {}
   for (const [name, columns] of columnsBefore)
     sums[name] = (

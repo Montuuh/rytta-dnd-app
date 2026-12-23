@@ -9,6 +9,7 @@ import { startingKitRpc } from './starting-kit.ts'
 import { newsMethods, newsRpc } from './news.ts'
 import { nextSessionMethods, nextSessionRpc } from './next-session.ts'
 import { noticesMethods, noticesRpc } from './notices.ts'
+import { stashFixture, stashMethods, stashRpc } from './stash.ts'
 import {
   createDiceStore,
   type DiceMode,
@@ -854,6 +855,7 @@ export async function identityFixture(
     (id) => characters.find((c) => c.id === id)?.name ?? null,
   )
   if (options.takeable) Object.assign(inventory.takeable, options.takeable)
+  inventory.toStash.current = (group, lines, gold) => stashFixture(page).loot(group, lines, gold)
   // RYT-246: campaigns created with modules, cover or the basic set, with their start record.
   const campaignStart = campaignStartMock({
     definitions: inventory.definitions as Parameters<typeof campaignStartMock>[0]['definitions'],
@@ -1286,6 +1288,23 @@ export async function identityFixture(
       const dm = members.find((m) => m.user_id === actor)?.role === 'dm'
       return nextSessionRpc(page, method, body, { actor, dm }, respond)
     }
+    // RYT-265: the group's stash (fixtures/stash.ts); empty unless a spec lays something down.
+    if (stashMethods.has(method))
+      return stashRpc(
+        page,
+        method,
+        body,
+        {
+          actor,
+          dm: members.find((m) => m.user_id === actor)?.role === 'dm',
+          campaignId,
+          characters,
+          stacks: inventory.stacks,
+          definitions: inventory.definitions,
+          events: inventory.events,
+        },
+        respond,
+      )
     if (await (await import('./dm-home.ts')).dmHomeRoute(page, route, method, body)) return
     // RYT-245: table codes and join requests (fixtures/table-join.ts).
     const joinReply = tableJoinRpc(page, method, body, actor, campaigns)
@@ -3203,9 +3222,14 @@ function inventoryState(
   }
   type LootLine = {
     character_id: string
+    /** RYT-265: in place of a character, the group's stash. */
+    stash?: true
     definition_id: string
     quantity: number
     revision: number
+  }
+  const toStash: { current: ((group: string, lines: LootLine[], gold: number) => void) | null } = {
+    current: null,
   }
   const lootBatches: { id: string; name: string; allocations: LootLine[] }[] = []
   const lootReceipts = new Map<string, { allocations: LootLine[]; batch_id: string | null }>()
@@ -3229,6 +3253,7 @@ function inventoryState(
     stacks,
     definitions,
     events,
+    toStash,
     proposals,
     takeable,
     importBasic,
@@ -3696,7 +3721,7 @@ function inventoryState(
         if (
           allocations.some(
             (a) =>
-              !characterIds.includes(a.character_id) ||
+              (!a.stash && !characterIds.includes(a.character_id)) ||
               !definitions.some(
                 (d) => d.id === a.definition_id && d.revision === a.revision && !d.archived,
               ),
@@ -3709,7 +3734,14 @@ function inventoryState(
         if (batch && lootBatches.some((b) => b.name === batch.name))
           return new Error('Batch name in use')
         if (batch) lootBatches.push(batch)
+        const gold = body.gold as { stash?: number; reason?: string } | null | undefined
+        toStash.current?.(
+          key,
+          allocations.filter((line) => line.stash),
+          gold?.stash ?? 0,
+        )
         for (const line of allocations) {
+          if (line.stash) continue
           const existing = stacks.find(
             (row) =>
               row.character_id === line.character_id &&

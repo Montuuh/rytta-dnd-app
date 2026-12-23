@@ -5,6 +5,7 @@ import {
   topicFor,
 } from '../../supabase/functions/_shared/push/message.ts'
 import { cleanName, composeText } from '../../supabase/functions/_shared/push/texts.ts'
+import { appPath } from '../../src/features/push/domain/notice-path.ts'
 import type { Claimed, Facts, Language } from '../../supabase/functions/_shared/push/types.ts'
 
 // RYT-264 (plan 2.5): the words of every notice in both languages, computed from the facts and the
@@ -126,6 +127,16 @@ describe('turn, loot and requests', () => {
     const gift: Facts = { kind: 'gift', character_id: characterId }
     expect(text(gift, 'es', eve)).toEqual({ title: 'Tienes botín nuevo', body: 'La Puerta de Sal' })
     expect(text(gift, 'en', eve)).toEqual({ title: 'You have new loot', body: 'La Puerta de Sal' })
+    // RYT-265: for the group's stash, neither the thing nor the amount.
+    const stash: Facts = { kind: 'gift', character_id: null, stash: true }
+    expect(text(stash, 'es', eve)).toEqual({
+      title: 'Hay botín en el alijo',
+      body: 'La Puerta de Sal',
+    })
+    expect(text(stash, 'en', eve)).toEqual({
+      title: 'There is loot in the stash',
+      body: 'La Puerta de Sal',
+    })
     expect(text({ kind: 'join' }, 'es', eve)).toEqual({
       title: 'Alguien quiere unirse',
       body: 'La Puerta de Sal',
@@ -457,6 +468,10 @@ describe('the message', () => {
       renotify: false,
     })
     expect(read({ kind: 'gift', character_id: '../../x?y' }).path).toBe(`${base}/inventory`)
+    // RYT-265: the stash is the group's; the page and the worker know the address.
+    const stash = read({ kind: 'gift', character_id: null, stash: true })
+    expect(stash).toMatchObject({ path: `${base}/inventory?view=stash`, tag: `gift:${campaignId}` })
+    expect(appPath(stash.path)).toBe(stash.path)
     expect(read({ kind: 'join' }).path).toBe(base)
     const next = (dm: boolean): Facts => ({
       kind: 'next',

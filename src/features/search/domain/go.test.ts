@@ -53,7 +53,7 @@ describe('RYT-257 "Ir a"', () => {
   it('gives the DM every screen too, also the ones closed to Players', () => {
     const screens = go({ modules: [] }).filter(({ source }) => source.place === 'screen')
     expect(screens.map(({ name }) => name)).toEqual([
-      ...['Grupo', 'Inventario', 'Tiendas', 'Misiones', 'Crónicas'],
+      ...['Grupo', 'Inventario', 'Alijo', 'Tiendas', 'Misiones', 'Crónicas'],
       ...['Combate', 'Mesa', 'Glosario', 'Próxima sesión'],
     ])
     const best = (query: string) => rankSearch(go(), query, { role: 'dm' }).best?.name
@@ -77,7 +77,18 @@ describe('RYT-257 "Ir a"', () => {
         expect(rankSearch(go({ role }), query, { role }).best?.source).toMatchObject({ to })
     // Without Grupo a Player has no card to be led to.
     const closed = go({ role: 'player', modules: ['inventory'] })
-    expect(closed.map(({ name }) => name)).toEqual(['Inventario'])
+    expect(closed.map(({ name }) => name)).toEqual(['Inventario', 'Alijo'])
+  })
+
+  it('finds the stash by its name and by what others call it (RYT-265)', () => {
+    for (const role of ['dm', 'player'] as const)
+      for (const query of ['alijo', 'botin comun', 'cofre', 'fondo', 'bolsa'])
+        expect(rankSearch(go({ role }), query, { role }).best?.id, query).toBe('screen-stash')
+    // What the DM hands out keeps its word, and a closed inventory has no stash.
+    expect(rankSearch(go(), 'botin', { role: 'dm' }).best?.id).toBe('action-loot')
+    expect(go({ role: 'player', modules: ['party'] }).map(({ id }) => id)).not.toContain(
+      'screen-stash',
+    )
   })
 
   it('gives a Player the screens they have open and nothing of the DM (S5)', () => {
@@ -85,6 +96,7 @@ describe('RYT-257 "Ir a"', () => {
     expect(screens.map((doc) => [doc.name, doc.source.to, doc.source.place])).toEqual([
       ['Grupo', '/campaign/c1/party', 'screen'],
       ['Inventario', '/campaign/c1/inventory', 'screen'],
+      ['Alijo', '/campaign/c1/inventory?view=stash', 'screen'],
       ['Glosario', '/campaign/c1/glossary', 'screen'],
       ['Próxima sesión', '/campaign/c1/party', 'screen'],
     ])

@@ -7,6 +7,29 @@
   gap: 12px;
 }
 
+/* RYT-265: who was removed, and what may be done with what their characters carry. */
+.member-removed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  outline: none;
+}
+.member-removed:empty {
+  display: none;
+}
+.member-removed > p {
+  margin: 0;
+}
+.member-removed > .mantine-Button-root {
+  height: auto;
+  min-height: 44px;
+}
+.member-removed .mantine-Button-label {
+  white-space: normal;
+  text-align: left;
+}
+
 .member-list {
   list-style: none;
   margin: 0;

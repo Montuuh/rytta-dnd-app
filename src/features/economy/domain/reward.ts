@@ -123,12 +123,15 @@ export type RewardPlan =
 /** Reward moments since the last level-up: the server's count when it sends one, else the DM's
  * manual gold increases (once per reward, the busiest purse). Never both, so nothing counts twice. */
 export function momentsSinceLevel(snapshot: Snapshot) {
-  if (snapshot.reward_moments_since_level !== undefined) return snapshot.reward_moments_since_level
+  // Gold left in the stash is a moment too: the server's count reads the purses' journal alone.
+  const stash = snapshot.stash?.reward_groups ?? 0
+  if (snapshot.reward_moments_since_level !== undefined)
+    return snapshot.reward_moments_since_level + stash
   const perCharacter = new Map<string, number>()
   for (const flow of snapshot.flows)
     if (flow.kind === 'manual' && flow.gold_in > 0)
       perCharacter.set(flow.character_id, (perCharacter.get(flow.character_id) ?? 0) + flow.count)
-  return Math.max(0, ...perCharacter.values())
+  return Math.max(0, ...perCharacter.values()) + stash
 }
 
 /** A gold amount to a figure a DM says aloud: whole gold, coarser as it grows. */
@@ -267,7 +270,11 @@ export function planReward(
   const nextLevel = Math.min(20, clampLevel(level) + 1)
   const weight = momentWeights[moment]
   const targetGp = wealthTarget(nextLevel, ctx.charter) * people.length
-  const currentGp = people.reduce((sum, c) => sum + (ctx.wealth.get(c.id) ?? 0), 0)
+  // The stash belongs to everybody: part of the group counts its part of it.
+  const currentGp = people.reduce(
+    (sum, c) => sum + (ctx.wealth.get(c.id) ?? 0),
+    (ctx.stashWealth * people.length) / ctx.active.length,
+  )
   const gapGp = targetGp - currentGp
   const rewardsLeft = Math.max(1, ctx.charter.rewards_per_level - momentsSinceLevel(snapshot))
   const tier = tierOf(level)

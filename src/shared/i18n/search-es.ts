@@ -89,6 +89,7 @@ export const searchEs = {
   'search.idle.actions': 'Acciones',
   'search.offline': 'Sin conexión: solo sale lo que ya habías abierto.',
   'search.kw.party': 'personajes compañeros ficha',
+  'search.kw.stash': 'botin comun del grupo bolsa cofre fondo saco',
   'search.kw.inventory': 'mochila objetos equipo oro',
   'search.kw.shops': 'comprar vender comerciantes',
   'search.kw.quests': 'diario encargos objetivos',

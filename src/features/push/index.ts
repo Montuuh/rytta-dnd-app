@@ -4,6 +4,7 @@ export { followPushDevice, forgetPushDevice, usePush, usePushSettings } from './
 export { pushState } from './domain/state'
 export type { PushFacts, PushState } from './domain/state'
 export type { NoticeSwitch, PushDevice } from '@/shared/api/push-functions'
+export { closeNotice } from './data/browser'
 export { followNoticeTaps, somethingWritten } from './data/notice-taps'
 export { NoticesLayer } from './ui/notices-layer'
 export { NoticesSettings } from './ui/notices-settings'

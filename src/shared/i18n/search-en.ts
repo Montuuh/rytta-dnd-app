@@ -87,6 +87,7 @@ export const searchEn = {
   'search.idle.actions': 'Actions',
   'search.offline': 'No connection: only what you had already opened shows up.',
   'search.kw.party': 'characters companions sheet',
+  'search.kw.stash': 'shared group party loot purse chest fund sack',
   'search.kw.inventory': 'satchel backpack items gear gold',
   'search.kw.shops': 'buy sell merchants',
   'search.kw.quests': 'journal missions objectives',

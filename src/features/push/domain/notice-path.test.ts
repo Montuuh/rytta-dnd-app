@@ -12,6 +12,7 @@ describe('the address of a notice', () => {
     `${base}/tabletop`,
     `${base}/inventory`,
     `${base}/inventory?character=${id}`,
+    `${base}/inventory?view=stash`,
   ])('opens %s', (path) => expect(appPath(path)).toBe(path))
 
   it.each([
@@ -24,6 +25,11 @@ describe('the address of a notice', () => {
     `${base}/party?character=${id}`,
     `${base}/inventory?character=x`,
     `${base}/inventory?character=${id}&do=x`,
+    `${base}/inventory?view=`,
+    `${base}/inventory?view=equipment`,
+    `${base}/inventory?view=stash&do=x`,
+    `${base}/inventory?character=${id}&view=stash`,
+    `${base}/party?view=stash`,
     `${base}/../../admin`,
     `${base}/members`,
     `${base}/combat\n`,

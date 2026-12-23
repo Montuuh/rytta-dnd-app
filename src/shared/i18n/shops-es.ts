@@ -73,6 +73,7 @@ export const shopsEs = {
   'shop.notice.seeInventory': 'Ver inventario',
   'shop.notice.requested': 'Petición enviada al DM de {{shop}}. Síguela en Mis pedidos.',
   'shop.notice.sold': 'Vendido por {{value}} po.',
+  'shop.notice.soldStash': 'Vendido: {{value}} po para el alijo.',
   'shop.notice.saleRequested': 'Propuesta de venta enviada a {{shop}}. Síguela en Mis pedidos.',
   'cart.title': 'Carrito',
   'cart.payNow': 'Pago inmediato',
@@ -109,6 +110,10 @@ export const shopsEs = {
   'sell.offerEach': 'La tienda ofrece {{value}} po por unidad · tienes {{count}}',
   'sell.quantityNamed': 'Cuántos {{name}} vender',
   'sell.youReceive': 'Recibes',
+  'sell.stashReceives': 'El alijo recibe',
+  'sell.payee': 'Quién se lleva el oro',
+  'sell.payeeYou': 'Tú',
+  'sell.payeeStash': 'El alijo',
   'sell.request': 'Proponer venta al DM',
   'sell.sellFor': 'Vender por {{value}} po',
   'order.status.pending': 'Esperando al DM',
@@ -128,6 +133,7 @@ export const shopsEs = {
   'order.revertedUnits_other': '{{count}} devueltos',
   'order.refunded': '{{value}} po reembolsadas.',
   'order.recovered': '{{value}} po recuperadas del personaje.',
+  'order.recoveredStash': '{{value}} po recuperadas del alijo.',
   'order.playerNote': 'Jugador:',
   'order.dmNote': 'DM:',
   'order.approve': 'Aprobar',
@@ -148,6 +154,8 @@ export const shopsEs = {
   'order.newTotal': 'Nuevo total',
   'order.sendCounter': 'Enviar contraoferta',
   'order.revertTitle': 'Revertir pedido',
+  'order.revertStashSaleHelp':
+    '{{character}} recupera los objetos y las {{value}} po salen del alijo. Falla si el alijo ya no tiene ese oro.',
   'order.revertPurchaseHelp':
     'Lo que {{character}} aún conserve vuelve a la tienda (se quita si está equipado) y se reembolsa su precio. Lo usado o vendido no se reembolsa.',
   'order.revertSaleHelp':
@@ -346,6 +354,7 @@ export const shopsEs = {
   'order.flow.sale.done.dm': '{{character}} recibió',
   'order.flow.sale.done.player': 'Recibiste',
   'order.flow.none': 'Sin movimiento de oro',
+  'order.flow.stash': 'Para el alijo',
   'order.compare.asked': 'Pedía',
   'order.compare.countered': 'Contraoferta',
   'admin.ledger.refresh': 'Actualizar bitácora',

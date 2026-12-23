@@ -152,8 +152,9 @@ describe('foreign keys to auth.users', () => {
     // RYT-234 adds mcp_pending_signals.user_id (cascade).
     // RYT-247 adds owner_id, granted_by and undone_by on starting_kits (set null).
     // RYT-254 adds news_signals.user_id (cascade).
-    expect(bySchema('public')).toBe(69)
-    expect(bySchema('pre')).toBe(69)
+    // RYT-266 adds show_signals.user_id (cascade).
+    expect(bySchema('public')).toBe(70)
+    expect(bySchema('pre')).toBe(70)
     expect(
       keys
         .filter((k) => k.action === 'c')
@@ -170,6 +171,7 @@ describe('foreign keys to auth.users', () => {
       'pre.mcp_pending_signals',
       'pre.news_signals',
       'pre.profiles',
+      'pre.show_signals',
       // RYT-153: the role, admin accesses and favourites go with the account; campaign requests
       // now reference the account instead of the membership.
       'pre_private.admin_campaign_access',
@@ -197,6 +199,7 @@ describe('foreign keys to auth.users', () => {
       'pre_private.push_devices',
       'pre_private.quest_reads',
       'pre_private.super_admins',
+      'pre_private.table_show_people',
       'private.admin_campaign_access',
       'private.admin_favourites',
       'private.ai_refusals',
@@ -215,7 +218,9 @@ describe('foreign keys to auth.users', () => {
       'private.push_devices',
       'private.quest_reads',
       'private.super_admins',
+      'private.table_show_people',
       'profiles',
+      'show_signals',
     ])
   })
 

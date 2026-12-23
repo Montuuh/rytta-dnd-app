@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { UnstyledButton } from '@mantine/core'
+import { useDocumentVisibility } from '@mantine/hooks'
 import { notifications } from '@mantine/notifications'
 import { useQuery } from '@tanstack/react-query'
 import { Bell } from 'lucide-react'
@@ -19,7 +20,7 @@ import {
   useNewsSignals,
   useNewsSummary,
 } from '../api'
-import { lootCardWanted, pickLootCard, type LootCard } from '../domain/card'
+import { liveCardIds, lootCardWanted, pickLootCard, type LootCard } from '../domain/card'
 import { dismissNotice, foldArrivals, initialNotice, newsNoticeId } from '../domain/fold'
 import { moduleOfPath, newsServedOn } from '../domain/route'
 import { noticeLines } from '../domain/text'
@@ -28,14 +29,17 @@ import { LootCardDialog } from './loot-card'
 import { NewsTray } from './news-tray'
 import { moveFocus } from './move-focus'
 import { newsTray, useNewsTray } from './tray-store'
+import { screenIsQuiet, useQuietScreen } from './use-quiet-screen'
 import { useNewsText } from './use-news-text'
 import './news.css'
 
-/** Loot older than the page load gets the card; what arrives later gets the notice. */
+/** A gift older than the page load gets the card; what arrives later gets the notice. */
 const appStartedAt = typeof performance === 'undefined' ? Date.now() : performance.timeOrigin
 const headerHeight = () => document.querySelector<HTMLElement>('.app-header')?.offsetHeight ?? 0
 /** Card rows closed in this app session, kept across campaign switches. */
 const cardsDone = new Set<string>()
+/** Arrivals a notice told in this app session: they get no card later in it. */
+const told = new Set<string>()
 
 /**
  * RYT-254: route wrapper for campaign pages, as the AI pending layer. For a Player (not the DM,
@@ -97,13 +101,22 @@ function PlayerNews({ campaignId }: { campaignId: string }) {
   const wantCard = lootCardWanted(summary.data, { player: true, combatLive, online })
   const list = useNewsList(campaignId, online && (arrived || wantCard))
   const rows = list.data?.rows
+  const visible = useDocumentVisibility() !== 'hidden'
+  const [live, setLive] = useState<ReadonlySet<string>>(() => new Set())
 
   useEffect(() => {
     if (!rows || since === null) return
     const start = notice.current.since === null ? { ...notice.current, since } : notice.current
-    const result = foldArrivals(start, rows, { trayOpen })
+    // RYT-265: what the DM leaves in the stash, and what waited for somebody away, get their card at
+    // the moment when nothing is in use. Nobody sees a hidden page: it is decided on coming back.
+    const forCard = trayOpen ? [] : liveCardIds(rows, start.since ?? since)
+    if (forCard.length > 0 && !visible) return
+    const carded = forCard.length > 0 && !combatLive && screenIsQuiet() ? forCard : []
+    const result = foldArrivals(start, rows, { trayOpen, carded })
     notice.current = result.state
+    if (carded.length > 0) setLive((before) => new Set([...before, ...carded]))
     if (!result.notice) return
+    for (const id of result.state.arrivals) told.add(id)
     const folded = result.state.arrivals
       .map((id) => rows.find((row) => row.id === id))
       .filter((row) => row !== undefined)
@@ -154,7 +167,7 @@ function PlayerNews({ campaignId }: { campaignId: string }) {
     setAnnounce('')
     window.clearTimeout(speaking.current)
     speaking.current = window.setTimeout(() => setAnnounce(spoken), 150)
-  }, [rows, since, trayOpen, campaignId, options, say, t])
+  }, [rows, since, trayOpen, campaignId, options, say, t, visible, combatLive])
 
   // Opening the tray takes the notice's place.
   useEffect(() => {
@@ -170,14 +183,18 @@ function PlayerNews({ campaignId }: { campaignId: string }) {
     [campaignId],
   )
 
+  // What waits for a card holds it until nothing is in use; once open it stays.
   const [closed, setClosed] = useState<ReadonlySet<string>>(() => new Set(cardsDone))
   const card: LootCard | null =
     wantCard && !trayOpen && rows
       ? pickLootCard(
-          rows.filter((row) => !closed.has(row.id)),
-          appStartedAt,
+          rows.filter((row) => !closed.has(row.id) && !told.has(row.id)),
+          { startedAt: appStartedAt, since, live },
         )
       : null
+  const quiet = useQuietScreen(card !== null)
+  // A card that opened over a page in use of the keyboard gives focus back where it was.
+  const cardOpener = quiet.opener
   const markCard = useMarkCardShown()
   const leaving = useRef(false)
 
@@ -240,13 +257,17 @@ function PlayerNews({ campaignId }: { campaignId: string }) {
         }}
       />
       <LootCardDialog
-        card={card}
+        card={quiet.now ? card : null}
         campaignId={campaignId}
         onDone={(done, viewing) => {
           for (const id of done.ids) cardsDone.add(id)
           setClosed(new Set(cardsDone))
           if (online) markCard.mutate({ campaignId, ids: done.ids })
-          moveFocus({ type: viewing ? 'card-viewed' : 'card-kept' }, { leaving: '.nw-loot' })
+          moveFocus(
+            { type: viewing ? 'card-viewed' : cardOpener ? 'tray-closed' : 'card-kept' },
+            // This card, not whichever is open: the next one may come before focus has settled.
+            { opener: cardOpener, leaving: document.querySelector('.nw-loot') },
+          )
         }}
       />
     </>

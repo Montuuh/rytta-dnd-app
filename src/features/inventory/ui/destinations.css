@@ -1,0 +1,178 @@
+/* RYT-265: where a thing goes, a face or the group's sack, with a tick and its name under it. */
+.dest-row {
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+}
+.dest-row > .dest {
+  flex: 0 0 4.25rem;
+}
+.dest-rule {
+  flex: none;
+  width: 1px;
+  height: 52px;
+  margin: 6px 4px 0;
+  background: var(--app-border);
+}
+.dest-faces {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr));
+  gap: 4px 0;
+  min-width: 0;
+}
+.dest {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px 2px;
+  border-radius: 10px;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+.dest:focus-visible,
+.dest:has(input:focus-visible) {
+  outline: 3px solid var(--app-focus);
+  outline-offset: -2px;
+}
+.dest[aria-pressed='true'],
+.dest[data-on] {
+  color: var(--app-text);
+  font-weight: 700;
+}
+:disabled .dest {
+  cursor: default;
+}
+.dest-face {
+  position: relative;
+  display: block;
+  width: 52px;
+  height: 52px;
+}
+.dest-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.dest-sack {
+  display: grid;
+  overflow: hidden;
+  place-items: center;
+  border: 2px solid var(--app-border);
+  border-radius: 14px;
+  color: var(--app-accent);
+  background: var(--app-raised);
+}
+.dest-sack img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.dest .portrait-medallion {
+  border: 2px solid var(--app-border);
+  box-shadow: none;
+}
+/* What is not chosen steps back; the tick and the ring say it too. */
+.dest:not([aria-pressed='true'], [data-on]) :is(.dest-sack img, .portrait-medallion > *) {
+  opacity: 0.8;
+  filter: saturate(0.8);
+}
+.dest[data-away] .portrait-medallion {
+  border: 2px dashed var(--app-muted);
+}
+.dest:is([aria-pressed='true'], [data-on]) :is(.dest-sack, .portrait-medallion) {
+  border: 3px solid var(--app-accent);
+}
+@media (hover: hover) {
+  .dest:not([aria-pressed='true'], [data-on]):hover {
+    color: var(--app-text);
+  }
+  .dest:not([aria-pressed='true'], [data-on]):hover :is(.dest-sack img, .portrait-medallion > *) {
+    opacity: 1;
+    filter: none;
+  }
+}
+.dest-tick {
+  position: absolute;
+  right: -6px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: var(--app-on-accent);
+  background: var(--app-accent);
+  box-shadow: 0 0 0 2.5px var(--mantine-color-body);
+}
+.dest-name {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.dest small {
+  max-width: 100%;
+  margin-top: -3px;
+  font-size: var(--fs-tag);
+  font-weight: 400;
+  text-wrap: balance;
+}
+.dest-all {
+  justify-self: center;
+  align-self: start;
+  height: 64px;
+  font-size: var(--fs-meta);
+  font-weight: 600;
+}
+.dest-all[aria-pressed='true'] {
+  color: var(--app-text);
+}
+.dest-gone {
+  grid-column: 1 / -1;
+  justify-self: start;
+  height: auto;
+  min-height: 44px;
+}
+.dest-gone .mantine-Button-label {
+  white-space: normal;
+}
+
+/* One choice: a gift to one person, or who gets the gold of a sale. */
+.dest-choice {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.dest-choice > legend {
+  margin-bottom: 4px;
+  padding: 0;
+  font-weight: 600;
+}
+.dest-payee {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--app-border);
+}
+/* A floated legend is laid out as any other child, so the faces stand beside it. */
+.dest-payee > legend {
+  float: left;
+  flex: 1 1 8rem;
+  margin: 0;
+  text-wrap: balance;
+}
+.dest-payees {
+  display: grid;
+  flex: 1 1 11rem;
+  grid-template-columns: repeat(2, minmax(5rem, 1fr));
+  max-width: 18rem;
+}

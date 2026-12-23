@@ -29,6 +29,7 @@ type Kind =
   | 'chronicle_revealed'
   | 'level_available'
   | 'rest_resolved'
+  | 'stash_left'
 type Module = 'inventory' | 'shops' | 'quests' | 'chronicles' | 'party'
 
 type StoredNews = {
@@ -44,6 +45,8 @@ type StoredNews = {
     title: string | null
     picture_path?: string | null
     entries?: { type: string; id: string; title: string }[]
+    /** RYT-265: what the card of the stash paints. */
+    things?: Record<string, unknown>[]
   } | null
   payload: Record<string, unknown>
   created_at: string
@@ -52,6 +55,8 @@ type StoredNews = {
   seen_at: string | null
   card_shown_at: string | null
   undone: boolean
+  /** RYT-265: given while the character was absent. */
+  away: boolean
 }
 
 export const newsMethods: ReadonlySet<string> = new Set([
@@ -77,6 +82,7 @@ const modules: Record<Kind, Module> = {
   chronicle_revealed: 'chronicles',
   level_available: 'party',
   rest_resolved: 'party',
+  stash_left: 'inventory',
 }
 
 const day = 24 * 60 * 60 * 1000
@@ -198,7 +204,7 @@ export function newsServer(options: NewsServerOptions) {
     for (const pusher of pushers) pusher.push('news_signals', row, 'INSERT')
   }
   const cardPending = (row: StoredNews) =>
-    row.kind === 'item_received' &&
+    (row.kind === 'item_received' || row.kind === 'stash_left') &&
     row.card_shown_at === null &&
     row.seen_at === null &&
     !row.undone
@@ -242,6 +248,8 @@ export function newsServer(options: NewsServerOptions) {
           subject_id: nextId(),
           subject: { title: (payload.item_name as string) ?? null, picture_path: null },
         }
+      case 'stash_left':
+        return { subject_id: null, subject: { title: items?.[0]?.name ?? null, things: [] } }
       default:
         return { subject_id: options.characterId ?? null, subject: null }
     }
@@ -281,6 +289,7 @@ export function newsServer(options: NewsServerOptions) {
     seen: row.seen_at !== null,
     card_pending: cardPending(row),
     undone: row.undone,
+    away: row.away,
   })
   const summary = () => {
     const live = visible().filter((row) => !row.undone)
@@ -357,6 +366,8 @@ export function newsServer(options: NewsServerOptions) {
         seen_at: null,
         card_shown_at: null,
         undone: false,
+        away: false,
+        ...(kind === 'stash_left' ? { character_id: null, character_name: null } : {}),
         ...fields,
       }
       rows.push(row)

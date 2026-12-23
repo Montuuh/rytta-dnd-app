@@ -101,6 +101,7 @@ export async function listGoldMovements(
       before_at: options.before,
       max_rows: movementPageSize,
       with_starting: true,
+      with_stash: true,
     })
     .abortSignal(signal)
   if (error) return fail(error)

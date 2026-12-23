@@ -1,8 +1,17 @@
 import type { newsEn } from '@/shared/i18n/news-en'
 import { formatGp } from '@/shared/lib/money'
+import { thingOf } from './card'
 import { localDay, type NewsGroup } from './group'
-import { deliveryLeft, type NewsItem, type NewsModule, type NewsRow } from './news'
+import {
+  deliveryLeft,
+  type NewsItem,
+  type NewsModule,
+  type NewsRow,
+  type NewsRowOf,
+  type NewsThing,
+} from './news'
 import { MINUS } from '@/shared/lib/signed'
+import { localizedName } from '@/shared/lib/translations'
 
 type CatalogKey = keyof typeof newsEn
 /** A news catalogue key as `t` takes it: plural keys without their `_one`/`_other` suffix. */
@@ -41,6 +50,17 @@ export function signedGold(delta: number, language: string) {
 
 const itemLabel = (item: Pick<NewsItem, 'name' | 'quantity'>) =>
   Math.abs(item.quantity) > 1 ? `${item.name} ×${Math.abs(item.quantity)}` : item.name
+
+/** A thing of the stash in the reader's language, with how many: "Poción de curación ×3". */
+export const stashLabel = (
+  item: Pick<NewsItem, 'name' | 'quantity'>,
+  thing: NewsThing | null,
+  language: string,
+) => itemLabel({ ...item, name: thing ? localizedName(thing, language) : item.name })
+
+/** Who left something in the stash: only the DM's loot is news there. */
+export const stashActor = (row: NewsRowOf<'stash_left'>): string | NewsText =>
+  row.actor_name?.trim() || line('news.stash.dm')
 
 const goldLine = (gold: { delta: number; reason: string | null }, language: string): NewsText => {
   const amount = signedGold(gold.delta, language)
@@ -120,10 +140,39 @@ export function newsLines(row: NewsRow, options: NewsTextOptions): NewsLines {
           : null,
       )
     }
+    case 'stash_left': {
+      const left = deliveryLeft(row)
+      const [first] = left.items
+      const actor = stashActor(row)
+      if (!first)
+        return lines(
+          line('news.stash.leftGold', { actor, amount: formatGp(left.gold?.delta ?? 0, language) }),
+          left.gold?.reason?.trim()
+            ? line('news.notice.subject', { subject: left.gold.reason.trim() })
+            : moduleLine(row.module),
+        )
+      const item = stashLabel(first, thingOf(row, 0), language)
+      const count = left.items.length - 1 + left.unlisted
+      return lines(
+        count > 0
+          ? line('news.stash.leftMore', { actor, item, count })
+          : line('news.stash.left', { actor, item }),
+        left.gold ? goldLine(left.gold, language) : moduleLine(row.module),
+      )
+    }
     case 'gold_changed': {
       const balance =
         row.payload.balance_after === null ? null : formatGp(row.payload.balance_after, language)
       const from = row.actor_name?.trim() || null
+      if (row.payload.movement === 'stash_share')
+        return lines(
+          line('news.gold.fromStash', { amount: signedGold(row.payload.delta, language) }),
+          from && balance !== null
+            ? line('news.gold.shared', { actor: from, balance })
+            : balance !== null
+              ? line('news.gold.balance', { balance })
+              : null,
+        )
       const detail =
         from && balance !== null
           ? line('news.gold.from', { actor: from, balance })
@@ -257,6 +306,15 @@ export function newsWhen(at: string, now: number, language: string, timeZone?: s
   return line('news.when.day', { date: dateOf(when, language, timeZone), time })
 }
 
+/** "el 23 dic, cuando no estabas": the day something was given to a character who was away. */
+export function awayWhen(at: string, now: number, language: string, timeZone?: string): NewsText {
+  const when = new Date(at)
+  const distance = dayDistance(localDay(when, timeZone), now, timeZone)
+  if (distance === 0) return line('news.away.today')
+  if (distance === 1) return line('news.away.yesterday')
+  return line('news.away.day', { date: dateOf(when, language, timeZone) })
+}
+
 /** The heading of a group: "Sesión del 14 dic", "Hoy", "Ayer" or the date. */
 export function groupHeading(
   group: NewsGroup,
@@ -310,6 +368,14 @@ export function shortSubject(row: NewsRow, options: NewsTextOptions): NewsText {
       if (first) return line('news.notice.subject', { subject: itemLabel(first) })
       break
     }
+    case 'stash_left': {
+      const [first] = deliveryLeft(row).items
+      if (first)
+        return line('news.notice.subject', {
+          subject: stashLabel(first, thingOf(row, 0), options.language),
+        })
+      break
+    }
     case 'gold_changed':
       return line('news.gold.amount', { amount: signedGold(row.payload.delta, options.language) })
     case 'quest_revealed':
@@ -336,7 +402,10 @@ export function noticeLines(
     const lines = newsLines(notice.row, options)
     return { title: lines.title, message: lines.detail }
   }
-  const lead = notice.rows.find((row) => row.kind === 'item_received') ?? notice.rows[0]
+  const lead =
+    notice.rows.find((row) => row.kind === 'item_received') ??
+    notice.rows.find((row) => row.kind === 'stash_left') ??
+    notice.rows[0]
   return {
     title: line('news.notice.many', { count: notice.count }),
     message: lead

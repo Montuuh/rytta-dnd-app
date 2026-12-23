@@ -15,7 +15,9 @@
   flex: 1 0 auto;
   flex-direction: column;
   gap: var(--mantine-spacing-sm);
+  container: loot-view / inline-size;
 }
+/* What it is, how much and out, in one row; under it where it goes. */
 .loot-line {
   min-width: 0;
   margin: 0;
@@ -23,56 +25,87 @@
   border: 0;
   border-bottom: 1px solid var(--app-border);
   display: grid;
-  gap: 4px;
+  gap: 6px;
 }
 .loot-line-head {
-  display: flex;
+  display: grid;
+  grid-template: 'picture text amount remove' / 46px minmax(0, 1fr) auto 44px;
   align-items: center;
-  gap: 10px;
+  gap: 0 10px;
+}
+.loot-line-picture {
+  width: 46px;
+  height: 46px;
+}
+.loot-line-text {
+  grid-area: text;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
 }
 .loot-line-name {
-  flex: 1;
   min-width: 0;
   font-weight: 700;
+  line-height: 1.25;
   overflow-wrap: anywhere;
 }
-.loot-recipients {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 4px;
-}
-/* A recipient is a toggle: accent ink and an underline when on, never a fill. */
-.loot-recipient {
-  min-height: 44px;
-  padding: 0 12px;
-  display: inline-flex;
-  align-items: center;
-  border-radius: 6px 6px 0 0;
+.loot-line-each {
   color: var(--app-muted);
-  font-weight: 600;
-  overflow-wrap: anywhere;
+  font-size: var(--fs-meta);
+  line-height: 1.25;
 }
-/* Hover is for pointers: after a tap on a touch screen it would stay on as a stuck ink. */
-@media (hover: hover) {
-  .loot-recipient:hover {
-    color: var(--app-text);
+.loot-line-amount {
+  grid-area: amount;
+  min-width: 0;
+}
+.loot-line-amount .amount-input {
+  width: 2.75rem;
+  min-width: 2.75rem;
+}
+/* The line that says why an amount was changed is under the row without moving it. */
+.loot-line-amount .amount-reason:empty {
+  padding: 0;
+}
+.loot-line-remove {
+  grid-area: remove;
+  margin-inline-start: -10px;
+}
+/* With large text the amount has a row of its own. */
+@container loot-view (max-width: 19rem) {
+  .loot-line-head {
+    grid-template: 'picture text remove' 'amount amount amount' / 46px minmax(0, 1fr) 44px;
+    row-gap: 8px;
   }
 }
-.loot-recipient[aria-pressed='true'] {
-  background: var(--app-select-tint);
-  box-shadow: var(--select-underline);
-  color: var(--app-accent);
+/* On a phone "All" would be alone in a row of faces: it takes a short line of its own. */
+@container loot-view (max-width: 24rem) {
+  .dest-all {
+    grid-column: 1 / -1;
+    justify-self: start;
+    height: 44px;
+  }
 }
-.loot-all {
-  margin-inline-end: 8px;
-  border-inline-end: 1px solid var(--app-border);
-  border-radius: 0;
+.loot-line-remove:disabled,
+.loot-add > .mantine-Button-root:disabled {
+  background: none;
+}
+.loot-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.loot-add > .mantine-Button-root {
+  padding-inline: 4px 12px;
 }
 .loot-summary {
+  display: -webkit-box;
+  overflow: hidden;
   margin: 0;
   color: var(--app-muted);
   font-size: var(--fs-meta);
   overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
 }
 .loot-load {
   align-self: flex-start;
@@ -86,6 +119,9 @@
   margin-top: auto;
   padding: 10px 0 4px;
   background: var(--mantine-color-body);
+}
+.loot-dock .mantine-Button-label {
+  text-align: center;
 }
 .loot-reason {
   margin: 0;

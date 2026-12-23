@@ -56,6 +56,7 @@ import { newsEn } from './news-en'
 import { searchEn } from './search-en'
 import { nextSessionEn } from './next-session-en'
 import { noticesEn } from './notices-en'
+import { stashEn } from './stash-en'
 import { sessionEn } from './session-en'
 
 export const en = {
@@ -68,6 +69,7 @@ export const en = {
   ...searchEn,
   ...nextSessionEn,
   ...noticesEn,
+  ...stashEn,
   ...legalEn,
   ...adminEn,
   ...adminAiEn,

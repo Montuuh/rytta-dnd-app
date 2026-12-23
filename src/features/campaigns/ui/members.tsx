@@ -12,7 +12,7 @@ import {
   Text,
 } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { Ellipsis, LogOut, UserPlus } from 'lucide-react'
+import { Ellipsis, LogOut, PackageOpen, UserPlus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import {
@@ -49,12 +49,14 @@ import {
   type MemberSheetView,
 } from './member-sheet'
 import { PartBoundary } from '@/shared/ui/part-boundary'
+import { useStashTools } from '@/shared/ui/stash-context'
 import './dm-center.css'
 import './members.css'
 import './settings-panels.css'
 import './audit.css'
 
-type Confirmation = { action: CampaignAction; message: string }
+type Removed = { name: string; characters: { id: string; name: string }[] }
+type Confirmation = { action: CampaignAction; message: string; removes?: Removed }
 /** What the sheet is open on: a member, or a sent invitation. */
 type SheetTarget = { kind: 'member'; userId: string } | { kind: 'invitation'; id: string }
 
@@ -129,6 +131,10 @@ export function CampaignMembers({
   const [inviteRecipient, setInviteRecipient] = useState<string | null>(null)
   // RYT-095: the same confirmation as My campaigns and the profile menu.
   const [leaving, setLeaving] = useState(false)
+  // RYT-265: who was just removed, and the characters that stay behind with their things.
+  const stash = useStashTools()
+  const [removed, setRemoved] = useState<Removed | null>(null)
+  const removedLine = useRef<HTMLDivElement>(null)
   const leaveButton = useRef<HTMLButtonElement>(null)
   // RYT-180: the sheet a row's `···` opens, and the list of characters it shows, if any.
   const [sheet, setSheet] = useState<SheetTarget | null>(null)
@@ -351,6 +357,25 @@ export function CampaignMembers({
           retry={() => void invitations.refetch()}
         />
         {rosterFeedback}
+        <div ref={removedLine} tabIndex={-1} className="member-removed" role="status">
+          {removed && (
+            <>
+              <p className="user-copy">{t('members.removed', { name: removed.name })}</p>
+              {removed.characters
+                .filter(({ id }) => stash && !stash.nothingOf(id))
+                .map((character) => (
+                  <Button
+                    key={character.id}
+                    variant="default"
+                    leftSection={<PackageOpen size={18} aria-hidden="true" />}
+                    onClick={() => stash?.passAll(character)}
+                  >
+                    {t('roster.passNamed', { name: character.name })}
+                  </Button>
+                ))}
+            </>
+          )}
+        </div>
         <JoinRequestCards
           campaignId={campaign.id}
           requests={asking}
@@ -629,6 +654,11 @@ export function CampaignMembers({
                       role: null,
                     },
                     message: t('members.confirmRemove', { name: sheetMember.display_name }),
+                    // Asked now: once they are gone nothing says which characters were theirs.
+                    removes: {
+                      name: sheetMember.display_name,
+                      characters: stash?.charactersOf(sheetMember.user_id) ?? [],
+                    },
                   },
                   trigger.current!,
                 ),
@@ -685,7 +715,17 @@ export function CampaignMembers({
             </Button>
             <Button
               onClick={() => {
-                if (confirmation) action.mutate(confirmation.action)
+                const removes = confirmation?.removes
+                setRemoved(null)
+                if (confirmation)
+                  action.mutate(confirmation.action, {
+                    onSuccess: () => {
+                      if (!removes) return
+                      setRemoved(removes)
+                      // Their row went with them, and its button with it.
+                      focusWhenReady(() => removedLine.current, { from: trigger.current })
+                    },
+                  })
                 closeConfirmation()
               }}
             >

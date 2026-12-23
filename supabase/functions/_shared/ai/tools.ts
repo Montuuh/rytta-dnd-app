@@ -112,7 +112,7 @@ const definitions: Record<
   },
   campaign: {
     description:
-      'The campaign itself: name, description, party level, the recap of the last session the DM shared and the next session: day, hour and which characters come.',
+      'The campaign itself: name, description, party level, the recap of the last session the DM shared and the next session (day, hour and which characters come), and the stash, what the group keeps together: its gold and its things. Something nobody carries may be there.',
     input_schema: { type: 'object', properties: {}, additionalProperties: false },
   },
   shops: {
@@ -448,6 +448,34 @@ async function nextSession(scope: ToolScope) {
   }
 }
 
+/** Different things of the stash one answer names; the rest are counted. */
+const STASH_ITEMS = 80
+
+/**
+ * What the group keeps together, so that "who has the rope?" is not answered "nobody". Notes, prices
+ * and who moved what stay at the table. Null when it cannot be read: the rest of the answer stands.
+ */
+export async function groupStash(db: Db, campaignId: string, language?: 'es' | 'en') {
+  const state = await db.rpc('get_stash', { target_campaign: campaignId }).catch(() => null)
+  if (!isRecord(state)) return null
+  const units = new Map<string, number>()
+  for (const lot of Array.isArray(state.lots) ? state.lots.filter(isRecord) : []) {
+    const item = isRecord(lot.definition) ? lot.definition : {}
+    const translations = isRecord(item.translations) ? item.translations : {}
+    const translated = language ? translations[language] : null
+    const name = (isRecord(translated) && text(translated.name).trim()) || text(item.name) || 'item'
+    const own = text(lot.custom_name).trim()
+    const called = own ? `${own} (${name})` : name
+    units.set(called, (units.get(called) ?? 0) + (Number(lot.quantity) || 0))
+  }
+  const items = [...units].map(([name, quantity]) => ({ name, quantity }))
+  return {
+    gold: Number(state.gold) || 0,
+    items: items.slice(0, STASH_ITEMS),
+    ...(items.length > STASH_ITEMS ? { more: items.length - STASH_ITEMS } : {}),
+  }
+}
+
 async function campaign(scope: ToolScope) {
   const [row] = await scope.db.select(
     'campaigns',
@@ -455,9 +483,10 @@ async function campaign(scope: ToolScope) {
     { id: scope.campaignId },
     1,
   )
-  const [recap, next] = await Promise.all([
+  const [recap, next, stash] = await Promise.all([
     scope.db.rpc('get_shared_session_recap', { target_campaign: scope.campaignId }).catch(() => ''),
     nextSession(scope),
+    groupStash(scope.db, scope.campaignId, scope.language),
   ])
   return {
     name: row?.name ?? null,
@@ -465,6 +494,7 @@ async function campaign(scope: ToolScope) {
     party_level: row?.party_level ?? null,
     last_session_recap: text(recap).slice(0, 4_000) || null,
     next_session: next,
+    stash,
   }
 }
 

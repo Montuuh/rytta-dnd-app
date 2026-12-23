@@ -1,6 +1,7 @@
-import type { Json } from './database.generated'
+import type { Json } from './database.generated.ts'
 
-// Reviewed SQL contract for RYT-254 (20270216120000_player_news): what arrived for a Player. Every
+// Reviewed SQL contract for RYT-254 (20270216120000_player_news) and RYT-265
+// (20270302140000_stash_news_and_economy): what arrived for a Player. Every
 // RPC answers about the caller only. Errors: 'Forbidden' (not an active member, admin access, an
 // OAuth token), 'Invalid request' (max_rows outside 1..100, null shown_until, unknown module, 0 or
 // more than 20 ids). A DM of the campaign gets no rows, zeros, and marks that change nothing.
@@ -23,12 +24,32 @@ export type NewsKind =
   | 'chronicle_revealed'
   | 'level_available'
   | 'rest_resolved'
+  | 'stash_left'
+
+/** What the card of a 'stash_left' paints: `things` of its subject, the first three of the batch. */
+export type NewsStashThing = {
+  definition_id: string
+  name: string
+  translations: Json | null
+  icon: string
+  category: string
+  basic_key: string | null
+  image_path: string | null
+}
 
 /**
  * One row of list_my_news. subject_id is what touching the row opens: the quest, shop, first
  * visible chronicle person or chapter, item stack (null once the stack is gone), order, proposal
  * or trade; the character for gold, kit, level and rest rows. Payload keys per kind are fixed by
  * private.news_payload_ok; chronicle payloads list only subjects the Player can still read.
+ *
+ * 'stash_left' (the DM left loot in the group's stash) is one row per batch, without character or
+ * subject_id: it opens the stash. Payload: items (at most 20, event_id the move and item_id the
+ * lot), more, and gold {delta, reason}; either may be missing. A 'gold_changed' whose movement is
+ * 'stash_share' is a part of the stash's gold that somebody shared out.
+ *
+ * What was given to a character while absent is not in any answer until it is back; then
+ * updated_at is the moment of the return, created_at still the moment it was given, and away true.
  */
 export type NewsRow = {
   id: string
@@ -41,7 +62,8 @@ export type NewsRow = {
   actor_name: string | null
   actor_role: 'dm' | 'player' | null
   payload: Json
-  /** title and, for shops and items, picture_path; chronicles add entries [{type, id, title}]. */
+  /** title and, for shops, items and the stash, picture_path; chronicles add entries [{type, id,
+   * title}] and 'stash_left' things (NewsStashThing[]). */
   subject: Json | null
   created_at: string
   updated_at: string
@@ -49,6 +71,8 @@ export type NewsRow = {
   seen: boolean
   card_pending: boolean
   undone: boolean
+  /** Given while the character was absent: the card says the day. */
+  away: boolean
 }
 
 export type NewsFunctions = {

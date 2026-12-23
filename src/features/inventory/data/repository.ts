@@ -21,6 +21,7 @@ import {
 } from '../domain/catalogue'
 import { itemPackEntriesSchema, itemPacksSchema, type ItemPack } from '../domain/pack-items'
 import { removalImpactSchema } from '../domain/pack-choice'
+import { lootAllocationSchema, lootFailures, lootPeople } from '../domain/loot-lines'
 import { kitStatusSchema, kitUndoError, kitUndoSchema } from '../domain/starting-kit'
 import type { Json } from '@/shared/api/database.generated'
 import { gpAmount } from '@/shared/lib/money'
@@ -177,6 +178,7 @@ const errorCode = (message: string) =>
     ['Character unavailable', 'gone'],
     ['Batch name in use', 'batchName'],
     ['Batch limit reached', 'batchLimit'],
+    ['Stash full', 'stashFull'],
   ].find(([needle]) => message.includes(needle!))?.[1] ?? 'unavailable'
 
 /** The Error a failed RPC throws: its stable code as the message. */
@@ -357,6 +359,58 @@ export async function listRoster(campaignId: string, signal: AbortSignal) {
     .array()
     .parse(characters.data)
     .map((row) => ({ ...row, portraitPath: portraits.get(row.id) ?? null }))
+}
+
+const lootPersonSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  user_id: z.uuid().nullable(),
+  is_active: z.boolean(),
+  absent: z.boolean().default(false),
+  archived_at: z.string().nullable(),
+})
+const lootFaceSchema = z.object({
+  character_id: z.uuid(),
+  portrait_path: z.string().nullable(),
+  class_key: z.string().nullish(),
+})
+/** RYT-265 (G8): who the DM can give things to; unlike the roster, also who has not come. */
+export async function listLootPeople(campaignId: string, signal: AbortSignal) {
+  const db = await client()
+  const campaign = z.uuid().parse(campaignId)
+  const [characters, sheets] = await Promise.all([
+    db
+      .from('characters')
+      .select('id, name, user_id, is_active, absent, archived_at')
+      .eq('campaign_id', campaign)
+      .is('archived_at', null)
+      .or('is_active.eq.true,absent.eq.true')
+      .order('created_at')
+      .abortSignal(signal),
+    db
+      .from('character_sheets')
+      .select('character_id, portrait_path, class_key:build->>classKey')
+      .eq('campaign_id', campaign)
+      .abortSignal(signal),
+  ])
+  if (characters.error) throw characters.error
+  if (sheets.error) throw sheets.error
+  const faces = new Map(
+    lootFaceSchema
+      .array()
+      .parse(sheets.data)
+      .map((row) => [row.character_id, row]),
+  )
+  return lootPeople(
+    lootPersonSchema
+      .array()
+      .parse(characters.data)
+      .map((row) => ({
+        ...row,
+        classKey: faces.get(row.id)?.class_key ?? null,
+        portraitPath: faces.get(row.id)?.portrait_path ?? null,
+      })),
+  )
 }
 
 /** The API returns at most this many rows per request (supabase/config.toml max_rows). */
@@ -963,26 +1017,21 @@ export async function mergeItemDefinitions(
   return mergeResultSchema.parse(result.data)
 }
 
-const lootAllocationSchema = z.object({
-  character_id: z.uuid(),
-  definition_id: z.uuid(),
-  quantity: z.number().int().min(1).max(1000),
-})
 const reviewedAllocations = lootAllocationSchema
-  .extend({ revision: z.number().int().nonnegative() })
+  .and(z.object({ revision: z.number().int().nonnegative() }))
   .array()
   .max(100)
-// RYT-211: a gold line ({lines, reason?}) goes with the items, or alone.
-const lootGold = z.object({
-  lines: z
-    .object({ character_id: z.uuid(), amount: z.number().positive().max(100_000_000) })
-    .array()
-    .min(1)
-    .max(100),
-  reason: z.string().trim().max(200).optional(),
-})
+const lootAmount = z.number().positive().max(100_000_000)
+const lootReason = z.string().trim().max(200).optional()
+// RYT-211: gold goes with the items, or alone; RYT-265: to people or to the stash, never to both.
+const lootGold = z.union([
+  z.object({
+    lines: z.object({ character_id: z.uuid(), amount: lootAmount }).array().min(1).max(100),
+    reason: lootReason,
+  }),
+  z.object({ stash: lootAmount, reason: lootReason }),
+])
 export type LootGold = z.infer<typeof lootGold>
-export type LootAllocation = z.infer<typeof lootAllocationSchema>
 export type LootRequest = {
   allocations: z.infer<typeof reviewedAllocations>
   gold?: LootGold | null
@@ -1001,7 +1050,12 @@ export async function distributeLoot(campaignId: string, input: LootRequest) {
     request_id: z.uuid().parse(input.requestId),
     ...(gold ? { gold } : {}),
   })
-  if (result.error) throw failure(result.error)
+  if (result.error) {
+    const code = errorCode(result.error.message)
+    if (Object.hasOwn(lootFailures, code)) throw new Error(code)
+    // Only PostgreSQL's own refusal carries a code: without one, nobody knows whether it was done.
+    throw new Error(result.error.code ? 'refused' : 'lost')
+  }
   return z
     .object({
       allocations: lootAllocationSchema.array().max(100),
@@ -1020,6 +1074,7 @@ export async function listLootBatches(
     .rpc('list_loot_batches', {
       target_campaign: z.uuid().parse(campaignId),
       after_name: after,
+      with_stash: true,
     })
     .abortSignal(signal)
   if (result.error) throw failure(result.error)

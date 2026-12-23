@@ -60,6 +60,7 @@ export function ItemCard({
   actions,
   error,
   undo,
+  leave,
   onClose,
 }: {
   stack: ItemStack
@@ -79,6 +80,8 @@ export function ItemCard({
     onUndo: () => void
     onExpire: () => void
   } | null
+  /** RYT-265: the row that leaves it in the group's stash, over "Discard"; one panel open at a time. */
+  leave?: (panel: { open: boolean; onOpenChange: (open: boolean) => void }) => ReactNode
   onClose: () => void
 }) {
   const { t, i18n } = useTranslation()
@@ -87,7 +90,7 @@ export function ItemCard({
   const phone = usePhone()
   const [amount, setAmount] = useState<number | null>(1)
   // RYT-149: discarding and sharing open under the seal, one at a time.
-  const [panel, setPanel] = useState<'discard' | 'offer' | 'give' | null>(null)
+  const [panel, setPanel] = useState<'discard' | 'offer' | 'give' | 'leave' | null>(null)
   const [shareAmount, setShareAmount] = useState<number | null>(1)
   const discardId = useId()
   const discardBody = useRef<HTMLDivElement>(null)
@@ -573,6 +576,10 @@ export function ItemCard({
                   </section>
                 )}
                 {dm && discardControls}
+                {leave?.({
+                  open: panel === 'leave',
+                  onOpenChange: (opened) => setPanel(opened ? 'leave' : null),
+                })}
                 <div className="item-card-discard">
                   <UnstyledButton
                     className="item-card-disclosure"

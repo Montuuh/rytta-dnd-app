@@ -23,6 +23,8 @@ import type { DmHomeFunctions } from './dm-home-functions'
 import type { NewsFunctions } from './news-functions'
 import type { NextSessionFunctions } from './next-session-functions'
 import type { PushFunctions } from './push-functions'
+import type { ShowFunctions } from './show-functions'
+import type { StashFunctions } from './stash-functions'
 import type {
   CampaignRollSignalsTable,
   CampaignRollsTable,
@@ -208,6 +210,8 @@ type PublicDatabase = Omit<GeneratedDatabase, 'public'> & {
       NewsFunctions &
       NextSessionFunctions &
       PushFunctions &
+      ShowFunctions &
+      StashFunctions &
       CampaignSettingsFunctions & {
         list_my_invitations: Omit<Functions['list_my_invitations'], 'Returns'> & {
           Returns: (Functions['list_my_invitations']['Returns'][number] & {

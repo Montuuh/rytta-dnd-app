@@ -1,0 +1,712 @@
+import { expect, test, type Page, type TestInfo } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+import {
+  beaId,
+  campaignId,
+  catoId,
+  characterId,
+  identityFixture,
+  peerId,
+} from './fixtures/identity.ts'
+import { capture, expectNamesHoldText, expectTouchTargets, limitMatrix } from './fixtures/audit.ts'
+import { enterPlayerView } from './fixtures/player-view.ts'
+import { realtimeFixture } from './fixtures/realtime.ts'
+import { localPaintings, stashFixture } from './fixtures/stash.ts'
+
+/** RYT-265: the group's stash, the fourth view of Inventario. */
+const inventory = `./campaign/${campaignId}/inventory`
+const stashUrl = `${inventory}?view=stash`
+
+/** Laid down in this order, so the last is the first on the table. */
+const things = [
+  { key: 'shield', name: 'Escudo de roble', category: 'shield', n: 1 },
+  { key: 'torch', name: 'Antorcha', category: 'gear', n: 6 },
+  { key: 'rope', name: 'Cuerda de cáñamo', category: 'gear', n: 1 },
+  { key: 'potionOfHealing', name: 'Poción roja', category: 'consumable', n: 3 },
+] as const
+type Key = (typeof things)[number]['key']
+
+async function table(
+  page: Page,
+  options: Parameters<typeof identityFixture>[1] = {},
+  { empty = false, gold = 146 } = {},
+) {
+  const fixture = await identityFixture(page, {
+    player: true,
+    party: true,
+    sheet: 'complete',
+    inventory: true,
+    ...options,
+  })
+  await localPaintings(page)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const stash = stashFixture(page)
+  const ids = {} as Record<Key, string>
+  const define = (name: string, extra: Record<string, unknown> = {}) => {
+    const definition = {
+      ...fixture.inventory.definitions[0]!,
+      id: crypto.randomUUID(),
+      name,
+      description: '',
+      translations: null,
+      rarity: 'common',
+      properties: {},
+      value_gp: 5,
+      ...extra,
+    }
+    fixture.inventory.definitions.push(definition as never)
+    return definition.id
+  }
+  if (!empty)
+    for (const { key, name, category, n } of things) {
+      ids[key] = define(name, { basic_key: key, category })
+      stash.put(ids[key], n)
+    }
+  stash.setGold(empty ? 0 : gold)
+  const held = (id: string, of = characterId) =>
+    fixture.inventory.stacks
+      .filter((stack) => stack.character_id === of && stack.definition_id === id)
+      .reduce((sum, stack) => sum + stack.quantity, 0)
+  return { fixture, stash, ids, define, held }
+}
+
+const thing = (page: Page, name: string | RegExp) =>
+  page.locator('.stash-table').getByRole('button', { name })
+const sheet = (page: Page) => page.getByRole('dialog')
+const notice = (page: Page) => page.locator('.stash-notice')
+const moves = (page: Page) => page.locator('.stash-journal .stash-move')
+
+async function audit(page: Page, info: TestInfo, name: string) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  expect(
+    (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze())
+      .violations,
+  ).toEqual([])
+  await expectTouchTargets(
+    page,
+    'main button:visible, main label.portrait-edit:visible, [role="dialog"] button:visible, label.stash-person:visible',
+  )
+  await expectNamesHoldText(page, '.stash-view, [role="dialog"]')
+  await capture(page, info.outputPath(`${name}.png`))
+}
+
+for (const [language, scheme] of [
+  ['es', 'dark'],
+  ['es', 'light'],
+  ['en', 'dark'],
+  ['en', 'light'],
+] as const)
+  test(`${language} ${scheme} the table, a thing, the purse and sharing`, async ({
+    page,
+  }, info) => {
+    limitMatrix(info, language === 'es' && scheme === 'dark')
+    await page.addInitScript(
+      ({ language, scheme }) => {
+        localStorage.setItem('rytta-language', language)
+        localStorage.setItem('rytta-color-scheme', scheme)
+      },
+      { language, scheme },
+    )
+    const es = language === 'es'
+    const { stash, ids } = await table(page)
+    stash.past({ kind: 'took', character_id: beaId, definition_id: ids.torch, quantity: 2 }, 3)
+    stash.past({ kind: 'gold_loot', by_dm: 'Koka', gold: 120 }, 70)
+    await page.goto(inventory)
+    await page
+      .locator('.view-switch')
+      .getByText(es ? 'Alijo' : 'Stash', { exact: true })
+      .click()
+    await expect(thing(page, /^Antorcha/)).toContainText(es ? 'Bea cogió 2' : 'Bea took 2')
+    await expect(thing(page, es ? 'Bolsa del alijo, 146 po' : 'Stash purse, 146 gp')).toBeVisible()
+    await expect(moves(page)).toHaveCount(1)
+    await audit(page, info, `table-${language}-${scheme}`)
+    await thing(page, /^Poción roja/).click()
+    await expect(sheet(page)).toContainText(es ? 'Hay 3' : '3 here')
+    // A Player never sees a price, not even an empty one.
+    await expect(sheet(page)).not.toContainText(es ? 'Valor' : 'Value')
+    await audit(page, info, `thing-${language}-${scheme}`)
+    await page.keyboard.press('Escape')
+    await expect(thing(page, /^Poción roja/)).toBeFocused()
+    await thing(page, /146/).click()
+    await expect(sheet(page).locator('.stash-move')).toContainText(
+      es ? 'Koka dejó oro' : 'Koka left gold',
+    )
+    await audit(page, info, `purse-${language}-${scheme}`)
+    await sheet(page)
+      .getByRole('button', { name: es ? 'Repartir' : 'Share out' })
+      .click()
+    await expect(sheet(page).getByRole('button', { pressed: true })).toHaveCount(3)
+    await audit(page, info, `share-${language}-${scheme}`)
+  })
+
+test('a link to the stash opens it also from another view of the page', async ({ page }) => {
+  await table(page)
+  await page.goto(inventory)
+  await expect(page.locator('.satchel-grid')).toBeVisible()
+  // As a link of the app does: the router hears of a new entry.
+  const follow = (key: string) =>
+    page.evaluate(
+      ({ key, url }) => {
+        history.pushState({ key, usr: null, idx: 1 }, '', url)
+        dispatchEvent(new PopStateEvent('popstate', { state: history.state }))
+      },
+      { key, url: `${new URL(page.url()).pathname}?view=stash` },
+    )
+  await follow('first')
+  await expect(thing(page, /^Cuerda/)).toBeVisible()
+  await page.locator('.view-switch').getByText('Mochila', { exact: true }).click()
+  await expect(page.locator('.stash-table')).toHaveCount(0)
+  await follow('second')
+  await expect(thing(page, /^Cuerda/)).toBeVisible()
+})
+
+test('takes two of three, and gives them back from the notice', async ({ page }) => {
+  const { stash, ids, held } = await table(page)
+  await page.goto(stashUrl)
+  await thing(page, 'Poción roja, cantidad 3, Común').click()
+  await sheet(page).getByRole('button', { name: 'Cantidad: uno más' }).click()
+  await sheet(page).getByRole('button', { name: 'Coger 2 de 3' }).click()
+  await expect(sheet(page)).toHaveCount(0)
+  await expect(notice(page)).toContainText('Has cogido Poción roja ×2')
+  await expect(thing(page, 'Poción roja, cantidad 1, Común')).toBeFocused()
+  await expect(moves(page).first()).toContainText('Cogiste Poción roja ×2')
+  expect(held(ids.potionOfHealing)).toBe(2)
+  await notice(page).getByRole('button', { name: 'Devolver' }).click()
+  await expect(notice(page)).toContainText('Has devuelto Poción roja ×2')
+  await expect(thing(page, 'Poción roja, cantidad 3, Común')).toBeVisible()
+  expect(held(ids.potionOfHealing)).toBe(0)
+  expect(stash.sent('take_from_stash')).toHaveLength(1)
+})
+
+test('gives back from the movements only what is left of it', async ({ page }) => {
+  const { fixture, ids, held } = await table(page)
+  await page.goto(stashUrl)
+  await thing(page, /^Poción roja/).click()
+  await sheet(page).getByRole('button', { name: 'Cantidad: uno más' }).click()
+  await sheet(page).getByRole('button', { name: 'Coger 2 de 3' }).click()
+  await notice(page).getByRole('button', { name: 'Ocultar aviso' }).click()
+  // One was drunk on another device.
+  fixture.inventory.stacks.find((s) => s.definition_id === ids.potionOfHealing)!.quantity = 1
+  await page.reload()
+  const back = moves(page).getByRole('button', { name: 'Devolver 1: Poción roja ×2' })
+  await expect(back).toHaveText('Devolver 1')
+  await back.click()
+  await expect(notice(page)).toContainText('Has devuelto Poción roja')
+  await expect(back).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Movimientos' })).toBeFocused()
+  expect(held(ids.potionOfHealing)).toBe(0)
+})
+
+test('what one takes and leaves reads so in the Bitácora, without an undo', async ({ page }) => {
+  await table(page)
+  await page.goto(stashUrl)
+  await thing(page, /^Cuerda/).click()
+  await sheet(page).getByRole('button', { name: 'Coger', exact: true }).click()
+  await notice(page).getByRole('button', { name: 'Devolver' }).click()
+  await expect(notice(page)).toContainText('Has devuelto')
+  await page.locator('.view-switch').getByText('Bitácora', { exact: true }).click()
+  await expect(page.locator('.ledger-entry').nth(0)).toContainText(
+    'Tú: deja 1 × Cuerda de cáñamo en el alijo',
+  )
+  await expect(page.locator('.ledger-entry').nth(1)).toContainText(
+    'Tú: coge 1 × Cuerda de cáñamo del alijo',
+  )
+  await expect(page.locator('.ledger-entry button')).toHaveCount(0)
+})
+
+test('somebody faster: the open sheet follows the signal', async ({ page }) => {
+  const realtime = await realtimeFixture(page)
+  const { stash, ids } = await table(page)
+  const takes = (quantity: number) => {
+    stash.as(peerId, 'take_from_stash', {
+      target_character: beaId,
+      lines: [{ lot_id: stash.lotOf(ids.potionOfHealing).id, quantity }],
+    })
+    expect(realtime.push('stash_signals', stash.signal(campaignId))).toBeGreaterThan(0)
+  }
+  await page.goto(stashUrl)
+  await thing(page, /^Poción roja/).click()
+  await sheet(page).getByRole('button', { name: 'Cantidad: uno más' }).click()
+  await sheet(page).getByRole('button', { name: 'Cantidad: uno más' }).click()
+  await expect(sheet(page).getByRole('button', { name: 'Coger 3 de 3' })).toBeVisible()
+  takes(2)
+  await expect(sheet(page)).toContainText('Solo queda 1')
+  await expect(sheet(page).getByRole('button', { name: 'Coger', exact: true })).toBeVisible()
+  takes(1)
+  await expect(sheet(page)).toContainText('Bea lo ha cogido.')
+  await expect(sheet(page).getByRole('button', { name: /^Coger/ })).toHaveCount(0)
+  await expect(sheet(page).getByRole('button', { name: 'Cerrar' }).last()).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(thing(page, /^Cuerda/)).toBeFocused()
+})
+
+test('somebody faster: a refusal ends in the same place, and nothing moves', async ({ page }) => {
+  const { stash, ids, held } = await table(page)
+  await page.goto(stashUrl)
+  await thing(page, /^Cuerda/).click()
+  stash.as(peerId, 'take_from_stash', {
+    target_character: beaId,
+    lines: [{ lot_id: stash.lotOf(ids.rope).id, quantity: 1 }],
+  })
+  await sheet(page).getByRole('button', { name: 'Coger', exact: true }).click()
+  await expect(sheet(page)).toContainText('Bea lo ha cogido.')
+  await expect(sheet(page).getByRole('alert')).toHaveCount(0)
+  expect(held(ids.rope)).toBe(0)
+  expect(held(ids.rope, beaId)).toBe(1)
+})
+
+test('a second press on a slow line takes once', async ({ page }) => {
+  const { stash, ids, held } = await table(page)
+  stash.delay('take_from_stash', 700)
+  await page.goto(stashUrl)
+  await thing(page, /^Antorcha/).click()
+  await sheet(page)
+    .getByRole('button', { name: 'Coger 1 de 6' })
+    .evaluate((button: HTMLElement) => {
+      button.click()
+      button.click()
+    })
+  const busy = sheet(page).getByRole('button', { name: 'Cogiendo…' })
+  await expect(busy).toHaveAttribute('aria-disabled', 'true')
+  await busy.click({ force: true })
+  await expect(notice(page)).toContainText('Has cogido Antorcha')
+  expect(stash.sent('take_from_stash')).toHaveLength(1)
+  expect(held(ids.torch)).toBe(1)
+})
+
+test('an answer that never came is asked again with the same request', async ({ page }) => {
+  const { stash, ids, held } = await table(page)
+  stash.fail('take_from_stash', { lost: true })
+  await page.goto(stashUrl)
+  await thing(page, /^Cuerda/).click()
+  await sheet(page).getByRole('button', { name: 'Coger', exact: true }).click()
+  await expect(sheet(page).getByRole('alert')).toContainText('no se hará dos veces')
+  await sheet(page).getByRole('button', { name: 'Reintentar' }).click()
+  await expect(notice(page)).toContainText('Has cogido Cuerda de cáñamo')
+  const [first, second] = stash.sent('take_from_stash')
+  expect(second!.body.request_id).toBe(first!.body.request_id)
+  expect(held(ids.rope)).toBe(1)
+})
+
+test('without connection it stays in sight and a write says nothing was moved', async ({
+  page,
+  context,
+}) => {
+  const { stash } = await table(page)
+  await page.goto(stashUrl)
+  await thing(page, /^Cuerda/).click()
+  await context.setOffline(true)
+  await sheet(page).getByRole('button', { name: 'Coger', exact: true }).click()
+  await expect(sheet(page).getByRole('alert')).toHaveText('Sin conexión: no se ha movido nada.')
+  expect(stash.sent('take_from_stash')).toHaveLength(0)
+  await context.setOffline(false)
+  await sheet(page).getByRole('button', { name: 'Coger', exact: true }).click()
+  await expect(notice(page)).toContainText('Has cogido Cuerda')
+})
+
+test('leaves something of the satchel, with the note said before', async ({ page }, info) => {
+  const { fixture, stash } = await table(page, {}, { empty: true })
+  const potion = fixture.inventory.stacks.find((stack) => stack.quantity === 3)!
+  Object.assign(potion, { notes: 'La de color raro' })
+  await page.goto(inventory)
+  await page.getByRole('button', { name: /^Poción de curación/ }).click()
+  const row = sheet(page).getByRole('button', { name: 'Dejar en el alijo' })
+  await expect(row).toHaveAttribute('aria-expanded', 'false')
+  await row.click()
+  await expect(sheet(page)).toContainText('La nota va con el objeto y la leerá el grupo.')
+  await expect(sheet(page).getByRole('textbox', { name: 'Cantidad' })).toBeFocused()
+  await sheet(page).getByRole('button', { name: 'Cantidad: uno más' }).click()
+  await audit(page, info, 'leave-row')
+  // One panel at a time.
+  await sheet(page).getByRole('button', { name: 'Descartar…' }).last().click()
+  await expect(row).toHaveAttribute('aria-expanded', 'false')
+  await row.click()
+  await sheet(page).getByRole('button', { name: 'Dejar 2 en el alijo' }).click()
+  await expect(sheet(page)).toHaveCount(0)
+  await expect(page.locator('.inventory-left')).toContainText(
+    'Has dejado Poción de curación ×2 en el alijo',
+  )
+  await page.getByRole('button', { name: 'Ver el alijo' }).click()
+  await thing(page, /^Poción de curación, cantidad 2/).click()
+  await expect(sheet(page)).toContainText('La de color raro')
+  expect(stash.sent('leave_in_stash')).toHaveLength(1)
+})
+
+test('one unit without a note goes at once; what is worn cannot be left', async ({ page }) => {
+  const { stash } = await table(page, {}, { empty: true })
+  await page.goto(inventory)
+  await page.getByRole('button', { name: /^Espada larga/ }).click()
+  await sheet(page).getByRole('button', { name: 'Equipar' }).click()
+  await expect(sheet(page)).toHaveCount(0)
+  await page.getByRole('button', { name: /^Escudo, / }).click()
+  await sheet(page).getByRole('button', { name: 'Dejar en el alijo' }).click()
+  await expect(page.locator('.inventory-left')).toContainText('Has dejado Escudo en el alijo')
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+  await page.getByRole('button', { name: 'Ver el alijo' }).click()
+  await page.getByRole('button', { name: 'Dejar algo' }).click()
+  await expect(sheet(page).getByRole('button', { name: /^Poción/ })).toBeVisible()
+  await expect(sheet(page).getByRole('button', { name: /^Espada larga/ })).toHaveCount(0)
+  expect(stash.units()).toBe(1)
+})
+
+test('leaves from the table, one thing after another', async ({ page }, info) => {
+  const { stash } = await table(page, {}, { empty: true })
+  await page.goto(stashUrl)
+  await expect(page.getByText('Nada en el alijo')).toBeVisible()
+  await audit(page, info, 'empty')
+  await page.getByRole('button', { name: 'Dejar algo' }).click()
+  await audit(page, info, 'leave-list')
+  await sheet(page)
+    .getByRole('button', { name: /^Poción de curación/ })
+    .click()
+  await sheet(page).getByRole('button', { name: 'Cantidad: uno más' }).click()
+  await sheet(page).getByRole('button', { name: 'Dejar 2 en el alijo' }).click()
+  await expect(sheet(page)).toContainText('Has dejado Poción de curación ×2 en el alijo')
+  await expect(
+    sheet(page).getByRole('button', { name: /^Poción de curación, cantidad 1/ }),
+  ).toBeFocused()
+  await sheet(page)
+    .getByRole('button', { name: /^Espada larga/ })
+    .click()
+  await sheet(page).getByRole('button', { name: 'Dejar en el alijo' }).click()
+  await expect(sheet(page)).toContainText('Has dejado Espada larga en el alijo')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Dejar algo' })).toBeFocused()
+  await expect(thing(page, /^Espada larga/)).toBeVisible()
+  await expect(page.getByText('Nada en el alijo')).toHaveCount(0)
+  expect(stash.units()).toBe(3)
+})
+
+test('puts gold in and takes it out, never more than there is', async ({ page }) => {
+  const { stash, fixture } = await table(page)
+  await page.goto(stashUrl)
+  await thing(page, /146 po/).click()
+  await sheet(page).getByRole('button', { name: 'Meter' }).click()
+  const field = sheet(page).getByRole('textbox', { name: 'Cuánto oro' })
+  await expect(field).toBeFocused()
+  await expect(sheet(page)).toContainText('Tienes 25 po')
+  await expect(sheet(page).getByRole('button', { name: 'Meter' })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  )
+  await field.fill('300')
+  await expect(sheet(page)).toContainText('Solo tienes 25 po')
+  await field.fill('10,5')
+  await page.keyboard.press('Enter')
+  await expect(sheet(page).getByRole('status')).toHaveText('Has metido 10,50 po')
+  await expect(sheet(page)).toContainText('156,50 po')
+  await expect(sheet(page).getByRole('button', { name: 'Meter' })).toBeFocused()
+  await sheet(page).getByRole('button', { name: 'Sacar' }).click()
+  await sheet(page).getByRole('textbox', { name: 'Cuánto oro' }).fill('56,5')
+  await sheet(page).getByRole('button', { name: 'Sacar 56,50 po' }).click()
+  await expect(sheet(page).getByRole('status')).toHaveText('Has sacado 56,50 po')
+  await expect(sheet(page).locator('.stash-move').first()).toContainText('Sacaste oro')
+  expect(stash.gold()).toBe(100)
+  expect(fixture.inventory.stacks.length).toBeGreaterThan(0)
+  expect(stash.sent('change_stash_gold').map((call) => call.body.amount)).toEqual([10.5, -56.5])
+})
+
+test('shares between who came; who did not is out', async ({ page }) => {
+  const { stash } = await table(page, { as: peerId, absent: true, linkedPlayer: true })
+  await page.goto(stashUrl)
+  await thing(page, /146 po/).click()
+  await sheet(page).getByRole('button', { name: 'Repartir' }).click()
+  const faces = sheet(page).getByRole('group', { name: 'Quién recibe' })
+  await expect(faces.getByRole('button')).toHaveText(['Tú73 po', 'Cato73 po'])
+  await expect(faces).toContainText('No ha venido')
+  await expect(sheet(page)).toContainText('Se quedan en la bolsa0 po')
+  await faces.getByRole('button', { name: /^Cato/ }).click()
+  await faces.getByRole('button', { name: /^Tú/ }).click()
+  await expect(sheet(page)).toContainText('Elige al menos a una persona.')
+  await expect(sheet(page).getByRole('button', { name: 'Repartir', exact: true })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  )
+  await faces.getByRole('button', { name: /^Tú/ }).click()
+  await faces.getByRole('button', { name: /^Cato/ }).click()
+  // Somebody took from the purse meanwhile: the new figures, and the button again.
+  stash.setGold(101)
+  await sheet(page).getByRole('button', { name: 'Repartir 146 po' }).click()
+  await expect(sheet(page)).toContainText('Ha cambiado el oro de la bolsa.')
+  await expect(faces.getByRole('button', { pressed: true })).toHaveText(['Tú50 po', 'Cato50 po'])
+  await sheet(page).getByRole('button', { name: 'Repartir 100 po' }).click()
+  await expect(notice(page)).toContainText('Has recibido 50 po del alijo')
+  await expect(thing(page, 'Bolsa del alijo, 1 po')).toBeFocused()
+  expect(stash.sent('share_stash_gold').at(-1)!.body.target_characters).toEqual([beaId, catoId])
+})
+
+test('says when it does not reach one each', async ({ page }) => {
+  await table(page, {}, { gold: 2 })
+  await page.goto(stashUrl)
+  await thing(page, /2 po/).click()
+  await sheet(page).getByRole('button', { name: 'Repartir' }).click()
+  await expect(sheet(page)).toContainText('No llega a 1 po para cada uno.')
+})
+
+test('the DM gives to anybody, takes out of the game and hands out', async ({ page }, info) => {
+  const { stash, ids, held } = await table(page, {
+    player: false,
+    linkedPlayer: true,
+    absent: true,
+    free: ['Guía'],
+  })
+  await page.goto(stashUrl)
+  await expect(thing(page, /^Poción roja/)).toBeVisible()
+  // The group's, not a character's: no chips and nobody's purse.
+  await expect(page.locator('.camp-roster, .inventory-purse')).toHaveCount(0)
+  await thing(page, /^Poción roja/).click()
+  await expect(sheet(page)).toContainText('5 po')
+  await expect(sheet(page)).toContainText('Elige a quién se lo das.')
+  await audit(page, info, 'dm-thing')
+  await expect(sheet(page).locator('.stash-person')).toContainText([
+    'ArinNo ha venido',
+    'Bea',
+    'Cato',
+    'Guía',
+  ])
+  await expect(sheet(page).getByText('No ha venido')).toHaveCount(1)
+  await sheet(page).getByRole('radio', { name: /^Arin/ }).check({ force: true })
+  await sheet(page).getByRole('button', { name: 'Cantidad: uno más' }).click()
+  await sheet(page).getByRole('button', { name: 'Dar 2 a Arin' }).click()
+  await expect(notice(page)).toContainText('Arin tiene Poción roja ×2')
+  await expect(notice(page).getByRole('button', { name: 'Devolver' })).toHaveCount(0)
+  await expect(moves(page).first()).toContainText('Koka le dio Poción roja ×2 a Arin')
+  expect(held(ids.potionOfHealing)).toBe(2)
+  await thing(page, /^Antorcha/).click()
+  await sheet(page).getByRole('button', { name: 'Quitar del alijo' }).click()
+  await expect(sheet(page)).toContainText('Quitar 1. No se puede deshacer.')
+  await sheet(page).getByRole('button', { name: 'Quitar 1' }).click()
+  await expect(notice(page)).toContainText('Has quitado Antorcha del alijo')
+  expect(stash.sent('remove_from_stash')).toHaveLength(1)
+  await page.getByRole('button', { name: 'Dejar algo' }).click()
+  await expect(page.getByRole('dialog', { name: 'Repartir botín' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Dejar algo' })).toBeFocused()
+})
+
+test('the DM puts gold in from nowhere and shares it without being one of them', async ({
+  page,
+}) => {
+  const { stash } = await table(page, { player: false, linkedPlayer: true, free: ['Guía'] })
+  await page.goto(stashUrl)
+  await thing(page, /146 po/).click()
+  await sheet(page).getByRole('button', { name: 'Meter' }).click()
+  await expect(sheet(page)).not.toContainText('Tienes')
+  await sheet(page).getByRole('textbox', { name: 'Cuánto oro' }).fill('1000')
+  await sheet(page).getByRole('button', { name: 'Meter 1000 po' }).click()
+  await expect(sheet(page).getByRole('status')).toHaveText('Has metido 1000 po')
+  expect(stash.sent('change_stash_gold')[0]!.body.target_character).toBeNull()
+  await sheet(page).getByRole('button', { name: 'Repartir' }).click()
+  await expect(sheet(page)).toHaveAccessibleName('Repartir entre los que han venido')
+  await expect(sheet(page).locator('.stash-person')).toHaveCount(3)
+  await sheet(page).getByRole('button', { name: 'Repartir 1146 po' }).click()
+  await expect(notice(page)).toContainText('Has repartido 1146 po')
+})
+
+test('the Player view is that Player’s, and nothing can be moved from it', async ({ page }) => {
+  await table(page, { player: false, linkedPlayer: true })
+  await page.goto(stashUrl)
+  await expect(thing(page, /^Cuerda/)).toBeVisible()
+  await enterPlayerView(page)
+  await page.goto(stashUrl)
+  if ((await page.locator('.preview-line').count()) === 0) await enterPlayerView(page)
+  await page.locator('.view-switch').getByText('Alijo', { exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Dejar algo' })).toHaveCount(0)
+  await thing(page, /^Cuerda/).click()
+  await expect(sheet(page)).toContainText('Hay 1')
+  await expect(sheet(page)).not.toContainText('Valor')
+  await expect(sheet(page).getByRole('button', { name: /^(Coger|Dar|Quitar)/ })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await thing(page, /146 po/).click()
+  await expect(sheet(page).getByRole('button', { name: /^(Meter|Sacar|Repartir)/ })).toHaveCount(0)
+})
+
+test('who has not come sees it and touches nothing', async ({ page }, info) => {
+  await table(page, { absent: true })
+  await page.goto(inventory)
+  await expect(page.getByText('Arin no ha venido. Podrá coger cosas cuando vuelva.')).toBeVisible()
+  await expect(page.getByText('Aún no tienes personaje en esta campaña.')).toHaveCount(0)
+  await expect(page.locator('.view-switch')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Dejar algo' })).toHaveCount(0)
+  await audit(page, info, 'absent')
+  await thing(page, /^Cuerda/).click()
+  await expect(sheet(page).getByRole('button', { name: /^Coger/ })).toHaveCount(0)
+  await expect(sheet(page)).toContainText('Arin no ha venido.')
+})
+
+test('without a character it says what is needed', async ({ page }, info) => {
+  await table(page, { noCharacters: true, party: false })
+  await page.goto(inventory)
+  await expect(page.getByText('Aún no tienes personaje en esta campaña.')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Ir a Grupo' })).toBeVisible()
+  await thing(page, /^Cuerda/).click()
+  await expect(sheet(page)).toContainText('Para coger algo necesitas un personaje.')
+  await audit(page, info, 'no-character')
+})
+
+test('the module off: hidden for a Player, read by the DM with the word', async ({ page }) => {
+  await table(page, { player: false, modules: ['party'] })
+  await page.goto(stashUrl)
+  await expect(thing(page, /^Cuerda/)).toBeVisible()
+  await expect(page.getByText('Los jugadores todavía no ven este módulo.')).toBeVisible()
+})
+test('the module off hides it for a Player', async ({ page }) => {
+  const { stash } = await table(page, { modules: ['party'] })
+  await page.goto(stashUrl)
+  await expect(page.getByText('El DM todavía no ha abierto el inventario')).toBeVisible()
+  await expect(page.locator('.stash-table')).toHaveCount(0)
+  expect(stash.calls).toHaveLength(0)
+})
+
+test('a read that fails says so and tries again', async ({ page }, info) => {
+  const { stash } = await table(page)
+  stash.fail('get_stash', { times: 2 })
+  await page.goto(stashUrl)
+  await expect(page.getByRole('alert')).toContainText('No se pudo leer el alijo.')
+  await audit(page, info, 'error')
+  await page.getByRole('button', { name: 'Reintentar' }).click()
+  await expect(thing(page, /^Cuerda/)).toBeVisible()
+})
+
+test('three hundred things are looked for by name; long names and other people’s pictures fit', async ({
+  page,
+}, info) => {
+  const { stash, define, ids } = await table(page)
+  const long = 'Estandarte ceremonial de la tercera compañía de guardias del puerto viejo de Sal'
+  stash.put(ids.rope, 1, { custom_name: 'La cuerda que Bruna no quiere volver a ver nunca más' })
+  stash.put(ids.shield, 1, { image_path: `pre/${campaignId}/items/print.webp` })
+  stash.put(define(long, { category: 'treasure', icon: 'gem' }))
+  for (let n = stash.units(); n < 300; n += 1) stash.put(define(`Reliquia ${n}`))
+  let bytes = 0
+  page.on('response', async (response) => {
+    if (response.url().endsWith('/rpc/get_stash')) bytes = (await response.body()).length
+  })
+  await page.goto(stashUrl)
+  const field = page.getByRole('searchbox', { name: 'Buscar en el alijo' })
+  await expect(field).toBeVisible()
+  expect(await page.locator('.stash-table .stash-thing').count()).toBeGreaterThan(280)
+  expect(bytes).toBeLessThan(400_000)
+  await field.fill('cuerda')
+  await expect(page.locator('.stash-table .stash-thing[data-thing]')).toHaveCount(2)
+  await field.fill('estandarte')
+  await thing(page, new RegExp(`^${long}`)).click()
+  await expect(sheet(page)).toHaveAccessibleName(long)
+  await page.keyboard.press('Escape')
+  await field.fill('zzz')
+  await expect(page.getByText('Nada coincide con la búsqueda.')).toBeVisible()
+  await field.fill('e')
+  await audit(page, info, 'many')
+})
+
+test('a copy with its own name shows the real one beside it', async ({ page }) => {
+  const { stash, ids } = await table(page)
+  stash.put(ids.rope, 1, { custom_name: 'La de Bruna', notes: 'Está gastada' })
+  await page.goto(stashUrl)
+  await thing(page, /^La de Bruna/).click()
+  await expect(sheet(page)).toHaveAccessibleName('La de Bruna')
+  await expect(sheet(page)).toContainText('Cuerda de cáñamo')
+  await expect(sheet(page)).toContainText('Está gastada')
+})
+
+test('an own painting melts into the wood; an uploaded picture lies whole', async ({ page }) => {
+  const { stash, ids } = await table(page)
+  stash.put(ids.shield, 1, { image_path: `pre/${campaignId}/items/print.webp` })
+  await page.goto(stashUrl)
+  const blend = (name: RegExp) =>
+    thing(page, name)
+      .first()
+      .locator('.stash-picture img')
+      .evaluate((image) => getComputedStyle(image).mixBlendMode)
+  expect(await blend(/^Cuerda/)).toBe('lighten')
+  // The newest shield is the copy with a picture of its own.
+  await expect(
+    thing(page, /^Escudo/)
+      .first()
+      .locator('.stash-picture img:not(.item-art)'),
+  ).toBeVisible()
+  expect(await blend(/^Escudo/)).toBe('normal')
+  await thing(page, /^Escudo/)
+    .first()
+    .click()
+  await sheet(page).getByRole('button', { name: 'Ver la imagen de Escudo de roble' }).click()
+  await expect(page.locator('.art-window')).toBeVisible()
+})
+
+test('more movements are asked for only when wanted', async ({ page }) => {
+  const { stash, ids } = await table(page)
+  for (let n = 0; n < 45; n += 1)
+    stash.past({ kind: 'left', character_id: beaId, definition_id: ids.torch, quantity: 1 }, n + 1)
+  await page.goto(stashUrl)
+  await expect(moves(page)).toHaveCount(20)
+  expect(stash.sent('list_stash_moves')).toHaveLength(0)
+  await page.getByRole('button', { name: 'Ver más' }).click()
+  await expect(moves(page)).toHaveCount(40)
+  await page.getByRole('button', { name: 'Ver más' }).click()
+  await expect(moves(page)).toHaveCount(45)
+  await expect(page.getByRole('button', { name: 'Ver más' })).toHaveCount(0)
+})
+
+test('all of it with the keyboard alone', async ({ page }) => {
+  const { ids, held } = await table(page)
+  await page.goto(stashUrl)
+  await thing(page, /146 po/).focus()
+  await page.keyboard.press('Tab')
+  await expect(thing(page, /^Poción roja/)).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(sheet(page)).toBeVisible()
+  await sheet(page).getByRole('textbox', { name: 'Cantidad' }).focus()
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('Tab')
+  await expect(sheet(page).getByRole('button', { name: 'Coger 3 de 3' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  // The last of it: the next thing has the keyboard.
+  await expect(thing(page, /^Cuerda/)).toBeFocused()
+  expect(held(ids.potionOfHealing)).toBe(3)
+})
+
+for (const language of ['es', 'en'] as const)
+  test(`${language} at 150% the four views and the table still fit`, async ({ page }, info) => {
+    await page.addInitScript(
+      (language) => localStorage.setItem('rytta-language', language),
+      language,
+    )
+    const { ids, stash } = await table(page)
+    stash.past({ kind: 'took', character_id: beaId, definition_id: ids.torch, quantity: 2 }, 3)
+    await page.goto(stashUrl)
+    await expect(thing(page, /^Poción roja/)).toBeVisible()
+    await page.addStyleTag({ content: 'html { font-size: 150%; }' })
+    const labels = page.locator('.view-switch .view-switch-label > span')
+    await expect(labels).toHaveCount(4)
+    for (const label of await labels.all())
+      expect(
+        await label.evaluate((node) => {
+          const box = node.closest('.mantine-SegmentedControl-label')!.getBoundingClientRect()
+          const text = node.getBoundingClientRect()
+          const line = parseFloat(getComputedStyle(node).lineHeight)
+          return text.left >= box.left && text.right <= box.right && text.height < line * 1.6
+        }),
+      ).toBe(true)
+    // The mark of the current view stands on it, also in the second row.
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const box = (part: string) =>
+            document
+              .querySelector(`.view-switch .mantine-SegmentedControl-${part}`)!
+              .getBoundingClientRect()
+          const [mark, label] = [box('indicator'), box('label[data-active]')]
+          return Math.max(Math.abs(mark.left - label.left), Math.abs(mark.top - label.top))
+        }),
+      )
+      .toBeLessThan(6)
+    await audit(page, info, `large-${language}`)
+    await thing(page, /^Poción roja/).click()
+    await audit(page, info, `large-thing-${language}`)
+    await page.keyboard.press('Escape')
+    await thing(page, /146/).click()
+    await sheet(page)
+      .getByRole('button', { name: language === 'es' ? 'Repartir' : 'Share out' })
+      .click()
+    await audit(page, info, `large-share-${language}`)
+  })

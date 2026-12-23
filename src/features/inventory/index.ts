@@ -84,6 +84,8 @@ export {
 } from './domain/pack-items'
 
 export { LootDrawer } from './ui/loot-drawer'
+// RYT-265: who gets the gold of a sale, chosen as a destination is.
+export { PayeeChoice } from './ui/destinations'
 export { SquareImageEditor } from './ui/portrait-editor'
 export { ItemSheet } from './ui/item-sheet'
 export { StoreFilters } from './ui/store-filters'

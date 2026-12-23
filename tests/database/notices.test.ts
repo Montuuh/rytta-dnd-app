@@ -34,7 +34,7 @@ const invalid = /^Invalid subscription$/
 const unsupported = /^Unsupported push service$/
 const invalidRequest = /^Invalid request$/
 const denied = /permission denied/
-const none = { turn: false, gift: false, next: false, join: false }
+const none = { turn: false, gift: false, next: false, join: false, show: false }
 
 type Table = Awaited<ReturnType<Notices['table']>>
 const set = (s: Schema, device: string, changes: unknown) =>
@@ -1096,7 +1096,7 @@ describe('the two environments and the migrations', () => {
             (select prosrc from pg_proc where oid = 'pre_admin.refresh(boolean,boolean)'::regprocedure) refresh`,
       )
     const before = await state()
-    expect(before[0]).toMatchObject({ triggers: 12 })
+    expect(before[0]).toMatchObject({ triggers: 14 })
     for (const file of Object.values(files)) {
       await n.asSystem()
       await n.db.exec(sqlOf(file))

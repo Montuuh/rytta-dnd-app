@@ -17,12 +17,18 @@ export function ItemReadout({
   size,
   origin,
   lead,
+  value = true,
+  picture,
 }: {
   item: ItemDefinition
   size: number
   origin?: ReactNode
   /** Shown between the names and the description (the pack sheet's changes). */
   lead?: ReactNode
+  /** Without it the price has no row: a Player never gets one (RYT-265). */
+  value?: boolean
+  /** Stands in the picture's place, without the rarity frame. */
+  picture?: ReactNode
 }) {
   const { t, i18n } = useTranslation()
   const text = useItemText()
@@ -34,16 +40,18 @@ export function ItemReadout({
   return (
     <>
       <div className={`item-sheet-hero rarity-${item.rarity}`}>
-        <ItemIcon
-          icon={item.icon}
-          imagePath={item.image_path}
-          category={item.category}
-          basicKey={item.basic_key}
-          viewable
-          name={name}
-          size={size}
-          frame="item-sheet-picture"
-        />
+        {picture ?? (
+          <ItemIcon
+            icon={item.icon}
+            imagePath={item.image_path}
+            category={item.category}
+            basicKey={item.basic_key}
+            viewable
+            name={name}
+            size={size}
+            frame="item-sheet-picture"
+          />
+        )}
       </div>
       <div className="item-sheet-names">
         {second !== name && (
@@ -83,10 +91,12 @@ export function ItemReadout({
           <dt>{t('store.sortWeight')}</dt>
           <dd>{text.weight(item) ?? '—'}</dd>
         </div>
-        <div>
-          <dt>{t('store.sortValue')}</dt>
-          <dd data-empty={item.value_gp === null || undefined}>{text.price(item)}</dd>
-        </div>
+        {value && (
+          <div>
+            <dt>{t('store.sortValue')}</dt>
+            <dd data-empty={item.value_gp === null || undefined}>{text.price(item)}</dd>
+          </div>
+        )}
       </dl>
     </>
   )

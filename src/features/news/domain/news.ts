@@ -1,8 +1,10 @@
 import { z } from 'zod'
+import { itemCategories } from '@/features/inventory'
 import type {
   NewsKind as ContractKind,
   NewsModule as ContractModule,
 } from '@/shared/api/news-functions'
+import { translationsSchema } from '@/shared/lib/translations'
 
 /** RYT-254: what reaches a Player's tray. Kinds and payload keys follow the SQL whitelist. */
 export const newsKinds = [
@@ -20,6 +22,7 @@ export const newsKinds = [
   'chronicle_revealed',
   'level_available',
   'rest_resolved',
+  'stash_left',
 ] as const
 export type NewsKind = (typeof newsKinds)[number]
 
@@ -119,7 +122,20 @@ export const newsPayloadSchemas = {
     rest_kind: z.enum(['short', 'long']),
     status: z.enum(['done', 'rejected']),
   }),
+  stash_left: itemsPayload,
 } satisfies Record<NewsKind, z.ZodType>
+
+/** RYT-265: a thing of the stash ready to paint; a Player cannot read its definition by themselves. */
+const newsThingSchema = z.object({
+  definition_id: uuid,
+  name: text,
+  translations: translationsSchema.catch(null),
+  icon: z.string(),
+  category: z.enum(itemCategories).catch('gear'),
+  basic_key: z.string().nullable().default(null),
+  image_path: text.nullable().default(null),
+})
+export type NewsThing = z.infer<typeof newsThingSchema>
 
 type Payloads = { [K in NewsKind]: z.infer<(typeof newsPayloadSchemas)[K]> }
 
@@ -145,6 +161,8 @@ const rowBase = z.object({
         )
         .default([])
         .catch([]),
+      /** 'stash_left': the first three of its items, in their order. */
+      things: z.array(newsThingSchema).default([]).catch([]),
     })
     .nullable()
     .default(null),
@@ -157,6 +175,8 @@ const rowBase = z.object({
   seen: z.boolean(),
   card_pending: z.boolean().default(false),
   undone: z.boolean().default(false),
+  /** Given while the character was absent: `created_at` is that day, `updated_at` the return. */
+  away: z.boolean().default(false),
 })
 const variant = <K extends NewsKind>(kind: K) =>
   rowBase.extend({ kind: z.literal(kind), payload: newsPayloadSchemas[kind] })
@@ -176,6 +196,7 @@ export const newsRowSchema = z.discriminatedUnion('kind', [
   variant('chronicle_revealed'),
   variant('level_available'),
   variant('rest_resolved'),
+  variant('stash_left'),
 ])
 
 /** One row of the tray, its payload narrowed by `kind`. */
@@ -245,7 +266,7 @@ export const newsReason = (message: string): NewsReason =>
 /** Key of the shared live-channel registry for one account's news signals. */
 export const newsChannelKey = (userId: string) => `news:${userId}`
 
-type ItemsRow = Extract<NewsRow, { kind: 'item_received' | 'item_removed' }>
+type ItemsRow = Extract<NewsRow, { kind: 'item_received' | 'item_removed' | 'stash_left' }>
 
 /**
  * What still stands of a delivery the DM undid in part: the listed items not undone, how many
@@ -271,6 +292,7 @@ export type NewsFamily = 'loot' | 'gold' | 'yes' | 'no' | 'world'
 export function newsFamily(row: NewsRow): NewsFamily {
   switch (row.kind) {
     case 'item_received':
+    case 'stash_left':
     case 'level_available':
       return 'loot'
     case 'gold_changed':

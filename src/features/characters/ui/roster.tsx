@@ -22,6 +22,7 @@ import {
   Ellipsis,
   Hourglass,
   Moon,
+  PackageOpen,
   PenLine,
   Plus,
   ScrollText,
@@ -63,6 +64,7 @@ import {
 import type { SheetSummary } from '../domain/sheet'
 import { useClassEmblemOf } from './class-emblem'
 import './roster.css'
+import { useStashTools, type StashTools } from '@/shared/ui/stash-context'
 import { useBackToClose } from '@/shared/ui/use-back-to-close'
 
 type Entry = RosterEntry & { portraitPath: string | null }
@@ -798,6 +800,7 @@ function CardMenu({
   const activate = useActivateCharacter(campaign.id)
   const hintId = useId()
   const blocked = (Boolean(entry.user_id) && entry.is_active) || entry.absent
+  const stash = useStashTools()
   const canActivate = dm && Boolean(entry.user_id) && !entry.is_active && !entry.absent
   const toggleAbsent = () => {
     const next = !entry.absent
@@ -885,6 +888,7 @@ function CardMenu({
               {t('roster.makeActive')}
             </Menu.Item>
           )}
+          {dm && !entry.user_id && <PassItem entry={entry} trigger={trigger} stash={stash} />}
           {/* For the active character the item stays reachable by arrow keys (aria-disabled,
               not disabled) and carries the reason as its description. */}
           <Menu.Item
@@ -925,6 +929,60 @@ function CardMenu({
         />
       )}
     </>
+  )
+}
+
+/** RYT-265: what a character without a Player, or an archived one, carries goes to the stash. */
+function PassItem({
+  entry,
+  trigger,
+  stash,
+}: {
+  entry: Entry
+  trigger: RefObject<HTMLButtonElement | null>
+  stash: StashTools | null
+}) {
+  const { t } = useTranslation()
+  if (!stash || stash.nothingOf(entry.id)) return null
+  return (
+    <Menu.Item
+      leftSection={<PackageOpen size={18} aria-hidden="true" />}
+      className="roster-menu-item"
+      onClick={() => {
+        // The menu leaves: focus comes back to its button when the dialog closes.
+        trigger.current?.focus()
+        stash.passAll(entry)
+      }}
+    >
+      {t('roster.pass')}
+    </Menu.Item>
+  )
+}
+
+/** The menu of an archived character, whose only other action is the button beside it. */
+function ArchivedMenu({ entry }: { entry: Entry }) {
+  const { t } = useTranslation()
+  const trigger = useRef<HTMLButtonElement>(null)
+  const stash = useStashTools()
+  if (!stash || stash.nothingOf(entry.id)) return null
+  return (
+    <Menu position="bottom-end" withinPortal withInitialFocusPlaceholder={false}>
+      <Menu.Target>
+        <ActionIcon
+          ref={trigger}
+          variant="subtle"
+          size={44}
+          className="roster-menu"
+          aria-label={t('roster.more', { name: entry.name })}
+          title={t('roster.more', { name: entry.name })}
+        >
+          <Ellipsis size={20} aria-hidden="true" />
+        </ActionIcon>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <PassItem entry={entry} trigger={trigger} stash={stash} />
+      </Menu.Dropdown>
+    </Menu>
   )
 }
 
@@ -1067,17 +1125,20 @@ function ArchivedSection({
                   owner={ownerName?.(entry)}
                   note={free ? undefined : t('roster.noSlot')}
                   actions={
-                    <Button
-                      variant="light"
-                      className="roster-restore"
-                      leftSection={<ArchiveRestore size={18} aria-hidden="true" />}
-                      disabled={!free || (action.isPending && !pending)}
-                      loading={pending}
-                      aria-label={t('roster.restoreLabel', { name: entry.name })}
-                      onClick={(event) => restore(entry, event.currentTarget)}
-                    >
-                      {t('roster.restore')}
-                    </Button>
+                    <>
+                      <Button
+                        variant="light"
+                        className="roster-restore"
+                        leftSection={<ArchiveRestore size={18} aria-hidden="true" />}
+                        disabled={!free || (action.isPending && !pending)}
+                        loading={pending}
+                        aria-label={t('roster.restoreLabel', { name: entry.name })}
+                        onClick={(event) => restore(entry, event.currentTarget)}
+                      >
+                        {t('roster.restore')}
+                      </Button>
+                      <ArchivedMenu entry={entry} />
+                    </>
                   }
                 />
               )

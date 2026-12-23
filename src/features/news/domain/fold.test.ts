@@ -72,4 +72,19 @@ describe('the notice that folds arrivals', () => {
     const result = foldArrivals(shown, [c, { ...a, seen: true }, b], closed)
     expect(result.notice).toMatchObject({ kind: 'many', count: 2 })
   })
+
+  it('leaves out what a card tells at the moment', () => {
+    const start = { since: at(1), arrivals: [], open: false }
+    const left = row('stash_left', { updated_at: at(2) })
+    const gold = row('quest_revealed', { updated_at: at(2) })
+    const options = { ...closed, carded: [left.id] }
+    expect(foldArrivals(start, [left], options)).toMatchObject({
+      notice: null,
+      state: { since: at(2) },
+    })
+    expect(foldArrivals(start, [left, gold], options).notice).toMatchObject({
+      kind: 'one',
+      row: { id: gold.id },
+    })
+  })
 })

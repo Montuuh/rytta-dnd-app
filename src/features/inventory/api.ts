@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth'
 import {
@@ -13,6 +14,7 @@ import {
   deleteLootBatch,
   distributeLoot,
   type LootRequest,
+  listLootPeople,
   listRoster,
   loadInventory,
   portraitUrl,
@@ -53,6 +55,8 @@ import { packImageBlob } from '@/shared/api/pack-images'
 import { toItemImage } from './ui/item-image'
 import type { ImportItem } from './domain/catalogue'
 import type { InventoryAction } from './domain/item'
+import { lootFailure } from './domain/loot-lines'
+import { newRequestId } from '@/shared/lib/request-id'
 
 export const inventoryQuery = (userId: string, campaignId: string, characterId: string) =>
   queryOptions({
@@ -64,6 +68,13 @@ export const rosterQuery = (userId: string, campaignId: string) =>
   queryOptions({
     queryKey: ['private', userId, 'campaign', campaignId, 'inventory', 'roster'],
     queryFn: ({ signal }) => listRoster(campaignId, signal),
+    refetchInterval: 20_000,
+  })
+/** RYT-265: everyone the DM can give things to, who has not come included. */
+export const lootPeopleQuery = (userId: string, campaignId: string) =>
+  queryOptions({
+    queryKey: ['private', userId, 'campaign', campaignId, 'inventory', 'loot-people'],
+    queryFn: ({ signal }) => listLootPeople(campaignId, signal),
     refetchInterval: 20_000,
   })
 export const campaignPortraitsQuery = (userId: string, campaignId: string) =>
@@ -538,8 +549,58 @@ export const lootBatchesQuery = (userId: string, campaignId: string, after: stri
     queryKey: ['private', userId, 'campaign', campaignId, 'loot-batches', after],
     queryFn: ({ signal }) => listLootBatches(campaignId, after, signal),
   })
-export function useDistributeLoot(campaignId: string) {
-  return useCatalogueMutation(campaignId, (input: LootRequest) => distributeLoot(campaignId, input))
+/**
+ * Hands loot out, once. A second press while it is on its way does nothing, and the same delivery
+ * keeps its request id, so sending it again after a failure never gives anything twice. While the
+ * answer to one is `lost` it may be done: that same one is what is sent next, whatever the screen
+ * has read since, and whoever shows it must not let it be edited.
+ */
+export function useLootDelivery(campaignId: string) {
+  const { userId, current } = useGuard()
+  const cache = useQueryClient()
+  const sending = useRef(false)
+  const request = useRef<{ key: string; sent: LootRequest } | null>(null)
+  const grant = useMutation({
+    retry: false,
+    networkMode: 'always',
+    mutationFn: async (input: LootRequest) => {
+      if (!navigator.onLine) throw new Error('offline')
+      if (!current()) throw new Error('forbidden')
+      return distributeLoot(campaignId, input)
+    },
+    onSettled: async () => {
+      if (current())
+        await cache.invalidateQueries({ queryKey: ['private', userId, 'campaign', campaignId] })
+    },
+  })
+  const failure = grant.error ? lootFailure(grant.error.message) : null
+  return {
+    /** Whether it was delivered. */
+    send: async (draft: Omit<LootRequest, 'requestId'>) => {
+      if (sending.current) return false
+      const key = JSON.stringify(draft)
+      if (!request.current || (failure !== 'lost' && request.current.key !== key))
+        request.current = { key, sent: { ...draft, requestId: newRequestId() } }
+      sending.current = true
+      try {
+        await grant.mutateAsync(request.current.sent)
+        request.current = null
+        return true
+      } catch {
+        return false
+      } finally {
+        sending.current = false
+      }
+    },
+    busy: () => sending.current,
+    pending: grant.isPending,
+    failure,
+    failedAt: grant.isError ? grant.submittedAt : 0,
+    /** Something changed since: the last failure no longer applies. */
+    edited: () => {
+      if (grant.isError) grant.reset()
+    },
+  }
 }
 
 export function useDeleteLootBatch(campaignId: string) {

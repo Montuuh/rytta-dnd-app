@@ -10,6 +10,7 @@ import {
   Flame,
   Link2,
   Maximize2,
+  PackageOpen,
   PackagePlus,
   Pencil,
   Radio,
@@ -24,6 +25,7 @@ import { Link } from 'react-router'
 import { useCampaign } from '@/features/campaigns'
 import { PortraitPlate } from '@/features/inventory'
 import { formatGp } from '@/shared/lib/money'
+import { useStashTools } from '@/shared/ui/stash-context'
 import { useCharacterAction } from '../api'
 import type { Character } from '../domain/character'
 import type { PartyMember } from '../domain/party'
@@ -368,6 +370,7 @@ function CharacterMenu({
 }) {
   const { t } = useTranslation()
   const trigger = useRef<HTMLButtonElement>(null)
+  const stash = useStashTools()
   return (
     <Menu position="bottom-end" withinPortal withInitialFocusPlaceholder={false}>
       <Menu.Target>
@@ -423,6 +426,17 @@ function CharacterMenu({
         >
           {t(character.user_id ? 'characters.unassign' : 'characters.assign')}
         </Menu.Item>
+        {!character.user_id && stash && !stash.nothingOf(character.id) && (
+          <Menu.Item
+            leftSection={<PackageOpen size={18} aria-hidden="true" />}
+            onClick={() => {
+              trigger.current?.focus()
+              stash.passAll(character)
+            }}
+          >
+            {t('roster.pass')}
+          </Menu.Item>
+        )}
         {/* RYT-044: unassigned characters can be archived here; Player characters from the
             roster manager. */}
         {!character.user_id && (

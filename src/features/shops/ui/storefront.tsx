@@ -43,10 +43,13 @@ import {
   useCampaign,
   useCampaignView,
 } from '@/features/campaigns'
+import { useClassEmblems } from '@/features/characters'
 import {
   EmptyPanel,
   itemCategories,
+  PayeeChoice,
   Stepper,
+  useCampaignPortraits,
   type ItemCategory,
   type ItemDefinition,
   type ItemStack,
@@ -145,6 +148,7 @@ export function Storefront() {
   const [checkingOut, setCheckingOut] = useState(false)
   const submitting = useRef(false)
   const attempts = useRef(new Map<string, { payload: string; requestId: string }>())
+  const lastSale = useRef({ payload: '', requestId: '' })
   const [checkoutError, setCheckoutError] = useState('')
   const openOrders = (orders.data ?? []).filter(isOpenOrder)
 
@@ -210,6 +214,24 @@ export function Storefront() {
   const perform = (next: ShopAction, onDone?: (result: OrderResult | null) => void) => {
     setNotice(null)
     action.mutate(next, { onSuccess: (result) => onDone?.(result.order) })
+  }
+  // The same sale sent again after a failure is the same request: it never sells or pays twice.
+  const sell = (saleLines: SaleLine[], note: string, toStash: boolean, onSold: () => void) => {
+    if (!character || !shop || action.isPending) return
+    const sale = { shopId: shop.id, characterId: character.id, lines: saleLines, note, toStash }
+    const payload = JSON.stringify(sale)
+    if (lastSale.current.payload !== payload)
+      lastSale.current = { payload, requestId: newRequestId() }
+    perform({ kind: 'sell', ...sale, requestId: lastSale.current.requestId }, (result) => {
+      lastSale.current = { payload: '', requestId: '' }
+      onSold()
+      setNotice({
+        text:
+          result?.status === 'completed'
+            ? t(toStash ? 'shop.notice.soldStash' : 'shop.notice.sold', { value: gp(result.total) })
+            : t('shop.notice.saleRequested', { shop: shop.name }),
+      })
+    })
   }
   const openCart = () => {
     setCheckoutError('')
@@ -487,25 +509,8 @@ export function Storefront() {
                 definitions={holdings.definitions}
                 readOnly={playerPreview}
                 busy={action.isPending}
-                onSell={(saleLines, note) =>
-                  character &&
-                  perform(
-                    {
-                      kind: 'sell',
-                      shopId: shop.id,
-                      characterId: character.id,
-                      lines: saleLines,
-                      note,
-                      requestId: newRequestId(),
-                    },
-                    (result) =>
-                      setNotice(
-                        result?.status === 'completed'
-                          ? { text: t('shop.notice.sold', { value: gp(result.total) }) }
-                          : { text: t('shop.notice.saleRequested', { shop: shop.name }) },
-                      ),
-                  )
-                }
+                seller={character}
+                onSell={sell}
               />
             </Tabs.Panel>
             <Tabs.Panel value="orders" pt="md">
@@ -786,12 +791,40 @@ function ShopHeader({
   )
 }
 
+/** Who gets the gold: read only while there is something to sell. */
+function Payee({
+  seller,
+  toStash,
+  disabled,
+  onChange,
+}: {
+  seller: { id: string; name: string }
+  toStash: boolean
+  disabled: boolean
+  onChange: (toStash: boolean) => void
+}) {
+  const campaign = useCampaign()
+  const portraits = useCampaignPortraits(campaign.id)
+  const emblemOf = useClassEmblems(campaign.id)
+  return (
+    <PayeeChoice
+      campaignId={campaign.id}
+      seller={{ ...seller, portraitPath: portraits.get(seller.id) ?? null }}
+      emblem={emblemOf(seller.id)}
+      toTheStash={toStash}
+      disabled={disabled}
+      onChange={onChange}
+    />
+  )
+}
+
 function SellPanel({
   shop,
   stacks,
   definitions,
   readOnly,
   busy,
+  seller,
   onSell,
 }: {
   shop: StorefrontShop
@@ -799,12 +832,15 @@ function SellPanel({
   definitions: Map<string, ItemDefinition>
   readOnly: boolean
   busy: boolean
-  onSell: (lines: SaleLine[], note: string) => void
+  seller: { id: string; name: string } | null
+  onSell: (lines: SaleLine[], note: string, toStash: boolean, onSold: () => void) => void
 }) {
   const { t, i18n } = useTranslation()
   const gp = useGp()
   const [amounts, setAmounts] = useState<Record<string, number>>({})
   const [note, setNote] = useState('')
+  // RYT-265 (G9): the seller keeps the gold unless this sale says otherwise.
+  const [toStash, setToStash] = useState(false)
   if (shop.resale_percent === 0)
     return <EmptyNote icon={HandCoins}>{t('sell.notBuying')}</EmptyNote>
   // Loose dm/shop units only: player-made items never mint gold (ADR 014).
@@ -827,6 +863,12 @@ function SellPanel({
       0,
     ) / 100
   const nameOf = (definition: ItemDefinition) => localizedName(definition, i18n.language)
+  const setAmount = (definitionId: string, quantity: number) => {
+    // With nothing left to sell the choice is no longer in sight: the next sale starts over.
+    if (quantity === 0 && chosen.every((line) => line.definitionId === definitionId))
+      setToStash(false)
+    setAmounts((prior) => ({ ...prior, [definitionId]: quantity }))
+  }
   if (rows.length === 0)
     return (
       <EmptyNote icon={HandCoins}>
@@ -876,17 +918,15 @@ function SellPanel({
                 required
                 longPress
                 value={amounts[definition.id] ?? 0}
-                disabled={readOnly || !shop.is_open}
+                disabled={readOnly || busy || !shop.is_open}
                 maxMessage={t('sell.onlyHave', { count: available })}
-                onChange={(value) =>
-                  setAmounts((prior) => ({ ...prior, [definition.id]: value ?? 0 }))
-                }
+                onChange={(value) => setAmount(definition.id, value ?? 0)}
               />
               {available > 1 && (
                 <UnstyledButton
                   className="quiet-link sell-all"
-                  disabled={readOnly || !shop.is_open}
-                  onClick={() => setAmounts((prior) => ({ ...prior, [definition.id]: available }))}
+                  disabled={readOnly || busy || !shop.is_open}
+                  onClick={() => setAmount(definition.id, available)}
                 >
                   {t('sell.all', { count: available })}
                 </UnstyledButton>
@@ -908,22 +948,27 @@ function SellPanel({
           maxLength={500}
           value={note}
           onChange={(e) => setNote(e.currentTarget.value)}
-          disabled={readOnly}
+          disabled={readOnly || busy}
         />
       )}
       <Group justify="space-between" aria-live="polite">
-        <Text fw={600}>{t('sell.youReceive')}</Text>
+        <Text fw={600}>{t(toStash ? 'sell.stashReceives' : 'sell.youReceive')}</Text>
         <GoldAmount value={total} size="lg" />
       </Group>
+      {seller && chosen.length > 0 && !readOnly && (
+        <Payee seller={seller} toStash={toStash} disabled={busy} onChange={setToStash} />
+      )}
       <Button
         size="lg"
         disabled={readOnly || chosen.length === 0 || total === 0 || !shop.is_open}
         loading={busy}
-        onClick={() => {
-          onSell(chosen, note)
-          setAmounts({})
-          setNote('')
-        }}
+        onClick={() =>
+          onSell(chosen, note, toStash, () => {
+            setAmounts({})
+            setNote('')
+            setToStash(false)
+          })
+        }
       >
         {shop.mode === 'approval' ? t('sell.request') : t('sell.sellFor', { value: gp(total) })}
       </Button>

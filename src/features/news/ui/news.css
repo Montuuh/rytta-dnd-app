@@ -375,45 +375,51 @@
   gap: 6px;
   padding: 12px;
 }
+/* RYT-265: what arrives lies on the wood of the stash's table, dark in every theme, since the
+ * paintings have a dark ground and melt into it. */
 .nw-loot-art {
-  display: grid;
-  place-items: center;
-  height: 180px;
-  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 186px;
+  border-radius: 9px;
   overflow: hidden;
-  background: radial-gradient(
-    circle at 45% 40%,
-    color-mix(in srgb, var(--app-accent) 22%, var(--app-raised)),
-    var(--app-bg) 80%
-  );
-  color: var(--app-muted);
+  isolation: isolate;
+  color: #e6d3b1;
+  background:
+    radial-gradient(70% 80% at 50% 45%, rgba(255, 170, 80, 0.22), transparent),
+    repeating-linear-gradient(
+      180deg,
+      rgba(6, 3, 1, 0.85) 0 2px,
+      rgba(255, 196, 130, 0.09) 2px 4px,
+      transparent 4px 60px,
+      rgba(6, 3, 1, 0.22) 93px
+    ),
+    #23160d;
 }
-.nw-loot-frame {
-  display: grid;
-  place-items: center;
-  width: 160px;
-  height: 160px;
-}
-.nw-loot-plate {
-  display: grid;
-  place-items: center;
-  width: 120px;
-  height: 120px;
-  border-radius: 50%;
-  background: var(--app-surface);
-  border: 1px solid var(--app-accent);
-  color: var(--app-accent);
-  overflow: hidden;
-}
-.nw-loot-plate img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.nw-loot-frame img {
-  width: 100%;
-  height: 100%;
+.nw-loot-art img.item-art {
+  flex: none;
   object-fit: contain;
+  mix-blend-mode: lighten;
+  mask-image: radial-gradient(closest-side, #000 78%, transparent);
+}
+.nw-loot-art[data-count='3'] img.item-art:nth-child(2) {
+  margin-inline: -14px;
+}
+.nw-loot-print {
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.nw-loot-print img:not(.item-art) {
+  max-height: 162px;
+  border-radius: 6px;
+}
+.nw-loot-art[data-count='2'] .nw-loot-print img:not(.item-art),
+.nw-loot-art[data-count='3'] .nw-loot-print img:not(.item-art) {
+  max-height: 96px;
+  max-width: 96px;
+  margin-inline: 6px;
 }
 .nw-loot-title {
   display: grid;
@@ -461,6 +467,23 @@
 .nw-loot-gold {
   font-weight: 600;
   color: var(--app-text);
+}
+.nw-loot-lines {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.nw-loot-stash {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--app-border);
+}
+.nw-loot-lines,
+.nw-loot-stash {
+  color: var(--app-text);
+  overflow-wrap: anywhere;
 }
 .nw-loot-actions {
   display: flex;

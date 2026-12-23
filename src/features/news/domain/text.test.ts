@@ -5,6 +5,7 @@ import { newsEs } from '@/shared/i18n/news-es'
 import { groupNews } from './group'
 import { newsKinds } from './news'
 import {
+  awayWhen,
   bellCount,
   bellLabel,
   groupHeading,
@@ -253,5 +254,47 @@ describe('news copy', () => {
     const now = Date.parse('2026-12-15T22:00:00Z')
     expect(rowTime('2026-12-15T18:34:00Z', now, 'en', 'UTC')).toBe('6:34 PM')
     expect(rowTime('2026-12-15T18:34:00Z', now, 'es', 'UTC')).toBe('18:34')
+  })
+
+  it('says what the DM left in the stash, in the language of the reader', () => {
+    expect(lines('stash_left')).toMatchObject({
+      title: 'Koka ha dejado en el alijo Farol y 1 cosa más',
+      detail: '+120 po',
+    })
+    const lantern = {
+      definition_id: id(722),
+      name: 'Farol',
+      translations: { en: { name: 'Lantern' } },
+      icon: 'lantern',
+      category: 'gear',
+    }
+    const one = row('stash_left', {
+      actor_name: null,
+      subject: { title: 'Farol', things: [lantern] },
+      payload: { items: [{ event_id: id(1), name: 'Farol', quantity: 2 }] },
+    })
+    expect(say(newsLines(one, es).title)).toBe('El DM ha dejado en el alijo Farol ×2')
+    expect(newsLines(one, { ...es, language: 'en' }).title.params.item).toBe('Lantern ×2')
+    expect(lines('stash_left', { payload: { gold: { delta: 40, reason: 'Del faro' } } })).toEqual({
+      title: 'Koka ha dejado en el alijo 40 po',
+      detail: 'Del faro',
+      undone: false,
+    })
+  })
+
+  it('tells a share of the stash’s gold as such', () => {
+    const payload = { delta: 48, movement: 'stash_share', balance_after: 73 }
+    expect(lines('gold_changed', { actor_name: 'Tomás', payload })).toMatchObject({
+      title: '+48 po · del alijo',
+      detail: 'Repartido por Tomás · ahora tienes 73 po',
+    })
+  })
+
+  it('says the day something was given to a character who was away', () => {
+    const now = Date.parse('2026-12-30T20:00:00Z')
+    const when = (at: string) => say(awayWhen(at, now, 'es', 'UTC'))
+    expect(when('2026-12-23T21:00:00Z')).toBe('el 23 dic, cuando no estabas')
+    expect(when('2026-12-29T21:00:00Z')).toBe('ayer, cuando no estabas')
+    expect(when('2026-12-30T10:00:00Z')).toBe('hoy, cuando no estabas')
   })
 })

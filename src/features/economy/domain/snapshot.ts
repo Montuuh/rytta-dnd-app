@@ -168,7 +168,8 @@ export type SnapshotPromise = z.infer<typeof snapshotPromiseSchema>
 
 /** Where gold came from and went in one level; `from` and `to` are open at the ends. */
 export const riverLevelSchema = z.object({
-  level: z.number().int(),
+  /** Null in a campaign without a party level: one row, from its start. */
+  level: z.number().int().nullable(),
   from: z.string().nullable(),
   to: z.string().nullable(),
   sources: z.object({ award: gp, loot: gp, sale: gp, manual_in: gp }),
@@ -176,6 +177,29 @@ export const riverLevelSchema = z.object({
   transfers: gp,
 })
 export type RiverLevel = z.infer<typeof riverLevelSchema>
+
+/** RYT-265: the group's stash, and the gold that came into its purse from outside or left it for nowhere. */
+const stashSchema = z.object({
+  gold: gp,
+  holdings: z.array(
+    z.object({
+      definition_id: uuid,
+      source: z.enum(['dm', 'shop', 'player']),
+      quantity: z.number(),
+    }),
+  ),
+  /** One row per row of `river`, told apart by its start. */
+  river: z.array(
+    z.object({
+      from: z.string().nullable(),
+      loot: gp,
+      sale: gp,
+      manual_in: gp,
+      manual_out: gp,
+    }),
+  ),
+  reward_groups: z.number().int().min(0),
+})
 
 export const partialKeys = ['characters', 'definitions', 'listings', 'holdings', 'history'] as const
 
@@ -238,6 +262,8 @@ export const snapshotSchema = z.object({
   journal: journalSchema.optional(),
   promises: z.array(snapshotPromiseSchema).optional(),
   river: z.array(riverLevelSchema).optional(),
+  // RYT-265 (optional): without it, a party without a stash.
+  stash: stashSchema.optional(),
   // RYT-212 (optional): the market events (active and the last 10 ended) and the prices without events.
   market_events: z.array(marketEventSchema).optional(),
   market_state: z.array(marketStateSchema).optional(),

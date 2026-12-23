@@ -54,6 +54,7 @@ describe.each(schemas)('account data of the notices in %s', (s) => {
         gift: false,
         next: false,
         join: false,
+        show: false,
         muted_until: null,
         service: 'fcm.googleapis.com',
       },

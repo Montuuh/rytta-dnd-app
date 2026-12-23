@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-17T20:49:57.200Z",
+  "updatedAt": "2026-12-23T20:48:42.116Z",
   "batches": [
     {
       "id": "basic-items-pilot",
@@ -190,6 +190,13 @@
       "style": "Style: hand-painted digital fantasy illustration for a bestiary, confident painterly brushwork, rich but slightly desaturated natural colours, soft dramatic light from the upper left, a clear readable silhouette, detailed but not cluttered. Not a photograph, not a 3D render, not anime, not a cartoon. Framing: only the subject, whole body visible, centred and filling about 80% of the image, seen in three-quarter view with the head in the upper half; it must still read as a small thumbnail. Background: plain warm parchment colour (about #F1E4CC) with a faint darker vignette at the edges and a soft shadow under the subject. No scenery, no frame, no border. No text, letters, runes, numbers, labels, watermark or signature.",
       "notes": "RYT-241: stat block creatures of the private pack strixhaven-a-curriculum-of-chaos, asked by the owner on 2026-12-17. Same look as the bestiary pictures. Original designs from what each stat block does; no character names or existing designs.",
       "createdAt": "2026-12-17T19:08:03.849Z"
+    },
+    {
+      "id": "stash-table",
+      "title": "The table of the group's stash",
+      "style": "Style: original painterly dark-fantasy still life, oil on canvas, warm low firelight from the upper right, deep umber shadows. Not in the style of any named artist, studio, game or existing work. No text, letters, runes, logos, people, hands or objects.",
+      "notes": "",
+      "createdAt": "2026-12-23T20:48:42.114Z"
     }
   ],
   "requests": [
@@ -51515,6 +51522,30 @@
         }
       ],
       "importedAt": "2026-12-17T20:49:57.200Z"
+    },
+    {
+      "id": "IMG-733",
+      "title": "Dark table planks, seamless",
+      "set": "other",
+      "ticket": "RYT-265",
+      "batch": "stash-table",
+      "purpose": "Ground of the stash view (Inventario › Alijo): the item paintings, which have a near-black ground, are blended over it with 'lighten'. Replaces the drawn planks in the --stash-planks property of src/features/stash/ui/stash-table.css.",
+      "status": "pending",
+      "prompt": "Create a square (1:1) seamless, tileable texture seen straight from above: the top of an old tavern table made of four wide horizontal planks of very dark walnut, equal in height. Fine horizontal grain, a thin black seam between planks with a faint worn highlight on its lower edge, a few small knots and old scratches. Even, low light over the whole square, with no vignette and no bright spot, so that the left edge continues into the right one and the top into the bottom. Very dark overall: the lightest grain is a deep brown (about #4a3220), the average about #2c1c12. The table is empty.",
+      "aspect": "1:1",
+      "minSide": 1024,
+      "background": "opaque",
+      "crop": false,
+      "path": "art/queue/source/stash/table-planks.png",
+      "acceptance": [
+        "Repeats in both directions without a visible join.",
+        "Nothing lighter than a deep brown: cream text and the item paintings read on every part of it.",
+        "Four horizontal planks seen straight from above, with no perspective, objects, text or frame."
+      ],
+      "notes": "The drawn planks stay as they are until this is imported.",
+      "createdAt": "2026-12-23T20:48:42.116Z",
+      "updatedAt": "2026-12-23T20:48:42.116Z",
+      "attempts": []
     }
   ]
 }

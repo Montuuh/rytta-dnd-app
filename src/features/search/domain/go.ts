@@ -4,6 +4,7 @@ import {
   Eye,
   Gift,
   LayoutDashboard,
+  PackageOpen,
   Plus,
   TrendingUp,
   UserPlus,
@@ -49,6 +50,8 @@ export type GoKey =
   | 'switcher.setLevel'
   | 'start.preview'
   | 'next.title'
+  | 'stash.title'
+  | 'search.kw.stash'
   | 'switcher.kw.nextSession'
   | `switcher.kw.${DmPlace | ActionId}`
   | ModuleEntry['label']
@@ -103,6 +106,18 @@ export function goDocs(input: GoInput): SearchEntryOf<'go'>[] {
       icon: CalendarDays,
       place: 'screen',
     })
+  // RYT-265: the stash is a view of Inventario, and people look for it by its own name.
+  const inventory = screens.findIndex(({ id }) => id === 'screen-inventory')
+  if (inventory >= 0)
+    screens.splice(
+      inventory + 1,
+      0,
+      doc('screen-stash', 'stash.title', 'search.kw.stash', {
+        to: `/campaign/${campaignId}/inventory?view=stash`,
+        icon: PackageOpen,
+        place: 'screen',
+      }),
+    )
   if (input.role === 'player')
     return input.modules.includes('party') ? [...screens, nextSession('/party')] : screens
 

@@ -1,4 +1,11 @@
-import { deliveryLeft, type NewsRow, type NewsRowOf, type NewsSummary } from './news'
+import {
+  deliveryLeft,
+  type NewsItem,
+  type NewsRow,
+  type NewsRowOf,
+  type NewsSummary,
+  type NewsThing,
+} from './news'
 
 export type LootCardContext = {
   /** Players only: not the DM, not the DM's Player preview, not the table display. */
@@ -12,41 +19,139 @@ export type LootCardContext = {
 export const lootCardWanted = (summary: NewsSummary | undefined, context: LootCardContext) =>
   context.player && context.online && !context.combatLive && (summary?.cards ?? 0) > 0
 
-export type LootCard = {
-  /** The newest loot the card shows, with its first item's picture. */
-  row: NewsRowOf<'item_received'>
-  /** Everything else waiting for a card: "y 2 cosas más". */
+/** What several batches left in the stash, as one card tells it. */
+export type StashLeft = {
+  things: (Pick<NewsItem, 'name' | 'quantity'> & { thing: NewsThing | null })[]
+  /** Unlisted things beyond the ones the server names. */
   more: number
-  /** Rows the card stands for; closing it marks them shown (and seen), at most 20. */
-  ids: string[]
+  gold: number
 }
 
+export type LootCard = {
+  /** Rows the card stands for; closing it marks them shown (and seen), at most 20. */
+  ids: string[]
+} & (
+  | {
+      kind: 'mine'
+      /** The newest loot the card shows, with its first item's picture. */
+      row: NewsRowOf<'item_received'>
+      /** Everything else of one's own waiting for a card: "y 2 cosas más". */
+      more: number
+      stash: StashLeft | null
+    }
+  | {
+      kind: 'stash'
+      row: NewsRowOf<'stash_left'>
+      stash: StashLeft
+      /** Gold the same batches gave this person. */
+      forYou: number
+    }
+)
+
 const cardIdsMax = 20
+const isMine = (row: NewsRow) => row.kind === 'item_received'
 const itemCount = (row: NewsRowOf<'item_received'>) => {
   const left = deliveryLeft(row)
   return left.items.length + left.unlisted
 }
+/** What was given during an absence arrives when its character is back. */
+const arrivedAt = (row: NewsRow) => Date.parse(row.away ? row.updated_at : row.created_at)
+const newestFirst = (a: NewsRow, b: NewsRow) => arrivedAt(b) - arrivedAt(a)
+
+/** A row still waiting for its card, with something in it that stands. */
+function waits(row: NewsRow): row is NewsRowOf<'item_received' | 'stash_left'> {
+  if ((row.kind !== 'item_received' && row.kind !== 'stash_left') || !row.card_pending) return false
+  const left = deliveryLeft(row)
+  return !row.undone && (left.items.length > 0 || (row.kind === 'stash_left' && !!left.gold))
+}
+
+/** Gold the DM handed this person in a batch that also left something in the stash. */
+const isShareOf = (stash: readonly NewsRow[], row: NewsRow): row is NewsRowOf<'gold_changed'> =>
+  row.kind === 'gold_changed' &&
+  row.payload.movement === 'loot' &&
+  row.payload.delta > 0 &&
+  !row.seen &&
+  !row.undone &&
+  // Rows of one batch are written at the same instant.
+  stash.some((other) => other.created_at === row.created_at)
 
 /**
- * The loot card shows once, for loot that arrived before this app start (what arrives while the
- * app is open gets the notice instead). Undone loot never shows.
+ * The arrivals since `since` that ask for a card at the moment they come: what the DM left in the
+ * stash, with what the same batch gave this person, and what waited for them while they were away.
+ * On a screen in use they are told by the notice instead.
  */
-export function pickLootCard(rows: readonly NewsRow[], appStartedAt: number): LootCard | null {
-  const waiting = rows
+export function liveCardIds(rows: readonly NewsRow[], since: string): string[] {
+  const start = Date.parse(since)
+  const fresh = rows.filter((row) => !row.seen && Date.parse(row.updated_at) > start)
+  const stash: NewsRow[] = fresh.filter((row) => row.kind === 'stash_left' && waits(row))
+  return fresh
     .filter(
-      (row): row is NewsRowOf<'item_received'> =>
-        row.kind === 'item_received' &&
-        row.card_pending &&
-        !row.undone &&
-        deliveryLeft(row).items.length > 0 &&
-        Date.parse(row.created_at) < appStartedAt,
+      (row) =>
+        stash.includes(row) ||
+        isShareOf(stash, row) ||
+        (isMine(row) &&
+          waits(row) &&
+          (row.away || stash.some((other) => other.created_at === row.created_at))),
     )
-    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
-  const [row, ...rest] = waiting
-  if (!row) return null
+    .map((row) => row.id)
+}
+
+function stashLeft(rows: readonly NewsRowOf<'stash_left'>[]): StashLeft {
+  const lefts = rows.map((row) => ({ row, left: deliveryLeft(row) }))
   return {
-    row,
-    more: itemCount(row) - 1 + rest.reduce((sum, other) => sum + itemCount(other), 0),
-    ids: waiting.slice(0, cardIdsMax).map((entry) => entry.id),
+    things: lefts.flatMap(({ row, left }) =>
+      left.items.map((item, at) => ({
+        name: item.name,
+        quantity: item.quantity,
+        thing: thingOf(row, at),
+      })),
+    ),
+    more: lefts.reduce((sum, { left }) => sum + left.unlisted, 0),
+    gold: lefts.reduce((sum, { left }) => sum + (left.gold?.delta ?? 0), 0),
+  }
+}
+/** What the server sent to paint one of the first three items. */
+export const thingOf = (row: NewsRowOf<'stash_left'>, at: number): NewsThing | null =>
+  row.subject?.things[at] ?? null
+
+export type CardMoment = {
+  /** When this page was loaded: a gift older than that gets its card, a later one the notice. */
+  startedAt: number
+  /** What was already there on entering the campaign; null before the first look. */
+  since: string | null
+  /** Arrivals chosen for a card when they came. */
+  live: ReadonlySet<string>
+}
+
+/** The one card for everything that waits for one: this person's things first, then the stash. */
+export function pickLootCard(rows: readonly NewsRow[], moment: CardMoment): LootCard | null {
+  const { startedAt, since, live } = moment
+  const due = (row: NewsRow) =>
+    live.has(row.id) ||
+    (isMine(row) && !row.away
+      ? Date.parse(row.created_at) < startedAt
+      : since !== null && Date.parse(row.updated_at) <= Date.parse(since))
+  const waiting = rows.filter((row) => waits(row) && due(row)).sort(newestFirst)
+  const mine = waiting.filter((row) => row.kind === 'item_received')
+  const stash = waiting.filter((row) => row.kind === 'stash_left')
+  const shares = rows.filter((row) => isShareOf(stash, row))
+  const ids = [...mine, ...stash, ...shares].slice(0, cardIdsMax).map((row) => row.id)
+  const [first, ...rest] = mine
+  const left = stash.length > 0 ? stashLeft(stash) : null
+  if (first)
+    return {
+      kind: 'mine',
+      row: first,
+      more: itemCount(first) - 1 + rest.reduce((sum, row) => sum + itemCount(row), 0),
+      stash: left,
+      ids,
+    }
+  if (!left) return null
+  return {
+    kind: 'stash',
+    row: stash[0]!,
+    stash: left,
+    forYou: shares.reduce((sum, row) => sum + row.payload.delta, 0),
+    ids,
   }
 }

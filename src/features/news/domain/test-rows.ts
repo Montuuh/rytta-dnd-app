@@ -45,6 +45,13 @@ const payloads: Record<NewsKind, Record<string, unknown>> = {
   chronicle_revealed: { subjects: [{ type: 'person', id: id(500) }] },
   level_available: { level: 4 },
   rest_resolved: { rest_kind: 'long', status: 'done' },
+  stash_left: {
+    items: [
+      { event_id: id(720), item_id: id(721), definition_id: id(722), name: 'Farol', quantity: 1 },
+      { event_id: id(730), item_id: id(731), definition_id: id(732), name: 'Poción', quantity: 3 },
+    ],
+    gold: { delta: 120, reason: null },
+  },
 }
 
 const modules: Record<NewsKind, string> = {
@@ -62,6 +69,7 @@ const modules: Record<NewsKind, string> = {
   chronicle_revealed: 'chronicles',
   level_available: 'party',
   rest_resolved: 'party',
+  stash_left: 'inventory',
 }
 
 /** A raw row as `list_my_news` answers it. */
@@ -71,17 +79,17 @@ export function rawRow(kind: NewsKind, overrides: Record<string, unknown> = {}) 
     id: id(++serial),
     kind,
     module: modules[kind],
-    character_id: characterId,
-    character_name: 'Bruna',
+    character_id: kind === 'stash_left' ? null : characterId,
+    character_name: kind === 'stash_left' ? null : 'Bruna',
     actor_name: 'Koka',
-    subject_id: id(400),
+    subject_id: kind === 'stash_left' ? null : id(400),
     subject: { title: 'El pozo seco', picture_path: null },
     payload: payloads[kind],
     created_at: at,
     updated_at: at,
     session: null,
     seen: false,
-    card_pending: kind === 'item_received',
+    card_pending: kind === 'item_received' || kind === 'stash_left',
     undone: false,
     ...overrides,
   }

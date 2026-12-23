@@ -9,6 +9,7 @@ import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/shared/ui/kit/empt
 import { Skeleton } from '@/shared/ui/kit/skeleton'
 import { economySnapshotQuery } from '../../api'
 import { useGoldMovements } from '../../gold-api'
+import { riverOf } from '../../domain/gold'
 import type { RiverLevel } from '../../domain/snapshot'
 import { formatGold } from '../format'
 import './gold.css'
@@ -52,7 +53,10 @@ function Level({ level, scale, current }: { level: RiverLevel; scale: number; cu
       ? t('gold.river.between', { from: date(level.from), to: date(level.to) })
       : t('gold.river.since', { date: date(level.from) })
     : t('gold.river.before')
-  const heading = t('gold.river.level', { level: level.level })
+  const heading =
+    level.level === null
+      ? t('economy.river.noLevel')
+      : t('gold.river.level', { level: level.level })
   const empty = incoming.length === 0 && outgoing.length === 0
 
   const table = (
@@ -165,7 +169,7 @@ export function GoldRiver({ campaignId, title }: { campaignId: string; title: st
   const { state } = useAuth()
   const query = useQuery({ ...economySnapshotQuery(state.user?.id ?? '', campaignId) })
   const moves = useGoldMovements(campaignId, null)
-  const river = query.data?.river
+  const river = query.data && riverOf(query.data)
   const section = (content: ReactNode) => (
     <section aria-labelledby="gd-river-title">
       <h3 id="gd-river-title" className="gd-h">

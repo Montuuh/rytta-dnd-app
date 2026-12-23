@@ -5,6 +5,7 @@ import { Backpack, Undo2 } from 'lucide-react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import {
+  stashSide,
   undoRemainingMs,
   type InventoryEvent,
   type ItemDefinition,
@@ -99,6 +100,7 @@ export function Ledger({
           stacks.get(event.item_id)?.definition_id ??
           (event.after_value.definition_id as string | undefined)
         const definition = definitionId ? definitions.get(definitionId) : undefined
+        const side = stashSide(event)
         const remaining = undoRemainingMs(event, now, dm, userId)
         const name = definition
           ? localizedName(definition, i18n.language)
@@ -114,7 +116,7 @@ export function Ledger({
             </span>
             <div className="ledger-body">
               <Text size="sm" className="user-copy">
-                {t(`inventory.ledger.${event.kind}`, {
+                {t(side ? `stash.ledger.${side}` : `inventory.ledger.${event.kind}`, {
                   actor: actorName(event.actor_id),
                   name,
                   amount: Math.abs(event.quantity_delta),

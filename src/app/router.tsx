@@ -50,6 +50,8 @@ import { CampaignTreasuryLayer } from '@/features/economy'
 import { SearchLayer } from '@/features/search'
 // RYT-256: the header's bell brings the news with the app, so its layer has no load of its own to fail.
 import { HubNewsMark, NewsLayer } from '@/features/news'
+// RYT-265: the stash is a view of the inventory; the slot is light and its view loads when opened.
+import { stashSlot } from '@/features/stash'
 
 // RYT-034: campaign pages render inside the trade layer (invitation popup, window, dock).
 const TradeLayer = lazyPart(() =>
@@ -422,7 +424,10 @@ export function AppRouter() {
                                         <Route path="next-session" element={<NextSessionPage />} />
                                         {/* RYT-027: the storeroom moved into the DM Command Center. */}
                                         <Route path="items" element={<ItemsRedirect />} />
-                                        <Route path="inventory" element={<InventoryPage />} />
+                                        <Route
+                                          path="inventory"
+                                          element={<InventoryPage stash={stashSlot} />}
+                                        />
                                         <Route path="shops" element={<ShopsPage />} />
                                         <Route path="quests" element={<QuestsPage />} />
                                         <Route path="chronicles/*" element={<ChroniclesPage />} />

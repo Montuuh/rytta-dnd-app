@@ -1,0 +1,138 @@
+/* RYT-265 (G3): the table the group's things lie on. Dark wood in every theme, since the paintings
+   have a dark ground: its inks are its own, and the theme's tokens are set again inside it so a
+   focus ring or a dashed edge reads there too. The planks are drawn; a painted texture would only
+   replace `--stash-planks`. */
+.stash-wood {
+  --stash-ink: #f8eedb;
+  --stash-ink-soft: #e6d3b1;
+  --stash-gold: #f8c878;
+  --stash-line: #c6a67f;
+  --stash-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='384'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .16' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .82 0 0 0 0 .52 0 0 0 0 .3 .38 .24 0 0 -.23'/%3E%3C/filter%3E%3Crect width='480' height='384' filter='url(%23g)'/%3E%3C/svg%3E");
+  /* One plank is 96px: a dark seam, the light that catches its edge, and its own tone. */
+  --stash-planks:
+    repeating-linear-gradient(
+      180deg,
+      rgba(6, 3, 1, 0.85) 0 2px,
+      rgba(255, 196, 130, 0.09) 2px 4px,
+      transparent 4px 60px,
+      rgba(6, 3, 1, 0.22) 96px
+    ),
+    repeating-linear-gradient(
+      180deg,
+      rgba(255, 180, 100, 0.05) 0 96px,
+      rgba(0, 0, 0, 0.2) 96px 192px,
+      rgba(255, 180, 100, 0.09) 192px 288px,
+      rgba(0, 0, 0, 0.1) 288px 384px
+    ),
+    var(--stash-grain);
+
+  --app-text: var(--stash-ink);
+  --app-muted: var(--stash-ink-soft);
+  --app-focus: #f6c478;
+  --app-accent: #eda145;
+
+  position: relative;
+  /* The paintings blend with this ground and with nothing under it. */
+  isolation: isolate;
+  border-radius: 14px;
+  color: var(--stash-ink);
+  background:
+    radial-gradient(110% 26rem at 62% 0, rgba(255, 170, 80, 0.17), transparent 72%),
+    linear-gradient(rgba(12, 7, 4, 0.05), rgba(12, 7, 4, 0.42)), var(--stash-planks), #23160d;
+  box-shadow:
+    inset 0 0 0 1px #5a412c,
+    inset 0 2px 0 rgba(255, 205, 140, 0.13);
+}
+.stash-table {
+  padding: 0 6px 14px;
+}
+.stash-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+  min-height: 68px;
+  padding: 0 6px 0 12px;
+}
+.stash-title {
+  margin: 0;
+  font-family: Georgia, Cambria, serif;
+  font-size: var(--fs-h2);
+  font-weight: 600;
+  line-height: 1.2;
+  text-shadow: 0 1px 4px #000;
+}
+.stash-title:focus {
+  outline: none;
+}
+.stash-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(6.5rem, 100%), 1fr));
+  gap: 6px 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stash-place {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 14px;
+  min-height: calc(104px + 2.9rem);
+  padding-top: 14px;
+}
+.stash-place > span {
+  width: 76px;
+  height: 76px;
+  border-radius: 40%;
+  background: rgba(255, 205, 150, 0.08);
+}
+.stash-place > span + span {
+  width: 64px;
+  height: 12px;
+  border-radius: 6px;
+}
+@media (min-width: 48em) {
+  .stash-table {
+    padding: 0 12px 18px;
+  }
+  .stash-head {
+    min-height: 80px;
+    padding: 0 10px 0 14px;
+  }
+  .stash-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(7.5rem, 100%), 1fr));
+  }
+  .stash-place {
+    min-height: calc(116px + 2.9rem);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stash-table[aria-busy] .stash-place {
+    animation: stash-wait 1.6s ease-in-out infinite alternate;
+  }
+  @keyframes stash-wait {
+    to {
+      opacity: 0.45;
+    }
+  }
+}
+
+/* The inventory page with its fourth place. The switch takes two rows of two when large text no
+   longer fits four words side by side. */
+.view-switch[data-four] {
+  container: view-switch / inline-size;
+  flex-wrap: wrap;
+}
+@container view-switch (max-width: 20rem) {
+  .view-switch[data-four] > .mantine-SegmentedControl-control {
+    flex: 1 0 50%;
+  }
+}
+.inventory-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+}

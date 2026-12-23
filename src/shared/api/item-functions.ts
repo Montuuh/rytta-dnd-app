@@ -7,8 +7,11 @@ type Keyed = { request_id: string }
 type Call<A> = { Args: Campaign & A; Returns: Json }
 export type ItemFunctions = {
   delete_loot_batch: Call<Keyed & { target_batch: string }>
-  list_loot_batches: Call<{ after_name: string | null }>
+  // RYT-265 (20270302130000): without with_stash, batches with a line for the stash are left out.
+  list_loot_batches: Call<{ after_name: string | null; with_stash?: boolean }>
   // RYT-211 (20270108120000): gold is {lines:[{character_id, amount}], reason?}; allocations may be empty with it.
+  // RYT-265: an allocation carries either character_id or stash: true; gold may carry stash: amount
+  // instead of lines.
   distribute_loot: Call<
     Keyed & { allocations: Json; batch_name: string | null; gold?: Json | null }
   >

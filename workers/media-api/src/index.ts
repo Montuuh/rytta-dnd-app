@@ -4,6 +4,7 @@
 import {
   allowedOrigin,
   clampSeconds,
+  copyRequest,
   environmentOf,
   isBucket,
   isPublicBucket,
@@ -13,10 +14,11 @@ import {
   signToken,
   verifyToken,
   type Bucket,
+  type CopyRequest,
   type Env as Environment,
 } from './lib.ts'
 
-type R2Object = { etag: string; size: number }
+type R2Object = { etag: string; size: number; httpMetadata?: { contentType?: string } }
 type R2 = {
   put: (
     key: string,
@@ -28,7 +30,6 @@ type R2 = {
     | (R2Object & {
         body: ReadableStream
         httpEtag: string
-        httpMetadata?: { contentType?: string }
       })
     | null
   >
@@ -141,6 +142,111 @@ const settle = (env: Env, entries: Settlement[]) =>
     null,
     true,
   )
+
+type Incoming = {
+  bucket: Bucket
+  path: string
+  environment: Environment
+  size: number
+  type: string
+  body: () => ReadableStream | Promise<ReadableStream>
+}
+
+/** Writes one new file for the person: an upload's bytes or those of a copy. */
+async function keep(
+  env: Env,
+  file: Incoming,
+  authorization: string,
+  forwarded: Record<string, string>,
+  cors: Record<string, string>,
+) {
+  const { bucket, path, environment, size, type } = file
+  const target = store(env, bucket, environment)
+  const key = objectKey(bucket, path)
+  // Reserve the record first: the database refuses a second writer of the same path, a quota
+  // or the cap before a byte reaches R2, so nothing is ever overwritten.
+  const reserved = await rpc<boolean>(
+    env,
+    'media_record',
+    { target_bucket: bucket, object_name: path, object_size: size, object_type: type },
+    authorization,
+    true,
+    forwarded,
+  )
+  if (reserved !== true) return failure(403, refused, cors)
+  try {
+    // R2 refuses a body whose length differs from Content-Length, so the record's size holds.
+    await target.put(key, await file.body(), { httpMetadata: { contentType: type } })
+  } catch {
+    await rpc(
+      env,
+      'media_forget',
+      { target_bucket: bucket, object_names: [path] },
+      authorization,
+      true,
+      forwarded,
+    )
+    return failure(500, 'Upload failed', cors)
+  }
+  // RYT-202: mark the record as stored. When the record is gone (the sweep forgot it while
+  // the bytes were still on their way, or the file was removed meanwhile), the bytes go too.
+  // When the confirmation itself fails, the file stays and the sweep confirms it later.
+  const settled = await settle(env, [{ bucket, name: path, stored: true }])
+  if (settled && settled.stored === 0) {
+    await target.delete(key).catch(() => null)
+    return failure(500, 'Upload failed', cors)
+  }
+  return json({ Key: `${bucket}/${path}`, Id: crypto.randomUUID() }, 200, cors)
+}
+
+/** Where the original of a copy is. Paintings are production files for every environment. */
+function original(env: Env, { bucket, path }: CopyRequest['from']) {
+  if (bucket === 'paintings') return { files: env.MEDIA, key: `paintings/${path}` }
+  const environment = environmentOf(path) ?? 'public'
+  return { files: store(env, bucket, environment), key: objectKey(bucket, path) }
+}
+
+/**
+ * RYT-266: copies a picture the caller may read into `shown-pictures`, where the database decides
+ * who sees it. No byte passes through the DM's phone, and a painting's address, which is its name,
+ * never reaches a Player.
+ */
+async function copyShown(
+  env: Env,
+  { from, to, environment }: CopyRequest,
+  authorization: string,
+  cors: Record<string, string>,
+) {
+  if (from.bucket !== 'paintings' && !isPublicBucket(from.bucket)) {
+    const allowed = await authorize(env, from.bucket, [from.path], 'read', authorization, {})
+    if (allowed?.[0] !== true) return failure(403, 'Forbidden', cors)
+  }
+  const { files, key } = original(env, from)
+  let found: R2Object | null
+  try {
+    found = await files.head(key)
+  } catch {
+    return failure(500, 'Copy failed', cors)
+  }
+  if (!found) return failure(404, 'Object not found', cors)
+  const type = (found.httpMetadata?.contentType ?? '').split(';')[0]!.trim()
+  const limit = limits['shown-pictures']
+  if (!limit.types.includes(type)) return failure(415, 'Invalid mime type', cors)
+  if (!(found.size > 0 && found.size <= limit.bytes)) return failure(413, 'Payload too large', cors)
+  const body = async () => {
+    const object = await files.get(key)
+    if (!object) throw new Error('gone')
+    return object.body
+  }
+  return keep(
+    env,
+    { bucket: 'shown-pictures', path: to, environment, size: found.size, type, body },
+    authorization,
+    // An assistant shows nothing: its pass is not handed on, so the database refuses its token.
+    {},
+    cors,
+  )
+}
 
 /**
  * RYT-202: the hourly sweep. Reservations older than an hour that were never confirmed are looked
@@ -289,53 +395,21 @@ export default {
       if (!limit.types.includes(type)) return failure(415, 'Invalid mime type', cors)
       if (!(Number.isInteger(size) && size > 0 && size <= limit.bytes))
         return failure(413, 'Payload too large', cors)
-      // Reserve the record first: the database refuses a second writer of the same path, a quota
-      // or the cap before a byte reaches R2, so nothing is ever overwritten.
-      const reserved = await rpc<boolean>(
+      const body = request.body
+      return keep(
         env,
-        'media_record',
-        {
-          target_bucket: target.bucket,
-          object_name: target.path,
-          object_size: size,
-          object_type: type,
-        },
+        { bucket: target.bucket, path: target.path, environment, size, type, body: () => body },
         authorization,
-        true,
         forwarded,
+        cors,
       )
-      if (reserved !== true) return failure(403, refused, cors)
-      try {
-        // R2 refuses a body whose length differs from Content-Length, so the record's size holds.
-        await store(env, target.bucket, environment).put(
-          objectKey(target.bucket, target.path),
-          request.body,
-          { httpMetadata: { contentType: type } },
-        )
-      } catch {
-        await rpc(
-          env,
-          'media_forget',
-          { target_bucket: target.bucket, object_names: [target.path] },
-          authorization,
-          true,
-          forwarded,
-        )
-        return failure(500, 'Upload failed', cors)
-      }
-      // RYT-202: mark the record as stored. When the record is gone (the sweep forgot it while
-      // the bytes were still on their way, or the file was removed meanwhile), the bytes go too.
-      // When the confirmation itself fails, the file stays and the sweep confirms it later.
-      const settled = await settle(env, [
-        { bucket: target.bucket, name: target.path, stored: true },
-      ])
-      if (settled && settled.stored === 0) {
-        await store(env, target.bucket, environment)
-          .delete(objectKey(target.bucket, target.path))
-          .catch(() => null)
-        return failure(500, 'Upload failed', cors)
-      }
-      return json({ Key: `${target.bucket}/${target.path}`, Id: crypto.randomUUID() }, 200, cors)
+    }
+
+    if (target.kind === 'copy') {
+      const copy = copyRequest(await request.json().catch(() => null))
+      return copy
+        ? copyShown(env, copy, authorization, cors)
+        : failure(400, 'Invalid request', cors)
     }
 
     if (target.kind === 'remove') {

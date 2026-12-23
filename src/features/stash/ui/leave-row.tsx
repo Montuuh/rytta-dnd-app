@@ -1,0 +1,110 @@
+import { useEffect, useId, useRef, useState, type ComponentProps } from 'react'
+import { UnstyledButton } from '@mantine/core'
+import { ChevronDown } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { useCampaign } from '@/features/campaigns'
+import { Stepper, type InventoryPage } from '@/features/inventory'
+import { useStashAction } from '../api'
+import { thingName } from '../domain/things'
+import { withCount } from './format'
+import { ActButton, WriteFailure } from './parts'
+import { SackIcon } from './sack-icon'
+import './stash.css'
+
+type Props = ComponentProps<NonNullable<ComponentProps<typeof InventoryPage>['stash']>['Leave']>
+
+/**
+ * RYT-265 (G1): "Dejar en el alijo" in the sheet of something of yours. One unit goes at once; with
+ * more, or with a note the group will read, the row opens and asks first.
+ */
+export function LeaveRow({
+  stack,
+  definition,
+  characterId,
+  disabled,
+  open,
+  onOpenChange,
+  onLeft,
+}: Props) {
+  const { t, i18n } = useTranslation()
+  const campaign = useCampaign()
+  const writer = useStashAction(campaign.id)
+  const id = useId()
+  const body = useRef<HTMLDivElement>(null)
+  const [wanted, setWanted] = useState<number | null>(1)
+  const amount = Math.min(wanted ?? 1, stack.quantity)
+  const asks = stack.quantity > 1 || stack.notes.trim() !== ''
+  const name = thingName({ definition, custom_name: stack.custom_name }, i18n.language)
+  const leave = (quantity: number) =>
+    writer.send(
+      { kind: 'leave', characterId, lines: [{ item_id: stack.id, quantity }] },
+      (answer) =>
+        onLeft(
+          t('stash.left', { item: withCount(name, answer.quantity ?? quantity) }),
+          quantity >= stack.quantity,
+        ),
+    )
+  useEffect(() => {
+    if (!open) return
+    const first =
+      body.current?.querySelector<HTMLElement>('input') ?? body.current?.querySelector('button')
+    first?.focus()
+    body.current?.scrollIntoView({ block: 'nearest' })
+  }, [open])
+  const busy = writer.pending || disabled
+  const lost = writer.reason === 'lost'
+  return (
+    <div className="item-card-discard stash-leave">
+      <UnstyledButton
+        className="item-card-disclosure"
+        aria-expanded={asks ? open : undefined}
+        aria-controls={asks ? id : undefined}
+        aria-disabled={busy || undefined}
+        onClick={() => {
+          if (busy) return
+          if (asks) onOpenChange(!open)
+          else if (lost) writer.retry()
+          else leave(1)
+        }}
+      >
+        <SackIcon size={20} aria-hidden="true" />
+        <span className="stash-leave-word">
+          {!asks && writer.pending
+            ? t('stash.leaving')
+            : !asks && lost
+              ? t('common.retry')
+              : t('stash.leave')}
+        </span>
+        {asks && <ChevronDown size={18} aria-hidden="true" className="item-card-chevron" />}
+      </UnstyledButton>
+      {asks && (
+        <div id={id} ref={body} hidden={!open} className="item-card-discard-body">
+          {stack.quantity > 1 && (
+            <Stepper
+              label={t('stash.amount')}
+              min={1}
+              max={stack.quantity}
+              required
+              longPress
+              value={amount}
+              maxMessage={t('stash.haveOnly', { count: stack.quantity })}
+              onChange={setWanted}
+            />
+          )}
+          {stack.notes.trim() !== '' && <p className="stash-line">{t('stash.noteGoes')}</p>}
+          <ActButton
+            writer={writer}
+            kind="leave"
+            busy={t('stash.leaving')}
+            blocked={disabled}
+            variant="light"
+            onAct={() => leave(amount)}
+          >
+            {stack.quantity > 1 ? t('stash.leaveSome', { n: amount }) : t('stash.leave')}
+          </ActButton>
+        </div>
+      )}
+      <WriteFailure writer={writer} />
+    </div>
+  )
+}

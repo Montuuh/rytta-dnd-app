@@ -427,7 +427,15 @@ describe('RYT-211 reconstruction', () => {
     await db.exec(readFileSync(`supabase/migrations/${migration}`, 'utf8'))
     // The rerun brings back its own list_gold_movements beside the one RYT-247 replaced it with
     // (a fifth argument), which makes calls ambiguous: that later migration runs again too.
-    await db.exec(readFileSync('supabase/migrations/20270214120000_starting_kits.sql', 'utf8'))
+    // So do the files of RYT-265, which replaced it once more (a sixth argument) and gave the purses
+    // their way to the stash.
+    for (const later of [
+      '20270214120000_starting_kits.sql',
+      '20270302120000_stash.sql',
+      '20270302125000_stash_rpcs.sql',
+      '20270302130000_stash_loot_and_sales.sql',
+    ])
+      await db.exec(readFileSync(`supabase/migrations/${later}`, 'utf8'))
     expect(
       await scalar<number>(
         'select (select count(*) from public.gold_movements) + (select count(*) from pre.gold_movements) result',
@@ -1216,7 +1224,8 @@ describe('RYT-211 access', () => {
     // RYT-247: claim_starting_kit only asks whether the Player's own character has a movement (and
     // whether a request id is taken); undo_starting_kit is DM-only. Since 20270215120000 the
     // movement question is private.starting_kit_block, which starting_kit_status turns into a
-    // boolean about a character the caller may play.
+    // boolean about a character the caller may play. RYT-265: stash_begin asks whether a request id
+    // is taken.
     expect(
       await scalar<string[]>(
         `select array_agg(distinct p.proname::text order by p.proname::text) result from pg_proc p
@@ -1244,6 +1253,7 @@ describe('RYT-211 access', () => {
       'set_character_resources',
       'set_reward_promise_status',
       'starting_kit_block',
+      'stash_begin',
       'undo_gold',
       'undo_starting_kit',
     ])

@@ -86,4 +86,28 @@ describe('news rows', () => {
       parseNewsRow(rawRow('item_removed', { payload: { items: [], more_undone: 2 } })),
     ).not.toBeNull()
   })
+
+  it('reads what the DM left in the stash, with what the card paints (RYT-265)', () => {
+    const thing = {
+      definition_id: id(722),
+      name: 'Farol',
+      translations: { en: { name: 'Lantern' } },
+      icon: 'lantern',
+      category: 'gear',
+      basic_key: 'lantern',
+      image_path: null,
+    }
+    const parse = (things: unknown) =>
+      parseNewsRow(
+        rawRow('stash_left', { subject: { title: 'Farol', picture_path: null, things } }),
+      )
+    expect(parse([thing])?.subject?.things).toEqual([thing])
+    // What cannot be painted never hides the row.
+    expect(parse([{ name: 3 }])?.subject?.things).toEqual([])
+    // Only gold: the payload brings no items.
+    const gold = parseNewsRow(
+      rawRow('stash_left', { payload: { gold: { delta: 40, reason: null } } }),
+    )
+    expect(gold).toMatchObject({ away: false, payload: { items: [], gold: { delta: 40 } } })
+  })
 })

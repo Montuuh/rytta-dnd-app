@@ -133,15 +133,6 @@ export function daysLeft(removedAt: string, now: number) {
   return Math.min(removedDays, Math.max(0, Math.ceil((end - now) / 86_400_000)))
 }
 
-/** The side lengths a picture is stored at: its long side at most `max`, never enlarged. */
-export function fitWithin(width: number, height: number, max: number) {
-  const scale = Math.min(1, max / Math.max(width, height))
-  return {
-    width: Math.max(1, Math.round(width * scale)),
-    height: Math.max(1, Math.round(height * scale)),
-  }
-}
-
 /** What a Player receives: the DM previewing as a Player sees the same (DM-only pictures and tags gone). */
 export function playerAlbum(album: Album, chronicle: Chronicle): Album {
   const visible = new Set(chronicle.people.map((person) => person.id))

@@ -92,11 +92,17 @@ describe('public to pre bulk refresh', () => {
     // RYT-258 adds private.chronicle_places.
     // RYT-263 adds private.next_sessions and next_session_answers.
     // RYT-264 adds private.push_settings, push_devices and push_outbox.
-    expect(report.rows[0]!.result.tables).toHaveLength(137)
+    // RYT-265 adds stash_signals and private.stashes, stash_lots and stash_moves.
+    // RYT-266 adds show_signals and private.table_shows and table_show_people.
+    expect(report.rows[0]!.result.tables).toHaveLength(144)
     expect((await db.query("select to_regnamespace('pre') ns")).rows).toEqual([{ ns: null }])
     await db.exec('commit')
   })
   it('clones data, foreign keys, audit triggers, grants and RLS; writes stay in PRE', async () => {
+    // RYT-265: a stash with gold, to be copied like the satchels.
+    await asUser(dm)
+    await db.query('select public.change_stash_gold($1, null, 12, $2)', [campaign, randomUUID()])
+    await db.exec('reset role')
     await db.exec(
       withExposureSql(
         etlCommand(['--apply']).query,
@@ -152,6 +158,21 @@ describe('public to pre bulk refresh', () => {
       { schema: 'pre', deferrable: true, deferred: true, fn: 'pre_private.gold_journal_guard()' },
       { schema: 'public', deferrable: true, deferred: true, fn: 'private.gold_journal_guard()' },
     ])
+    // RYT-265: PRE works on its own copy of the stash, with its guard.
+    await asUser(dm)
+    await db.query('select pre.change_stash_gold($1, null, -5, $2)', [campaign, randomUUID()])
+    expect(
+      (
+        await db.query(
+          "select pre.get_stash($1) ->> 'gold' pre, public.get_stash($1) ->> 'gold' public",
+          [campaign],
+        )
+      ).rows,
+    ).toEqual([{ pre: '7.00', public: '12.00' }])
+    await db.exec('reset role')
+    await expect(
+      db.query('update pre_private.stashes set gold = 1, revision = revision + 1'),
+    ).rejects.toThrow('Stash gold change without move')
     await asUser(dm)
     expect((await db.query('select * from pre.character_events')).rows).toHaveLength(4)
     expect((await db.query('select * from public.character_events')).rows).toHaveLength(3)
@@ -304,6 +325,10 @@ describe('public to pre bulk refresh', () => {
         'private.push_devices',
         'private.push_outbox',
         'private.push_settings',
+        // RYT-266: nor what a DM showed, nor to whom.
+        'private.table_shows',
+        'private.table_show_people',
+        'public.show_signals',
       ].sort(),
     )
     for (const [schema, table] of joinTables)

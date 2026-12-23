@@ -14,6 +14,9 @@ const referenced: unknown[] = []
 const removed: string[][] = []
 // RYT-156: the DM's values, read apart from the table select.
 let values: Record<string, number> = {}
+// RYT-265: what the server answers to a delivery, and what it was sent.
+let delivery: { data: unknown; error: { message: string; code?: string } | null }
+const delivered: unknown[] = []
 
 function definitionsQuery() {
   const filters: Record<string, unknown> = {}
@@ -42,7 +45,11 @@ vi.mock('@/shared/api/supabase', () => ({
   activeSchema: () => 'pre',
   getSupabase: () => ({
     from: () => definitionsQuery(),
-    rpc: () => {
+    rpc: (name: string, body: unknown) => {
+      if (name === 'distribute_loot') {
+        delivered.push(body)
+        return Promise.resolve(delivery)
+      }
       const call = Promise.resolve({ data: values, error: null })
       return Object.assign(call, { abortSignal: () => call })
     },
@@ -151,5 +158,38 @@ describe('catalogue paging', () => {
     await repository.discardItemUpload(campaign, `public/${campaign}/live.webp`)
     await repository.discardItemUpload(campaign, 'pre/00000000-0000-4000-8000-000000000000/x.webp')
     expect(removed).toEqual([])
+  })
+})
+
+describe('RYT-265 a delivery', () => {
+  const thing = { definition_id: definition(1).id, quantity: 3 }
+  const input = {
+    allocations: [{ stash: true as const, ...thing, revision: 2 }],
+    name: null,
+    requestId: definition(9).id,
+    gold: { stash: 120, reason: 'El faro' },
+  }
+  it('sends things and gold for the stash as the server takes them', async () => {
+    delivered.length = 0
+    delivery = { data: { allocations: [{ stash: true, ...thing }], batch_id: null }, error: null }
+    await repository.distributeLoot(campaign, input)
+    expect(delivered).toEqual([
+      {
+        target_campaign: campaign,
+        allocations: input.allocations,
+        batch_name: null,
+        request_id: input.requestId,
+        gold: input.gold,
+      },
+    ])
+  })
+  it('tells a refusal from an answer that never came', async () => {
+    const failsWith = async (error: { message: string; code?: string }) => {
+      delivery = { data: null, error }
+      return repository.distributeLoot(campaign, input).catch((failure: Error) => failure.message)
+    }
+    expect(await failsWith({ message: 'Stash full', code: 'P0001' })).toBe('stashFull')
+    expect(await failsWith({ message: 'Invalid allocation', code: '22023' })).toBe('refused')
+    expect(await failsWith({ message: 'TypeError: Failed to fetch', code: '' })).toBe('lost')
   })
 })

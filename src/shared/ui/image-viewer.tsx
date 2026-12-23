@@ -1,33 +1,19 @@
 import {
   useEffect,
   useEffectEvent,
-  useRef,
   useState,
-  type PointerEvent,
   type ReactNode,
   type RefObject,
   type SyntheticEvent,
 } from 'react'
-import { ActionIcon, Loader, Modal, Text, VisuallyHidden } from '@mantine/core'
-import { useElementSize, useReducedMotion } from '@mantine/hooks'
+import { ActionIcon, Modal } from '@mantine/core'
+import { useReducedMotion } from '@mantine/hooks'
 import { X, ZoomIn, ZoomOut } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { focusWhenReady } from './focus-when-ready'
-import {
-  containedSize,
-  isDoubleTap,
-  maxUpscale,
-  minZoom,
-  panBy,
-  pinch,
-  toggleZoom,
-  wholePicture,
-  type Point,
-  type Size,
-  type Tap,
-  type Zoom,
-} from './image-zoom'
 import { useBackToClose } from './use-back-to-close'
+import { useZoomStage } from './use-zoom-stage'
+import { ZoomStage } from './zoom-stage'
 import './image-viewer.css'
 
 /*
@@ -49,10 +35,6 @@ if (typeof window !== 'undefined')
     },
     { capture: true },
   )
-
-type Gesture =
-  | { pinch: true; start: Zoom; from: readonly [Point, Point] }
-  | { pinch: false; start: Zoom; from: Point; moved: boolean }
 
 const stop = (event: SyntheticEvent) => event.stopPropagation()
 
@@ -108,14 +90,6 @@ export function ImageViewer({
 }: ImageViewerProps) {
   const { t } = useTranslation()
   const reduceMotion = useReducedMotion()
-  const [broken, setBroken] = useState<string | null>(null)
-  const [moving, setMoving] = useState(false)
-  const [natural, setNatural] = useState<Size>({ width: width ?? 0, height: height ?? 0 })
-  const stage = useRef<HTMLDivElement | null>(null)
-  const size = useElementSize()
-  const pointers = useRef(new Map<number, Point>())
-  const gesture = useRef<Gesture | null>(null)
-  const lastTap = useRef<Tap | null>(null)
 
   // Each opening counts, and remembers what had focus before the focus moves into the viewer.
   const [session, setSession] = useState(() => ({
@@ -130,18 +104,15 @@ export function ImageViewer({
       round: session.round + 1,
     })
 
-  // Each opening, address and stage size starts on the whole picture: closing resets the zoom
-  // and a rotated screen shows everything again.
-  const view = `${session.round}|${src}|${size.width}|${size.height}`
-  const [zoomState, setZoomState] = useState({ view, zoom: wholePicture })
-  const zoom = zoomState.view === view ? zoomState.zoom : wholePicture
-  // Gestures read the zoom they last set, which can be ahead of the last render.
-  const latest = useRef<{ view: string; zoom: Zoom } | null>(null)
-  const setZoom = (next: Zoom) => {
-    latest.current = { view, zoom: next }
-    setZoomState({ view, zoom: next })
-  }
-  const live = () => (latest.current?.view === view ? latest.current.zoom : wholePicture)
+  const stage = useZoomStage({
+    opened,
+    round: session.round,
+    src,
+    loading,
+    unavailable,
+    width,
+    height,
+  })
 
   const requestClose = () => {
     onClose()
@@ -159,94 +130,12 @@ export function ImageViewer({
   // While open it owns Escape.
   useEffect(() => {
     if (!opened) return
-    pointers.current.clear()
-    gesture.current = null
-    lastTap.current = null
     const entry = () => closeOnEscape()
     openViewers.push(entry)
     return () => {
       openViewers.splice(openViewers.indexOf(entry), 1)
     }
   }, [opened])
-
-  const showing = Boolean(src) && !loading && !unavailable && broken !== src
-  const zoomed = zoom.scale > minZoom
-
-  const geometry = () => {
-    const rect = stage.current?.getBoundingClientRect()
-    const room = { width: rect?.width ?? 0, height: rect?.height ?? 0 }
-    return { stage: room, picture: containedSize(natural, room), rect }
-  }
-  const local = (event: PointerEvent, rect: DOMRect | undefined): Point => ({
-    x: event.clientX - (rect ? rect.left + rect.width / 2 : 0),
-    y: event.clientY - (rect ? rect.top + rect.height / 2 : 0),
-  })
-  const begin = (moved: boolean) => {
-    const [first, second] = [...pointers.current.values()]
-    gesture.current = second
-      ? { pinch: true, start: live(), from: [first!, second] }
-      : first
-        ? { pinch: false, start: live(), from: first, moved }
-        : null
-  }
-
-  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (!showing || (event.pointerType === 'mouse' && event.button !== 0)) return
-    try {
-      // A drag keeps panning when the finger leaves the stage.
-      event.currentTarget.setPointerCapture(event.pointerId)
-    } catch {
-      // A pointer the browser no longer tracks cannot be captured; the gesture still works.
-    }
-    pointers.current.set(event.pointerId, local(event, geometry().rect))
-    begin(pointers.current.size > 1)
-  }
-  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    if (!pointers.current.has(event.pointerId)) return
-    const { stage: room, picture, rect } = geometry()
-    pointers.current.set(event.pointerId, local(event, rect))
-    const active = gesture.current
-    if (!active) return
-    const [first, second] = [...pointers.current.values()]
-    if (!first) return
-    if (active.pinch) {
-      if (!second) return
-      setMoving(true)
-      setZoom(pinch(active.start, active.from, [first, second], picture, room))
-      return
-    }
-    const delta = { x: first.x - active.from.x, y: first.y - active.from.y }
-    if (!active.moved && Math.hypot(delta.x, delta.y) < 6) return
-    active.moved = true
-    if (active.start.scale <= minZoom) return
-    setMoving(true)
-    setZoom(panBy(active.start, delta, picture, room))
-  }
-  const onPointerEnd = (event: PointerEvent<HTMLDivElement>, cancelled: boolean) => {
-    const point = pointers.current.get(event.pointerId)
-    if (!point) return
-    pointers.current.delete(event.pointerId)
-    const active = gesture.current
-    if (pointers.current.size > 0) {
-      // A pinch that loses a finger goes on as a drag with the one that stays.
-      begin(true)
-      return
-    }
-    gesture.current = null
-    setMoving(false)
-    if (cancelled || !active || active.pinch || active.moved) {
-      lastTap.current = null
-      return
-    }
-    const tap = { ...point, time: event.timeStamp }
-    if (!isDoubleTap(lastTap.current, tap)) {
-      lastTap.current = tap
-      return
-    }
-    lastTap.current = null
-    const { stage: room, picture } = geometry()
-    setZoom(toggleZoom(live(), point, picture, room))
-  }
 
   return (
     <Modal.Root
@@ -276,20 +165,17 @@ export function ImageViewer({
       <Modal.Content>
         <Modal.Header>
           <Modal.Title>{title}</Modal.Title>
-          {showing && (
+          {stage.showing && (
             <ActionIcon
               className="image-viewer-control"
               variant="subtle"
               size={44}
               radius="xl"
               aria-label={t('viewer.zoom')}
-              aria-pressed={zoomed}
-              onClick={() => {
-                const { stage: room, picture } = geometry()
-                setZoom(toggleZoom(live(), { x: 0, y: 0 }, picture, room))
-              }}
+              aria-pressed={stage.zoomed}
+              onClick={stage.toggle}
             >
-              {zoomed ? (
+              {stage.zoomed ? (
                 <ZoomOut size={22} aria-hidden="true" />
               ) : (
                 <ZoomIn size={22} aria-hidden="true" />
@@ -311,57 +197,7 @@ export function ImageViewer({
         {/* A plain body: Mantine's would make the whole caption and actions the description. */}
         <div className="image-viewer-body">
           <figure className="image-viewer-figure">
-            <div
-              ref={(node) => {
-                stage.current = node
-                size.ref(node)
-              }}
-              className="image-viewer-stage"
-              data-zoomed={zoomed || undefined}
-              data-moving={moving || undefined}
-              aria-busy={(opened && loading) || undefined}
-              onPointerDown={onPointerDown}
-              onPointerMove={onPointerMove}
-              onPointerUp={(event) => onPointerEnd(event, false)}
-              onPointerCancel={(event) => onPointerEnd(event, true)}
-            >
-              {loading ? (
-                <span role="status" className="image-viewer-state">
-                  <Loader color="var(--viewer-accent)" />
-                  <VisuallyHidden>{t('viewer.loading')}</VisuallyHidden>
-                </span>
-              ) : showing && src ? (
-                <img
-                  key={src}
-                  className="image-viewer-picture"
-                  src={src}
-                  alt={alt}
-                  width={natural.width || undefined}
-                  height={natural.height || undefined}
-                  decoding="async"
-                  draggable={false}
-                  style={{
-                    transform: `translate3d(${zoom.x}px, ${zoom.y}px, 0) scale(${zoom.scale})`,
-                    // A small picture stops at twice its own size, centred, instead of blurring.
-                    maxWidth: natural.width ? natural.width * maxUpscale : undefined,
-                    maxHeight: natural.height ? natural.height * maxUpscale : undefined,
-                  }}
-                  onLoad={(event) => {
-                    const image = event.currentTarget
-                    if (image.naturalWidth > 0)
-                      setNatural({ width: image.naturalWidth, height: image.naturalHeight })
-                  }}
-                  onError={() => {
-                    setBroken(src)
-                    onError?.(src)
-                  }}
-                />
-              ) : (
-                <Text className="image-viewer-state image-viewer-missing">
-                  {t('viewer.unavailable')}
-                </Text>
-              )}
-            </div>
+            <ZoomStage stage={stage} alt={alt} onError={onError} />
             {caption && <figcaption className="image-viewer-caption">{caption}</figcaption>}
           </figure>
           {actions && <div className="image-viewer-actions">{actions}</div>}

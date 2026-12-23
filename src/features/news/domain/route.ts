@@ -22,6 +22,8 @@ export function newsRoute(campaignId: string, row: NewsRow): string {
     case 'item_received':
     case 'item_removed':
       return at('inventory', { character, item: subject })
+    case 'stash_left':
+      return at('inventory', { view: 'stash' })
     case 'gold_changed':
     case 'kit_undone':
     case 'proposal_decided':

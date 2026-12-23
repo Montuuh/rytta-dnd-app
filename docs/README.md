@@ -226,3 +226,6 @@ and [RYT-005 verification](evidence/RYT-005/validation.md).
 94. [ADR 079: notices on the phone leave from the database, and no operation waits for them](decisions/079-notices-on-the-phone.md):
     a queue of ids that is judged again when it leaves, observers that cannot fail what they watch, a
     signing pair nobody sees and a gate that applies closed (RYT-264).
+95. [ADR 080: the stash is a place of its own](decisions/080-the-stash-is-a-place-of-its-own.md): what
+    belongs to the whole group lives in its own tables, keeps its name and picture, and has a journal
+    for things and gold (RYT-265).

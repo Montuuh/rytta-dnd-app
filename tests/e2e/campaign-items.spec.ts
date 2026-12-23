@@ -57,28 +57,28 @@ test('RYT-181 the loot view picks alphabetically, toggles recipients, delivers i
   await expect(dialog.getByRole('button', { name: 'Añadir objeto', exact: true })).toBeFocused()
   const potion = dialog.getByRole('group', { name: 'Poción de curación', exact: true })
   const who = (line: typeof potion, name: string) => line.getByRole('button', { name, exact: true })
-  // The action waits and one muted line above it names the item that still needs a recipient.
-  await expect(dialog.getByRole('button', { name: /^Entregar/ })).toBeDisabled()
-  await expect(dialog.locator('.loot-reason')).toHaveText('Elige quién recibe Poción de curación.')
-  // "All" turns every recipient on; turning one off turns "All" off again.
-  await who(potion, 'Todos').click()
-  await expect(dialog.locator('.loot-reason')).toHaveCount(0)
-  for (const name of ['Todos', 'Arin', 'Bea', 'Cato'])
+  // RYT-265: a new line is for the stash, so the action is ready; a face takes its place.
+  await expect(who(potion, 'Al alijo')).toHaveAttribute('aria-pressed', 'true')
+  await expect(dialog.getByRole('button', { name: 'Entregar 1 objeto', exact: true })).toBeEnabled()
+  await expect(dialog.locator('.loot-summary')).toHaveText('Al alijo: todo')
+  // "All" is for groups of four or more.
+  await expect(who(potion, 'Todos')).toHaveCount(0)
+  for (const name of ['Arin', 'Bea']) {
+    await who(potion, name).click()
     await expect(who(potion, name)).toHaveAttribute('aria-pressed', 'true')
-  await who(potion, 'Cato').click()
-  await expect(who(potion, 'Todos')).toHaveAttribute('aria-pressed', 'false')
+  }
+  await expect(who(potion, 'Al alijo')).toHaveAttribute('aria-pressed', 'false')
   await dialog.getByRole('button', { name: 'Añadir objeto', exact: true }).click()
   await dialog.getByRole('searchbox', { name: 'Buscar objeto para añadir' }).fill('espada')
   await page.keyboard.press('Enter')
   const sword = dialog.getByRole('group', { name: 'Espada larga', exact: true })
-  await expect(dialog.locator('.loot-reason')).toHaveText('Elige quién recibe Espada larga.')
   await who(sword, 'Cato').click()
   await expect(
     potion.getByRole('button', { name: 'Cantidad por destinatario: uno más', exact: true }),
   ).toBeVisible()
-  // What each character receives, in one muted line above the fixed action.
+  // Where everything goes, in one line above the action; Arin has no Player, so he goes last.
   await expect(dialog.locator('.loot-summary')).toHaveText(
-    'Arin: 1 Poción de curación · Bea: 1 Poción de curación · Cato: 1 Espada larga',
+    'Bea y Arin, cada uno: Poción de curación. Cato: Espada larga',
   )
   await dialog.getByLabel('Guardar este reparto como lote reutilizable').check()
   await dialog.getByLabel('Nombre del lote').fill('Tesoro del puente')
@@ -102,7 +102,7 @@ test('RYT-181 the loot view picks alphabetically, toggles recipients, delivers i
   // One action delivers, closes the view and says so on the page.
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByRole('status').filter({ hasText: 'Botín entregado' })).toContainText(
-    'Cato: 1 Espada larga',
+    'Cato: Espada larga',
   )
   await expect(open).toBeFocused()
   expect(calls).toHaveLength(1)
@@ -138,10 +138,11 @@ test('RYT-181 a failed delivery keeps the loot view open and Retry repeats the s
   await page.goto(`./campaign/${campaignId}/members?panel=items&do=loot`)
   const dialog = page.getByRole('dialog', { name: 'Repartir botín' })
   await dialog.getByRole('button', { name: /Poción de curación/ }).click()
-  await dialog
-    .getByRole('group', { name: 'Poción de curación', exact: true })
-    .getByRole('button', { name: 'Todos', exact: true })
-    .click()
+  for (const name of ['Arin', 'Bea', 'Cato'])
+    await dialog
+      .getByRole('group', { name: 'Poción de curación', exact: true })
+      .getByRole('button', { name, exact: true })
+      .click()
   await dialog.getByRole('button', { name: 'Entregar 3 objetos' }).click()
   await expect(dialog.getByRole('alert')).toContainText('No se pudo confirmar la entrega')
   await expect(dialog).toBeVisible()
@@ -1523,21 +1524,20 @@ test('RYT-181 giving one item is four taps and a status line; "Share among sever
   await sheet.getByRole('button', { name: 'Dar', exact: true }).click()
   await expect(page.getByRole('dialog', { name: 'Dar Espada larga', exact: true })).toBeVisible()
   // With three characters none is chosen yet: the action says so and waits.
-  const confirm = sheet.getByRole('button', { name: 'Elige un personaje', exact: true })
+  const confirm = sheet.getByRole('button', { name: 'Elige a quién', exact: true })
   await expect(confirm).toBeDisabled()
-  await expectTouchTargets(sheet, '.give-char:visible', { height: 48 })
+  await expectTouchTargets(sheet, '.dest:visible', { height: 48, width: 44 })
   await audit(page, info.outputPath('give-step.png'), false)
-  // The whole row is the label: a tap at its far edge, away from the radio and the name, chooses.
-  const bea = sheet.locator('.give-char').filter({ hasText: 'Bea' })
-  const row = (await bea.boundingBox())!
-  expect(row.width).toBeGreaterThan(200)
-  await page.mouse.click(row.x + row.width - 6, row.y + row.height / 2)
+  // The face, its name and the room around them are one label: a tap at its edge chooses.
+  const bea = sheet.locator('.dest').filter({ hasText: 'Bea' })
+  const box = (await bea.boundingBox())!
+  await page.mouse.click(box.x + box.width - 3, box.y + box.height / 2)
   await expect(sheet.getByRole('radio', { name: 'Bea', exact: true })).toBeChecked()
   // A way back to the item, as in the loot picker.
   await sheet.getByRole('button', { name: 'Volver', exact: true }).click()
   await expect(sheet.getByRole('button', { name: 'Dar', exact: true })).toBeFocused()
   await sheet.getByRole('button', { name: 'Dar', exact: true }).click()
-  await sheet.getByRole('radio', { name: 'Bea', exact: true }).check()
+  await sheet.locator('.dest').filter({ hasText: 'Bea' }).click()
   await sheet.getByRole('button', { name: 'Dar a Bea', exact: true }).click()
   // No review and no closing screen: the sheet is gone and the page says it.
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -1797,13 +1797,13 @@ test('RYT-181 Parchment paints the segmented control track and the off switch wi
   ).toBe(muted)
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  // The unchosen rings of the give step (3:1 non-text contrast) use it too.
+  // The names of the give step that are not chosen use it too.
   const sheet = await openItem(page, 'Espada larga')
   await sheet.getByRole('button', { name: 'Dar', exact: true }).click()
-  const rings = sheet.locator('.give-char input[type="radio"]:not(:checked)')
-  await expect(rings).toHaveCount(3)
-  for (const ring of await rings.all())
-    expect(await ring.evaluate((el) => getComputedStyle(el).borderTopColor)).toBe(muted)
+  const names = sheet.locator('.dest:not([data-on]) .dest-name')
+  await expect(names).toHaveCount(4)
+  for (const name of await names.all())
+    expect(await name.evaluate((el) => getComputedStyle(el).color)).toBe(muted)
 })
 
 test('RYT-181 with one character each new loot line starts with them, and the same status said twice is new again', async ({
@@ -2172,7 +2172,7 @@ test('RYT-181 a failed give moves focus to the alert and Retry is the next stop'
   await page.goto(url)
   const sheet = await openItem(page, 'Espada larga')
   await sheet.getByRole('button', { name: 'Dar', exact: true }).click()
-  await sheet.locator('.give-char').filter({ hasText: 'Bea' }).click()
+  await sheet.locator('.dest').filter({ hasText: 'Bea' }).click()
   await sheet.getByRole('button', { name: 'Dar a Bea', exact: true }).click()
   const alert = sheet.getByRole('alert')
   await expect(alert).toBeVisible()

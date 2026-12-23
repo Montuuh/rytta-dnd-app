@@ -75,13 +75,24 @@ export function d2(ctx: Context): RawFinding[] {
   return out
 }
 
-/** The magic the active characters hold, by rarity (dm and shop stacks only). */
+/** The holder of what lies in the group's stash. */
+const inStash = 'stash'
+
+/** The magic the active characters and their stash hold, by rarity (dm and shop stacks only). */
 export function magicByRarity(ctx: Context) {
   const held: Record<string, number> = {}
   const holders = new Map<string, string>()
   const activeIds = new Set(ctx.active.map((c) => c.id))
-  for (const holding of ctx.snapshot.holdings) {
-    if (!activeIds.has(holding.character_id) || holding.source === 'player') continue
+  // The stash goes last: an item that somebody also carries names that person.
+  const holdings = [
+    ...ctx.snapshot.holdings.filter((holding) => activeIds.has(holding.character_id)),
+    ...(ctx.snapshot.stash?.holdings ?? []).map((holding) => ({
+      ...holding,
+      character_id: inStash,
+    })),
+  ]
+  for (const holding of holdings) {
+    if (holding.source === 'player') continue
     const definition = ctx.definitions.get(holding.definition_id)
     if (!definition || !isMagic(definition)) continue
     held[definition.rarity] = (held[definition.rarity] ?? 0) + holding.quantity
@@ -123,7 +134,7 @@ export function d3(ctx: Context): RawFinding[] {
       exposure: 'none',
       subject: `item:${definitionId}`,
       fingerprint: fingerprintOf({ r: definition.rarity, l: String(tier) }),
-      text: 'D3.item',
+      text: holder === inStash ? 'D3.stash' : 'D3.item',
       alt: false,
       params: {
         item: definition.name,

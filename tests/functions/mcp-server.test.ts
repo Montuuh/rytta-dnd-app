@@ -306,6 +306,47 @@ describe('MCP server in process (RYT-233)', () => {
     await client.close()
   })
 
+  it('tells what the member carries and what the group keeps together (RYT-265)', async () => {
+    const tool = catalog.find((t) => t.name === 'my_inventory')!
+    const answers = (stash: () => unknown): Db => ({
+      user: 'u1',
+      rpc: async (name) => {
+        if (name === 'get_stash') return stash()
+        throw new Error('unexpected')
+      },
+      select: async (table) =>
+        table === 'characters'
+          ? [{ id: 'own', name: 'Ilse' }]
+          : table === 'inventory_items'
+            ? [{ id: 's1', definition_id: 'd1', quantity: 2, equipped_slot: null, revision: 0 }]
+            : [{ id: 'd1', name: 'Torch', category: 'gear', slot_kind: 'none' }],
+    })
+    const run = (db: Db) =>
+      tool.run({ db, campaigns: [astyr], action: '1' }, { campaign_id: campaign })
+    const lot = {
+      id: 'l1',
+      quantity: 1,
+      custom_name: null,
+      notes: 'Under the bed',
+      definition: { name: 'Rope', translations: { es: { name: 'Cuerda' } }, value_gp: null },
+    }
+    const read = await run(
+      answers(() => ({ gold: 12.5, lots: [lot], moves: [{ who: { name: 'Bruna' } }] })),
+    )
+    expect(read).toMatchObject({
+      character: 'Ilse',
+      items: [{ item_id: 's1', name: 'Torch', quantity: 2 }],
+      stash: { gold: 12.5, items: [{ name: 'Rope', quantity: 1 }] },
+    })
+    expect(JSON.stringify(read)).not.toMatch(/Under the bed|Bruna/)
+    const without = await run(
+      answers(() => {
+        throw new Error('unknown function')
+      }),
+    )
+    expect(without).toMatchObject({ character: 'Ilse', stash: null })
+  })
+
   it('validates arguments before the gate', async () => {
     const log: string[] = []
     const client = await connect(coreTools, fakeGate(log), fakeDb([]))

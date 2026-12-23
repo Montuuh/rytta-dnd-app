@@ -11,7 +11,10 @@ const main = () => element('main') ?? element('#main-content')
  */
 export function moveFocus(
   action: FocusAction,
-  { opener = null, leaving }: { opener?: HTMLElement | null; leaving?: string } = {},
+  {
+    opener = null,
+    leaving,
+  }: { opener?: HTMLElement | null; leaving?: string | Element | null } = {},
 ) {
   const target = focusAfter(action, {
     opener: !!opener?.isConnected,

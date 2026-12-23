@@ -15,11 +15,14 @@ import { useFindingText } from './use-finding-text'
  */
 export function PurseBands({
   purses,
+  stashGp,
   level,
   findings,
   onAccept,
 }: {
   purses: Purse[]
+  /** RYT-265: the group's stash is nobody's purse: its worth, with no band and no verdict. */
+  stashGp: number
   level: number
   /** The findings about one purse (D1, D2 on wealth): told on its row, not as slips. */
   findings: Finding[]
@@ -157,6 +160,12 @@ export function PurseBands({
           high: gp(Math.round(first.highGp)),
         })}
       </p>
+      {stashGp > 0 && (
+        <p className="tr-purse-stash">
+          <span className="tr-purse-name">{t('stash.title')}</span>
+          <span className="tr-purse-gold tabular">{gp(Math.round(stashGp))}</span>
+        </p>
+      )}
     </div>
   )
 }

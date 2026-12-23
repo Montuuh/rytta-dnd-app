@@ -8,6 +8,7 @@ import {
   lineGp,
   maxPurchasable,
   modifiedPrice,
+  orderSchema,
   orderVariant,
   ownership,
   reconcileCart,
@@ -176,4 +177,25 @@ describe('holdings', () => {
     expect(shopError('Insufficient gold').code).toBe('insufficient_gold')
     expect(shopError('network down').code).toBe('unavailable')
   })
+})
+
+it('RYT-265 an order says whether its gold is for the stash; one of before is not', () => {
+  const id = newRequestId()
+  const order = {
+    id,
+    kind: 'sale',
+    status: 'pending',
+    total: 25,
+    refunded: 0,
+    player_note: '',
+    dm_note: '',
+    created_at: '',
+    updated_at: '',
+    closed_at: null,
+    shop: { id, name: 'Mercado del puerto', mode: 'approval', kind: null },
+    character: { id, name: 'Ilse' },
+    lines: [],
+  }
+  expect(orderSchema.parse(order).pays_stash).toBe(false)
+  expect(orderSchema.parse({ ...order, pays_stash: true }).pays_stash).toBe(true)
 })

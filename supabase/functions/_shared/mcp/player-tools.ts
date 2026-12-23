@@ -2,6 +2,7 @@
 // proposals, prose on the member's own sheet, equipping and rest requests run at once; using up an
 // item, buying and inviting a teammate to trade wait for the member's approval in Rytta (D5).
 import * as z from 'zod'
+import { groupStash } from '../ai/tools.ts'
 import type { ToolContext, ToolDefinition } from './catalog.ts'
 import { ToolError } from './core.ts'
 import { queue } from './pending.ts'
@@ -179,11 +180,14 @@ export const playerTools: ToolDefinition[] = [
     toolset: 'player',
     write: false,
     description:
-      "What the member's character carries: item_id, name, quantity, where it is equipped and what slot it fits. Use these item_id values with equip_item, unequip_item, use_item and propose_item_change.",
+      "What the member's character carries: item_id, name, quantity, where it is equipped and what slot it fits. Use these item_id values with equip_item, unequip_item, use_item and propose_item_change. `stash` is what the whole group keeps together, its gold and its things: nobody carries it, and it is taken in Rytta only.",
     input: z.object({ campaign_id: campaignId, character_id: characterId }),
     run: async (context, args) => {
       const character = await ownCharacter(context.db, campaign(args), args.character_id)
-      const stacks = await ownStacks(context.db, campaign(args), character.id)
+      const [stacks, stash] = await Promise.all([
+        ownStacks(context.db, campaign(args), character.id),
+        groupStash(context.db, campaign(args)),
+      ])
       return {
         character: character.name,
         items: stacks.map((stack) => ({
@@ -194,6 +198,7 @@ export const playerTools: ToolDefinition[] = [
           slot_kind: stack.slot_kind,
           category: stack.category,
         })),
+        stash,
       }
     },
   },

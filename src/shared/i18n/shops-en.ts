@@ -70,6 +70,7 @@ export const shopsEn = {
   'shop.notice.seeInventory': 'See inventory',
   'shop.notice.requested': 'Request sent to the DM of {{shop}}. Follow it in My orders.',
   'shop.notice.sold': 'Sold for {{value}} gp.',
+  'shop.notice.soldStash': 'Sold: {{value}} gp for the stash.',
   'shop.notice.saleRequested': 'Sale proposal sent to {{shop}}. Follow it in My orders.',
   'cart.title': 'Cart',
   'cart.payNow': 'Pay now',
@@ -106,6 +107,10 @@ export const shopsEn = {
   'sell.offerEach': 'The shop offers {{value}} gp each · you have {{count}}',
   'sell.quantityNamed': 'How many {{name}} to sell',
   'sell.youReceive': 'You receive',
+  'sell.stashReceives': 'The stash receives',
+  'sell.payee': 'Who gets the gold',
+  'sell.payeeYou': 'You',
+  'sell.payeeStash': 'The stash',
   'sell.request': 'Propose sale to the DM',
   'sell.sellFor': 'Sell for {{value}} gp',
   'order.status.pending': 'Awaiting DM',
@@ -125,6 +130,7 @@ export const shopsEn = {
   'order.revertedUnits_other': '{{count}} returned',
   'order.refunded': '{{value}} gp refunded.',
   'order.recovered': '{{value}} gp recovered from the character.',
+  'order.recoveredStash': '{{value}} gp recovered from the stash.',
   'order.playerNote': 'Player:',
   'order.dmNote': 'DM:',
   'order.approve': 'Approve',
@@ -144,6 +150,8 @@ export const shopsEn = {
   'order.newTotal': 'New total',
   'order.sendCounter': 'Send counter-offer',
   'order.revertTitle': 'Revert order',
+  'order.revertStashSaleHelp':
+    '{{character}} gets the items back and the {{value}} gp leave the stash. It fails if the stash no longer has that gold.',
   'order.revertPurchaseHelp':
     'Items {{character}} still has return to the shop (unequipped if needed) and their price is refunded. Used or sold units are not refunded.',
   'order.revertSaleHelp':
@@ -340,6 +348,7 @@ export const shopsEn = {
   'order.flow.sale.done.dm': '{{character}} received',
   'order.flow.sale.done.player': 'You received',
   'order.flow.none': 'No gold changed hands',
+  'order.flow.stash': 'For the stash',
   'order.compare.asked': 'Asked',
   'order.compare.countered': 'Counter-offer',
   'admin.ledger.refresh': 'Refresh ledger',

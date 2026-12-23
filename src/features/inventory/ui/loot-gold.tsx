@@ -1,128 +1,89 @@
-import { useEffect, useRef } from 'react'
-import { Button, TextInput, UnstyledButton } from '@mantine/core'
-import { Coins, X } from 'lucide-react'
+import { TextInput } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
-import { emptyLootGold, type LootGoldDraft } from '../domain/loot-gold'
-import { GpInput } from './amount-fields'
-import './loot-gold.css'
+import { formatGp } from '@/shared/lib/money'
 import { ReasonAudience } from '@/shared/ui/reason-audience'
+import type { LootGoldDraft } from '../domain/loot-gold'
+import type { LootPerson } from '../domain/loot-lines'
+import { GpInput } from './amount-fields'
+import { Destinations } from './destinations'
+import { ItemIcon } from './item-icon'
+import { LootLineFrame } from './loot-line'
+import './loot-gold.css'
 
 /**
- * One gold line beside the item lines, so one reward hands out both. Closed it is a single quiet
- * "Add gold"; open it asks for the amount each recipient gets, who they are, and, if the DM wants,
- * why (the gold journal keeps it).
+ * The gold beside the things, so one reward hands out both: how much each destination gets, who
+ * they are, and, if the DM wants, why (the gold journal keeps it).
  */
 export function LootGold({
+  campaignId,
   value,
-  characters,
+  people,
   disabled,
   onChange,
+  onRemove,
 }: {
-  value: LootGoldDraft | null
-  characters: readonly { id: string; name: string }[]
+  campaignId: string
+  value: LootGoldDraft
+  people: readonly LootPerson[]
   disabled?: boolean
-  onChange: (next: LootGoldDraft | null) => void
+  onChange: (next: LootGoldDraft) => void
+  onRemove: () => void
 }) {
-  const { t } = useTranslation()
-  const add = useRef<HTMLButtonElement>(null)
-  const line = useRef<HTMLFieldSetElement>(null)
-  // The button that was pressed is replaced by the line (and back): focus follows the DM's place.
-  const wasOpen = useRef(value !== null)
-  const isOpen = value !== null
-  useEffect(() => {
-    if (isOpen === wasOpen.current) return
-    wasOpen.current = isOpen
-    const frame = requestAnimationFrame(() =>
-      (isOpen ? line.current?.querySelector<HTMLElement>('input') : add.current)?.focus(),
-    )
-    return () => cancelAnimationFrame(frame)
-  }, [isOpen])
-  if (!value)
-    return (
-      <Button
-        ref={add}
-        variant="default"
-        leftSection={<Coins size={18} aria-hidden="true" />}
-        disabled={disabled}
-        onClick={() => onChange(emptyLootGold(characters.length === 1 ? [characters[0]!.id] : []))}
-      >
-        {t('gold.loot.add')}
-      </Button>
-    )
-  const all = characters.length > 0 && characters.every((ch) => value.recipients.includes(ch.id))
+  const { t, i18n } = useTranslation()
+  const recipients = value.recipients ?? []
+  const amount = t('economy.gp', { value: formatGp(value.amount ?? 0, i18n.language) })
   return (
-    <fieldset className="loot-line loot-gold" ref={line}>
-      <legend className="visually-hidden">{t('gold.loot.title')}</legend>
-      <div className="loot-line-head">
-        <Coins size={24} aria-hidden="true" />
-        <span className="loot-line-name" aria-hidden="true">
-          {t('gold.loot.title')}
-        </span>
-        <Button
-          variant="subtle"
-          color="gray"
-          leftSection={<X size={18} aria-hidden="true" />}
-          disabled={disabled}
-          onClick={() => onChange(null)}
-        >
-          {t('gold.loot.remove')}
-        </Button>
-      </div>
-      <GpInput
-        label={t('gold.loot.each')}
-        value={value.amount}
-        readOnly={disabled}
-        onChange={(amount) => onChange({ ...value, amount })}
+    <LootLineFrame
+      className="loot-gold"
+      disabled={disabled}
+      picture={
+        <ItemIcon
+          icon="coins"
+          category="treasure"
+          basicKey="pouch"
+          size={46}
+          frame="store-glyph loot-line-picture"
+        />
+      }
+      name={t('gold.loot.title')}
+      each={recipients.length > 1 && value.amount ? t('loot.each', { what: amount }) : null}
+      amount={
+        <GpInput
+          aria-label={t('gold.loot.amount')}
+          className="loot-gold-amount"
+          value={value.amount}
+          suffix={` ${t('gold.short')}`}
+          onChange={(next) => onChange({ ...value, amount: next })}
+        />
+      }
+      removeLabel={t('gold.loot.remove')}
+      onRemove={onRemove}
+    >
+      <Destinations
+        campaignId={campaignId}
+        people={people}
+        value={recipients}
+        label={t('gold.loot.who')}
+        onChange={(next) => onChange({ ...value, recipients: next })}
       />
-      <div className="loot-recipients" role="group" aria-label={t('gold.loot.who')}>
-        {characters.length > 1 && (
-          <UnstyledButton
-            className="loot-recipient loot-all"
-            aria-pressed={all}
-            onClick={() =>
-              onChange({ ...value, recipients: all ? [] : characters.map((ch) => ch.id) })
-            }
-          >
-            {t('loot.all')}
-          </UnstyledButton>
-        )}
-        {characters.map((ch) => (
-          <UnstyledButton
-            className="loot-recipient"
-            key={ch.id}
-            aria-pressed={value.recipients.includes(ch.id)}
-            onClick={() =>
-              onChange({
-                ...value,
-                recipients: value.recipients.includes(ch.id)
-                  ? value.recipients.filter((id) => id !== ch.id)
-                  : [...value.recipients, ch.id],
-              })
-            }
-          >
-            {ch.name}
-          </UnstyledButton>
-        ))}
-      </div>
       <TextInput
         label={t('gold.loot.reason')}
         // RYT-254 (Q2): each recipient reads this reason in their news.
         description={
-          value.recipients.length > 0 ? (
-            <ReasonAudience>
-              {t('economy.reasonSeen', {
-                count: value.recipients.length,
-                name: characters.find((ch) => ch.id === value.recipients[0])?.name ?? '',
-              })}
-            </ReasonAudience>
-          ) : undefined
+          <ReasonAudience>
+            {recipients.length > 0
+              ? t('economy.reasonSeen', {
+                  count: recipients.length,
+                  name: people.find((person) => person.id === recipients[0])?.name ?? '',
+                })
+              : t('gold.loot.reasonStash')}
+          </ReasonAudience>
         }
         inputWrapperOrder={['label', 'input', 'description', 'error']}
         maxLength={200}
         value={value.reason}
-        readOnly={disabled}
         onChange={(event) => onChange({ ...value, reason: event.currentTarget.value })}
       />
-    </fieldset>
+    </LootLineFrame>
   )
 }

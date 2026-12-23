@@ -155,7 +155,9 @@ function EntryItem({
       ? t('gold.moves.undoOf', { reason: first.reason })
       : first.kind === 'starting' && first.reason
         ? t('gold.moves.starting', { reason: first.reason })
-        : first.reason) ||
+        : first.kind === 'stash'
+          ? t(first.delta < 0 ? 'economy.moves.toStash' : 'economy.moves.fromStash')
+          : first.reason) ||
     (first.kind === 'opening'
       ? t('gold.moves.opening')
       : first.reconstructed
@@ -164,7 +166,9 @@ function EntryItem({
   const kind = t(`gold.kind.${first.kind}` as 'gold.kind.award')
   // The kind is not said twice: "Venta 41" already says it is a sale.
   const kindShown =
-    first.kind !== 'undo' && !reason.toLocaleLowerCase().startsWith(kind.toLocaleLowerCase())
+    first.kind !== 'undo' &&
+    first.kind !== 'stash' &&
+    !reason.toLocaleLowerCase().startsWith(kind.toLocaleLowerCase())
   const undone = entry.rows.every((row) => row.undone)
   const net = entry.rows.reduce((sum, row) => sum + row.delta, 0)
   const meta = [

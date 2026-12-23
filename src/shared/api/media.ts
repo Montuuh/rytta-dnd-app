@@ -17,7 +17,14 @@ export type FileBucket = {
   createSignedUrl: (path: string, seconds: number) => Promise<Result<{ signedUrl: string }>>
   createSignedUrls: (paths: string[], seconds: number) => Promise<Result<Signed[]>>
 }
-export type FileStorage = { from: (bucket: string) => FileBucket }
+export type FileStorage = {
+  from: (bucket: string) => FileBucket
+  /**
+   * RYT-266: the Worker copies a picture the person may read, or a painting, to `to` in
+   * `shown-pictures`. No byte passes through this device.
+   */
+  copy: (from: { bucket: string; path: string }, to: string) => Promise<Result<unknown>>
+}
 
 export type SessionSource = {
   auth?: { getSession: () => Promise<{ data: { session: { access_token: string } | null } }> }
@@ -143,5 +150,8 @@ export async function uploadWithProgress(
 
 /** The file store: the media Worker, asked with the person's session. */
 export function storageOf(db: SessionSource): FileStorage {
-  return { from: (bucket) => mediaBucket(db, bucket) }
+  return {
+    from: (bucket) => mediaBucket(db, bucket),
+    copy: (from, to) => call(db, 'POST', 'object/copy', JSON.stringify({ from, to })),
+  }
 }

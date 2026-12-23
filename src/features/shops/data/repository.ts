@@ -142,6 +142,7 @@ export async function changeShop(
         })),
         note: note.parse(action.note),
         request_id: id.parse(action.requestId),
+        ...(action.toStash ? { to_stash: true } : {}),
       })
       break
     case 'respond':

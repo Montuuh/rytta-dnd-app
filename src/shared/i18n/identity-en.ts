@@ -153,6 +153,7 @@ export const identityEn = {
     'Change {{name}} to {{role}}? DMs can manage all campaign content, members and roles.',
   'members.confirmRemove':
     'Remove {{name}} from this campaign? Their access will end and their characters will be unlinked; resources are preserved.',
+  'members.removed': '{{name}} is no longer in the campaign.',
   'members.characters': 'Characters',
   'members.unassigned': 'Unassigned characters',
   'members.noneCharacters': 'No linked character.',

@@ -36,7 +36,8 @@ function routeFor(claimed: Claimed): { path: string; stay: string[] } {
       return { path, stay: [`${base}/combat`, `${base}/tabletop`] }
     }
     case 'gift': {
-      if (!uuid.test(facts.character_id)) return { path: `${base}/inventory`, stay: [] }
+      if (facts.stash) return { path: `${base}/inventory?view=stash`, stay: [] }
+      if (!uuid.test(facts.character_id ?? '')) return { path: `${base}/inventory`, stay: [] }
       return { path: `${base}/inventory?character=${facts.character_id}`, stay: [] }
     }
     case 'next': {

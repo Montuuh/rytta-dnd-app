@@ -156,6 +156,7 @@ export const identityEs = {
     '¿Cambiar a {{name}} al rol {{role}}? Los DMs pueden gestionar todo el contenido, los miembros y los roles de la campaña.',
   'members.confirmRemove':
     '¿Retirar a {{name}} de esta campaña? Perderá el acceso y se desvincularán sus personajes; los recursos se conservan.',
+  'members.removed': '{{name}} ya no está en la campaña.',
   'members.characters': 'Personajes',
   'members.unassigned': 'Personajes sin jugador',
   'members.noneCharacters': 'Sin personaje vinculado.',

@@ -145,6 +145,8 @@ export const orderSchema = z.object({
   status: z.enum(orderStatuses),
   total: amount,
   refunded: amount,
+  /** RYT-265 (G9): the gold of this sale is for the group's stash. */
+  pays_stash: z.boolean().default(false),
   player_note: z.string(),
   dm_note: z.string(),
   created_at: z.string(),
@@ -399,6 +401,7 @@ export type ShopAction =
       shopId: string
       characterId: string
       lines: SaleLine[]
+      toStash: boolean
       note: string
       requestId: string
     }

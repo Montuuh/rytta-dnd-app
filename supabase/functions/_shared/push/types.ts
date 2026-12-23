@@ -9,7 +9,8 @@ export type Outcome = 'sent' | 'gone' | 'retry' | 'refused' | 'bad'
 /** Facts by kind, made by `private.push_facts` and read by `texts.ts`. */
 export type Facts =
   | { kind: 'turn'; character: string; module: 'combat' | 'tabletop' }
-  | { kind: 'gift'; character_id: string }
+  /** With `stash` the gift is the group's, not a character's: `character_id` is null. */
+  | { kind: 'gift'; character_id: string | null; stash?: true }
   | { kind: 'join' }
   | {
       kind: 'next'

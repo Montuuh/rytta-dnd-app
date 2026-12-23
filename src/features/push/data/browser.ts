@@ -29,6 +29,16 @@ function read(subscription: PushSubscription): BrowserSubscription {
   }
 }
 
+/** Closes the notice with this tag, if the phone still has it. Never throws. */
+export async function closeNotice(tag: string): Promise<void> {
+  try {
+    for (const notice of (await (await registration())?.getNotifications({ tag })) ?? [])
+      notice.close()
+  } catch {
+    // Without a worker there is no notice of ours.
+  }
+}
+
 /** Everything the notices need of the browser; the rest of the feature is testable without one. */
 export const deviceBrowser = {
   api: () =>

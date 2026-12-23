@@ -8,7 +8,7 @@
 export function appPath(path: unknown): string {
   const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
   const known = new RegExp(
-    `^/campaign/${uuid}(?:/(?:party|combat|tabletop|inventory(?:\\?character=${uuid})?))?$`,
+    `^/campaign/${uuid}(?:/(?:party|combat|tabletop|inventory(?:\\?(?:character=${uuid}|view=stash))?))?$`,
   )
   return typeof path === 'string' && known.test(path) ? path : '/'
 }

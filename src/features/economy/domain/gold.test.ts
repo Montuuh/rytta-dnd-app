@@ -3,10 +3,12 @@ import {
   goldPayload,
   movementPageSchema,
   planGold,
+  riverOf,
   splitEvenly,
   type GoldDraft,
   type Person,
 } from './gold'
+import { riverLevelSchema } from './snapshot'
 
 const people: Person[] = [
   { id: 'b', name: 'Bera', gold: 100 },
@@ -118,5 +120,34 @@ describe('RYT-247 reading the journal', () => {
       next_before: null,
     })
     expect(page.movements[0]!.kind).toBe('starting')
+  })
+
+  it('reads gold put in the stash, and a campaign without a party level (RYT-265)', () => {
+    const level = {
+      level: null,
+      from: null,
+      to: null,
+      sources: { award: 10, loot: 5, sale: 0, manual_in: 0 },
+      sinks: { purchase: 0, charge: 0, manual_out: 1 },
+      transfers: 0,
+    }
+    expect(riverLevelSchema.parse(level).level).toBeNull()
+    const stash = {
+      gold: 146,
+      holdings: [],
+      river: [{ from: null, loot: 120, sale: 25.5, manual_in: 3, manual_out: 5 }],
+      reward_groups: 1,
+    }
+    const [read] = riverOf({ river: [level], stash })
+    expect(read).toMatchObject({
+      sources: { award: 10, loot: 125, sale: 25.5, manual_in: 3 },
+      sinks: { manual_out: 6 },
+    })
+    expect(riverOf({ river: [level] })).toEqual([level])
+    expect(
+      riverOf({ river: [{ ...level, from: '2026-12-01T00:00:00Z' }], stash })[0],
+    ).toMatchObject({
+      sources: { loot: 5 },
+    })
   })
 })

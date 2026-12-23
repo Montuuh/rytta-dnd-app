@@ -125,9 +125,11 @@ function GoldFlow({ order, role }: { order: Order; role: Role }) {
         <Icon size={18} />
       </span>
       <Text fw={600} className="order-flow-label user-copy">
-        {moved
-          ? t(`order.flow.${order.kind}.${tense}.${voice}`, { character: order.character.name })
-          : t('order.flow.none')}
+        {!moved
+          ? t('order.flow.none')
+          : order.pays_stash
+            ? t('order.flow.stash')
+            : t(`order.flow.${order.kind}.${tense}.${voice}`, { character: order.character.name })}
       </Text>
       <GoldAmount value={order.total} />
     </div>
@@ -438,9 +440,14 @@ export function OrderCard({
         <GoldFlow order={order} role={role} />
         {order.status === 'reverted' && (
           <Text size="sm">
-            {t(order.kind === 'purchase' ? 'order.refunded' : 'order.recovered', {
-              value: gp(order.refunded),
-            })}
+            {t(
+              order.kind === 'purchase'
+                ? 'order.refunded'
+                : order.pays_stash
+                  ? 'order.recoveredStash'
+                  : 'order.recovered',
+              { value: gp(order.refunded) },
+            )}
           </Text>
         )}
         {order.player_note && (
@@ -602,10 +609,14 @@ export function OrderCard({
             onKeyDown={escape}
           >
             <Text size="sm">
-              {t(order.kind === 'purchase' ? 'order.revertPurchaseHelp' : 'order.revertSaleHelp', {
-                character: order.character.name,
-                value: gp(order.total),
-              })}
+              {t(
+                order.kind === 'purchase'
+                  ? 'order.revertPurchaseHelp'
+                  : order.pays_stash
+                    ? 'order.revertStashSaleHelp'
+                    : 'order.revertSaleHelp',
+                { character: order.character.name, value: gp(order.total) },
+              )}
             </Text>
             <Textarea
               label={t('order.noteToPlayer')}

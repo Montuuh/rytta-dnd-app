@@ -227,6 +227,12 @@ export const economyEs = {
   'economy.f.D3.item.evidence':
     '{{character}} lo lleva; el nivel {{level}} espera rarezas más bajas.',
   'economy.f.D3.item.fix': 'Guárdalo para más adelante o cámbialo por uno de menor rareza.',
+  'economy.f.D3.stash.headline': '{{item}} ({{rarityLower}}) llega pronto para el nivel {{level}}',
+  'economy.f.D3.stash.evidence': 'Está en el alijo; el nivel {{level}} espera rarezas más bajas.',
+  'economy.f.D3.stash.fix': 'Guárdalo para más adelante o cámbialo por uno de menor rareza.',
+  'economy.river.noLevel': 'Sin nivel',
+  'economy.moves.toStash': 'Al alijo',
+  'economy.moves.fromStash': 'Del alijo',
   'economy.f.D4.rich.headline': 'El grupo puede comprar casi todo',
   'economy.f.D4.rich.evidence':
     'La bolsa mediana es {{purseGp}}, {{times}} veces el objeto más caro a la venta ({{dearestGp}}).',

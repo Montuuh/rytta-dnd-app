@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentType,
+  type ReactNode,
+} from 'react'
 import {
   Alert,
   Button,
@@ -11,7 +19,7 @@ import {
 } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { Backpack, BookOpen, Shirt } from 'lucide-react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import {
@@ -35,6 +43,7 @@ import { ProposalShelf } from './proposal-shelf'
 import { ProposalForm } from './proposal-form'
 import { CopyEditor } from './copy-editor'
 import { ItemCard } from './item-card'
+import { ItemReadout } from './item-readout'
 import { Ledger } from './ledger'
 import { PaperDoll } from './paper-doll'
 import { CharacterPortrait } from './portrait'
@@ -43,10 +52,35 @@ import './inventory-journey.css'
 import { Satchel } from './satchel'
 import { UndoFuse, type FuseEntry } from './undo-fuse'
 
-type View = 'satchel' | 'equipment' | 'ledger'
+type View = 'satchel' | 'equipment' | 'stash' | 'ledger'
 const viewIcons = { satchel: Backpack, equipment: Shirt, ledger: BookOpen }
+const viewOf = (asked: string | null, stash: boolean): View | null =>
+  asked === 'equipment' ? 'equipment' : asked === 'stash' && stash ? 'stash' : null
 
-export function InventoryPage() {
+/** RYT-265: the group's stash, which the app places here: this feature does not know it. */
+export type StashSlot = {
+  Icon: ComponentType<{ size?: number; 'aria-hidden'?: 'true' }>
+  /** The fourth view. */
+  View: ComponentType<{
+    canAct: boolean
+    /** What the page says to somebody without a character, with their way to get one. */
+    noCharacter?: ReactNode
+    Readout: typeof ItemReadout
+  }>
+  /** The row in the card of a loose stack that leaves it in the stash. */
+  Leave: ComponentType<{
+    stack: ItemStack
+    definition: ItemDefinition
+    characterId: string
+    disabled: boolean
+    open: boolean
+    onOpenChange: (open: boolean) => void
+    /** What was done, in words; `all` when the whole stack went. */
+    onLeft: (text: string, all: boolean) => void
+  }>
+}
+
+export function InventoryPage({ stash }: { stash?: StashSlot }) {
   const { t, i18n } = useTranslation()
   const { state } = useAuth()
   const userId = state.user!.id
@@ -74,9 +108,15 @@ export function InventoryPage() {
     enabled: Boolean(characterId),
   })
   const action = useInventoryAction(campaign.id)
-  const [view, setView] = useState<View>(
-    params.get('view') === 'equipment' ? 'equipment' : 'satchel',
-  )
+  const askedView = viewOf(params.get('view'), Boolean(stash))
+  const [view, setView] = useState<View>(askedView ?? 'satchel')
+  // RYT-265: a link to a view also works when the page is already open on another one.
+  const { key: visit } = useLocation()
+  const [visited, setVisited] = useState(visit)
+  if (visit !== visited) {
+    setVisited(visit)
+    if (askedView) setView(askedView)
+  }
   // RYT-161: the shelf's own query, read here (same cache entry) so one line covers the screen.
   const proposals = useQuery({
     ...proposalsQuery(userId, campaign.id, characterId),
@@ -107,6 +147,8 @@ export function InventoryPage() {
     (FuseEntry & { characterId: string; usedStack?: string }) | null
   >(null)
   const [notice, setNotice] = useState<string | null>(null)
+  // What was just left in the stash, with the way to it.
+  const [left, setLeft] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const opener = useRef<HTMLElement | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -125,6 +167,15 @@ export function InventoryPage() {
     const id = window.setTimeout(() => setNotice(null), 8000)
     return () => window.clearTimeout(id)
   }, [notice])
+  const leftLine = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!left) return
+    // Not from under a pointer or the keyboard: it holds a button.
+    const id = window.setInterval(() => {
+      if (!leftLine.current?.matches(':hover, :focus-within')) setLeft(null)
+    }, 8000)
+    return () => window.clearInterval(id)
+  }, [left])
 
   if (!dm && !enabled)
     return (
@@ -145,33 +196,36 @@ export function InventoryPage() {
         </Button>
       </Alert>
     )
-  if (!character)
-    return (
-      <Stack>
-        <PageHead title={t('module.inventory')} />
-        <Paper p="xl">
-          <Text>
-            {t(
-              dm
-                ? 'inventory.noCharacters'
-                : realDm
-                  ? 'characters.emptyPlayer'
-                  : 'inventory.noCharacterOwn',
-            )}
-          </Text>
-          {!dm && !realDm && (campaign.player_modules ?? []).includes('party') && (
-            <Button
-              component={Link}
-              to={`/campaign/${campaign.id}/party`}
-              variant="default"
-              mt="md"
-            >
-              {t('inventory.goToParty')}
-            </Button>
+  if (!character) {
+    const noCharacter = (
+      <Paper p="xl">
+        <Text>
+          {t(
+            dm
+              ? 'inventory.noCharacters'
+              : realDm
+                ? 'characters.emptyPlayer'
+                : 'inventory.noCharacterOwn',
           )}
-        </Paper>
+        </Text>
+        {!dm && !realDm && (campaign.player_modules ?? []).includes('party') && (
+          <Button component={Link} to={`/campaign/${campaign.id}/party`} variant="default" mt="md">
+            {t('inventory.goToParty')}
+          </Button>
+        )}
+      </Paper>
+    )
+    return (
+      <Stack className="inventory-page">
+        <PageHead title={t('module.inventory')} />
+        {stash ? (
+          <stash.View canAct={!playerPreview} noCharacter={noCharacter} Readout={ItemReadout} />
+        ) : (
+          noCharacter
+        )}
       </Stack>
     )
+  }
 
   const canEdit = realDm || character.user_id === userId
   const data = inventory.data
@@ -208,6 +262,7 @@ export function InventoryPage() {
     done?: (result: Awaited<ReturnType<typeof action.mutateAsync>>) => void,
   ) => {
     setNotice(null)
+    setLeft(null)
     setError(null)
     action.mutate(request, {
       onSuccess: done,
@@ -277,7 +332,11 @@ export function InventoryPage() {
         : (members.data?.find((m) => m.user_id === id)?.display_name ??
           t('inventory.ledger.someone'))
   const openStack = card ? stackById.get(card) : undefined
-  const views: View[] = ['satchel', 'equipment', 'ledger']
+  const views: View[] = stash
+    ? ['satchel', 'equipment', 'stash', 'ledger']
+    : ['satchel', 'equipment', 'ledger']
+  // The stash is the group's: for the DM no character stands over it.
+  const nobodys = view === 'stash' && dm
 
   return (
     <Stack
@@ -286,19 +345,21 @@ export function InventoryPage() {
       data-undo={(fuse && fuse.characterId === character.id && canEdit) || undefined}
     >
       <header className="inventory-head">
-        {portrait(72, canEdit)}
+        {!nobodys && portrait(72, canEdit)}
         <div>
           <Title order={1} ref={heading} tabIndex={-1}>
             {t('module.inventory')}
           </Title>
-          <Text c="dimmed" className="user-copy">
-            {character.name}
-          </Text>
+          {!nobodys && (
+            <Text c="dimmed" className="user-copy">
+              {character.name}
+            </Text>
+          )}
         </div>
         <NoteSlot place="head" />
       </header>
-      {data && <PurseBar name={character.name} gold={data.gold} />}
-      {dm && visibleRoster.length > 1 && (
+      {data && !nobodys && <PurseBar name={character.name} gold={data.gold} />}
+      {dm && !nobodys && visibleRoster.length > 1 && (
         <div className="camp-roster" role="group" aria-label={t('inventory.roster')}>
           {visibleRoster.map((c) => (
             <UnstyledButton
@@ -327,20 +388,22 @@ export function InventoryPage() {
       <SegmentedControl
         fullWidth
         className="view-switch"
+        data-four={stash ? '' : undefined}
         aria-label={t('inventory.views')}
         value={view}
         onChange={(value) => {
           setView(value as View)
           setNotice(null)
+          setLeft(null)
         }}
         data={views.map((value) => {
-          const Icon = viewIcons[value]
+          const Icon = value === 'stash' ? stash!.Icon : viewIcons[value]
           return {
             value,
             label: (
               <span className="view-switch-label">
                 <Icon size={18} aria-hidden="true" />
-                <span>{t(`inventory.view.${value}`)}</span>
+                <span>{t(value === 'stash' ? 'stash.title' : `inventory.view.${value}`)}</span>
               </span>
             ),
           }
@@ -348,12 +411,30 @@ export function InventoryPage() {
       />
       {/* Announce through an out-of-flow live region; show the text only when present. */}
       <div aria-live="polite" className="visually-hidden-live">
-        {notice}
+        {notice ?? left}
       </div>
       {notice && (
         <Text size="sm" aria-hidden="true" className="inventory-notice">
           {notice}
         </Text>
+      )}
+      {left && stash && (
+        <div className="inventory-notice inventory-left" ref={leftLine}>
+          <Text size="sm" aria-hidden="true" className="user-copy">
+            {left}
+          </Text>
+          <UnstyledButton
+            className="quiet-link"
+            onClick={() => {
+              setLeft(null)
+              setView('stash')
+              // The line goes with its button: the page's title keeps the keyboard.
+              requestAnimationFrame(() => heading.current?.focus())
+            }}
+          >
+            {t('stash.see')}
+          </UnstyledButton>
+        </div>
       )}
       <StaleLine queries={[roster, members, inventory, proposals]} />
       {error && !openStack && !forge && !proposing && !copying && (
@@ -361,8 +442,9 @@ export function InventoryPage() {
           {error}
         </Alert>
       )}
-      {inventory.isPending && <Text role="status">{t('common.loading')}</Text>}
-      {!showsData(inventory) && (
+      {stash && view === 'stash' && <stash.View canAct={!playerPreview} Readout={ItemReadout} />}
+      {view !== 'stash' && inventory.isPending && <Text role="status">{t('common.loading')}</Text>}
+      {view !== 'stash' && !showsData(inventory) && (
         <Alert color="red" role="alert">
           {t('query.error')}{' '}
           <Button variant="subtle" onClick={() => void inventory.refetch()}>
@@ -469,6 +551,26 @@ export function InventoryPage() {
                     }),
                 }
               : null
+          }
+          leave={
+            stash && canEdit && !playerPreview && !openStack.equipped_slot
+              ? (panel) => (
+                  <stash.Leave
+                    {...panel}
+                    stack={openStack}
+                    definition={definitions.get(openStack.definition_id)!}
+                    characterId={character.id}
+                    disabled={action.isPending}
+                    onLeft={(text, all) => {
+                      setCard(null)
+                      setError(null)
+                      setNotice(null)
+                      setLeft(text)
+                      restoreFocus(all)
+                    }}
+                  />
+                )
+              : undefined
           }
           onClose={() => {
             setCard(null)
@@ -639,6 +741,7 @@ export function InventoryPage() {
         />
       )}
       {fuse &&
+        view !== 'stash' &&
         fuse.characterId === character.id &&
         canEdit &&
         !openStack &&

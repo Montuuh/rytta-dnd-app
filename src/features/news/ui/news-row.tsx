@@ -8,6 +8,7 @@ import {
   Map as MapIcon,
   Moon,
   PackageMinus,
+  PackageOpen,
   Store,
   Sword,
 } from 'lucide-react'
@@ -17,7 +18,7 @@ import { ItemIcon } from '@/features/inventory'
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/shared/ui/kit/item'
 import { newsFamily, type NewsRow } from '../domain/news'
 import { newsRoute } from '../domain/route'
-import { newsLines, rowTime } from '../domain/text'
+import { awayWhen, newsLines, rowTime } from '../domain/text'
 import { useNewsText } from './use-news-text'
 
 const glyph = { size: 16, strokeWidth: 1.8 }
@@ -27,6 +28,8 @@ function KindGlyph({ row }: { row: NewsRow }) {
   switch (row.kind) {
     case 'item_received':
       return <Sword {...glyph} />
+    case 'stash_left':
+      return <PackageOpen {...glyph} />
     case 'item_removed':
     case 'kit_undone':
       return <PackageMinus {...glyph} />
@@ -75,7 +78,10 @@ export function NewsRowLink({
   const { say, options, language } = useNewsText()
   const lines = newsLines(row, options)
   const picture =
-    (row.kind === 'item_received' || row.kind === 'proposal_decided') && row.subject?.picture_path
+    (row.kind === 'item_received' ||
+      row.kind === 'stash_left' ||
+      row.kind === 'proposal_decided') &&
+    row.subject?.picture_path
       ? row.subject.picture_path
       : null
   const title = say(lines.title)
@@ -83,6 +89,7 @@ export function NewsRowLink({
   const parts = [
     lines.undone && { text: t('news.tray.undone'), strong: true },
     detail && { text: detail },
+    row.away && { text: say(awayWhen(row.created_at, now, language)) },
     lines.note && { text: say(lines.note), strong: true },
     showCharacter &&
       row.character_name && { text: t('news.tray.forCharacter', { name: row.character_name }) },

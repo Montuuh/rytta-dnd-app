@@ -873,6 +873,12 @@ without an actor, for the actor themselves, or for anyone but an active Player m
 carries DM-only fields; names of party-wide subjects are resolved at read, and the actor is named by
 Rytta username only, for a member of the campaign; an administrator's change reads as the DM's,
 unnamed. Idempotent replays write nothing; an undo strikes the part undone.
+`stash_left` (RYT-265) is written by the DM's loot instead of a trigger: one row per batch and Player,
+with the first three things ready to paint, since a Player cannot read those definitions.
+
+What is written while the Player's character is absent waits (`held`, `back_at`): no read, count, dot,
+card or phone notice shows it until the character is back, and then the card says the day it was given.
+The export of the account does hold it.
 
 Who can read what, through `list_my_news`, `news_summary`, `mark_news_seen`,
 `mark_news_module_seen` and `mark_news_card_shown`:
@@ -1106,3 +1112,137 @@ Denial tests: `tests/database/notices.test.ts`, `notices-observers.test.ts` and 
 public and PRE. There `auth.sessions`, `vault` and `net` are stand-ins, and PGlite holds one connection:
 the real extensions, who may use their schemas, two senders at once and the lock limit are only shown by the
 hosted project.
+
+## The stash (RYT-265, ADR 080)
+
+What is stored: `private.stashes` (the group's gold), `private.stash_lots` (its things) and
+`private.stash_moves` (who left, took, gave back, put in or shared what). RLS is on, without policies, and no
+browser role has any privilege. `public.stash_signals` holds a revision per campaign and nothing else.
+
+| Caller                                                                 | `get_stash`, `list_stash_moves` | Leave, take, give back, gold in and out            | `share_stash_gold` | `remove_from_stash`, `stash_all_of` | `stash_signals` |
+| ---------------------------------------------------------------------- | ------------------------------- | -------------------------------------------------- | ------------------ | ----------------------------------- | --------------- |
+| Anon                                                                   | No execution                    | No execution                                       | No execution       | No execution                        | Nothing         |
+| Outsider, removed member, DM of another campaign, admin without access | `Forbidden`                     | `Forbidden`                                        | `Forbidden`        | `Forbidden`                         | Nothing         |
+| Player                                                                 | Yes, without values or accounts | Their character in play; `Character unavailable`   | Yes                | `Forbidden`                         | Their campaigns |
+| Player who is absent or has no character                               | The same                        | `Character unavailable`                            | `Forbidden`        | `Forbidden`                         | Their campaigns |
+| DM (admin access included)                                             | Yes, with values                | Any character not archived; gold also from nowhere | Yes                | Yes                                 | Their campaigns |
+| OAuth token                                                            | As its member                   | `Forbidden`                                        | `Forbidden`        | `Forbidden`                         | Nothing         |
+
+- `Forbidden` is the same for a campaign that does not exist, and comes before any value is looked at. Access is
+  checked before the campaign lock and again behind it.
+- Locks go campaign, stash and lots by id, stacks by id, purses by character id.
+- Nothing is created or lost: units change hands in one transaction, and a deferred trigger refuses, at commit,
+  a change of the stash's gold without its move. The purses keep theirs.
+- A request id replays for the same account and payload; anything else is `Request mismatch`. An id already used
+  by the gold journal is refused too.
+- A Player's answer holds no `value_gp`, no account id and no `created_by` but their own. `by_dm` is the username
+  of somebody who is a DM of the campaign now, or null. A DM reads each Player's account id, as in the roster.
+- A move names no character to a Player (`who` is null) when it has no Player, never had one and is not free to
+  claim: somebody of the DM's own. The DM always reads it.
+- At most 300 lots with units per campaign. Beyond it `Stash full` refuses the whole operation, a DM's loot
+  included (accepted). Past 1000 empty lots, a new lot deletes the empty ones that moved longest ago, with
+  their moves, but never one whose units can still be given back.
+- `definitions_read` is not widened. `can_read_item_image` lets a member read the picture of an item that is or
+  was in the stash; `mcp_picture_visible` follows it, so an app's change of that picture waits for approval.
+- The file of a copy's picture (`item_image_access`) cannot be written or deleted while a stack or a lot of that
+  environment names it, not even by whoever uploaded it.
+- `distribute_loot`, `award_gold` and `gold_lines` accept an absent character. Its Player still cannot act.
+  `charge_gold` accepts one too; no screen offers it. A reserve or archived character stays refused.
+- A sale pays the stash when its order says so (`shop_orders.pays_stash`). Asking for it needs what the stash
+  needs: a Player's character in play, not a reserve or archived one, or the DM (`Character unavailable`).
+  Undoing it is the DM's and takes the gold from the stash, or refuses whole. A sale asked for in play and then
+  countered can still be accepted once that character is in reserve, and it pays the stash: the choice was made
+  in play.
+- `inventory_events` marks these movements in `after_value.stash` under the kinds `trade_in` and `trade_out`.
+- Accepted: any Player can empty the stash or its purse. That is what it is for, everybody sees who did it, and
+  the DM can put everything back.
+- Accepted: a Player whose character is absent reads in the movements what the DM gave them, as the whole table
+  does. Only the news, the card and the notice wait. Waiting is presentation, not a secret: the policies of
+  `inventory_items` and `character_resources` let them read their satchel and their purse as always.
+
+What the table hears (`20270302140000`):
+
+- `stash_left` is one row of `private.player_news` for each active Player and batch, but not for who did it or
+  whoever is absent. It holds up to 20 things (move, lot, item, name, quantity), how many more, and the gold with
+  its reason. `subject.things` adds what the card paints of the first three: name, translations, icon, category,
+  basic key and picture. No value, no note and no account id. A Player cannot read those items by themselves, so
+  `news_view` reads them for the row's own recipient, while the module is on.
+- `player_news.held` marks a row written while its character was absent. Until the character is back, `news_view`
+  answers null, so the list, the bell, the dots, the card and the phone do not have it, and `mark_news_seen` and
+  `mark_news_card_shown` neither touch it nor count it. `back_at` is when it arrived. The row says `away`.
+- The phone notice is the `gift` of always, with `"stash": true` and no character: "there is loot in the stash" and
+  the campaign. Never a thing or an amount. One notice for each transaction, and what is for the person wins.
+- `get_economy_snapshot` has the key `stash` (gold, holdings, the purse's flows and reward groups). It is the DM's,
+  like the rest of the snapshot. Movements of kind `stash` are neither income nor expense.
+
+Account and retention (`20270302150000`):
+
+- `delete_my_account` clears `actor_id`. The move stays, with the character's name.
+- `export_my_data` has `stash_moves`, the caller's own, capped like the rest. No account id; the names of the item
+  and the character only while they are an active member. Its news include what still waits.
+- `prune_stale_rows` deletes moves of things older than 180 days and past the newest 500 of their campaign, whole
+  requests, and then the empty lots no move names. Gold moves stay, and nothing in the stash expires.
+
+What an assistant reads: the Oracle and a member's connected app get the gold, and the names and quantities of up
+to 80 different things, through `get_stash` as that member. A name a Player wrote on a thing goes with it. Notes,
+prices, pictures and who moved what do not. No assistant writes to the stash.
+
+Tests: `tests/database/stash.test.ts`, `stash-loot.test.ts` and `stash-sales.test.ts` for who may do what;
+`stash-news.test.ts`, `stash-economy.test.ts` and `stash-account.test.ts` for the rest. All in public and PRE, with a
+run of 300 random operations of a fixed seed that recounts units and gold after each one. PGlite holds one
+connection, so two people taking the last one at the same instant, and the realtime of the signal, are only shown by
+the hosted project.
+
+## Showing to the table (RYT-266, ADR 081)
+
+What is stored: `private.table_shows` (kind, words, the DM's own name for it, the copied file, for whom) and
+`private.table_show_people` (who has it, when they opened and closed it). RLS is on, without policies, and no
+browser role nor `service_role` has any privilege. `public.show_signals` holds a revision for each person and
+campaign and nothing else.
+
+| Caller                                         | Show, stop, remove, `get_dm_shows` | `get_my_shows`, `mark_show`                       | `get_table_show`      | `list_shown`                     | Files of `shown-pictures`                | `show_signals` |
+| ---------------------------------------------- | ---------------------------------- | ------------------------------------------------- | --------------------- | -------------------------------- | ---------------------------------------- | -------------- |
+| Anon                                           | No execution                       | No execution                                      | No execution          | No execution                     | No                                       | Nothing        |
+| Outsider, removed member, admin without access | `Forbidden`                        | Empty; `Forbidden`                                | `Forbidden`           | `Forbidden`                      | No                                       | Their own      |
+| DM of another campaign                         | `Forbidden`                        | Empty; `Forbidden`                                | `Forbidden`           | `Forbidden`                      | No                                       | Their own      |
+| Player who was chosen                          | `Forbidden`                        | Theirs                                            | Only if for everybody | Own, kept, with the chronicle on | While shown; kept, with the chronicle on | Their own      |
+| Player who was not chosen                      | `Forbidden`                        | Empty; `Forbidden` as for one that does not exist | `null`                | Without it                       | No, also knowing the path                | Their own      |
+| Player who is absent                           | `Forbidden`                        | Empty; `Forbidden`                                | `null`                | What they were shown before      | What they keep                           | Their own      |
+| DM (admin access included)                     | Yes                                | Empty; `Forbidden`                                | For everybody only    | Everything, with whom            | Every one that a show names              | Their own      |
+| OAuth token                                    | `Forbidden`                        | `Forbidden`                                       | `Forbidden`           | `Forbidden`                      | No                                       | Nothing        |
+
+- **Whoever was not chosen cannot tell.** Nothing they can read changes: no row, signal, revision, count or
+  answer. The refusal of `mark_show` and of a file is the one for something that does not exist. `others` is who it
+  was shown to and does not move when one of them gets something else. `tabletop_live` changes only with a show for
+  everybody, to clear an old story card.
+- **No name the DM did not write for them.** A Player's answer has no `label`, account id, path of an original, nor
+  who has opened it. `by` is the username of a member, or null: never an email, nor an administrator.
+- `Forbidden` is the same for a campaign that does not exist and comes before any value is looked at. The writes of
+  the DM check access, lock the campaign and check again. Stopping or removing one that is not there is no error.
+- Locks go campaign, shows, people, `tabletop_live`, signals by account id. `mark_show` takes its own row and then the
+  signals.
+- A list of people with somebody who left, is absent or is not a Player is refused whole (`People changed`).
+- The words are checked before the constraints, whose errors would print them in the log. `campaign_requests` keeps a
+  digest and the id of the show.
+- 20 shows a minute, 1000 shows and 512 MB of files for each campaign. The files also count in the total of the
+  campaign's owner.
+- Files: the DM writes and deletes only what no show names. The media Worker reads the original with the DM's own
+  permission and writes the copy; the database refuses any path that is not canonical. A file that no show names is
+  purged a day after it was copied: never sent, removed, or of a campaign that is gone.
+- A signed link works until it expires (300 s), also after the DM stops showing (accepted).
+- The same bytes give the same ETag as a public painting (accepted: the picture itself could be compared).
+- The notice (`shown`, with a switch of its own that starts off) says who shows it. Somebody not chosen has no row in
+  the queue. It is dropped if it was opened, stopped or replaced, or they are absent; one already on a locked phone
+  stays (accepted).
+- The observers of the live session, the members and the notices swallow their errors, as those of the notices do:
+  the reads already leave out what an observer could not end.
+- `delete_my_account` deletes what the caller was shown and their signals, and clears them as the author. The export
+  has the words of what they keep and can still read, and for a DM how many people it was for, never who.
+  `prune_stale_rows` deletes what was not kept 30 days after it was over.
+- The PRE refresh copies the three tables as schema only.
+
+Denial tests: `tests/database/table-shows-secrecy.test.ts` compares every read a Player can call and every table they
+can select, before and after a show for somebody else; `table-shows.test.ts`, `table-shows-files.test.ts`,
+`table-shows-notices.test.ts` and `table-shows-account.test.ts` hold the rest. Public and PRE. PGlite holds one
+connection and has no Realtime nor R2: two shows at the same instant, what the signal really sends and the copy of a
+file are only shown by the hosted project.

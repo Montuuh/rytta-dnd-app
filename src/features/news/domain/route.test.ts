@@ -28,6 +28,7 @@ describe('where a row leads', () => {
       trade_ended: `${base}/party`,
       rest_resolved: `${base}/party`,
       level_available: `${base}/party/${characterId}`,
+      stash_left: `${base}/inventory?view=stash`,
     }
     for (const kind of newsKinds)
       if (expected[kind]) expect(newsRoute(campaignId, row(kind))).toBe(expected[kind])

@@ -26,7 +26,12 @@ const later = (a: string, b: string) => Date.parse(a) > Date.parse(b)
 export function foldArrivals(
   state: NoticeState,
   rows: readonly NewsRow[],
-  options: { trayOpen: boolean; quiet?: readonly NewsKind[] },
+  options: {
+    trayOpen: boolean
+    quiet?: readonly NewsKind[]
+    /** Told by a card at this moment: never by a notice too. */
+    carded?: readonly string[]
+  },
 ): { state: NoticeState; notice: Notice | null } {
   const newest = shownUntil(rows)
   if (state.since === null)
@@ -40,7 +45,12 @@ export function foldArrivals(
   const quiet = options.quiet ?? kindsWithOwnToast
   const byId = new Map(rows.map((row) => [row.id, row]))
   const fresh = rows.filter(
-    (row) => !row.seen && !row.undone && !quiet.includes(row.kind) && later(row.updated_at, start),
+    (row) =>
+      !row.seen &&
+      !row.undone &&
+      !quiet.includes(row.kind) &&
+      !options.carded?.includes(row.id) &&
+      later(row.updated_at, start),
   )
   // Rows seen on another device, or undone, leave the notice that stood for them.
   const kept = state.open

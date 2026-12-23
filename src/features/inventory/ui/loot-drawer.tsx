@@ -12,7 +12,7 @@ import {
   UnstyledButton,
 } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { Plus, Search, Trash2, X } from 'lucide-react'
+import { Coins, Plus, Search, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { formatGp } from '@/shared/lib/money'
@@ -21,40 +21,34 @@ import { rankSearch } from '@/shared/lib/search-rank'
 import { localizedName } from '@/shared/lib/translations'
 import { Drawer } from '@/shared/ui/overlays'
 import { usePhone } from '@/shared/ui/use-viewport'
-import { lootBatchesQuery, rosterQuery, useDeleteLootBatch, useDistributeLoot } from '../api'
-import type { LootAllocation } from '../data/repository'
+import { lootBatchesQuery, lootPeopleQuery, useDeleteLootBatch, useLootDelivery } from '../api'
 import type { ItemDefinition } from '../domain/item'
-import { lootGoldReady, type LootGoldDraft } from '../domain/loot-gold'
+import { emptyLootGold, lootGoldOf, lootGoldReady, type LootGoldDraft } from '../domain/loot-gold'
+import {
+  allocationsOf,
+  fromBatch,
+  lootFailures,
+  mostAllocations,
+  mostUnits,
+  newLine,
+  settled,
+  usualRecipients,
+  whereTo,
+  type LootAllocation,
+  type LootLine,
+  type LootThing,
+  type LootWhere,
+} from '../domain/loot-lines'
+import { Destinations } from './destinations'
 import { ItemIcon } from './item-icon'
 import { useAiTools } from '@/shared/ui/ai-tools-context'
 import { RewardEntry } from '@/shared/ui/reward-entry'
+import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { LootGold } from './loot-gold'
+import { LootLineFrame } from './loot-line'
 import { NoCharacters } from './no-characters'
 import { Stepper } from './stepper'
 import './loot-drawer.css'
-
-type DraftLine = { key: string; itemId: string; quantity: number; recipients: string[] }
-const newLine = (itemId: string, quantity = 1, recipients: string[] = []): DraftLine => ({
-  key: newRequestId(),
-  itemId,
-  quantity,
-  recipients,
-})
-function fromBatch(allocations: LootAllocation[]) {
-  const lines: DraftLine[] = []
-  for (const allocation of allocations) {
-    let line = lines.find(
-      (entry) =>
-        entry.itemId === allocation.definition_id && entry.quantity === allocation.quantity,
-    )
-    if (!line) {
-      line = newLine(allocation.definition_id, allocation.quantity)
-      lines.push(line)
-    }
-    line.recipients.push(allocation.character_id)
-  }
-  return lines
-}
 
 function BatchPicker({
   campaignId,
@@ -224,10 +218,46 @@ function ItemPicker({
   )
 }
 
+/** Says in one line where everything goes. `whole` names every thing, for once it is delivered. */
+function useWhereText(nameOf: (itemId: string) => string) {
+  const { t, i18n } = useTranslation()
+  const things = (list: LootThing[], whole: boolean) => {
+    const named = list.map((thing) =>
+      'gold' in thing
+        ? t('economy.gp', { value: formatGp(thing.gold, i18n.language) })
+        : thing.quantity > 1
+          ? t('loot.several', { name: nameOf(thing.itemId), n: thing.quantity })
+          : nameOf(thing.itemId),
+    )
+    return whole || named.length < 4
+      ? named.join(', ')
+      : t('loot.andMore', { what: named.slice(0, 2).join(', '), count: named.length - 2 })
+  }
+  const listed = new Intl.ListFormat(i18n.language, { style: 'long', type: 'conjunction' })
+  return ({ people, stash }: LootWhere, whole = false) => {
+    const parts = people.map((group) =>
+      t(group.names.length > 1 ? 'loot.toEach' : 'loot.toOne', {
+        who: listed.format(group.names),
+        what: things(group.things, whole),
+      }),
+    )
+    if (stash.length > 0)
+      parts.push(
+        t('loot.toOne', {
+          who: t('loot.toStash'),
+          what: whole
+            ? things(stash, true)
+            : t(people.length > 0 ? 'loot.theRest' : 'loot.everything'),
+        }),
+      )
+    return parts.join('. ')
+  }
+}
+
 /**
- * The loot view: one line per item (who gets it, how many each) and one fixed action that
- * delivers through the existing operation, closes the view and leaves the result to the page.
- * Saved batches stay as quiet controls. `initial` starts the view with that item in it.
+ * The loot view: one line per thing, the gold as one more, and under each where it goes. RYT-265
+ * (G7): that is the group's stash until the DM touches a face. One fixed action delivers it all,
+ * closes the view and leaves the result to the page. `initial` starts the view with that item in it.
  */
 export function LootDrawer({
   campaignId,
@@ -246,155 +276,112 @@ export function LootDrawer({
   const { state } = useAuth()
   const { t, i18n } = useTranslation()
   const phone = usePhone()
-  const roster = useQuery(rosterQuery(state.user!.id, campaignId))
-  const grant = useDistributeLoot(campaignId)
+  const roster = useQuery(lootPeopleQuery(state.user!.id, campaignId))
+  const delivery = useLootDelivery(campaignId)
   // RYT-193 (P11 A): the Forge proposes campaign items for the moment; the lines stay editable.
   const Propose = useAiTools()?.Propose
-  const [lines, setLines] = useState<DraftLine[]>(() => (initial ? [newLine(initial.id)] : []))
+  const [lines, setLines] = useState<LootLine[]>(() => (initial ? [newLine(initial.id, 1)] : []))
   const [loadingBatch, setLoadingBatch] = useState(false)
   // Without an item to start from the picker is the first thing the view shows.
   const [picking, setPicking] = useState(!initial)
-  const [seeded, setSeeded] = useState(false)
   const [saveBatch, setSaveBatch] = useState(false)
   // RYT-211: the gold that goes with the items (or alone).
   const [gold, setGold] = useState<LootGoldDraft | null>(null)
   const [batchName, setBatchName] = useState('')
+  const view = useRef<HTMLDivElement>(null)
   const addButton = useRef<HTMLButtonElement>(null)
-  const failure = useRef<HTMLDivElement>(null)
+  const addGold = useRef<HTMLButtonElement>(null)
+  const failureLine = useRef<HTMLDivElement>(null)
   // The pressed button went busy and dropped focus: the failure is where the keyboard is, and
   // Retry is the next stop.
-  const failedAt = grant.isError ? grant.submittedAt : 0
+  const { failedAt } = delivery
   useEffect(() => {
-    if (failedAt) failure.current?.focus()
+    if (failedAt) failureLine.current?.focus()
   }, [failedAt])
-  const request = useRef({ key: '', id: '' })
-  const sending = useRef(false)
-  const names = new Map(items.map((item) => [item.id, localizedName(item, i18n.language)]))
-  for (const ch of roster.data ?? []) names.set(ch.id, ch.name)
-  const characters = roster.data ?? []
-  // With exactly one character there is nobody to choose: each new line starts with them.
-  const sole = characters.length === 1 ? characters[0]!.id : null
-  if (!seeded && roster.data) {
-    setSeeded(true)
-    if (roster.data.length === 1)
-      setLines((prev) =>
-        prev.map((line) =>
-          line.recipients.length ? line : { ...line, recipients: [roster.data[0]!.id] },
-        ),
-      )
+  const people = roster.data ?? []
+  // What was laid down before the group was read takes its destination now, once: a character who
+  // comes or goes later never moves what the DM has prepared.
+  const usual = usualRecipients(people)
+  const [known, setKnown] = useState(false)
+  if (!known && roster.data) {
+    setKnown(true)
+    setLines((prior) => prior.map((line) => settled(line, usual)))
+    setGold((prior) => prior && settled(prior, usual))
   }
-  const allocations = lines.flatMap((line) =>
-    line.recipients.map((character_id) => ({
-      character_id,
-      definition_id: line.itemId,
-      quantity: line.quantity,
-      revision: items.find((item) => item.id === line.itemId)?.revision ?? -1,
-    })),
+  const fresh = (itemId: string, quantity = 1) => newLine(itemId, quantity, known ? usual : null)
+  const itemNames = new Map(items.map((item) => [item.id, localizedName(item, i18n.language)]))
+  const nameOf = (itemId: string) => itemNames.get(itemId) ?? t('loot.missingItem')
+  const allocations = allocationsOf(
+    lines,
+    (itemId) => items.find((item) => item.id === itemId)?.revision ?? -1,
   )
-  const duplicates =
-    new Set(allocations.map((a) => a.character_id + a.definition_id)).size < allocations.length
-  const missing = lines.some(
-    (line) => !names.has(line.itemId) || line.recipients.some((id) => !names.has(id)),
-  )
+  const missing =
+    lines.some((line) => !itemNames.has(line.itemId)) ||
+    [...lines, ...(gold ? [gold] : [])].some((entry) =>
+      entry.recipients?.some((id) => !people.some((person) => person.id === id)),
+    )
   const goldReady = lootGoldReady(gold)
+  const unitsOver = allocations.some((entry) => entry.quantity > mostUnits)
+  const problem = missing
+    ? 'loot.changed'
+    : unitsOver
+      ? 'loot.tooManyUnits'
+      : allocations.length > mostAllocations
+        ? 'loot.tooMany'
+        : null
   // A saved batch is its item lines: with no line there is nothing to save.
   const saving = saveBatch && lines.length > 0
   const valid =
+    !roster.isPending &&
     (allocations.length > 0 || goldReady) &&
-    allocations.length <= 100 &&
-    lines.every((line) => line.recipients.length) &&
-    !duplicates &&
-    !missing &&
+    !problem &&
     (gold === null || goldReady) &&
     (!saving || Boolean(batchName.trim()))
-  const units = allocations.reduce((sum, a) => sum + a.quantity, 0)
-  // Why the action waits, said above it: the first item with nobody to receive it, or the batch name.
-  const unserved = lines.find((line) => line.recipients.length === 0)
+  const units = allocations.reduce((sum, entry) => sum + entry.quantity, 0)
+  // Why the action waits, said above it in place of where everything goes.
   const reason =
-    !lines.length && gold === null
-      ? null
-      : unserved
-        ? t('loot.needsRecipient', { name: names.get(unserved.itemId) ?? t('loot.missingItem') })
-        : saving && !batchName.trim()
-          ? t('loot.needsName')
-          : gold !== null && !goldReady
-            ? t((gold?.amount ?? 0) > 0 ? 'gold.loot.needsRecipient' : 'gold.loot.needsAmount')
-            : null
-  // "Arin: 1 Poción · Bea: 1 Poción, 1 Anillo": what each character gets, in roster order.
-  const summary = characters
-    .map((ch) => ({
-      name: ch.name,
-      what: allocations
-        .filter((a) => a.character_id === ch.id)
-        .map((a) => `${a.quantity} ${names.get(a.definition_id) ?? ''}`),
-    }))
-    .filter((entry) => entry.what.length > 0)
-    .map((entry) => `${entry.name}: ${entry.what.join(', ')}`)
-  const goldText = goldReady
-    ? t('gold.loot.summary', {
-        count: characters.filter((ch) => gold?.recipients.includes(ch.id)).length,
-        amount: t('economy.gp', { value: formatGp(gold?.amount ?? 0, i18n.language) }),
-        names: new Intl.ListFormat(i18n.language, { style: 'long', type: 'conjunction' }).format(
-          characters.filter((ch) => gold?.recipients.includes(ch.id)).map((ch) => ch.name),
-        ),
-      })
-    : null
-  const everything = goldText ? [...summary, goldText] : summary
-  const edited = () => {
-    if (grant.isError) grant.reset()
-  }
-  const change = (key: string, patch: Partial<DraftLine>) => {
-    edited()
-    setLines((prev) => prev.map((line) => (line.key === key ? { ...line, ...patch } : line)))
+    saving && !batchName.trim()
+      ? t('loot.needsName')
+      : gold !== null && !goldReady
+        ? t('gold.loot.needsAmount')
+        : null
+  const where = whereTo(
+    allocations,
+    goldReady ? { amount: gold!.amount!, recipients: gold!.recipients ?? [] } : null,
+    people,
+  )
+  const whereText = useWhereText(nameOf)
+  const failure = delivery.failure ? lootFailures[delivery.failure] : null
+  // On its way, or without an answer: what was sent is what there is until it is known.
+  const locked = delivery.pending || delivery.failure === 'lost'
+  const change = (key: string, patch: Partial<LootLine>) => {
+    delivery.edited()
+    setLines((prior) => prior.map((line) => (line.key === key ? { ...line, ...patch } : line)))
   }
   const deliver = async () => {
-    if (!valid || sending.current) return
-    const draft = {
+    if (!valid && delivery.failure !== 'lost') return
+    const done = await delivery.send({
       allocations,
       name: saving ? batchName.trim() : null,
-      gold: goldReady
-        ? {
-            lines: (gold?.recipients ?? []).map((character_id) => ({
-              character_id,
-              amount: gold!.amount!,
-            })),
-            ...(gold?.reason.trim() ? { reason: gold.reason.trim() } : {}),
-          }
-        : null,
-    }
-    // A retry after a failure repeats the same request, so nothing is delivered twice.
-    const key = JSON.stringify(draft)
-    if (request.current.key !== key) request.current = { key, id: newRequestId() }
-    sending.current = true
-    try {
-      await grant.mutateAsync({ ...draft, requestId: request.current.id })
-      onDelivered?.(t('loot.deliveredLine', { summary: everything.join(' · ') }))
-      onClose()
-    } catch {
-      /* The view stays open with the reason; Retry sends the same request. */
-    } finally {
-      sending.current = false
-    }
+      gold: lootGoldOf(gold),
+    })
+    if (!done) return
+    onDelivered?.(t('loot.deliveredLine', { summary: whereText(where, true) }))
+    onClose()
   }
-  const knownErrors: Record<string, string> = {
-    batchLimit: t('loot.full'),
-    batchName: t('loot.nameConflict'),
-    stale: t('loot.changed'),
-    gone: t('loot.changed'),
-    forbidden: t('inventory.error.forbidden'),
-  }
-  const definiteError = grant.error && knownErrors[grant.error.message]
-  const leavePicker = () => {
+  const showLines = () => {
     setPicking(false)
-    requestAnimationFrame(() => addButton.current?.focus())
+    setLoadingBatch(false)
+    focusWhenReady(() => addButton.current)
   }
   const close = () => {
-    if (sending.current) return
+    if (delivery.busy()) return
     // An empty picker is where the view started: Escape closes the view rather than showing it empty.
-    if (picking && lines.length > 0) leavePicker()
-    else if (loadingBatch) setLoadingBatch(false)
+    if (picking && (lines.length > 0 || gold)) showLines()
+    else if (loadingBatch) showLines()
     else onClose()
   }
+  const price = t('economy.gp', { value: formatGp(gold?.amount ?? 0, i18n.language) })
   return (
     <Drawer
       opened
@@ -403,8 +390,9 @@ export function LootDrawer({
       position={phone ? 'bottom' : 'right'}
       size={phone ? '88%' : 490}
       title={t('loot.open')}
-      closeOnEscape={!grant.isPending}
-      closeOnClickOutside={!grant.isPending}
+      closeOnEscape={!delivery.pending}
+      // A tap beside the view does not throw away what is prepared.
+      closeOnClickOutside={lines.length === 0 && gold === null}
       closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
       classNames={{ content: 'loot-drawer', body: 'loot-drawer-body' }}
     >
@@ -420,11 +408,12 @@ export function LootDrawer({
           <BatchPicker
             campaignId={campaignId}
             onPick={(saved) => {
+              delivery.edited()
               setLines(fromBatch(saved))
-              setLoadingBatch(false)
+              showLines()
             }}
           />
-          <Button variant="subtle" onClick={() => setLoadingBatch(false)}>
+          <Button variant="subtle" onClick={showLines}>
             {t('common.back')}
           </Button>
         </Stack>
@@ -435,43 +424,41 @@ export function LootDrawer({
               kind="loot"
               describe={(proposal) => {
                 if (proposal.kind !== 'loot') return null
-                const known = proposal.items.filter((line) => names.has(line.itemId))
+                const known = proposal.items.filter((line) => itemNames.has(line.itemId))
                 return known.length
                   ? t('aiForge.propose.items', {
                       count: known.length,
                       names: known
-                        .map((line) => `${line.quantity} × ${names.get(line.itemId)}`)
+                        .map((line) => `${line.quantity} × ${nameOf(line.itemId)}`)
                         .join(', '),
                     })
                   : t('aiForge.propose.none')
               }}
               usable={(proposal) =>
                 proposal.kind === 'loot' &&
-                proposal.items.some((line) => items.some((item) => item.id === line.itemId))
+                proposal.items.some((line) => itemNames.has(line.itemId))
               }
               onProposal={(proposal) => {
                 if (proposal.kind !== 'loot') return
-                const known = proposal.items.filter((line) =>
-                  items.some((item) => item.id === line.itemId),
-                )
-                if (!known.length) return
-                edited()
-                setLines((prev) => [
-                  ...prev,
-                  ...known.map((line) => newLine(line.itemId, line.quantity, sole ? [sole] : [])),
+                const usable = proposal.items.filter((line) => itemNames.has(line.itemId))
+                if (!usable.length) return
+                delivery.edited()
+                setLines((prior) => [
+                  ...prior,
+                  ...usable.map((line) => fresh(line.itemId, line.quantity)),
                 ])
-                leavePicker()
+                showLines()
               }}
             />
           )}
           <ItemPicker
             items={items}
             onPick={(item) => {
-              edited()
-              setLines((prev) => [...prev, newLine(item.id, 1, sole ? [sole] : [])])
-              leavePicker()
+              delivery.edited()
+              setLines((prior) => [...prior, fresh(item.id)])
+              showLines()
             }}
-            onBack={leavePicker}
+            onBack={showLines}
             onBatch={
               lines.length === 0
                 ? () => {
@@ -483,7 +470,7 @@ export function LootDrawer({
           />
         </Stack>
       ) : (
-        <div className="loot-view">
+        <div className="loot-view" ref={view}>
           {roster.isError && (
             <Alert role="alert">
               {t('query.error')}{' '}
@@ -494,128 +481,119 @@ export function LootDrawer({
           )}
           {roster.isPending && <Text role="status">{t('common.loading')}</Text>}
           {lines.map((line) => {
-            const item = items.find((d) => d.id === line.itemId)
-            const label = names.get(line.itemId) ?? t('loot.missingItem')
-            const all =
-              characters.length > 0 && characters.every((ch) => line.recipients.includes(ch.id))
+            const item = items.find((entry) => entry.id === line.itemId)
+            const name = nameOf(line.itemId)
+            const recipients = line.recipients ?? []
             return (
-              <fieldset className="loot-line" key={line.key}>
-                <legend className="visually-hidden">{label}</legend>
-                <div className="loot-line-head">
-                  {item && (
-                    <ItemIcon
-                      icon={item.icon}
-                      imagePath={item.image_path}
-                      category={item.category}
-                      basicKey={item.basic_key}
-                      viewable
-                      name={label}
-                      size={24}
-                      frame={`store-glyph rarity-${item.rarity}`}
-                    />
-                  )}
-                  <span className="loot-line-name user-copy" aria-hidden="true">
-                    {label}
-                  </span>
-                  <ActionIcon
-                    variant="subtle"
-                    size={44}
-                    aria-label={t('loot.remove', { name: label })}
-                    onClick={() => {
-                      edited()
-                      setLines(lines.filter((entry) => entry.key !== line.key))
-                    }}
-                  >
-                    <X size={18} aria-hidden="true" />
-                  </ActionIcon>
-                </div>
-                <div className="loot-recipients" role="group" aria-label={t('loot.recipients')}>
-                  {characters.length > 1 && (
-                    <UnstyledButton
-                      className="loot-recipient loot-all"
-                      aria-pressed={all}
-                      onClick={() =>
-                        change(line.key, {
-                          recipients: all ? [] : characters.map((ch) => ch.id),
-                        })
-                      }
-                    >
-                      {t('loot.all')}
-                    </UnstyledButton>
-                  )}
-                  {characters.map((ch) => (
-                    <UnstyledButton
-                      className="loot-recipient"
-                      key={ch.id}
-                      aria-pressed={line.recipients.includes(ch.id)}
-                      onClick={() =>
-                        change(line.key, {
-                          recipients: line.recipients.includes(ch.id)
-                            ? line.recipients.filter((id) => id !== ch.id)
-                            : [...line.recipients, ch.id],
-                        })
-                      }
-                    >
-                      {ch.name}
-                    </UnstyledButton>
-                  ))}
-                  {line.recipients
-                    .filter((id) => roster.data && !names.has(id))
-                    .map((id) => (
-                      <Button
-                        key={id}
-                        variant="default"
-                        onClick={() =>
-                          change(line.key, {
-                            recipients: line.recipients.filter((ch) => ch !== id),
-                          })
-                        }
-                      >
-                        {t('loot.removeMissing')}
-                      </Button>
-                    ))}
-                </div>
-                <Stepper
-                  label={t('loot.quantityEach')}
-                  value={line.quantity}
-                  min={1}
-                  max={1000}
-                  required
-                  onChange={(quantity) => change(line.key, { quantity: quantity ?? 1 })}
+              <LootLineFrame
+                key={line.key}
+                disabled={locked}
+                picture={
+                  <ItemIcon
+                    icon={item?.icon ?? 'package'}
+                    imagePath={item?.image_path}
+                    category={item?.category}
+                    basicKey={item?.basic_key}
+                    viewable
+                    name={name}
+                    size={46}
+                    frame={`store-glyph loot-line-picture rarity-${item?.rarity ?? 'common'}`}
+                  />
+                }
+                name={name}
+                each={recipients.length > 1 ? t('loot.each', { what: line.quantity }) : null}
+                amount={
+                  <Stepper
+                    label={t('loot.quantityEach')}
+                    hideLabel
+                    value={line.quantity}
+                    min={1}
+                    max={mostUnits}
+                    required
+                    disabled={locked}
+                    onChange={(quantity) => change(line.key, { quantity: quantity ?? 1 })}
+                  />
+                }
+                removeLabel={t('loot.remove', { name })}
+                onRemove={() => {
+                  delivery.edited()
+                  setLines((prior) => prior.filter((entry) => entry.key !== line.key))
+                  focusWhenReady(() => addButton.current)
+                }}
+              >
+                <Destinations
+                  campaignId={campaignId}
+                  people={people}
+                  value={recipients}
+                  label={t('loot.recipients')}
+                  onChange={(next) => change(line.key, { recipients: next })}
                 />
-              </fieldset>
+              </LootLineFrame>
             )
           })}
-          {lines.length < 100 && (
-            <Button
-              ref={addButton}
-              variant={lines.length ? 'default' : 'outline'}
-              leftSection={<Plus size={18} aria-hidden="true" />}
-              onClick={() => setPicking(true)}
-            >
-              {t('loot.add')}
-            </Button>
+          {gold && (
+            <LootGold
+              campaignId={campaignId}
+              value={gold}
+              people={people}
+              disabled={locked}
+              onChange={(next) => {
+                delivery.edited()
+                setGold(next)
+              }}
+              onRemove={() => {
+                delivery.edited()
+                setGold(null)
+                focusWhenReady(() => addGold.current)
+              }}
+            />
           )}
+          <div className="loot-add">
+            {lines.length < mostAllocations && (
+              <Button
+                ref={addButton}
+                variant="subtle"
+                leftSection={<Plus size={18} aria-hidden="true" />}
+                disabled={locked}
+                onClick={() => setPicking(true)}
+              >
+                {t('loot.add')}
+              </Button>
+            )}
+            {!gold && (
+              <Button
+                ref={addGold}
+                variant="subtle"
+                leftSection={<Coins size={18} aria-hidden="true" />}
+                disabled={locked}
+                onClick={() => {
+                  delivery.edited()
+                  setGold(emptyLootGold(known ? usual : null))
+                  focusWhenReady(() => view.current?.querySelector('.loot-gold-amount input'))
+                }}
+              >
+                {t('gold.loot.add')}
+              </Button>
+            )}
+          </div>
           {lines.length === 0 && (
-            <UnstyledButton className="quiet-link loot-load" onClick={() => setLoadingBatch(true)}>
+            <UnstyledButton
+              className="quiet-link loot-load"
+              disabled={locked}
+              onClick={() => setLoadingBatch(true)}
+            >
               {t('loot.load')}
             </UnstyledButton>
           )}
-          <LootGold
-            value={gold}
-            characters={characters}
-            disabled={grant.isPending}
-            onChange={(next) => {
-              edited()
-              setGold(next)
-            }}
-          />
-          {everything.length > 0 && <p className="loot-summary">{everything.join(' · ')}</p>}
-          {!!lines.length && (
+          {lines.length > 0 && (
             <Checkbox
               label={t('loot.save')}
               checked={saveBatch}
-              onChange={(event) => setSaveBatch(event.currentTarget.checked)}
+              disabled={locked}
+              onChange={(event) => {
+                delivery.edited()
+                setSaveBatch(event.currentTarget.checked)
+              }}
             />
           )}
           {saving && (
@@ -623,36 +601,42 @@ export function LootDrawer({
               label={t('loot.name')}
               maxLength={80}
               value={batchName}
-              onChange={(event) => setBatchName(event.currentTarget.value)}
+              disabled={locked}
+              onChange={(event) => {
+                delivery.edited()
+                setBatchName(event.currentTarget.value)
+              }}
             />
           )}
-          {(duplicates || missing || allocations.length > 100) && (
-            <Alert role="alert">
-              {t(duplicates ? 'loot.duplicate' : missing ? 'loot.changed' : 'loot.tooMany')}
-            </Alert>
-          )}
-          {grant.isError && (
-            <Alert ref={failure} tabIndex={-1} role="alert" color="red">
-              {definiteError ?? t('loot.retry')}
+          {problem && !failure && !roster.isPending && <Alert role="alert">{t(problem)}</Alert>}
+          {failure && (
+            <Alert ref={failureLine} tabIndex={-1} role="alert" color="red">
+              {t(failure.text)}
             </Alert>
           )}
           <div className="loot-dock">
-            {reason && <p className="loot-reason">{reason}</p>}
+            {reason ? (
+              <p className="loot-reason">{reason}</p>
+            ) : (
+              (allocations.length > 0 || goldReady) &&
+              !missing && <p className="loot-summary user-copy">{whereText(where)}</p>
+            )}
             <Button
               size="md"
               fullWidth
-              loading={grant.isPending}
-              disabled={!valid || Boolean(definiteError)}
+              loading={delivery.pending}
+              disabled={delivery.failure !== 'lost' && (!valid || Boolean(failure?.blocks))}
               onClick={() => void deliver()}
             >
-              {grant.isError && !definiteError
+              {failure && !failure.blocks
                 ? t('common.retry')
                 : units === 0 && goldReady
-                  ? t('gold.loot.deliverGold', {
-                      amount: t('economy.gp', {
-                        value: formatGp(gold?.amount ?? 0, i18n.language),
-                      }),
-                    })
+                  ? t(
+                      (gold?.recipients?.length ?? 0) > 1
+                        ? 'gold.loot.deliverGold'
+                        : 'gold.loot.deliverOne',
+                      { amount: price },
+                    )
                   : t(goldReady ? 'loot.deliverWithGold' : 'loot.deliver', { count: units })}
             </Button>
           </div>

@@ -8,6 +8,7 @@ export const buckets = [
   'tabletop-media',
   'pack-images',
   'chronicle-pictures',
+  'shown-pictures',
 ] as const
 export type Bucket = (typeof buckets)[number]
 export const isBucket = (value: string): value is Bucket =>
@@ -21,6 +22,8 @@ export const limits: Record<Bucket, { bytes: number; types: readonly string[] }>
   'shop-images': { bytes: 1048576, types: ['image/webp', 'image/png', 'image/jpeg'] },
   // RYT-009: album pictures, 2560 px WebP within 4 MB and their 480 px thumbnails.
   'chronicle-pictures': { bytes: 4194304, types: ['image/webp', 'image/png', 'image/jpeg'] },
+  // RYT-266: what the DM showed; the size of what it is copied from.
+  'shown-pictures': { bytes: 4194304, types: ['image/webp', 'image/png', 'image/jpeg'] },
   'pack-images': { bytes: 2097152, types: ['image/webp', 'image/png', 'image/jpeg'] },
   'tabletop-media': {
     bytes: 20971520,
@@ -53,6 +56,7 @@ export const isPublicBucket = (bucket: Bucket) => bucket === 'pack-images'
 
 export type Route =
   | { kind: 'upload'; bucket: Bucket; path: string }
+  | { kind: 'copy' }
   | { kind: 'remove'; bucket: Bucket }
   | { kind: 'sign-one'; bucket: Bucket; path: string }
   | { kind: 'sign-many'; bucket: Bucket }
@@ -67,6 +71,7 @@ export function route(method: string, pathname: string): Route | null {
     return null
   }
   if (parts[0] !== 'storage' || parts[1] !== 'v1' || parts[2] !== 'object') return null
+  if (parts[3] === 'copy' && parts.length === 4) return method === 'POST' ? { kind: 'copy' } : null
   const sign = parts[3] === 'sign'
   const [bucket, ...rest] = parts.slice(sign ? 4 : 3)
   if (!bucket || !isBucket(bucket)) return null
@@ -77,6 +82,38 @@ export function route(method: string, pathname: string): Route | null {
   if (!sign && method === 'POST' && path) return { kind: 'upload', bucket, path }
   if (!sign && method === 'DELETE' && !path) return { kind: 'remove', bucket }
   return null
+}
+
+const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
+const shownShape = new RegExp(`^(public|pre)/${uuid}/${uuid}/(full|thumb)[.](webp|jpg|png)$`)
+const paintingShape = /^[0-9A-Za-z/_-]+[.]webp$/
+
+export type CopyRequest = {
+  from: { bucket: Bucket | 'paintings'; path: string }
+  /** Always in `shown-pictures`. */
+  to: string
+  /** Where the copy goes. */
+  environment: Env
+}
+
+/**
+ * RYT-266: a copy only ever lands in `shown-pictures`, at a path that says nothing of what it is.
+ * A PRE campaign copied from production still names production files; the reverse is refused.
+ */
+export function copyRequest(body: unknown): CopyRequest | null {
+  const { from, to } = (body ?? {}) as { from?: unknown; to?: unknown }
+  const { bucket, path } = (from ?? {}) as { bucket?: unknown; path?: unknown }
+  if (typeof bucket !== 'string' || typeof path !== 'string' || typeof to !== 'string') return null
+  const environment = shownShape.test(to) ? environmentOf(to) : null
+  if (!environment) return null
+  if (bucket === 'paintings')
+    return path.length <= 300 && paintingShape.test(path)
+      ? { from: { bucket, path }, to, environment }
+      : null
+  const source = environmentOf(path)
+  if (!isBucket(bucket) || bucket === 'shown-pictures' || !source) return null
+  if (source === 'pre' && environment === 'public') return null
+  return { from: { bucket, path }, to, environment }
 }
 
 const encoder = new TextEncoder()

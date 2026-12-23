@@ -614,7 +614,7 @@ test('RYT-264 Ajustes: without signal the switches stay as they were, out of use
   await settings(page)
   await expect(toggle(page, 'Cuando me toca')).toBeChecked()
   await context.setOffline(true)
-  await expect(section(page).getByRole('status')).toHaveText(
+  await expect(section(page).getByRole('status').filter({ hasText: /./ })).toHaveText(
     'Sin conexión. Podrás cambiarlos cuando vuelva.',
   )
   await expect(toggle(page, 'Cuando me toca')).toBeChecked()

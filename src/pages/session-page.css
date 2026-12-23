@@ -26,20 +26,16 @@
 }
 /* What a field scrolled to by the keyboard must clear. */
 html:has(.session-closing) {
-  scroll-padding-bottom: 6rem;
-}
-html:has(.close-next-line) {
-  scroll-padding-bottom: 9rem;
+  scroll-padding-bottom: calc(var(--foot-room, 6rem) + 0.5rem);
 }
 @media (max-width: 47.99em) {
   .has-bottom-nav .session-foot {
     bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom));
   }
   html:has(.session-closing) {
-    scroll-padding-bottom: calc(var(--bottom-nav-h) + 6rem + env(safe-area-inset-bottom));
-  }
-  html:has(.close-next-line) {
-    scroll-padding-bottom: calc(var(--bottom-nav-h) + 9rem + env(safe-area-inset-bottom));
+    scroll-padding-bottom: calc(
+      var(--bottom-nav-h) + var(--foot-room, 6rem) + 0.5rem + env(safe-area-inset-bottom)
+    );
   }
   .session-actions > :last-child {
     flex: 1 1 auto;

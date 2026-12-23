@@ -6,6 +6,7 @@ import { Flag, ImageIcon, Lock } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
+import { footRoom } from '@/shared/ui/foot-room'
 import { UnsavedDialog } from '@/shared/ui/unsaved-dialog'
 import { Skeleton } from '@/shared/ui/kit/skeleton'
 import { chroniclesQuery, useChronicleAccess } from '../api'
@@ -149,7 +150,7 @@ export function SessionChapterStep(props: SessionChapterStepProps) {
         )}
       </Paper>
       {props.after}
-      <div className="session-foot">
+      <div className="session-foot" ref={footRoom}>
         {props.trouble}
         {props.foot}
         <div className="session-actions">
@@ -536,7 +537,7 @@ function Closing({
             onCopyMine={() => void copyMine()}
           />
         </Paper>
-        <div className="session-foot">
+        <div className="session-foot" ref={footRoom}>
           {line}
           {trouble}
           <div className="session-actions">
@@ -636,7 +637,7 @@ function Closing({
           </Stack>
         </Paper>
       )}
-      <div className="session-foot">
+      <div className="session-foot" ref={footRoom}>
         {line}
         {trouble}
         {foot}

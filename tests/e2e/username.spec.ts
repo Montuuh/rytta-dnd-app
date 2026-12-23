@@ -98,6 +98,30 @@ test('the dialog never opens over another one', async ({ page }) => {
   await expect(dialog.getByRole('textbox', { name: 'Nombre de usuario' })).toBeFocused()
 })
 
+test('the dialog never takes the words of whoever is writing', async ({ page }) => {
+  await identityFixture(page, { username: null })
+  await page.goto(`./campaign/${campaignId}/party`)
+  await page.getByRole('button', { name: 'Buscar' }).click()
+  const search = page.getByRole('dialog').getByRole('combobox')
+  await expect(search).toBeFocused()
+  await page.waitForTimeout(3000)
+  // Closed, and a field right after: the question lets the person finish.
+  await page.evaluate(() => {
+    const field = document.createElement('input')
+    field.id = 'writing'
+    document.querySelector('#main-content')!.prepend(field)
+  })
+  await page.keyboard.press('Escape')
+  const field = page.locator('#writing')
+  await field.click()
+  await field.pressSequentially('Llego tarde porque salgo a las ocho', { delay: 110 })
+  await expect(field).toHaveValue('Llego tarde porque salgo a las ocho')
+  const dialog = page.getByRole('dialog', { name: 'Elige tu nombre de usuario' })
+  await expect(dialog).toHaveCount(0)
+  await field.blur()
+  await expect(dialog).toBeVisible()
+})
+
 test('"Later" and Escape close it until the next sign-in', async ({ page }) => {
   await identityFixture(page, { username: null })
   await page.goto('./')

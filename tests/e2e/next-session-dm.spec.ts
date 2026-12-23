@@ -806,6 +806,57 @@ test('RYT-263 the date is in sight before finishing, and pressing it goes to it'
   await shot(page, 'cierre-linea-150', { foot: true })
 })
 
+for (const [width, text] of [
+  [360, 100],
+  [360, 150],
+  [390, 150],
+] as const)
+  test(`RYT-263 the row that finishes never hides what is written (${width}, ${text}%)`, async ({
+    page,
+  }, info) => {
+    test.skip(!phone(info), 'phones')
+    const { next } = await closing(page)
+    await page.setViewportSize({ width, height: 740 })
+    await page.goto(closePage)
+    await lastStep(page)
+    await page.evaluate((size) => (document.documentElement.style.fontSize = `${size}%`), text)
+    // The longest a date gets, chosen for the next one.
+    await block(page).getByRole('button', { name: 'Otro día' }).click()
+    const form = page.getByRole('dialog', { name: 'Próxima sesión' })
+    for (let i = 0; i < 8; i += 1) await form.getByRole('button', { name: 'Mes siguiente' }).click()
+    await form.getByRole('gridcell', { name: 'miércoles 22 de septiembre de 2027' }).click()
+    await form.getByRole('button', { name: 'Poner la fecha' }).click()
+    await expect(form).toHaveCount(0)
+    const text_ = page.getByRole('textbox', { name: 'Resumen para la mesa' })
+    const foot = page.locator('.session-foot')
+    /** How much of the last line written is under the row. */
+    const hidden = async () => {
+      await text_.focus()
+      await page.keyboard.press('ControlOrMeta+End')
+      await page.keyboard.type('Otra línea del resumen\n')
+      await page.keyboard.type('y la última')
+      await page.waitForTimeout(150)
+      return text_.evaluate((area) => {
+        const style = getComputedStyle(area)
+        const bottom =
+          area.getBoundingClientRect().bottom -
+          parseFloat(style.paddingBottom) -
+          Math.max(0, area.scrollHeight - area.clientHeight - area.scrollTop)
+        const top = document.querySelector('.session-foot')!.getBoundingClientRect().top
+        return Math.max(0, Math.round(bottom - top))
+      })
+    }
+    expect(await hidden()).toBe(0)
+    next.fail('finish_game')
+    const without = page.getByRole('button', { name: 'Terminar sin capítulo' })
+    await without.click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await page.getByRole('dialog').getByRole('button').last().click()
+    await expect(foot.getByRole('alert')).toBeVisible()
+    await expect(foot.getByRole('alert')).toBeInViewport({ ratio: 1 })
+    expect(await hidden()).toBe(0)
+  })
+
 test('RYT-263 finishing without a chapter ends the game too, and says when it could not', async ({
   page,
 }) => {
@@ -820,7 +871,14 @@ test('RYT-263 finishing without a chapter ends the game too, and says when it co
     'No se ha podido terminar la partida. Inténtalo de nuevo.',
   )
   await expect(page.getByRole('alert')).toBeInViewport({ ratio: 1 })
-  await expect(without).toBeVisible()
+  // The row grew with the reason, and the button that was pressed is still over it.
+  await expect(async () => {
+    const [button, foot] = await Promise.all([
+      without.boundingBox(),
+      page.locator('.session-foot').boundingBox(),
+    ])
+    expect(button!.y + button!.height).toBeLessThanOrEqual(foot!.y)
+  }).toPass()
   await audit(page)
   await shot(page, 'cierre-sin-terminar', { foot: true })
   await without.click()

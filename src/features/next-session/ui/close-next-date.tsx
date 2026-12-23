@@ -49,7 +49,10 @@ export function CloseNextDate(props: {
             variant="default"
             aria-disabled={session.isFetching || undefined}
             onClick={() => {
-              if (!session.isFetching) void session.refetch()
+              if (!session.isFetching)
+                void session
+                  .refetch()
+                  .then(({ data }) => data && focusWhenReady('.close-next-actions button'))
             }}
           >
             {t('common.retry')}

@@ -84,5 +84,7 @@ an hour that reads differently for two people. A third one is private: the place
 - A session left open by "Terminar sin capítulo" and closed days later counts as another game: whoever was
   marked absent in between comes back. Telling the two apart would need a record of each finish, and the
   card offers the absence again when the game starts.
+- A game that runs past midnight, with the next date already set for that same day, ends as if its hour had not
+  come: whoever was absent stays absent until the DM or the next game brings them back.
 - RYT-264 observes the two tables with its own triggers. Its accounts migration has to come after
   `20270226130000`, which patches the same functions.

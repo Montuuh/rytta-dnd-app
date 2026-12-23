@@ -10,8 +10,11 @@ import { UsernameForm } from './username-form'
 import { laterKey, readLater } from '../domain/username-later'
 
 const promptDelayMs = 2500
-/** Something open that the person may be using: a dialog, a sheet or a menu. */
+const quietMs = 1500
+const fields = 'input:not([type="checkbox"], [type="radio"]), textarea, select, [contenteditable]'
+/** Something the person may be using: a field, or an open dialog, sheet or menu. */
 const inUse = () =>
+  document.activeElement?.matches(fields) ||
   [...document.querySelectorAll('[role="dialog"], [role="alertdialog"], [role="menu"]')].some(
     (overlay) => overlay.getClientRects().length > 0,
   )
@@ -21,7 +24,8 @@ const inUse = () =>
  * (or Escape) closes it until the next sign-in; an account with a username changes it only in
  * Settings. After saving, the dialog confirms the name and takes focus until it is closed.
  * RYT-112: it waits a moment after the page opens, so the first screen is seen before it asks, and
- * for as long as anything else is open, which it would cover in the middle of its use.
+ * for as long as anything else is in use: it would cover it, or take the words being written. After
+ * that it lets a quiet moment pass, in which whoever closed something may have begun the next thing.
  */
 export function UsernameDialog({
   suspended = false,
@@ -37,13 +41,21 @@ export function UsernameDialog({
   const username = useUsername()
   const [later, setLater] = useState(() => (user ? readLater(user.id) : false))
   const [waited, setWaited] = useState(false)
+  const [since] = useState(() => performance.now())
+  const missing = username.data === null
   useEffect(() => {
-    let timer = window.setTimeout(function ask() {
-      if (inUse()) timer = window.setTimeout(ask, 500)
-      else setWaited(true)
-    }, promptDelayMs)
+    if (!missing) return
+    let quiet = true
+    let timer = window.setTimeout(
+      function ask() {
+        if (!inUse() && quiet) return setWaited(true)
+        timer = window.setTimeout(ask, quietMs)
+        quiet = !inUse()
+      },
+      promptDelayMs - (performance.now() - since),
+    )
     return () => window.clearTimeout(timer)
-  }, [])
+  }, [missing, since])
   // Once the dialog asked, the name arriving in the cache means it was just saved here.
   const [asked, setAsked] = useState(false)
   if (username.data === null && !asked && !later && !suspended && waited) setAsked(true)

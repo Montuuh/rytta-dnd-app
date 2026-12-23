@@ -51,6 +51,7 @@ import {
   type NextSessionReason,
 } from '@/features/next-session'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
+import { footRoom } from '@/shared/ui/foot-room'
 import { Modal } from '@/shared/ui/overlays'
 import { PageHead } from '@/shared/ui/page-head'
 import { usePromiseTools } from '@/shared/ui/promise-context'
@@ -803,7 +804,7 @@ function CloseSession({
         </PartBoundary>
       )}
       {!last && (
-        <div className="session-foot">
+        <div className="session-foot" ref={footRoom}>
           {holding && <p role="status">{t('cover.write.noCopy')}</p>}
           {trouble}
           <div className="session-actions">

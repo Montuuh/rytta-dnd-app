@@ -70,7 +70,7 @@ export type SessionChapterStepProps = {
   unkept: boolean
   /** The text goes on in the editor: the close keeps no copy of its own, and `go` leaves it. */
   onHandedOver: (go: () => void) => void
-  /** What the page asks besides the episode, under it: never while two texts are in sight. */
+  /** What the page asks besides the episode, under its text: never while two texts are in sight. */
   after?: ReactNode
 }
 
@@ -586,30 +586,37 @@ function Closing({
               )}
             </div>
           )}
-          {notes.length > 0 && (
-            <NotesIn
-              notes={notes}
-              chronicle={chronicle}
-              skip={draft.skip}
-              busy={flow.busy}
-              onSkip={(ids) => onDraft({ ...draft, skip: ids })}
-            />
-          )}
-          {session && (
-            <Button
-              variant="default"
-              w="fit-content"
-              aria-disabled={!canSend(flow) || undefined}
-              onClick={() => {
-                if (canSend(flow)) askOr({ about: 'skip' }, () => void skip())
-              }}
-            >
-              {t('session.closeWithoutChapter')}
-            </Button>
-          )}
         </Stack>
       </Paper>
+      {/* Before the night's notes: under a long list nobody would see it before finishing. */}
       {after}
+      {(notes.length > 0 || session) && (
+        <Paper p="md">
+          <Stack>
+            {notes.length > 0 && (
+              <NotesIn
+                notes={notes}
+                chronicle={chronicle}
+                skip={draft.skip}
+                busy={flow.busy}
+                onSkip={(ids) => onDraft({ ...draft, skip: ids })}
+              />
+            )}
+            {session && (
+              <Button
+                variant="default"
+                w="fit-content"
+                aria-disabled={!canSend(flow) || undefined}
+                onClick={() => {
+                  if (canSend(flow)) askOr({ about: 'skip' }, () => void skip())
+                }}
+              >
+                {t('session.closeWithoutChapter')}
+              </Button>
+            )}
+          </Stack>
+        </Paper>
+      )}
       <div className="session-foot">
         {line}
         <div className="session-actions">

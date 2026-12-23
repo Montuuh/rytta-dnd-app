@@ -19,6 +19,7 @@ export const noticesEs: Record<keyof typeof noticesEn, string> = {
   'notices.muteHelp': 'Vuelven a las 9:00',
   'notices.muted': 'Silenciados hasta las 9:00',
   'notices.unmute': 'Volver a recibirlos',
+  'notices.unmuted': 'Avisos sin silenciar',
   'notices.refused.browser':
     'Has bloqueado los avisos de Rytta. Para recibirlos, permítelos en los ajustes del sitio, en tu navegador.',
   'notices.refused.apple':

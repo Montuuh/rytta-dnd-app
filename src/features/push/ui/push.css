@@ -44,6 +44,12 @@
   padding: 0.375rem 0.5rem 0.375rem var(--notice-pad, 0);
   overflow-wrap: anywhere;
 }
+/* Large text on a phone: a long sentence takes the line, and its action the next one. */
+@container (max-width: 17rem) {
+  .notice-said {
+    flex-basis: 100%;
+  }
+}
 .notice-said:empty {
   flex: none;
   padding: 0;

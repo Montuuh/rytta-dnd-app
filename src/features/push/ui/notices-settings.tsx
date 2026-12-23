@@ -1,5 +1,5 @@
 import { Suspense, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { Loader, Switch, UnstyledButton } from '@mantine/core'
+import { Loader, Switch, UnstyledButton, VisuallyHidden } from '@mantine/core'
 import { BellOff, CalendarDays, Gift, Moon, Swords, UserRoundPlus, WifiOff } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { NoticeSwitch } from '@/shared/api/push-functions'
@@ -199,6 +199,11 @@ function Block({
           </span>
         </UnstyledButton>
       )}
+      <VisuallyHidden role="status">
+        {last?.about === 'mute' && state.at === 'on' && muted === last.on
+          ? t(muted ? 'notices.muted' : 'notices.unmuted')
+          : null}
+      </VisuallyHidden>
       {failure('mute')}
       {sheet && (
         <PartBoundary

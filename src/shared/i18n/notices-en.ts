@@ -18,6 +18,7 @@ export const noticesEn = {
   'notices.muteHelp': 'Back at 9:00 AM',
   'notices.muted': 'Muted until 9:00 AM',
   'notices.unmute': 'Unmute',
+  'notices.unmuted': 'Notices unmuted',
   'notices.refused.browser':
     'You blocked Rytta’s notices. To get them, allow them in your browser’s site settings.',
   'notices.refused.apple':

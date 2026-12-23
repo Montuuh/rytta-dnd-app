@@ -445,6 +445,38 @@ test('RYT-263 the answer given on another device is not kept by a repeat of a lo
   expect(answers(server)[1]!.request_id).not.toBe(answers(server)[0]!.request_id)
 })
 
+for (const large of [false, true])
+  test(`RYT-263 a second tap on "Cambiar" answers nothing (${large ? '150%' : '100%'} text)`, async ({
+    page,
+  }, info) => {
+    for (const me of [
+      { answer: 'yes' as const, note: 'Llevo dados y llego tarde porque salgo a las ocho' },
+      { answer: 'yes' as const },
+      { answer: 'no' as const },
+    ]) {
+      const server = await table263(page, { me })
+      await page.goto(party)
+      if (large) await page.evaluate(() => (document.documentElement.style.fontSize = '150%'))
+      for (const pause of [60, 300, 900]) {
+        await change(page).scrollIntoViewIfNeeded()
+        const box = (await change(page).boundingBox())!
+        const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+        await page.mouse.click(x, y)
+        await page.waitForTimeout(pause)
+        await page.mouse.click(x, y)
+        await page.waitForTimeout(150)
+        expect(answers(server)).toHaveLength(0)
+        // Two quick taps leave it open; a later one closes it. A tablet has the calendar at its side
+        // and the line grows without it: there the second tap falls on nothing.
+        if (phone(info))
+          await expect(change(page)).toHaveAttribute('aria-expanded', String(pause < 500))
+        if ((await change(page).getAttribute('aria-expanded')) === 'true')
+          await page.keyboard.press('Escape')
+        await expect(change(page)).toHaveAttribute('aria-expanded', 'false')
+      }
+    }
+  })
+
 test('RYT-263 the DM moves the date while the Player reads: nothing takes the keyboard', async ({
   page,
 }) => {

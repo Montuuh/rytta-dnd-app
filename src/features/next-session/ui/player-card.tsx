@@ -130,7 +130,9 @@ export function PlayerCard({
     return () => watch.disconnect()
   }, [campaignId, settled])
 
+  const openedAt = useRef(0)
   const open = (at: Spot) => {
+    openedAt.current = performance.now()
     setDraft(note)
     setProblem(null)
     goTo.current = at
@@ -155,7 +157,8 @@ export function PlayerCard({
     setSaid(written ? `${word}. ${t('next.quoted', { note: written })}` : word)
     setProblem(null)
     onEditing(false)
-    focusWhenReady(() => spot('change'))
+    // Not once a failure has opened it again: then the keyboard goes back to what was pressed.
+    focusWhenReady(() => (card.current?.dataset.controls === 'edit' ? null : spot('change')))
     mutate(
       {
         session: { id: next.id, day_revision: next.day_revision },
@@ -202,6 +205,43 @@ export function PlayerCard({
   }
 
   const word = answer && t(answer === 'yes' ? 'next.going' : 'next.notGoing')
+  const editing = controls === 'edit'
+  // The line of the answer is the same while it is being changed, note included: "Cambiar" does not
+  // move, so a second tap on it closes what the first opened and never lands on an answer.
+  const noting = editing ? (note ? 'shown' : 'offer') : view.note
+  const mine = word && (
+    <div className="player-card-mine">
+      <AnswerMark answer={answer} />
+      <span className="player-card-said">
+        <b>{word}</b>
+        {noting === 'shown' && <span className="user-copy">{t('next.quoted', { note })}</span>}
+      </span>
+      {noting === 'offer' && (
+        <UnstyledButton
+          data-spot="add-note"
+          className="player-card-change is-quiet"
+          onClick={() => (editing ? spot('note')?.focus() : open('note'))}
+        >
+          {t('next.addNote')}
+        </UnstyledButton>
+      )}
+      {(controls === 'line' || editing) && (
+        <UnstyledButton
+          data-spot="change"
+          className="player-card-change"
+          aria-label={t('next.changeAnswer')}
+          aria-expanded={editing}
+          onClick={(event) => {
+            if (!editing) open(answer ?? 'yes')
+            // Two quick taps leave it open.
+            else if (event.timeStamp - openedAt.current > 500) fold()
+          }}
+        >
+          {t('next.change')}
+        </UnstyledButton>
+      )}
+    </div>
+  )
   const choices = (
     <div className="player-card-choices">
       {(['yes', 'no'] as const).map((choice) => (
@@ -238,6 +278,7 @@ export function PlayerCard({
       data-controls={controls}
       aria-labelledby={headingId}
       tabIndex={-1}
+      onKeyDown={editing ? escape : undefined}
       onFocus={() => {
         focusInside.current = true
       }}
@@ -265,7 +306,8 @@ export function PlayerCard({
       </div>
 
       {controls === 'edit' && (
-        <form className="player-card-edit" onSubmit={save} onKeyDown={escape}>
+        <form className="player-card-edit" onSubmit={save}>
+          {mine}
           {choices}
           <div className="player-card-note">
             <TextInput
@@ -288,36 +330,7 @@ export function PlayerCard({
 
       {controls !== 'ask' && controls !== 'edit' && (word || alert) && (
         <div className="player-card-rows">
-          {word && (
-            <div className="player-card-mine">
-              <AnswerMark answer={answer} />
-              <span className="player-card-said">
-                <b>{word}</b>
-                {view.note === 'shown' && (
-                  <span className="user-copy">{t('next.quoted', { note })}</span>
-                )}
-              </span>
-              {view.note === 'offer' && (
-                <UnstyledButton
-                  data-spot="add-note"
-                  className="player-card-change is-quiet"
-                  onClick={() => open('note')}
-                >
-                  {t('next.addNote')}
-                </UnstyledButton>
-              )}
-              {controls === 'line' && (
-                <UnstyledButton
-                  data-spot="change"
-                  className="player-card-change"
-                  aria-label={t('next.changeAnswer')}
-                  onClick={() => open(answer ?? 'yes')}
-                >
-                  {t('next.change')}
-                </UnstyledButton>
-              )}
-            </div>
-          )}
+          {mine}
           {view.calendar && (
             <UnstyledButton
               data-spot="calendar"

@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { Button, Flex, Stack, Text } from '@mantine/core'
+import { Button, Flex, Stack, Text, VisuallyHidden } from '@mantine/core'
 import { ChevronLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useNavigate } from 'react-router'
@@ -104,6 +104,7 @@ function DateEditor({
   const [draft, setDraft] = useState<DayDraft>(start.draft)
   const [done, setDone] = useState(false)
   const [asking, setAsking] = useState(false)
+  const [said, setSaid] = useState('')
   const [leaving, setLeaving] = useState<(() => void) | null>(null)
   const begins = (from: NextSession) => {
     const next = begin(from)
@@ -166,6 +167,8 @@ function DateEditor({
     set.reset()
     remove.reset()
     begins(fresh)
+    const date = standing(fresh, now)
+    setSaid(date ? t('next.saved', { when: whenText(date, i18n) }) : t('next.noDateLine'))
     onFresh()
   }
 
@@ -174,6 +177,7 @@ function DateEditor({
     !busy && (moved || [reason, remove.error?.reason].some((refused) => refused === 'stale'))
   return (
     <>
+      <VisuallyHidden role="status">{said}</VisuallyHidden>
       <DateForm
         value={draft}
         onChange={(value) => {

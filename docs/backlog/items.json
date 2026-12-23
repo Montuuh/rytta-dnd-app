@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-22",
+  "updatedAt": "2026-12-23",
   "items": [
     {
       "id": "RYT-000",
@@ -7923,7 +7923,7 @@
       "title": "The next session: the DM sets the date, the table says who comes, and the night starts and ends with it",
       "priority": "P1",
       "owner": "fullstack",
-      "status": "in_progress",
+      "status": "review",
       "dependsOn": ["RYT-255", "RYT-258"],
       "sources": [
         "UX audit of December 2026 (docs/evidence/RYT-244/validation.md), decision P9: the module \"Próxima sesión\".",
@@ -7945,14 +7945,14 @@
         "security review",
         "UI review"
       ],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-263/validation.md"]
     },
     {
       "id": "RYT-264",
       "title": "Notices on the phone: your turn, what you were given, the next session and who asks to join",
       "priority": "P1",
       "owner": "fullstack",
-      "status": "in_progress",
+      "status": "review",
       "dependsOn": ["RYT-254", "RYT-263"],
       "sources": [
         "UX audit of December 2026 (docs/evidence/RYT-244/validation.md), decision P9: the module \"Avisos en el móvil\".",
@@ -7977,7 +7977,7 @@
         "security review",
         "UI review"
       ],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-264/validation.md"]
     }
   ]
 }

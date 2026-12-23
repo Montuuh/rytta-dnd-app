@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { Button, VisuallyHidden } from '@mantine/core'
+import { Button, UnstyledButton, VisuallyHidden } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
-import { CalendarCheck, CalendarDays, PenLine, Undo2 } from 'lucide-react'
+import { CalendarCheck, CalendarDays, ChevronRight, PenLine, Undo2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useCampaign } from '@/features/campaigns'
 import { newRequestId } from '@/shared/lib/request-id'
@@ -60,6 +60,39 @@ export function CloseNextDate(props: {
   )
 }
 
+/** What the close offers, and the date there is already after tonight's. */
+function offerOf(state: NextSession, now: number) {
+  const date = standing(state, now)
+  const zone = date?.time_zone ?? state.last?.time_zone ?? deviceZone()
+  const offer = closeOffer({ ...state, next: date }, dayIn(now, zone))
+  const ahead: NextDate | null = offer.kind === 'already' ? offer.date : null
+  return { date, offer, ahead }
+}
+
+/** The next date beside the button that finishes the game, always in sight. Pressed, it goes to it. */
+export function CloseNextLine({ value }: { value: Chosen | null }): ReactNode {
+  const { t, i18n } = useTranslation()
+  const campaign = useCampaign()
+  const session = useNextSession(campaign.id)
+  // The block says why there is no date to read.
+  if (!session.data) return null
+  const date = value?.draft ?? offerOf(session.data, session.now).ahead
+  return (
+    <UnstyledButton
+      className="close-next-line"
+      onClick={() => {
+        const block = document.querySelector('.close-next')
+        block?.scrollIntoView({ block: 'center' })
+        block?.querySelector('button')?.focus({ preventScroll: true })
+      }}
+    >
+      <CalendarDays size={18} aria-hidden="true" />
+      <span>{date ? t('next.saved', { when: whenText(date, i18n) }) : t('next.noDateLine')}</span>
+      <ChevronRight size={18} aria-hidden="true" />
+    </UnstyledButton>
+  )
+}
+
 function Offer({
   value,
   onChange,
@@ -76,10 +109,7 @@ function Offer({
   const change = useRef<HTMLButtonElement>(null)
   const first = useRef<HTMLButtonElement>(null)
   const [said, setSaid] = useState('')
-  const date = standing(state, now)
-  const zone = date?.time_zone ?? state.last?.time_zone ?? deviceZone()
-  const offer = closeOffer({ ...state, next: date }, dayIn(now, zone))
-  const ahead: NextDate | null = offer.kind === 'already' ? offer.date : null
+  const { date, offer, ahead } = offerOf(state, now)
   /** The form keeps what is written in it while the step is open, closed or not. */
   const [writing, setWriting] = useState<DayDraft | null>(null)
   const [open, setOpen] = useState(false)

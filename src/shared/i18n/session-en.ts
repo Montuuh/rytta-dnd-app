@@ -35,6 +35,7 @@ export const sessionEn = {
     'You climbed the lighthouse by night and Tomás stopped the blade meant for Ilse.',
   'session.noRecap': 'No recap has been shared.',
   'session.error': 'The journal could not be saved. Your changes are still here.',
+  'session.finishError': 'The game could not be finished. Try again.',
   'session.reload': 'Discard my draft and load the saved journal',
   'session.chapter': 'The episode',
   'session.chapterError': 'The journal is saved, but the episode is not. Try again.',

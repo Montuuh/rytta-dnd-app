@@ -301,6 +301,22 @@ html:has(.date-page) {
 :is(.close-next-actions, .date-form-actions) .mantine-Button-label {
   text-align: center;
 }
+/* Over the buttons that finish the game: the date, always in sight, and the way to it. */
+.close-next-line {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.close-next-line svg {
+  flex: none;
+  color: var(--app-muted);
+}
+.close-next-line svg:first-child {
+  color: var(--app-accent);
+}
 .close-next-body .date-form-foot {
   background: var(--mantine-color-body);
 }

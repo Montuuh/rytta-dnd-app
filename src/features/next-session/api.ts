@@ -10,6 +10,7 @@ import {
 import { useAuth } from '@/features/auth'
 import {
   answerNextSession,
+  finishGame,
   getNextSession,
   removeNextSession,
   setNextSession,
@@ -126,6 +127,22 @@ function useNextWrite<Input>(
 /** The DM: sets the date, corrects it or moves it to another day. */
 export const useSetNextSession = (campaignId: string) =>
   useNextWrite<SetInput>(campaignId, 'set', setNextSession)
+
+/** The DM finishes tonight's game without closing its session, which would do the same. */
+export function useFinishGame(campaignId: string) {
+  const { state, controller } = useAuth()
+  const userId = state.user?.id
+  return useMutation({
+    retry: false,
+    networkMode: 'always',
+    mutationFn: async () => {
+      if (!navigator.onLine) throw new NextSessionError('offline')
+      if (!userId || controller?.getSnapshot().user?.id !== userId)
+        throw new NextSessionError('forbidden')
+      await finishGame(campaignId)
+    },
+  })
+}
 
 /** The DM: takes the date away, and the answers with it. */
 export const useRemoveNextSession = (campaignId: string) =>

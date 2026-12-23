@@ -62,6 +62,8 @@ export type SessionChapterStepProps = {
   onDraft: (draft: ChapterStepDraft) => void
   /** Saves the DM's journal, once; false when it could not, which the page says. */
   saveJournal: () => Promise<boolean>
+  /** Ends the game where no session is closed; false when it could not, which the page says. */
+  finishGame: () => Promise<boolean>
   onBack?: () => void
   onDone: (told: ClosedEpisode) => void
   /** Whether this device keeps what is typed until it is saved. */
@@ -72,6 +74,10 @@ export type SessionChapterStepProps = {
   onHandedOver: (go: () => void) => void
   /** What the page asks besides the episode, under its text: never while two texts are in sight. */
   after?: ReactNode
+  /** One line of that, over the buttons that finish. */
+  foot?: ReactNode
+  /** What the page could not do, beside the button that tries again. */
+  trouble?: ReactNode
 }
 
 /**
@@ -144,6 +150,8 @@ export function SessionChapterStep(props: SessionChapterStepProps) {
       </Paper>
       {props.after}
       <div className="session-foot">
+        {props.trouble}
+        {props.foot}
         <div className="session-actions">
           {props.onBack && (
             <Button variant="subtle" onClick={props.onBack}>
@@ -153,7 +161,9 @@ export function SessionChapterStep(props: SessionChapterStepProps) {
           {failed && (
             <Button
               variant="default"
-              onClick={() => void props.saveJournal().then((saved) => saved && props.onDone(null))}
+              onClick={async () => {
+                if ((await props.saveJournal()) && (await props.finishGame())) props.onDone(null)
+              }}
             >
               {t('session.closeWithoutChapter')}
             </Button>
@@ -188,12 +198,15 @@ function Closing({
   draft,
   onDraft,
   saveJournal,
+  finishGame,
   onBack,
   onDone,
   safe,
   unkept,
   onHandedOver,
   after,
+  foot,
+  trouble,
   tools,
   live,
   chronicle,
@@ -301,7 +314,12 @@ function Closing({
     reload: async () => (await reload())?.chapters,
   })
   const refuse = (code: BookErrorCode) => dispatch({ type: 'refused', code })
-  const finish = (chapter: Pick<Chapter, 'id' | 'written'> | null | undefined) => {
+  const finish = async (
+    chapter: Pick<Chapter, 'id' | 'written'> | null | undefined,
+    /** Closing the session has ended the game already. */
+    closed = false,
+  ) => {
+    if (!closed && !(await finishGame())) return dispatch({ type: 'stopped' })
     dispatch({ type: 'saved' })
     onDone(
       chapter
@@ -349,12 +367,12 @@ function Closing({
         () => void navigate(writeEpisodePath(campaign.id, { chapterId: chapter.id })),
       )
     }
-    finish(chapter)
+    return finish(chapter, true)
   }
   const tell = async (on: SummaryBase, text: SummaryText, chapters: readonly Chapter[]) => {
     const sent = await sendSummary(on, text, chapters)
     if ('code' in sent) refuse(sent.code)
-    else finish(sent.chapter)
+    else await finish(sent.chapter)
   }
   /** What the box says, unless someone else said something meanwhile. */
   const saveBox = async (): Promise<void> => {
@@ -413,7 +431,7 @@ function Closing({
   const skip = async () => {
     if (!canSend(flow)) return
     dispatch({ type: 'save' })
-    if (await saveJournal()) onDone(null)
+    if ((await saveJournal()) && (await finishGame())) onDone(null)
     else dispatch({ type: 'stopped' })
   }
 
@@ -520,6 +538,7 @@ function Closing({
         </Paper>
         <div className="session-foot">
           {line}
+          {trouble}
           <div className="session-actions">
             <Button
               variant="subtle"
@@ -619,6 +638,8 @@ function Closing({
       )}
       <div className="session-foot">
         {line}
+        {trouble}
+        {foot}
         <div className="session-actions">
           {onBack && (
             <Button

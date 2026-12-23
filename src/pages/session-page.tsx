@@ -41,9 +41,11 @@ import {
 import { LootDrawer, catalogueQuery } from '@/features/inventory'
 import {
   CloseNextDate,
+  CloseNextLine,
   dayIn,
   NextSessionError,
   nextSessionKey,
+  useFinishGame,
   useSetNextSession,
   whenText,
   type NextSessionReason,
@@ -547,6 +549,13 @@ function CloseSession({
     }
   }
 
+  const ending = useFinishGame(campaign.id)
+  const finishGame = () =>
+    ending.mutateAsync().then(
+      () => true,
+      () => false,
+    )
+
   // ---------- Nothing typed is lost on the way ----------
   const written = {
     base,
@@ -609,6 +618,17 @@ function CloseSession({
   }
 
   const titles = ['session.combat', 'session.rewards', 'session.prepare'] as const
+  /** Beside the buttons of every step, which stay in sight. */
+  const trouble = (save.isError || ending.isError) && (
+    <div role="alert">
+      {t(save.isError ? 'session.error' : 'session.finishError')}{' '}
+      {stale && (
+        <Button variant="default" mih={44} onClick={() => void onReload()}>
+          {t('session.reload')}
+        </Button>
+      )}
+    </div>
+  )
   return (
     <Stack maw={760} className="session-closing">
       <PageHead
@@ -739,6 +759,7 @@ function CloseSession({
               draft={chapter}
               onDraft={setChapter}
               saveJournal={saveJournal}
+              finishGame={finishGame}
               // The journal is saved with what the earlier steps said: it is not edited after that.
               onBack={journalSaved ? undefined : () => setStep(2)}
               safe={safe}
@@ -751,7 +772,10 @@ function CloseSession({
                 })
               }
               onDone={(told) => {
-                void cache.invalidateQueries(sessionContinuityQuery(state.user!.id, campaign.id))
+                // The journal, and the characters who were absent and are back.
+                void cache.invalidateQueries({
+                  queryKey: ['private', userId, 'campaign', campaign.id],
+                })
                 // Tonight's date ends with the game, also where nobody is looking at it now.
                 void cache.invalidateQueries({
                   queryKey: nextSessionKey(userId, campaign.id),
@@ -766,23 +790,22 @@ function CloseSession({
                   </Suspense>
                 </PartBoundary>
               }
+              trouble={trouble}
+              foot={
+                <PartBoundary fallback={null}>
+                  <Suspense fallback={null}>
+                    <CloseNextLine value={nextDate} />
+                  </Suspense>
+                </PartBoundary>
+              }
             />
           </Suspense>
         </PartBoundary>
       )}
-      {save.isError && (
-        <Alert color="red" role="alert">
-          {t('session.error')}{' '}
-          {stale && (
-            <Button variant="subtle" onClick={() => void onReload()}>
-              {t('session.reload')}
-            </Button>
-          )}
-        </Alert>
-      )}
       {!last && (
         <div className="session-foot">
           {holding && <p role="status">{t('cover.write.noCopy')}</p>}
+          {trouble}
           <div className="session-actions">
             <Button
               variant="subtle"

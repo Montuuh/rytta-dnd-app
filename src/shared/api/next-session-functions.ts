@@ -7,6 +7,9 @@ import type { Json } from './database.generated'
 // 'Invalid time zone', 'Invalid request' and 'Request mismatch' (a request id reused for another call
 // or by another account).
 export type NextSessionFunctions = {
+  /** The DM (20270301120000): tonight's date ends and who was left absent is back. Closing a live
+      session does the same by itself. */
+  finish_game: { Args: { target_campaign: string }; Returns: undefined }
   get_next_session: { Args: { target_campaign: string }; Returns: Json }
   /** The DM. `seen_*` is the date on screen, null for none. */
   set_next_session: {

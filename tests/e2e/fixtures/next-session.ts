@@ -2,11 +2,11 @@ import type { Page } from '@playwright/test'
 
 /**
  * RYT-263 SDK contract fixture: the next session of one campaign, as get_next_session and its three
- * writes answer it. One server may be installed on several pages (two DMs, a DM and a Player).
+ * writes answer it, and finish_game. One server may be installed on several pages (two DMs, a DM and a Player).
  * TEST DATA with invented names. Authorization, locks and the live-session triggers are verified in
  * tests/database/next-session.test.ts; this follows the shapes and refusals the screens read.
  *
- * identity.ts hands the four functions to `nextSessionRpc`: without a server on the page there is no
+ * identity.ts hands the five functions to `nextSessionRpc`: without a server on the page there is no
  * date, so other specs see the app as before.
  */
 
@@ -16,6 +16,7 @@ const methods = [
   'set_next_session',
   'remove_next_session',
   'answer_next_session',
+  'finish_game',
 ] as const
 type Method = (typeof methods)[number]
 export const nextSessionMethods: ReadonlySet<string> = new Set(methods)
@@ -265,6 +266,13 @@ export function nextSessionServer(options: NextSessionOptions) {
     return null
   }
 
+  /** The game is over: its date ends and who was left absent is back. */
+  const finish = () => {
+    if (row && startsAt(row) <= now()) row = { ...row, ended: true }
+    for (const person of people)
+      if (person.character) person.character = { ...person.character, absent: false }
+  }
+
   const write = (method: string, body: Record<string, unknown>, actor: string): Reply => {
     const id = String(body.request_id)
     const payload = JSON.stringify([method, actor, body])
@@ -319,9 +327,7 @@ export function nextSessionServer(options: NextSessionOptions) {
     start: () => {
       if (isLive(row)) row = { ...row, started_at: row.started_at ?? now() }
     },
-    end: () => {
-      if (row) row = { ...row, ended: true }
-    },
+    end: finish,
     answer: (userId: string, said: 'yes' | 'no' | null, note = '') => {
       const person = people.find((entry) => entry.user_id === userId)
       if (person) Object.assign(person, { answer: said, note })
@@ -338,6 +344,11 @@ export function nextSessionServer(options: NextSessionOptions) {
         if (failure.applied) write(method, body, actor)
         return refusal(failure.message, 500)
       }
+      if (method === 'finish_game') {
+        if (!options.dmIds.includes(actor)) return refusal('Forbidden')
+        finish()
+        return { data: null }
+      }
       if (method !== 'get_next_session') return write(method, body, actor)
       return options.dmIds.includes(actor) || people.some((person) => person.user_id === actor)
         ? { data: state(actor) }
@@ -348,7 +359,7 @@ export function nextSessionServer(options: NextSessionOptions) {
 }
 export type NextSessionServer = ReturnType<typeof nextSessionServer>
 
-/** The hook identity.ts calls for the four functions. */
+/** The hook identity.ts calls for the five functions. */
 export async function nextSessionRpc(
   page: Page,
   method: string,
@@ -357,6 +368,7 @@ export async function nextSessionRpc(
   respond: Respond,
 ) {
   const server = servers.get(page)
+  if (!server && method === 'finish_game') return respond(null, dm ? 200 : 403)
   if (!server)
     return method === 'get_next_session'
       ? respond({ now: iso(Date.now()), dm, can_answer: false, next: null, people: [], last: null })

@@ -36,6 +36,7 @@ export const sessionEs = {
   'session.example.lastTime': 'Subisteis al faro de noche y Tomás paró la hoja que iba a por Ilse.',
   'session.noRecap': 'Todavía no se ha compartido un resumen.',
   'session.error': 'No se ha podido guardar el diario. Tus cambios siguen aquí.',
+  'session.finishError': 'No se ha podido terminar la partida. Inténtalo de nuevo.',
   'session.reload': 'Descartar mi borrador y cargar el diario guardado',
   'session.chapter': 'El episodio',
   'session.chapterError': 'El diario está guardado, pero el episodio no. Vuelve a intentarlo.',

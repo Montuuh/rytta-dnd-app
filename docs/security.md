@@ -1008,6 +1008,10 @@ on, and no role, `service_role` included, has any privilege on either table.
 - Accepted: `absent` is not sent to Players, but they can deduce who is absent, since the card shows a
   character that the party list leaves out.
 - A username is sent only for a person without a character.
+- `finish_game` (`20270301120000_absent_come_back.sql`) is for the active DM of the campaign, admin access
+  included, never through an OAuth token; everybody else gets `Forbidden`. It ends tonight's date and
+  makes present every absent character that has a Player, as the close of a live session does through
+  `private.game_finished`. Locks go campaign, date, characters. The audit names the DM who finished.
 - Who stops being an active Player loses their answer (trigger on `campaign_members`).
 - `delete_my_account` deletes the caller's answers and all their rows of `campaign_requests`, which only
   they could repeat; the export has the caller's own answers and the date of the campaigns they run, with

@@ -32,6 +32,10 @@ an hour that reads differently for two people. A third one is private: the place
    hour has passed. Before the hour nobody has played: the date goes back to not started, and the answers
    count again. A date nobody opens is over at midnight, or four hours after its hour
    if that is later; one that started and was never closed, after 24 hours.
+   The end of a game is one function, `private.game_finished`: it ends the date and brings back every
+   absent character that has a Player (owner, 2026-12-23), marked in the "Ahora" card or by hand. The
+   close of the session calls it, and so does `finish_game` when the DM finishes without closing one
+   ("Terminar sin capítulo"). A session closed before the hour of today's date finishes nothing.
 6. **The start is not announced.** No signal, no `started` and no moment for a Player: the end they read
    is the one before the start, and `revision` and `updated_at` do not move. `answers_open` does tell
    them that the game began, as soon as they look; this is accepted.
@@ -75,5 +79,10 @@ an hour that reads differently for two people. A third one is private: the place
 - `pg_timezone_names` reads the zone files and can be slow. Only a DM's save in a zone other than the
   stored one pays for it, before the campaign row is locked; it is to be measured in PRE.
 - PRE forgets its own request ids at each refresh, so a request made before one is not a repeat after it.
+- Someone who will miss several games comes back after each one and is left absent again, in one touch when
+  they answer "No voy".
+- A session left open by "Terminar sin capítulo" and closed days later counts as another game: whoever was
+  marked absent in between comes back. Telling the two apart would need a record of each finish, and the
+  card offers the absence again when the game starts.
 - RYT-264 observes the two tables with its own triggers. Its accounts migration has to come after
   `20270226130000`, which patches the same functions.

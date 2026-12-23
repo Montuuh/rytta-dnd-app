@@ -14,12 +14,16 @@ export const AwayLines = lazyPart(() =>
 export const CloseNextDate = lazyPart(() =>
   import('./ui/close-next-date').then((module) => ({ default: module.CloseNextDate })),
 )
+export const CloseNextLine = lazyPart(() =>
+  import('./ui/close-next-date').then((module) => ({ default: module.CloseNextLine })),
+)
 
 export {
   deviceZone,
   nextSessionKey,
   nextSessionQuery,
   useAnswerNextSession,
+  useFinishGame,
   useNextSession,
   useRemoveNextSession,
   useSetNextSession,

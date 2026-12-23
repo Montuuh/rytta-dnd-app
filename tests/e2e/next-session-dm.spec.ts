@@ -775,6 +775,62 @@ test('RYT-263 the close offers a week later, and untouched it sends nothing', as
   expect(set(next)).toEqual([])
 })
 
+test('RYT-263 the date is in sight before finishing, and pressing it goes to it', async ({
+  page,
+}) => {
+  await closing(page)
+  await page.goto(closePage)
+  await lastStep(page)
+  const line = page.locator('.close-next-line')
+  await expect(line).toHaveText('Próxima sesión: sin fecha')
+  await expect(line).toBeInViewport({ ratio: 1 })
+  await expect(finish(page)).toBeInViewport({ ratio: 1 })
+  await line.click()
+  await expect(week(page)).toBeInViewport({ ratio: 1 })
+  await expect(week(page)).toBeFocused()
+  // Nothing of the block is under the fixed row.
+  const [button, foot] = await Promise.all([
+    week(page).boundingBox(),
+    page.locator('.session-foot').boundingBox(),
+  ])
+  expect(button!.y + button!.height).toBeLessThanOrEqual(foot!.y)
+  await week(page).click()
+  await expect(line).toHaveText('Próxima sesión: jueves 14 de enero, 19:00')
+  await expect(line).toBeInViewport({ ratio: 1 })
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '150%'
+    window.scrollTo(0, 0)
+  })
+  await expect(line).toBeInViewport({ ratio: 1 })
+  await audit(page)
+  await shot(page, 'cierre-linea-150', { foot: true })
+})
+
+test('RYT-263 finishing without a chapter ends the game too, and says when it could not', async ({
+  page,
+}) => {
+  const server = await closing(page)
+  const { next } = server
+  next.fail('finish_game')
+  await page.goto(closePage)
+  await lastStep(page)
+  const without = page.getByRole('button', { name: 'Terminar sin capítulo' })
+  await without.click()
+  await expect(page.getByRole('alert')).toHaveText(
+    'No se ha podido terminar la partida. Inténtalo de nuevo.',
+  )
+  await expect(page.getByRole('alert')).toBeInViewport({ ratio: 1 })
+  await expect(without).toBeVisible()
+  await audit(page)
+  await shot(page, 'cierre-sin-terminar', { foot: true })
+  await without.click()
+  await expect(journal(page)).toBeFocused()
+  await expect(page.getByText('Partida terminada')).toBeVisible()
+  expect(next.sent('finish_game')).toHaveLength(2)
+  expect(closes(server)).toHaveLength(0)
+  expect(next.people.some(({ character }) => character?.absent)).toBe(false)
+})
+
 test('RYT-263 the date chosen in the close goes last and once, after the game is closed', async ({
   page,
 }) => {
@@ -823,6 +879,8 @@ test('RYT-263 the date chosen in the close goes last and once, after the game is
   await shot(page, 'cierre-hecho')
   expect(order).toEqual(['save_session_continuity', 'close_chronicle_session', 'set_next_session'])
   expect(closes(server)).toHaveLength(1)
+  // Closing the session ends the game by itself.
+  expect(next.sent('finish_game')).toHaveLength(0)
   expect(set(next)).toEqual([expect.objectContaining({ session_day: '2027-01-16' })])
 })
 

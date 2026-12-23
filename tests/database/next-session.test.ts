@@ -8,6 +8,8 @@ import { relaxQuotasSql } from './quota-fixture.ts'
 // RYT-263: the next session of a campaign, in production and in a PRE copied before the migration.
 // PGlite holds one connection: what two sessions do at once is covered here only in turns.
 const migration = '20270226120000_next_session.sql'
+/** Whoever was left absent comes back when the game ends. */
+const comeBack = '20270301120000_absent_come_back.sql'
 const db = new PGlite()
 const schemas = ['public', 'pre'] as const
 type Schema = (typeof schemas)[number]
@@ -1262,6 +1264,223 @@ describe.each(schemas)('the date and the game in %s', (s) => {
   })
 })
 
+describe.each(schemas)('who was left absent when the game ends in %s', (s) => {
+  const roster = async (c: string) =>
+    Object.fromEntries(
+      (
+        await system(
+          `select name, case when absent then 'absent' when is_active then 'active' else 'reserve' end as state
+             from ${s}.characters where campaign_id = $1 order by created_at`,
+          [c],
+        )
+      ).rows.map((row) => [row.name, row.state]),
+    )
+  const finish = (c: string | null) => db.query(`select ${s}.finish_game($1)`, [c])
+  const hourCame = (c: string) => store(s, c, "starts_at = now() - interval '1 minute'")
+
+  it('comes back active when the DM closes the session, and the history says so', async () => {
+    const { c, dm, character } = await dated(s, { day: today, time: '23:00' }, true)
+    await absent(s, c, dm, character)
+    const session = await openLive(s, c, dm)
+    await hourCame(c)
+    expect(await roster(c)).toEqual({ Bruna: 'absent' })
+    await closeLive(s, c, dm, session)
+    expect(await roster(c)).toEqual({ Bruna: 'active' })
+    const history = await system(
+      `select actor_id, after_value -> 'absent' as absent from ${s}.character_events
+        where campaign_id = $1 and character_id = $2 and (before_value -> 'absent') is distinct from (after_value -> 'absent')
+          and before_value is not null order by created_at`,
+      [c, character],
+    )
+    expect(history.rows).toEqual([
+      { actor_id: dm, absent: true },
+      { actor_id: dm, absent: false },
+    ])
+  })
+
+  it('needs no date, and one for another day changes nothing', async () => {
+    for (const day of [null, plus(9)]) {
+      const { c, dm, character } = await table(s)
+      if (day) {
+        await asUser(dm)
+        await set(s, c, draft({ day }), null)
+      }
+      await absent(s, c, dm, character)
+      await closeLive(s, c, dm, await openLive(s, c, dm))
+      expect(await roster(c)).toEqual({ Bruna: 'active' })
+      await asUser(dm)
+      expect((await get(s, c)).next?.day ?? null).toBe(day)
+    }
+  })
+
+  it('stays absent when the session closes before the hour of today: nobody has played', async () => {
+    const { c, dm, character } = await dated(s, { day: today, time: '23:00' }, true)
+    await store(s, c, "starts_at = now() + interval '2 minutes'")
+    await absent(s, c, dm, character)
+    await closeLive(s, c, dm, await openLive(s, c, dm))
+    expect(await roster(c)).toEqual({ Bruna: 'absent' })
+    await asUser(dm)
+    await finish(c)
+    expect(await roster(c)).toEqual({ Bruna: 'absent' })
+  })
+
+  it('leaves one active character for each Player, and nobody without a Player comes back', async () => {
+    const { c, dm, bruna, sael, character } = await table(s)
+    const second = await own(s, c, bruna, 'Bruna dos')
+    const reserve = await own(s, c, sael, 'Sael')
+    await own(s, c, sael, 'Sael dos')
+    await asUser(dm)
+    const pet = await scalar(`select ${s}.create_character($1,'Garra') result`, [c])
+    for (const one of [character, second, reserve, pet]) await absent(s, c, dm, one)
+    await asUser(sael)
+    const other = (
+      await system(`select id from ${s}.characters where campaign_id = $1 and name = 'Sael dos'`, [
+        c,
+      ])
+    ).rows[0]!.id
+    await asUser(dm)
+    await db.query(`select ${s}.set_active_character($1,$2)`, [c, other])
+    expect(await roster(c)).toEqual({
+      Bruna: 'absent',
+      'Bruna dos': 'absent',
+      Sael: 'absent',
+      'Sael dos': 'active',
+      Garra: 'absent',
+    })
+    await closeLive(s, c, dm, await openLive(s, c, dm))
+    expect(await roster(c)).toEqual({
+      Bruna: 'active',
+      'Bruna dos': 'reserve',
+      Sael: 'reserve',
+      'Sael dos': 'active',
+      Garra: 'absent',
+    })
+  })
+
+  it('comes back too when the DM finishes and leaves the session open, and the date ends', async () => {
+    const { c, dm, character } = await dated(s, { day: today, time: '23:00' }, true)
+    await absent(s, c, dm, character)
+    const session = await openLive(s, c, dm)
+    await hourCame(c)
+    await asUser(dm)
+    expect((await get(s, c)).next).toMatchObject({ started: true })
+    for (const time of ['once', 'twice']) {
+      await finish(c)
+      expect(await roster(c), time).toEqual({ Bruna: 'active' })
+      await asUser(dm)
+      expect(await get(s, c)).toMatchObject({ next: null, last: { day: today } })
+    }
+    const open = await system(`select closed_at from ${s}.chronicle_sessions where id = $1`, [
+      session,
+    ])
+    expect(open.rows).toEqual([{ closed_at: null }])
+  })
+
+  it('comes back also when the server lost the zone of the date', async () => {
+    const { c, dm, character } = await dated(s, { day: today, time: '23:00' })
+    await absent(s, c, dm, character)
+    await store(s, c, "time_zone = 'Atlantis/Gone'")
+    await closeLive(s, c, dm, await openLive(s, c, dm))
+    expect(await roster(c)).toEqual({ Bruna: 'active' })
+  })
+
+  it('a session closed after its game was finished counts as another game', async () => {
+    const { c, dm, character } = await table(s)
+    const session = await openLive(s, c, dm)
+    await asUser(dm)
+    await finish(c)
+    await absent(s, c, dm, character)
+    await closeLive(s, c, dm, session)
+    expect(await roster(c)).toEqual({ Bruna: 'active' })
+  })
+
+  it('leaves alone the character of a Player who left while absent', async () => {
+    const { c, dm, bruna, character } = await table(s)
+    await absent(s, c, dm, character)
+    await role(s, c, dm, bruna, null)
+    const session = await openLive(s, c, dm)
+    await closeLive(s, c, dm, session)
+    const left = await system(
+      `select user_id, absent, is_active from ${s}.characters where id = $1`,
+      [character],
+    )
+    expect(left.rows).toEqual([{ user_id: null, absent: true, is_active: false }])
+  })
+
+  it('does not close a session whose characters cannot come back', async () => {
+    const { c, dm, character } = await table(s)
+    await absent(s, c, dm, character)
+    const session = await openLive(s, c, dm)
+    await system(`create function pg_temp.broken() returns trigger language plpgsql as
+      $f$ begin raise exception 'broken' using errcode = '22023'; end $f$`)
+    await system(`create trigger zz_broken before update on ${s}.characters
+      for each row execute function pg_temp.broken()`)
+    try {
+      await expect(closeLive(s, c, dm, session)).rejects.toThrow(/^broken$/)
+    } finally {
+      await system(`drop trigger zz_broken on ${s}.characters`)
+      await system('drop function pg_temp.broken()')
+    }
+    await closeLive(s, c, dm, session)
+    expect(await roster(c)).toEqual({ Bruna: 'active' })
+  })
+
+  it('lets a super admin finish inside the campaign and not outside', async () => {
+    const { c, dm, character } = await table(s)
+    await absent(s, c, dm, character)
+    const admin = await user('admin')
+    await system(`insert into ${priv(s)}.super_admins (user_id) values ($1)`, [admin])
+    await asUser(admin)
+    await expect(finish(c)).rejects.toThrow(forbidden)
+    await db.query(`select ${s}.admin_enter_campaign($1)`, [c])
+    await finish(c)
+    expect(await roster(c)).toEqual({ Bruna: 'active' })
+  })
+
+  it('is for the DM of the campaign to say, and for nobody else', async () => {
+    const { c, dm, bruna, sael, outsider, otherDm, character } = await dated(s)
+    await absent(s, c, dm, character)
+    await role(s, c, dm, sael, null)
+    await asAnon()
+    await expect(finish(c)).rejects.toThrow(/permission denied/)
+    for (const actor of [bruna, sael, outsider, otherDm]) {
+      await asUser(actor)
+      await expect(finish(c)).rejects.toThrow(forbidden)
+      await expect(finish(randomUUID())).rejects.toThrow(forbidden)
+      await expect(finish(null)).rejects.toThrow(forbidden)
+    }
+    await asUser(dm)
+    try {
+      await db.query("select set_config('request.jwt.claims', $1, false)", [
+        JSON.stringify({ client_id: randomUUID() }),
+      ])
+      await expect(finish(c)).rejects.toThrow(forbidden)
+    } finally {
+      await db.query("select set_config('request.jwt.claims', '', false)")
+    }
+    expect(await roster(c)).toEqual({ Bruna: 'absent' })
+    const facts = await system(
+      `select p.oid::regprocedure::text fn, p.prosecdef, p.proconfig, p.prosrc,
+          has_function_privilege('anon', p.oid, 'execute') anon,
+          has_function_privilege('authenticated', p.oid, 'execute') authenticated,
+          exists (select 1 from aclexplode(p.proacl) a where a.grantee = 0) everyone
+         from pg_proc p where p.oid = any($1::regprocedure[]) order by p.proname`,
+      [[`${s}.finish_game(uuid)`, `${priv(s)}.game_finished(uuid)`]],
+    )
+    expect(facts.rows).toHaveLength(2)
+    for (const [i, { prosrc, fn: _fn, ...rest }] of facts.rows.entries()) {
+      expect(rest).toEqual({
+        prosecdef: true,
+        proconfig: ['search_path=""'],
+        anon: false,
+        authenticated: i === 0,
+        everyone: false,
+      })
+      expect(prosrc).not.toMatch(s === 'pre' ? /\b(public|private)\./ : /\bpre(_private)?\./)
+    }
+  })
+})
+
 describe.each(schemas)('time zones in %s', (s) => {
   const setIn = async (d: Partial<Draft>) => {
     const { c, dm } = await table(s)
@@ -1409,7 +1628,8 @@ describe('the functions, the two environments and the migration itself', () => {
   it('runs twice without harm', async () => {
     const { c, dm, next } = await dated('public', {}, true)
     await asSystem()
-    await db.exec(readFileSync(`supabase/migrations/${migration}`, 'utf8'))
+    for (const file of [migration, comeBack, comeBack])
+      await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8'))
     await asUser(dm)
     expect((await get('public', c)).next).toEqual({ ...next, started: false })
     expect(await answers('public', c)).toHaveLength(2)
@@ -1427,14 +1647,19 @@ describe('the functions, the two environments and the migration itself', () => {
 
   it('stops when PRE lacks something it needs', async () => {
     await asSystem()
-    await db.exec('alter table pre_private.campaign_requests rename to campaign_requests_gone')
-    try {
-      await expect(
-        db.exec(readFileSync(`supabase/migrations/${migration}`, 'utf8')),
-      ).rejects.toThrow(/Incomplete PRE prerequisites/)
-    } finally {
-      await db.exec('rollback').catch(() => undefined)
-      await db.exec('alter table pre_private.campaign_requests_gone rename to campaign_requests')
+    for (const [file, missing] of [
+      [migration, 'campaign_requests'],
+      [comeBack, 'next_sessions'],
+    ]) {
+      await db.exec(`alter table pre_private.${missing} rename to ${missing}_gone`)
+      try {
+        await expect(db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8'))).rejects.toThrow(
+          /Incomplete PRE prerequisites/,
+        )
+      } finally {
+        await db.exec('rollback').catch(() => undefined)
+        await db.exec(`alter table pre_private.${missing}_gone rename to ${missing}`)
+      }
     }
   })
 })

@@ -54,6 +54,11 @@ export const setNextSession = async (campaignId: string, { draft, seen, requestI
     }),
   )
 
+export async function finishGame(campaignId: string) {
+  const { error } = await (await client()).rpc('finish_game', { target_campaign: campaignId })
+  if (error) throw new NextSessionError(nextSessionReason(error.message))
+}
+
 export type RemoveInput = { seen: Pick<NextDate, 'id' | 'revision'>; requestId: string }
 
 export const removeNextSession = async (campaignId: string, { seen, requestId }: RemoveInput) =>

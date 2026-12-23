@@ -85,6 +85,19 @@ test('the dialog waits while Settings, which holds the same field, is open', asy
   await expect(field).toBeFocused()
 })
 
+test('the dialog never opens over another one', async ({ page }) => {
+  await identityFixture(page, { username: null })
+  await page.goto(`./campaign/${campaignId}/party`)
+  await page.getByRole('button', { name: /Perfil/ }).click()
+  await expect(page.getByRole('menu')).toBeVisible()
+  const dialog = page.getByRole('dialog', { name: 'Elige tu nombre de usuario' })
+  await page.waitForTimeout(3500)
+  await expect(dialog).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('textbox', { name: 'Nombre de usuario' })).toBeFocused()
+})
+
 test('"Later" and Escape close it until the next sign-in', async ({ page }) => {
   await identityFixture(page, { username: null })
   await page.goto('./')

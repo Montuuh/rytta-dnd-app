@@ -10,12 +10,18 @@ import { UsernameForm } from './username-form'
 import { laterKey, readLater } from '../domain/username-later'
 
 const promptDelayMs = 2500
+/** Something open that the person may be using: a dialog, a sheet or a menu. */
+const inUse = () =>
+  [...document.querySelectorAll('[role="dialog"], [role="alertdialog"], [role="menu"]')].some(
+    (overlay) => overlay.getClientRects().length > 0,
+  )
 
 /**
  * RYT-078: on every sign-in, a dialog asks for a username while the account has none. "Later"
  * (or Escape) closes it until the next sign-in; an account with a username changes it only in
  * Settings. After saving, the dialog confirms the name and takes focus until it is closed.
- * RYT-112: it waits a moment after the page opens, so the first screen is seen before it asks.
+ * RYT-112: it waits a moment after the page opens, so the first screen is seen before it asks, and
+ * for as long as anything else is open, which it would cover in the middle of its use.
  */
 export function UsernameDialog({
   suspended = false,
@@ -32,7 +38,10 @@ export function UsernameDialog({
   const [later, setLater] = useState(() => (user ? readLater(user.id) : false))
   const [waited, setWaited] = useState(false)
   useEffect(() => {
-    const timer = window.setTimeout(() => setWaited(true), promptDelayMs)
+    let timer = window.setTimeout(function ask() {
+      if (inUse()) timer = window.setTimeout(ask, 500)
+      else setWaited(true)
+    }, promptDelayMs)
     return () => window.clearTimeout(timer)
   }, [])
   // Once the dialog asked, the name arriving in the cache means it was just saved here.

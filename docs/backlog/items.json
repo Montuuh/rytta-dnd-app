@@ -7978,6 +7978,66 @@
         "UI review"
       ],
       "evidence": ["docs/evidence/RYT-264/validation.md"]
+    },
+    {
+      "id": "RYT-265",
+      "title": "The stash: what belongs to the whole group, from which anybody takes, with a common purse",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "in_progress",
+      "dependsOn": ["RYT-211", "RYT-254"],
+      "sources": [
+        "UX audit of December 2026 (docs/evidence/RYT-244/validation.md), decision P9: the module \"Botín del grupo\".",
+        "docs/evidence/RYT-265/design.md: the owner's answers of 23 December 2026."
+      ],
+      "scope": "The ten decisions of the design record: the view in Inventario, leaving and taking things, the common purse and sharing it out, the stash as first destination when the DM hands out loot, giving to a character who has not come, selling for the stash and the list of movements. Non-goals: asking for or approving what is taken, marks or dice for who wants something, selling from the stash itself, weight for the stash, the treasury of a stronghold (RYT-011).",
+      "acceptance": [
+        "Each decision of the design record is built as written, on phone and tablet, in both themes and languages; any difference is written in the validation record.",
+        "Nothing is created or lost: every movement of things and gold is one transaction, repeated without effect, and two people taking the last one at once leave one of them with it.",
+        "Only members of the campaign read or move the stash; a Player moves only to and from their own active character; denial tests for anon, outsider, player and cross-campaign DM.",
+        "What goes in and comes out keeps its own name, picture, notes and origin.",
+        "Sharing out gives equal parts and leaves the remainder in the purse, and the gold journal explains every change.",
+        "Keyboard, focus, 150% text and axe clean on every changed screen; UI review passes."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "e2e at 820 and 390",
+        "security review",
+        "UI review"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "RYT-266",
+      "title": "Show to the table: the DM puts a picture or a letter on the Players' phones",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "in_progress",
+      "dependsOn": ["RYT-009", "RYT-264"],
+      "sources": [
+        "UX audit of December 2026 (docs/evidence/RYT-244/validation.md), decision P9: the module \"Mostrar a la mesa\".",
+        "docs/evidence/RYT-266/design.md: the owner's answers of 23 December 2026."
+      ],
+      "scope": "The ten decisions of the design record: showing a picture of the Album, an item, a creature or a person, writing a letter, a note or a poster, taking a photo, choosing who sees it, opening on their phones, what they keep, the DM's strip, the notice with the phone locked, the table screen, the story cards of Mesa and the new name \"Revelar\" in Crónicas. Non-goals: sound, Players showing things, casting to a television, showing to an absent character.",
+      "acceptance": [
+        "Each decision of the design record is built as written, on phone and tablet, in both themes and languages; any difference is written in the validation record.",
+        "Only the campaign's DM shows; only the people chosen can read what was shown, its file included; denial tests for anon, outsider, player not chosen and cross-campaign DM.",
+        "Nobody who was not chosen can tell that something was shown, and the notice says nothing of it.",
+        "The name of a file, of a creature or of a hidden item never reaches a Player with what is shown.",
+        "\"Dejar de mostrar\" closes it on every open phone and on the table screen.",
+        "It never takes the words of somebody who is writing nor covers something being confirmed.",
+        "The story cards already written are kept and shown this way.",
+        "Keyboard, focus, 150% text and axe clean on every changed screen; UI review passes."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "e2e at 820 and 390",
+        "security review",
+        "UI review"
+      ],
+      "evidence": []
     }
   ]
 }

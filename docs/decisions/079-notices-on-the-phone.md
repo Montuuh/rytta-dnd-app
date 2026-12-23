@@ -47,6 +47,9 @@ a DM may still want hidden, and through a service of Google, Apple, Mozilla or M
     another needs. What is being sent counts, and an event over the limit does not wake the function.
 13. **A notice of a date or of its answers is worth three days**, or until the start if that comes first: a
     phone that was off for weeks does not ring for a date set long ago.
+14. **A device added less than two minutes ago is never taken for one that is gone.** Google's service can answer
+    410 to a new address for some seconds, seen on the real service on 23 December 2026. The notice is tried
+    again instead (`20270228120000_notices_new_device.sql`).
 
 ## Alternatives rejected
 

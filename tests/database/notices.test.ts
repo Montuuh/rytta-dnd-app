@@ -759,12 +759,45 @@ describe.each(schemas)('sending in %s', (s) => {
           device,
           keyPair().publicKey,
         ])
+      await n.system(
+        `update ${priv(s)}.push_devices set created_at = now() - interval '3 minutes' where id = $1`,
+        [device],
+      )
       await give(s, t)
       const row = (await n.claim(s, 50)).find((x) => x.campaign.id === t.c)!
       await n.settle(s, [{ id: row.id, outcome }])
       expect(await devices(s, t.bruna)).toEqual([])
       expect(await n.notices(s, t.c)).toEqual([])
     }
+  })
+
+  it('a device added a moment ago is tried again: its address may not be known yet', async () => {
+    const t = await n.table(s)
+    const device = await n.phone(s, t.bruna)
+    await give(s, t)
+    const lease = async () => (await n.claim(s, 50)).find((x) => x.campaign.id === t.c)
+    const row = (await lease())!
+    await n.settle(s, [{ id: row.id, outcome: 'gone' }])
+    expect(await devices(s, t.bruna)).toHaveLength(1)
+    expect((await n.notices(s, t.c))[0]).toMatchObject({ state: 'pending' })
+    // It is sent once the address answers.
+    await n.system(`update ${priv(s)}.push_outbox set not_before = now() where id = $1`, [row.id])
+    expect((await lease())!.id).toBe(row.id)
+    await n.settle(s, [{ id: row.id, outcome: 'sent' }])
+    expect((await n.notices(s, t.c))[0]).toMatchObject({ state: 'sent' })
+    // Two minutes later, gone is gone.
+    await n.system(
+      `update ${priv(s)}.push_devices set created_at = now() - interval '121 seconds' where id = $1`,
+      [device],
+    )
+    await give(s, t)
+    await n.settle(s, [{ id: (await lease())!.id, outcome: 'gone' }])
+    expect(await devices(s, t.bruna)).toEqual([])
+    // The patch leaves alone a function that has it.
+    const body = `select md5(prosrc) md5 from pg_proc where oid = '${s}.push_settle(text,jsonb)'::regprocedure`
+    const patched = await n.system(body)
+    await n.system(sqlOf('20270228120000_notices_new_device.sql'))
+    expect(await n.system(body)).toEqual(patched)
   })
 
   it('ignores an answer it cannot read, or about a row nobody leased', async () => {

@@ -36,7 +36,7 @@
 }
 .notice-said {
   display: flex;
-  flex: 1 1 11rem;
+  flex: 1 1 8rem;
   align-items: center;
   gap: 0.6875rem;
   min-width: 0;
@@ -195,6 +195,14 @@
   border-radius: 12px;
   color: var(--app-accent);
   line-height: 1.3;
+}
+/* Silent now: that is what is read first, and the way back is the action under it. */
+.notice-mute[data-muted]:not([aria-disabled]) b {
+  color: var(--app-text);
+}
+.notice-mute[data-muted]:not([aria-disabled]) small {
+  color: var(--app-accent);
+  font-weight: 600;
 }
 .notice-mute[aria-disabled] {
   border-color: var(--app-border);

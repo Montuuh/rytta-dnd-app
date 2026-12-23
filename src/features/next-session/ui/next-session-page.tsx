@@ -185,13 +185,12 @@ function DateEditor({
         changed={dirty}
         erases={erasesAnswers(state, start.date, draft.day)}
         busy={busy}
+        outdated={stale}
         trouble={
           stale ? (
             <div role="alert" className="date-form-trouble">
               <span>{t('next.error.stale')}</span>
-              <Button variant="default" onClick={() => void see()}>
-                {t('next.error.see')}
-              </Button>
+              <Button onClick={() => void see()}>{t('next.error.see')}</Button>
             </div>
           ) : (
             reason && (
@@ -205,7 +204,7 @@ function DateEditor({
           start.date && (
             <Button
               variant="subtle"
-              color="gray"
+              color="red"
               aria-disabled={busy || undefined}
               onClick={() => {
                 if (!busy) setAsking(true)

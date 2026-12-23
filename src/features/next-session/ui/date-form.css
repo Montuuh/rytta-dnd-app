@@ -183,6 +183,11 @@
   .date-form-pair {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* The month, the hour and the place need the whole screen: the action waits after them. */
+  .has-bottom-nav .date-page .date-form-foot,
+  .date-form-foot {
+    position: static;
+  }
 }
 
 /* ---------- Its page ---------- */

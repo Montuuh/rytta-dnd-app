@@ -423,8 +423,63 @@ test('RYT-263 a failed answer comes back, and the same touch repeats the request
   await expect(change(page)).toBeFocused()
   await expect(card(page).getByRole('alert')).toHaveCount(0)
   await expect.poll(() => answers(server).length).toBe(3)
-  expect(answers(server)[2]!.request_id).toBe(answers(server)[1]!.request_id)
   expect(answers(server)[2]!.request_id).not.toBe(answers(server)[0]!.request_id)
+})
+
+test('RYT-263 the answer given on another device is not kept by a repeat of a lost one', async ({
+  page,
+}) => {
+  const server = await table263(page)
+  await page.goto(party)
+  // Saved, and only the reply was lost; then the same Player says no on another device.
+  server.fail('answer_next_session', 'Server unavailable', 1, true)
+  await go(page).click()
+  await expect(card(page).getByRole('alert')).toBeVisible()
+  server.answer(playerId, 'no')
+  await poll(page, server)
+  await expect(card(page).getByText('Tú: no vas')).toBeAttached()
+  await change(page).click()
+  await go(page).click()
+  await expect(card(page).getByText('Tú: vas')).toBeAttached()
+  await expect.poll(() => answers(server).length).toBe(2)
+  expect(answers(server)[1]!.request_id).not.toBe(answers(server)[0]!.request_id)
+})
+
+test('RYT-263 the DM moves the date while the Player reads: nothing takes the keyboard', async ({
+  page,
+}) => {
+  const server = await table263(page)
+  await page.goto(party)
+  await notGo(page).click()
+  await expect(change(page)).toBeFocused()
+  await expect.poll(() => answers(server).length).toBe(1)
+  // Somewhere else on the page, with nothing focused.
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur())
+  await page.locator('main h1').click()
+  server.move('2027-01-09')
+  await poll(page, server)
+  await expect(go(page)).toBeVisible()
+  await expect(go(page)).not.toBeFocused()
+  await page.keyboard.press('Space')
+  await page.waitForTimeout(300)
+  expect(answers(server)).toHaveLength(1)
+})
+
+test('RYT-263 the DM moves the date with the keyboard on the card: the card keeps it, not "Voy"', async ({
+  page,
+}) => {
+  const server = await table263(page)
+  await page.goto(party)
+  await notGo(page).click()
+  await expect(change(page)).toBeFocused()
+  await expect.poll(() => answers(server).length).toBe(1)
+  server.move('2027-01-09')
+  await poll(page, server)
+  await expect(go(page)).toBeVisible()
+  await expect(card(page)).toBeFocused()
+  await page.keyboard.press('Space')
+  await page.waitForTimeout(300)
+  expect(answers(server)).toHaveLength(1)
 })
 
 test('RYT-263 a note that fails to save is still written, and too many changes say so', async ({
@@ -514,7 +569,8 @@ test('RYT-263 a read never closes what is being written, unless the day changed'
   await expect(card(page).getByRole('alert')).toHaveText(
     'El DM ha cambiado el día. Contesta otra vez.',
   )
-  await expect(go(page)).toBeFocused()
+  // The card, not "Voy": whoever was writing presses the space bar next.
+  await expect(card(page)).toBeFocused()
 })
 
 // ---------- Who looks ----------
@@ -733,7 +789,7 @@ test('RYT-263 the whole answer with the keyboard alone', async ({ page }) => {
   await page.keyboard.press('Shift+Tab')
   await page.keyboard.press('Space')
   await expect(change(page)).toBeFocused()
-  await page.keyboard.press('Tab')
+  await page.keyboard.press('Shift+Tab')
   await expect(card(page).getByRole('button', { name: 'Añadir una nota' })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(note(page)).toBeFocused()

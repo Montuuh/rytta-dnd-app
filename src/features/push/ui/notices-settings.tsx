@@ -187,14 +187,15 @@ function Block({
           data-notice="mute"
           aria-disabled={still || undefined}
           aria-busy={muting || undefined}
+          data-muted={muted || undefined}
           onClick={() => change({ about: 'mute', on: !muted })}
         >
           <span className="notice-icon" aria-hidden="true">
             {muting ? <Loader size={20} color="currentColor" /> : <Moon size={20} />}
           </span>
           <span>
-            <b>{t(muted ? 'notices.unmute' : 'notices.mute')}</b>
-            <small>{t(muted ? 'notices.muted' : 'notices.muteHelp')}</small>
+            <b>{t(muted ? 'notices.muted' : 'notices.mute')}</b>
+            <small>{t(muted ? 'notices.unmute' : 'notices.muteHelp')}</small>
           </span>
         </UnstyledButton>
       )}

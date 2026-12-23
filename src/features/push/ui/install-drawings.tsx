@@ -27,6 +27,33 @@ function Bone({
   return <rect className="d-bone" x={x} y={y} width={w} height={h} rx={r} />
 }
 
+const share = (
+  <>
+    <path d="M8 9.500H6A1.500 1.500 0 0 0 4.500 11v9A1.500 1.500 0 0 0 6 21.500h12a1.500 1.500 0 0 0 1.500-1.500v-9A1.500 1.500 0 0 0 18 9.500h-2" />
+    <path d="M12 15V2.500M8 6.300l4-3.800 4 3.800" />
+  </>
+)
+
+/** The same on an iPad, whose browser has its bar at the top. */
+export function DrawnShareOnTop() {
+  return (
+    <Drawing>
+      <path className="d-paper" d="M0 0h132v34H0z" />
+      <path className="d-rule" d="M0 34h132" />
+      <rect className="d-ground" x="26" y="8" width="58" height="18" rx="9" />
+      <Bone x={39} y={15} w={32} h={4} />
+      <Bone x={9} y={14} w={9} h={6} />
+      <circle className="d-mark" cx="107" cy="17" r="14" />
+      <g className="d-ink" transform="translate(98.6 8.4) scale(.7)">
+        {share}
+      </g>
+      <Bone x={14} y={45} w={60} h={7} />
+      <Bone x={14} y={60} w={104} />
+      <Bone x={14} y={70} w={86} />
+    </Drawing>
+  )
+}
+
 /** The browser's bar, with Share marked at its end. */
 export function DrawnShare() {
   return (
@@ -40,8 +67,7 @@ export function DrawnShare() {
       <Bone x={27} y={65} w={40} h={4} />
       <circle className="d-mark" cx="107" cy="67" r="14" />
       <g className="d-ink" transform="translate(98.6 58.4) scale(.7)">
-        <path d="M8 9.500H6A1.500 1.500 0 0 0 4.500 11v9A1.500 1.500 0 0 0 6 21.500h12a1.500 1.500 0 0 0 1.500-1.500v-9A1.500 1.500 0 0 0 18 9.500h-2" />
-        <path d="M12 15V2.500M8 6.300l4-3.800 4 3.800" />
+        {share}
       </g>
     </Drawing>
   )

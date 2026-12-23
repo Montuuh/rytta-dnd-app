@@ -416,6 +416,9 @@
 .dm-line-date > .dm-line-text {
   flex-basis: 8rem;
 }
+.dm-line-date > .dm-line-action {
+  color: var(--app-accent);
+}
 
 .dm-line-title {
   font-weight: 600;

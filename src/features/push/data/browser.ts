@@ -74,6 +74,24 @@ export const deviceBrowser = {
   async closeNotices() {
     for (const notice of (await (await registration())?.getNotifications()) ?? []) notice.close()
   },
+  /**
+   * Runs `step` while no other tab touches the subscription they share; without locks, at once.
+   * With `patience`, waits that long for the others and then goes ahead.
+   */
+  async alone(step: () => Promise<void>, patience?: number): Promise<void> {
+    if (!('locks' in navigator)) return step()
+    let began = false
+    try {
+      const signal = patience === undefined ? undefined : AbortSignal.timeout(patience)
+      await navigator.locks.request('rytta-push', signal ? { signal } : {}, () => {
+        began = true
+        return step()
+      })
+    } catch (error) {
+      if (began) throw error
+      await step()
+    }
+  },
   language: () => normalizeLanguage(i18n.language),
   timeZone: () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'Etc/UTC',
   online: () => navigator.onLine !== false,

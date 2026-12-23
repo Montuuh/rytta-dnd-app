@@ -64,6 +64,7 @@ import {
 } from '@/features/search'
 import { ConnectionStatus, ConnectionStrip } from './connection'
 import { useConnection } from './use-connection'
+import { settingsAreOpen } from './open-settings'
 import { ConnectionContext } from '@/shared/lib/connection-context'
 import { isTableDisplay } from '@/shared/lib/table-display'
 import { SettingsPanel } from '@/pages/settings-panel'
@@ -473,6 +474,14 @@ export function Layout() {
       closeSettings()
     }
   }, [pathname, closeSettings])
+  // RYT-264: and so does a touched notice, for the page it opens.
+  useEffect(() => {
+    if (!settingsOpened) return
+    return settingsAreOpen(() => {
+      leaveFocus.current = true
+      closeSettings()
+    })
+  }, [settingsOpened, closeSettings])
   // RYT-160: signed out (also a session that expired while the app was closed), no campaign shell
   // stays on the device, nor the last searches (RYT-257); signed in, only this account's.
   const signedInId = state.user?.id

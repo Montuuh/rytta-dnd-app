@@ -27,6 +27,7 @@ import {
   type CampaignMark,
 } from '@/features/campaigns'
 import { documentTitleKey } from './document-title'
+import { leaveSettings } from './open-settings'
 import { takeReturnTo, useAuth } from '@/features/auth'
 import { followNoticeTaps, somethingWritten } from '@/features/push'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
@@ -262,7 +263,7 @@ function OpenFromNotice() {
       followNoticeTaps(
         () => routeOf(window.location.href, window.location.origin, import.meta.env.BASE_URL),
         (route) => {
-          if (!somethingWritten()) return setGoing({ route })
+          if (!somethingWritten()) return void leaveSettings().then(() => setGoing({ route }))
           // A second notice changes where the open question leads; it is not a second one.
           if (!questioned.current) writing.current = document.activeElement
           questioned.current = true
@@ -297,7 +298,9 @@ function OpenFromNotice() {
             }}
             onGo={() => {
               close()
-              void afterOverlayEntriesSettle().then(() => setGoing({ route: asking.route }))
+              void afterOverlayEntriesSettle()
+                .then(leaveSettings)
+                .then(() => setGoing({ route: asking.route }))
             }}
           />
         </MantineThemeProvider>

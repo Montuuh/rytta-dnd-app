@@ -44,11 +44,18 @@ function worker({ base = '/', windows = [] as Client[], apple = false, optionsFa
       if (at >= 0) shown.splice(at, 1)
     },
   })
+  // One touch allows one focus or one new window; the second is refused, as Chrome does.
+  let turns = 0
+  const interact = (what: string) => {
+    if (turns === 0) throw new Error(`InvalidAccessError: ${what}`)
+    turns--
+    log.push(what)
+  }
   const clients = windows.map((one) => ({
     ...one,
     async focus() {
-      log.push(`focus ${one.url}`)
       if (one.focusFails) throw new Error('not allowed')
+      interact(`focus ${one.url}`)
       return this
     },
     postMessage(message: unknown, ports: MessagePort[]) {
@@ -61,7 +68,7 @@ function worker({ base = '/', windows = [] as Client[], apple = false, optionsFa
     addEventListener: (type: string, listener: Listener) => listeners.set(type, listener),
     clients: {
       matchAll: async () => clients,
-      openWindow: async (url: string) => void log.push(`open ${url}`),
+      openWindow: async (url: string) => interact(`open ${url}`),
     },
     registration: {
       getNotifications: async () => shown.map(wrap),
@@ -81,7 +88,7 @@ function worker({ base = '/', windows = [] as Client[], apple = false, optionsFa
   const timers = { setTimeout: (run: () => void) => setTimeout(run, 50), clearTimeout }
   runInContext(
     serviceWorkerSource({ buildId: 'b1', base, shell: [base] }),
-    createContext({ self, URL, MessageChannel, ...timers }),
+    createContext({ self, URL, MessageChannel, Date, ...timers }),
   )
   const fire = async (type: string, event: Record<string, unknown>) => {
     let work: Promise<unknown> = Promise.resolve()
@@ -97,8 +104,10 @@ function worker({ base = '/', windows = [] as Client[], apple = false, optionsFa
       fire('push', {
         data: data === undefined ? null : { json: () => JSON.parse(data) as unknown },
       }),
-    touch: (data: unknown) =>
-      fire('notificationclick', { notification: { data, close: () => log.push('close') } }),
+    touch: (data: unknown) => {
+      turns = 1
+      return fire('notificationclick', { notification: { data, close: () => log.push('close') } })
+    },
     ask: (data: unknown, ports: unknown[] = []) => listeners.get('message')!({ data, ports }),
   }
 }
@@ -207,18 +216,19 @@ describe('a touched notice', () => {
     const w = worker({ windows: [client(`/campaign/${id}/party`)] })
     await w.touch(data)
     expect(w.log).toEqual(['close', `focus ${origin}/campaign/${id}/party`])
-    expect(w.posted).toEqual([{ type: 'rytta-open', path: combat, stay: turn.stay }])
+    expect(w.posted).toEqual([
+      { type: 'rytta-open', path: combat, stay: turn.stay, until: expect.any(Number) },
+    ])
   })
   it('never moves a window that does not answer: another one opens', async () => {
     const w = worker({ windows: [client('/settings', { answers: false })] })
     await w.touch(data)
-    expect(w.log.at(-1)).toBe(`open ${origin}${combat}`)
+    expect(w.log).toEqual(['close', `open ${origin}${combat}`])
   })
   it('opens another when the browser does not bring it to the front', async () => {
     const w = worker({ windows: [client('/', { focusFails: true })] })
     await w.touch(data)
-    expect(w.posted).toEqual([])
-    expect(w.log.at(-1)).toBe(`open ${origin}${combat}`)
+    expect(w.log).toEqual(['close', `open ${origin}${combat}`])
   })
   it.each([
     [{ path: 'https://evil.test/', stay: [] }],

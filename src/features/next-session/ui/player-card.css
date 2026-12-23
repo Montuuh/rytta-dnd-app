@@ -32,13 +32,6 @@
   padding: var(--card-pad);
 }
 
-/* Four across on a phone, with "Sin contestar" in one line. */
-@container (max-width: 39.99rem) {
-  .player-card-top > .next-who > .next-who-faces {
-    margin-inline: -0.5rem;
-  }
-}
-
 /* ---------- The answer ---------- */
 .player-card-choices {
   display: grid;
@@ -80,6 +73,7 @@
 /* ---------- Answered: ruled rows ---------- */
 .player-card-mine {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.625rem;
   min-height: 3rem;
@@ -89,13 +83,14 @@
 .player-card-said {
   display: grid;
   flex: 1;
-  min-width: 0;
+  min-width: min-content;
   padding-block: 0.375rem;
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
 .player-card-said > b {
   font-size: 1.0625rem;
+  white-space: nowrap;
 }
 .player-card-change {
   flex: none;
@@ -106,6 +101,13 @@
   border-radius: 8px;
   color: var(--app-accent);
   font-weight: 700;
+}
+.player-card-change.is-quiet {
+  margin-inline: 0 -0.5rem;
+  padding-inline: 0.25rem;
+  color: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
 }
 .player-card-row {
   display: flex;
@@ -162,6 +164,16 @@
 
 /* Large text on a phone: one button under the other. */
 @container (max-width: 17rem) {
+  /* The answer has its line, and what can be done with it the next one. */
+  .player-card-said {
+    flex: 1 0 calc(100% - 2.5rem);
+  }
+  .player-card-change {
+    margin-inline: -0.5rem;
+  }
+  .player-card-change.is-quiet {
+    margin-inline: -0.25rem auto;
+  }
   .player-card-choices,
   .player-card-note {
     grid-template-columns: minmax(0, 1fr);

@@ -8,6 +8,7 @@ export {
   charactersQuery,
   partyOverviewQuery,
   sheetQuery,
+  useAbsentAction,
   useCharacterAction,
 } from './api'
 // RYT-007: the combat screen reads the initiative bonus of the Player's own sheet.

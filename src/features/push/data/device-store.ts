@@ -18,6 +18,9 @@ export type DeviceSnapshot = Omit<PushFacts, 'busy' | 'failed'> & {
   failed: { why: NonNullable<PushFacts['failed']>; about: Subject } | null
 }
 
+/** What of it another tab's work may take before signing out goes ahead. */
+export const forgetPatienceMs = 1000
+
 /** Signed out, or another account, while something was on its way. */
 class Superseded extends Error {}
 
@@ -61,6 +64,8 @@ export function createDeviceStore({
   let watching = false
   let syncedAt: number | null = null
   let working = 0
+  /** This tab has the subscription they all share to itself. */
+  let holding = false
   let greeting: ReturnType<typeof setInterval> | undefined
   let unmute: ReturnType<typeof setTimeout> | undefined
   let recovered = false
@@ -97,6 +102,21 @@ export function createDeviceStore({
     return run
   }
 
+  /**
+   * For whatever reads or changes the subscription and its mark: another tab may be half way.
+   * What was read before the wait is old by now. Never one inside another.
+   */
+  const alone = (mine: () => void, step: () => Promise<void>) =>
+    browser.alone(async () => {
+      mine()
+      holding = true
+      try {
+        await step()
+      } finally {
+        holding = false
+      }
+    })
+
   function loadConfig(): Promise<void> {
     if (!owner) return Promise.resolve()
     const began = epoch
@@ -123,7 +143,7 @@ export function createDeviceStore({
         // The server let it go (the eleventh device, a long absence): asked for again, once.
         if (!(error instanceof PushError) || error.reason !== 'unknown' || recovered) return
         recovered = true
-        void inLine(sync).catch(() => {})
+        refresh()
       })
   }
   function comeForward() {
@@ -291,15 +311,17 @@ export function createDeviceStore({
         await loadConfig()
         mine()
         if (current().open === false) return
-        const before = shelf.read(user)?.switches
-        const switches = { turn: false, gift: false, next: false, join: false, ...before }
-        let device = await connect({ ...switches, [kind]: true }, mine)
-        // The server reads the switches of a new device only.
-        if (!device.switches[kind]) {
-          device = await server.set(device.id, { [kind]: true })
-          mine()
-          keep(device)
-        }
+        return alone(mine, async () => {
+          const before = shelf.read(user)?.switches
+          const switches = { turn: false, gift: false, next: false, join: false, ...before }
+          let device = await connect({ ...switches, [kind]: true }, mine)
+          // The server reads the switches of a new device only.
+          if (!device.switches[kind]) {
+            device = await server.set(device.id, { [kind]: true })
+            mine()
+            keep(device)
+          }
+        })
       },
       'subscribe',
     )
@@ -333,14 +355,15 @@ export function createDeviceStore({
     if (!device || !owner || busy) return Promise.resolve()
     return change(
       kind,
-      async (mine) => {
-        const switches = { ...current().device!.switches, [kind]: on }
-        if (Object.values(switches).some(Boolean))
-          return onDevice((id) => server.set(id, { [kind]: on }), switches, mine)
-        await server.remove(current().device!.id)
-        mine()
-        await drop()
-      },
+      (mine) =>
+        alone(mine, async () => {
+          const switches = { ...current().device!.switches, [kind]: on }
+          if (Object.values(switches).some(Boolean))
+            return onDevice((id) => server.set(id, { [kind]: on }), switches, mine)
+          await server.remove(current().device!.id)
+          mine()
+          await drop()
+        }),
       'save',
     )
   }
@@ -350,7 +373,8 @@ export function createDeviceStore({
     if (!device || !owner || busy) return Promise.resolve()
     return change(
       'device',
-      (mine) => onDevice((id) => server.mute(id, on), current().device!.switches, mine),
+      (mine) =>
+        alone(mine, () => onDevice((id) => server.mute(id, on), current().device!.switches, mine)),
       'save',
     )
   }
@@ -362,16 +386,22 @@ export function createDeviceStore({
    */
   function disown(user: string) {
     if (!current().api) return
-    void inLine(async () => {
-      const subscription = await browser.subscription()
-      if (subscription || shelf.loose()) await letGo(subscription)
-      if (subscription || shelf.others(user)) await browser.closeNotices()
-      shelf.clearOthers(user)
-    }).catch(() => {})
+    void inLine((mine) =>
+      alone(mine, async () => {
+        // Another tab of this account has just turned them on: they are this one's too.
+        if (shelf.read(user) && !shelf.others(user)) return sync(mine)
+        const subscription = await browser.subscription()
+        if (subscription || shelf.loose()) await letGo(subscription)
+        if (subscription || shelf.others(user)) await browser.closeNotices()
+        shelf.clearOthers(user)
+      }),
+    ).catch(() => {})
   }
 
   // The life of the page --------------------------------------------------------------------------
-  const refresh = () => void inLine(sync).catch(() => {})
+  function refresh() {
+    void inLine((mine) => alone(mine, () => sync(mine))).catch(() => {})
+  }
   function startWatching() {
     if (watching) return
     watching = true
@@ -463,7 +493,7 @@ export function createDeviceStore({
       if (!current().api) return
       if (shelf.others() || pending) shelf.setLoose(true)
       shelf.clearOthers()
-      const away = (async () => {
+      const end = async () => {
         const subscription = await browser.subscription()
         if (subscription || shelf.loose()) {
           await letGo(subscription)
@@ -471,7 +501,9 @@ export function createDeviceStore({
           if (working > 0) shelf.setLoose(true)
         }
         await browser.closeNotices()
-      })().catch(() => {})
+      }
+      // What this tab has half way ends by itself, now that nobody is signed in.
+      const away = (holding ? end() : browser.alone(end, forgetPatienceMs)).catch(() => {})
       await Promise.race([away, new Promise((resolve) => setTimeout(resolve, forgetWaitMs))])
     },
   }

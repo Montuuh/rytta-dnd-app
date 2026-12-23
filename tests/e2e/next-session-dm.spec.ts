@@ -244,6 +244,32 @@ test('RYT-263 on the day Empezar is filled, opens the game and offers to leave a
   expect(absent).toEqual([true, false])
 })
 
+test('RYT-263 an absence is undone at once, while the rest of the campaign is still being read', async ({
+  page,
+}, info) => {
+  test.skip(!phone(info), 'nothing of the layout is in it')
+  const { next, centre } = await world(page, { now: theDay })
+  centre.openSession(theDay)
+  const absent: unknown[] = []
+  let slow = false
+  await page.route('**/rpc/get_party_overview', async (route) => {
+    if (slow) await new Promise((resolve) => setTimeout(resolve, 6000))
+    return route.fallback()
+  })
+  await page.route('**/rpc/set_character_absent', (route) => {
+    const body = route.request().postDataJSON() as Record<string, unknown>
+    absent.push(body.make_absent)
+    next.setAbsent(String(body.target_character), Boolean(body.make_absent))
+    slow = true
+    return json(route, null)
+  })
+  await page.goto(home)
+  const line = ahora(page).locator('.next-away > li')
+  await line.getByRole('button', { name: 'Dejar ausente: Sael' }).click()
+  await line.getByRole('button', { name: 'Deshacer: Sael' }).click()
+  await expect.poll(() => absent, { timeout: 3000 }).toEqual([true, false])
+})
+
 test('RYT-263 an absence refused in a trade, or without signal, says why and keeps the keyboard', async ({
   page,
 }, info) => {

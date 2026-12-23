@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { KeyRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ContentSheet } from '@/shared/ui/content-sheet'
-import { DrawnAdd, DrawnOpen, DrawnShare } from './install-drawings'
+import { usePhone } from '@/shared/ui/use-viewport'
+import { DrawnAdd, DrawnOpen, DrawnShare, DrawnShareOnTop } from './install-drawings'
 import './push.css'
 
 /** RYT-264 (A4): an iPhone or iPad only gets notices from the home screen, and only by hand. */
@@ -21,6 +22,7 @@ export function InstallSheet({
   finalFocus: () => HTMLElement | null
 }) {
   const { t } = useTranslation()
+  const phone = usePhone()
   // With large text it is taller than the phone and holds no control: the arrows need a stop in it.
   const [guide, setGuide] = useState<HTMLDivElement | null>(null)
   const [scrolls, setScrolls] = useState(false)
@@ -33,7 +35,11 @@ export function InstallSheet({
     return () => watch.disconnect()
   }, [guide])
   const steps = [
-    { Drawn: DrawnShare, does: t('notices.install.share'), help: t('notices.install.shareHelp') },
+    {
+      Drawn: phone ? DrawnShare : DrawnShareOnTop,
+      does: t('notices.install.share'),
+      help: t('notices.install.shareHelp'),
+    },
     { Drawn: DrawnAdd, does: t('notices.install.add'), help: t('notices.install.addHelp') },
     { Drawn: DrawnOpen, does: t('notices.install.open'), help: last },
   ]

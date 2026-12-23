@@ -12,8 +12,15 @@ export function followNoticeTaps(here: () => string | null, go: (route: string) 
     document.addEventListener('input', onInput, true)
   }
   const onMessage = (event: MessageEvent<unknown>) => {
-    const data = event.data as { type?: unknown; path?: unknown; stay?: unknown } | null
+    const data = event.data as {
+      type?: unknown
+      path?: unknown
+      stay?: unknown
+      until?: unknown
+    } | null
     if (data?.type !== 'rytta-open') return
+    // Woken too late: the worker has already opened another window.
+    if (typeof data.until === 'number' && Date.now() > data.until) return
     event.ports[0]?.postMessage(true)
     const route = appPath(data.path)
     const now = here()

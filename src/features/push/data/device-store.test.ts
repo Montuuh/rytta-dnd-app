@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PushError } from '../domain/device'
 import type { BrowserSubscription, DeviceBrowser } from './browser'
-import { createDeviceStore, forgetWaitMs, greetEveryMs, refreshAfterMs } from './device-store'
+import {
+  createDeviceStore,
+  forgetPatienceMs,
+  forgetWaitMs,
+  greetEveryMs,
+  refreshAfterMs,
+} from './device-store'
 import type { DeviceRepository } from './repository'
 import { deviceShelf } from './shelf'
 
@@ -55,7 +61,23 @@ function phone() {
     const failure = world.fail[name]
     if (failure) throw failure
   }
+  // The lock all the tabs of a browser share.
+  let turn: Promise<unknown> = Promise.resolve()
   const browser: DeviceBrowser = {
+    async alone(step, patience) {
+      const before = turn
+      let release = () => {}
+      turn = Promise.all([before, new Promise<void>((resolve) => (release = resolve))])
+      const tired = new Promise((resolve) => {
+        if (patience !== undefined) setTimeout(resolve, patience)
+      })
+      await Promise.race([before, tired])
+      try {
+        await step()
+      } finally {
+        release()
+      }
+    },
     api: () => true,
     apple: () => null,
     permission: () => world.permission,
@@ -485,5 +507,64 @@ describe('another account on a browser nobody signed out of', () => {
     await settle()
     expect(f.world.subscribed).toBeNull()
     expect(f.store.snapshot().device).toBeNull()
+  })
+})
+
+describe('two tabs of one browser', () => {
+  /** The first tab has subscribed and waits for the server; `answer` lets it register. */
+  async function registering() {
+    const f = phone()
+    f.store.follow(bruna)
+    f.store.watch('turn')
+    await settle()
+    let answer = () => {}
+    const register = f.server.register
+    f.server.register = async (args) => {
+      await new Promise<void>((resolve) => (answer = resolve))
+      f.server.register = register
+      return register(args)
+    }
+    const turning = f.store.turnOn('turn')
+    await settle()
+    expect(f.world.subscribed).not.toBeNull()
+    const second = createDeviceStore({ browser: f.browser, server: f.server, shelf: deviceShelf })
+    return { ...f, turning, second, answer: () => answer() }
+  }
+  it('one that opens while the other registers leaves its subscription, and has it too', async () => {
+    const f = await registering()
+    f.second.follow(bruna)
+    await settle()
+    expect(f.world.subscribed).not.toBeNull()
+    f.answer()
+    await f.turning
+    await settle()
+    expect(f.world.subscribed).not.toBeNull()
+    expect(f.calls).not.toContain('unsubscribe')
+    expect(kept()).toEqual({ id: deviceId, switches: onlyTurn })
+    for (const tab of [f.store, f.second])
+      expect(tab.snapshot()).toMatchObject({ open: true, device: { switches: onlyTurn } })
+  })
+  it('signing out does not wait for the other beyond its two seconds', async () => {
+    const f = await registering()
+    const done = vi.fn()
+    void f.second.forget().then(done)
+    await settle()
+    expect(done).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(forgetPatienceMs)
+    expect(done).toHaveBeenCalled()
+    expect(f.world.subscribed).toBeNull()
+  })
+  it('the question of the phone, left open in one, holds nothing in the other', async () => {
+    const f = phone()
+    f.store.follow(bruna)
+    f.store.watch('turn')
+    await settle()
+    f.browser.ask = () => new Promise(() => {})
+    void f.store.turnOn('turn')
+    f.world.subscribed = { key: 'key-1', at: 100 }
+    const second = createDeviceStore({ browser: f.browser, server: f.server, shelf: deviceShelf })
+    second.follow(sael)
+    await settle()
+    expect(f.world.subscribed).toBeNull()
   })
 })

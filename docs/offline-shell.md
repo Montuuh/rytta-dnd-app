@@ -48,11 +48,12 @@ RYT-264, [ADR 079](decisions/079-notices-on-the-phone.md). The worker's part is
   at once (`always`, decided by the server from the address). Data that cannot be read is a plain "Rytta"
   that opens the app, treated as on Apple because the browser is not known. On Apple the former notice of
   the tag is closed first; elsewhere the tag replaces it, and closing first would make it ring again.
-- **A touch** brings a window to the front (visible, then in that campaign, then any; a shared table
-  screen last) and sends `rytta-open` to its page, which answers at once and goes by a link of the
-  router: a page with unsaved work asks as with any link. What was typed in a dialog or a form without a
-  guard of its own is asked for by `OpenFromNotice` (`src/app/router.tsx`). A window that does not answer in 3 s, or
-  that the browser does not bring forward, is never moved: the screen opens in another one.
+- **A touch** sends `rytta-open` to the page of an open window (visible, then in that campaign, then any;
+  a shared table screen last), which answers at once and goes by a link of the router; then that window
+  comes to the front. The order matters: a touch allows one focus or one new window, not both. A page with unsaved work asks as with any link. What was typed in a dialog or a form without a
+  guard of its own is asked for by `OpenFromNotice` (`src/app/router.tsx`). A window that does not answer in 0.7 s (a
+  former build, a page still starting) is never moved: the screen opens in another one.
+  Ajustes closes when a notice leaves the page under it.
 - **Addresses**: only a campaign's start, party, combat, tabletop and inventory (`appPath`). The worker
   checks when it shows and when it is touched, and the page again. Anything else opens the start.
 - **The worker in use must know how to show a notice.** Before subscribing, the page asks it
@@ -61,6 +62,8 @@ RYT-264, [ADR 079](decisions/079-notices-on-the-phone.md). The worker's part is
 - **What the device keeps**: `rytta.push:<user>` in localStorage, the id of its device and its switches.
   Without it an opening asks the server nothing about notices. `rytta.push.loose` is there while a subscription may exist that
   the server does not know: the next opening ends it.
+- **Several tabs** share one subscription: whatever changes it runs under the lock `rytta-push`
+  (`navigator.locks`, where there is one) and reads the mark again inside.
 - **Signing out** ends the subscription and closes the notices before the session ends, in 2 s at most,
   also without signal; a session found to be over does the same. An account that finds a subscription it
   has no mark for ends it before anything else: it is of whoever used the browser before.

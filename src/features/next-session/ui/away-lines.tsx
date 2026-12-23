@@ -3,7 +3,7 @@ import { Button, Loader, VisuallyHidden } from '@mantine/core'
 import { Undo2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useCampaign } from '@/features/campaigns'
-import { useCharacterAction } from '@/features/characters'
+import { useAbsentAction } from '@/features/characters'
 import type { NextPerson } from '../domain/next-session'
 import type { AwayLine } from '../domain/people'
 import { PersonFace } from './who-comes'
@@ -35,21 +35,20 @@ export function AwayLines({
 function Away({ line, character }: { line: AwayLine; character?: NextPerson['character'] }) {
   const { t } = useTranslation()
   const campaign = useCampaign()
-  const action = useCharacterAction(campaign.id)
+  const action = useAbsentAction(campaign.id)
   const [said, setSaid] = useState('')
   const [trouble, setTrouble] = useState('')
   const { name } = line
   const away = line.state === 'away'
-  // The line turns as soon as the date is read again; the rest of the campaign may take longer.
-  const busy =
-    action.isPending && action.variables.kind === 'absent' && action.variables.absent !== away
+  // From the press until the date is read again and the line turns: never a press that is not heard.
+  const busy = action.isPending || (action.isSuccess && action.variables.absent !== away)
   const press = () => {
-    if (action.isPending) return
+    if (busy) return
     const absent = !away
     setSaid('')
     setTrouble('')
     action.mutate(
-      { kind: 'absent', characterId: line.characterId, absent },
+      { characterId: line.characterId, absent },
       {
         onSuccess: () => setSaid(t(absent ? 'next.isAbsent' : 'roster.presentDone', { name })),
         onError: ({ message }) =>

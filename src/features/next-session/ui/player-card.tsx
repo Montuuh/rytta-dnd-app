@@ -9,7 +9,7 @@ import {
   type KeyboardEvent,
 } from 'react'
 import { Button, TextInput, UnstyledButton } from '@mantine/core'
-import { CalendarPlus, Check, ChevronRight, Pencil, X } from 'lucide-react'
+import { CalendarPlus, Check, ChevronRight, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { lazyPart } from '@/shared/lib/failed-parts'
 import { newRequestId } from '@/shared/lib/request-id'
@@ -83,6 +83,11 @@ export function PlayerCard({
   const [sheet, setSheet] = useState<'closed' | 'open' | 'leaving'>('closed')
   const note = state.people.find((person) => person.me)?.note ?? ''
   const { answer, controls } = view
+  // Read again since the failure: what is there now may be another device's answer, so the same choice
+  // is a new request. A repeat of the lost one would be taken for it, and change nothing.
+  useEffect(() => {
+    failed.current = null
+  }, [state.now])
 
   const spot = (name: Spot) =>
     card.current?.querySelector<HTMLElement>(`[data-spot="${name}"]`) ?? null
@@ -103,13 +108,15 @@ export function PlayerCard({
       else if (controls === 'none' && !next.answers_open) setProblem('closed')
     }
   }
-  // The day moved, or the answers closed, with the keyboard on a control that went with them.
+  // The day moved, or the answers closed, with the keyboard on a control that went with them. The card
+  // takes it, never "Voy": one more Space must not answer. Whoever was not on the card is left alone.
+  const focusInside = useRef(false)
   const before = useRef({ day, controls })
   useEffect(() => {
     const last = before.current
     before.current = { day, controls }
     const went = last.day !== day || (last.controls !== 'none' && controls === 'none')
-    if (went && focusLost()) (spot('yes') ?? card.current)?.focus({ preventScroll: true })
+    if (went && focusInside.current && focusLost()) card.current?.focus({ preventScroll: true })
   }, [day, controls])
 
   // Only the card as the next visit will find it.
@@ -231,6 +238,14 @@ export function PlayerCard({
       data-controls={controls}
       aria-labelledby={headingId}
       tabIndex={-1}
+      onFocus={() => {
+        focusInside.current = true
+      }}
+      onBlur={(event) => {
+        // Without a place it goes to, the control may just have left with the change.
+        if (event.relatedTarget)
+          focusInside.current = card.current?.contains(event.relatedTarget) ?? false
+      }}
     >
       <div className="player-card-top">
         <When
@@ -282,6 +297,15 @@ export function PlayerCard({
                   <span className="user-copy">{t('next.quoted', { note })}</span>
                 )}
               </span>
+              {view.note === 'offer' && (
+                <UnstyledButton
+                  data-spot="add-note"
+                  className="player-card-change is-quiet"
+                  onClick={() => open('note')}
+                >
+                  {t('next.addNote')}
+                </UnstyledButton>
+              )}
               {controls === 'line' && (
                 <UnstyledButton
                   data-spot="change"
@@ -293,16 +317,6 @@ export function PlayerCard({
                 </UnstyledButton>
               )}
             </div>
-          )}
-          {view.note === 'offer' && (
-            <UnstyledButton
-              data-spot="add-note"
-              className="player-card-row"
-              onClick={() => open('note')}
-            >
-              <Pencil size={20} aria-hidden="true" />
-              {t('next.addNote')}
-            </UnstyledButton>
           )}
           {view.calendar && (
             <UnstyledButton

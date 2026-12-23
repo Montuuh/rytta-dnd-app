@@ -21,6 +21,7 @@ export function DateForm({
   changed,
   erases,
   busy = false,
+  outdated = false,
   trouble,
   quiet,
   onSubmit,
@@ -36,6 +37,8 @@ export function DateForm({
   /** The day moves and somebody had answered. */
   erases: boolean
   busy?: boolean
+  /** The date being changed is not the one there is now. */
+  outdated?: boolean
   /** Why it was not saved, beside the action that saves it. */
   trouble?: ReactNode
   /** A second, quiet action. */
@@ -160,6 +163,8 @@ export function DateForm({
             <Button
               type="submit"
               className="date-form-save"
+              // Another date is there: looking at it comes first.
+              variant={outdated ? 'default' : 'filled'}
               aria-disabled={busy || !changed || value.day === null || undefined}
               aria-busy={busy || undefined}
             >

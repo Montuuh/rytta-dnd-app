@@ -7,9 +7,9 @@
  *   is shown and closed at once. Data nobody can read is shown as a plain "Rytta", the same way.
  * - Apple does not replace by tag (WebKit bug 258922): the former one is closed first. Elsewhere the
  *   tag does it, and closing first would make a quiet notice ring again.
- * - A touch brings a window of the app to the front and asks its page to go to the screen, because
- *   only the page knows of unsaved work. A window that does not answer is never moved: the screen
- *   opens in another one.
+ * - A touch asks the page of an open window to go to the screen, because only the page knows of
+ *   unsaved work, and then brings that window to the front. One that does not answer (a former
+ *   build, a page still starting) is never moved: the screen opens in another one.
  *
  * The functions are plain data in, a decision out. They are written into the worker as text, so
  * each stands alone.
@@ -20,7 +20,13 @@ import type { PushMessage } from '../../supabase/functions/_shared/push/types.ts
 export { appPath }
 
 /** What the worker asks of a page; it answers `true` through the port. */
-export type PageMessage = { type: 'rytta-open'; path: string; stay: string[] }
+export type PageMessage = {
+  type: 'rytta-open'
+  path: string
+  stay: string[]
+  /** After this moment another window has opened: a page that wakes later must not move too. */
+  until: number
+}
 
 /** The message of a push. What is not recognised becomes a plain "Rytta" that opens the app. */
 export function readMessage(raw: unknown): PushMessage {
@@ -133,11 +139,17 @@ self.addEventListener('push', (event) => {
   event.waitUntil(showNotice(raw))
 })
 
+/**
+ * A touch lets the worker focus or open one window, once, and only for a while: about a second in
+ * Firefox, longer in Chrome. So the page is asked before that turn is spent, and briefly.
+ */
+const ANSWER_MS = 700
+
 /** Whether the page of this window took the message. */
 const askPage = (client, message) =>
   new Promise((resolve) => {
     const channel = new MessageChannel()
-    const timer = setTimeout(() => resolve(false), 3000)
+    const timer = setTimeout(() => resolve(false), ANSWER_MS)
     channel.port1.onmessage = () => {
       clearTimeout(timer)
       resolve(true)
@@ -158,9 +170,12 @@ async function openScreen(path, stay) {
     BASE,
   )
   if (at >= 0) {
+    const message = { type: 'rytta-open', path, stay, until: Date.now() + ANSWER_MS }
     try {
-      const client = (await all[at].focus()) || all[at]
-      if (await askPage(client, { type: 'rytta-open', path, stay })) return
+      if (await askPage(all[at], message)) {
+        await all[at].focus()
+        return
+      }
     } catch {}
   }
   await self.clients.openWindow(url).catch(() => undefined)

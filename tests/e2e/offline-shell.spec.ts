@@ -702,7 +702,8 @@ test.describe('RYT-264 notices on the phone', () => {
       const urls: string[] = []
       for (const name of await caches.keys())
         for (const request of await (await caches.open(name)).keys()) urls.push(request.url)
-      return urls.sort()
+      // The app's own files may still be arriving; anything else would be of the notice.
+      return urls.filter((url) => !/\/assets\/[^?]+\.(?:js|css|woff2)$/.test(url)).sort()
     })
   /** What the worker says to the page of a touched notice; answers what the page replies. */
   const touch = (page: Page, path: string, stay: string[] = []) =>
@@ -810,6 +811,42 @@ test.describe('RYT-264 notices on the phone', () => {
     await touch(page, `${campaign}/inventory`)
     await asking(page).getByRole('button', { name: 'Descartar' }).click()
     await expect(page).toHaveURL(/\/inventory$/)
+  })
+
+  test('Ajustes closes for the page a notice opens, and asks about what was typed in it', async ({
+    page,
+  }) => {
+    await identityFixture(page)
+    await page.goto(`.${campaign}`)
+    const drawer = page.getByRole('dialog', { name: 'Ajustes', exact: true })
+    const openSettings = async () => {
+      await page.getByRole('button', { name: /^Perfil/ }).click()
+      await page.getByRole('menuitem', { name: 'Ajustes', exact: true }).click()
+      await expect(drawer).toBeVisible()
+    }
+    await openSettings()
+    await touch(page, `${campaign}/party`)
+    await expect(page).toHaveURL(new RegExp(`${campaign}/party$`))
+    await expect(drawer).toHaveCount(0)
+    // Its history entry went first: one Back is the page before.
+    await page.goBack()
+    await expect(page).toHaveURL(new RegExp(`${campaign}$`))
+    await expect(drawer).toHaveCount(0)
+
+    await openSettings()
+    const name = drawer.getByRole('textbox').first()
+    await name.fill('Bruna')
+    await touch(page, `${campaign}/party`)
+    await asking(page).getByRole('button', { name: 'Seguir escribiendo' }).click()
+    await expect(asking(page)).toHaveCount(0)
+    await expect(drawer).toBeVisible()
+    await expect(name).toHaveValue('Bruna')
+    await touch(page, `${campaign}/party`)
+    await asking(page).getByRole('button', { name: 'Descartar' }).click()
+    await expect(page).toHaveURL(new RegExp(`${campaign}/party$`))
+    await expect(drawer).toHaveCount(0)
+    await page.goBack()
+    await expect(page).toHaveURL(new RegExp(`${campaign}$`))
   })
 
   test('a page that guards its changes asks by itself, once', async ({ page }) => {

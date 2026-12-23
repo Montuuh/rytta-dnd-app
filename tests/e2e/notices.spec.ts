@@ -143,7 +143,7 @@ const said = {
 const line = (page: Page) => page.locator('.notice-line')
 const offer = (page: Page, place: Place) =>
   line(page).getByRole('button', { name: offers[place], exact: true })
-const change = (page: Page) => page.getByRole('button', { name: 'Cambiar los avisos' })
+const change = (page: Page) => page.getByRole('button', { name: 'Ajustes de los avisos' })
 const retry = (page: Page) => page.getByRole('button', { name: 'Reintentar' })
 const drawer = (page: Page) => page.getByRole('dialog', { name: /^(Ajustes|Settings)$/ })
 const section = (page: Page) =>
@@ -244,7 +244,7 @@ for (const place of ['fight', 'card'] as const) {
     await audit(page, '.notice-line')
     await shot(page, `${place}-on`, '.notice-line')
 
-    // "Cambiar" opens Ajustes at that switch, and gives the keyboard back.
+    // It opens Ajustes at that switch, and gives the keyboard back.
     await page.keyboard.press('Enter')
     const own = toggle(page, place === 'fight' ? 'Cuando me toca' : 'La próxima sesión')
     await expect(own).toBeFocused()
@@ -542,7 +542,7 @@ test('RYT-264 Ajustes: silence until tomorrow, and back', async ({ page }) => {
   await shot(page, 'settings-on', '.notice-mute')
   await mute.focus()
   await page.keyboard.press('Enter')
-  await expect(mute).toHaveText('Volver a recibirlosSilenciados hasta las 9:00')
+  await expect(mute).toHaveText('Silenciados hasta las 9:00Volver a recibirlos')
   await expect(mute).toBeFocused()
   expect(notices.devices[0]!.muted_until).toBe(mutedUntil)
   await audit(page, '.settings-drawer .notice-settings')

@@ -286,7 +286,10 @@ export function StatBlockView({
     const above = getComputedStyle(heading)
     const px = (name: string) => parseFloat(above.getPropertyValue(name)) || 0
     const margin =
-      (box ? 0 : px('--notices-h')) + px('--sb-sticky-top') + (head?.offsetHeight ?? 0) + 12
+      (box ? 0 : px('--head-h') + px('--notices-h')) +
+      px('--sb-sticky-top') +
+      (head?.offsetHeight ?? 0) +
+      12
     const top = box
       ? heading.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop
       : heading.getBoundingClientRect().top + window.scrollY

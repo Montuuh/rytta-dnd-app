@@ -988,6 +988,8 @@ hand-built.
   is not a loss of room (`use-room.ts`).
 - **It never brings the DM's own paper by itself** to a fight that shows the view of the table: left at "Lo tuyo", it
   comes back at its first leaf.
+- **In the DM's fight the header's row stays**, with the sheet's button, while the sheet is not at the side and the
+  window has height for it (`use-head-height.ts`). What sticks under it adds `--head-h` to `--notices-h`: 0 elsewhere.
 - **What the page has left** is `--aside-w` (0 without the column). Anything fixed that is centred uses it:
   `left: calc(50% - var(--aside-w) / 2)` and `100vw - var(--aside-w)`. Layout in code asks `usePageAtLeast(em)`
   (`src/shared/ui/use-page-at-least.ts`), never a media query, on a screen the sheet can stand beside. Styles use

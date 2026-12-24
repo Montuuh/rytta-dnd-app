@@ -1,10 +1,11 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { campaignId, identityFixture } from './fixtures/identity.ts'
+import { beaId, campaignId, catoId, characterId, identityFixture } from './fixtures/identity.ts'
 import { adminServer } from './fixtures/admin.ts'
 import { combatServer } from './fixtures/combat.ts'
 import { expectNamesHoldText, expectTouchTargets, limitMatrix } from './fixtures/audit.ts'
 import { enterPlayerView, leavePlayerView } from './fixtures/player-view.ts'
+import { showingFixture } from './fixtures/showing.ts'
 
 // RYT-268: the DM's cheat sheet. Without connection it is tested in offline-shell.spec.ts, with the
 // build's service worker.
@@ -499,4 +500,123 @@ test('nothing is cut at 360, at 150% text nor on a phone on its side', async ({ 
   await page.evaluate(() => (document.documentElement.style.fontSize = ''))
   await page.setViewportSize({ width: 740, height: 360 })
   await fits()
+})
+
+/** A fight of seven, which the DM leads from its console. */
+async function lead(page: Page, options: Parameters<typeof identityFixture>[1] = {}) {
+  await visit(page, 'party', options)
+  const server = combatServer()
+  await server.install(page)
+  const { encounter_id: id } = server.act('create_encounter', {
+    encounter_name: 'La Puerta de Sal',
+  }) as { encounter_id: string }
+  server.act('add_combatants', {
+    target_encounter: id,
+    entries: [
+      ...[characterId, beaId, catoId].map((character_id) => ({ kind: 'character', character_id })),
+      { kind: 'npc', name: 'Bandido', count: 4, max_hp: 11, armor_class: 12 },
+    ],
+  })
+  const { combatants } = server.encounters.find((one) => one.id === id)!
+  combatants.forEach((one, at) => (one.initiative = 20 - at))
+  server.act('set_encounter_status', { target_encounter: id, new_status: 'active' })
+  return `${base}/combat/${id}?view=console`
+}
+const turnBar = (page: Page) => page.getByRole('region', { name: 'Controles de turno' })
+/** The button can be touched where it is, and whoever acts is whole between the bars. */
+const inSight = (page: Page) =>
+  page.evaluate(() => {
+    const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
+    const [button, row] = [box('[data-cheat-trigger]'), box('.combat-row.is-active')]
+    const touched = document.elementFromPoint(
+      button.left + button.width / 2,
+      button.top + button.height / 2,
+    )
+    const above = Math.max(box('.topbar').bottom, box('.top-notices').bottom)
+    return {
+      button: button.top >= 0 && touched?.closest('[data-cheat-trigger]') !== null,
+      acts: row.top >= above && row.bottom <= box('.combat-turn-bar').top,
+      sideways: document.documentElement.scrollWidth > innerWidth,
+    }
+  })
+
+for (const shown of [false, true])
+  test(`in a fight the button stays at hand turn after turn${shown ? ', with something shown' : ''}`, async ({
+    page,
+  }) => {
+    const fight = await lead(page)
+    if (shown) (await showingFixture(page)).put({ kind: 'letter' })
+    // The last one lets the sheet stand at the side, and the header goes with the page there.
+    const sizes = phone(page)
+      ? [
+          { width: 360, height: 640 },
+          { width: 390, height: 844 },
+        ]
+      : [
+          { width: 820, height: 1180 },
+          { width: 1180, height: 746 },
+        ]
+    await page.goto(fight)
+    if (shown) await expect(page.getByRole('region', { name: 'Mostrando' })).toBeVisible()
+    for (const size of sizes) {
+      await page.setViewportSize(size)
+      // Around the seven and on: whoever acts is up and down the list.
+      for (let turn = 1; turn <= 9; turn += 1) {
+        const before = await turnBar(page).locator('.combat-turn-name').textContent()
+        await turnBar(page).getByRole('button', { name: 'Siguiente turno' }).click()
+        await expect(turnBar(page).locator('.combat-turn-name')).not.toHaveText(before!)
+        await expect
+          .poll(() => inSight(page), { message: `${size.width}, turn ${turn}` })
+          .toEqual({ button: true, acts: true, sideways: false })
+        if (turn !== 4) continue
+        // One touch, or the keyboard, and closing leaves the DM where they were.
+        const place = await page.evaluate(() => window.scrollY)
+        const box = (await trigger(page).boundingBox())!
+        if (size === sizes[0]) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+        else {
+          await page.locator('.brand-campaign').evaluate((el) => {
+            ;(el as HTMLElement).focus({ preventScroll: true })
+          })
+          await page.keyboard.press('Tab')
+          await expect(trigger(page)).toBeFocused()
+          await page.keyboard.press('Enter')
+        }
+        const cross = page.getByRole('button', { name: 'Cerrar la chuleta' })
+        await expect(cross).toBeVisible()
+        await cross.click()
+        await expect(cross).toHaveCount(0)
+        expect(await page.evaluate(() => window.scrollY)).toBe(place)
+        await expect(trigger(page)).toBeFocused()
+      }
+    }
+  })
+
+test('a phone lying down keeps its height for the fight, and nobody else’s header stays', async ({
+  page,
+  browser,
+}, info) => {
+  const fight = await lead(page)
+  const stays = (on: Page) =>
+    on.evaluate(async () => {
+      document.querySelector('main')!.style.minHeight = '4000px'
+      window.scrollTo(0, 900)
+      await new Promise(requestAnimationFrame)
+      return document.querySelector('.topbar')!.getBoundingClientRect().bottom > 0
+    })
+  await page.goto(fight)
+  await expect(turnBar(page)).toBeVisible()
+  expect(await stays(page)).toBe(true)
+  await page.setViewportSize({ width: 844, height: 390 })
+  expect(await stays(page)).toBe(false)
+  await page.setViewportSize(info.project.use.viewport!)
+  await page.goto(`${base}/party`)
+  await expect(trigger(page)).toBeVisible()
+  expect(await stays(page)).toBe(false)
+
+  const context = await browser.newContext({ viewport: info.project.use.viewport })
+  const player = await context.newPage()
+  await player.goto(await lead(player, { player: true }))
+  await expect(player.locator('.combat-table-now').first()).toBeVisible()
+  expect(await stays(player)).toBe(false)
+  await context.close()
 })

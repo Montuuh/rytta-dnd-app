@@ -237,13 +237,13 @@ export const combatSections: Section[] = [
         entry: 'rule.unarmed-strike',
         name: { es: 'Agarrar o empujar', en: 'Grapple or Shove' },
         text: {
-          es: 'El otro elige y salva FUE o DES contra 8 + tu mod. de FUE + competencia. Si falla, agarrado; o empujado {5}, o derribado.',
-          en: 'The target chooses a Str or Dex save against 8 + your Str modifier + Proficiency Bonus. If it fails: Grappled; or pushed {5}, or Prone.',
+          es: 'Hasta un tamaño mayor que tú: elige y salva FUE o DES contra 8 + tu mod. de FUE + competencia. Si falla, agarrado; o empujado {5}, o derribado.',
+          en: 'Up to one size larger: it chooses a Str or Dex save against 8 + your Str modifier + Proficiency Bonus. If it fails: Grappled; or pushed {5}, or Prone.',
         },
         glance: {
           text: {
-            es: 'Salva FUE o DES, CD 8 + tu mod. de FUE + competencia: agarrado, empujado {5} o derribado.',
-            en: 'Str or Dex save, DC 8 + your Str modifier + proficiency: Grappled, pushed {5} or Prone.',
+            es: 'Hasta un tamaño más. Salva FUE/DES, CD 8 + mod. de FUE + competencia: agarrado, empujado {5} o derribado.',
+            en: 'Str or Dex save, DC 8 + Str modifier + proficiency: Grappled, pushed {5} or Prone. Up to one size larger.',
           },
         },
       },

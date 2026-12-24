@@ -3,7 +3,14 @@ export const highest = 30
 export const onRuler = (value: number) => Math.min(highest, Math.max(lowest, value))
 
 /** What the ruler is drawn in: its width, and the size of the reader's letters in it. */
-export type RulerBox = { width: number; letter: number }
+export type RulerBox = {
+  width: number
+  letter: number
+  /** The leaf is low, as on a phone lying down: everything has to be in sight at once all the same. */
+  low?: boolean
+}
+/** With less leaf than this the ruler, its party and what they say would not be seen together. */
+export const isLow = (height: number, letter: number) => height < 22.5 * letter
 
 /** The ends of the ruler stay clear of its edges, so that their names and the mark fit. */
 const margin = ({ letter }: RulerBox) => 2 * letter
@@ -68,13 +75,13 @@ const leastRoom = (letter: number) => Math.max(40, 2.5 * letter)
  * by turns, and the stems of the far row pass between the faces of the near one.
  */
 export function placeFaces(values: readonly number[], box: RulerBox): FacePlaces {
-  const { width, letter } = box
+  const { width, letter, low } = box
   const count = Math.max(1, values.length)
   const rows = width / count < leastRoom(letter) ? 2 : 1
   // The first and the last face have half their room on the outer side.
   const gap = Math.min(width / (count + rows - 1), 4.75 * letter)
   const room = gap * rows
-  const most = rows === 2 || width < 19 * letter ? 38 : 54
+  const most = low ? 32 : rows === 2 || width < 19 * letter ? 38 : 54
   const size = Math.round(Math.max(32, Math.min(most, room - 4)))
   const order = values
     .map((value, at) => ({ at, mark: markAt(value, box) }))

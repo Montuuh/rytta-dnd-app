@@ -333,6 +333,12 @@ const rules: [id: string, entry: RegExp, es: RegExp, en: RegExp][] = [
     /pushed \{5\}, or Prone/,
   ],
   [
+    'rule.unarmed-strike',
+    /The target can be at most one size larger/,
+    /^Hasta un tamaño mayor que tú/,
+    /^Up to one size larger/,
+  ],
+  [
     'rule.grappling',
     /Action: Str \(Athletics\) or Dex \(Acrobatics\) check against the escape DC/,
     /acción: Atletismo o Acrobacias contra la CD del agarre/,
@@ -437,9 +443,10 @@ const glances: [id: string, es: RegExp, en: RegExp][] = [
   ],
   [
     'rule.unarmed-strike',
-    /^Salva FUE o DES, CD 8 \+ tu mod\. de FUE \+ competencia: agarrado, empujado \{5\} o derribado/,
-    /^Str or Dex save, DC 8 \+ your Str modifier \+ proficiency: Grappled, pushed \{5\} or Prone/,
+    /Salva FUE\/DES, CD 8 \+ mod\. de FUE \+ competencia: agarrado, empujado \{5\} o derribado/,
+    /^Str or Dex save, DC 8 \+ Str modifier \+ proficiency: Grappled, pushed \{5\} or Prone/,
   ],
+  ['rule.unarmed-strike', /^Hasta un tamaño más\./, /Up to one size larger\.$/],
   ['rule.grappling', /^Acción: Atletismo o Acrobacias/, /^Action: Athletics or Acrobatics/],
   ['rule.surprise', /Desventaja en tu iniciativa/, /Disadvantage on Initiative/],
   ['light.darkness', /^Cegado al mirar ahí/, /^Blinded when looking into it/],

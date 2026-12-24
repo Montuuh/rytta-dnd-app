@@ -147,6 +147,8 @@ function Ruler({ party }: { party: Companion[] | null }) {
     <section className="chs-section chs-ruler">
       <Tabs
         unstyled
+        // Low, what they say goes over the faces; with room for it, beside the names of the skills.
+        data-low={box?.low ? (box.width < 34 * box.letter ? 'narrow' : 'wide') : undefined}
         value={skill}
         onChange={(to) => {
           const key = passiveKeys.find((one) => one === to)
@@ -160,7 +162,7 @@ function Ruler({ party }: { party: Companion[] | null }) {
             </Tabs.Tab>
           ))}
         </Tabs.List>
-        <Tabs.Panel value={skill}>
+        <Tabs.Panel value={skill} className="chs-standing">
           <div ref={frame} aria-busy={!party || undefined}>
             {box && (
               <>

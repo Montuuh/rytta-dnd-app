@@ -346,6 +346,56 @@ html[data-mantine-color-scheme='dark'] .chs-grip {
   white-space: normal;
 }
 
+/* A phone lying down: the party, the brass, the mark and what they say, all in sight. */
+[data-low] .chs-faces {
+  margin-top: 2px;
+}
+[data-low] .chs-stock {
+  height: 4.25em;
+}
+[data-low] .chs-bar {
+  --chs-grip: 28px;
+}
+/* It is in sight already: taking the focus does not scroll the leaf. */
+[data-low] .chs-mark {
+  scroll-margin-block: -48px -28px;
+}
+[data-low] .chs-says {
+  padding-block: 4px 0;
+  font-size: 1.1em;
+  line-height: 1.15;
+}
+[data-low='narrow'] > .chs-standing {
+  display: flex;
+  flex-direction: column;
+}
+[data-low='narrow'] .chs-says {
+  order: -1;
+}
+[data-low='wide'] {
+  position: relative;
+}
+[data-low='wide'] > .chs-skills {
+  width: 50%;
+}
+[data-low='wide'] .chs-says {
+  position: absolute;
+  inset: 0 0 auto 50%;
+  align-content: center;
+  height: 45px;
+  padding-block: 0;
+  border-bottom: 1px solid var(--app-border);
+}
+[data-low='wide'] .chs-stock {
+  height: 3.75em;
+}
+[data-low='wide'] .chs-stock li > span {
+  white-space: nowrap;
+}
+[data-low='wide'] .chs-stock li:last-child > span {
+  translate: -22px 0;
+}
+
 /* Whole: the narrow leaf, at 14 px, where the party has rows of 21 px. */
 .chs-board .chs-skill {
   min-height: 30px;

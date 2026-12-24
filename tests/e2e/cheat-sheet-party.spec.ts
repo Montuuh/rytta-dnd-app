@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page, type Route } from '@playwright/test'
+import { test, expect, type Locator, type Page, type Request, type Route } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { beaId, campaignId, catoId, characterId, identityFixture } from './fixtures/identity.ts'
 import { combatServer } from './fixtures/combat.ts'
@@ -170,6 +170,66 @@ test('what is under the ruler does not move with the mark', async ({ page }) => 
     expect(await top()).toBe(at)
   }
 })
+
+for (const [width, height] of [
+  [844, 390],
+  [667, 375],
+] as const)
+  test(`lying down at ${width}x${height} who notices is read while the mark moves`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height })
+    await ruler(page, [...party(), { name: 'Marga', wis: 14 }, { name: 'Odo', wis: 9 }])
+    await expect(faces(page)).toHaveCount(6)
+    await expect(says(page)).toHaveText('CD 15: Sael')
+    /** What is cut by the leaf or lies over something else, and where the brass and the names are. */
+    const look = () =>
+      checks(page).evaluate((leaf) => {
+        const { top, bottom } = leaf.getBoundingClientRect()
+        const boxes = ['.chs-skills', '.chs-faces', '.chs-stock', '.chs-grip', '.chs-says'].map(
+          (part) => ({ part, box: leaf.querySelector(part)!.getBoundingClientRect() }),
+        )
+        const cut = boxes.filter(({ box }) => box.top < top || box.bottom > bottom)
+        const over = boxes.filter(({ box: a }, at) =>
+          boxes.some(
+            ({ box: b }, index) =>
+              index > at &&
+              a.left < b.right - 1 &&
+              b.left < a.right - 1 &&
+              a.top < b.bottom - 1 &&
+              b.top < a.bottom - 1,
+          ),
+        )
+        return {
+          scrolled: leaf.scrollTop,
+          cut: cut.map(({ part }) => part),
+          over: over.map(({ part }) => part),
+          at: boxes.filter(({ part }) => part !== '.chs-grip').map(({ box }) => box.top),
+        }
+      })
+    // Taken with the keyboard, it does not push the sentence out either.
+    await mark(page).focus()
+    const first = await look()
+    expect(first).toMatchObject({ scrolled: 0, cut: [], over: [] })
+    const brass = await boxOf(page.locator('.chs-stock'))
+    const x = (dc: number) => brass.x + 32 + ((dc - 5) / 25) * (brass.width - 64)
+    await page.mouse.move(x(15), brass.y + 30)
+    await page.mouse.down()
+    for (const [dc, who] of [
+      [9, 'todo el grupo'],
+      [10, 'Sael, Bruna, Tomas, Marga e Ilse'],
+      [13, 'Sael y Bruna'],
+      [30, 'nadie'],
+    ] as const) {
+      await page.mouse.move(x(dc), brass.y + 30, { steps: 3 })
+      await expect(says(page)).toHaveText(`CD ${dc}: ${who}`)
+      expect(await look()).toEqual(first)
+    }
+    await page.mouse.up()
+    expect(await checks(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+    await expectTouchTargets(checks(page), '[role="tab"], [role="slider"]')
+    await axeClean(page)
+  })
 
 test('seven faces fit on a 360 phone, and equal values stand side by side', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 })
@@ -399,6 +459,16 @@ async function fight(page: Page, changes: Change[]) {
 /** The fight changed on the server: the page reads it on coming back to it, and not at its next turn. */
 const comeBack = (page: Page) =>
   page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+/** How many readings of the fight are on their way: one that left before a change does not bring it. */
+function readings(page: Page) {
+  const left = new Set<unknown>()
+  const isOne = (request: Request) =>
+    request.method() === 'POST' && request.url().endsWith('/rpc/get_combat_state')
+  page.on('request', (request) => isOne(request) && left.add(request))
+  for (const end of ['requestfinished', 'requestfailed'] as const)
+    page.on(end as 'requestfinished', (request) => left.delete(request))
+  return () => left.size
+}
 const people = (page: Page) => now(page).locator('.chs-one-name')
 const onThem = (page: Page, name: string) =>
   now(page).locator('.chs-one').filter({ hasText: name }).getByRole('button')
@@ -519,9 +589,13 @@ test('a fight begun on this screen is at its console, and the hidden are said', 
     {},
     { name: 'Acechador', hidden: true, conditions: ['invisible'] },
   ])
+  const onTheirWay = readings(page)
   await sheet(page, `combat/${id}`)
   // Read as a draft first: a fight that is already on when the page reads it opens at the table view.
+  // The sheet reads it once more as it opens, and that answer is still the draft.
   await expect(page.locator('.bld').first()).toBeVisible()
+  await expect(chuleta(page).locator('[data-line="action.attack"]')).toBeVisible()
+  await expect.poll(onTheirWay).toBe(0)
   begin()
   await comeBack(page)
   await expect(page.getByRole('radio', { name: 'Consola del DM' })).toBeChecked()

@@ -360,10 +360,57 @@ html {
   --aside-size: 21.5rem;
   --aside-w: 0px;
   --notices-h: 0px;
-  scroll-padding-top: var(--notices-h);
+  /* The header's row where it stays in sight, over those notices: `useHeadHeight`, below. */
+  --head-h: 0px;
+  scroll-padding-top: calc(var(--head-h) + var(--notices-h));
 }
 :is([role='dialog'], [role='alertdialog']) {
   --notices-h: 0px;
+  --head-h: 0px;
+}
+/* RYT-268: in the DM's fight the row with the cheat sheet's button stays, while the sheet is not at the
+   side. Only that row: the sections scroll away as always, so the header gives up its box. A window too
+   low for it (a phone lying down) keeps its height for the fight. */
+@media (max-width: 47.99em) and (min-height: 32em), (min-width: 48em) and (min-height: 36em) {
+  html[data-head]:not([data-aside]) {
+    --head-h: var(--head-row, 0px);
+
+    .app-header {
+      display: contents;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 90;
+      box-sizing: border-box;
+      width: 100%;
+      max-width: none;
+      padding-inline: max(24px, calc((100% - 1360px) / 2 + 24px));
+      background: var(--app-surface);
+      /* Where it meets the sections, the line they already have. */
+      box-shadow: 0 1px 0 var(--app-border);
+    }
+    /* It is in the part of the window where nothing is scrolled to: the keyboard on it moves no page. */
+    .topbar :is(a, button) {
+      scroll-margin-top: calc(-1 * (var(--head-h) + var(--notices-h)));
+    }
+    .nav-tabs-row {
+      position: relative;
+      z-index: 89;
+      border-bottom: 1px solid var(--app-border);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
+    }
+    .top-notices {
+      top: var(--head-h);
+    }
+  }
+}
+@media (max-width: 47.99em) and (min-height: 32em) {
+  html[data-head]:not([data-aside]) .topbar {
+    padding-inline: 12px;
+    border-bottom: 1px solid var(--app-border);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
+  }
 }
 /* RYT-268: the page beside the DM's cheat sheet. The header and the notices keep the whole window;
    what floats over the page keeps to the page. Its layout asks `usePageAtLeast`, and its styles

@@ -39,15 +39,28 @@ export function Beside() {
   const column = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
     const node = column.current!
+    const from = window.scrollY
+    const page = window.location.pathname
     const aside = holdAside()
     const letGo = followPage(node)
     // As wide as so many letters: larger ones take more from the page.
     const observer = new ResizeObserver(aside.measure)
     observer.observe(node)
+    // A narrower page is longer, and a browser that follows what is read moves it. Whoever has not
+    // moved it since finds it where it was.
+    let held = from
+    const settled = window.setTimeout(() => (held = window.scrollY), 100)
     return () => {
+      window.clearTimeout(settled)
+      const unmoved = window.scrollY === held && window.location.pathname === page
       observer.disconnect()
       letGo()
       aside.release()
+      if (!unmoved) return
+      const back = () => window.scrollTo(0, from)
+      back()
+      // WebKit follows the page a frame late.
+      requestAnimationFrame(() => requestAnimationFrame(back))
     }
   }, [])
   return (

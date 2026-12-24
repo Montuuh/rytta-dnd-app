@@ -226,8 +226,10 @@ function DmConsoleBody({
   // Keep the acting row in view when the turn moves (without moving keyboard focus).
   useEffect(() => {
     if (!activeId || !followsTurn) return
+    // The whole row: what can be done to whoever acts is under their name.
     document
       .getElementById(`combatant-${activeId}`)
+      ?.closest('.combat-row')
       ?.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' })
   }, [activeId, followsTurn, reduceMotion])
   // While collecting initiative, a row without a total opens the initiative keypad directly.

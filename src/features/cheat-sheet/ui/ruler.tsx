@@ -173,7 +173,7 @@ export function Faces({ box, faces, dc }: { box: RulerBox; faces: readonly Face[
   )
   const { letter } = box
   const row = Math.ceil(nameRow * letter + size + numberRow * letter + lift + 2)
-  const stem = Math.round(isTight(box) ? 0.85 * letter : 2.5 * letter)
+  const stem = Math.round(letter * (box.low ? 0.65 : isTight(box) ? 0.85 : 2.5))
   const height = rows * row + stem
   return (
     <div

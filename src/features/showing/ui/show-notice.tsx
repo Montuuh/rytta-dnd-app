@@ -17,7 +17,13 @@ const stillMs = 450
 
 /** Where the header ends now: its height is that of its letters, and it leaves with the page. */
 const headerEdge = () =>
-  Math.max(0, document.querySelector('.app-header')?.getBoundingClientRect().bottom ?? 0)
+  // By its rows: in the DM's fight the first one stays and the header has no box of its own.
+  Math.max(
+    0,
+    ...[...document.querySelectorAll('.app-header > *')].map(
+      (row) => row.getBoundingClientRect().bottom,
+    ),
+  )
 
 /** RYT-266: "Mostrado a Bruna", "Ya no se muestra · Deshacer". */
 export function ShowNotice({ campaignId }: { campaignId: string }): ReactNode {

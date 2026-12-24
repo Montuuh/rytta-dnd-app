@@ -128,7 +128,7 @@
 }
 .combat-side {
   position: sticky;
-  top: calc(var(--notices-h) + 12px);
+  top: calc(var(--head-h) + var(--notices-h) + 12px);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -136,6 +136,10 @@
 }
 .combat-console.has-turn-bar {
   padding-bottom: 8rem;
+}
+/* Brought into sight by its turn, whoever acts keeps the ring around them clear of the header. */
+.combat-console .combat-row {
+  scroll-margin-top: 8px;
 }
 
 /* Initiative rail */

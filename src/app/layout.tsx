@@ -67,6 +67,7 @@ import {
 import { ConnectionStatus, ConnectionStrip } from './connection'
 import { useConnection } from './use-connection'
 import { useCheatSheetReach } from './use-cheat-sheet-reach'
+import { useHeadHeight } from './use-head-height'
 import { useNoticesHeight } from './use-notices-height'
 import { settingsAreOpen } from './open-settings'
 import { ConnectionContext } from '@/shared/lib/connection-context'
@@ -478,6 +479,7 @@ export function Layout() {
   const showNav = (!live || !!campaign) && entries.length > 1
   const mainRef = useRef<HTMLElement>(null)
   const notices = useNoticesHeight()
+  useHeadHeight(cheatSheet.reach === 'button', pathname)
   const previousPath = useRef(pathname)
   // RYT-115: the legal links inside Settings leave the drawer behind them.
   const closeSettings = settings.close

@@ -23,9 +23,20 @@ export function registerOfflineShell(base: string, production: boolean) {
             container.addEventListener('controllerchange', resolve, { once: true }),
           )
         const own = (url: string) => url.startsWith(`${location.origin}${base}`)
+        const loaded = new Set<string>()
+        const tell = (worker: ServiceWorker | null, urls: string[]) => {
+          if (urls.length) worker?.postMessage({ type: 'rytta-loaded', urls })
+        }
+        // RYT-268: after a release this page is already of the new build, but the worker that serves
+        // it is still the former one, whose cache goes with it. The next one, which waits for every
+        // tab to close, is told as well: otherwise the app would not open without signal until it had
+        // been opened once more with it.
+        const next = () => registration.installing ?? registration.waiting
         const report = (urls: string[]) => {
           const mine = urls.filter(own)
-          if (mine.length) registration.active?.postMessage({ type: 'rytta-loaded', urls: mine })
+          mine.forEach((url) => loaded.add(url))
+          tell(registration.active, mine)
+          tell(next(), mine)
         }
         report(performance.getEntriesByType('resource').map((entry) => entry.name))
         if (typeof PerformanceObserver !== 'function') return
@@ -33,7 +44,13 @@ export function registerOfflineShell(base: string, production: boolean) {
           report(list.getEntries().map((entry) => entry.name)),
         )
         observer.observe({ type: 'resource' })
-        window.setTimeout(() => observer.disconnect(), 60_000)
+        // Found within this first minute: later, it would be of a build this page is not of.
+        const found = () => tell(next(), [...loaded])
+        registration.addEventListener('updatefound', found)
+        window.setTimeout(() => {
+          observer.disconnect()
+          registration.removeEventListener('updatefound', found)
+        }, 60_000)
       })
       .catch(() => {})
   if (document.readyState === 'complete') start()

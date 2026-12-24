@@ -54,6 +54,7 @@ import { AdminBanner, useAdminStatus } from '@/features/admin'
 import { NewsBell, newsServedOn, useNewsDots } from '@/features/news'
 import { NoticesLayer, type NoticeSwitch } from '@/features/push'
 import { ShowLayer, ShowStrip, ShowStripFaces } from '@/features/showing'
+import { CheatSheetHost, CheatSheetTrigger, forgetCheatSheets } from '@/features/cheat-sheet'
 import { forgetGlossaryRecents } from '@/features/glossary'
 import {
   forgetSearches,
@@ -65,6 +66,7 @@ import {
 } from '@/features/search'
 import { ConnectionStatus, ConnectionStrip } from './connection'
 import { useConnection } from './use-connection'
+import { useCheatSheetReach } from './use-cheat-sheet-reach'
 import { useNoticesHeight } from './use-notices-height'
 import { settingsAreOpen } from './open-settings'
 import { ConnectionContext } from '@/shared/lib/connection-context'
@@ -365,6 +367,7 @@ function forgetKept(keep?: string) {
   forgetCampaignShells(keep)
   forgetSearches(keep)
   forgetGlossaryRecents(keep)
+  forgetCheatSheets(keep)
 }
 
 export function Layout() {
@@ -461,6 +464,15 @@ export function Layout() {
   const showingTo = dmTools && campaign && !isTableDisplay(pathname) ? campaign.id : null
   // RYT-257: one search for everybody, on every campaign screen but the fight the table shares.
   const searchOn = live && !!state.user && !!campaign && !fromShell && !isTableDisplay(pathname)
+  // RYT-268: the DM's cheat sheet, also without signal where it was opened before.
+  const cheatSheet = useCheatSheetReach({
+    connection: connection.phase,
+    campaignId: campaignId ?? null,
+    role: campaign?.role ?? null,
+    fromShell,
+    playerView: playerPreview,
+    adminInside,
+  })
   useSearchShortcuts(searchOn, useSearchStore().shell.open, openSearch)
   // One destination needs no bar: the header already names the page and links home.
   const showNav = (!live || !!campaign) && entries.length > 1
@@ -657,6 +669,7 @@ export function Layout() {
                   }
                 />
                 <div className="header-actions">
+                  {cheatSheet.reach === 'button' && <CheatSheetTrigger />}
                   {searchOn && <SearchTrigger />}
                   {/* RYT-254: a Player's news; it shows only where the news layer serves them. */}
                   {live && campaign?.role === 'player' && !playerPreview && (
@@ -850,34 +863,36 @@ export function Layout() {
             </div>
             {showingTo && <ShowStripFaces campaignId={showingTo} />}
             {live && <ConnectionStatus phase={connection.phase} />}
-            <main id="main-content" ref={mainRef} tabIndex={-1}>
-              <ConnectionContext.Provider value={connection.phase}>
-                <SettingsDrawerContext.Provider value={settings.open}>
-                  <RewardHost campaignId={dmTools && campaign ? campaign.id : null}>
-                    <StashHost campaignId={dmTools && campaign ? campaign.id : null}>
-                      <ShowHost campaignId={dmTools && campaign ? campaign.id : null}>
-                        <NoticesLayer
-                          on={live && !!state.user && campaign?.role === 'player' && !fromShell}
-                          at={`${state.user?.id}:${pathname}`}
-                          openSettings={(kind, line) => {
-                            noticeLine.current = line
-                            setNoticeAsked(kind)
-                            settings.open()
-                          }}
-                        >
-                          <PartBoundary
-                            at={pathname}
-                            name={pageTitleKey ? t(pageTitleKey) : undefined}
+            <CheatSheetHost {...cheatSheet}>
+              <main id="main-content" ref={mainRef} tabIndex={-1}>
+                <ConnectionContext.Provider value={connection.phase}>
+                  <SettingsDrawerContext.Provider value={settings.open}>
+                    <RewardHost campaignId={dmTools && campaign ? campaign.id : null}>
+                      <StashHost campaignId={dmTools && campaign ? campaign.id : null}>
+                        <ShowHost campaignId={dmTools && campaign ? campaign.id : null}>
+                          <NoticesLayer
+                            on={live && !!state.user && campaign?.role === 'player' && !fromShell}
+                            at={`${state.user?.id}:${pathname}`}
+                            openSettings={(kind, line) => {
+                              noticeLine.current = line
+                              setNoticeAsked(kind)
+                              settings.open()
+                            }}
                           >
-                            <Outlet key={state.user?.id ?? 'guest'} />
-                          </PartBoundary>
-                        </NoticesLayer>
-                      </ShowHost>
-                    </StashHost>
-                  </RewardHost>
-                </SettingsDrawerContext.Provider>
-              </ConnectionContext.Provider>
-            </main>
+                            <PartBoundary
+                              at={pathname}
+                              name={pageTitleKey ? t(pageTitleKey) : undefined}
+                            >
+                              <Outlet key={state.user?.id ?? 'guest'} />
+                            </PartBoundary>
+                          </NoticesLayer>
+                        </ShowHost>
+                      </StashHost>
+                    </RewardHost>
+                  </SettingsDrawerContext.Provider>
+                </ConnectionContext.Provider>
+              </main>
+            </CheatSheetHost>
           </div>
           {showNav && <BottomNavigation entries={entries} />}
           {searchOn && <SearchCatcher />}

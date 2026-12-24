@@ -22,6 +22,9 @@ returns (P3 A).
   shows its title and the offline notice; the screens load when the campaign list does.
 - Navigations to the app go to the network first; without signal the cached `index.html` opens
   and the screens show the offline line and placeholders.
+- After a release the page is already of the new build while the former worker still serves it. During its
+  first minute the page tells both workers what it loads, so the cache that stays has it (RYT-268). A
+  device needs that one visit with connection after each release.
 - One cache per build (`rytta-shell-<build id>`). A new deploy installs a new worker that waits;
   the version notice's Reload asks it to take over (bounded to 3 s) and the old caches are deleted
   when it activates. Navigations never come from the cache while online, so a stale shell cannot
@@ -29,6 +32,28 @@ returns (P3 A).
 - The same worker shows the notices on the phone (next section). They leave nothing in its caches.
 - Development servers never register the worker. Browser tests block it except
   `tests/e2e/offline-shell.spec.ts`.
+
+### The cheat sheet
+
+RYT-268, [ADR 082](decisions/082-the-cheat-sheet-carries-its-rules.md). The DM's cheat sheet works without
+connection on a device where it was opened before. It lies in the app's frame, not in a campaign's screen.
+
+| Situation                              | Its button                                                                          |
+| -------------------------------------- | ----------------------------------------------------------------------------------- |
+| Signal lost with the page open         | In the header, as always                                                            |
+| Reload inside a campaign               | In the header of the kept shell, if its role is DM                                  |
+| The app opened on My campaigns         | In the header, with the mark and while there is no connection                       |
+| Reload with a session that has run out | Over the sign-in page, which takes up to 8 s; in a campaign, if the kept role is DM |
+| A device where it was never opened     | None                                                                                |
+
+- **The mark**, `rytta-cheat:<user id>` in localStorage: `{ v: 1, kept, leaf }`. It holds nothing of a campaign
+  and goes with the campaign shells on signing out.
+- **Its files** (the leaves and the whole text of their rules in both languages) are with the build's own
+  files, so the worker keeps them once they are fetched. The first opening fetches them; with the mark, every
+  later visit asks for them when the page is idle, which leaves them in the cache of each new build.
+- **What works**: the four leaves of rules, and each rule whole, without links to other entries and without
+  the campaign's house rules. What belongs to the campaign loads when the connection returns; the sheet stays
+  open meanwhile, at the same leaf, place and rule.
 
 ### Disabling it
 

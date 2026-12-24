@@ -2712,7 +2712,10 @@ export async function identityFixture(
     },
     inventory,
     /** Another member saved the homebrew entry: its revision moves on. */
-    changeHomebrew: (id: string, patch: { summary?: string; body?: string }) => {
+    changeHomebrew: (
+      id: string,
+      patch: { summary?: string; body?: string; name?: string; srd_ref?: string },
+    ) => {
       glossaryEntries = glossaryEntries.map((e) =>
         e.id === id ? { ...e, ...patch, revision: e.revision + 1 } : e,
       )

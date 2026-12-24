@@ -59,6 +59,9 @@ import { nextSessionEs } from './next-session-es'
 import { noticesEs } from './notices-es'
 import { stashEs } from './stash-es'
 import { showingEs } from './showing-es'
+import { cheatEs } from './cheat-es'
+import { cheatPartyEs } from './cheat-party-es'
+import { cheatMineEs } from './cheat-mine-es'
 
 import { sessionEs } from './session-es'
 
@@ -74,6 +77,9 @@ export const es = {
   ...noticesEs,
   ...stashEs,
   ...showingEs,
+  ...cheatEs,
+  ...cheatPartyEs,
+  ...cheatMineEs,
   ...legalEs,
   ...adminEs,
   ...adminAiEs,

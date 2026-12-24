@@ -1,6 +1,12 @@
-import { test, expect, type Page, type Route } from '@playwright/test'
+import { test, expect, type BrowserContext, type Page, type Route } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { campaignId, characterId, identityFixture } from './fixtures/identity.ts'
+import {
+  campaignId,
+  characterId,
+  identityFixture,
+  session,
+  storageKey,
+} from './fixtures/identity.ts'
 import { questServer } from './fixtures/quests.ts'
 import { combatServer } from './fixtures/combat.ts'
 import { capture, expectTouchTargets, limitMatrix } from './fixtures/audit.ts'
@@ -91,7 +97,7 @@ test('RYT-128 a reload without signal opens the app with its offline line, then 
   expect(cached.length).toBeGreaterThan(2)
   for (const url of cached) {
     const parsed = new URL(url)
-    expect(parsed.origin).toBe('http://127.0.0.1:4174')
+    expect(parsed.origin).toBe(new URL(page.url()).origin)
     expect(parsed.pathname.startsWith('/rytta-dnd-app/')).toBe(true)
     expect(parsed.search).toBe('')
     expect(url).not.toMatch(/supabase\.co|\/(rest|auth|storage|realtime)\/v1\/|version\.json/)
@@ -550,6 +556,240 @@ test('RYT-160 sections that are not modules keep their own title offline', async
     await expect(page.getByRole('menuitem', { name: 'Ver como jugador' })).toHaveCount(0)
     await page.keyboard.press('Escape')
   }
+})
+
+test.describe('RYT-268 the cheat sheet without connection', () => {
+  const trigger = (page: Page) => page.locator('header [data-cheat-trigger]')
+  const sheet = (page: Page) => page.getByRole('dialog', { name: 'Chuleta' })
+  const line = (page: Page, id: string) => sheet(page).locator(`[data-line="${id}"]`)
+  const unreachable = (route: Route) => route.abort('internetdisconnected')
+  const marks = (page: Page) =>
+    page.evaluate(() =>
+      Object.entries(localStorage).filter(([key]) => key.startsWith('rytta-cheat:')),
+    )
+  const cached = (page: Page) =>
+    page.evaluate(async () => {
+      const found: { url: string; text: string }[] = []
+      for (const name of await caches.keys()) {
+        const cache = await caches.open(name)
+        for (const request of await cache.keys()) {
+          const text = /\.js$/.test(request.url) ? await (await cache.match(request))!.text() : ''
+          found.push({ url: request.url, text })
+        }
+      }
+      return found
+    })
+  const parts = /\/assets\/(leaves|whole-(?:es|en|index))-[^/]+\.js$/
+  /** The four files of the sheet are with the offline shell. */
+  const kept = (page: Page) =>
+    expect
+      .poll(async () =>
+        (await cached(page)).flatMap(({ url }) => parts.exec(url)?.[1] ?? []).sort(),
+      )
+      .toEqual(['leaves', 'whole-en', 'whole-es', 'whole-index'])
+  async function cut(page: Page, context: BrowserContext) {
+    await page.route(backend, unreachable)
+    await context.setOffline(true)
+  }
+  async function back(page: Page, context: BrowserContext) {
+    await page.unroute(backend, unreachable)
+    await context.setOffline(false)
+  }
+  /** At a table with connection, once; what comes later has none. */
+  async function openedBefore(page: Page) {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await identityFixture(page)
+    await page.goto(`./campaign/${campaignId}/party`)
+    await expect(page.getByText('Arin').first()).toBeVisible()
+    await shellReady(page)
+    await trigger(page).click()
+    await expect(line(page, 'action.attack')).toBeVisible()
+    await kept(page)
+    await page.keyboard.press('Escape')
+    await expect(sheet(page)).toHaveCount(0)
+  }
+  /** The four leaves, and a rule read whole, with nothing asked of anybody. */
+  async function works(page: Page) {
+    await trigger(page).click()
+    for (const [name, id] of [
+      ['Combate', 'action.dodge'],
+      ['Estados', 'condition.prone'],
+      ['Pruebas', 'object.armor'],
+      ['Camino', 'hazard.falling'],
+    ] as const) {
+      await sheet(page).getByRole('tab', { name }).click()
+      await line(page, id).click()
+      const rule = sheet(page).locator('.chs-rule')
+      await expect(rule.getByRole('heading', { level: 2 })).toBeFocused()
+      await expect(rule.locator('.gl-prose')).not.toBeEmpty()
+      await expect(rule).toContainText('SRD 5.2.1, página')
+      await page.keyboard.press('Escape')
+      await expect(line(page, id)).toBeFocused()
+    }
+    await expect(sheet(page).getByRole('alert')).toHaveCount(0)
+  }
+
+  test('after a reload in a campaign, and the connection that returns takes nothing away', async ({
+    page,
+    context,
+  }, info) => {
+    await openedBefore(page)
+    expect(await marks(page)).toEqual([
+      [expect.stringMatching(/^rytta-cheat:/), '{"v":1,"kept":false,"leaf":"combat"}'],
+    ])
+    await cut(page, context)
+    await page.reload()
+    await expect(page.locator('.offline-placeholder')).toBeVisible()
+    await works(page)
+    await capture(page, `test-results/ryt-268-offline-${info.project.name}.png`)
+
+    // Read while the campaign comes back under it: the same leaf, the same place, the same rule.
+    await sheet(page).getByRole('tab', { name: 'Estados' }).click()
+    await line(page, 'condition.unconscious').click()
+    const rule = sheet(page).locator('.chs-rule')
+    await expect(rule.getByRole('heading', { level: 2 })).toHaveText('Inconsciente')
+    await sheet(page).evaluate((el) => {
+      const [body, article] = [el.querySelector('.chs-strip'), el.querySelector('.gl-entry')]
+      Object.assign(window, { read: [el, body, article] })
+      el.querySelector('.chs-rule .chs-scroll')!.scrollTop = 90
+    })
+    await back(page, context)
+    await expect(page.getByText('Arin').first()).toBeAttached()
+    await expect(page.locator('.offline-placeholder')).toHaveCount(0)
+    // Its terms are links once the campaign's glossary is back.
+    await expect(rule.locator('.glossary-term').first()).toBeAttached()
+    expect(
+      await sheet(page).evaluate((el) => {
+        const { read } = window as unknown as { read: Element[] }
+        return [
+          read.every((node) => node.isConnected) && read[0] === el,
+          el.querySelector('.chs-rule .chs-scroll')!.scrollTop,
+        ]
+      }),
+    ).toEqual([true, 90])
+    await page.keyboard.press('Escape')
+    await expect(line(page, 'condition.unconscious')).toBeFocused()
+
+    // Nothing of the backend nor of the campaign is in any cache.
+    for (const { url, text } of await cached(page)) {
+      expect(new URL(url).origin).toBe(new URL(page.url()).origin)
+      expect(url).not.toMatch(/\/(rest|auth|storage|realtime)\/v1\//)
+      expect(text).not.toContain('The Sunken Coast')
+    }
+    expect(JSON.stringify(await marks(page))).not.toContain('Sunken')
+  })
+
+  test('on the campaigns page, only where it was opened before and while there is no connection', async ({
+    page,
+    context,
+  }) => {
+    await identityFixture(page)
+    await page.goto('./')
+    await expect(page.getByText('The Sunken Coast').first()).toBeVisible()
+    await shellReady(page)
+    await cut(page, context)
+    await page.reload()
+    await expect(page.locator('.offline-placeholder')).toBeVisible()
+    await expect(trigger(page)).toHaveCount(0)
+    await back(page, context)
+    await expect(page.getByText('The Sunken Coast').first()).toBeVisible()
+
+    await openedBefore(page)
+    await cut(page, context)
+    await page.goto('./')
+    await page.reload()
+    await expect(page.locator('.offline-placeholder')).toBeVisible()
+    await axeClean(page)
+    await works(page)
+    // With the connection the button goes, and the sheet that is open stays.
+    await back(page, context)
+    await expect(trigger(page)).toHaveCount(0)
+    await expect(line(page, 'hazard.falling')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(sheet(page)).toHaveCount(0)
+    await expect(page.locator('#main-content')).toBeFocused()
+    await expect(page.getByText('The Sunken Coast').first()).toBeVisible()
+  })
+
+  test('with a session that has run out, over the sign-in page', async ({ page, context }) => {
+    test.setTimeout(90_000)
+    await openedBefore(page)
+    await cut(page, context)
+    await page.addInitScript(
+      ({ key, value }) => {
+        localStorage.setItem(key, JSON.stringify({ ...value, expires_at: 1, expires_in: 0 }))
+      },
+      { key: storageKey, value: session() },
+    )
+    await page.reload()
+    // The app waits up to eight seconds for the session (ADR 082).
+    await expect(page.getByRole('button', { name: 'Continuar con Google' })).toBeVisible({
+      timeout: 15_000,
+    })
+    await expect(trigger(page)).toBeVisible()
+    await works(page)
+    await page.keyboard.press('Escape')
+    // In a campaign this device never opened nobody knows the role.
+    await page.goto('./campaign/20000000-0000-4000-8000-000000000009')
+    await expect(page.getByRole('button', { name: 'Continuar con Google' })).toBeVisible({
+      timeout: 15_000,
+    })
+    await expect(trigger(page)).toHaveCount(0)
+  })
+
+  test('after a new build, without opening it again', async ({ page, context }) => {
+    await openedBefore(page)
+    // What a release leaves: a new cache with the shell alone.
+    await page.evaluate(async () => {
+      for (const name of await caches.keys()) {
+        const cache = await caches.open(name)
+        for (const request of await cache.keys())
+          if (/\/assets\/(leaves|whole)-/.test(request.url)) await cache.delete(request)
+      }
+    })
+    expect((await cached(page)).filter(({ url }) => parts.test(url))).toEqual([])
+    await page.reload()
+    await expect(page.getByText('Arin').first()).toBeVisible()
+    await kept(page)
+    await cut(page, context)
+    await page.reload()
+    await expect(page.locator('.offline-placeholder')).toBeVisible()
+    await works(page)
+  })
+
+  test('a device where it was never opened fetches nothing of it; signing out forgets it', async ({
+    page,
+  }) => {
+    await identityFixture(page)
+    await page.goto(`./campaign/${campaignId}/party`)
+    await expect(page.getByText('Arin').first()).toBeVisible()
+    await shellReady(page)
+    await page.waitForTimeout(3000)
+    expect((await cached(page)).filter(({ url }) => parts.test(url))).toEqual([])
+    expect(await marks(page)).toEqual([])
+    await trigger(page).click()
+    await expect(line(page, 'action.attack')).toBeVisible()
+    await page.keyboard.press('Escape')
+    expect(await marks(page)).toHaveLength(1)
+    await profileMenu(page).click()
+    await page.getByRole('menuitem', { name: 'Cerrar sesión', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Continuar con Google' })).toBeVisible()
+    expect(await marks(page)).toEqual([])
+    await expect(trigger(page)).toHaveCount(0)
+  })
+
+  test('a Player has none without connection either', async ({ page, context }) => {
+    await openedBefore(page)
+    // The same device, in a campaign they play in.
+    await identityFixture(page, { player: true })
+    await page.goto(`./campaign/${campaignId}/party`)
+    await expect(page.getByText('Arin').first()).toBeVisible()
+    await expect(trigger(page)).toHaveCount(0)
+    await cut(page, context)
+    await page.reload()
+    await expect(page.locator('.app-header')).toContainText('The Sunken Coast')
+    await expect(trigger(page)).toHaveCount(0)
+  })
 })
 
 test.describe('RYT-259 a part of the app that does not load', () => {

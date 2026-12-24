@@ -232,3 +232,6 @@ and [RYT-005 verification](evidence/RYT-005/validation.md).
 96. [ADR 081: what the DM shows is a copy, for the people chosen, one at a time for each](decisions/081-what-the-dm-shows-is-a-copy-for-chosen-people.md):
     a snapshot for the people chosen, one at a time for each, whose file has an address that says
     nothing, and which nobody else can tell was shown (RYT-266).
+97. [ADR 082: the cheat sheet carries its rules and opens where no campaign can be read](decisions/082-the-cheat-sheet-carries-its-rules.md):
+    a closed exception to ADR 051 with the text of 41 entries, a mark on the device that holds nothing of
+    a campaign, and a place in the app's frame (RYT-268).

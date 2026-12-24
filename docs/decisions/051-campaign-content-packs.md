@@ -58,6 +58,8 @@ Owner choices from the block F options page, all the recommended ones:
   name their pack when more than one is enabled.
 - P4 A: an unreachable library shows a retryable error and never falls back to the bundled SRD.
   Pack versions are cached for the session; offline copies are a later decision.
+  [ADR 082](082-the-cheat-sheet-carries-its-rules.md) takes it for the 41 entries of the DM's cheat
+  sheet, and only there.
 
 The CR baselines (a rules table) stay bundled until rules come from packs (RYT-165).
 

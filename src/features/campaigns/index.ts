@@ -73,7 +73,11 @@ export { QueryFeedback } from './ui/feedback'
 export { AuditTimeline } from './ui/audit-timeline'
 export { campaignModules } from './ui/module-catalog'
 export { useCampaignShell } from './ui/use-campaign-shell'
-export { forgetCampaignShells, rememberCampaignShell } from './domain/campaign-shell'
+export {
+  forgetCampaignShells,
+  readCampaignShell,
+  rememberCampaignShell,
+} from './domain/campaign-shell'
 // RYT-245: joining a table by link, QR or code.
 export {
   joinCodeQuery,

@@ -58,6 +58,9 @@ import { nextSessionEn } from './next-session-en'
 import { noticesEn } from './notices-en'
 import { stashEn } from './stash-en'
 import { showingEn } from './showing-en'
+import { cheatEn } from './cheat-en'
+import { cheatPartyEn } from './cheat-party-en'
+import { cheatMineEn } from './cheat-mine-en'
 import { sessionEn } from './session-en'
 
 export const en = {
@@ -72,6 +75,9 @@ export const en = {
   ...noticesEn,
   ...stashEn,
   ...showingEn,
+  ...cheatEn,
+  ...cheatPartyEn,
+  ...cheatMineEn,
   ...legalEn,
   ...adminEn,
   ...adminAiEn,

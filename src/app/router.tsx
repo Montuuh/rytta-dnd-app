@@ -48,6 +48,8 @@ import { LegalPage } from '@/pages/legal-page'
 import { CampaignTreasuryLayer } from '@/features/economy'
 // RYT-257: the frame with its field; the results load when a hand reaches the magnifier or it is opened.
 import { SearchLayer } from '@/features/search'
+// RYT-268: the sheet lies in the app's frame; the campaign's glossary reaches it through this.
+import { CheatSheetBridge } from '@/features/cheat-sheet'
 // RYT-256: the header's bell brings the news with the app, so its layer has no load of its own to fail.
 import { HubNewsMark, NewsLayer } from '@/features/news'
 // RYT-265: the stash is a view of the inventory; the slot is light and its view loads when opened.
@@ -392,7 +394,14 @@ export function AppRouter() {
                             <Route element={<CampaignAiLayer />}>
                               <Route element={<CampaignTreasuryLayer />}>
                                 <Route element={<CampaignGlossaryLayer />}>
-                                  <Route element={<SearchLayer />}>
+                                  <Route
+                                    element={
+                                      <>
+                                        <CheatSheetBridge />
+                                        <SearchLayer />
+                                      </>
+                                    }
+                                  >
                                     <Route element={<ChronicleLiveLayer />}>
                                       <Route element={<PageOutlet />}>
                                         <Route index element={<CampaignLanding />} />

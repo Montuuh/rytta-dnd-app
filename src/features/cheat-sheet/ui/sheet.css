@@ -1,0 +1,229 @@
+/* RYT-268: the cheat sheet stands as a DM's folding screen: leaves hinged in brass at their edge, the
+ * name of each thing in the margin, a ruled line, and what it does on the page. Lines, no boxes.
+ * This file is the frame, which comes with the application; the leaves bring leaves.css. */
+.chs-content {
+  --chs-pad: 16px;
+  --chs-hinge: 13px;
+  /* A leaf is darker where it folds in and catches the light towards its hinge. */
+  --chs-leaf: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--app-bg) 40%, var(--app-surface)),
+    color-mix(in srgb, var(--app-hero) 55%, var(--app-surface)) 70%,
+    var(--app-hero)
+  );
+  --chs-bar: color-mix(in srgb, var(--app-bg) 88%, black);
+  --chs-picked: color-mix(in srgb, var(--app-accent) 12%, var(--app-surface));
+  --chs-rule: color-mix(in srgb, var(--app-accent) 28%, var(--app-border));
+  --chs-ink: color-mix(in srgb, var(--app-text) 76%, var(--app-muted));
+  --chs-fold: linear-gradient(90deg, #0a0604, #2f2218 48%, #0a0604);
+  --chs-brass: linear-gradient(90deg, #5d421f, #e3bd7b 38%, #b98a45 60%, #543a1a);
+  --chs-brass-edge: #000;
+  overflow: hidden;
+  background: var(--app-surface);
+}
+/* In the light themes the screen is bound in paper: the frame is the darker sheet, the leaf the clean
+ * one, and the brass is drawn with an edge because nothing dark lies behind it. */
+html[data-mantine-color-scheme='light'] .chs-content {
+  --chs-leaf: linear-gradient(
+    90deg,
+    var(--app-hero),
+    var(--app-bg) 9%,
+    var(--app-surface) 42%,
+    var(--app-surface) 80%,
+    color-mix(in srgb, var(--app-hero) 60%, var(--app-bg))
+  );
+  --chs-bar: var(--app-raised);
+  --chs-picked: var(--app-surface);
+  --chs-rule: color-mix(in srgb, var(--app-accent-secondary) 45%, var(--app-border));
+  --chs-fold: linear-gradient(90deg, #8f744f, #d9c39c 46%, #a58a62);
+  --chs-brass: linear-gradient(90deg, #7a551f, #f3d795 36%, #c4974c 62%, #6b4a1c);
+  --chs-brass-edge: #5a3d15;
+  background: var(--app-raised);
+}
+.chs-content[data-phone] {
+  border-radius: 16px 16px 0 0;
+  border-top: 1px solid color-mix(in srgb, var(--app-accent) 40%, var(--app-border));
+}
+.chs-content:not([data-phone]) {
+  border-left: 1px solid color-mix(in srgb, var(--app-accent) 40%, var(--app-border));
+}
+.chs-body {
+  height: 100%;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.chs-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 52px;
+  padding: 0 5px 0 var(--chs-pad);
+}
+.chs-head .mantine-CloseButton-root {
+  color: var(--app-text);
+}
+.chs-title {
+  flex: 1;
+  min-width: 0;
+  font-family: Georgia, Cambria, serif;
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.15;
+}
+.chs-title > :focus {
+  outline: none;
+}
+
+.chs-frame {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* The names of the leaves: at the hand on phones, over the leaves elsewhere. */
+.chs-tabs {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  background: var(--chs-bar);
+  border-top: 1px solid var(--app-border);
+}
+.chs-tab {
+  flex: 1 1 auto;
+  min-height: 48px;
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: var(--app-muted);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.chs-tab[aria-selected='true'] {
+  background: var(--chs-picked);
+  box-shadow: inset 0 3px 0 var(--app-accent);
+  color: var(--app-accent);
+}
+.chs-tab:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: -4px;
+}
+@media (hover: hover) {
+  .chs-tab:hover {
+    color: var(--app-text);
+  }
+  .chs-tab[aria-selected='true']:hover {
+    color: var(--app-accent);
+  }
+}
+[data-phone] .chs-tabs {
+  order: 2;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+[data-phone] .chs-tab {
+  min-height: 54px;
+}
+
+.chs-in {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-top: 1px solid var(--app-border);
+}
+.chs-in > .chs-leaf {
+  position: absolute;
+  inset: 0;
+}
+.chs-leaf {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  background: var(--chs-leaf);
+}
+.chs-scroll {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden auto;
+  /* Only up and down: sideways, a leaf that kept the swipe would stop the strip under it. */
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--chs-rule) transparent;
+  container-type: inline-size;
+  padding-bottom: 28px;
+  /* The leaf goes on under its lower edge; what takes focus stops above it. */
+  scroll-padding-block: 48px 28px;
+  mask-image: linear-gradient(#000 calc(100% - 24px), transparent);
+}
+.chs-scroll:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: -3px;
+  mask-image: none;
+}
+.chs-hinges {
+  position: relative;
+  flex: none;
+  width: var(--chs-hinge);
+  background: var(--chs-fold);
+}
+.chs-hinges i {
+  position: absolute;
+  inset-inline: 1.5px;
+  height: 50px;
+  border-radius: 2.5px;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 9px, rgba(40, 22, 6, 0.8) 9px 10px),
+    var(--chs-brass);
+  box-shadow:
+    0 0 0 0.5px var(--chs-brass-edge),
+    0 1px 3px var(--chs-brass-edge);
+}
+.chs-hinges i:nth-child(1) {
+  top: 9%;
+}
+.chs-hinges i:nth-child(2) {
+  top: 47%;
+}
+.chs-hinges i:nth-child(3) {
+  bottom: 7%;
+}
+
+.chs-waiting {
+  display: grid;
+  gap: 26px;
+  padding: 22px var(--chs-pad) 0 calc(var(--chs-pad) + 7.5rem);
+}
+.chs-waiting > * {
+  height: 0.85em;
+}
+.chs-waiting > :nth-child(even) {
+  width: 65%;
+}
+.chs-failure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 10px var(--chs-pad);
+  color: var(--app-text);
+}
+.chs-failure .mantine-Button-root {
+  margin-left: -10px;
+  padding-inline: 10px;
+  color: var(--app-accent);
+}
+
+/* The button in the header, while its sheet is open. */
+.chs-trigger[aria-expanded='true'] {
+  border-color: var(--app-accent);
+  background: color-mix(in srgb, var(--app-accent) 16%, var(--app-raised));
+  box-shadow: var(--select-underline);
+}

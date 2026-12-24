@@ -25,3 +25,8 @@ export { stripInline } from './domain/inline'
 export { categoriesOf, type CategorySummary } from './ui/tabs'
 export type { FactKey } from './domain/types'
 export { forgetGlossaryRecents } from './ui/recent'
+// RYT-268: the cheat sheet reads a rule whole above the glossary's layer, with the campaign's text or,
+// without one, with the copy it carries.
+export { buildCatalog } from './domain/catalog'
+export { EntryArticle } from './ui/entry-article'
+export { GlossaryContext } from './ui/glossary-context'

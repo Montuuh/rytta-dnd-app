@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { UnstyledButton } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
+import { headerEdge } from '@/shared/ui/header-edge'
 import { ignoreSecondTap } from '@/shared/ui/second-tap'
 import { useDmShows, useSendShow, useTidyFormer } from '../api'
 import type { DmShows } from '../domain/shows'
@@ -14,16 +15,6 @@ const undoMs = 8000
 /** As it comes and as it goes the notice is there and does nothing: a press that was meant for what is
  * under it never undoes, and one that was meant for it never lands on what is under it. */
 const stillMs = 450
-
-/** Where the header ends now: its height is that of its letters, and it leaves with the page. */
-const headerEdge = () =>
-  // By its rows: in the DM's fight the first one stays and the header has no box of its own.
-  Math.max(
-    0,
-    ...[...document.querySelectorAll('.app-header > *')].map(
-      (row) => row.getBoundingClientRect().bottom,
-    ),
-  )
 
 /** RYT-266: "Mostrado a Bruna", "Ya no se muestra · Deshacer". */
 export function ShowNotice({ campaignId }: { campaignId: string }): ReactNode {

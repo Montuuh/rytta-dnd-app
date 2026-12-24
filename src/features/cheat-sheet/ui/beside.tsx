@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { holdAside } from '@/shared/ui/use-page-at-least'
+import { triggerSelector } from './open-sheet'
 import { SheetBody, SheetTitle } from './sheet-body'
 
 /**
@@ -33,6 +34,37 @@ function followPage(node: HTMLElement) {
   }
 }
 
+const hands = ['pointerdown', 'touchstart', 'wheel', 'keydown'] as const
+/** Tells of whoever puts a hand on the page; what it returns stops telling. */
+function onHand(tell: (event: Event) => void) {
+  for (const hand of hands) window.addEventListener(hand, tell, { capture: true, passive: true })
+  return () => {
+    for (const hand of hands) window.removeEventListener(hand, tell, { capture: true })
+  }
+}
+
+/**
+ * Keeps the page where it is while its width changes, until somebody moves it. The fight draws its
+ * list anew, and WebKit then sends the page to the top, or follows what is read some frames late.
+ */
+function holdPage(top: number) {
+  const page = window.location.pathname
+  const until = performance.now() + 800
+  let frame = 0
+  const letGo = () => {
+    cancelAnimationFrame(frame)
+    forget()
+  }
+  const forget = onHand(letGo)
+  const keep = () => {
+    if (window.location.pathname !== page || performance.now() > until) return letGo()
+    if (window.scrollY !== top) window.scrollTo(0, top)
+    frame = requestAnimationFrame(keep)
+  }
+  keep()
+  return letGo
+}
+
 /** D3: at the side of the fight and of the map, which go on: a column of the page, not a dialog. */
 export function Beside() {
   const { t } = useTranslation()
@@ -46,21 +78,20 @@ export function Beside() {
     // As wide as so many letters: larger ones take more from the page.
     const observer = new ResizeObserver(aside.measure)
     observer.observe(node)
-    // A narrower page is longer, and a browser that follows what is read moves it. Whoever has not
-    // moved it since finds it where it was.
-    let held = from
-    const settled = window.setTimeout(() => (held = window.scrollY), 100)
+    const release = from ? holdPage(from) : undefined
+    // Whoever has not touched the page since finds it where it was.
+    let touched = false
+    const forget = onHand((event) => {
+      const on = event.target instanceof Element ? event.target : null
+      if (!node.contains(on) && !on?.closest(triggerSelector)) touched = true
+    })
     return () => {
-      window.clearTimeout(settled)
-      const unmoved = window.scrollY === held && window.location.pathname === page
+      release?.()
+      forget()
       observer.disconnect()
       letGo()
       aside.release()
-      if (!unmoved) return
-      const back = () => window.scrollTo(0, from)
-      back()
-      // WebKit follows the page a frame late.
-      requestAnimationFrame(() => requestAnimationFrame(back))
+      if (!touched && window.location.pathname === page) holdPage(from)
     }
   }, [])
   return (

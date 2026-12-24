@@ -488,8 +488,10 @@ function EditorBody({
   }
 
   // Entering the editor puts focus inside it, where its tool letters work (WCAG 2.1.4).
+  // Not from under the hands of whoever is writing beside the map while it loads (RYT-268).
   useEffect(() => {
-    if (!root.current?.contains(document.activeElement))
+    const at = document.activeElement
+    if (!root.current?.contains(at) && !at?.closest('aside, [role="dialog"]'))
       root.current?.querySelector<HTMLElement>('.tt-title')?.focus({ preventScroll: true })
   }, [])
 

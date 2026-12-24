@@ -24,6 +24,7 @@ import {
   ItemTitle,
 } from '@/shared/ui/kit/item'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
+import { headerEdge, headerRows } from '@/shared/ui/header-edge'
 import { joinRequestsQuery, useJoinAction, useJoinSignals } from '../../join-api'
 import { initialOf } from '../../domain/invite-display'
 import { JoinError, type CampaignJoinRequest } from '../../domain/join-status'
@@ -208,14 +209,17 @@ function useHeaderBottom() {
   useEffect(() => {
     const header = document.querySelector<HTMLElement>('.app-header')
     if (!header) return
-    const place = () =>
-      setBottom(Math.max(0, Math.round(header.getBoundingClientRect().bottom)) + 8)
-    place()
+    const place = () => setBottom(Math.round(headerEdge()) + 8)
     const observer = new ResizeObserver(place)
-    observer.observe(header)
+    const follow = () => [header, ...headerRows()].forEach((one) => observer.observe(one))
+    follow()
+    place()
+    const rows = new MutationObserver(follow)
+    rows.observe(header, { childList: true })
     window.addEventListener('scroll', place, { passive: true })
     return () => {
       observer.disconnect()
+      rows.disconnect()
       window.removeEventListener('scroll', place)
     }
   }, [])

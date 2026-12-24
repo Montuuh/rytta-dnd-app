@@ -1,11 +1,20 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { beaId, campaignId, catoId, characterId, identityFixture } from './fixtures/identity.ts'
+import {
+  beaId,
+  campaignId,
+  catoId,
+  characterId,
+  dmId,
+  identityFixture,
+} from './fixtures/identity.ts'
 import { adminServer } from './fixtures/admin.ts'
 import { combatServer } from './fixtures/combat.ts'
 import { expectNamesHoldText, expectTouchTargets, limitMatrix } from './fixtures/audit.ts'
 import { enterPlayerView, leavePlayerView } from './fixtures/player-view.ts'
+import { realtimeFixture } from './fixtures/realtime.ts'
 import { showingFixture } from './fixtures/showing.ts'
+import { tableJoinServer } from './fixtures/table-join.ts'
 
 // RYT-268: the DM's cheat sheet. Without connection it is tested in offline-shell.spec.ts, with the
 // build's service worker.
@@ -590,6 +599,52 @@ for (const shown of [false, true])
       }
     }
   })
+
+test('somebody asking to join in the middle of a fight does not cover the button', async ({
+  page,
+}) => {
+  const fight = await lead(page)
+  const realtime = await realtimeFixture(page)
+  const asker = '10000000-0000-4000-8000-0000000000b1'
+  const joins = tableJoinServer({
+    campaignId,
+    campaignName: 'The Sunken Coast',
+    playerId: asker,
+    playerName: 'Tomas',
+    playerEmail: 'tomas@example.com',
+    dmId,
+  })
+  joins.install(page, realtime)
+  const first = page.waitForResponse('**/rpc/list_campaign_join_requests')
+  await page.goto(fight)
+  await (await first).finished()
+  await expect.poll(() => realtime.joins.length).toBeGreaterThan(0)
+  joins.ask(asker)
+  const notice = page.locator('.mantine-Notification-root').filter({ hasText: 'Tomas' })
+  await expect(notice).toBeVisible()
+  for (const top of [0, 400]) {
+    await page.evaluate((to) => window.scrollTo(0, to), top)
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const row = document.querySelector('.topbar')!.getBoundingClientRect()
+          const key = document.querySelector('[data-cheat-trigger]')!.getBoundingClientRect()
+          const touched = document.elementFromPoint(
+            key.left + key.width / 2,
+            key.top + key.height / 2,
+          )
+          const over = document.querySelector('.mantine-Notification-root')!
+          return {
+            under: over.getBoundingClientRect().top >= row.bottom,
+            button: touched?.closest('[data-cheat-trigger]') !== null,
+          }
+        }),
+      )
+      .toEqual({ under: true, button: true })
+  }
+  await trigger(page).click()
+  await expect(page.getByRole('button', { name: 'Cerrar la chuleta' })).toBeVisible()
+})
 
 test('a phone lying down keeps its height for the fight, and nobody else’s header stays', async ({
   page,

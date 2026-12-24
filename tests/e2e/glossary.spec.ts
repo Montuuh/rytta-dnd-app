@@ -405,6 +405,8 @@ test('background refreshes keep focus and typed text in the open editor', async 
   await entryAction(page, house, 'Descanso duro', 'edit')
   const editor = page.getByRole('dialog', { name: 'Editar entrada' })
   const summary = editor.getByLabel('Resumen')
+  // The editor's own first focus comes from a timer: with the clock held it could arrive after typing.
+  await expect(editor.locator('input').first()).toBeFocused()
   await summary.fill('')
   await summary.pressSequentially('abc')
   // Another member saves and the list refreshes when the tab regains focus after five minutes.

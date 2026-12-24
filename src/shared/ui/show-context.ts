@@ -42,8 +42,9 @@ export type ShowCard = { title: string; body: string; image_path: string | null 
 export type ShowTools = {
   show(what: Showable): void
   showCard(card: ShowCard): void
-  /** For the events of the map: to everybody, without choosing. */
-  showCardToAll(card: ShowCard): Promise<void>
+  /** For the events of the map: to everybody, without choosing. `retry`: the same one that has just
+   * failed, which is never shown twice; without it, the event is another one. */
+  showCardToAll(card: ShowCard, retry?: boolean): Promise<void>
   again(show: { id: string; label: string }): void
   /** The sheet that starts from nothing. */
   choose(): void

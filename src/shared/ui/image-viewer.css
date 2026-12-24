@@ -25,6 +25,10 @@
   --app-focus: var(--viewer-focus);
   --app-on-accent: #181009;
   --danger: var(--viewer-danger);
+  /* The filled action: its fill, its hover and its ink go together, or a light theme lends one of
+     them (tests/unit/curtain-contrast.test.ts). */
+  --mantine-primary-color-filled: var(--viewer-accent);
+  --mantine-primary-color-filled-hover: #d9822b;
   --mantine-color-body: var(--viewer-scrim);
   --mantine-color-text: var(--viewer-text);
   --mantine-color-dimmed: var(--viewer-muted);
@@ -188,6 +192,12 @@ html:has(.image-viewer-content) {
 .image-viewer-actions > * {
   flex: 1 1 11rem;
   max-width: 20rem;
+}
+/* One under another on a phone, they take the whole row. */
+@media (max-width: 30em) {
+  .image-viewer-actions > * {
+    max-width: none;
+  }
 }
 .image-viewer-actions .mantine-Button-root {
   min-height: 44px;

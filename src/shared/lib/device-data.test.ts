@@ -46,6 +46,18 @@ describe('forgetDeviceData', () => {
   })
 })
 
+describe('what a reader closed of what they were shown', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  it('goes on signing out, without a question about unsent work', () => {
+    const storage = memoryStorage({ 'rytta.show.marks.u1': '{}' })
+    vi.stubGlobal('localStorage', storage)
+    vi.stubGlobal('indexedDB', { deleteDatabase: vi.fn() })
+    expect(unsentDeviceData()).toBe(false)
+    forgetDeviceData()
+    expect(storage.getItem('rytta.show.marks.u1')).toBeNull()
+  })
+})
+
 describe('a storage that refuses', () => {
   afterEach(() => vi.unstubAllGlobals())
   const refusing = () =>

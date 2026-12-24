@@ -64,7 +64,6 @@ export function ShowStrip({ campaignId }: { campaignId: string }): ReactNode {
                 campaignId={campaignId}
                 view={view}
                 onStopped={(last) => {
-                  setSaid(t('showing.nowStopped'))
                   if (last) focusWhenReady(pageHeading, { preventScroll: true })
                 }}
               />
@@ -82,7 +81,8 @@ export function ShowStripFaces({ campaignId }: { campaignId: string }): ReactNod
   const tight = useTight()
   const { data } = useDmShows(campaignId)
   const view = data ? stripView(data) : null
-  if (!phone || tight || view?.kind !== 'one') return null
+  // More than these push the page away: their count is in the row that stays.
+  if (!phone || tight || view?.kind !== 'one' || view.item.people.length > 4) return null
   return (
     <PartBoundary look="line" fallback={null}>
       <Suspense fallback={null}>

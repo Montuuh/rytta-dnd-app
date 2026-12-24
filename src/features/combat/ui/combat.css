@@ -128,7 +128,7 @@
 }
 .combat-side {
   position: sticky;
-  top: 12px;
+  top: calc(var(--notices-h) + 12px);
   display: flex;
   flex-direction: column;
   gap: 16px;

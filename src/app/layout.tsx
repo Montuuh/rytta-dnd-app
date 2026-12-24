@@ -65,6 +65,7 @@ import {
 } from '@/features/search'
 import { ConnectionStatus, ConnectionStrip } from './connection'
 import { useConnection } from './use-connection'
+import { useNoticesHeight } from './use-notices-height'
 import { settingsAreOpen } from './open-settings'
 import { ConnectionContext } from '@/shared/lib/connection-context'
 import { isTableDisplay } from '@/shared/lib/table-display'
@@ -464,6 +465,7 @@ export function Layout() {
   // One destination needs no bar: the header already names the page and links home.
   const showNav = (!live || !!campaign) && entries.length > 1
   const mainRef = useRef<HTMLElement>(null)
+  const notices = useNoticesHeight()
   const previousPath = useRef(pathname)
   // RYT-115: the legal links inside Settings leave the drawer behind them.
   const closeSettings = settings.close
@@ -823,7 +825,7 @@ export function Layout() {
               )}
             </header>
             {/* The preview and group-rest notices stick together under the header (RYT-080). */}
-            <div className="top-notices">
+            <div className="top-notices" ref={notices}>
               {live && <ConnectionStrip phase={connection.phase} retry={connection.retry} />}
               {playerPreview && (
                 <div className="preview-line">

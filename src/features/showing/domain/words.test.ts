@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   bruna,
+  campaignId,
   dmShows,
   ilse,
   liveRow,
@@ -10,7 +11,19 @@ import {
   tomas,
   otherCampaignId,
 } from './shows.fixture'
-import { chosenAfter, newlyOpened, sendWords, sharedLabel, stripView, viewerLine } from './words'
+import {
+  facesAfter,
+  newlyOpened,
+  sendWords,
+  sharedLabel,
+  stripView,
+  takeAll,
+  takeNone,
+  touchFace,
+  viewerLine,
+  willSee,
+  type Faces,
+} from './words'
 
 const unnamed = 'Jugador'
 
@@ -31,8 +44,14 @@ describe('the line of the viewer', () => {
 })
 
 describe('the action of "Mostrar a"', () => {
-  const words = (players: unknown[], ...chosen: string[]) =>
-    sendWords(dmShows([], players).players, new Set(chosen), unnamed)
+  const words = (players: unknown[], ...chosen: string[]) => {
+    const all = facesAfter(null, dmShows([], players).players)
+    const left = all.players.filter((one) => willSee(all, one) && !chosen.includes(one.user_id))
+    return sendWords(
+      left.reduce((faces, { user_id }) => touchFace(faces, user_id), all),
+      unnamed,
+    )
+  }
   it('three of three: everybody', () =>
     expect(words(table, bruna, ilse, tomas)).toEqual({
       people: null,
@@ -71,24 +90,86 @@ describe('the action of "Mostrar a"', () => {
 describe('the faces when the list is read again', () => {
   const players = (...list: unknown[]) => dmShows([], list).players
   const [a, b, c] = table
+  const away = player(ilse, 'Ilse', { absent: true })
+  const seen = (faces: Faces) =>
+    faces.players.filter((one) => willSee(faces, one)).map(({ user_id }) => user_id)
   it('everybody at first, but who is absent', () =>
-    expect([...chosenAfter(null, players(a, player(ilse, 'Ilse', { absent: true }), c))]).toEqual([
-      bruna,
-      tomas,
-    ]))
+    expect(seen(facesAfter(null, players(a, away, c)))).toEqual([bruna, tomas]))
   it('somebody new comes chosen only if nobody had been left out', () => {
-    const before = players(a, b)
-    const all = { players: before, chosen: new Set([bruna, ilse]) }
-    expect([...chosenAfter(all, players(a, b, c))]).toEqual([bruna, ilse, tomas])
-    const some = { players: before, chosen: new Set([ilse]) }
-    expect([...chosenAfter(some, players(a, b, c))]).toEqual([ilse])
+    const all = facesAfter(null, players(a, b))
+    expect(seen(facesAfter(all, players(a, b, c)))).toEqual([bruna, ilse, tomas])
+    const some = facesAfter(touchFace(all, bruna), players(a, b, c))
+    expect(seen(some)).toEqual([ilse])
+    // Taken in again, whoever came meanwhile still waits for the DM.
+    expect(sendWords(touchFace(some, bruna), unnamed).people).toEqual([bruna, ilse])
   })
-  it('who leaves is no longer chosen, and who comes back counts as new', () => {
-    const away = player(ilse, 'Ilse', { absent: true })
-    const all = { players: players(a, b), chosen: new Set([bruna, ilse]) }
-    expect([...chosenAfter(all, players(a, away))]).toEqual([bruna])
-    const without = { players: players(a, away), chosen: new Set([bruna]) }
-    expect([...chosenAfter(without, players(a, b))]).toEqual([bruna, ilse])
+  it('one taken out who goes absent does not make it for everybody', () => {
+    const out = touchFace(facesAfter(null, players(a, b, c)), ilse)
+    const gone = facesAfter(out, players(a, away, c))
+    expect(sendWords(gone, unnamed)).toMatchObject({ people: [bruna, tomas], key: 'sendSome' })
+    const back = facesAfter(gone, players(a, b, c))
+    expect(seen(back)).toEqual([bruna, tomas])
+    expect(sendWords(touchFace(back, ilse), unnamed).people).toBeNull()
+  })
+  it('the only one, taken out and absent: it does not go to the table screen either', () => {
+    const out = facesAfter(touchFace(facesAfter(null, players(b)), ilse), players(away))
+    expect(sendWords(out, unnamed).people).toEqual([])
+  })
+
+  it('"Todos" and "Ninguno" are those in front: who is out and away stays out', () => {
+    const none = takeNone(facesAfter(null, players(a, b, c)))
+    expect(sendWords(none, unnamed).people).toEqual([])
+    expect(sendWords(touchFace(none, ilse), unnamed)).toMatchObject({ people: [ilse] })
+    expect(sendWords(takeAll(none), unnamed).people).toBeNull()
+    const gone = facesAfter(none, players(a, away, c))
+    expect(sendWords(takeAll(gone), unnamed).people).toEqual([bruna, tomas])
+  })
+
+  // Whatever happens to them meanwhile, only the DM's own touch brings back one they took out.
+  it.each(Array.from({ length: 200 }, (_, seed) => seed + 1))('any sequence, %i', (seed) => {
+    let state = seed
+    const next = (most: number) => {
+      state = (Math.imul(state, 1103515245) + 12345) & 0x7fffffff
+      return (state >> 8) % most
+    }
+    const ids = [bruna, ilse, tomas, showId, campaignId]
+    const at = new Map<string, 'here' | 'absent' | 'gone'>(
+      ids.map((id, i) => [id, i < 3 ? 'here' : 'gone']),
+    )
+    const read = () =>
+      players(
+        ...ids
+          .filter((id) => at.get(id) !== 'gone')
+          .map((id) => player(id, 'X', { absent: at.get(id) === 'absent' })),
+      )
+    const takenOut = new Set<string>()
+    let faces = facesAfter(null, read())
+    for (let step = 0; step < 30; step += 1) {
+      const id = ids[next(ids.length)]!
+      const one = faces.players.find(({ user_id, absent }) => user_id === id && !absent)
+      if (next(8) === 0) {
+        const all = next(2) === 0
+        for (const { user_id, absent } of faces.players)
+          if (!absent) {
+            if (all) takenOut.delete(user_id)
+            else takenOut.add(user_id)
+          }
+        faces = all ? takeAll(faces) : takeNone(faces)
+      } else if (next(2) === 0 && one) {
+        if (willSee(faces, one)) takenOut.add(id)
+        else takenOut.delete(id)
+        faces = touchFace(faces, id)
+      } else {
+        at.set(id, (['here', 'absent', 'gone'] as const)[next(3)]!)
+        faces = facesAfter(faces, read())
+      }
+      const { people } = sendWords(faces, unnamed)
+      if (takenOut.size > 0) expect(people).not.toBeNull()
+      for (const out of takenOut) expect(people).not.toContain(out)
+      // What goes is what the DM reads on the faces, and nobody who is not here.
+      const present = faces.players.filter(({ absent }) => !absent).map(({ user_id }) => user_id)
+      expect(people ?? present).toEqual(seen(faces))
+    }
   })
 })
 

@@ -2,10 +2,12 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import {
   queryOptions,
   useInfiniteQuery,
+  useIsMutating,
   useMutation,
   useQuery,
   useQueryClient,
   type QueryClient,
+  type InfiniteData,
   type UseQueryResult,
 } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth'
@@ -22,15 +24,18 @@ import { client } from './data/client'
 import { createPreparing, PrepareError, type PrepareReason, type Preparing } from './data/preparing'
 import type { ShowingRepository, ShowInput } from './data/repository'
 import { newShow } from './domain/content'
-import { arrivedShow, inDoubt, knownAfter } from './domain/sending'
+import { arrivedShow, fateOf, knownAfter } from './domain/sending'
 import { cardContent, cardPicture } from './domain/showable'
 import { changedCampaigns } from './domain/place'
 import {
   ShowError,
   shownSeconds,
   type DmShows,
+  type LiveShow,
   type MyShow,
+  type PaperKind,
   type PreparedFile,
+  type ShownPage,
   type ShowReason,
   type TableShowing,
 } from './domain/shows'
@@ -74,11 +79,20 @@ const watched = {
   retry: 1,
 } as const
 
+/** When the read that is known left. Its answer may land much later, on a phone that slept meanwhile. */
+const readLeft = new Map<string, number>()
+export const myShowsReadAt = (userId: string) => readLeft.get(userId) ?? 0
+
 export const myShowsQuery = (userId: string) =>
   queryOptions({
     ...watched,
     queryKey: myShowsKey(userId),
-    queryFn: async ({ signal }) => (await repository()).mine(signal),
+    queryFn: async ({ signal }) => {
+      const left = Date.now()
+      const shows = await (await repository()).mine(signal)
+      if (!signal.aborted) readLeft.set(userId, left)
+      return shows
+    },
     refetchInterval: () => livePollInterval(channelUp(userId), 10_000),
   })
 
@@ -209,7 +223,8 @@ export function useShownUrl(path: string | null | undefined) {
   })
 }
 
-/** The picture that is about to be shown, on the DM's own screen, when it comes without an address. */
+/** The picture that is about to be shown, on the DM's own screen, when it comes without an address or
+ * with one that has run out. */
 export function useSourceUrl(what: Showable | null) {
   const userId = useUserId()
   return useQuery({
@@ -221,7 +236,7 @@ export function useSourceUrl(what: Showable | null) {
     gcTime: 50_000,
     refetchOnWindowFocus: false,
     retry: false,
-  }).data
+  })
 }
 
 function useWrites() {
@@ -255,6 +270,9 @@ const unanswered = new Map<string, Sent<unknown>>()
 /** How long the list is waited for, to see whether what had no answer is there. */
 const lookMs = 6000
 
+/** What the DM writes, and may change after sending it. */
+const written: ReadonlySet<string> = new Set<PaperKind>(['letter', 'note', 'poster'])
+
 const idsOf = (state: DmShows | undefined) =>
   state ? new Set(state.live.map(({ id }) => id)) : null
 
@@ -263,15 +281,34 @@ function useSender(campaignId: string) {
   const { userId, cache, same, send } = useWrites()
   const dmKey = partKey(userId, campaignId, 'dm')
   const known = () => cache.getQueryData<DmShows>(dmKey)
-  const heldAt = <Screen>(place: string) => {
+  const fateHere = (sent: Sent<unknown>) =>
+    fateOf(sent, { now: known(), readAt: cache.getQueryState(dmKey)?.dataUpdatedAt ?? 0 })
+  /** What was sent from there without an answer, whatever became of it. */
+  const lostAt = (place: string) => {
+    const sent = unanswered.get(`${userId}:${campaignId}:${place}`)
+    return sent && { sent, fate: fateHere(sent) }
+  }
+  /** What is still held of it; `arrived` when it is among what is shown; null without anything. */
+  const heldAt = <Screen>(place: string): Sent<Screen> | 'arrived' | null => {
     const key = `${userId}:${campaignId}:${place}`
     const sent = unanswered.get(key) as Sent<Screen> | undefined
     if (!sent) return null
-    const now = known()
-    const readAt = cache.getQueryState(dmKey)?.dataUpdatedAt ?? 0
-    if (inDoubt(sent.at, readAt) && !(now && arrivedShow(sent.input, sent.before, now))) return sent
+    const fate = fateHere(sent)
+    if (fate === 'doubt') return sent
     unanswered.delete(key)
-    return null
+    return fate === 'arrived' ? fate : null
+  }
+  /** Words written before these that may have been read: they had no answer. */
+  const earlier = (place: string) => {
+    const mine = `${userId}:${campaignId}:`
+    return [...unanswered].filter(
+      ([key, sent]) =>
+        key.startsWith(mine) &&
+        key !== mine + place &&
+        'kind' in sent.input.what &&
+        written.has(sent.input.what.kind) &&
+        fateHere(sent) !== 'over',
+    )
   }
   /** The list as it is now, or null when it does not come in time. */
   const look = async () => {
@@ -284,26 +321,34 @@ function useSender(campaignId: string) {
       new Promise<null>((resolve) => window.setTimeout(() => resolve(null), lookMs)),
     ])
   }
-  const post = async (place: string, sent: Sent<unknown>, doubt: boolean) => {
+  /** Answers the show it became, when the list tells which one it is. */
+  const post = async (
+    place: string,
+    sent: Sent<unknown>,
+    doubt: boolean,
+  ): Promise<LiveShow | null> => {
     const key = `${userId}:${campaignId}:${place}`
     unanswered.set(key, { ...sent, at: Date.now() })
     try {
       const answer = await send((repo) => repo.show(campaignId, sent.input))
       unanswered.delete(key)
-      if (!same()) return
+      const became = arrivedShow(sent.input, sent.before, answer)
+      if (!same()) return became
       // A read that left before would bring back what there was.
       await cache.cancelQueries({ queryKey: dmKey })
       cache.setQueryData<DmShows>(dmKey, answer)
       void cache.invalidateQueries({ queryKey: partKey(userId, campaignId, 'wall') })
+      return became
     } catch (error) {
       const reason = knownAfter(doubt, error instanceof ShowError ? error.reason : 'unavailable')
       if (reason !== 'lost') unanswered.delete(key)
       if (same() && reason !== 'offline') {
         const now = await look()
-        if (reason === 'lost' && now && arrivedShow(sent.input, sent.before, now)) {
+        const became = reason === 'lost' && now && arrivedShow(sent.input, sent.before, now)
+        if (became) {
           unanswered.delete(key)
           void cache.invalidateQueries({ queryKey: partKey(userId, campaignId, 'wall') })
-          return
+          return became
         }
       }
       throw new ShowError(reason)
@@ -315,7 +360,7 @@ function useSender(campaignId: string) {
     before: idsOf(known()),
     at: Date.now(),
   })
-  return { heldAt, post, make }
+  return { heldAt, lostAt, earlier, post, make }
 }
 
 type SendState = {
@@ -331,8 +376,14 @@ type SendState = {
  * screen when it left, also after closing the sheet and opening it again.
  */
 export function useSendShow<Screen>(campaignId: string, place: string) {
-  const { heldAt, post, make } = useSender(campaignId)
-  const [held, setHeld] = useState(() => heldAt<Screen>(place))
+  const { heldAt, earlier, post, make } = useSender(campaignId)
+  const [start] = useState(() => {
+    const before = heldAt<Screen>(place)
+    const arrived = before === 'arrived'
+    const others = earlier(place).map(([key]) => key)
+    return { held: arrived ? null : before, others, former: arrived || others.length > 0 }
+  })
+  const [held, setHeld] = useState(start.held)
   const [state, setState] = useState<SendState>({
     phase: 'idle',
     failure: held ? 'lost' : null,
@@ -351,15 +402,17 @@ export function useSendShow<Screen>(campaignId: string, place: string) {
   return {
     ...state,
     held: held?.screen ?? null,
+    /** This, or what was written before it, had no answer once and may have been seen. */
+    former: start.former,
     /** The request has left: nothing takes it back. */
     leaving: () => busy.current === 'sent',
-    /** Whether it was shown. `file` is waited for; it rejects when it could not be made ready. */
+    /** null: it was not shown. `file` is waited for; it rejects when it could not be made ready. */
     send: async (
       file: () => Promise<PreparedFile | null>,
       input: (file: PreparedFile | null) => Omit<ShowInput, 'requestId'>,
       screen: Screen,
-    ) => {
-      if (busy.current) return false
+    ): Promise<{ show: LiveShow | null } | null> => {
+      if (busy.current) return null
       const mine = ++turn.current
       let sent = held
       if (!sent) {
@@ -367,7 +420,7 @@ export function useSendShow<Screen>(campaignId: string, place: string) {
         setState((before) => ({ ...before, phase: 'waiting', failure: null }))
         try {
           const ready = await file()
-          if (turn.current !== mine) return false
+          if (turn.current !== mine) return null
           sent = make(input(ready), screen)
         } catch {
           // The preview of the file says why.
@@ -375,21 +428,23 @@ export function useSendShow<Screen>(campaignId: string, place: string) {
             busy.current = null
             fail(null)
           }
-          return false
+          return null
         }
       }
       busy.current = 'sent'
       setState((before) => ({ ...before, phase: 'sent', failure: null }))
       try {
-        await post(place, sent, held !== null)
+        const show = await post(place, sent, held !== null)
+        // This one takes their place: they are no longer what the DM is writing.
+        for (const key of start.others) unanswered.delete(key)
         setHeld(null)
         setState({ phase: 'idle', failure: null, failures: 0 })
-        return true
+        return { show }
       } catch (error) {
         const { reason } = error as ShowError
         setHeld(reason === 'lost' ? sent : null)
         fail(reason)
-        return false
+        return null
       } finally {
         busy.current = null
       }
@@ -412,15 +467,21 @@ export function useSendShow<Screen>(campaignId: string, place: string) {
 
 /** For the events of the map: a story card, to everybody and without a sheet. Rejects with ShowError. */
 export function useShowCardToAll(campaignId: string) {
-  const { heldAt, post, make } = useSender(campaignId)
+  const { heldAt, lostAt, post, make } = useSender(campaignId)
   const running = useRef(new Map<string, Promise<void>>())
-  return (card: ShowCard) => {
+  return (card: ShowCard, retry = false) => {
     const place = `event:${JSON.stringify([card.title, card.body, card.image_path])}`
     const now = running.current.get(place)
     if (now) return now
     const run = async () => {
+      if (retry) {
+        // Never as another one: it may have been shown, and be over by now.
+        const lost = lostAt(place)
+        if (lost?.fate === 'arrived') return
+        if (lost) return void (await post(place, lost.sent, true))
+      }
       const held = heldAt(place)
-      if (held) return post(place, held, true)
+      if (held && held !== 'arrived') return void (await post(place, held, true))
       const picture = cardPicture(card)
       const file = picture
         ? await files()
@@ -431,7 +492,7 @@ export function useShowCardToAll(campaignId: string) {
             })
         : null
       const what = newShow(cardContent(card), card.title, file)
-      return post(place, make({ what, people: null, keep: true }, null), false)
+      await post(place, make({ what, people: null, keep: true }, null), false)
     }
     const sending = run().finally(() => running.current.delete(place))
     running.current.set(place, sending)
@@ -442,20 +503,35 @@ export function useShowCardToAll(campaignId: string) {
 const useEnding = (
   campaignId: string,
   end: (repo: ShowingRepository, showId: string) => Promise<void>,
+  /** Not only over: nothing is left of it. */
+  gone = false,
 ) => {
   const { userId, cache, same, send } = useWrites()
   return useMutation<void, ShowError, string>({
     ...once,
     mutationFn: (showId) => send((repo) => end(repo, showId)),
     // Said at once, also when the reading that follows does not come.
-    onSuccess: (_done, showId) =>
-      same() &&
-      void cache.setQueryData<DmShows>(
+    onSuccess: (_done, showId) => {
+      if (!same()) return
+      const without = <Row extends { id: string }>(rows: Row[]) =>
+        rows.filter(({ id }) => id !== showId)
+      cache.setQueryData<DmShows>(
         partKey(userId, campaignId, 'dm'),
-        (now) => now && { ...now, live: now.live.filter(({ id }) => id !== showId) },
-      ),
-    onSettled: async () => {
-      if (same()) await cache.invalidateQueries({ queryKey: campaignShowsKey(userId, campaignId) })
+        (now) => now && { ...now, live: without(now.live) },
+      )
+      if (gone)
+        cache.setQueryData<InfiniteData<ShownPage>>(
+          partKey(userId, campaignId, 'wall'),
+          (wall) =>
+            wall && {
+              ...wall,
+              pages: wall.pages.map((page) => ({ ...page, items: without(page.items) })),
+            },
+        )
+    },
+    // Nobody waits for the reading: it may be the one that does not come.
+    onSettled: () => {
+      if (same()) void cache.invalidateQueries({ queryKey: campaignShowsKey(userId, campaignId) })
     },
   })
 }
@@ -464,13 +540,18 @@ export const useStopShowing = (campaignId: string) =>
   useEnding(campaignId, (repo, showId) => repo.stop(campaignId, showId))
 /** The DM: takes it away, also from whoever kept it. */
 export const useRemoveShown = (campaignId: string) =>
-  useEnding(campaignId, (repo, showId) => repo.remove(campaignId, showId))
+  useEnding(campaignId, (repo, showId) => repo.remove(campaignId, showId), true)
 
 /** The Player has it on screen, or has closed it. */
+const markKey = ['show-mark']
+/** Whether something of this app is being saved; what a reader has opened or closed is not. */
+export const useSaving = () =>
+  useIsMutating({ predicate: ({ options }) => options.mutationKey !== markKey }) > 0
 export function useMarkShow() {
   const { userId, cache, same, send } = useWrites()
   const queryKey = myShowsKey(userId)
   return useMutation<void, ShowError, { showId: string; closed: boolean }>({
+    mutationKey: markKey,
     networkMode: 'always',
     retry: (failures, { reason }) => reason === 'unavailable' && failures < 2,
     mutationFn: ({ showId, closed }) => send((repo) => repo.mark(showId, closed)),

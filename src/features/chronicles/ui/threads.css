@@ -1619,8 +1619,8 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   }
   .thr-side {
     position: sticky;
-    top: 80px;
-    max-height: calc(100dvh - 100px);
+    top: max(80px, var(--notices-h) + 16px);
+    max-height: calc(100dvh - max(80px, var(--notices-h) + 16px) - 20px);
     overflow: auto;
     border: 1px solid var(--app-border);
     border-radius: 14px;

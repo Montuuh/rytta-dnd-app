@@ -657,11 +657,23 @@ test('RYT-266 Back closes it and only it, and a tap meant for the page does not'
   const table = await player(page)
   await ready(page)
   const address = page.url()
+  // The tap that was on its way when it opened: pressed from the page itself, as soon as there is
+  // something to press, since a test that waits its turn may come too late.
+  await page.evaluate(() => {
+    const watcher = new MutationObserver(() => {
+      const close = document.querySelector<HTMLElement>('.shown-content button')
+      if (!close) return
+      watcher.disconnect()
+      setTimeout(() => {
+        close.click()
+        document.documentElement.dataset.pressed = 'yes'
+      }, 120)
+    })
+    watcher.observe(document.body, { childList: true, subtree: true })
+  })
   await table.arrive()
-  await expect(viewer(page)).toBeVisible()
-  // The tap that was on its way when it opened.
-  await closeKey(page).click({ delay: 0 })
-  await page.waitForTimeout(100)
+  await expect(page.locator('html')).toHaveAttribute('data-pressed', 'yes')
+  await page.waitForTimeout(300)
   await expect(viewer(page)).toBeVisible()
   await settled(page)
   await page.goBack()
@@ -749,6 +761,132 @@ test('RYT-266 with Rytta in the background it waits, and only opens what is stil
   await see(page, 'visible')
   await expect(viewer(page)).toBeVisible()
   await expect.poll(() => marks(table.shows)).toEqual(['opened'])
+})
+
+test('RYT-266 the same thing shown again while it is open is opened again for the DM', async ({
+  page,
+}) => {
+  const table = await player(page)
+  await ready(page)
+  const first = await table.arrive()
+  await expect.poll(() => marks(table.shows)).toEqual(['opened'])
+  await settled(page)
+  const second = await table.arrive()
+  await expect.poll(() => marks(table.shows)).toEqual(['opened', 'opened'])
+  expect(table.shows.sent('mark_show').map(({ body }) => body.target_show)).toEqual([first, second])
+  await expect(viewer(page).getByRole('status')).toHaveText('Koka te lo enseña. Nota')
+})
+
+test('RYT-266 an opening that was not saved is told again with the next answer', async ({
+  page,
+}) => {
+  const table = await player(page)
+  await ready(page)
+  // The first try and its two more.
+  table.shows.fail('mark_show', { times: 3 })
+  await table.arrive()
+  await expect(viewer(page)).toBeVisible()
+  await expect.poll(() => marks(table.shows).length, { timeout: 15_000 }).toBe(3)
+  await page.waitForTimeout(1000)
+  expect(marks(table.shows)).toHaveLength(3)
+  await table.signal()
+  await expect.poll(() => marks(table.shows).length).toBe(4)
+  // Saved: nothing is left to tell.
+  await table.signal()
+  await page.waitForTimeout(1000)
+  expect(marks(table.shows)).toHaveLength(4)
+})
+
+test('RYT-266 what was closed without signal stays closed after a reload, and is told', async ({
+  page,
+  context,
+}) => {
+  const table = await player(page)
+  await ready(page)
+  const id = await table.arrive()
+  await expect.poll(() => marks(table.shows)).toEqual(['opened'])
+  await settled(page)
+  await context.setOffline(true)
+  await closeKey(page).click()
+  await expect(viewer(page)).toHaveCount(0)
+  // Not even the reload finds the server at first.
+  table.shows.fail('mark_show', { times: 3 })
+  await context.setOffline(false)
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
+  await expect
+    .poll(() => table.shows.sent('mark_show').at(-1)?.body, { timeout: 15_000 })
+    .toMatchObject({ target_show: id, closed: true })
+  await page.waitForTimeout(1500)
+  await expect(viewer(page)).toHaveCount(0)
+  await expect(line(page)).toHaveCount(0)
+  await expect
+    .poll(
+      async () => {
+        await table.signal()
+        return page.evaluate(() =>
+          Object.keys(localStorage).filter((key) => key.startsWith('rytta.show.marks.')),
+        )
+      },
+      { timeout: 20_000 },
+    )
+    .toEqual([])
+})
+
+test('RYT-266 telling the DM what was opened never holds the next one', async ({ page }) => {
+  const table = await player(page)
+  await ready(page)
+  table.shows.delay('mark_show', 9000)
+  await table.arrive()
+  await expect(viewer(page)).toBeVisible()
+  await settled(page)
+  await closeKey(page).click()
+  await expect(viewer(page)).toHaveCount(0)
+  await settled(page)
+  await table.arrive({ kind: 'card' })
+  await expect(viewer(page)).toContainText('Suena la campana', { timeout: 3000 })
+})
+
+test('RYT-266 an answer from before the phone slept opens nothing when it wakes', async ({
+  page,
+}) => {
+  const table = await player(page)
+  let old = ''
+  page.on('response', async (response) => {
+    if (response.url().endsWith('/rpc/get_my_shows')) old = await response.text().catch(() => old)
+  })
+  await ready(page)
+  await see(page, 'hidden')
+  const id = await table.arrive()
+  await expect.poll(() => old).toContain(id)
+  // One more read leaves, answered with what there was, and the phone sleeps before it lands.
+  let asked = 0
+  let land = () => {}
+  const landing = new Promise<void>((resolve) => (land = resolve))
+  await page.route(/\/rpc\/get_my_shows$/, async (route) => {
+    asked += 1
+    if (asked > 1) return route.fallback()
+    const body = old
+    await landing
+    await route.fulfill({ status: 200, contentType: 'application/json', body })
+  })
+  await table.signal()
+  await expect.poll(() => asked).toBe(1)
+  table.shows.stop(id)
+  await see(page, 'visible')
+  await page.waitForTimeout(300)
+  land()
+  // It asks again by itself, and nothing came out meanwhile.
+  for (let look = 0; look < 15; look += 1) {
+    await expect(viewer(page)).toHaveCount(0)
+    await page.waitForTimeout(100)
+  }
+  expect(asked).toBeGreaterThan(1)
+  await expect(line(page)).toHaveCount(0)
+  expect(marks(table.shows)).toEqual([])
+  // And what is shown from then on opens.
+  await table.arrive({ kind: 'card' })
+  await expect(viewer(page)).toBeVisible()
 })
 
 test('RYT-266 of another campaign it is always a line with its name', async ({ page }) => {
@@ -939,6 +1077,36 @@ for (const [name, seed] of Object.entries(papers))
     await audit(page, '.shown-content')
     if (info.project.name === 'identity-mobile') await shot(page, `paper-${name}-150`)
   })
+
+test('RYT-266 a poster enlarged keeps its words whole, and prints its picture as it is', async ({
+  page,
+}, info) => {
+  const table = await player(page)
+  table.shows.put({ kind: 'poster', picture: { width: 1024, height: 768 } })
+  await ready(page)
+  const title = viewer(page).getByRole('heading', { name: 'Se busca' })
+  await expect(title).toBeVisible()
+  await settled(page)
+  const lines = () =>
+    title.evaluate((node) => {
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size
+    })
+  expect(await lines()).toBe(1)
+  const paper = page.locator('.shown-body .paper')
+  const before = (await paper.boundingBox())!.width
+  await zoomKey(page).click()
+  await expect(zoomKey(page)).toHaveAttribute('aria-pressed', 'true')
+  if (info.project.name === 'identity-tablet') {
+    expect(await lines()).toBe(1)
+    expect((await paper.boundingBox())!.width).toBeGreaterThan(before * 1.35)
+  }
+  // Multiplied by the paper, a night scene went black.
+  const picture = viewer(page).locator('.paper-picture')
+  expect(await picture.evaluate((node) => getComputedStyle(node).mixBlendMode)).toBe('normal')
+  expect(await picture.evaluate((node) => getComputedStyle(node).filter)).not.toContain('contrast')
+})
 
 test('RYT-266 the signature draws every letter of a Spanish name itself', async ({ page }) => {
   const table = await player(page)

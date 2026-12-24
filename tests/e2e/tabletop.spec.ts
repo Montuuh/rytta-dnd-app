@@ -10,6 +10,7 @@ import {
 } from './fixtures/identity.ts'
 import { capture, expectTouchTargets, expectArtPrompt } from './fixtures/audit.ts'
 import { combatServer } from './fixtures/combat.ts'
+import { photoTraces, photoWithPlace } from './fixtures/photo.ts'
 import { showingFixture } from './fixtures/showing.ts'
 import { tabletopServer } from './fixtures/tabletop.ts'
 
@@ -915,6 +916,34 @@ async function squareAt(page: Page, cols: number, x: number, y: number) {
   return [box.x + (x + 0.5) * size, box.y + (y + 0.5) * size] as const
 }
 
+test('RYT-266 the picture of a story card leaves its place on the phone', async ({
+  page,
+}, info) => {
+  const { server } = await prepare(page)
+  const sceneId = seedScene(server)
+  const uploads: { url: string; body: Buffer }[] = []
+  await page.route('**/storage/v1/object/tabletop-media/**', async (route) => {
+    const request = route.request()
+    if (request.method() !== 'POST') return route.fallback()
+    uploads.push({ url: request.url(), body: request.postDataBuffer() ?? Buffer.alloc(0) })
+    return route.fulfill({ json: { Key: 'tabletop-media/card' } })
+  })
+  await page.goto(`./campaign/${campaignId}/tabletop/${sceneId}`)
+  const panel = await openPanel(page, info, 'Historia')
+  await panel.getByRole('button', { name: 'Nueva carta de historia' }).click()
+  await panel.getByLabel('Título').fill('La casa')
+  await panel.locator('input[type="file"]').setInputFiles({
+    name: 'puerta de casa.jpg',
+    mimeType: 'image/jpeg',
+    buffer: await photoWithPlace(page),
+  })
+  await panel.getByRole('button', { name: 'Guardar la carta' }).click()
+  await expect.poll(() => uploads.length).toBe(1)
+  expect(uploads[0]!.body.length).toBeGreaterThan(100)
+  for (const trace of photoTraces) expect(uploads[0]!.body.includes(trace), trace).toBe(false)
+  expect(uploads[0]!.url).not.toContain('casa')
+})
+
 test('RYT-056–062 story cards, audio, props, areas, fog and events from the editor', async ({
   page,
 }, info) => {
@@ -951,6 +980,10 @@ test('RYT-056–062 story cards, audio, props, areas, fog and events from the ed
   await expect(send).toHaveCount(0)
   expect(server.live.card_id).toBeNull()
   await closePanel(page, info)
+  // The strip lies over the top of the board, whose squares are tapped below.
+  const strip = page.getByRole('region', { name: 'Mostrando' })
+  await strip.getByRole('button', { name: 'Dejar de mostrar' }).click()
+  await expect(strip).toHaveCount(0)
 
   // Audio: a synthesized ambience and an effect, played by the table.
   panel = await openPanel(page, info, 'Sonido')
@@ -1034,7 +1067,7 @@ test('RYT-056–062 story cards, audio, props, areas, fog and events from the ed
   await seal.focus()
   await page.keyboard.press('Delete')
   await expect.poll(() => server.items.filter((i) => i.kind === 'area').length).toBe(0)
-  await page.getByRole('button', { name: 'Deshacer' }).click()
+  await page.locator('.tt-banner').getByRole('button', { name: 'Deshacer' }).click()
   await expect.poll(() => server.items.filter((i) => i.kind === 'area').length).toBe(1)
 
   // Fog: reveal the room under a tap.
@@ -1580,7 +1613,8 @@ test('RYT-266 an event of the map shows its card to everybody, and stands when t
   page,
 }, info) => {
   const { server, showing, event, inspector } = await chosenEvent(page, info)
-  showing.fail('show_to_table')
+  // Refused: without any answer nobody knows, and it says that instead.
+  showing.fail('show_to_table', { message: 'Unavailable', status: 400 })
   await inspector.getByRole('button', { name: 'Activar el evento' }).click()
   const failure = page.getByRole('alert').filter({ hasText: 'Suena la campana' })
   await expect(failure).toHaveText(

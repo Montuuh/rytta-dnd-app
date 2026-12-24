@@ -11,6 +11,8 @@ const localPrefixes = [
   'rytta.session.close.',
   'rytta.show.draft.',
 ]
+/** Goes with the rest, but nobody typed it: signing out does not ask about it. */
+const quietPrefixes = ['rytta.show.marks.']
 const databases = ['rytta-live-notes']
 
 /**
@@ -50,16 +52,16 @@ export function clearDevice(key: string) {
   }
 }
 
-function ourKeys() {
+function ourKeys(prefixes: readonly string[]) {
   const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i) ?? '')
-  return keys.filter((key) => localPrefixes.some((prefix) => key.startsWith(prefix)))
+  return keys.filter((key) => prefixes.some((prefix) => key.startsWith(prefix)))
 }
 
 /** Whether something typed on this device has not reached the server yet. */
 export function unsentDeviceData() {
   if (unkept.size > 0) return true
   try {
-    return ourKeys().length > 0
+    return ourKeys(localPrefixes).length > 0
   } catch {
     return false
   }
@@ -68,7 +70,7 @@ export function unsentDeviceData() {
 export function forgetDeviceData() {
   unkept.clear()
   try {
-    for (const key of ourKeys()) localStorage.removeItem(key)
+    for (const key of ourKeys([...localPrefixes, ...quietPrefixes])) localStorage.removeItem(key)
   } catch {
     // A blocked storage holds nothing of ours.
   }

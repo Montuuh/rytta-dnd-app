@@ -7,11 +7,14 @@ import { AlbumPicker, AlbumRow } from '@/features/chronicles'
 import {
   cardContent,
   cardPicture,
+  clearNotice,
   Compose,
   dropDraft,
   guarded,
   photoWords,
+  sayNotice,
   SendSheet,
+  ShowNotice,
   ShowSheet,
   useShowCardToAll,
   type PaperKind,
@@ -23,7 +26,6 @@ import { openerOf } from '@/shared/ui/opener'
 import { PartBoundary } from '@/shared/ui/part-boundary'
 import { ShowContext, type Showable, type ShowTools } from '@/shared/ui/show-context'
 import { afterOverlayEntriesSettle } from '@/shared/ui/use-back-to-close'
-import './show-host.css'
 
 /** What is open, from the first sheet to the last: each one is over the former, which waits for it. */
 type Open = {
@@ -61,7 +63,6 @@ export function ShowHost({
   const [picking, setPicking] = useState<Pick | null>(null)
   /** A poster's picture is kept only while the page lives. */
   const [poster, setPoster] = useState<PosterPicture>(null)
-  const [said, setSaid] = useState<{ words: string; at: number } | null>(null)
   /** What asked for each one that is open, from the first. */
   const froms = useRef<(HTMLElement | null)[]>([])
   const toAll = useShowCardToAll(campaignId ?? '')
@@ -95,19 +96,15 @@ export function ShowHost({
     )
   }, [asked, setParams])
 
-  useEffect(() => {
-    if (!said) return
-    const timer = window.setTimeout(() => setSaid(null), 4000)
-    return () => window.clearTimeout(timer)
-  }, [said])
-  const say = (words: string) => setSaid({ words, at: Date.now() })
+  // Nothing said of one campaign is read in another.
+  useEffect(() => clearNotice, [campaignId])
 
   const isOpen = open.choosing || open.writing !== null || open.sending !== null
   const tools = useMemo((): ShowTools | null => {
     if (campaignId === null) return null
     const start = (next: Partial<Open>) => {
       froms.current = [askedFrom()]
-      setSaid(null)
+      clearNotice()
       setOpen({ ...closed, ...next })
     }
     return {
@@ -121,7 +118,7 @@ export function ShowHost({
         start({
           sending: { content: cardContent(card), picture: cardPicture(card), label: card.title },
         }),
-      showCardToAll: (card) => sendToAll.current(card),
+      showCardToAll: (card, retry) => sendToAll.current(card, retry),
       again: ({ id, label }) => start({ sending: { again: id, label } }),
       choose: () => start({ choosing: true }),
       open: isOpen,
@@ -135,9 +132,20 @@ export function ShowHost({
     const more = after.choosing || after.writing !== null || after.sending !== null
     const back = more ? froms.current.pop() : froms.current[0]
     if (!more) froms.current = []
-    focusWhenReady(() => (back?.isConnected ? back : document.getElementById('main-content')), {
-      preventScroll: true,
-    })
+    const over = back?.closest<HTMLElement>('[role="dialog"]')
+    const late = performance.now() + 1500
+    focusWhenReady(
+      () => {
+        if (back?.isConnected) return back
+        if (!over?.isConnected) return document.getElementById('main-content')
+        // Over a picture, the button that asked gives its place to the one that stops it.
+        return (
+          over.querySelector<HTMLElement>('.show-here button') ??
+          (performance.now() > late ? over : null)
+        )
+      },
+      { preventScroll: true },
+    )
   }
   /** One more over what is open. */
   const goOn = (next: Partial<Open>) => {
@@ -149,13 +157,7 @@ export function ShowHost({
   return (
     <ShowContext.Provider value={tools}>
       {children}
-      <div className="show-said" role="status">
-        {said && (
-          <p key={said.at} className="user-copy">
-            {said.words}
-          </p>
-        )}
-      </div>
+      {campaignId && <ShowNotice campaignId={campaignId} />}
       {campaignId && isOpen && (
         <PartBoundary look="sheet" name={t('showing.show')} onClose={() => step(closed)}>
           <CampaignScope campaignId={campaignId}>
@@ -217,13 +219,16 @@ export function ShowHost({
                 campaignId={campaignId}
                 what={open.sending}
                 onClose={() => step({ sending: null })}
-                onGivenUp={() => say(t('showing.notSent'))}
+                onGivenUp={() => sayNotice(t('showing.notSent'))}
                 onSent={(words) => {
                   if (open.writing) {
                     dropDraft(state.user?.id ?? '', campaignId)
                     setPoster(null)
                   }
-                  say(words)
+                  // Over a page the strip has just come and says the same; so does the Album's picture.
+                  const from = froms.current[0]
+                  const said = !from?.closest('[role="dialog"]') || from.matches('.chr-viewer-show')
+                  sayNotice(words, { quiet: said })
                   step(closed)
                 }}
               />

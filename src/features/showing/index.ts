@@ -22,6 +22,13 @@ export const Compose = lazyPart(() =>
 export const SendSheet = lazyPart(() =>
   import('./ui/send-sheet').then((module) => ({ default: module.SendSheet })),
 )
+/** In the place of "Mostrar", while that very picture is being shown. */
+export const LiveHere = lazyPart(() =>
+  import('./ui/live-here').then((module) => ({ default: module.LiveHere })),
+)
+export { useLiveHere } from './ui/use-live-here'
+export { clearNotice, sayNotice } from './ui/notice-store'
+export { ShowNotice } from './ui/show-notice'
 export const ShownWall = lazyPart(() =>
   import('./ui/shown-wall').then((module) => ({ default: module.ShownWall })),
 )

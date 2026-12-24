@@ -985,7 +985,9 @@ html:has(.chr-viewer) {
   --mantine-color-default-hover: #3a2a1e;
   --mantine-color-default-color: #f5ebd6;
   --mantine-color-default-border: #4d3828;
+  --app-on-accent: #181009;
   --mantine-primary-color-filled: #eda145;
+  --mantine-primary-color-filled-hover: #d9822b;
   color-scheme: dark;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;

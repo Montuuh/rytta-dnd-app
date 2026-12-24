@@ -103,6 +103,35 @@
     grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
     align-items: center;
   }
+  /* A poster has its picture at the left and its words at the right: both as large as the screen lets. */
+  .paper[data-size='table'][data-pictured][data-kind='poster'] {
+    --picture: min(20em, 17em * var(--ratio, 1));
+    /* Of the sheet, what the words have. */
+    --paper-column: 0.5;
+    width: min(100cqw, 23em + var(--picture));
+  }
+  .paper[data-size='table'][data-pictured][data-kind='poster'] .paper-sheet {
+    display: grid;
+    /* The words in the middle of the height, however many they are. */
+    grid-template: 1fr repeat(7, auto) 1fr / auto minmax(0, 1fr);
+    column-gap: 1.6em;
+    padding: 1.8em 1.7em 1.6em;
+  }
+  .paper[data-size='table'][data-pictured][data-kind='poster'] .paper-sheet > * {
+    grid-column: 2;
+  }
+  .paper[data-size='table'][data-pictured][data-kind='poster'] .paper-sheet::before {
+    content: '';
+    grid-area: 1 / 2;
+  }
+  .paper[data-size='table'][data-pictured][data-kind='poster'] .paper-sheet > .paper-frame {
+    grid-area: 1 / 1 / -1;
+    align-self: center;
+    margin: 0;
+  }
+  .paper[data-size='table'][data-pictured][data-kind='poster'] .paper-picture {
+    width: var(--picture);
+  }
   /* A long text goes in two columns, as nobody follows a line across a whole television. */
   .table-show[data-long] .paper:not([data-kind='poster']) {
     --sheet: 54;

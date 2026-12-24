@@ -401,7 +401,7 @@
 .tt-banner {
   position: absolute;
   z-index: 6;
-  top: 0.5rem;
+  top: calc(var(--notices-h) + 0.5rem);
   left: 0.5rem;
   right: 4.25rem;
   display: flex;
@@ -3109,6 +3109,34 @@ html.tt-table-mode {
   }
 }
 
+/* RYT-266: over the top of the board (notices-over-board.ts), as wide as it. */
+html.tt-over-board .top-notices {
+  position: absolute;
+  top: var(--tt-over-top);
+  left: var(--tt-over-left);
+  width: var(--tt-over-width);
+  max-height: 40dvh;
+  overflow: hidden auto;
+  border-radius: 14px 14px 0 0;
+}
+/* On a phone from edge to edge, the room they have on every other page. */
+@media (max-width: 47.99em) {
+  html.tt-over-board .top-notices {
+    left: 0;
+    width: 100%;
+    border-radius: 0;
+  }
+}
+/* A board this low has no room for both them and three keys one over another. */
+@media (max-height: 30em) {
+  .tt-board-frame > .tt-zoom {
+    grid-auto-flow: column;
+  }
+  .tt-board-frame > .tt-placebar {
+    max-width: calc(100% - 13.5rem);
+  }
+}
+
 /* RYT-132: the map on a phone (ADR 046) ------------------------------------------------------------
    The board is the page: no header, no bottom bar, a compact turn strip on top, the map filling the
    rest and three round keys floating over it. Name plates keep their size on screen at every zoom
@@ -3131,7 +3159,7 @@ html.tt-pm-mode .top-notices {
 }
 /* Stacked, never over each other: the strip, then the notices that ask for something, then this one. */
 html.tt-pm-mode .update-notice {
-  top: calc(var(--tt-pm-strip, 56px) + var(--tt-pm-notices, 0px) + 0.5rem);
+  top: calc(var(--tt-pm-strip, 56px) + var(--notices-h) + 0.5rem);
   bottom: auto;
 }
 /* On its side a phone has no height to spare: the notices share one scrolling row, and the update

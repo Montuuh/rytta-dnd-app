@@ -148,18 +148,25 @@
   }
   .gl-index-col {
     position: sticky;
-    top: 16px;
-    max-height: calc(100dvh - 120px);
+    top: calc(var(--notices-h) + 16px);
+    max-height: calc(100dvh - var(--notices-h) - 120px);
     overflow-y: auto;
     overscroll-behavior: contain;
     padding-right: 4px;
   }
 }
 
+/* It scrolls on its own: what sticks inside it stops at its edge. */
+@media (min-width: 62em) {
+  .gl-index-col > * {
+    --notices-h: 0px;
+  }
+}
+
 /* Thumb index: the letter tabs cut into a dictionary's edge. */
 .gl-thumbs {
   position: sticky;
-  top: 0;
+  top: var(--notices-h);
   z-index: 2;
   display: flex;
   overflow-x: auto;

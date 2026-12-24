@@ -50,7 +50,18 @@ export function arrivedShow(
 /** No request goes on in the server for longer than this. */
 const settledMs = 20_000
 /**
- * Whether it is still not known what became of it: until the list, read once nothing can still be on
- * its way, has it or not. After that, asking for the same is asking for it once more.
+ * What became of one without an answer, as far as the list tells. `arrived`: it is there. `over`: read
+ * once nothing could still be on its way, the list does not have it, and asking for the same is asking
+ * for it once more. Until then, `doubt`.
  */
-export const inDoubt = (leftAt: number, readAt: number) => readAt < leftAt + settledMs
+export function fateOf(
+  sent: {
+    input: Parameters<typeof arrivedShow>[0]
+    before: ReadonlySet<string> | null
+    at: number
+  },
+  list: { now: DmShows | undefined; readAt: number },
+): 'arrived' | 'doubt' | 'over' {
+  if (list.now && arrivedShow(sent.input, sent.before, list.now)) return 'arrived'
+  return list.readAt < sent.at + settledMs ? 'doubt' : 'over'
+}

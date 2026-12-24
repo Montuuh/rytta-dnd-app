@@ -229,3 +229,6 @@ and [RYT-005 verification](evidence/RYT-005/validation.md).
 95. [ADR 080: the stash is a place of its own](decisions/080-the-stash-is-a-place-of-its-own.md): what
     belongs to the whole group lives in its own tables, keeps its name and picture, and has a journal
     for things and gold (RYT-265).
+96. [ADR 081: what the DM shows is a copy, for the people chosen, one at a time for each](decisions/081-what-the-dm-shows-is-a-copy-for-chosen-people.md):
+    a snapshot for the people chosen, one at a time for each, whose file has an address that says
+    nothing, and which nobody else can tell was shown (RYT-266).

@@ -24,46 +24,75 @@ export function viewerLine(show: Pick<MyShow, 'by' | 'for_all' | 'others' | 'mor
 }
 
 /**
- * What the action of "Mostrar a" says and sends. `people` null is everybody, so whoever comes later
- * gets it too; an empty list is nobody chosen, and nothing can be sent.
+ * Whom the DM is about to show it to. What is kept is who is out, not who is in: absent people have no
+ * tick to look at, and one who was taken out has to stay out when they come back.
+ */
+export type Faces = {
+  players: readonly ShowPlayer[]
+  /** Taken out by the DM, or come after somebody had been. Only the DM's own touch takes one from here,
+   * wherever they are meanwhile. */
+  out: ReadonlySet<string>
+  /** Those the DM has had in front as present. */
+  met: ReadonlySet<string>
+}
+
+/** The faces, as the list is first read and each time it is read again. */
+export function facesAfter(before: Faces | null, players: readonly ShowPlayer[]): Faces {
+  const here = players.filter(({ absent }) => !absent).map(({ user_id }) => user_id)
+  const { out, met } = before ?? { out: new Set<string>(), met: new Set<string>() }
+  const fresh = here.filter((id) => !met.has(id))
+  return {
+    players,
+    out: out.size === 0 ? out : new Set([...out, ...fresh]),
+    met: new Set([...met, ...here]),
+  }
+}
+
+/** The DM touches a face: out, or in again. */
+export function touchFace(faces: Faces, id: string): Faces {
+  const out = new Set(faces.out)
+  if (!out.delete(id)) out.add(id)
+  return { ...faces, out }
+}
+
+/** "Todos": those in front. One taken out who is not here is not among them, and stays out. */
+export function takeAll(faces: Faces): Faces {
+  const here = new Set(faces.players.filter(({ absent }) => !absent).map(({ user_id }) => user_id))
+  return { ...faces, out: new Set([...faces.out].filter((id) => !here.has(id))) }
+}
+/** "Ninguno", to choose from there. */
+export const takeNone = (faces: Faces): Faces => ({
+  ...faces,
+  out: new Set([
+    ...faces.out,
+    ...faces.players.filter(({ absent }) => !absent).map(({ user_id }) => user_id),
+  ]),
+})
+
+export const willSee = ({ out }: Faces, { user_id, absent }: ShowPlayer) =>
+  !absent && !out.has(user_id)
+
+/**
+ * What the action of "Mostrar a" says and sends. `people` null is everybody: whoever comes later gets it
+ * too, and the table screen shows it. So it is only for when nobody is out, present or not. An empty
+ * list is nobody chosen, and nothing can be sent.
  */
 export function sendWords(
-  players: readonly ShowPlayer[],
-  chosen: ReadonlySet<string>,
+  faces: Faces,
   unnamed: string,
 ): {
   people: string[] | null
   key: 'sendAll' | 'sendOne' | 'sendOnly' | 'sendSome' | 'show'
   names: string[]
 } {
-  const here = players.filter(({ absent }) => !absent)
-  const picked = here.filter(({ user_id }) => chosen.has(user_id))
+  const picked = faces.players.filter((player) => willSee(faces, player))
   const names = picked.map((player) => playerName(player, unnamed))
-  const everybody = picked.length === here.length
-  if (here.length === 0) return { people: null, key: 'show', names }
-  if (picked.length === 0) return { people: [], key: 'show', names }
-  if (everybody) return { people: null, key: here.length === 1 ? 'sendOne' : 'sendAll', names }
-  return {
-    people: picked.map(({ user_id }) => user_id),
-    key: picked.length === 1 ? 'sendOnly' : 'sendSome',
-    names,
-  }
-}
-
-/**
- * The faces after the list is read again. Somebody new comes chosen while nobody had been left out;
- * `before` null is the first reading, with everybody chosen.
- */
-export function chosenAfter(
-  before: { players: readonly ShowPlayer[]; chosen: ReadonlySet<string> } | null,
-  players: readonly ShowPlayer[],
-): Set<string> {
-  const here = players.filter(({ absent }) => !absent).map(({ user_id }) => user_id)
-  if (!before) return new Set(here)
-  const present = before.players.filter(({ absent }) => !absent)
-  const known = new Set(present.map(({ user_id }) => user_id))
-  const allIn = present.every(({ user_id }) => before.chosen.has(user_id))
-  return new Set(here.filter((id) => (known.has(id) ? before.chosen.has(id) : allIn)))
+  const people = faces.out.size === 0 ? null : picked.map(({ user_id }) => user_id)
+  if (picked.length === 0) return { people, key: 'show', names }
+  const one = picked.length === 1
+  return people === null
+    ? { people, key: one ? 'sendOne' : 'sendAll', names }
+    : { people, key: one ? 'sendOnly' : 'sendSome', names }
 }
 
 export type StripPerson = { player: ShowPlayer; open: boolean }

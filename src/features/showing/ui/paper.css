@@ -6,6 +6,7 @@
   position: relative;
   box-sizing: border-box;
   width: 100%;
+  max-width: calc(var(--paper-most, 34rem) * var(--paper-grow, 1));
   margin: 0;
   color: var(--paper-ink);
   font-family: 'Literata Variable', Georgia, Cambria, serif;
@@ -51,8 +52,10 @@
     --paper-base: 1.3125rem;
   }
 }
+/* The sheet grows with its letters while there is room, so its lines stay as they were. */
 .paper[data-large] {
-  --paper-size: calc(var(--paper-base) * 1.4);
+  --paper-grow: 1.4;
+  --paper-size: calc(var(--paper-base) * var(--paper-grow));
 }
 
 /* Letter: laid paper folded in three, a greeting, the wax and the signature. */
@@ -69,7 +72,7 @@
       transparent 1.7em calc(100% - 1.7em),
       rgb(120 80 30 / 26%)
     );
-  max-width: 34rem;
+  --paper-most: 34rem;
 }
 .paper[data-kind='letter'] .paper-sheet {
   padding: 1.75em 1.6em 1.35em;
@@ -145,7 +148,7 @@
 /* Note: a torn piece, creased, with the ring a glass left on it. */
 .paper[data-kind='note'] {
   --paper-ink: #20242c;
-  max-width: 28rem;
+  --paper-most: 28rem;
   filter: drop-shadow(0 2px 2px rgb(0 0 0 / 50%)) drop-shadow(0 0.7em 0.9em rgb(0 0 0 / 50%));
 }
 .paper-fibre {
@@ -226,7 +229,7 @@
       rgb(110 62 18 / 45%)
     ),
     linear-gradient(rgb(110 62 18 / 40%), transparent 2em calc(100% - 2em), rgb(110 62 18 / 45%));
-  max-width: 27rem;
+  --paper-most: 27rem;
   text-align: center;
   filter: drop-shadow(0 2px 2px rgb(0 0 0 / 60%)) drop-shadow(0 0.6em 0.8em rgb(0 0 0 / 55%));
 }
@@ -237,7 +240,7 @@
 .paper[data-kind='poster'] .paper-title,
 .paper-reward {
   /* No smaller than the text around it, however long the words. */
-  font-size: max(var(--least), min(var(--most), var(--fit)));
+  font-size: max(var(--least), min(var(--most), var(--fit) * var(--paper-column, 1)));
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.025em;
@@ -245,7 +248,7 @@
 }
 .paper .paper-who {
   margin-top: 0.2em;
-  font-size: max(var(--least), min(var(--most), var(--fit)));
+  font-size: max(var(--least), min(var(--most), var(--fit) * var(--paper-column, 1)));
   line-height: 1.2;
   text-wrap: balance;
 }
@@ -263,8 +266,8 @@
   border: 0.13em solid #43230f;
   outline: 0.06em solid #43230f;
   outline-offset: 0.16em;
-  filter: sepia(0.35) saturate(0.6) contrast(1.12) brightness(1.06);
-  mix-blend-mode: multiply;
+  /* Printed with the rest, and never multiplied by the paper: a night scene would go black. */
+  filter: sepia(0.35) saturate(0.7);
 }
 .paper[data-kind='poster'] .paper-text {
   margin-top: 0.85em;
@@ -307,7 +310,7 @@
 
 /* Story card: the plate of the table screen. */
 .paper[data-kind='card'] {
-  max-width: 34rem;
+  --paper-most: 34rem;
 }
 .paper[data-kind='card'] .paper-sheet {
   display: grid;
@@ -389,6 +392,5 @@
   }
   .paper-frame > .paper-picture {
     filter: none;
-    mix-blend-mode: normal;
   }
 }

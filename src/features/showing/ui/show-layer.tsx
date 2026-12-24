@@ -1,15 +1,15 @@
 import { Suspense, useEffect, useEffectEvent, useState, type ReactNode } from 'react'
-import { useIsMutating } from '@tanstack/react-query'
 import { notifications } from '@mantine/notifications'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router'
+import { useAuth } from '@/features/auth'
 import { closeNotice } from '@/features/push'
 import { lazyPart } from '@/shared/lib/failed-parts'
 import { inUse } from '@/shared/ui/in-use'
 import { PartBoundary } from '@/shared/ui/part-boundary'
 import { showOnScreen } from '@/shared/ui/show-context'
 import { ignoreSecondTap } from '@/shared/ui/second-tap'
-import { useMarkShow, useMyShows, useShowsFollowed, useShowSignals } from '../api'
+import { myShowsReadAt, useMyShows, useSaving, useShowsFollowed, useShowSignals } from '../api'
 import { arrival, passingMs } from '../domain/arrival'
 import { nextShow, placeOf } from '../domain/place'
 import { tableMayLook } from '../domain/shared-view'
@@ -17,6 +17,7 @@ import type { MyShow } from '../domain/shows'
 import { viewerLine } from '../domain/words'
 import { diceRolling, handsOn, ignorePresses, ownTurn, somethingHalfDone } from './hands'
 import { ShowLine } from './show-line'
+import { useMarks } from './use-marks'
 
 const loadViewer = () =>
   import('./shown-viewer').then((module) => ({ default: module.ShownViewer }))
@@ -60,12 +61,19 @@ export function ShowLayer(): ReactNode {
   const { data, dataUpdatedAt, refetch } = useMyShows()
   useShowsFollowed(data)
   const shows = data ?? none
-  const { mutate: mark } = useMarkShow()
-  const saving = useIsMutating() > 0
+  const { closed: closedHere, mark } = useMarks(data, dataUpdatedAt, refetch)
+  const saving = useSaving()
   const awake = useAwake()
-  const fresh = awake.visible && dataUpdatedAt > 0 && dataUpdatedAt >= awake.since
+  // What counts is when the read left: one from before the phone slept may land after it wakes, with
+  // something that was stopped meanwhile.
+  const userId = useAuth().state.user?.id ?? ''
+  const readAt = data ? myShowsReadAt(userId) : 0
+  const fresh = awake.visible && readAt > 0 && readAt >= awake.since
+  const landedLate = awake.visible && dataUpdatedAt >= awake.since && readAt < awake.since
+  useEffect(() => {
+    if (landedLate) void refetch()
+  }, [landedLate, refetch])
 
-  const [closedHere, setClosedHere] = useState<ReadonlySet<string>>(() => new Set())
   const [open, setOpen] = useState<Open | null>(null)
   /** The one the line at the top leads to. */
   const [lined, setLined] = useState<string | null>(null)
@@ -182,20 +190,16 @@ export function ShowLayer(): ReactNode {
 
   const close = () => {
     if (!open) return
-    const { id } = open.show
-    setClosedHere((before) => new Set(before).add(id))
     // What else there is comes as a line: whoever has just closed one thing is not given another.
     setLater((before) => new Set([...before, ...shows.map((entry) => entry.id)]))
     hide()
-    mark({ showId: id, closed: true }, { onSettled: () => void refetch() })
+    mark(open.show, true)
   }
   const shown = () => {
     if (!open) return
-    const { id, opened, campaign_id } = open.show
     if (!open.asked) ignorePresses()
-    noticeOf(campaign_id)
-    // The answer drops a read on its way, which may bring something newer: it is asked for again.
-    if (!opened) mark({ showId: id, closed: false }, { onSettled: () => void refetch() })
+    noticeOf(open.show.campaign_id)
+    mark(open.show, false)
   }
 
   const visible = place !== 'shared'
@@ -249,6 +253,7 @@ export function ShowLayer(): ReactNode {
           <Suspense fallback={null}>
             <ShownViewer
               opened={open !== null}
+              showId={viewed.id}
               onClose={close}
               onShown={shown}
               title={t(`showing.${key}`, { name, names })}

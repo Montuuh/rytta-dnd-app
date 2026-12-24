@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { Suspense, useEffect, useRef, useState, type PointerEvent } from 'react'
 import { ActionIcon, Button, Modal as MantineModal, Text } from '@mantine/core'
 import { useElementSize } from '@mantine/hooks'
 import {
@@ -28,7 +28,8 @@ import { Drawer, Modal } from '@/shared/ui/overlays'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { afterOverlayEntriesSettle, useBackToClose } from '@/shared/ui/use-back-to-close'
 import { useCampaign } from '@/features/campaigns'
-import { albumShowable } from '@/features/showing'
+import { albumShowable, LiveHere, useLiveHere } from '@/features/showing'
+import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { useShow } from '@/shared/ui/show-context'
 import { useAlbumWrites, usePictureUrl } from '../album-api'
 import { playersFind, portraitOf, type Album, type Picture } from '../domain/album'
@@ -73,6 +74,11 @@ export function PictureViewer({
   const picture = pictures[index]!
   const campaign = useCampaign()
   const tools = useShow()
+  const shown = useLiveHere(tools ? campaign.id : null, {
+    bucket: 'chronicle-pictures',
+    full: picture.full_path,
+  })
+  const showButton = useRef<HTMLButtonElement>(null)
   const thumb = usePictureUrl(tools ? picture.thumb_path : null).data ?? null
   const names = picture.people
     .map((id) => chronicle.people.find((p) => p.id === id)?.name)
@@ -426,8 +432,19 @@ export function PictureViewer({
                     .filter(Boolean)
                     .join(' · ')}
                 </span>
-                {tools && (
+                {shown && (
+                  <Suspense fallback={null}>
+                    <LiveHere
+                      item={shown}
+                      onStopped={() =>
+                        focusWhenReady(() => showButton.current, { preventScroll: true })
+                      }
+                    />
+                  </Suspense>
+                )}
+                {tools && !shown && (
                   <Button
+                    ref={showButton}
                     className="chr-viewer-show"
                     leftSection={<SmartphoneNfc size={18} aria-hidden="true" />}
                     onClick={() =>

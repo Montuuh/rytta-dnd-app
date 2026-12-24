@@ -38,12 +38,12 @@ export const showingEn = {
   'showing.signature': 'Signature',
   'showing.posterTitle': 'Title',
   'showing.wanted': 'Wanted',
-  'showing.who': 'Whom',
+  'showing.who': 'Who',
   'showing.reward': 'Reward',
   'showing.rewardFor': 'In return for',
   'showing.picture': 'Picture',
-  'showing.pictureChange': 'Change the picture',
-  'showing.pictureRemove': 'Remove the picture',
+  'showing.pictureChange': 'Change',
+  'showing.pictureRemove': 'Remove',
   'showing.used': '{{used}} of {{max}}',
   'showing.preview': 'See how it looks',
   'showing.chooseWho': 'Choose who',
@@ -64,6 +64,8 @@ export const showingEn = {
   'showing.to': 'Show to',
   'showing.title': 'Title',
   'showing.noTitle': 'No title',
+  'showing.all': 'All',
+  'showing.none': 'None',
   'showing.willSee': 'Will see it',
   'showing.wontSee': 'Won’t see it',
   'showing.absent': 'Absent',
@@ -79,6 +81,7 @@ export const showingEn = {
   'showing.sending': 'Sending…',
   'showing.sent': 'Shown to {{names}}',
   'showing.done': 'Shown',
+  'showing.former': 'They may already have seen what you sent before: no answer came.',
   'showing.notSent': 'It was not shown.',
   'showing.preparing': 'Preparing the picture',
   // The strip
@@ -86,6 +89,7 @@ export const showingEn = {
   'showing.showingMany': 'Showing {{count}} things',
   'showing.something': 'Showing something',
   'showing.onlyTo': '{{what}}, only {{names}}',
+  'showing.onlySome': '{{what}}, for only {{count}}',
   'showing.onTable': 'On the table screen',
   'showing.opened': 'Opened',
   'showing.waiting': 'Not opened',
@@ -94,6 +98,7 @@ export const showingEn = {
   'showing.hasOpened': '{{names}} opened it',
   'showing.stop': 'Stop showing',
   'showing.nowStopped': 'No longer showing',
+  'showing.undo': 'Undo',
   // Shown
   'showing.tab': 'Shown',
   'showing.wallPlayer': 'What you have been shown',
@@ -110,6 +115,8 @@ export const showingEn = {
   'showing.removeAsk': 'Remove it? It also goes for whoever had it.',
   // What can fail
   'showing.error.people': 'Who is here has changed. Check the faces and show it again.',
+  'showing.error.undoPeople':
+    'Who is here has changed. Show it again from Chronicles, Album, Shown.',
   'showing.error.gone': 'That’s gone. Choose it again.',
   'showing.error.quota':
     'There’s no room for more. Remove something from Chronicles, Album, Shown.',

@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { Button, Switch, TextInput } from '@mantine/core'
+import { Button, Switch, TextInput, UnstyledButton } from '@mantine/core'
 import { ImageOff, SmartphoneNfc } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router'
 import { useCampaign } from '@/features/campaigns'
+import { nameFit } from '@/shared/lib/name-fit'
 import { HoldBack } from '@/shared/ui/hold-back'
 import { Drawer } from '@/shared/ui/overlays'
 import { ignoreSecondTap } from '@/shared/ui/second-tap'
@@ -12,18 +13,22 @@ import { stay, useTopLayerKeys } from '@/shared/ui/top-layer-keys'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { useDmShows, usePrepared, useSendShow, useShown, useShownUrl } from '../api'
 import type { PrepareReason } from '../data/preparing'
-import { newShow } from '../domain/content'
+import { newShow, titled } from '../domain/content'
 import { tableMayLook } from '../domain/shared-view'
+import { contentLimits, type ShowContent, type ShownItem, type ShowReason } from '../domain/shows'
 import {
-  contentLimits,
-  type ShowContent,
-  type ShownItem,
-  type ShowPlayer,
-  type ShowReason,
-} from '../domain/shows'
-import { chosenAfter, playerName, sendWords } from '../domain/words'
+  facesAfter,
+  playerName,
+  sendWords,
+  takeAll,
+  takeNone,
+  touchFace,
+  willSee,
+  type Faces,
+} from '../domain/words'
 import { Face } from './faces'
 import { Paper } from './paper'
+import { rememberShown } from './notice-store'
 import { useLocalPicture } from './use-local-picture'
 import './send-sheet.css'
 
@@ -44,7 +49,10 @@ export type SendSheetProps = {
 }
 
 /** What was on the sheet when it was sent: it stays so while there is no answer. */
-type Screen = { players: readonly ShowPlayer[]; chosen: string[]; title: string; keep: boolean }
+type Screen = { faces: Faces; title: string; keep: boolean }
+
+/** From this many on, one by one is too many touches. */
+const many = 4
 
 const files = new WeakMap<File, number>()
 let fileCount = 0
@@ -107,17 +115,13 @@ function OpenSheet({
 
   const list = useDmShows(campaignId)
   const read = list.data?.players
-  const [faces, setFaces] = useState<{
-    players: readonly ShowPlayer[]
-    chosen: ReadonlySet<string>
-  } | null>(held && { players: held.players, chosen: new Set(held.chosen) })
+  const [faces, setFaces] = useState<Faces | null>(held?.faces ?? null)
   // Read again while it is open; what has been sent keeps the faces it was sent with.
-  if (!locked && read && faces?.players !== read)
-    setFaces({ players: read, chosen: chosenAfter(faces, read) })
+  if (!locked && read && faces?.players !== read) setFaces(facesAfter(faces, read))
   const players = faces?.players ?? []
-  const words = sendWords(players, faces?.chosen ?? new Set(), unnamed)
+  const words = sendWords(faces ?? facesAfter(null, []), unnamed)
   const nobody = words.people !== null && words.people.length === 0
-  const tableOnly = faces !== null && players.every(({ absent }) => absent)
+  const tableOnly = faces !== null && words.people === null && words.names.length === 0
   const [asked, setAsked] = useState(false)
   /** Pressed once already: "Reintentar" goes on to show it. */
   const pressed = useRef(false)
@@ -138,14 +142,13 @@ function OpenSheet({
     sender.edited()
     pressed.current = false
   }
-  const toggle = (id: string) => {
+  const choose = (next: (faces: Faces) => Faces) => {
     if (locked || !faces) return
     edited()
-    const chosen = new Set(faces.chosen)
-    if (!chosen.delete(id)) chosen.add(id)
-    setFaces({ ...faces, chosen })
+    setFaces(next(faces))
     setAsked(false)
   }
+  const here = players.filter(({ absent }) => !absent).length
   const stuck = failedFile === 'photo' || faces === null
   const press = async () => {
     if (phase !== 'idle' || stuck) return
@@ -162,7 +165,7 @@ function OpenSheet({
         what: again
           ? { again: what.again }
           : newShow(
-              what.content.kind === 'picture' ? { ...what.content, title } : what.content,
+              titled(what.content, title),
               // A letter and a note are called by their kind, in the language of whoever reads it.
               what.content.kind === 'letter' || what.content.kind === 'note' ? '' : what.label,
               file,
@@ -170,9 +173,11 @@ function OpenSheet({
         people,
         keep,
       }),
-      { players, chosen: [...(faces?.chosen ?? [])], title, keep },
+      { faces, title, keep },
     )
     if (!shown) return
+    if (!again && what.picture && !(what.picture instanceof File) && shown.show)
+      rememberShown(what.picture.source, shown.show.id)
     onSent?.(
       names.length === 0 || tableMayLook(pathname, people === null)
         ? t('showing.done')
@@ -256,12 +261,25 @@ function OpenSheet({
         )
       ) : (
         <>
+          {here >= many && (
+            <div className="show-all">
+              {(['all', 'none'] as const).map((which) => (
+                <UnstyledButton
+                  key={which}
+                  aria-disabled={locked || undefined}
+                  onClick={() => choose(which === 'all' ? takeAll : takeNone)}
+                >
+                  {t(`showing.${which}`)}
+                </UnstyledButton>
+              ))}
+            </div>
+          )}
           {players.length > 0 && (
             <ul className="show-faces" aria-label={t('showing.to')}>
               {players.map((player) => {
                 const id = player.user_id
                 const name = playerName(player, unnamed)
-                const on = faces.chosen.has(id)
+                const on = willSee(faces, player)
                 const word = player.absent
                   ? t('showing.absent')
                   : t(on ? 'showing.willSee' : 'showing.wontSee')
@@ -272,7 +290,13 @@ function OpenSheet({
                       player={player}
                       mark={player.absent ? 'absent' : on ? 'chosen' : 'left'}
                     />
-                    <span className="show-face-name user-copy">{name}</span>
+                    <span
+                      className="show-face-name user-copy"
+                      data-fit={nameFit(name)}
+                      title={name}
+                    >
+                      {name}
+                    </span>
                     <span className="show-face-word" aria-hidden={!player.absent || undefined}>
                       {word}
                     </span>
@@ -294,7 +318,7 @@ function OpenSheet({
                           }
                           checked={on}
                           aria-disabled={locked || undefined}
-                          onChange={() => toggle(id)}
+                          onChange={() => choose((now) => touchFace(now, id))}
                         />
                         {inside}
                       </label>
@@ -325,6 +349,7 @@ function OpenSheet({
       />
 
       <div className="show-dock">
+        {sender.former && <p className="show-former">{t('showing.former')}</p>}
         <p className="show-problem" role="alert" key={sender.failures}>
           {problem}
         </p>
@@ -383,11 +408,11 @@ function NewThumb({
   progress: number | null
 }) {
   const { t } = useTranslation()
-  const src = useLocalPicture(picture)
+  const local = useLocalPicture(picture)
   // Something from the app is copied in a moment: only what goes up from here is worth counting.
   const counted = working && picture instanceof File
   return (
-    <Thumb content={content} src={src}>
+    <Thumb content={content} src={local.src} failed={local.failed} onError={local.onError}>
       {counted && (
         <span
           className="show-progress"
@@ -414,23 +439,30 @@ function FormerThumb({ item }: { item: ShownItem | undefined }) {
 export function Thumb({
   content,
   src,
+  failed = false,
+  onError,
   children,
 }: {
   content: ShowContent
   src: string | null
+  /** There is no address left to draw it with. */
+  failed?: boolean
+  /** Whoever has another address to offer; without it, a failed one is not drawn again. */
+  onError?: () => void
   children?: ReactNode
 }) {
   const [broken, setBroken] = useState<string | null>(null)
   const good = src !== broken ? src : null
+  const lose = onError ?? (() => setBroken(src))
   const paper = content.kind !== 'picture'
   return (
     <span className="show-thumb" data-paper={paper || undefined}>
       {paper ? (
-        <Paper content={content} size="thumb" src={good} onPictureError={() => setBroken(src)} />
+        <Paper content={content} size="thumb" src={good} onPictureError={lose} />
       ) : good ? (
-        <img src={good} alt="" draggable={false} onError={() => setBroken(src)} />
+        <img src={good} alt="" draggable={false} onError={lose} />
       ) : (
-        broken && <ImageOff size={22} aria-hidden="true" />
+        (broken || failed) && <ImageOff size={22} aria-hidden="true" />
       )}
       {children}
     </span>

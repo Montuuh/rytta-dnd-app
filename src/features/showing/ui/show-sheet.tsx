@@ -82,6 +82,7 @@ function OpenSheet({ onClose, album, onWrite, onPhoto }: Omit<ShowSheetProps, 'o
 export function PhotoButtons({ onPhoto }: { onPhoto: (file: File) => void }) {
   const { t } = useTranslation()
   const touch = useTouch()
+  const phone = usePhone()
   return (
     <>
       {touch && (
@@ -90,7 +91,7 @@ export function PhotoButtons({ onPhoto }: { onPhoto: (file: File) => void }) {
         </PhotoButton>
       )}
       <PhotoButton onPhoto={onPhoto}>
-        {t(touch ? 'showing.fromPhone' : 'showing.fromDevice')}
+        {t(phone ? 'showing.fromPhone' : 'showing.fromDevice')}
       </PhotoButton>
     </>
   )

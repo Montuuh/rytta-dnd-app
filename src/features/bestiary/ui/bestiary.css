@@ -335,7 +335,7 @@
 }
 .sb-pin {
   position: sticky;
-  top: var(--sb-sticky-top, 0px);
+  top: calc(var(--notices-h) + var(--sb-sticky-top, 0px));
   z-index: 1;
   height: 0;
   margin-bottom: -12px;

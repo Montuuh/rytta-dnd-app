@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { newShow } from './content'
-import { arrivedShow, inDoubt, isRefusal, knownAfter } from './sending'
+import { arrivedShow, fateOf, isRefusal, knownAfter } from './sending'
 import { bruna, dmShows, file, ilse, liveRow, showId } from './shows.fixture'
 
 const note = newShow({ kind: 'note', body: 'No bajéis por la escalera.' }, 'Nota', null)
@@ -44,10 +44,15 @@ describe('whether it arrived', () => {
     const said = { ...note, content: { body: 'Corred.' } }
     expect(arrivedShow({ what: said, people: [bruna] }, nothing, now)).toBeNull()
   })
-  it('is in doubt until the list is read with nothing on its way', () => {
-    expect(inDoubt(100_000, 0)).toBe(true)
-    expect(inDoubt(100_000, 101_000)).toBe(true)
-    expect(inDoubt(100_000, 121_000)).toBe(false)
+  it('is in doubt until the list has it, or is read with nothing on its way', () => {
+    const sent = { input: { what: note, people: null }, before: nothing, at: 100_000 }
+    const none = dmShows([])
+    expect(fateOf(sent, { now: undefined, readAt: 0 })).toBe('doubt')
+    expect(fateOf(sent, { now: none, readAt: 101_000 })).toBe('doubt')
+    expect(fateOf(sent, { now: none, readAt: 121_000 })).toBe('over')
+    // Having arrived is not the same as having nothing to remember.
+    expect(fateOf(sent, { now: dmShows([noteRow()]), readAt: 101_000 })).toBe('arrived')
+    expect(fateOf(sent, { now: dmShows([noteRow()]), readAt: 500_000 })).toBe('arrived')
   })
   it('never one that was already there', () => {
     const now = dmShows([noteRow()])

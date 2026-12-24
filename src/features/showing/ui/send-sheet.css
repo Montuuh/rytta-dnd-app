@@ -115,6 +115,30 @@
   line-clamp: 3;
 }
 
+/* "Todos" and "Ninguno", as text over the faces. */
+.show-all {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px 20px;
+  margin-block: -10px -14px;
+}
+.show-all > button {
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--app-accent);
+  font-weight: 700;
+  text-align: end;
+  touch-action: manipulation;
+}
+.show-all > button[aria-disabled] {
+  cursor: default;
+  opacity: 0.62;
+}
+.show-all > button:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: -2px;
+}
+
 /* To whom: four across on a phone, three with the text at 150%. */
 .show-faces {
   display: grid;
@@ -155,10 +179,18 @@
   margin-top: 6px;
   font-size: 0.9375rem;
   font-weight: 700;
-  overflow-wrap: break-word;
+  overflow-wrap: normal;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
+}
+.show-face-name:is([data-fit='small'], [data-fit='cut']) {
+  font-size: var(--fs-tag);
+}
+.show-face-name[data-fit='cut'] {
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .show-face-word {
   color: var(--app-muted);
@@ -219,6 +251,12 @@
 .show-problem {
   margin: 0;
   color: var(--danger);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.show-former {
+  margin: 0;
+  color: var(--warn);
   font-weight: 600;
   overflow-wrap: anywhere;
 }

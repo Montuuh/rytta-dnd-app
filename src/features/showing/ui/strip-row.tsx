@@ -1,31 +1,30 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { Button } from '@mantine/core'
-import { Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { Drawer } from '@/shared/ui/overlays'
 import { ignoreSecondTap } from '@/shared/ui/second-tap'
 import { stay, useTopLayerKeys } from '@/shared/ui/top-layer-keys'
-import { usePhone } from '@/shared/ui/use-viewport'
-import { useShownUrl, useStopShowing } from '../api'
+import { usePhone, useWide } from '@/shared/ui/use-viewport'
+import { useShownUrl } from '../api'
 import { tableMayLook } from '../domain/shared-view'
 import { playerName, sharedLabel, type StripItem, type StripView } from '../domain/words'
 import { Face } from './faces'
 import { Thumb } from './send-sheet'
+import { OpenCount, Stop } from './stop'
 import { useTight } from './use-tight'
 import './show-strip.css'
 
-/** More than this do not fit beside the title: how many, and who behind "Ver". */
-const beside = 4
-
 function useItemName() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   return (item: StripItem, shared = false) => {
     const what = (shared ? sharedLabel(item) : item.label) ?? t(`showing.kind.${item.kind}`)
-    if (!item.some || item.people.length === 0) return what
-    const names = item.people.map(({ player }) => playerName(player, t('next.player')))
-    return t('showing.onlyTo', { what, names: new Intl.ListFormat(i18n.language).format(names) })
+    const [first, ...rest] = item.people
+    if (!item.some || !first) return what
+    // The faces have the names; twice they leave no room for what it is.
+    return rest.length > 0
+      ? t('showing.onlySome', { what, count: item.people.length })
+      : t('showing.onlyTo', { what, names: playerName(first.player, t('next.player')) })
   }
 }
 
@@ -54,47 +53,6 @@ function Seen({ campaignId, item }: { campaignId: string; item: StripItem }) {
   )
 }
 
-function Stop({
-  campaignId,
-  showId,
-  name,
-  onStopped,
-}: {
-  campaignId: string
-  showId: string
-  /** What it stops, where there are several. */
-  name?: string
-  onStopped: () => void
-}) {
-  const { t } = useTranslation()
-  const stop = useStopShowing(campaignId)
-  const press = async () => {
-    if (stop.isPending) return
-    try {
-      await stop.mutateAsync(showId)
-    } catch {
-      // It stays, and says so.
-      return
-    }
-    onStopped()
-  }
-  return (
-    <div className="show-stop">
-      <span className="show-problem" role="alert">
-        {stop.isError ? t('showing.error.stop') : ''}
-      </span>
-      <Button
-        variant="default"
-        aria-disabled={stop.isPending || undefined}
-        aria-label={name && !stop.isError ? `${t('showing.stop')}: ${name}` : undefined}
-        onClick={() => void press()}
-      >
-        {t(stop.isError ? 'common.retry' : 'showing.stop')}
-      </Button>
-    </div>
-  )
-}
-
 /**
  * What is being shown and how to stop it. On the screens of a fight, which the table may be looking at,
  * what is only for some says nothing of itself.
@@ -112,6 +70,7 @@ export function StripRow({
   const { t } = useTranslation()
   const { pathname } = useLocation()
   const phone = usePhone()
+  const wide = useWide()
   const tight = useTight()
   const nameOf = useItemName()
   const [open, setOpen] = useState(false)
@@ -122,11 +81,11 @@ export function StripRow({
   const one = view.kind === 'one' ? view.item : null
   const secret = one !== null && tableMayLook(pathname, one.show.for_all)
   const shared = tableMayLook(pathname, false)
-  const crowd = !phone && (one?.people.length ?? 0) > beside
-  const counted = one !== null && !secret && !one.tableOnly && (tight || crowd)
+  // Beside the title where they fit; on a phone they are under this row and leave with the page, so
+  // what stays says how many, and who is behind "Ver".
+  const beside = !phone && !tight && (one?.people.length ?? 0) <= (wide ? 4 : 3)
+  const counted = one !== null && !secret && !one.tableOnly && !beside
   const behind = one === null || secret || counted
-  const seen = one?.people.filter((person) => person.open).length ?? 0
-  const total = one?.people.length ?? 0
 
   const words = (
     <span className="show-strip-words">
@@ -134,15 +93,7 @@ export function StripRow({
         <>
           <em>
             {t('showing.showing')}
-            {counted && (
-              <span className="show-strip-count">
-                <Check size={14} strokeWidth={3.6} aria-hidden="true" />
-                <span aria-hidden="true">{`${seen}/${total}`}</span>
-                <span className="visually-hidden">
-                  {t('showing.openCount', { opened: seen, total })}
-                </span>
-              </span>
-            )}
+            {counted && <OpenCount people={one.people} />}
           </em>
           <b className="user-copy">{nameOf(one, shared)}</b>
         </>
@@ -161,7 +112,7 @@ export function StripRow({
       data-tight={tight || undefined}
       aria-label={t('showing.showing')}
     >
-      {one && !secret && !tight && <ItemThumb item={one} />}
+      {one && !secret && !counted && <ItemThumb item={one} />}
       {behind ? (
         <button
           ref={look}
@@ -176,12 +127,12 @@ export function StripRow({
       ) : (
         words
       )}
-      {one && !behind && !phone && <Seen campaignId={campaignId} item={one} />}
+      {one && !behind && !phone && !tight && <Seen campaignId={campaignId} item={one} />}
       {one && (
         <Stop
           key={one.show.id}
           campaignId={campaignId}
-          showId={one.show.id}
+          show={one.show}
           onStopped={() => onStopped(true)}
         />
       )}
@@ -243,7 +194,7 @@ function StripSheet({
             <Seen campaignId={campaignId} item={item} />
             <Stop
               campaignId={campaignId}
-              showId={item.show.id}
+              show={item.show}
               name={items.length > 1 ? nameOf(item) : undefined}
               onStopped={() => {
                 const last = items.length === 1

@@ -68,20 +68,21 @@ export function Paper({
 }: PaperProps): ReactNode {
   if (content.kind === 'picture') return null
   const { kind } = content
-  const stock = { '--paper-stock': `url("${artUrl(`papers/${kind}`)}")` } as CSSProperties
+  const stock = {
+    '--paper-stock': `url("${artUrl(`papers/${kind}`)}")`,
+    ...(ratio && { '--ratio': ratio }),
+  } as CSSProperties
   const Heading = size === 'thumb' ? 'p' : 'h2'
-  const shape = ratio ? ({ '--ratio': ratio } as CSSProperties) : undefined
   const picture = src ? (
     <img
       className="paper-picture"
       src={src}
       alt={size === 'thumb' ? '' : alt}
       draggable={false}
-      style={shape}
       onError={onPictureError}
     />
   ) : waiting ? (
-    <div className="paper-picture" style={shape} />
+    <div className="paper-picture" />
   ) : null
   const sheet = (inside: ReactNode) => <div className="paper-sheet">{inside}</div>
 

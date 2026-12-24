@@ -64,7 +64,7 @@ describe('the functions of the database', () => {
     expect(await reasonOf(null, { odd: true })).toBe('lost')
   })
   it('stops, removes and marks one', async () => {
-    const { rpc, repo } = setup(null)
+    const { rpc, abortSignal, repo } = setup(null)
     await repo.stop(campaignId, showId)
     await repo.remove(campaignId, showId)
     await repo.mark(showId, true)
@@ -73,6 +73,8 @@ describe('the functions of the database', () => {
       ['remove_shown', { target_campaign: campaignId, target_show: showId }],
       ['mark_show', { target_show: showId, closed: true }],
     ])
+    // None of them waits for ever: each one is let go of.
+    expect(abortSignal).toHaveBeenCalledTimes(3)
   })
   it('reads the table screen and a page of what is kept', async () => {
     expect(await setup(null).repo.table(campaignId)).toBeNull()

@@ -14,6 +14,8 @@ import { andyId, chronicleServer } from './fixtures/chronicles.ts'
 import { combatServer } from './fixtures/combat.ts'
 import { enterPlayerView } from './fixtures/player-view.ts'
 import { realtimeFixture } from './fixtures/realtime.ts'
+import { photoTraces, photoWithPlace } from './fixtures/photo.ts'
+import { tabletopServer } from './fixtures/tabletop.ts'
 import { showingFixture, type ShowServer } from './fixtures/showing.ts'
 
 // RYT-266: the DM shows something. From seeing it to the table seeing it, to whom and with which words;
@@ -51,7 +53,10 @@ const face = (page: Page, name: string) => sheet(page).getByRole('checkbox', { n
 const tile = (page: Page) =>
   page.locator('.chr-tile').and(page.getByRole('button', { name: 'The tower at dawn' }))
 const strip = (page: Page) => page.getByRole('region', { name: 'Mostrando' })
-const said = (page: Page) => page.locator('.show-said')
+/** What the DM is told of what they did, read out also where the screen says it already. */
+const said = (page: Page) =>
+  page.getByRole('status').filter({ hasText: /^(Mostrado|Shown|No se ha mostrado|Ya no se)/ })
+const notice = (page: Page) => page.locator('.show-notice')
 /** A press right after the sheet opens may be the second of a double tap, and is not heard. */
 const settled = (page: Page) => page.waitForTimeout(450)
 
@@ -145,8 +150,14 @@ for (const [language, theme] of [
     await expect(said(page)).toHaveText(
       es ? 'Mostrado a Arin, Bea y Cato' : 'Shown to Arin, Bea, and Cato',
     )
-    // What it was shown from is still there, with the keyboard where it was.
-    await expect(open).toBeFocused()
+    // What it was shown from is still there; its button is now the one that stops it.
+    const here = page.locator('.show-here')
+    await expect(here).toContainText(es ? 'Mostrando' : 'Showing')
+    await expect(here).toContainText('0/3')
+    await expect(open).toHaveCount(0)
+    await expect(here.getByRole('button')).toBeFocused()
+    await audit(page, '.chr-viewer-caption')
+    await shot(page, `viewer-live-${language}-${theme}`)
     const [one] = sent(shows)
     expect(sent(shows)).toHaveLength(1)
     // Everybody is nobody in particular: whoever comes later gets it too.
@@ -345,6 +356,42 @@ test('RYT-266 one Player at the table, one absent, and a table without accounts'
   expect(sent(table.shows)[0]).toMatchObject({ people: null, keep: false })
 })
 
+/** The DM's other device marks somebody absent, or back. */
+const mark = (page: Page, character: string, absent: boolean) =>
+  page.evaluate(
+    ([target_character, make_absent]) =>
+      fetch('https://rytta-test.supabase.co/rest/v1/rpc/set_character_absent', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ target_character, make_absent }),
+      }).then(({ ok }) => ok),
+    [character, absent] as const,
+  )
+
+test('RYT-266 who the DM takes out stays out, absent and back, and it is not for the table', async ({
+  page,
+}) => {
+  const { shows, signal } = await dm(page)
+  await fromAlbum(page)
+  await sheet(page).getByText('Bea').click()
+  await expect(action(page)).toHaveText('Mostrar a 2')
+  expect(await mark(page, beaId, true)).toBe(true)
+  await signal()
+  await expect(sheet(page).getByText('Ausente')).toBeVisible()
+  // All that are left are ticked, and it is still only for them.
+  await expect(action(page)).toHaveText('Mostrar a 2')
+  expect(await mark(page, beaId, false)).toBe(true)
+  await signal()
+  await expect(face(page, 'Bea')).toBeVisible()
+  await expect(face(page, 'Bea')).not.toBeChecked()
+  await mark(page, beaId, true)
+  await signal()
+  await expect(sheet(page).getByText('Ausente')).toBeVisible()
+  await action(page).click()
+  await expect(said(page)).toHaveText('Mostrado a Arin y Cato')
+  expect(sent(shows)[0]!.people).toEqual([playerId, hiddenPeerId])
+})
+
 test('RYT-266 a double tap opens it and shows nothing; another shows it once', async ({ page }) => {
   const { shows } = await dm(page)
   await page.goto(album)
@@ -468,6 +515,88 @@ test('RYT-266 an answer that never comes does not hold the DM', async ({ page },
   expect(second!.request_id).toBe(first!.request_id)
 })
 
+test('RYT-266 a letter changed after no answer came says the first may have been seen', async ({
+  page,
+}) => {
+  const { shows } = await dm(page)
+  const letter = await write(page)
+  const next = letter.getByRole('button', { name: 'Elegir a quién' })
+  await letter.getByRole('textbox', { name: 'Texto' }).fill('Venid al faro.')
+  await next.click()
+  await settled(page)
+  const warning = sheet(page).getByText('Quizá ya han visto lo que mandaste antes')
+  await expect(warning).toHaveCount(0)
+  shows.fail('show_to_table', { lost: true })
+  shows.fail('get_dm_shows', { times: 20 })
+  await action(page).click()
+  await expect(sheet(page).getByRole('alert')).toContainText('No ha llegado la respuesta.')
+  await page.keyboard.press('Escape')
+  await letter.getByRole('textbox', { name: 'Texto' }).fill('No vengáis al faro.')
+  await next.click()
+  await expect(warning).toBeVisible()
+  await settled(page)
+  await audit(page, '.show-sheet')
+  await shot(page, 'send-former')
+  await action(page).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(sent(shows).map(({ what }) => what.content.body)).toEqual([
+    'Venid al faro.',
+    'No vengáis al faro.',
+  ])
+})
+
+for (const ended of [false, true])
+  test(`RYT-266 a map event's card without an answer is shown once (${ended ? 'over by then' : 'on screen'})`, async ({
+    page,
+  }, info) => {
+    const table = tabletopServer()
+    const { shows, signal } = await dm(page, {}, () => table.install(page))
+    const scene = table.act('save_tabletop_scene', {
+      target_campaign: campaignId,
+      target_scene: null,
+      expected_revision: null,
+      request_id: 'scene',
+      fields: {
+        name: 'La cala del faro',
+        map_kind: 'blank',
+        ground: 'grass',
+        cols: 12,
+        rows: 8,
+        items: [{ kind: 'event', x: 4, y: 4, w: 1, h: 1, label: 'Campana', secret: {} }],
+      },
+    }) as { id: string }
+    const card = table.act('save_tabletop_card', {
+      target_campaign: campaignId,
+      target_card: null,
+      request_id: 'card',
+      fields: { title: 'Suena la campana', body: 'Tres golpes.', image_path: null },
+    }) as { id: string }
+    table.items.find(({ kind }) => kind === 'event')!.secret = { actions: { card_id: card.id } }
+    await page.goto(`${home}/tabletop/${scene.id}`)
+    const pin = page.getByRole('button', { name: 'Evento: Campana' })
+    await expect(pin).toBeVisible({ timeout: 15_000 })
+    await pin.focus()
+    await page.keyboard.press('Enter')
+    const inspector =
+      info.project.name === 'identity-mobile'
+        ? page.getByRole('dialog', { name: 'Selección' })
+        : page.locator('.tt-inspector')
+    shows.fail('show_to_table', { lost: true })
+    // The list fails when it is looked at, and comes later.
+    shows.fail('get_dm_shows', { times: 20 })
+    await inspector.getByRole('button', { name: 'Activar el evento' }).click()
+    const failure = page.getByRole('alert').filter({ hasText: 'No ha llegado la respuesta.' })
+    await expect(failure).toBeVisible()
+    shows.fail('get_dm_shows', { times: 0 })
+    if (ended) shows.stop()
+    await signal()
+    await expect(strip(page)).toHaveCount(ended ? 0 : 1)
+    await failure.getByRole('button', { name: 'Reintentar' }).click()
+    await expect(failure).toHaveCount(0)
+    expect(new Set(sent(shows).map(({ request_id }) => request_id)).size).toBe(1)
+    await expect(strip(page)).toHaveCount(ended ? 0 : 1)
+  })
+
 test('RYT-266 people who changed, no connection and no room', async ({ page }) => {
   const { shows } = await dm(page)
   await fromAlbum(page)
@@ -490,54 +619,6 @@ test('RYT-266 people who changed, no connection and no room', async ({ page }) =
   await action(page).click()
   await expect(said(page)).toHaveText('Mostrado a Bea y Cato')
 })
-
-/** A JPEG as a phone writes it: 64 × 48, with its GPS position and the model in EXIF. */
-async function photoWithPlace(page: Page) {
-  const plain = Buffer.from(
-    await page.evaluate(() => {
-      const canvas = document.createElement('canvas')
-      canvas.width = 640
-      canvas.height = 480
-      const context = canvas.getContext('2d')!
-      context.fillStyle = '#6a7f52'
-      context.fillRect(0, 0, 640, 480)
-      context.fillStyle = '#e2b04a'
-      context.fillRect(180, 120, 200, 200)
-      return canvas.toDataURL('image/jpeg', 0.9).split(',')[1]!
-    }),
-    'base64',
-  )
-  // TIFF, little endian: IFD0 with Make and the GPS pointer; the GPS IFD with N, W and both angles.
-  const tiff = Buffer.alloc(160)
-  tiff.write('II', 0, 'latin1')
-  tiff.writeUInt16LE(42, 2)
-  tiff.writeUInt32LE(8, 4)
-  const entry = (at: number, tag: number, type: number, count: number, value: number | string) => {
-    tiff.writeUInt16LE(tag, at)
-    tiff.writeUInt16LE(type, at + 2)
-    tiff.writeUInt32LE(count, at + 4)
-    if (typeof value === 'string') tiff.write(value, at + 8, 'latin1')
-    else tiff.writeUInt32LE(value, at + 8)
-  }
-  tiff.writeUInt16LE(2, 8)
-  entry(10, 0x010f, 2, 10, 98)
-  entry(22, 0x8825, 4, 1, 38)
-  tiff.writeUInt16LE(4, 38)
-  entry(40, 1, 2, 2, 'N\0')
-  entry(52, 2, 5, 3, 108)
-  entry(64, 3, 2, 2, 'W\0')
-  entry(76, 4, 5, 3, 132)
-  tiff.write('RyttaPhone', 98, 'latin1')
-  for (const [at, parts] of [
-    [108, [43, 1, 21, 1, 4242, 100]],
-    [132, [8, 1, 24, 1, 2424, 100]],
-  ] as const)
-    parts.forEach((part, step) => tiff.writeUInt32LE(part, at + step * 4))
-  const body = Buffer.concat([Buffer.from('Exif\0\0', 'latin1'), tiff])
-  const head = Buffer.from([0xff, 0xe1, 0, 0])
-  head.writeUInt16BE(body.length + 2, 2)
-  return Buffer.concat([plain.subarray(0, 2), head, body, plain.subarray(2)])
-}
 
 test('RYT-266 a photo leaves its place on the phone', async ({ page }) => {
   const { shows } = await dm(page)
@@ -572,7 +653,7 @@ test('RYT-266 a photo leaves its place on the phone', async ({ page }) => {
   expect(shows.uploads).toHaveLength(2)
   for (const { body, path } of shows.uploads) {
     expect(body.length).toBeGreaterThan(100)
-    for (const trace of ['Exif', 'EXIF', 'RyttaPhone', 'GPS', 'II*\0'])
+    for (const trace of photoTraces)
       expect(body.includes(trace), `${path} has ${trace}`).toBe(false)
     expect(path).not.toContain('casa')
   }
@@ -657,6 +738,7 @@ test('RYT-266 a letter is kept through closing, a reload and a failed send', asy
       signature: 'El farero',
     },
   })
+  await settled(page)
   // Shown, it goes.
   letter = await write(page)
   await expect(letter.getByRole('textbox', { name: 'Texto' })).toHaveValue('')
@@ -673,6 +755,15 @@ test('RYT-266 a poster with a picture of the Album, and a text over its limit', 
   await picker.getByRole('button', { name: 'The tower at dawn' }).click()
   await expect(picker).toHaveCount(0)
   await expect(poster.locator('.show-poster-chosen img')).toBeVisible()
+  // With one chosen there are two things to do with it; where from comes back with "Cambiar".
+  await expect(poster.getByRole('button', { name: 'Del Álbum' })).toHaveCount(0)
+  await poster.getByRole('button', { name: 'Cambiar', exact: true }).click()
+  await expect(poster.getByRole('button', { name: 'Del Álbum' })).toBeVisible()
+  await poster.getByRole('button', { name: 'Cambiar', exact: true }).click()
+  await expect(poster.getByRole('textbox', { name: 'Quién' })).toHaveAttribute(
+    'placeholder',
+    'al farero',
+  )
   await poster.getByRole('textbox', { name: 'Recompensa' }).fill('5'.repeat(41))
   await expect(poster.getByText('41 de 40')).toBeVisible()
   await poster.getByRole('button', { name: 'Elegir a quién' }).click()
@@ -711,6 +802,55 @@ test('RYT-266 a former one is shown again with its own words and file', async ({
   expect(shows.copies).toHaveLength(0)
 })
 
+test('RYT-266 the picture of a poster outlives its address', async ({ page }) => {
+  const { shows } = await dm(page)
+  const poster = await write(page, 'Cartel')
+  await poster.getByRole('button', { name: 'Del Álbum' }).click()
+  await page
+    .getByRole('dialog', { name: 'Del Álbum' })
+    .getByRole('button', { name: 'The tower at dawn' })
+    .click()
+  const chosen = poster.locator('.show-poster-chosen img')
+  await expect(chosen).toBeVisible()
+  const old = (await chosen.getAttribute('src'))!
+  // An hour later the address it came with answers nothing; a new one does.
+  await page.route('**/object/sign/chronicle-pictures/**', (route) =>
+    route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({ signedURL: '/object/public-test/chronicle/tower.svg?token=later' }),
+    }),
+  )
+  await chosen.evaluate((image) => image.dispatchEvent(new Event('error')))
+  await expect(chosen).toBeVisible()
+  await expect(chosen).not.toHaveAttribute('src', old)
+  await expect(poster.getByText('Esta foto no se puede abrir.')).toHaveCount(0)
+  // With none to draw it, it is still the one that was chosen.
+  await chosen.evaluate((image) => image.dispatchEvent(new Event('error')))
+  await expect(chosen).toHaveCount(0)
+  await expect(poster.getByRole('button', { name: 'Quitar', exact: true })).toBeVisible()
+  await poster.getByRole('button', { name: 'Elegir a quién' }).click()
+  await settled(page)
+  await action(page).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(shows.copies[0]!.from.bucket).toBe('chronicle-pictures')
+  expect(sent(shows)[0]!.what.full_path).not.toBeNull()
+})
+
+test('RYT-266 a stop without an answer says so and can be tried again', async ({ page }, info) => {
+  test.skip(info.project.name !== 'identity-mobile', 'it takes as long as the app waits')
+  const { shows } = await dm(page)
+  shows.put({ kind: 'note' })
+  await page.goto(`${home}/party`)
+  shows.delay('stop_showing', 40_000)
+  await strip(page).getByRole('button', { name: 'Dejar de mostrar' }).click()
+  await expect(strip(page).getByRole('alert')).toHaveText('No se ha podido quitar.', {
+    timeout: 20_000,
+  })
+  shows.delay('stop_showing', 0)
+  await strip(page).getByRole('button', { name: 'Reintentar' }).click()
+  await expect(strip(page)).toHaveCount(0)
+})
+
 test('RYT-266 the strip says who has opened it and stops it on every phone', async ({ page }) => {
   const { shows, signal } = await dm(page)
   const id = shows.put({ kind: 'picture', label: 'Ahogado', opened: [peerId] })
@@ -730,12 +870,202 @@ test('RYT-266 the strip says who has opened it and stops it on every phone', asy
   await expect(strip(page).getByRole('alert')).toHaveText('No se ha podido quitar.')
   await strip(page).getByRole('button', { name: 'Reintentar' }).click()
   await expect(strip(page)).toHaveCount(0)
-  await expect(page.getByText('Ya no se muestra')).toBeAttached()
+  await expect(said(page)).toHaveText('Ya no se muestra')
   // The keyboard is on the page, never on its body.
   await expect
     .poll(() => page.evaluate(() => document.activeElement?.closest('#main-content') !== null))
     .toBe(true)
   expect(shows.sent('stop_showing').map(({ body }) => body.target_show)).toEqual([id, id])
+})
+
+/** Four more Players at the table: seven in all. */
+function crowd(shows: ShowServer) {
+  const more = ['Ilse', 'Tomás', 'Bruna', 'Maximiliano de Robles'].map((name, at) => ({
+    name,
+    user_id: `10000000-0000-4000-8000-0000000000a${at}`,
+    id: `40000000-0000-4000-8000-0000000000a${at}`,
+  }))
+  const { handle } = shows
+  shows.handle = (method, body, world) =>
+    handle(method, body, {
+      ...world,
+      members: [...world.members, ...more.map(({ user_id }) => ({ user_id, role: 'player' }))],
+      characters: [...world.characters, ...more.map((one) => ({ ...one, is_active: true }))],
+    })
+  return more
+}
+
+test('RYT-266 a note for one of seven, and the row that stays says how many', async ({ page }) => {
+  const { shows } = await dm(page)
+  const [ilse] = crowd(shows)
+  await fromAlbum(page)
+  await expect(action(page)).toHaveText('Mostrar a los 7')
+  await sheet(page).getByRole('button', { name: 'Ninguno' }).click()
+  await expect(sheet(page).getByRole('checkbox', { checked: true })).toHaveCount(0)
+  await sheet(page).getByRole('button', { name: 'Todos' }).click()
+  await expect(action(page)).toHaveText('Mostrar a los 7')
+  await sheet(page).getByRole('button', { name: 'Ninguno' }).click()
+  await sheet(page).getByText('Ilse').click()
+  await expect(action(page)).toHaveText('Mostrar solo a Ilse')
+  // No name is broken in the middle of a word.
+  expect(
+    await sheet(page)
+      .locator('.show-face-name')
+      .evaluateAll((names) =>
+        names.flatMap((name) => {
+          const text = name.firstChild!
+          return [...text.textContent!.matchAll(/\S+/g)]
+            .filter(({ 0: word, index }) => {
+              const range = document.createRange()
+              range.setStart(text, index)
+              range.setEnd(text, index + word.length)
+              // One cut with "…" has two pieces, on the same line.
+              const lines = [...range.getClientRects()].map(({ top }) => Math.round(top))
+              return new Set(lines).size > 1
+            })
+            .map(([word]) => word)
+        }),
+      ),
+  ).toEqual([])
+  await audit(page, '.show-sheet')
+  await shot(page, 'send-seven')
+  await action(page).click()
+  await expect(sheet(page)).toHaveCount(0)
+  expect(sent(shows)[0]!.people).toEqual([ilse!.user_id])
+  await settled(page)
+
+  shows.stop()
+  shows.put({ kind: 'letter' })
+  await page.goto(`${home}/party`)
+  await expect(strip(page)).toContainText('0/7')
+  await expect(strip(page)).toContainText('Lo han abierto 0 de 7')
+  await expect(page.locator('.show-strip-faces')).toHaveCount(0)
+  await expect(page.locator('.show-count svg')).toHaveCount(0)
+  await shot(page, 'strip-seven')
+  await strip(page).getByRole('button', { name: /Ver$/ }).click()
+  await expect(page.getByRole('dialog').locator('.show-seen li')).toHaveCount(7)
+})
+
+test('RYT-266 for two it says how many, the faces say who, and all have a tick', async ({
+  page,
+}) => {
+  const { shows, signal } = await dm(page)
+  const id = shows.put({ kind: 'letter', people: [playerId, peerId], opened: [playerId] })
+  await page.goto(`${home}/party`)
+  await expect(strip(page)).toContainText('Carta, solo a 2')
+  await expect(page.locator('.show-seen li')).toHaveCount(2)
+  const stop = (await strip(page).getByRole('button', { name: 'Dejar de mostrar' }).boundingBox())!
+  if (page.viewportSize()!.width < 768) {
+    await expect(strip(page)).toContainText('1/2')
+    await expect(page.locator('.show-count svg')).toHaveCount(0)
+    const look = (await strip(page).getByRole('button', { name: /Ver$/ }).boundingBox())!
+    expect(stop.x - look.x - look.width).toBeGreaterThanOrEqual(20)
+    shows.open(id, peerId)
+    await signal()
+    await expect(page.locator('.show-count svg')).toHaveCount(1)
+  }
+  // One row on both, whatever the names.
+  expect((await strip(page).boundingBox())!.height).toBeLessThanOrEqual(66)
+  await shot(page, 'strip-two-people')
+})
+
+test('RYT-266 what was stopped can be shown again to the same people, for a moment', async ({
+  page,
+}) => {
+  const { shows, signal } = await dm(page)
+  const id = shows.put({ kind: 'note', people: [playerId], keep: false })
+  await page.goto(`${home}/party`)
+  await strip(page).getByRole('button', { name: 'Dejar de mostrar' }).click()
+  const undo = notice(page).getByRole('button', { name: 'Deshacer' })
+  await expect(notice(page)).toContainText('Ya no se muestra')
+  // It comes still: a press meant for what was there does nothing.
+  await undo.click(still)
+  await expect(undo).not.toHaveAttribute('aria-disabled')
+  expect(sent(shows)).toHaveLength(0)
+  await audit(page, '.show-notice')
+  await shot(page, 'undo')
+  await undo.click()
+  await expect(strip(page)).toContainText('Nota, solo a Arin')
+  await expect(notice(page)).toHaveCount(0)
+  expect(sent(shows)).toHaveLength(1)
+  expect(sent(shows)[0]).toMatchObject({ what: { again: id }, people: [playerId], keep: false })
+
+  await settled(page)
+  // Something else is shown meanwhile, from another device: it can no longer be put in its place.
+  await strip(page).getByRole('button', { name: 'Dejar de mostrar' }).click()
+  await expect(undo).toBeVisible()
+  shows.put({ kind: 'letter', people: [playerId] })
+  await signal()
+  await expect(strip(page)).toContainText('Carta, solo a Arin')
+  await undo.click({ ...still, timeout: 1000 }).catch(() => undefined)
+  await expect(notice(page)).toHaveCount(0)
+  expect(sent(shows)).toHaveLength(1)
+})
+
+test('RYT-266 the undo goes by itself, and a late press lands on nothing', async ({ page }) => {
+  const { shows } = await dm(page)
+  shows.put({ kind: 'note' })
+  await page.goto(`${home}/party`)
+  await strip(page).getByRole('button', { name: 'Dejar de mostrar' }).click()
+  await page.mouse.move(5, 700)
+  const undo = notice(page).getByRole('button', { name: 'Deshacer' })
+  await expect(undo).toBeVisible()
+  const { x, y, width, height } = (await undo.boundingBox())!
+  const at = { x: x + width / 2, y: y + height / 2 }
+  // Under the finger, it waits.
+  await page.mouse.move(at.x, at.y)
+  await page.waitForTimeout(9000)
+  await expect(undo).toBeVisible()
+  await page.mouse.move(5, 700)
+  // It lasts less than the half second a locator waits between two looks.
+  await page.waitForFunction(() => document.querySelector('.show-notice[data-phase="going"]'))
+  expect(
+    await page.evaluate(
+      ({ x, y }) => document.elementFromPoint(x, y)?.closest('.show-notice') !== null,
+      at,
+    ),
+  ).toBe(true)
+  await page.mouse.click(at.x, at.y)
+  await expect(notice(page)).toHaveCount(0)
+  expect(sent(shows)).toHaveLength(0)
+  await expect(page).toHaveURL(/\/party$/)
+})
+
+test('RYT-266 stopped from the picture itself, its button comes back', async ({ page }) => {
+  const { shows } = await dm(page)
+  await fromAlbum(page)
+  await action(page).click()
+  const here = page.locator('.show-here')
+  await expect(here).toBeVisible()
+  // Another picture of the Album is not the one that is being shown.
+  await page.keyboard.press('ArrowRight')
+  await expect(here).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Mostrar', exact: true })).toBeVisible()
+  await page.keyboard.press('ArrowLeft')
+  await settled(page)
+  await here.getByRole('button', { name: 'Dejar de mostrar' }).click()
+  await expect(page.getByRole('button', { name: 'Mostrar', exact: true })).toBeFocused()
+  await expect(notice(page).getByRole('button', { name: 'Deshacer' })).toBeVisible()
+  await shot(page, 'viewer-stopped')
+  expect(shows.sent('stop_showing')).toHaveLength(1)
+})
+
+test('RYT-266 with large text a tablet writes as a phone does', async ({ page }, info) => {
+  test.skip(info.project.name !== 'identity-tablet', 'a tablet')
+  await dm(page)
+  await page.addInitScript(() => {
+    document.addEventListener('DOMContentLoaded', () => {
+      const style = document.createElement('style')
+      style.textContent = 'html { font-size: 150% !important; }'
+      document.head.append(style)
+    })
+  })
+  const poster = await write(page, 'Cartel')
+  await expect(poster.locator('.show-seen-as')).toHaveCount(0)
+  await expect(poster.getByRole('button', { name: 'Ver cómo queda' })).toBeVisible()
+  await expect(poster.getByRole('button', { name: 'De este dispositivo' })).toBeVisible()
+  await audit(page, '.show-compose')
+  await shot(page, 'compose-150')
 })
 
 test('RYT-266 two things at once are stopped one by one', async ({ page }) => {

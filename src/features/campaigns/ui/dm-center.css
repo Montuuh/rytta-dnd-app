@@ -266,7 +266,7 @@
 
   .dm-side-nav {
     position: sticky;
-    top: 16px;
+    top: calc(var(--notices-h) + 16px);
   }
 }
 

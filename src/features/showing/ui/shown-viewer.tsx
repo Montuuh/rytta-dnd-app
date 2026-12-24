@@ -26,6 +26,8 @@ import './shown-viewer.css'
 export type ShownViewerProps = {
   opened: boolean
   onClose: () => void
+  /** Which one it is: the same thing shown again is another one. */
+  showId?: string
   /** The dialog's name: "Koka te lo enseña", or its date in "Mostrado". */
   title: string
   content: ShowContent
@@ -57,6 +59,7 @@ const planks = {
 export function ShownViewer({
   opened,
   onClose,
+  showId,
   title,
   content,
   picture,
@@ -74,7 +77,7 @@ export function ShownViewer({
   const swipe = useRef<{ x: number; y: number } | null>(null)
 
   // Each opening, and each thing that takes the place of another, starts whole and from the top.
-  const what = JSON.stringify([content, picture?.full_path, local])
+  const what = JSON.stringify([showId, content, picture?.full_path, local])
   const [shown, setShown] = useState(() => ({
     opened,
     what,

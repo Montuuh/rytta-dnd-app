@@ -38,6 +38,10 @@ export const newShow = (content: ShowContent, label: string, file: PreparedFile 
   height: file?.height ?? null,
 })
 
+/** Its description goes only with the title it came with: a DM who changes one does not see the other. */
+export const titled = <C extends ShowContent>(content: C, title: string): C =>
+  content.kind === 'picture' && title !== content.title ? { ...content, title, alt: '' } : content
+
 /** An empty line starts a paragraph; one line break stays inside it. */
 export const paragraphs = (body: string): string[] =>
   tidy(body)

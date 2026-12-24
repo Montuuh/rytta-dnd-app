@@ -352,6 +352,15 @@ a.brand-bar {
 .top-notices:empty {
   display: none;
 }
+/* The height of those notices, which `useNoticesHeight` measures: whatever sticks to the top of a page
+   stops under them, and what is scrolled to lands under them. Not in a dialog, which is over them. */
+html {
+  --notices-h: 0px;
+  scroll-padding-top: var(--notices-h);
+}
+:is([role='dialog'], [role='alertdialog']) {
+  --notices-h: 0px;
+}
 
 /* RYT-013: connection line under the header. Opaque, so content scrolling under it never shows. */
 .connection-strip {
@@ -2563,7 +2572,7 @@ html[data-mantine-color-scheme='light'] .view-switch .mantine-SegmentedControl-i
   }
   .sheet-side {
     position: sticky;
-    top: 16px;
+    top: calc(var(--notices-h) + 16px);
     display: grid;
     gap: 12px;
   }
@@ -2762,7 +2771,7 @@ html[data-mantine-color-scheme='light'] .view-switch .mantine-SegmentedControl-i
 .purse-bar {
   flex-wrap: wrap;
   position: sticky;
-  top: 0;
+  top: var(--notices-h);
   z-index: 3;
   display: flex;
   align-items: center;

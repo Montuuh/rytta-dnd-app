@@ -55,7 +55,7 @@
 /* Phones: the search row stays at the top while the list scrolls with the page. */
 .bst:not([data-desk]) > .bst-toolbar-search {
   position: sticky;
-  top: 0;
+  top: var(--notices-h);
   z-index: 6;
   margin-inline: -4px;
   padding: 0 4px 4px;
@@ -65,7 +65,7 @@
 /* A row reached by Shift+Tab scrolls clear of the sticky search row (WCAG 2.4.11): the page
    reserves the row's height at the top while the phone or tablet bestiary is open. */
 html:has(.bst:not([data-desk])) {
-  scroll-padding-top: 8rem;
+  scroll-padding-top: calc(var(--notices-h) + 8rem);
 }
 .bst-toolbar-row {
   display: flex;
@@ -532,7 +532,7 @@ html:has(.bst:not([data-desk])) {
 }
 .bst-editor-switch {
   position: sticky;
-  top: 0;
+  top: var(--notices-h);
   z-index: 3;
 }
 .bst-editor-grid {
@@ -550,8 +550,8 @@ html:has(.bst:not([data-desk])) {
 }
 .bst-editor-grid .bst-preview {
   position: sticky;
-  top: 8px;
-  max-height: calc(100dvh - 210px);
+  top: calc(var(--notices-h) + 8px);
+  max-height: calc(100dvh - var(--notices-h) - 210px);
   overflow-y: auto;
 }
 .bst-editor-footer {
@@ -1077,7 +1077,7 @@ html:has(.bst:not([data-desk])) {
 /* Phones: the line stays under the pinned search row. */
 .bst:not([data-desk]) .bst-index-row {
   position: sticky;
-  top: var(--bst-search-height);
+  top: calc(var(--notices-h) + var(--bst-search-height));
   z-index: 5;
 }
 
@@ -1566,7 +1566,7 @@ html:has(.bst:not([data-desk])) {
 }
 .bst-actions.is-pinned {
   position: sticky;
-  top: 0;
+  top: var(--notices-h);
   z-index: 2;
   margin: 0 -16px;
   padding: 8px 16px;

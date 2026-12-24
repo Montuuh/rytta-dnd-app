@@ -1124,6 +1124,17 @@ for (const role of ['dm', 'player'] as const)
           await paper.evaluate((node) => parseFloat(getComputedStyle(node).fontSize)),
         ).toBeGreaterThanOrEqual(16)
         await audit(page)
+        if (name === 'poster' && size.width > size.height) {
+          // Side by side, so both are large: its picture is most of the height of the paper.
+          const [whole, picture, title] = [
+            (await paper.boundingBox())!,
+            (await paper.locator('.paper-picture').boundingBox())!,
+            (await paper.locator('.paper-title').boundingBox())!,
+          ]
+          expect(picture.x + picture.width).toBeLessThan(title.x)
+          expect(picture.height).toBeGreaterThan(whole.height * 0.7)
+          expect(whole.width).toBeGreaterThan(whole.height)
+        }
         if (process.env.RYT_EVIDENCE) {
           await page.waitForTimeout(400)
           await page.screenshot({

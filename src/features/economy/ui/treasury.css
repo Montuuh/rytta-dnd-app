@@ -91,7 +91,7 @@
 @container (min-width: 70em) {
   .tr-col-side {
     position: sticky;
-    top: 12px;
+    top: calc(var(--notices-h) + 12px);
   }
 }
 

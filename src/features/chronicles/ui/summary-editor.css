@@ -335,7 +335,7 @@ html[data-mantine-color-scheme='light'] :is(.sum-editor, .sum-clash) {
   }
   .sum-top {
     position: sticky;
-    top: 0;
+    top: var(--notices-h);
     z-index: 5;
     padding-top: env(safe-area-inset-top);
   }

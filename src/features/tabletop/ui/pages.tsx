@@ -40,6 +40,7 @@ import { TabletopLibrary } from './library'
 import { MeasureTape, PingRipple, StoryPlate } from './overlays'
 import { U } from './palette'
 import { useRouteText } from './distance'
+import { noticesOverBoard } from './notices-over-board'
 import { PhoneChip, PhoneStrip, PhoneTools } from './phone-map'
 import { TableScreen } from './table-screen'
 import { useTurnAnnouncement } from './use-turn-announcement'
@@ -504,7 +505,7 @@ function PlayerTabletop({ campaignId }: { campaignId: string }) {
               </button>
             )}
           </div>
-          <div className="tt-board-frame tt-player-board">
+          <div className="tt-board-frame tt-player-board" ref={noticesOverBoard}>
             {world}
             <div className="tt-zoom" role="group" aria-label={t('tabletop.zoom.label')}>
               <button

@@ -10,7 +10,7 @@
   }
   .quests-layout .quest-panel:not(.quest-placeholder) {
     position: sticky;
-    top: 80px;
+    top: max(80px, var(--notices-h) + 16px);
   }
 }
 .quest-panel {

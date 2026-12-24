@@ -36,16 +36,16 @@ export const shownTo = (items: readonly ShownItem[], userId: string): ShownItem[
   items.flatMap((item) => {
     const mine = item.people.some(({ user_id }) => user_id === userId)
     if (!item.keep || !mine) return []
-    const others = item.for_all
-      ? []
-      : item.people.flatMap(({ user_id, name }) => (user_id === userId || !name ? [] : [name]))
+    const rest = item.for_all ? [] : item.people.filter(({ user_id }) => user_id !== userId)
+    // Whoever has no name is counted: without them it would say "solo a ti" when it is not.
+    const others = rest.flatMap(({ name }) => name ?? []).slice(0, 3)
     return [
       {
         ...item,
         label: '',
         people: [],
-        others: others.slice(0, 3),
-        more: Math.max(0, others.length - 3),
+        others,
+        more: rest.length - others.length,
       },
     ]
   })

@@ -1,6 +1,6 @@
 # ADR 081: What the DM shows is a copy, for the people chosen, one at a time for each
 
-Date: 2026-12-23. Status: accepted for `RYT-266`; the migrations are not applied to the hosted project yet.
+Date: 2026-12-23. Status: accepted for `RYT-266`; the five migrations are applied to the hosted project; the media Worker is not released yet.
 
 ## Context
 

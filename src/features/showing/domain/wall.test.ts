@@ -44,4 +44,24 @@ describe('"Mostrado"', () => {
     expect(mine).toMatchObject({ id: id(51), label: '', people: [], others: ['Bruna'], more: 0 })
     expect(shownTo(items, tomas)).toEqual([])
   })
+
+  it('counts whoever has no name, so it never says "solo a ti" when it is not', () => {
+    const people = [
+      { user_id: ilse, name: 'Ilse' },
+      { user_id: tomas, name: null },
+    ]
+    const [two] = shownTo(shownItems(shownRow({ id: id(54), for_all: false, people })), ilse)
+    expect(two).toMatchObject({ others: [], more: 1 })
+    const [three] = shownTo(
+      shownItems(
+        shownRow({
+          id: id(55),
+          for_all: false,
+          people: [...people, { user_id: bruna, name: 'Bruna' }],
+        }),
+      ),
+      ilse,
+    )
+    expect(three).toMatchObject({ others: ['Bruna'], more: 1 })
+  })
 })

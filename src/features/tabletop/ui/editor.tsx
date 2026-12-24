@@ -82,6 +82,7 @@ import {
   type FogSettings,
   type Tool,
 } from './tools'
+import { noticesOverBoard } from './notices-over-board'
 import { useBoardView } from './viewport'
 
 /** The words for a failed write (see tabletopErrorCode). */
@@ -401,9 +402,9 @@ function EditorBody({
   /** The story card of an event goes to everybody by itself: if it cannot, the event still stands. */
   const showEventCard = ({ title, body, image_path }: Card) => {
     const id = ++attempts.current
-    const attempt = async () => {
+    const attempt = async (retry = false) => {
       try {
-        await showTools?.showCardToAll({ title, body, image_path })
+        await showTools?.showCardToAll({ title, body, image_path }, retry)
         setFailure((f) => (f?.id === id ? null : f))
       } catch (error) {
         const reason = error instanceof ShowError ? error.reason : 'unavailable'
@@ -421,7 +422,7 @@ function EditorBody({
         setFailure({
           id,
           message: words.join(' '),
-          retry: reason === 'forbidden' ? undefined : () => void attempt(),
+          retry: reason === 'forbidden' ? undefined : () => void attempt(true),
         })
       }
     }
@@ -1629,7 +1630,7 @@ function EditorBody({
               {strip}
             </OptionStrip>
           )}
-          <div className="tt-board-frame">
+          <div className="tt-board-frame" ref={noticesOverBoard}>
             <div
               className={`tt-viewport tool-${tool} ${moving || frameWaiting ? 'is-moving' : ''}`}
               {...board.bind}

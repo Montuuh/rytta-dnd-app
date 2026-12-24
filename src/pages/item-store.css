@@ -15,7 +15,7 @@
 /* The toolbar, the tabs and the status stay at the top while the items scroll. */
 .store-sticky {
   position: sticky;
-  top: 0;
+  top: var(--notices-h);
   z-index: 6;
   display: grid;
   gap: 8px;
@@ -28,7 +28,7 @@
 }
 /* A row reached by Shift+Tab scrolls clear of the sticky toolbar (WCAG 2.4.11). */
 html:has(.item-store) {
-  scroll-padding-top: 11rem;
+  scroll-padding-top: calc(var(--notices-h) + 11rem);
 }
 
 /* Every control of the toolbar shares one height: 48px, or the field's own height at large text.

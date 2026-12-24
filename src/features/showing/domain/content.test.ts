@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { missing, nearLimit, newShow, paragraphs, tooLong } from './content'
+import { missing, nearLimit, newShow, paragraphs, titled, tooLong } from './content'
 import { file } from './shows.fixture'
 
 const letter = {
@@ -20,6 +20,14 @@ describe('what is sent', () => {
       width: null,
       height: null,
     })
+  })
+  it('leaves the description behind when the DM changes the title it came with', () => {
+    const album = { kind: 'picture', title: 'El ahogado', alt: 'El ahogado en la orilla' } as const
+    expect(titled(album, 'El ahogado')).toEqual(album)
+    for (const title of ['', 'Algo en la orilla'])
+      expect(titled(album, title)).toEqual({ kind: 'picture', title, alt: '' })
+    const note = { kind: 'note', body: 'Uno' } as const
+    expect(titled(note, 'otro')).toBe(note)
   })
   it('takes the file and keeps the DM’s name within its limit', () => {
     const what = newShow({ kind: 'picture', title: '', alt: '' }, 'ñ'.repeat(130), file)

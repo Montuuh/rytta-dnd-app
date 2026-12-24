@@ -416,7 +416,7 @@ export function StoryPanel({ campaignId, live }: { campaignId: string; live: Liv
             if (file)
               image_path = await upload.mutateAsync({
                 kind: 'card',
-                file: (await prepareImage(file, 2048)).blob,
+                file: (await prepareImage(file, 2048, true)).blob,
               })
             await action.mutateAsync({
               kind: 'saveCard',

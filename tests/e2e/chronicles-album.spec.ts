@@ -531,6 +531,8 @@ test('RYT-266 the DM sees with whom, shows again and takes away for everybody', 
     })
   await expect(send).toHaveCount(0)
 
+  // A press right after the sheet goes may be the second of a double tap, and is not heard.
+  await page.waitForTimeout(450)
   // Escape leaves the question and not what is under it; a failure stays in the question.
   await curtain(page).getByRole('button', { name: 'Quitar', exact: true }).click()
   const ask = page.getByRole('dialog', { name: 'Quitar', exact: true })
@@ -549,6 +551,23 @@ test('RYT-266 the DM sees with whom, shows again and takes away for everybody', 
   await expect(curtain(page)).toHaveCount(0)
   await expect(tile(page, shown.picture)).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Lo que has mostrado' })).toBeFocused()
+})
+
+test('RYT-266 a picture without a title is called by when it was, for both', async ({ page }) => {
+  await identityFixture(page, { party: true, linkedPlayer: true, modules: ['party', 'chronicles'] })
+  await chronicleServer({ album: true, dm: true }).install(page)
+  const server = await showingFixture(page)
+  const bare = { kind: 'picture', content: { title: '', alt: '' }, ended: true } as const
+  const photo = server.put({ ...bare, label: 'Foto' })
+  const creature = server.put({ ...bare, label: 'Ahogado', minutesAgo: 20 * day })
+  await page.goto(`${album}?shown`)
+  await expect(tile(page, photo)).toContainText(/^Hoy, \d{1,2}:\d{2}/)
+  // The DM reads their own name for it; a Player, never.
+  await expect(tile(page, creature)).toContainText('Ahogado')
+  await enterPlayerView(page)
+  await expect(tile(page, photo)).toHaveText(/^Hoy, \d{1,2}:\d{2}$/)
+  await expect(tile(page, creature)).toHaveText(/^\d{1,2} \S+, \d{1,2}:\d{2}$/)
+  await expect(page.locator('body')).not.toContainText('Ahogado')
 })
 
 test('RYT-266 with the last one gone, the tab goes too and Rollos has the keyboard', async ({

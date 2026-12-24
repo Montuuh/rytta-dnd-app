@@ -91,6 +91,8 @@ async function newCreature(page: Page) {
 async function fromMenu(pane: Locator, page: Page, name: string, creature: string) {
   await pane.getByRole('button', { name: `Más acciones para ${creature}` }).click()
   await page.getByRole('menuitem', { name }).click()
+  // Until it has closed, Escape is the menu's and not the window's.
+  await expect(page.getByRole('menu')).toHaveCount(0)
 }
 
 for (const [language, theme] of [

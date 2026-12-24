@@ -283,10 +283,10 @@ export function StatBlockView({
     const box = scrollBox(heading)
     // Clear the sticky bar and the condensed head, whose height grows when large text wraps it.
     const head = pin.current?.firstElementChild as HTMLElement | null
+    const above = getComputedStyle(heading)
+    const px = (name: string) => parseFloat(above.getPropertyValue(name)) || 0
     const margin =
-      (parseFloat(getComputedStyle(heading).getPropertyValue('--sb-sticky-top')) || 0) +
-      (head?.offsetHeight ?? 0) +
-      12
+      (box ? 0 : px('--notices-h')) + px('--sb-sticky-top') + (head?.offsetHeight ?? 0) + 12
     const top = box
       ? heading.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop
       : heading.getBoundingClientRect().top + window.scrollY

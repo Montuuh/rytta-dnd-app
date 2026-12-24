@@ -296,7 +296,7 @@ html[data-mantine-color-scheme='light'] .chr-book-drawer {
 }
 .chr-book-pagebar {
   position: sticky;
-  top: calc(var(--app-shell-header-offset, 0px));
+  top: var(--notices-h);
   z-index: 5;
   display: flex;
   flex-wrap: wrap;
@@ -1114,10 +1114,10 @@ button.chr-book-mention:hover {
 }
 .chr-book-side {
   position: sticky;
-  top: 12px;
+  top: calc(var(--notices-h) + 12px);
   display: grid;
   gap: 8px;
-  max-height: calc(100dvh - 24px);
+  max-height: calc(100dvh - var(--notices-h) - 24px);
   overflow: auto;
   padding: 6px 10px 12px;
   border: 1px solid var(--app-border);

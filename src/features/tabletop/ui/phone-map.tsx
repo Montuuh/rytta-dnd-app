@@ -62,19 +62,13 @@ export function PhoneStrip({
     const node = strip.current
     if (!node || typeof ResizeObserver === 'undefined') return
     const root = document.documentElement
-    const notices = document.querySelector<HTMLElement>('.top-notices')
-    const measure = () => {
-      root.style.setProperty('--tt-pm-strip', `${node.offsetHeight}px`)
-      root.style.setProperty('--tt-pm-notices', `${notices?.offsetHeight ?? 0}px`)
-    }
+    const measure = () => root.style.setProperty('--tt-pm-strip', `${node.offsetHeight}px`)
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(node)
-    if (notices) observer.observe(notices)
     return () => {
       observer.disconnect()
       root.style.removeProperty('--tt-pm-strip')
-      root.style.removeProperty('--tt-pm-notices')
     }
   }, [])
   const yours = fight?.status === 'active' && active?.is_own === true

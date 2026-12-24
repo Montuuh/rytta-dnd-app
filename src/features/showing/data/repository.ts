@@ -92,18 +92,24 @@ export function createShowingRepository(client: AppSupabaseClient): ShowingRepos
       if (!answer.success) throw new ShowError('lost')
       return answer.data
     },
+    // Without an answer in time they fail: done twice they are done once.
     async stop(campaignId, showId) {
       await read(
         client.rpc('stop_showing', { ...of(campaignId), target_show: z.uuid().parse(showId) }),
+        AbortSignal.timeout(answerMs),
       )
     },
     async remove(campaignId, showId) {
       await read(
         client.rpc('remove_shown', { ...of(campaignId), target_show: z.uuid().parse(showId) }),
+        AbortSignal.timeout(answerMs),
       )
     },
     async mark(showId, closed) {
-      await read(client.rpc('mark_show', { target_show: z.uuid().parse(showId), closed }))
+      await read(
+        client.rpc('mark_show', { target_show: z.uuid().parse(showId), closed }),
+        AbortSignal.timeout(answerMs),
+      )
     },
     subscribe(userId, onSignal) {
       let stop: (() => void) | undefined

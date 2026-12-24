@@ -153,10 +153,26 @@ export function ShownWall({ campaignId, asPlayer }: ShownWallProps): ReactNode {
 
   const names = (words: readonly string[]) => new Intl.ListFormat(i18n.language).format(words)
   const kindOf = ({ content }: ShownItem) => t(`showing.kind.${content.kind}`)
+  /** The DM's own name for it, on their list alone, else its title; '' without either. */
+  const wordsOf = (item: ShownItem) => {
+    const label = dm ? item.label.trim() : ''
+    // A photo is noted as "Foto", which names nothing.
+    const generic = label === kindOf(item) || label === t('showing.kind.photo')
+    const pictured = item.content.kind === 'picture' || item.content.kind === 'card'
+    return (generic ? '' : label) || (pictured ? titleOf(item) : '')
+  }
+  const timeOf = (item: ShownItem) => {
+    const today = dayHere(item.shown_at) === dayHere(query.dataUpdatedAt)
+    const time = new Intl.DateTimeFormat(i18n.language, {
+      ...(!today && { day: 'numeric', month: 'short' }),
+      hour: 'numeric',
+      minute: '2-digit',
+    }).format(new Date(item.shown_at))
+    return today ? `${t('showing.today')}, ${time}` : time
+  }
+  // A wall of things called "Imagen" says nothing: without a title, when it was.
   const nameOf = (item: ShownItem) =>
-    (dm && item.label.trim()) ||
-    (item.content.kind === 'picture' || item.content.kind === 'card' ? titleOf(item) : '') ||
-    kindOf(item)
+    wordsOf(item) || (item.content.kind === 'picture' ? timeOf(item) : kindOf(item))
   /** A Player reads who else has it, as when it was shown: only them, or them and Bruna. */
   const nameFor = (item: ShownItem) => {
     const what = nameOf(item)
@@ -292,7 +308,7 @@ export function ShownWall({ campaignId, asPlayer }: ShownWallProps): ReactNode {
           picture={last.picture}
           alt={
             dm
-              ? nameOf(last)
+              ? wordsOf(last) || kindOf(last)
               : by
                 ? t('showing.pictureAlt', { name: by })
                 : t('showing.pictureAltDm')

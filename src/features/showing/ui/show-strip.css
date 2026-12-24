@@ -47,17 +47,6 @@
   -webkit-line-clamp: 2;
   line-clamp: 2;
 }
-.show-strip-count {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  color: var(--success);
-  font-family: var(--mantine-font-family);
-  font-size: var(--fs-meta);
-  font-style: normal;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
 .show-strip-look {
   display: flex;
   flex: 1 1 7.5rem;
@@ -92,28 +81,6 @@
     text-decoration: underline;
   }
 }
-.show-stop {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px 10px;
-  max-width: 100%;
-}
-.show-stop .mantine-Button-root {
-  height: auto;
-  min-height: 44px;
-  padding: 6px 12px;
-}
-.show-stop .mantine-Button-label {
-  white-space: normal;
-  line-height: 1.2;
-}
-.show-stop .mantine-Button-root[aria-disabled] {
-  cursor: default;
-  opacity: 0.62;
-}
 .show-strip .show-problem {
   max-width: 11rem;
   font-size: var(--fs-meta);
@@ -128,6 +95,9 @@
   flex-wrap: nowrap;
   margin-inline-end: 6px;
 }
+.show-strip > .show-seen .show-seen-words > b {
+  max-width: 5.5rem;
+}
 .show-strip-faces {
   --show-ground: var(--app-raised);
   padding: 9px 16px 11px;
@@ -140,9 +110,11 @@
   gap: 10px 8px;
 }
 /* With large text on a phone the button goes to a row of its own rather than squeeze the words. */
+/* A gap that a finger tells from "Ver". */
 .show-strip > .show-stop {
   flex: 0 1 auto;
   margin-inline-start: auto;
+  padding-inline-start: 8px;
 }
 
 /* Least height: one row, without the picture. */

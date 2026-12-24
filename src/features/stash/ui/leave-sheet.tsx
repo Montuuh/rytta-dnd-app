@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Button, Text, TextInput } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, Search } from 'lucide-react'
@@ -7,7 +7,9 @@ import { useAuth } from '@/features/auth'
 import { showsData } from '@/features/campaigns'
 import { inventoryQuery, Stepper } from '@/features/inventory'
 import { rankSearch } from '@/shared/lib/search-rank'
+import { focusLost } from '@/shared/ui/focus-lost'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
+import { useTouch } from '@/shared/ui/use-viewport'
 import type { StashWriter } from '../api'
 import { pickLots, pile, thingName, type Thing } from '../domain/things'
 import { withCount } from './format'
@@ -49,6 +51,28 @@ export function LeaveSheet({
   // What the satchel holds now, not what it held when the thing was touched.
   const there = chosen && (things.find((entry) => entry.key === chosen.key) ?? null)
   const thing = useKept(there, writer.held)
+  // It is not there any more, pressed or not: back to the list, which says so.
+  if (chosen && !thing && satchel.data) {
+    setChosen(null)
+    setSaid(t('stash.notLoose', { name: thingName(chosen, language) }))
+  }
+  const step = useRef<HTMLDivElement>(null)
+  const touch = useTouch()
+  const picked = chosen?.key
+  const stood = useRef(picked)
+  useEffect(() => {
+    if (stood.current === picked) return
+    stood.current = picked
+    // What was pressed went with the list, or with the thing. A finger does not want the keys over
+    // the sheet to change an amount that has its two buttons.
+    if (picked) {
+      const field = step.current?.querySelector('input')
+      ;(touch || !field
+        ? step.current?.querySelector<HTMLElement>('.stash-act-main')
+        : field
+      )?.focus()
+    } else if (focusLost()) list.current?.focus()
+  }, [picked, touch])
   const found = rankSearch(things, search, (entry) => [
     thingName(entry, language),
     entry.definition.name,
@@ -76,13 +100,17 @@ export function LeaveSheet({
         content={chosen.key}
         onClose={onClose}
       >
+        {/* The same line as the list's, so that a reader hears it change. */}
+        <p role="status" className="visually-hidden">
+          {`${name}. ${t('stash.have', { n: shown.quantity })}`}
+        </p>
         <div className="stash-plate stash-wood">
           <ThingPicture item={shown.definition} image={shown.image_path} size={132} />
           <p className="stash-plate-word">{t('stash.have', { n: shown.quantity })}</p>
         </div>
         {shown.notes && <p className="stash-line">{t('stash.noteGoes')}</p>}
         <WriteFailure writer={writer} />
-        <div className="stash-act">
+        <div className="stash-act" ref={step}>
           {shown.quantity > 1 && (
             <Stepper
               label={t('stash.amount')}
@@ -156,7 +184,7 @@ export function LeaveSheet({
         <TextInput
           type="search"
           aria-label={t('stash.searchOwn')}
-          placeholder={t('stash.searchOwn')}
+          placeholder={t('stash.searchHint')}
           leftSection={<Search size={16} aria-hidden="true" />}
           value={search}
           onChange={(event) => setSearch(event.currentTarget.value)}

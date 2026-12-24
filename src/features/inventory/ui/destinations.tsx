@@ -5,6 +5,7 @@ import { Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { packImageOptions } from '@/shared/api/pack-images'
+import { nameFit } from '@/shared/lib/name-fit'
 import { paintingUrl } from '@/shared/lib/paintings'
 import { classThemeIds } from '@/shared/theme/class-themes'
 import { artUrl, itemPaintingUrl } from '@/shared/ui/art-url'
@@ -78,12 +79,6 @@ function PersonFace({ campaignId, person }: { campaignId: string; person: LootPe
   )
 }
 
-/** Names break between words only: one word too long for its column is smaller, or ends in "…". */
-const fitOf = (name: string) => {
-  const longest = Math.max(...name.split(/\s+/).map((word) => word.length))
-  return longest > 10 ? 'cut' : longest > 7 ? 'small' : undefined
-}
-
 function Inside({
   art,
   name,
@@ -106,7 +101,7 @@ function Inside({
           </span>
         )}
       </span>
-      <span className="dest-name" data-fit={fitOf(name)} title={name}>
+      <span className="dest-name" data-fit={nameFit(name)} title={name}>
         {name}
       </span>
       {away && <small> {t('loot.away')}</small>}

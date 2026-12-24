@@ -155,11 +155,11 @@
 .item-sheet-pane {
   --sheet-picture: 140px;
   position: sticky;
-  top: var(--store-sticky-h, 120px);
+  top: calc(var(--notices-h) + var(--store-sticky-h, 120px));
   display: grid;
   gap: 12px;
   align-content: start;
-  max-height: calc(100dvh - var(--store-sticky-h, 120px) - 16px);
+  max-height: calc(100dvh - var(--notices-h) - var(--store-sticky-h, 120px) - 16px);
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 12px 16px 16px;

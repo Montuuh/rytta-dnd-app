@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import {
@@ -679,6 +680,131 @@ test('with four people, two things and gold every destination is in sight, and n
   await audit(page, info, 'loot-in-sight')
 })
 
+/** The things of the SRD and the basics whose words are longest, in one language. */
+function longestNames(language: 'es' | 'en', most: number) {
+  const read = (file: string) =>
+    JSON.parse(readFileSync(`tests/fixtures/srd/items/${file}.json`, 'utf8'))
+  const names = [
+    ...read('basic-items').items.map(
+      (item: { name: { es: string; en: string } }) => item.name[language],
+    ),
+    ...read('magic-items').entries.map((item: Record<string, string>) => item[`name_${language}`]),
+  ] as string[]
+  const longest = (name: string) => Math.max(...name.split(/\s+/).map((word) => word.length))
+  return [...new Set(names)].sort((a, b) => longest(b) - longest(a)).slice(0, most)
+}
+/** A phone 360 px wide: its scrollbar takes no room. */
+async function narrowPhone(page: Page, height: number) {
+  await page.setViewportSize({ width: 360, height })
+  await page.addInitScript(() =>
+    addEventListener('DOMContentLoaded', () => {
+      const style = document.createElement('style')
+      style.textContent = '::-webkit-scrollbar { display: none }'
+      document.head.append(style)
+    }),
+  )
+}
+/** Words written on more than one line. */
+const brokenWords = (names: Locator) =>
+  names.evaluateAll((all) =>
+    all.flatMap((name) => {
+      const text = name.firstChild!
+      return [...text.textContent!.matchAll(/\S+/g)]
+        .filter(({ 0: word, index }) => {
+          const range = document.createRange()
+          range.setStart(text, index)
+          range.setEnd(text, index + word.length)
+          // A word with a hyphen may end a line there.
+          if (/[-/]/.test(word)) return false
+          return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size > 1
+        })
+        .map(({ 0: word }) => word)
+    }),
+  )
+
+for (const language of ['es', 'en'] as const)
+  test(`${language} no word of a thing breaks in two at 360, at 100% nor at 150% text`, async ({
+    page,
+  }, info) => {
+    test.skip(!info.project.name.endsWith('mobile'), 'A phone')
+    await narrowPhone(page, 800)
+    await wear(page, language, 'dark')
+    const batches: { id: string; name: string; allocations: Line[] }[] = []
+    const { fixture, ids } = await table(page, { batches })
+    const base = fixture.inventory.definitions.find((entry) => entry.id === ids.lantern)!
+    const things = longestNames(language, 60).map((name) => ({
+      ...base,
+      id: crypto.randomUUID(),
+      name,
+    }))
+    fixture.inventory.definitions.push(...things)
+    batches.push({
+      id: crypto.randomUUID(),
+      name: 'SRD',
+      allocations: things.map(({ id }) => ({ stash: true, definition_id: id, quantity: 1000 })),
+    })
+    await page.goto(lootUrl)
+    await loot(page)
+      .getByRole('button', {
+        name: language === 'es' ? 'Usar un lote guardado' : 'Use a saved batch',
+      })
+      .click()
+    await loot(page).getByRole('button', { name: 'SRD', exact: true }).click()
+    const names = loot(page).locator('.loot-line-name')
+    await expect(names).toHaveCount(60)
+    for (const size of ['100%', '150%']) {
+      await page.evaluate((size) => (document.documentElement.style.fontSize = size), size)
+      expect(await brokenWords(names), size).toEqual([])
+      // Nor is anything cut: the amount, its four digits and the cross are whole inside the view.
+      expect(
+        await loot(page)
+          .locator('.loot-line-head')
+          .evaluateAll((heads) =>
+            heads
+              .filter((head) => {
+                const input = head.querySelector('input')!
+                const edge = Math.max(
+                  ...[...head.querySelectorAll('*')].map((x) => x.getBoundingClientRect().right),
+                )
+                return edge > innerWidth || input.scrollWidth > input.clientWidth + 1
+              })
+              .map((head) => head.textContent),
+          ),
+        size,
+      ).toEqual([])
+      await audit(page, info, `loot-srd-${language}-${size.slice(0, 3)}-360`)
+    }
+  })
+
+test('at 360 the gold and its faces are in sight with four people and two things', async ({
+  page,
+}, info) => {
+  test.skip(!info.project.name.endsWith('mobile'), 'A phone')
+  await narrowPhone(page, 800)
+  await table(page)
+  await page.goto(lootUrl)
+  await add(page, 'Poción de curación')
+  await add(page, 'Farol de niebla')
+  await loot(page).getByRole('button', { name: 'Añadir oro' }).click()
+  await loot(page).getByRole('textbox', { name: 'Cuánto oro (po)' }).fill('120')
+  await loot(page).evaluate((node) => {
+    for (const each of [node, ...node.querySelectorAll('*')]) each.scrollTop = 0
+  })
+  const under = async (part: Locator) => {
+    const box = (await part.boundingBox())!
+    const dock = (await loot(page).locator('.loot-dock').boundingBox())!
+    return box.y + box.height - dock.y
+  }
+  const gold = line(page, 'Oro')
+  expect(await under(gold.locator('.dest-row'))).toBeLessThanOrEqual(1)
+  await audit(page, info, 'loot-in-sight-360')
+  // With the browser's bars taking 60 px more, at least every face and its name.
+  await page.setViewportSize({ width: 360, height: 740 })
+  for (const name of await gold.locator('.dest-name').all())
+    expect(await under(name)).toBeLessThanOrEqual(1)
+  await audit(page, info, 'loot-in-sight-360x740')
+})
+
 test('a tap beside the view does not throw away what is prepared', async ({ page }) => {
   await table(page)
   await page.goto(lootUrl)
@@ -748,6 +874,9 @@ for (const language of ['es', 'en'] as const)
     await loot(page)
       .getByRole('textbox', { name: es ? 'Cuánto oro (po)' : 'How much gold (gp)' })
       .fill('1234567,89'.replace(',', es ? ',' : '.'))
+    // The unit is there too, whole.
+    const amount = loot(page).locator('.loot-gold-amount input')
+    expect(await amount.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true)
     await audit(page, info, `loot-150-end-${language}`)
     await line(page, long).scrollIntoViewIfNeeded()
     await loot(page)

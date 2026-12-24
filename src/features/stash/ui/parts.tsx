@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Alert, Button, type ButtonProps } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import { Drawer } from '@/shared/ui/overlays'
@@ -27,31 +27,57 @@ export function StashSheet({
 }) {
   const { t } = useTranslation()
   const phone = usePhone()
+  const [asked, setAsked] = useState(false)
+  if (asked && !busy) setAsked(false)
   useHoldSecondTap(content)
   return (
     <Drawer
       opened
       onClose={() => {
-        if (!busy) onClose()
+        if (busy) setAsked(true)
+        else onClose()
       }}
       closeOnEscape={!busy}
       closeOnClickOutside={!busy}
       position={phone ? 'bottom' : 'right'}
       size={phone ? 'auto' : 420}
       title={title}
-      closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
+      closeButtonProps={{
+        'aria-label': t('common.close'),
+        'aria-disabled': busy || undefined,
+        size: 44,
+      }}
       classNames={{ content: 'stash-sheet', title: 'stash-sheet-title', body: 'stash-sheet-body' }}
     >
-      {busy && <HoldBack />}
       {children}
+      {busy && <Waiting asked={asked} />}
     </Drawer>
   )
 }
 
-/** While it is mounted, Back does nothing: it neither closes the sheet nor leaves the page. */
-export function HoldBack() {
+const slowMs = 1500
+
+/**
+ * While a write is on its way what holds it stays: Back neither closes it nor leaves the page. It says
+ * why as soon as somebody tries to close it, or when the answer takes its time.
+ */
+export function Waiting({ asked = false }: { asked?: boolean }) {
+  const { t } = useTranslation()
   const [turn, setTurn] = useState(0)
-  return <HeldEntry key={turn} onBack={() => setTurn(turn + 1)} />
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlow(true), slowMs)
+    return () => window.clearTimeout(timer)
+  }, [])
+  const says = asked || slow || turn > 0
+  return (
+    <>
+      <HeldEntry key={turn} onBack={() => setTurn(turn + 1)} />
+      <p role="status" className="stash-line stash-waiting" data-empty={says ? undefined : ''}>
+        {says && t('stash.waits')}
+      </p>
+    </>
+  )
 }
 function HeldEntry({ onBack }: { onBack: () => void }) {
   useBackToClose(true, onBack)
@@ -97,6 +123,8 @@ export function ActButton({
   return (
     <Button
       {...props}
+      // Enter still held from what brought the keyboard here is not a press of this.
+      onKeyDown={(event) => event.repeat && event.preventDefault()}
       aria-disabled={(writer.held && !lost) || (blocked && !lost) || undefined}
       aria-describedby={describedBy}
       onClick={() => {

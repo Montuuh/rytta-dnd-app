@@ -1,12 +1,14 @@
 /* RYT-265: where a thing goes, a face or the group's sack, with a tick and its name under it. */
+/* It takes a little of the margin beside it, so four faces share a row at 360 px. */
 .dest-row {
   display: flex;
   align-items: flex-start;
   min-width: 0;
+  margin-inline-end: -8px;
 }
 .dest-first {
   display: grid;
-  flex: 0 0 4.25rem;
+  flex: 0 0 4rem;
   align-content: start;
 }
 .dest-rule {
@@ -19,7 +21,7 @@
 .dest-faces {
   flex: 1;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(3.875rem, 1fr));
   gap: 4px 0;
   min-width: 0;
 }
@@ -38,6 +40,10 @@
   line-height: 1.2;
   text-align: center;
   cursor: pointer;
+}
+/* "All" comes right under the sack, with 44 px of its own. */
+.dest-first > .dest:not(:last-child) {
+  padding-bottom: 0;
 }
 .dest:focus-visible,
 .dest:has(input:focus-visible) {

@@ -129,7 +129,19 @@
   container: view-switch / inline-size;
   flex-wrap: wrap;
 }
-@container view-switch (max-width: 20rem) {
+/* A narrow phone: the four words in one row, a little closer. */
+@container view-switch (max-width: 20.5rem) {
+  .view-switch[data-four] .view-switch-label {
+    font-size: 0.8125rem;
+  }
+  .view-switch[data-four] .mantine-SegmentedControl-label {
+    padding-inline: 1px;
+  }
+}
+@container view-switch (max-width: 19rem) {
+  .view-switch[data-four] .view-switch-label {
+    font-size: var(--fs-meta);
+  }
   .view-switch[data-four] > .mantine-SegmentedControl-control {
     flex: 1 0 50%;
   }

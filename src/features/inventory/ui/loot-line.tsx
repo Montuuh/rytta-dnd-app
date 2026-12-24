@@ -29,23 +29,27 @@ export function LootLineFrame({
     <fieldset className={`loot-line${className ? ` ${className}` : ''}`} disabled={disabled}>
       <legend className="visually-hidden">{name}</legend>
       <div className="loot-line-head">
-        {picture}
-        <span className="loot-line-text">
-          <span className="loot-line-name user-copy" aria-hidden="true">
-            {name}
+        <div className="loot-line-what">
+          {picture}
+          <span className="loot-line-text">
+            <span className="loot-line-name user-copy" aria-hidden="true">
+              {name}
+            </span>
+            {each && <span className="loot-line-each">{each}</span>}
           </span>
-          {each && <span className="loot-line-each">{each}</span>}
-        </span>
-        <div className="loot-line-amount">{amount}</div>
-        <ActionIcon
-          className="loot-line-remove"
-          variant="subtle"
-          size={44}
-          aria-label={removeLabel}
-          onClick={onRemove}
-        >
-          <X size={18} aria-hidden="true" />
-        </ActionIcon>
+        </div>
+        <div className="loot-line-amount">
+          {amount}
+          <ActionIcon
+            className="loot-line-remove"
+            variant="subtle"
+            size={44}
+            aria-label={removeLabel}
+            onClick={onRemove}
+          >
+            <X size={18} aria-hidden="true" />
+          </ActionIcon>
+        </div>
       </div>
       {children}
     </fieldset>

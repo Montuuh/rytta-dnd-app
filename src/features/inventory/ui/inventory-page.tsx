@@ -77,11 +77,18 @@ export type StashSlot = {
     onOpenChange: (open: boolean) => void
     /** A write on its way (`sent`) or without an answer (`lost`): the card stays as it is until then. */
     onHeld: (state: 'sent' | 'lost' | null) => void
+    /** It was not in the satchel any more, in words. */
+    onGone: (text: string) => void
     /** What was done, in words; `all` when the whole stack went. */
     onLeft: (text: string, all: boolean) => void
   }>
   /** What was just left, over the bar, with the way to the stash. */
-  Left: ComponentType<{ text: string; onSee: () => void; onClose: (pressed: boolean) => void }>
+  Left: ComponentType<{
+    text: string
+    failed: boolean
+    onSee: () => void
+    onClose: (pressed: boolean) => void
+  }>
 }
 
 export function InventoryPage({ stash }: { stash?: StashSlot }) {
@@ -152,7 +159,7 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
   >(null)
   const [notice, setNotice] = useState<string | null>(null)
   // What was just left in the stash, with the way to it.
-  const [left, setLeft] = useState<string | null>(null)
+  const [left, setLeft] = useState<{ text: string; failed: boolean } | null>(null)
   // What is being left there, as it was when it was pressed.
   const [held, setHeld] = useState<{ stack: ItemStack; state: 'sent' | 'lost' } | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -408,7 +415,7 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
       />
       {/* Announce through an out-of-flow live region; show the text only when present. */}
       <div aria-live="polite" className="visually-hidden-live">
-        {notice ?? left}
+        {notice ?? (left?.failed ? null : left?.text)}
       </div>
       {notice && (
         <Text size="sm" aria-hidden="true" className="inventory-notice">
@@ -516,6 +523,7 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
           dm={dm && !playerPreview}
           pending={action.isPending || held !== null}
           held={held !== null}
+          waiting={held?.state === 'sent'}
           error={error}
           undo={
             fuse && fuse.characterId === character.id && canEdit
@@ -542,11 +550,18 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
                     characterId={character.id}
                     disabled={action.isPending}
                     onHeld={(state) => setHeld(state && { stack: openStack, state })}
+                    onGone={(text) => {
+                      setCard(null)
+                      setError(null)
+                      setNotice(null)
+                      setLeft({ text, failed: true })
+                      restoreFocus(true, true)
+                    }}
                     onLeft={(text, all) => {
                       setCard(null)
                       setError(null)
                       setNotice(null)
-                      setLeft(text)
+                      setLeft({ text, failed: false })
                       restoreFocus(all, true)
                     }}
                   />
@@ -724,7 +739,8 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
       )}
       {left && stash && !openStack && (
         <stash.Left
-          text={left}
+          text={left.text}
+          failed={left.failed}
           onSee={() => {
             setLeft(null)
             setView('stash')

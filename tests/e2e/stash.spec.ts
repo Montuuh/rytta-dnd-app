@@ -8,7 +8,13 @@ import {
   identityFixture,
   peerId,
 } from './fixtures/identity.ts'
-import { capture, expectNamesHoldText, expectTouchTargets, limitMatrix } from './fixtures/audit.ts'
+import {
+  capture,
+  expectNamesHoldText,
+  expectTouchTargets,
+  limitMatrix,
+  placeholderRoom,
+} from './fixtures/audit.ts'
 import { enterPlayerView } from './fixtures/player-view.ts'
 import { realtimeFixture } from './fixtures/realtime.ts'
 import { shopsFixture } from './fixtures/shops.ts'
@@ -745,7 +751,8 @@ test('a write on its way holds its sheet, and what was lost never moves another 
   await expect(sheet(page).getByRole('button', { name: 'Cogiendo…' })).toBeVisible()
   // Escape, the cross, Back and the page behind: it waits with the write.
   await page.keyboard.press('Escape')
-  await sheet(page).getByRole('button', { name: 'Cerrar' }).click()
+  // Forced: the browser driver itself would wait for a cross that is marked as waiting.
+  await sheet(page).getByRole('button', { name: 'Cerrar' }).click({ force: true })
   await page.goBack()
   await page.mouse.click(5, 5)
   await expect(sheet(page)).toHaveAccessibleName('Antorcha')
@@ -1143,3 +1150,208 @@ test('Movimientos keeps a readable width on a wide screen', async ({ page }) => 
   await page.goto(stashUrl)
   expect((await moves(page).first().boundingBox())!.width).toBeLessThanOrEqual(704)
 })
+
+/** The storeroom's read waits for the returned call, or is refused. */
+async function holdStoreroom(page: Page) {
+  let letGo = () => {}
+  let fails = false
+  const held = new Promise<void>((resolve) => (letGo = resolve))
+  await page.route('**/rest/v1/item_definitions?*', async (route) => {
+    if (fails) return route.fulfill({ status: 400, body: '{"message":"no"}' })
+    await held
+    return route.fallback()
+  })
+  return {
+    release: () => letGo(),
+    refuse: (on: boolean) => {
+      fails = on
+    },
+  }
+}
+
+test('the DM’s "Dejar algo" on a slow line says so where it was pressed, and opens there', async ({
+  page,
+}, info) => {
+  const { stash, define } = await table(page, { player: false })
+  for (let n = 0; n < 60; n += 1) stash.put(define(`Trasto ${n}`))
+  const storeroom = await holdStoreroom(page)
+  await page.goto(stashUrl)
+  await page.getByRole('button', { name: 'Dejar algo' }).click()
+  const waiting = page.locator('.stash-tools').getByRole('button', { name: 'Abriendo…' })
+  await expect(waiting).toBeInViewport()
+  await expect(waiting).toHaveAttribute('aria-disabled', 'true')
+  await capture(page, info.outputPath('opening.png'), { fullPage: false })
+  storeroom.release()
+  await expect(page.getByRole('dialog', { name: 'Repartir botín' })).toBeVisible()
+})
+
+test('it does not open over a DM who has gone on to something else', async ({ page }) => {
+  await table(page, { player: false })
+  const storeroom = await holdStoreroom(page)
+  await page.goto(stashUrl)
+  await page.getByRole('button', { name: 'Dejar algo' }).click()
+  await expect(page.getByRole('button', { name: 'Abriendo…' })).toBeVisible()
+  await thing(page, /^Cuerda/).click()
+  await expect(sheet(page)).toHaveAccessibleName('Cuerda de cáñamo')
+  const read = page.waitForResponse(/item_definitions/)
+  storeroom.release()
+  await read
+  await page.waitForTimeout(800)
+  await expect(sheet(page)).toHaveCount(1)
+  await expect(sheet(page)).toHaveAccessibleName('Cuerda de cáñamo')
+  await page.keyboard.press('Escape')
+  await expect(sheet(page)).toHaveCount(0)
+  // Asked again, it is there at once.
+  await page.getByRole('button', { name: 'Dejar algo' }).click()
+  await expect(page.getByRole('dialog', { name: 'Repartir botín' })).toBeVisible()
+})
+
+test('a storeroom that cannot be read is said on the button, which tries again', async ({
+  page,
+}, info) => {
+  await table(page, { player: false })
+  const storeroom = await holdStoreroom(page)
+  storeroom.release()
+  storeroom.refuse(true)
+  await page.goto(stashUrl)
+  await page.getByRole('button', { name: 'Dejar algo' }).click()
+  const again = page.getByRole('button', { name: 'No se pudo abrir. Reintentar' })
+  await expect(again).toBeInViewport({ timeout: 20_000 })
+  await audit(page, info, 'open-failed')
+  storeroom.refuse(false)
+  await again.click()
+  await expect(page.getByRole('dialog', { name: 'Repartir botín' })).toBeVisible()
+})
+
+test('choosing a thing to leave keeps the keyboard in the sheet and says what it is', async ({
+  page,
+}) => {
+  const { stash } = await table(page, {}, { empty: true })
+  await page.goto(stashUrl)
+  await page.getByRole('button', { name: 'Dejar algo' }).click()
+  await sheet(page)
+    .getByRole('button', { name: /^Poción de curación/ })
+    .focus()
+  await page.keyboard.press('Enter')
+  await expect(sheet(page)).toHaveAccessibleName('Poción de curación')
+  await expect(sheet(page).getByRole('status').first()).toHaveText('Poción de curación. Llevas 3')
+  await expect(
+    sheet(page)
+      .getByRole('textbox', { name: 'Cantidad' })
+      .or(sheet(page).getByRole('button', { name: 'Dejar 1 en el alijo' }))
+      .and(page.locator(':focus')),
+  ).toHaveCount(1)
+  await sheet(page).getByRole('button', { name: 'Volver' }).click()
+  // One unit: straight to the button. Enter still held from the tile does not press it.
+  await sheet(page)
+    .getByRole('button', { name: /^Espada larga/ })
+    .focus()
+  await page.keyboard.down('Enter')
+  await expect(sheet(page).getByRole('button', { name: 'Dejar en el alijo' })).toBeFocused()
+  await page.keyboard.down('Enter')
+  await page.keyboard.down('Enter')
+  await page.keyboard.up('Enter')
+  await page.waitForTimeout(300)
+  expect(stash.sent('leave_in_stash')).toHaveLength(0)
+})
+
+test('leaving what is no longer in the satchel says so, in the sheet and in its card', async ({
+  page,
+}, info) => {
+  const { fixture, stash } = await table(page, {}, { empty: true })
+  const loses = (id: string) => {
+    fixture.inventory.stacks.find((stack) => stack.id === id)!.quantity = 0
+  }
+  const [, sword, , shield] = fixture.inventory.stacks
+  await page.goto(stashUrl)
+  await page.getByRole('button', { name: 'Dejar algo' }).click()
+  await sheet(page)
+    .getByRole('button', { name: /^Espada larga/ })
+    .click()
+  loses(sword!.id)
+  await handMoves(page)
+  await sheet(page).getByRole('button', { name: 'Dejar en el alijo' }).click()
+  await expect(sheet(page).getByRole('status').first()).toHaveText(
+    'Espada larga: ya no está en la mochila. No se ha movido nada.',
+  )
+  await expect(sheet(page).getByRole('button', { name: /^Espada larga/ })).toHaveCount(0)
+  expect(
+    await page.evaluate(() => document.activeElement?.closest('[role="dialog"]') !== null),
+  ).toBe(true)
+  await audit(page, info, 'not-loose')
+  await page.keyboard.press('Escape')
+  await page.locator('.view-switch').getByText('Mochila', { exact: true }).click()
+  await page.getByRole('button', { name: /^Escudo, / }).click()
+  loses(shield!.id)
+  await handMoves(page)
+  await sheet(page).getByRole('button', { name: 'Dejar en el alijo' }).click()
+  await expect(sheet(page)).toHaveCount(0)
+  await expect(notice(page).getByRole('alert')).toHaveText(
+    'Escudo: ya no está en la mochila. No se ha movido nada.',
+  )
+  await expect(notice(page).getByRole('button', { name: 'Ver el alijo' })).toHaveCount(0)
+  expect(stash.units()).toBe(0)
+})
+
+test('the cross waits with the write, and says why', async ({ page }, info) => {
+  const { stash } = await table(page)
+  stash.delay('take_from_stash', 4000)
+  await page.goto(stashUrl)
+  await thing(page, /^Cuerda/).click()
+  await sheet(page).getByRole('button', { name: 'Coger', exact: true }).click()
+  const cross = sheet(page).getByRole('button', { name: 'Cerrar' })
+  await expect(cross).toHaveAttribute('aria-disabled', 'true')
+  await cross.click({ force: true })
+  await expect(sheet(page)).toContainText(
+    'Esperando la respuesta: se podrá cerrar en cuanto llegue.',
+  )
+  await capture(page, info.outputPath('waits.png'), { fullPage: false })
+  await expect(notice(page)).toContainText('Has cogido Cuerda')
+})
+
+test('from many things there is a way to Movimientos and back', async ({ page }, info) => {
+  const { stash, ids, define } = await table(page)
+  for (let n = 0; n < 60; n += 1) stash.put(define(`Trasto ${n}`))
+  stash.past({ kind: 'left', character_id: beaId, definition_id: ids.torch, quantity: 1 }, 5)
+  await page.goto(stashUrl)
+  await expect(moves(page)).toHaveCount(1)
+  await audit(page, info, 'to-moves')
+  await page.locator('.stash-tools').getByRole('button', { name: 'Movimientos' }).click()
+  await expect(page.getByRole('heading', { name: 'Movimientos' })).toBeFocused()
+  await expect(moves(page).first()).toBeInViewport()
+  await capture(page, info.outputPath('moves-end.png'), { fullPage: false })
+  await page.getByRole('button', { name: 'Volver a las cosas' }).click()
+  await expect(page.getByRole('heading', { name: 'Alijo', exact: true })).toBeFocused()
+  await expect(page.getByRole('searchbox', { name: 'Buscar en el alijo' })).toBeInViewport()
+})
+
+for (const language of ['es', 'en'] as const)
+  test(`${language} a phone of 360: the four views in one row, the search’s hint whole`, async ({
+    page,
+  }, info) => {
+    limitMatrix(info, false)
+    await page.addInitScript(
+      (language) => localStorage.setItem('rytta-language', language),
+      language,
+    )
+    // The desktop engine keeps 15 px for the scrollbar.
+    await page.setViewportSize({ width: 375, height: 800 })
+    const { stash, define } = await table(page)
+    for (let n = 0; n < 60; n += 1) stash.put(define(`Trasto ${n}`))
+    await page.goto(stashUrl)
+    await expect(thing(page, /^Trasto 59/)).toBeVisible()
+    expect((await page.locator('.view-switch').boundingBox())!.width).toBe(328)
+    const labels = page.locator('.view-switch .mantine-SegmentedControl-label')
+    const boxes = await labels.evaluateAll((all) =>
+      all.map((label) => {
+        const text = label.querySelector('.view-switch-label > span')!.getBoundingClientRect()
+        const { top, left, right } = label.getBoundingClientRect()
+        return { top: Math.round(top), fits: text.left >= left && text.right <= right }
+      }),
+    )
+    expect(new Set(boxes.map((box) => box.top)).size).toBe(1)
+    expect(boxes.every((box) => box.fits)).toBe(true)
+    const hint = await placeholderRoom(page.getByRole('searchbox'))
+    expect(hint.text).toBeLessThanOrEqual(hint.room)
+    await audit(page, info, `narrow-${language}`)
+  })

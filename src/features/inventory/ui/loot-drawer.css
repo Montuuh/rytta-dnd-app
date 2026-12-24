@@ -36,54 +36,65 @@
   gap: 4px;
 }
 .loot-line-head {
-  display: grid;
-  grid-template: 'picture text amount remove' / 46px minmax(0, 1fr) auto 44px;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0 10px;
+  gap: 4px 8px;
+}
+/* As narrow as its longest word at least: when that has no room beside the amount, the amount goes
+   to a row of its own. Only a word longer than the whole row is ever broken. */
+.loot-line-what {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 8px;
+  width: min-content;
+  min-width: 0;
 }
 .loot-line-picture {
+  flex: none;
   width: 46px;
   height: 46px;
 }
+/* Blocks, not a grid: a grid would not count the longest word in its narrowest width. */
 .loot-line-text {
-  grid-area: text;
-  display: grid;
-  gap: 2px;
+  flex: 1;
   min-width: 0;
 }
-.loot-line-name {
-  min-width: 0;
+.loot-line .loot-line-name {
+  display: block;
   font-weight: 700;
   line-height: 1.25;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .loot-line-each {
+  display: block;
+  margin-top: 2px;
   color: var(--app-muted);
   font-size: var(--fs-meta);
   line-height: 1.25;
 }
+/* Its cross stands over the margin of the view, as the one that closes it. */
 .loot-line-amount {
-  grid-area: amount;
-  min-width: 0;
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  margin-inline: auto -10px;
 }
 .loot-line-amount .amount-input {
   width: 2.75rem;
   min-width: 2.75rem;
+  padding: 0;
 }
 /* The line that says why an amount was changed is under the row without moving it. */
 .loot-line-amount .amount-reason:empty {
   padding: 0;
 }
+/* 44 px at any text size, level with the amount. */
 .loot-line-remove {
-  grid-area: remove;
-  margin-inline-start: -10px;
-}
-/* With large text the amount has a row of its own. */
-@container loot-view (max-width: 19rem) {
-  .loot-line-head {
-    grid-template: 'picture text remove' 'amount amount amount' / 46px minmax(0, 1fr) 44px;
-    row-gap: 8px;
-  }
+  --ai-size: 44px !important;
+  flex: none;
+  margin-top: 1px;
 }
 .loot-line-remove:disabled,
 .loot-add > .mantine-Button-root:disabled {
@@ -124,7 +135,9 @@
   display: grid;
   gap: 6px;
   margin-top: auto;
-  padding: 10px 0 4px;
+  /* As wide as what passes under it: the faces and the crosses use the view's margin. */
+  margin-inline: -10px;
+  padding: 10px 10px 4px;
   background: var(--mantine-color-body);
 }
 .loot-dock .mantine-Button-label {

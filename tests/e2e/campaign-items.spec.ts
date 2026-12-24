@@ -58,6 +58,7 @@ test('RYT-181 the loot view picks alphabetically, toggles recipients, delivers i
   await expect(picker.getByRole('button')).toHaveCount(1)
   await picker.getByRole('button', { name: /Poción de curación/ }).click()
   await expect(dialog.getByRole('button', { name: 'Añadir objeto', exact: true })).toBeFocused()
+  await handOff(page)
   const potion = dialog.getByRole('group', { name: 'Poción de curación', exact: true })
   const who = (line: typeof potion, name: string) => line.getByRole('button', { name, exact: true })
   // RYT-265: a new line is for the stash, so the action is ready; a face takes its place.

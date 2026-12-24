@@ -91,6 +91,10 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
+/* What went wrong is read whole. */
+.stash-thing-add .stash-thing-name {
+  -webkit-line-clamp: 4;
+}
 .stash-thing-recent {
   color: var(--stash-gold);
   font-size: var(--fs-meta);
@@ -176,6 +180,10 @@
   color: var(--stash-ink);
   background: rgba(12, 7, 4, 0.6);
   border-color: var(--stash-line);
+}
+.stash-tools .quiet-link {
+  color: var(--stash-ink);
+  text-decoration-color: var(--stash-line);
 }
 .stash-leave-top:hover {
   color: var(--stash-ink);
@@ -308,6 +316,15 @@
 }
 .stash-line[data-empty] {
   position: absolute;
+}
+.stash-waiting {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.stash-sheet .mantine-Drawer-close[aria-disabled='true'],
+.item-card-drawer .mantine-Drawer-close[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: progress;
 }
 .stash-line-strong {
   font-weight: 600;
@@ -658,13 +675,22 @@ button.stash-person {
 .stash-journal {
   max-width: 44rem;
 }
-.stash-journal > h2 {
-  margin: 0 0 6px;
+.stash-journal-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
+  margin-bottom: 6px;
+}
+.stash-journal h2 {
+  margin: 0;
+  scroll-margin-top: 16px;
   font-family: Georgia, Cambria, serif;
   font-size: var(--fs-h3);
   font-weight: 500;
 }
-.stash-journal > h2:focus {
+.stash-journal h2:focus {
   outline: none;
 }
 .stash-moves {

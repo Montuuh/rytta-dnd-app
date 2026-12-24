@@ -376,12 +376,26 @@ test('RYT-265 only gold, long names and many things read whole at 150% text', as
   // The keyboard is in this card, though the one before had just closed.
   await page.waitForTimeout(500)
   await expect(dialog.getByRole('button', { name: 'Cerrar' })).toBeFocused()
-  const cut = await dialog
-    .locator('.nw-loot-art')
-    .evaluate((art) => art.scrollWidth - art.clientWidth)
-  expect(cut).toBeLessThanOrEqual(0)
   await dialog.getByRole('link', { name: 'Ver el alijo' }).scrollIntoViewIfNeeded()
   await audit(page, '.nw-loot')
+  await shot(page, 'card-many-150')
+  // The narrowest phone too. Both sides are measured: a centred row also spills to the left.
+  const { width, height } = page.viewportSize()!
+  for (const narrow of [width, 360]) {
+    await page.setViewportSize({ width: narrow, height })
+    const spill = await dialog.locator('.nw-loot-art').evaluate((art) => {
+      const frame = art.getBoundingClientRect()
+      const paintings = [...art.querySelectorAll('img')].map((img) => img.getBoundingClientRect())
+      return {
+        count: paintings.length,
+        px: Math.max(...paintings.flatMap((p) => [frame.left - p.left, p.right - frame.right])),
+      }
+    })
+    expect(spill.count).toBe(3)
+    expect(spill.px, `at ${narrow}`).toBeLessThanOrEqual(0.5)
+  }
+  await audit(page, '.nw-loot')
+  await dialog.locator('.nw-loot-art').scrollIntoViewIfNeeded()
   await shot(page, 'card-many-150')
 })
 

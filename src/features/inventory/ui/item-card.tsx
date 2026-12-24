@@ -59,6 +59,7 @@ export function ItemCard({
   dm,
   pending,
   held = false,
+  waiting = false,
   actions,
   error,
   undo,
@@ -74,6 +75,8 @@ export function ItemCard({
   pending: boolean
   /** The panel that is open waits for an answer: no other opens and it does not fold. */
   held?: boolean
+  /** What was sent has no answer yet: the card does not close until then. */
+  waiting?: boolean
   actions: CardActions
   error: string | null
   /** The latest undoable change; `used` marks a use of this very stack. */
@@ -375,7 +378,11 @@ export function ItemCard({
                 </Menu.Dropdown>
               </Menu>
             )}
-            <Drawer.CloseButton aria-label={t('common.close')} size={44} />
+            <Drawer.CloseButton
+              aria-label={t('common.close')}
+              aria-disabled={waiting || undefined}
+              size={44}
+            />
           </Group>
         </Drawer.Header>
         <Drawer.Body>

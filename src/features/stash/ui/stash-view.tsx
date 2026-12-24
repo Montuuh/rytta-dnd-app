@@ -1,17 +1,9 @@
 import { useMemo, useRef, useState, type ComponentProps } from 'react'
-import { Alert, Button, TextInput, UnstyledButton } from '@mantine/core'
-import { useQuery } from '@tanstack/react-query'
-import { Plus, Search, Undo2 } from 'lucide-react'
+import { Alert, Button, Loader, TextInput, UnstyledButton } from '@mantine/core'
+import { Plus, RotateCw, Search, Undo2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useAuth } from '@/features/auth'
-import {
-  keepsStaleData,
-  QueryFeedback,
-  StaleLine,
-  useCampaign,
-  useCampaignView,
-} from '@/features/campaigns'
-import { catalogueQuery, LootDrawer, type InventoryPage } from '@/features/inventory'
+import { keepsStaleData, StaleLine, useCampaign, useCampaignView } from '@/features/campaigns'
+import { LootDrawer, type InventoryPage } from '@/features/inventory'
 import { rankSearch } from '@/shared/lib/search-rank'
 import { focusLost } from '@/shared/ui/focus-lost'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
@@ -39,6 +31,7 @@ import { PursePicture } from './thing-picture'
 import { ThingSheet } from './thing-sheet'
 import { searchFrom, ThingTile } from './thing-tile'
 import { useNow } from './use-now'
+import { useLootAsked } from './use-loot-asked'
 import { usePlaces } from './use-places'
 import './stash.css'
 
@@ -48,7 +41,6 @@ type Open = { kind: 'thing'; thing: StashThing } | { kind: 'purse' } | { kind: '
 /** RYT-265 (G1, G3): the group's things on the table, their gold, and who moved what. */
 export function StashView({ canAct, noCharacter, Readout }: Props) {
   const { t, i18n } = useTranslation()
-  const { state } = useAuth()
   const language = i18n.language
   const campaign = useCampaign()
   const { playerPreview, previewUserId } = useCampaignView()
@@ -59,7 +51,6 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
   const gp = useGp()
   const now = useNow()
   const [open, setOpen] = useState<Open>(null)
-  const [looting, setLooting] = useState(false)
   const [search, setSearch] = useState('')
   const [notice, setNotice] = useState<Notice | null>(null)
   const title = useRef<HTMLHeadingElement>(null)
@@ -68,10 +59,7 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
   const before = useRef<HTMLElement | null>(null)
   const purseButton = useRef<HTMLButtonElement>(null)
   const leaveButton = useRef<HTMLButtonElement>(null)
-  const catalogue = useQuery({
-    ...catalogueQuery(state.user!.id, campaign.id),
-    enabled: looting,
-  })
+  const loot = useLootAsked(campaign.id, leaveButton)
   const stash = useMemo(
     () => query.data && (playerPreview ? asPlayer(query.data, previewUserId) : query.data),
     [query.data, playerPreview, previewUserId],
@@ -164,6 +152,11 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
         focusWhenReady(() => then, { preventScroll: true })
     })
   }
+  /** To the other end of a long page, keyboard and all. */
+  const goTo = (heading: HTMLElement | null) => {
+    heading?.scrollIntoView({ block: 'start' })
+    heading?.focus({ preventScroll: true })
+  }
   const recentOf = (thing: StashThing) => recentBy(stash.moves, thing, now)
   /** What became of a thing that is not on the table any more. */
   const wentTo = (thing: StashThing) => {
@@ -190,15 +183,29 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
   const leave = () => {
     setNotice(null)
     giver.reset()
-    if (stash.dm) setLooting(true)
+    if (stash.dm) loot.ask()
     else show({ kind: 'leave' })
   }
+  const leaveWord = t(
+    loot.waiting ? 'stash.opening' : loot.failed ? 'stash.openFailed' : 'stash.leaveSomething',
+  )
   const leaving = acts && !many && (
-    <UnstyledButton ref={leaveButton} className="stash-thing stash-thing-add" onClick={leave}>
+    <UnstyledButton
+      ref={leaveButton}
+      className="stash-thing stash-thing-add"
+      aria-disabled={loot.waiting || undefined}
+      onClick={() => !loot.waiting && leave()}
+    >
       <span className="stash-add-place" aria-hidden="true">
-        <Plus size={28} />
+        {loot.waiting ? (
+          <Loader size={26} />
+        ) : loot.failed ? (
+          <RotateCw size={26} />
+        ) : (
+          <Plus size={28} />
+        )}
       </span>
-      <span className="stash-thing-name">{t('stash.leaveSomething')}</span>
+      <span className="stash-thing-name">{leaveWord}</span>
     </UnstyledButton>
   )
   return (
@@ -214,7 +221,7 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
       <StaleLine queries={[query]} />
       {away && canAct && <p className="stash-line user-copy">{away}</p>}
       <div aria-live="polite" className="visually-hidden-live">
-        {notice?.text}
+        {loot.waiting || loot.failed ? leaveWord : notice?.text}
       </div>
       <StashTable
         titleRef={title}
@@ -236,7 +243,7 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
               type="search"
               className="stash-search"
               aria-label={t('stash.search')}
-              placeholder={t('stash.search')}
+              placeholder={t('stash.searchHint')}
               leftSection={<Search size={16} aria-hidden="true" />}
               value={search}
               onChange={(event) => setSearch(event.currentTarget.value)}
@@ -247,11 +254,19 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
                 ref={leaveButton}
                 variant="default"
                 className="stash-leave-top"
-                leftSection={<Plus size={18} aria-hidden="true" />}
-                onClick={leave}
+                leftSection={
+                  loot.waiting ? <Loader size={18} /> : <Plus size={18} aria-hidden="true" />
+                }
+                aria-disabled={loot.waiting || undefined}
+                onClick={() => !loot.waiting && leave()}
               >
-                {t('stash.leaveSomething')}
+                {leaveWord}
               </Button>
+            )}
+            {stash.moves.length > 0 && (
+              <UnstyledButton className="quiet-link" onClick={() => goTo(movesTitle.current)}>
+                {t('stash.moves')}
+              </UnstyledButton>
             )}
           </div>
         )}
@@ -309,9 +324,16 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
       </StashTable>
       {stash.moves.length > 0 && (
         <section className="stash-journal" aria-labelledby="stash-moves">
-          <h2 id="stash-moves" ref={movesTitle} tabIndex={-1}>
-            {t('stash.moves')}
-          </h2>
+          <div className="stash-journal-head">
+            <h2 id="stash-moves" ref={movesTitle} tabIndex={-1}>
+              {t('stash.moves')}
+            </h2>
+            {many && (
+              <UnstyledButton className="quiet-link" onClick={() => goTo(title.current)}>
+                {t('stash.toThings')}
+              </UnstyledButton>
+            )}
+          </div>
           <MovesList
             campaignId={campaign.id}
             of="things"
@@ -396,26 +418,18 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
           }}
         />
       )}
-      {looting && !catalogue.data && (
-        <QueryFeedback
-          pending={catalogue.isPending}
-          error={catalogue.isError}
-          cause={catalogue.error}
-          retry={() => void catalogue.refetch()}
-        />
-      )}
-      {looting && catalogue.data && stash.dm && (
+      {loot.items && stash.dm && (
         <LootDrawer
           campaignId={campaign.id}
-          items={catalogue.data.filter((item) => !item.archived)}
+          items={loot.items.filter((item) => !item.archived)}
           onDelivered={(text) => setNotice({ text })}
           onClose={() => {
-            setLooting(false)
+            loot.close()
             focusWhenReady(() => leaveButton.current)
           }}
         />
       )}
-      {shown && !open && !looting && (
+      {shown && !open && !loot.items && (
         <FootNotice
           text={shown.text}
           failed={shown.failed}

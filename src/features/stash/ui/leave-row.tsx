@@ -8,7 +8,7 @@ import { holdSecondTap } from './use-second-tap'
 import { useStashAction } from '../api'
 import { thingName } from '../domain/things'
 import { withCount } from './format'
-import { ActButton, HoldBack, WriteFailure } from './parts'
+import { ActButton, Waiting, WriteFailure } from './parts'
 import { SackIcon } from '@/shared/ui/sack-icon'
 import './stash.css'
 
@@ -26,6 +26,7 @@ export function LeaveRow({
   open,
   onOpenChange,
   onHeld,
+  onGone,
   onLeft,
 }: Props) {
   const { t, i18n } = useTranslation()
@@ -46,6 +47,15 @@ export function LeaveRow({
           quantity >= stack.quantity,
         ),
     )
+  // It left the satchel some other way: its card goes too, and says it.
+  const gone = useRef(onGone)
+  useLayoutEffect(() => {
+    gone.current = onGone
+  })
+  const missing = writer.reason === 'gone' ? t('stash.notLoose', { name }) : null
+  useEffect(() => {
+    if (missing) gone.current(missing)
+  }, [missing])
   // The card holds what it shows while this is on its way or not known.
   const held = writer.pending ? 'sent' : writer.held ? 'lost' : null
   const tell = useRef(onHeld)
@@ -76,7 +86,6 @@ export function LeaveRow({
   const busy = writer.pending || (disabled && !lost)
   return (
     <div className="item-card-discard stash-leave">
-      {writer.pending && <HoldBack />}
       <UnstyledButton
         className="item-card-disclosure"
         aria-expanded={asks ? open : undefined}
@@ -129,6 +138,7 @@ export function LeaveRow({
         </div>
       )}
       <WriteFailure writer={writer} />
+      {writer.pending && <Waiting />}
     </div>
   )
 }

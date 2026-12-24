@@ -32,6 +32,8 @@ export const stashEs = {
   'stash.givingBack': 'Devolviendo…',
   'stash.givenBack': 'Has devuelto {{item}}',
   'stash.recent': '{{name}} cogió {{n}}',
+  'stash.recentFor': '{{n}} para {{name}}',
+  'stash.goneTo': 'Ahora lo tiene {{name}}.',
   'stash.goneBy': '{{name}} lo ha cogido.',
   'stash.gone': 'Ya no está en el alijo.',
   'stash.hideNotice': 'Ocultar aviso',

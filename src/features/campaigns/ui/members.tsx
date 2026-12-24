@@ -12,7 +12,8 @@ import {
   Text,
 } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { Ellipsis, LogOut, PackageOpen, UserPlus } from 'lucide-react'
+import { Ellipsis, LogOut, UserPlus } from 'lucide-react'
+import { SackIcon } from '@/shared/ui/sack-icon'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import {
@@ -367,7 +368,7 @@ export function CampaignMembers({
                   <Button
                     key={character.id}
                     variant="default"
-                    leftSection={<PackageOpen size={18} aria-hidden="true" />}
+                    leftSection={<SackIcon size={18} aria-hidden="true" />}
                     onClick={() => stash?.passAll(character)}
                   >
                     {t('roster.passNamed', { name: character.name })}

@@ -14,6 +14,7 @@ import { withCount } from './format'
 import { ActButton, StashSheet, WriteFailure } from './parts'
 import { searchFrom, ThingTile } from './thing-tile'
 import { ThingPicture } from './thing-picture'
+import { useKept } from './use-kept'
 
 /** RYT-265 (G3): "Dejar algo", the loose things of one's own satchel on the same wood. */
 export function LeaveSheet({
@@ -46,7 +47,8 @@ export function LeaveSheet({
     )
   }, [satchel.data])
   // What the satchel holds now, not what it held when the thing was touched.
-  const thing = chosen && (things.find((entry) => entry.key === chosen.key) ?? null)
+  const there = chosen && (things.find((entry) => entry.key === chosen.key) ?? null)
+  const thing = useKept(there, writer.held)
   const found = rankSearch(things, search, (entry) => [
     thingName(entry, language),
     entry.definition.name,
@@ -59,14 +61,21 @@ export function LeaveSheet({
         [...(list.current?.querySelectorAll<HTMLElement>('[data-thing]') ?? [])].find(
           (tile) => tile.dataset.thing === key,
         ) ?? list.current,
+      // The sheet stays: focus inside it has moved on, it is not on its way out.
+      { leaving: null },
     )
   }
-  if (chosen && (thing || writer.reason === 'lost')) {
-    const shown = thing ?? chosen
+  if (chosen && thing) {
+    const shown = thing
     const amount = Math.min(wanted ?? 1, shown.quantity)
     const name = thingName(shown, language)
     return (
-      <StashSheet title={<span className="user-copy">{name}</span>} onClose={onClose}>
+      <StashSheet
+        title={<span className="user-copy">{name}</span>}
+        busy={writer.pending}
+        content={chosen.key}
+        onClose={onClose}
+      >
         <div className="stash-plate stash-wood">
           <ThingPicture item={shown.definition} image={shown.image_path} size={132} />
           <p className="stash-plate-word">{t('stash.have', { n: shown.quantity })}</p>
@@ -82,8 +91,8 @@ export function LeaveSheet({
               max={shown.quantity}
               required
               longPress
+              disabled={writer.held}
               value={amount}
-              maxMessage={t('stash.haveOnly', { count: shown.quantity })}
               onChange={setWanted}
             />
           )}
@@ -115,7 +124,8 @@ export function LeaveSheet({
         <Button
           variant="subtle"
           leftSection={<ArrowLeft size={18} aria-hidden="true" />}
-          onClick={() => back(shown.key)}
+          aria-disabled={writer.pending || undefined}
+          onClick={() => !writer.pending && back(shown.key)}
         >
           {t('stash.back')}
         </Button>
@@ -123,7 +133,12 @@ export function LeaveSheet({
     )
   }
   return (
-    <StashSheet title={t('stash.leaveSomething')} onClose={onClose}>
+    <StashSheet
+      title={t('stash.leaveSomething')}
+      busy={writer.pending}
+      content="list"
+      onClose={onClose}
+    >
       <p role="status" className="stash-line" data-empty={said ? undefined : ''}>
         {said}
       </p>

@@ -3,6 +3,7 @@ import { emptyLootGold, lootGoldOf, lootGoldReady } from './loot-gold'
 import {
   allocationsOf,
   fromBatch,
+  knownAfter,
   lootAllocationSchema,
   lootFailure,
   lootPeople,
@@ -157,4 +158,12 @@ it('RYT-265 a failure nobody can name counts as an answer that never came', () =
   expect(lootFailure('stale')).toBe('stale')
   expect(lootFailure('TypeError: Failed to fetch')).toBe('lost')
   expect(lootFailure('constructor')).toBe('lost')
+})
+
+it('RYT-265 a delivery without an answer is only settled by the server’s word on it', () => {
+  for (const failure of ['offline', 'interrupted', 'forbidden', 'lost'] as const)
+    expect(knownAfter(true, failure)).toBe('lost')
+  for (const failure of ['stale', 'gone', 'stashFull', 'refused'] as const)
+    expect(knownAfter(true, failure)).toBe(failure)
+  expect(knownAfter(false, 'offline')).toBe('offline')
 })

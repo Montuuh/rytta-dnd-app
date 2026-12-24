@@ -139,6 +139,7 @@ export const economyEs = {
   'economy.purse.above': 'Por encima: {{times}} veces lo esperado',
   'economy.purse.below': 'Por debajo: el {{percent}} % de lo esperado',
   'economy.purse.value': '{{gold}}, {{status}}; cauce de {{low}} a {{high}}',
+  'economy.purse.stashHolds': '{{gold}} y cosas por {{things}}',
   'economy.budget.title': 'Presupuesto hasta el nivel {{level}}',
   'economy.budget.line': '{{current}} de {{target}} al final del nivel',
   'economy.budget.aria': 'Oro y bienes del grupo hasta el objetivo del nivel {{level}}',

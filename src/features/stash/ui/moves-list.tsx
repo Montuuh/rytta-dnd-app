@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Alert, Button, UnstyledButton } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
+import { focusLost } from '@/shared/ui/focus-lost'
 import { useStashMoves } from '../api'
 import type { MovesOf } from '../data/repository'
 import { joinMoves, movedName, moveText, moveWhen } from '../domain/moves'
@@ -19,6 +20,7 @@ export function MovesList({
   of,
   stash,
   givingBack,
+  unknown,
   onGiveBack,
 }: {
   campaignId: string
@@ -26,13 +28,15 @@ export function MovesList({
   stash: Stash
   /** The request being given back now. */
   givingBack?: string | null
-  onGiveBack?: (move: StashMove, item: string) => void
+  /** The one whose answer never came: it is asked again. */
+  unknown?: string | null
+  onGiveBack?: (move: StashMove, name: string) => void
 }) {
   const { t, i18n } = useTranslation()
   const now = useNow()
   const gp = useGp()
   const [all, setAll] = useState(false)
-  const older = useStashMoves(campaignId, of, all)
+  const older = useStashMoves(campaignId, of, all, stash.revision)
   const first = of === 'things' ? stash.moves : stash.gold_moves
   const more = of === 'things' ? stash.more_moves : stash.more_gold
   const pages = all ? older.data?.pages : undefined
@@ -40,10 +44,23 @@ export function MovesList({
   const hasMore = pages ? older.hasNextPage : more
   const busy = all && (older.isPending || older.isFetchingNextPage)
   const classOf = new Map(stash.people.map((entry) => [entry.character_id, entry.class_key]))
+  // "Ver más" goes once there is no more, and its retry once it worked: the keyboard goes on from the
+  // first of the rows that came.
+  const list = useRef<HTMLUListElement>(null)
+  const askedFrom = useRef<number | null>(null)
+  const settled = !busy && !older.isFetching
+  useEffect(() => {
+    if (askedFrom.current === null || !settled) return
+    const row = list.current?.children[askedFrom.current]
+    if (focusLost()) {
+      if (row instanceof HTMLElement) row.focus()
+    }
+    askedFrom.current = null
+  }, [settled, rows.length])
   if (rows.length === 0) return null
   return (
     <>
-      <ul className="stash-moves">
+      <ul className="stash-moves" ref={list}>
         {rows.map((move) => {
           const item = move.item
             ? withCount(movedName(move.item, i18n.language), move.quantity ?? 1)
@@ -59,6 +76,7 @@ export function MovesList({
             <li
               key={`${move.group_id}:${move.kind}:${move.item?.definition_id}:${move.item?.custom_name}:${move.who?.character_id}`}
               className="stash-move"
+              tabIndex={-1}
             >
               <span className="stash-move-face">
                 {move.by_dm !== false ? (
@@ -99,15 +117,14 @@ export function MovesList({
                   aria-disabled={givingBack ? true : undefined}
                   onClick={() =>
                     !givingBack &&
-                    onGiveBack(
-                      move,
-                      move.item
-                        ? withCount(movedName(move.item, i18n.language), move.returnable)
-                        : item,
-                    )
+                    onGiveBack(move, move.item ? movedName(move.item, i18n.language) : item)
                   }
                 >
-                  {givingBack === move.group_id ? t('stash.givingBack') : action}
+                  {givingBack === move.group_id
+                    ? t('stash.givingBack')
+                    : unknown === move.group_id
+                      ? t('common.retry')
+                      : action}
                 </Button>
               )}
             </li>
@@ -117,7 +134,13 @@ export function MovesList({
       {all && older.isError && (
         <Alert color="red" role="alert">
           {t('stash.movesError')}{' '}
-          <Button variant="subtle" onClick={() => void older.refetch()}>
+          <Button
+            variant="subtle"
+            onClick={() => {
+              askedFrom.current = rows.length
+              void older.refetch()
+            }}
+          >
             {t('common.retry')}
           </Button>
         </Alert>
@@ -128,6 +151,7 @@ export function MovesList({
           aria-disabled={busy || undefined}
           onClick={() => {
             if (busy) return
+            askedFrom.current = rows.length
             if (all) void older.fetchNextPage()
             else setAll(true)
           }}

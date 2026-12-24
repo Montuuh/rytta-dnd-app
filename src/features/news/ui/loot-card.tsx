@@ -92,8 +92,8 @@ function MineCard({
   const { say, language } = useNewsText()
   const { state } = useAuth()
   const [now] = useState(() => Date.now())
-  const { row } = card
-  const { items, gold } = deliveryLeft(row)
+  const { row, gold } = card
+  const { items } = deliveryLeft(row)
   const first = items[0]!
   const actor = row.actor_name?.trim() || null
   const picture = row.subject?.picture_path ?? null
@@ -218,9 +218,9 @@ function StashCard({
       <StashArt stash={stash} />
       <CardTitle actor={actor} from={t('news.card.stash', { actor })} name={first ?? gold} />
       <Text className="nw-loot-meta">{say(newsWhen(row.created_at, now, language))}</Text>
-      {card.forYou > 0 && (
+      {card.gold && (
         <Text className="nw-loot-gold tabular">
-          {t('news.card.forYou', { amount: formatGp(card.forYou, language) })}
+          {t('news.card.forYou', { amount: formatGp(card.gold.delta, language) })}
         </Text>
       )}
       {(lines.length > 0 || (first && stash.gold > 0)) && (

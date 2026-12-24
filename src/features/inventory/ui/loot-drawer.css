@@ -10,22 +10,30 @@
   flex: 1 0 auto;
   flex-direction: column;
 }
+/* As the titles of the stash's sheets (.stash-sheet-title): the two open one after the other. */
+.loot-title {
+  font-family: Georgia, Cambria, serif;
+  font-size: var(--fs-h2);
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
 .loot-view {
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;
-  gap: var(--mantine-spacing-sm);
+  gap: 8px;
   container: loot-view / inline-size;
 }
 /* What it is, how much and out, in one row; under it where it goes. */
 .loot-line {
   min-width: 0;
   margin: 0;
-  padding: 0 0 var(--mantine-spacing-sm);
+  padding: 0 0 8px;
   border: 0;
   border-bottom: 1px solid var(--app-border);
   display: grid;
-  gap: 6px;
+  gap: 4px;
 }
 .loot-line-head {
   display: grid;
@@ -77,14 +85,6 @@
     row-gap: 8px;
   }
 }
-/* On a phone "All" would be alone in a row of faces: it takes a short line of its own. */
-@container loot-view (max-width: 24rem) {
-  .dest-all {
-    grid-column: 1 / -1;
-    justify-self: start;
-    height: 44px;
-  }
-}
 .loot-line-remove:disabled,
 .loot-add > .mantine-Button-root:disabled {
   background: none;
@@ -96,6 +96,13 @@
 }
 .loot-add > .mantine-Button-root {
   padding-inline: 4px 12px;
+  border-color: transparent;
+  background-color: transparent;
+}
+@media (hover: hover) {
+  .loot-add > .mantine-Button-root:hover:not(:disabled) {
+    background-color: var(--app-hover);
+  }
 }
 .loot-summary {
   display: -webkit-box;
@@ -186,10 +193,4 @@
   flex: none;
   color: var(--app-muted);
   font-size: var(--fs-meta);
-}
-
-/* RYT-210: the way into the reward sheet, above the lines. */
-.loot-reward {
-  display: flex;
-  margin-bottom: 12px;
 }

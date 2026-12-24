@@ -823,8 +823,8 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
         setGive(item)
       }}
       reference={<ItemReference campaignId={campaignId} definitionId={item.id} />}
-      onGiven={(character, quantity) => {
-        setSheetId(null)
+      onGiven={(character, quantity, onScreen) => {
+        if (onScreen) setSheetId(null)
         setNotice({
           tone: 'ok',
           text:
@@ -832,7 +832,7 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
               ? t('store.givenMany', { name: nameOf(item), character, count: quantity })
               : t('store.givenOne', { name: nameOf(item), character }),
         })
-        returnFocus()
+        if (onScreen) returnFocus()
       }}
     />
   )

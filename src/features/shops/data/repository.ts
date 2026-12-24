@@ -16,6 +16,7 @@ import {
   shopDraftSchema,
   storefrontSchema,
   type ShopActionResult,
+  ShopError,
   shopError,
   type ShopAction,
 } from '../domain/shops'
@@ -75,7 +76,10 @@ export async function changeShop(
 ): Promise<ShopActionResult> {
   const db = await client()
   const target_campaign = id.parse(campaignId)
-  let result: { data: unknown; error: { message: string; details?: string | null } | null }
+  let result: {
+    data: unknown
+    error: { message: string; details?: string | null; code?: string } | null
+  }
   switch (action.kind) {
     case 'saveShop':
       result = await db.rpc('save_shop', {
@@ -181,7 +185,11 @@ export async function changeShop(
       })
       break
   }
-  if (result.error) throw shopError(result.error.message, result.error.details)
+  if (result.error) {
+    const error = shopError(result.error.message, result.error.details)
+    // Only PostgreSQL's own refusal carries a code: without one, nobody knows whether it was done.
+    throw error.code === 'unavailable' && !result.error.code ? new ShopError('lost') : error
+  }
   const parsed = orderResultSchema.safeParse(result.data)
   const created = id.safeParse(result.data)
   return { order: parsed.success ? parsed.data : null, id: created.success ? created.data : null }

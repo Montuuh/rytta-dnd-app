@@ -31,6 +31,16 @@ export function Face({
   )
 }
 
+/** The name under a face, smaller when one of its words would not fit its column. */
+export function PersonName({ children }: { children: string }) {
+  const long = children.split(/\s+/).some((word) => word.length > 9)
+  return (
+    <span className="stash-person-name user-copy" data-long={long || undefined} title={children}>
+      {children}
+    </span>
+  )
+}
+
 /** The DM has no character: the first letter of what they are called. */
 export function DmFace({ name, size }: { name: string; size: number }) {
   return (

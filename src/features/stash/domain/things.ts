@@ -1,5 +1,6 @@
 import { roundGp } from '@/shared/lib/money'
 import { localizedName } from '@/shared/lib/translations'
+import { joinMoves } from './moves'
 import type { Stash, StashLot, StashMove } from './stash'
 
 /** What a stack of a satchel and a lot of the stash have in common. */
@@ -102,7 +103,8 @@ export function recentBy(
   thing: Pick<Thing, 'definition' | 'custom_name'>,
   now: number,
 ): StashMove | null {
-  const last = moves
+  // Units of two sources are two rows of one taking.
+  const last = joinMoves(moves)
     .filter((move) => move.kind === 'took' && move.who && about(move, thing))
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0]
   return last && !last.who!.me && now - Date.parse(last.at) < recentMs ? last : null

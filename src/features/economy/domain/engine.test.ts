@@ -238,6 +238,7 @@ describe('RYT-265 the group’s stash', () => {
     expect(before.stashGp).toBe(0)
     const price = referencePrice(potion, table.charter, []).gp ?? 50
     expect(after.stashGp).toBe(146 + 2 * price)
+    expect(after.stashGoldGp).toBe(146)
     expect(after.purses).toEqual(before.purses)
     expect(after.budget!.currentGp - before.budget!.currentGp).toBe(after.stashGp)
     expect(before.budget!.rewardsLeft - after.budget!.rewardsLeft).toBe(2)

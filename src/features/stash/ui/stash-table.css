@@ -7,7 +7,7 @@
   --stash-ink-soft: #e6d3b1;
   --stash-gold: #f8c878;
   --stash-line: #c6a67f;
-  --stash-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='384'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .16' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .82 0 0 0 0 .52 0 0 0 0 .3 .38 .24 0 0 -.23'/%3E%3C/filter%3E%3Crect width='480' height='384' filter='url(%23g)'/%3E%3C/svg%3E");
+  --stash-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='384'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .16' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .82 0 0 0 0 .52 0 0 0 0 .3 .19 .12 0 0 -.115'/%3E%3C/filter%3E%3Crect width='480' height='384' filter='url(%23g)'/%3E%3C/svg%3E");
   /* One plank is 96px: a dark seam, the light that catches its edge, and its own tone. */
   --stash-planks:
     repeating-linear-gradient(
@@ -38,7 +38,7 @@
   color: var(--stash-ink);
   background:
     radial-gradient(110% 26rem at 62% 0, rgba(255, 170, 80, 0.17), transparent 72%),
-    linear-gradient(rgba(12, 7, 4, 0.05), rgba(12, 7, 4, 0.42)), var(--stash-planks), #23160d;
+    linear-gradient(rgba(12, 7, 4, 0.18), rgba(12, 7, 4, 0.52)), var(--stash-planks), #23160d;
   box-shadow:
     inset 0 0 0 1px #5a412c,
     inset 0 2px 0 rgba(255, 205, 140, 0.13);
@@ -79,7 +79,7 @@
   justify-items: center;
   align-content: start;
   gap: 14px;
-  min-height: calc(104px + 2.9rem);
+  min-height: calc(104px + 4rem);
   padding-top: 14px;
 }
 .stash-place > span {
@@ -105,7 +105,7 @@
     grid-template-columns: repeat(auto-fill, minmax(min(7.5rem, 100%), 1fr));
   }
   .stash-place {
-    min-height: calc(116px + 2.9rem);
+    min-height: calc(116px + 4.2rem);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -119,6 +119,10 @@
   }
 }
 
+/* The view one is in is marked as every selection is (RYT-151). */
+.view-switch .mantine-SegmentedControl-indicator {
+  box-shadow: var(--select-underline);
+}
 /* The inventory page with its fourth place. The switch takes two rows of two when large text no
    longer fits four words side by side. */
 .view-switch[data-four] {
@@ -129,10 +133,4 @@
   .view-switch[data-four] > .mantine-SegmentedControl-control {
     flex: 1 0 50%;
   }
-}
-.inventory-left {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 12px;
 }

@@ -1,6 +1,6 @@
 # ADR 080: The stash is a place of its own, and nothing gets in or out of it unwritten
 
-Date: 2026-12-23. Status: accepted for `RYT-265`; the migrations are not applied to the hosted project yet.
+Date: 2026-12-23. Status: accepted for `RYT-265`; the five migrations are applied to the hosted project.
 
 ## Context
 

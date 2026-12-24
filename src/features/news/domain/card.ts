@@ -1,3 +1,4 @@
+import { roundGp } from '@/shared/lib/money'
 import {
   deliveryLeft,
   type NewsItem,
@@ -28,8 +29,13 @@ export type StashLeft = {
 }
 
 export type LootCard = {
-  /** Rows the card stands for; closing it marks them shown (and seen), at most 20. */
+  /**
+   * Exactly the rows whose things and gold the card says, at most 20: closing it marks them shown
+   * (and seen), and what is marked is never told again.
+   */
   ids: string[]
+  /** All the gold of those rows for this person; the reason, when it is of one gift alone. */
+  gold: { delta: number; reason: string | null } | null
 } & (
   | {
       kind: 'mine'
@@ -43,8 +49,6 @@ export type LootCard = {
       kind: 'stash'
       row: NewsRowOf<'stash_left'>
       stash: StashLeft
-      /** Gold the same batches gave this person. */
-      forYou: number
     }
 )
 
@@ -132,26 +136,45 @@ export function pickLootCard(rows: readonly NewsRow[], moment: CardMoment): Loot
       ? Date.parse(row.created_at) < startedAt
       : since !== null && Date.parse(row.updated_at) <= Date.parse(since))
   const waiting = rows.filter((row) => waits(row) && due(row)).sort(newestFirst)
-  const mine = waiting.filter((row) => row.kind === 'item_received')
-  const stash = waiting.filter((row) => row.kind === 'stash_left')
-  const shares = rows.filter((row) => isShareOf(stash, row))
-  const ids = [...mine, ...stash, ...shares].slice(0, cardIdsMax).map((row) => row.id)
-  const [first, ...rest] = mine
+  // Chosen first and told after, so the card cannot stand for something it leaves out.
+  const told: NewsRow[] = []
+  const room = () => cardIdsMax - told.length
+  const mine = waiting.filter((row) => row.kind === 'item_received').slice(0, room())
+  told.push(...mine)
+  const stash: NewsRowOf<'stash_left'>[] = []
+  for (const row of waiting) {
+    if (row.kind !== 'stash_left') continue
+    // This person's gold of a batch goes with it: alone it would never have a card.
+    const shares = rows.filter((other) => isShareOf([row], other) && !told.includes(other))
+    if (1 + shares.length > room()) break
+    stash.push(row)
+    told.push(row, ...shares)
+  }
+  const ids = told.map((row) => row.id)
+  const gold = goldForYou(told)
   const left = stash.length > 0 ? stashLeft(stash) : null
+  const [first] = mine
   if (first)
     return {
       kind: 'mine',
       row: first,
-      more: itemCount(first) - 1 + rest.reduce((sum, row) => sum + itemCount(row), 0),
+      more: mine.reduce((sum, row) => sum + itemCount(row), 0) - 1,
       stash: left,
+      gold,
       ids,
     }
-  if (!left) return null
+  return left && { kind: 'stash', row: stash[0]!, stash: left, gold, ids }
+}
+
+function goldForYou(told: readonly NewsRow[]): LootCard['gold'] {
+  const gifts = told.flatMap((row): { delta: number; reason: string | null }[] => {
+    if (row.kind === 'gold_changed') return [row.payload]
+    const gold = row.kind === 'item_received' ? deliveryLeft(row).gold : null
+    return gold ? [gold] : []
+  })
+  if (gifts.length === 0) return null
   return {
-    kind: 'stash',
-    row: stash[0]!,
-    stash: left,
-    forYou: shares.reduce((sum, row) => sum + row.payload.delta, 0),
-    ids,
+    delta: roundGp(gifts.reduce((sum, gift) => sum + gift.delta, 0)),
+    reason: gifts.length === 1 ? gifts[0]!.reason : null,
   }
 }

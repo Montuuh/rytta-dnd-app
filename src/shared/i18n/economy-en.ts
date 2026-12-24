@@ -140,6 +140,7 @@ export const economyEn = {
   'economy.purse.above': 'Above: {{times}} times what is expected',
   'economy.purse.below': 'Below: {{percent}} % of what is expected',
   'economy.purse.value': '{{gold}}, {{status}}; band {{low}} to {{high}}',
+  'economy.purse.stashHolds': '{{gold}} and things worth {{things}}',
   'economy.budget.title': 'Budget up to level {{level}}',
   'economy.budget.line': '{{current}} of {{target}} by the end of the level',
   'economy.budget.aria': 'The party’s gold and goods toward the level {{level}} target',

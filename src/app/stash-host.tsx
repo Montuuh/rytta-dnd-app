@@ -1,9 +1,8 @@
-import { Suspense, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { characterRosterQuery } from '@/features/characters'
-import { inventoryQuery } from '@/features/inventory'
 import { lazyPart } from '@/shared/lib/failed-parts'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { openerOf } from '@/shared/ui/opener'
@@ -13,6 +12,9 @@ import { StashContext, type StashTools } from '@/shared/ui/stash-context'
 const PassDialog = lazyPart(() =>
   import('./stash-pass-dialog').then((module) => ({ default: module.StashPassDialog })),
 )
+
+/** As long as a satchel on screen goes without being read again: anybody may give them something. */
+const freshMs = 20_000
 
 /**
  * RYT-265: "Pasar sus cosas al alijo", asked for from the members and the characters through
@@ -31,8 +33,24 @@ export function StashHost({
   const cache = useQueryClient()
   const [who, setWho] = useState<{ id: string; name: string } | null>(null)
   if (campaignId === null && who !== null) setWho(null)
-  /** When each satchel was emptied from here: true until it is read again. */
-  const [emptied, setEmptied] = useState<ReadonlyMap<string, number>>(() => new Map())
+  /** Satchels the dialog has just read, or left, empty; each one only while that is fresh. */
+  const [empty, setEmpty] = useState<ReadonlySet<string>>(() => new Set())
+  const timers = useRef(new Map<string, number>())
+  useEffect(() => {
+    const running = timers.current
+    return () => running.forEach((timer) => window.clearTimeout(timer))
+  }, [])
+  const foundEmpty = useCallback((id: string) => {
+    window.clearTimeout(timers.current.get(id))
+    setEmpty((before) => (before.has(id) ? before : new Set(before).add(id)))
+    timers.current.set(
+      id,
+      window.setTimeout(
+        () => setEmpty((before) => new Set([...before].filter((other) => other !== id))),
+        freshMs,
+      ),
+    )
+  }, [])
   const opener = useRef<HTMLElement | null>(null)
   const tools = useMemo<StashTools | null>(
     () =>
@@ -42,20 +60,14 @@ export function StashHost({
               opener.current = openerOf()
               setWho(next)
             },
-            nothingOf: (characterId) => {
-              const { queryKey } = inventoryQuery(userId, campaignId, characterId)
-              const read = cache.getQueryData(queryKey)
-              const at = cache.getQueryState(queryKey)?.dataUpdatedAt ?? 0
-              if ((emptied.get(characterId) ?? 0) > at) return true
-              return !!read && read.stacks.length === 0 && read.gold === 0
-            },
+            nothingOf: (characterId) => empty.has(characterId),
             charactersOf: (memberId) =>
               (cache.getQueryData(characterRosterQuery(userId, campaignId).queryKey) ?? [])
                 .filter((entry) => entry.user_id === memberId)
                 .map(({ id, name }) => ({ id, name })),
           }
         : null,
-    [cache, campaignId, userId, emptied],
+    [cache, campaignId, userId, empty],
   )
   const close = (leaving = false) => {
     const back = opener.current
@@ -76,7 +88,7 @@ export function StashHost({
               key={who.id}
               campaignId={campaignId}
               who={who}
-              onPassed={() => setEmptied((before) => new Map(before).set(who.id, Date.now()))}
+              onEmpty={foundEmpty}
               onClose={close}
             />
           </Suspense>

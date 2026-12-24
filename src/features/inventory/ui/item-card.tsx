@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { GlossaryTerm, GlossaryText, glossaryIds } from '@/features/glossary'
 import { ActionIcon, Alert, Drawer, Group, Menu, Stack, Text, UnstyledButton } from '@mantine/core'
 import { signedChange, signedWith } from '@/shared/lib/signed'
 import { useDistanceFormat } from '@/shared/lib/use-distance'
 import { DrawerRoot } from '@/shared/ui/overlays'
+import { ignoreSecondTap } from '@/shared/ui/second-tap'
 import { usePhone } from '@/shared/ui/use-viewport'
 import {
   ArrowLeftRight,
@@ -57,6 +58,7 @@ export function ItemCard({
   canEdit,
   dm,
   pending,
+  held = false,
   actions,
   error,
   undo,
@@ -70,6 +72,8 @@ export function ItemCard({
   canEdit: boolean
   dm: boolean
   pending: boolean
+  /** The panel that is open waits for an answer: no other opens and it does not fold. */
+  held?: boolean
   actions: CardActions
   error: string | null
   /** The latest undoable change; `used` marks a use of this very stack. */
@@ -85,6 +89,8 @@ export function ItemCard({
   onClose: () => void
 }) {
   const { t, i18n } = useTranslation()
+  // Some of its rows act at once: the second tap on the tile that opened it does not press them.
+  useLayoutEffect(() => ignoreSecondTap(), [])
   const { format } = useWeightFormat()
   const distance = useDistanceFormat()
   const phone = usePhone()
@@ -251,6 +257,7 @@ export function ItemCard({
   // Escape inside the menu closes only the menu, never the card under it.
   const [menuOpen, setMenuOpen] = useState(false)
   const open = (next: typeof panel) => {
+    if (held) return
     setHandOff(true)
     focusTarget.current = next === 'discard' ? 'discard' : next ? 'share' : null
     setPanel(next)

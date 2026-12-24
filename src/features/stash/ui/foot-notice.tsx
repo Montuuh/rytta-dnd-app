@@ -1,30 +1,36 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Button, CloseButton } from '@mantine/core'
-import { Undo2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { footRoom } from '@/shared/ui/foot-room'
 
 export type Notice = {
   text: string
-  /** It was refused: said at once. */
+  /** It did not go through, or nobody knows: said at once. */
   failed?: boolean
+  /** No answer came: the button asks again for the same. */
+  unknown?: boolean
   /** The take that can be given back from here. */
   groupId?: string
 }
+type Action = { label: string; icon?: ReactNode; onPress: () => void }
 
 const showFor = 20_000
 
 /** What just happened, over the bar, with the way back for twenty seconds. */
 export function FootNotice({
-  notice,
-  busy,
-  onGiveBack,
+  text,
+  failed = false,
+  action,
+  busy = false,
   onClose,
 }: {
-  notice: Notice
-  busy: boolean
-  onGiveBack: (groupId: string) => void
-  onClose: () => void
+  text: string
+  failed?: boolean
+  action?: Action
+  /** The action is on its way. */
+  busy?: boolean
+  /** `pressed`: by its cross, not by the clock. */
+  onClose: (pressed: boolean) => void
 }) {
   const { t } = useTranslation()
   const box = useRef<HTMLDivElement>(null)
@@ -39,29 +45,28 @@ export function FootNotice({
     const id = window.setInterval(() => {
       if (busy || box.current?.matches(':hover, :focus-within')) return
       left -= 500
-      if (left <= 0) close.current()
+      if (left <= 0) close.current(false)
     }, 500)
     return () => window.clearInterval(id)
-  }, [notice, busy])
-  const { groupId } = notice
+  }, [text, busy])
   return (
-    <div className="stash-notice" ref={box} data-failed={notice.failed || undefined}>
-      <p className="user-copy" role={notice.failed ? 'alert' : undefined}>
-        {notice.text}
+    <div className="stash-notice" ref={box} data-failed={failed || undefined}>
+      <p className="user-copy" role={failed ? 'alert' : undefined}>
+        {text}
       </p>
-      {groupId && (
+      {action && (
         <Button
           variant="default"
           size="compact-md"
           className="stash-notice-back"
-          leftSection={<Undo2 size={18} aria-hidden="true" />}
+          leftSection={action.icon}
           aria-disabled={busy || undefined}
-          onClick={() => !busy && onGiveBack(groupId)}
+          onClick={() => !busy && action.onPress()}
         >
-          {busy ? t('stash.givingBack') : t('stash.giveBack')}
+          {action.label}
         </Button>
       )}
-      <CloseButton size={44} aria-label={t('stash.hideNotice')} onClick={onClose} />
+      <CloseButton size={44} aria-label={t('stash.hideNotice')} onClick={() => onClose(true)} />
     </div>
   )
 }

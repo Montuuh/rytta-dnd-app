@@ -208,7 +208,8 @@ test('RYT-210 the loot drawer opens the sheet over itself; Escape closes only th
   await page.goto(items)
   await page.getByRole('button', { name: 'Repartir botín', exact: true }).click()
   const loot = page.getByRole('dialog', { name: 'Repartir botín' })
-  await expect(loot).toBeVisible()
+  // It is beside "Añadir oro", past the picker the view opens with.
+  await loot.getByRole('button', { name: 'Volver', exact: true }).click()
   await loot.getByRole('button', { name: '¿Cuánto oro doy?' }).click()
   const dialog = sheet(page)
   await expect(dialog.locator('.rw-big')).toBeVisible()

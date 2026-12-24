@@ -33,6 +33,7 @@ import {
 } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import { PageHead } from '@/shared/ui/page-head'
+import { ignoreSecondTap } from '@/shared/ui/second-tap'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
@@ -60,6 +61,7 @@ import {
   storefrontQuery,
   useHoldings,
   useShopAction,
+  useUnansweredOrder,
   useShopCharacter,
 } from '../api'
 import {
@@ -133,7 +135,13 @@ export function Storefront() {
   const gold = front.data?.gold ?? 0
   const canBuy = !playerPreview && !!shop?.is_open
   const canSellHere = !playerPreview && !!shop && shop.is_open && shop.resale_percent > 0
+  // What left and has no answer: until it comes, neither the cart nor the sale changes.
+  const openCheckout = useUnansweredOrder(campaign.id, character?.id, 'checkout')
+  const openSale = useUnansweredOrder(campaign.id, character?.id, 'sell')
+  const shopName = (id: string) => shops.find((merchant) => merchant.id === id)?.name ?? ''
   const groups = shops.flatMap((merchant) => {
+    if (merchant.id === openCheckout?.shopId)
+      return [{ shop: merchant, lines: openCheckout.lines, note: openCheckout.note }]
     const items = reconcileCart(carts[merchant.id] ?? [], merchant.listings)
     return items.length ? [{ shop: merchant, lines: items, note: notes[merchant.id] ?? '' }] : []
   })
@@ -147,8 +155,6 @@ export function Storefront() {
   )
   const [checkingOut, setCheckingOut] = useState(false)
   const submitting = useRef(false)
-  const attempts = useRef(new Map<string, { payload: string; requestId: string }>())
-  const lastSale = useRef({ payload: '', requestId: '' })
   const [checkoutError, setCheckoutError] = useState('')
   const openOrders = (orders.data ?? []).filter(isOpenOrder)
 
@@ -190,6 +196,7 @@ export function Storefront() {
   const setLines = stored.setCart
   // Sets one line to an exact quantity (0 removes it); the stepper on the listing card uses it.
   const setQuantity = (listingId: string, quantity: number) => {
+    if (openCheckout) return openCart()
     if (!shop) return
     setLines(
       shop.id,
@@ -199,6 +206,7 @@ export function Storefront() {
     )
   }
   const add = (listingId: string, quantity: number) => {
+    if (openCheckout) return openCart()
     const current = lines.find((line) => line.listingId === listingId)
     if (!shop) return
     setLines(
@@ -215,21 +223,21 @@ export function Storefront() {
     setNotice(null)
     action.mutate(next, { onSuccess: (result) => onDone?.(result.order) })
   }
-  // The same sale sent again after a failure is the same request: it never sells or pays twice.
-  const sell = (saleLines: SaleLine[], note: string, toStash: boolean, onSold: () => void) => {
-    if (!character || !shop || action.isPending) return
-    const sale = { shopId: shop.id, characterId: character.id, lines: saleLines, note, toStash }
-    const payload = JSON.stringify(sale)
-    if (lastSale.current.payload !== payload)
-      lastSale.current = { payload, requestId: newRequestId() }
-    perform({ kind: 'sell', ...sale, requestId: lastSale.current.requestId }, (result) => {
-      lastSale.current = { payload: '', requestId: '' }
-      onSold()
+  // A sale on its way for the first time is still the panel's; without an answer it stands alone.
+  const [selling, setSelling] = useState(false)
+  const sell = (sale: SellAction, onSold?: () => void) => {
+    if (action.isPending) return
+    setSelling(sale !== openSale)
+    perform(sale, (result) => {
+      ignoreSecondTap()
+      onSold?.()
       setNotice({
         text:
           result?.status === 'completed'
-            ? t(toStash ? 'shop.notice.soldStash' : 'shop.notice.sold', { value: gp(result.total) })
-            : t('shop.notice.saleRequested', { shop: shop.name }),
+            ? t(sale.toStash ? 'shop.notice.soldStash' : 'shop.notice.sold', {
+                value: gp(result.total),
+              })
+            : t('shop.notice.saleRequested', { shop: shopName(sale.shopId) }),
       })
     })
   }
@@ -239,7 +247,8 @@ export function Storefront() {
     setCartOpen(true)
   }
   const checkout = async () => {
-    if (!character || playerPreview || !groups.length || submitting.current) return
+    if (!character || playerPreview || submitting.current) return
+    if (!groups.length && !openCheckout) return
     submitting.current = true
     setCheckingOut(true)
     setCheckoutError('')
@@ -247,40 +256,40 @@ export function Storefront() {
     const receipts: string[] = []
     let bought = false
     try {
-      for (const group of groups) {
-        const { shop: merchant, lines: items, note } = group
-        const payload = JSON.stringify([character.id, items, note])
-        const previous = attempts.current.get(merchant.id)
-        const requestId = previous?.payload === payload ? previous.requestId : newRequestId()
-        attempts.current.set(merchant.id, { payload, requestId })
+      const purchases: CheckoutAction[] = groups
+        .filter(({ shop: merchant }) => merchant.id !== openCheckout?.shopId)
+        .map(({ shop: merchant, lines: items, note }) => ({
+          kind: 'checkout',
+          shopId: merchant.id,
+          characterId: character.id,
+          lines: items,
+          note,
+          requestId: newRequestId(),
+        }))
+      // What has no answer goes first, as it was sent.
+      for (const purchase of openCheckout ? [openCheckout, ...purchases] : purchases) {
+        const name = shopName(purchase.shopId)
         try {
-          const { order } = await action.mutateAsync({
-            kind: 'checkout',
-            shopId: merchant.id,
-            characterId: character.id,
-            lines: items,
-            note,
-            requestId,
-          })
+          const { order } = await action.mutateAsync(purchase)
           if (!order) throw new ShopError('unavailable')
-          attempts.current.delete(merchant.id)
-          setLines(merchant.id, [])
-          stored.setNote(merchant.id, '')
+          setLines(purchase.shopId, [])
+          stored.setNote(purchase.shopId, '')
           if (order.status === 'completed') {
             bought = true
             receipts.push(t('shop.notice.bought', { value: gp(order.total) }))
           } else {
-            receipts.push(t('shop.notice.requested', { shop: merchant.name }))
+            receipts.push(t('shop.notice.requested', { shop: name }))
           }
         } catch (error) {
           setCheckoutError(
-            merchant.name +
+            name +
               ' · ' +
               t(`commerce.error.${error instanceof ShopError ? error.code : 'unavailable'}`),
           )
           return
         }
       }
+      ignoreSecondTap()
       setCartOpen(false)
     } finally {
       if (receipts.length) setNotice({ text: receipts.join(' '), inventoryLink: bought })
@@ -383,7 +392,7 @@ export function Storefront() {
               )}
             </Alert>
           )}
-          {failure && action.variables?.kind !== 'checkout' && !failedOrder && (
+          {failure && action.variables?.kind !== 'checkout' && !openSale && !failedOrder && (
             <FocusedAlert message={failureText} />
           )}
           <Tabs
@@ -503,15 +512,39 @@ export function Storefront() {
               </Stack>
             </Tabs.Panel>
             <Tabs.Panel value="sell" pt="md">
-              <SellPanel
-                shop={shop}
-                stacks={entries}
-                definitions={holdings.definitions}
-                readOnly={playerPreview}
-                busy={action.isPending}
-                seller={character}
-                onSell={sell}
-              />
+              {openSale && !(selling && action.isPending) ? (
+                <UnansweredSale
+                  sale={openSale}
+                  shop={shopName(openSale.shopId)}
+                  definitions={holdings.definitions}
+                  busy={action.isPending}
+                  onRetry={() => sell(openSale)}
+                />
+              ) : (
+                <SellPanel
+                  shop={shop}
+                  stacks={entries}
+                  definitions={holdings.definitions}
+                  readOnly={playerPreview}
+                  busy={action.isPending}
+                  seller={character}
+                  onSell={(saleLines, note, toStash, onSold) =>
+                    character &&
+                    sell(
+                      {
+                        kind: 'sell',
+                        shopId: shop.id,
+                        characterId: character.id,
+                        lines: saleLines,
+                        note,
+                        toStash,
+                        requestId: newRequestId(),
+                      },
+                      onSold,
+                    )
+                  }
+                />
+              )}
             </Tabs.Panel>
             <Tabs.Panel value="orders" pt="md">
               {/* Orders span every shop, unlike the buy and sell shelves above. */}
@@ -586,7 +619,12 @@ export function Storefront() {
           <CartDrawer
             opened={cartOpen}
             groups={groups}
-            error={checkoutError}
+            error={
+              openCheckout && !checkingOut
+                ? `${shopName(openCheckout.shopId)} · ${t('commerce.error.lost')}`
+                : checkoutError
+            }
+            waiting={openCheckout !== null}
             receipt={cartOpen ? notice?.text : undefined}
             gold={gold}
             tenths={holdings.tenths}
@@ -788,6 +826,55 @@ function ShopHeader({
       overlay={<div className={`shop-banner-title${closed}`}>{title}</div>}
       after={details}
     />
+  )
+}
+
+type SellAction = Extract<ShopAction, { kind: 'sell' }>
+type CheckoutAction = Extract<ShopAction, { kind: 'checkout' }>
+
+/** A sale that left and got no answer: as it was sent, and only to be sent again. */
+function UnansweredSale({
+  sale,
+  shop,
+  definitions,
+  busy,
+  onRetry,
+}: {
+  sale: SellAction
+  shop: string
+  definitions: Map<string, ItemDefinition>
+  busy: boolean
+  onRetry: () => void
+}) {
+  const { t, i18n } = useTranslation()
+  return (
+    <Stack gap="md">
+      <Stack gap="xs">
+        {sale.lines.map(({ definitionId, quantity }) => {
+          const item = definitions.get(definitionId)
+          if (!item) return null
+          return (
+            <div className="sell-row" key={definitionId}>
+              <ItemGlyph
+                imagePath={item.image_path}
+                icon={item.icon}
+                category={item.category}
+                basicKey={item.basic_key}
+                rarity={item.rarity}
+              />
+              <Text fw={600} className="user-copy sell-row-body">
+                {t('order.lineItem', { name: localizedName(item, i18n.language), count: quantity })}
+              </Text>
+            </div>
+          )
+        })}
+      </Stack>
+      {sale.toStash && <Text>{t('order.flow.stash')}</Text>}
+      <FocusedAlert message={`${shop} · ${t('commerce.error.lost')}`} />
+      <Button size="lg" loading={busy} onClick={onRetry}>
+        {t('common.retry')}
+      </Button>
+    </Stack>
   )
 }
 

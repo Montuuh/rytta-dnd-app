@@ -4,14 +4,16 @@
   align-items: flex-start;
   min-width: 0;
 }
-.dest-row > .dest {
+.dest-first {
+  display: grid;
   flex: 0 0 4.25rem;
+  align-content: start;
 }
 .dest-rule {
   flex: none;
   width: 1px;
   height: 52px;
-  margin: 6px 4px 0;
+  margin: 4px 4px 0;
   background: var(--app-border);
 }
 .dest-faces {
@@ -26,9 +28,9 @@
   display: grid;
   justify-items: center;
   align-content: start;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
-  padding: 6px 2px;
+  padding: 4px 0;
   border-radius: 10px;
   color: var(--app-muted);
   font-size: var(--fs-meta);
@@ -113,20 +115,31 @@
   box-shadow: 0 0 0 2.5px var(--mantine-color-body);
 }
 .dest-name {
+  display: -webkit-box;
+  overflow: hidden;
   max-width: 100%;
-  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.dest-name:is([data-fit='small'], [data-fit='cut']) {
+  font-size: var(--fs-tag);
+}
+.dest-name[data-fit='cut'] {
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .dest small {
   max-width: 100%;
-  margin-top: -3px;
+  margin-top: -2px;
   font-size: var(--fs-tag);
   font-weight: 400;
   text-wrap: balance;
 }
 .dest-all {
+  justify-content: center;
   justify-self: center;
-  align-self: start;
-  height: 64px;
+  min-width: 44px;
   font-size: var(--fs-meta);
   font-weight: 600;
 }

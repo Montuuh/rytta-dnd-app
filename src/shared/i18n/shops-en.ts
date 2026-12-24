@@ -20,6 +20,8 @@ export const shopsEn = {
   'commerce.error.forbidden': 'You cannot do this in this campaign.',
   'commerce.error.cents':
     'The server does not take fractions of gold (copper) yet. Use whole gold until it is updated.',
+  'commerce.error.lost':
+    'No answer came: nobody knows if it was done. Try again: it will not be done twice.',
   'commerce.error.unavailable': 'Could not complete it. Check your connection and try again.',
   'shop.title': 'Shops',
   'shop.previewReadOnly': 'Viewing as {{name}}. Purchases are disabled in this view.',

@@ -22,7 +22,6 @@ import {
   Ellipsis,
   Hourglass,
   Moon,
-  PackageOpen,
   PenLine,
   Plus,
   ScrollText,
@@ -30,6 +29,7 @@ import {
   UserX,
   UsersRound,
 } from 'lucide-react'
+import { SackIcon } from '@/shared/ui/sack-icon'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { useAuth } from '@/features/auth'
@@ -946,7 +946,7 @@ function PassItem({
   if (!stash || stash.nothingOf(entry.id)) return null
   return (
     <Menu.Item
-      leftSection={<PackageOpen size={18} aria-hidden="true" />}
+      leftSection={<SackIcon size={18} aria-hidden="true" />}
       className="roster-menu-item"
       onClick={() => {
         // The menu leaves: focus comes back to its button when the dialog closes.

@@ -8,10 +8,10 @@ import {
   Map as MapIcon,
   Moon,
   PackageMinus,
-  PackageOpen,
   Store,
   Sword,
 } from 'lucide-react'
+import { SackIcon } from '@/shared/ui/sack-icon'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { ItemIcon } from '@/features/inventory'
@@ -29,7 +29,7 @@ function KindGlyph({ row }: { row: NewsRow }) {
     case 'item_received':
       return <Sword {...glyph} />
     case 'stash_left':
-      return <PackageOpen {...glyph} />
+      return <SackIcon {...glyph} />
     case 'item_removed':
     case 'kit_undone':
       return <PackageMinus {...glyph} />

@@ -114,6 +114,10 @@ describe('who took from a thing a moment ago', () => {
     expect(recentBy([move()], thing!, now)?.who?.name).toBe('Ilse')
     expect(recentBy([move()], thing!, now + 6 * 60_000)).toBeNull()
   })
+  it('counts the units of both sources of one taking', () => {
+    const rows = [move({ quantity: 1 }), move({ quantity: 2 })]
+    expect(recentBy(rows, thing!, now)?.quantity).toBe(3)
+  })
   it('never says the reader, another thing or another name of it', () => {
     expect(recentBy([move({ who: { ...ilse, me: true } })], thing!, now)).toBeNull()
     const other = { ...move().item!, custom_name: 'La de Bruna' }

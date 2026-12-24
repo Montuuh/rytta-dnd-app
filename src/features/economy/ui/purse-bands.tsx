@@ -15,14 +15,14 @@ import { useFindingText } from './use-finding-text'
  */
 export function PurseBands({
   purses,
-  stashGp,
+  stash,
   level,
   findings,
   onAccept,
 }: {
   purses: Purse[]
   /** RYT-265: the group's stash is nobody's purse: its worth, with no band and no verdict. */
-  stashGp: number
+  stash: { gold: number; things: number }
   level: number
   /** The findings about one purse (D1, D2 on wealth): told on its row, not as slips. */
   findings: Finding[]
@@ -31,6 +31,9 @@ export function PurseBands({
   const { t, i18n } = useTranslation()
   const { gp, text } = useFindingText()
   const first = purses[0]!
+  // Rounded apart, so the sum is the one the reader can make.
+  const stashGold = Math.round(stash.gold)
+  const stashThings = Math.round(stash.things)
   const min = floorPower(
     Math.min(first.lowGp / 2, ...purses.filter((p) => p.wealthGp > 0).map((p) => p.wealthGp)),
   )
@@ -160,10 +163,15 @@ export function PurseBands({
           high: gp(Math.round(first.highGp)),
         })}
       </p>
-      {stashGp > 0 && (
+      {stashGold + stashThings > 0 && (
         <p className="tr-purse-stash">
           <span className="tr-purse-name">{t('stash.title')}</span>
-          <span className="tr-purse-gold tabular">{gp(Math.round(stashGp))}</span>
+          <span className="tr-purse-gold tabular">{gp(stashGold + stashThings)}</span>
+          {stashThings > 0 && (
+            <span className="tr-purse-holds tabular">
+              {t('economy.purse.stashHolds', { gold: gp(stashGold), things: gp(stashThings) })}
+            </span>
+          )}
         </p>
       )}
     </div>

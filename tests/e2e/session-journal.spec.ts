@@ -84,7 +84,7 @@ test('RYT-145 the DM can skip combat, grant loot, and carry private notes and th
   // One fixed action delivers and closes the view.
   await loot.getByRole('button', { name: 'Entregar 1 objeto' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(page.getByRole('status')).toContainText('Objetos entregados')
+  await expect(page.getByRole('status').filter({ hasText: 'Objetos entregados' })).toBeVisible()
   await page.getByRole('button', { name: 'Siguiente' }).click()
   await page.getByLabel('Cabo suelto privado').fill('El cuervo es un espía')
   await page.getByLabel('Próxima escena').fill('El molino')

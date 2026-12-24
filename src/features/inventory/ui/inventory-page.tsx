@@ -75,9 +75,13 @@ export type StashSlot = {
     disabled: boolean
     open: boolean
     onOpenChange: (open: boolean) => void
+    /** A write on its way (`sent`) or without an answer (`lost`): the card stays as it is until then. */
+    onHeld: (state: 'sent' | 'lost' | null) => void
     /** What was done, in words; `all` when the whole stack went. */
     onLeft: (text: string, all: boolean) => void
   }>
+  /** What was just left, over the bar, with the way to the stash. */
+  Left: ComponentType<{ text: string; onSee: () => void; onClose: (pressed: boolean) => void }>
 }
 
 export function InventoryPage({ stash }: { stash?: StashSlot }) {
@@ -149,16 +153,18 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
   const [notice, setNotice] = useState<string | null>(null)
   // What was just left in the stash, with the way to it.
   const [left, setLeft] = useState<string | null>(null)
+  // What is being left there, as it was when it was pressed.
+  const [held, setHeld] = useState<{ stack: ItemStack; state: 'sent' | 'lost' } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const opener = useRef<HTMLElement | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   // The opener can vanish (an equipped or emptied stack leaves the satchel); fall back
   // to the page heading so focus never drops to the document body.
-  const restoreFocus = (openerLeaves = false) =>
+  const restoreFocus = (openerLeaves = false, preventScroll = false) =>
     requestAnimationFrame(() =>
       opener.current?.isConnected && !openerLeaves
-        ? opener.current.focus()
-        : heading.current?.focus(),
+        ? opener.current.focus({ preventScroll })
+        : heading.current?.focus({ preventScroll }),
     )
   const dismissFuse = useCallback(() => setFuse(null), [setFuse])
   // J3-18: a result line belongs to the moment it happened; it fades on its own.
@@ -167,15 +173,6 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
     const id = window.setTimeout(() => setNotice(null), 8000)
     return () => window.clearTimeout(id)
   }, [notice])
-  const leftLine = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!left) return
-    // Not from under a pointer or the keyboard: it holds a button.
-    const id = window.setInterval(() => {
-      if (!leftLine.current?.matches(':hover, :focus-within')) setLeft(null)
-    }, 8000)
-    return () => window.clearInterval(id)
-  }, [left])
 
   if (!dm && !enabled)
     return (
@@ -331,7 +328,7 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
         ? t('inventory.ledger.you')
         : (members.data?.find((m) => m.user_id === id)?.display_name ??
           t('inventory.ledger.someone'))
-  const openStack = card ? stackById.get(card) : undefined
+  const openStack = held && held.stack.id === card ? held.stack : card && stackById.get(card)
   const views: View[] = stash
     ? ['satchel', 'equipment', 'stash', 'ledger']
     : ['satchel', 'equipment', 'ledger']
@@ -417,24 +414,6 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
         <Text size="sm" aria-hidden="true" className="inventory-notice">
           {notice}
         </Text>
-      )}
-      {left && stash && (
-        <div className="inventory-notice inventory-left" ref={leftLine}>
-          <Text size="sm" aria-hidden="true" className="user-copy">
-            {left}
-          </Text>
-          <UnstyledButton
-            className="quiet-link"
-            onClick={() => {
-              setLeft(null)
-              setView('stash')
-              // The line goes with its button: the page's title keeps the keyboard.
-              requestAnimationFrame(() => heading.current?.focus())
-            }}
-          >
-            {t('stash.see')}
-          </UnstyledButton>
-        </div>
       )}
       <StaleLine queries={[roster, members, inventory, proposals]} />
       {error && !openStack && !forge && !proposing && !copying && (
@@ -535,7 +514,8 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
           definition={definitions.get(openStack.definition_id)!}
           canEdit={canEdit}
           dm={dm && !playerPreview}
-          pending={action.isPending}
+          pending={action.isPending || held !== null}
+          held={held !== null}
           error={error}
           undo={
             fuse && fuse.characterId === character.id && canEdit
@@ -561,18 +541,20 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
                     definition={definitions.get(openStack.definition_id)!}
                     characterId={character.id}
                     disabled={action.isPending}
+                    onHeld={(state) => setHeld(state && { stack: openStack, state })}
                     onLeft={(text, all) => {
                       setCard(null)
                       setError(null)
                       setNotice(null)
                       setLeft(text)
-                      restoreFocus(all)
+                      restoreFocus(all, true)
                     }}
                   />
                 )
               : undefined
           }
           onClose={() => {
+            if (held?.state === 'sent') return
             setCard(null)
             setError(null)
             restoreFocus()
@@ -740,7 +722,23 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
           }}
         />
       )}
+      {left && stash && !openStack && (
+        <stash.Left
+          text={left}
+          onSee={() => {
+            setLeft(null)
+            setView('stash')
+            // The notice goes with its button: the page's title takes the keyboard, and the page.
+            requestAnimationFrame(() => heading.current?.focus())
+          }}
+          onClose={(pressed) => {
+            setLeft(null)
+            if (pressed) restoreFocus(false, true)
+          }}
+        />
+      )}
       {fuse &&
+        !left &&
         view !== 'stash' &&
         fuse.characterId === character.id &&
         canEdit &&

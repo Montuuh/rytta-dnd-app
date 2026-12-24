@@ -11,6 +11,7 @@ import {
 import { capture, expectNamesHoldText, expectTouchTargets, limitMatrix } from './fixtures/audit.ts'
 import { enterPlayerView } from './fixtures/player-view.ts'
 import { realtimeFixture } from './fixtures/realtime.ts'
+import { shopsFixture } from './fixtures/shops.ts'
 import { localPaintings, stashFixture } from './fixtures/stash.ts'
 
 /** RYT-265: the group's stash, the fourth view of Inventario. */
@@ -323,9 +324,7 @@ test('leaves something of the satchel, with the note said before', async ({ page
   await row.click()
   await sheet(page).getByRole('button', { name: 'Dejar 2 en el alijo' }).click()
   await expect(sheet(page)).toHaveCount(0)
-  await expect(page.locator('.inventory-left')).toContainText(
-    'Has dejado Poción de curación ×2 en el alijo',
-  )
+  await expect(notice(page)).toContainText('Has dejado Poción de curación ×2 en el alijo')
   await page.getByRole('button', { name: 'Ver el alijo' }).click()
   await thing(page, /^Poción de curación, cantidad 2/).click()
   await expect(sheet(page)).toContainText('La de color raro')
@@ -338,9 +337,11 @@ test('one unit without a note goes at once; what is worn cannot be left', async 
   await page.getByRole('button', { name: /^Espada larga/ }).click()
   await sheet(page).getByRole('button', { name: 'Equipar' }).click()
   await expect(sheet(page)).toHaveCount(0)
+  await handMoves(page)
   await page.getByRole('button', { name: /^Escudo, / }).click()
+  await handMoves(page)
   await sheet(page).getByRole('button', { name: 'Dejar en el alijo' }).click()
-  await expect(page.locator('.inventory-left')).toContainText('Has dejado Escudo en el alijo')
+  await expect(notice(page)).toContainText('Has dejado Escudo en el alijo')
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
   await page.getByRole('button', { name: 'Ver el alijo' }).click()
   await page.getByRole('button', { name: 'Dejar algo' }).click()
@@ -414,7 +415,8 @@ test('shares between who came; who did not is out', async ({ page }) => {
   const faces = sheet(page).getByRole('group', { name: 'Quién recibe' })
   await expect(faces.getByRole('button')).toHaveText(['Tú73 po', 'Cato73 po'])
   await expect(faces).toContainText('No ha venido')
-  await expect(sheet(page)).toContainText('Se quedan en la bolsa0 po')
+  // It divides: there is nothing to say of the rest.
+  await expect(sheet(page)).not.toContainText('Se quedan en la bolsa')
   await faces.getByRole('button', { name: /^Cato/ }).click()
   await faces.getByRole('button', { name: /^Tú/ }).click()
   await expect(sheet(page)).toContainText('Elige al menos a una persona.')
@@ -495,10 +497,12 @@ test('the DM puts gold in from nowhere and shares it without being one of them',
   await sheet(page).getByRole('textbox', { name: 'Cuánto oro' }).fill('1000')
   await sheet(page).getByRole('button', { name: 'Meter 1000 po' }).click()
   await expect(sheet(page).getByRole('status')).toHaveText('Has metido 1000 po')
+  await handMoves(page)
   expect(stash.sent('change_stash_gold')[0]!.body.target_character).toBeNull()
   await sheet(page).getByRole('button', { name: 'Repartir' }).click()
   await expect(sheet(page)).toHaveAccessibleName('Repartir entre los que han venido')
   await expect(sheet(page).locator('.stash-person')).toHaveCount(3)
+  await handMoves(page)
   await sheet(page).getByRole('button', { name: 'Repartir 1146 po' }).click()
   await expect(notice(page)).toContainText('Has repartido 1146 po')
 })
@@ -710,3 +714,432 @@ for (const language of ['es', 'en'] as const)
       .click()
     await audit(page, info, `large-share-${language}`)
   })
+
+/** Two presses on one spot within half a second are one double tap: a hand that means the second
+ * takes longer. */
+const handMoves = (page: Page) => page.waitForTimeout(500)
+
+/** Two taps of one hand on the same spot. */
+async function tapTwice(
+  page: Page,
+  name: string | RegExp,
+  apart: number,
+  within = page.locator('body'),
+) {
+  const box = (await within.getByRole('button', { name }).first().boundingBox())!
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+  await page.mouse.click(x, y)
+  await page.waitForTimeout(apart)
+  await page.mouse.click(x, y)
+}
+
+test('a write on its way holds its sheet, and what was lost never moves another thing', async ({
+  page,
+}) => {
+  const { stash, ids, held } = await table(page)
+  stash.delay('take_from_stash', 1200)
+  stash.fail('take_from_stash', { lost: true })
+  await page.goto(stashUrl)
+  await thing(page, /^Antorcha/).click()
+  await sheet(page).getByRole('button', { name: 'Coger 1 de 6' }).click()
+  await expect(sheet(page).getByRole('button', { name: 'Cogiendo…' })).toBeVisible()
+  // Escape, the cross, Back and the page behind: it waits with the write.
+  await page.keyboard.press('Escape')
+  await sheet(page).getByRole('button', { name: 'Cerrar' }).click()
+  await page.goBack()
+  await page.mouse.click(5, 5)
+  await expect(sheet(page)).toHaveAccessibleName('Antorcha')
+  await expect(sheet(page).getByRole('textbox', { name: 'Cantidad' })).toBeDisabled()
+  await expect(sheet(page).getByRole('alert')).toContainText('No ha llegado la respuesta')
+  await expect(sheet(page).getByRole('textbox', { name: 'Cantidad' })).toBeDisabled()
+  // Let go of it: another thing starts clean, with its own request.
+  await page.keyboard.press('Escape')
+  await expect(sheet(page)).toHaveCount(0)
+  expect(page.url()).toContain('/inventory')
+  stash.delay('take_from_stash', 0)
+  await thing(page, /^Escudo/).click()
+  await expect(sheet(page).getByRole('alert')).toHaveCount(0)
+  await sheet(page).getByRole('button', { name: 'Coger', exact: true }).click()
+  await expect(notice(page)).toContainText('Has cogido Escudo de roble')
+  expect(held(ids.torch)).toBe(1)
+  expect(held(ids.shield)).toBe(1)
+})
+
+test('the DM changes neither person nor amount while the answer is not known', async ({ page }) => {
+  const { stash, ids, held } = await table(page, { player: false, linkedPlayer: true })
+  stash.fail('take_from_stash', { lost: true })
+  await page.goto(stashUrl)
+  await thing(page, /^Antorcha/).click()
+  await sheet(page).getByRole('radio', { name: /^Bea/ }).check({ force: true })
+  await sheet(page).getByRole('button', { name: 'Dar 1 a Bea' }).click()
+  await expect(sheet(page).getByRole('alert')).toContainText('No ha llegado la respuesta')
+  await expect(sheet(page).getByRole('radio', { name: /^Cato/ })).toBeDisabled()
+  await expect(sheet(page).getByRole('button', { name: 'Quitar del alijo' })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  )
+  await sheet(page).getByRole('button', { name: 'Reintentar' }).click()
+  await expect(notice(page)).toContainText('Bea tiene Antorcha')
+  expect(held(ids.torch, beaId)).toBe(1)
+  // Given by the DM, nobody took it.
+  await expect(thing(page, /^Antorcha/)).toContainText('1 para Bea')
+})
+
+test('sharing: the faces wait for the answer too', async ({ page }) => {
+  const { stash } = await table(page)
+  stash.fail('share_stash_gold', { lost: true })
+  await page.goto(stashUrl)
+  await thing(page, /146 po/).click()
+  await sheet(page).getByRole('button', { name: 'Repartir' }).click()
+  await sheet(page).getByRole('button', { name: 'Repartir 144 po' }).click()
+  await expect(sheet(page).getByRole('alert')).toContainText('No ha llegado la respuesta')
+  await sheet(page).getByRole('button', { name: /^Bea/ }).click({ force: true })
+  await expect(sheet(page).getByRole('button', { pressed: true })).toHaveCount(3)
+  // The read of after says 2 po: what was pressed stays in sight.
+  await expect(sheet(page)).toContainText('146 po')
+  await sheet(page).getByRole('button', { name: 'Reintentar' }).click()
+  await expect(notice(page)).toContainText('Has recibido 48 po')
+  expect(stash.gold()).toBe(2)
+})
+
+test('lost, and then without connection: it is still not known, and still the same request', async ({
+  page,
+  context,
+}) => {
+  const { stash, ids, held } = await table(page)
+  stash.fail('take_from_stash', { lost: true })
+  await page.goto(stashUrl)
+  await thing(page, /^Antorcha/).click()
+  await sheet(page).getByRole('button', { name: 'Coger 1 de 6' }).click()
+  await expect(sheet(page).getByRole('alert')).toContainText('No ha llegado la respuesta')
+  await context.setOffline(true)
+  await sheet(page).getByRole('button', { name: 'Reintentar' }).click()
+  await expect(sheet(page).getByRole('alert')).toContainText('No ha llegado la respuesta')
+  await expect(sheet(page).getByRole('textbox', { name: 'Cantidad' })).toBeDisabled()
+  await context.setOffline(false)
+  await sheet(page).getByRole('button', { name: 'Reintentar' }).click()
+  await expect(notice(page)).toContainText('Has cogido Antorcha')
+  expect(new Set(stash.sent('take_from_stash').map((call) => call.body.request_id)).size).toBe(1)
+  expect(held(ids.torch)).toBe(1)
+})
+
+test('"Dejar algo" without an answer, then Volver: what is there is read again', async ({
+  page,
+}) => {
+  const { stash } = await table(page, {}, { empty: true })
+  stash.fail('leave_in_stash', { lost: true })
+  await page.goto(stashUrl)
+  await page.getByRole('button', { name: 'Dejar algo' }).click()
+  await sheet(page)
+    .getByRole('button', { name: /^Poción de curación, cantidad 3/ })
+    .click()
+  await sheet(page).getByRole('button', { name: 'Dejar 1 en el alijo' }).click()
+  await expect(sheet(page).getByRole('alert')).toContainText('No ha llegado la respuesta')
+  await sheet(page).getByRole('button', { name: 'Volver' }).click()
+  await expect(
+    sheet(page).getByRole('button', { name: /^Poción de curación, cantidad 2/ }),
+  ).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(thing(page, /^Poción de curación, cantidad 1/)).toBeVisible()
+})
+
+test('asked again before anything was read, it is the same request', async ({ page }) => {
+  const { stash } = await table(page, {}, { empty: true })
+  await page.goto(stashUrl)
+  await page.getByRole('button', { name: 'Dejar algo' }).click()
+  const potion = sheet(page).getByRole('button', { name: /^Poción de curación, cantidad 3/ })
+  await potion.click()
+  stash.fail('leave_in_stash', { lost: true })
+  await page.route('**/rest/v1/inventory_items?*', () => {})
+  await sheet(page).getByRole('button', { name: 'Dejar 1 en el alijo' }).click()
+  await expect(sheet(page).getByRole('alert')).toBeVisible()
+  await handMoves(page)
+  await sheet(page).getByRole('button', { name: 'Volver' }).click()
+  await potion.click()
+  await handMoves(page)
+  await sheet(page).getByRole('button', { name: 'Dejar 1 en el alijo' }).click()
+  await expect(sheet(page)).toContainText('Has dejado Poción de curación en el alijo')
+  expect(stash.units()).toBe(1)
+})
+
+test('the card of something of yours waits for the answer as well', async ({ page }) => {
+  const { stash } = await table(page, {}, { empty: true })
+  stash.delay('leave_in_stash', 1000)
+  stash.fail('leave_in_stash', { lost: true })
+  await page.goto(inventory)
+  await page.getByRole('button', { name: /^Espada larga/ }).click()
+  await sheet(page).getByRole('button', { name: 'Dejar en el alijo' }).click()
+  await page.keyboard.press('Escape')
+  await page.goBack()
+  await expect(sheet(page).getByRole('button', { name: 'Dejando…' })).toBeVisible()
+  await expect(sheet(page).getByRole('alert')).toContainText('No ha llegado la respuesta')
+  // It was done, and the satchel read since has no sword: the card stays to say so.
+  await expect(sheet(page).getByRole('button', { name: 'Equipar' })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  )
+  await sheet(page).getByRole('button', { name: 'Reintentar' }).click()
+  await expect(notice(page)).toContainText('Has dejado Espada larga en el alijo')
+  expect(stash.units()).toBe(1)
+})
+
+test('the second tap of a hand never presses what came under it', async ({ page }) => {
+  const { stash } = await table(page)
+  await page.goto(stashUrl)
+  await expect(thing(page, /^Cuerda/)).toBeVisible()
+  // On "Coger": the sheet closes and the bar of the application is there.
+  await thing(page, /^Cuerda/).click()
+  await page.waitForTimeout(600)
+  await tapTwice(page, /^Coger/, 250, sheet(page))
+  await expect(notice(page)).toContainText('Has cogido Cuerda')
+  await page.waitForTimeout(500)
+  expect(page.url()).toContain('/inventory')
+  expect(stash.sent('take_from_stash')).toHaveLength(1)
+  expect(stash.sent('return_to_stash')).toHaveLength(0)
+  // On a tile low in "Dejar algo": the next step has its button there.
+  await page.getByRole('button', { name: 'Dejar algo' }).click()
+  await page.waitForTimeout(600)
+  await tapTwice(page, /^Anillo/, 180, sheet(page))
+  await expect(sheet(page)).toHaveAccessibleName(/^Anillo/)
+  await page.waitForTimeout(500)
+  expect(stash.sent('leave_in_stash')).toHaveLength(0)
+  // A press of its own, a moment later, counts.
+  await sheet(page).getByRole('button', { name: 'Dejar en el alijo' }).click()
+  await expect(sheet(page)).toContainText('Has dejado Anillo')
+})
+
+test('a double tap on a tile of the satchel opens its card and leaves nothing', async ({
+  page,
+}) => {
+  const { stash } = await table(page, {}, { empty: true })
+  await page.goto(inventory)
+  // Loaded once, the row that leaves it is there as the card opens.
+  await page.getByRole('button', { name: /^Espada larga/ }).click()
+  const row = sheet(page).getByRole('button', { name: 'Dejar en el alijo' })
+  await expect(row).toBeVisible()
+  await page.waitForTimeout(600)
+  const { x, y, width, height } = (await row.boundingBox())!
+  await page.keyboard.press('Escape')
+  await expect(sheet(page)).toHaveCount(0)
+  // The tile under the very spot where that row will be.
+  const tile = page.getByRole('button', { name: /^Espada larga/ })
+  await tile.evaluate(
+    (button: HTMLElement, spot) => {
+      Object.assign(button.style, { position: 'fixed', zIndex: '100', left: `${spot.x}px` })
+      Object.assign(button.style, { top: `${spot.y}px`, width: '120px' })
+    },
+    { x: x + width / 2 - 60, y: y + height / 2 - 40 },
+  )
+  await page.waitForTimeout(500)
+  await page.mouse.click(x + width / 2, y + height / 2)
+  await page.waitForTimeout(200)
+  await page.mouse.click(x + width / 2, y + height / 2)
+  await expect(sheet(page)).toBeVisible()
+  await page.waitForTimeout(500)
+  expect(stash.sent('leave_in_stash')).toHaveLength(0)
+})
+
+test('gold moved here is read again where it is spent', async ({ page }) => {
+  const { fixture } = await table(page, { modules: ['party', 'inventory', 'shops'] })
+  await shopsFixture(page, fixture)
+  let reads = 0
+  page.on('request', (request) => {
+    if (/rpc\/\w*storefront/.test(request.url())) reads += 1
+  })
+  await page.goto(`./campaign/${campaignId}/shops`)
+  await expect(page.getByText('Mercado del puerto').first()).toBeVisible()
+  const nav = (name: string) => page.getByRole('link', { name }).first()
+  await nav('Inventario').click()
+  await page.locator('.view-switch').getByText('Alijo', { exact: true }).click()
+  await thing(page, /146 po/).click()
+  await sheet(page).getByRole('button', { name: 'Meter' }).click()
+  await sheet(page).getByRole('textbox', { name: 'Cuánto oro' }).fill('5')
+  await sheet(page).getByRole('button', { name: 'Meter 5 po' }).click()
+  await expect(sheet(page).getByRole('status')).toHaveText('Has metido 5 po')
+  await page.keyboard.press('Escape')
+  const before = reads
+  await nav('Tiendas').click()
+  await expect.poll(() => reads).toBeGreaterThan(before)
+})
+
+test('a "Devolver" that failed is about its own taking', async ({ page }) => {
+  const { stash, ids, held } = await table(page)
+  await page.goto(stashUrl)
+  for (const name of [/^Cuerda/, /^Escudo/]) {
+    await thing(page, name).click()
+    await sheet(page).getByRole('button', { name: 'Coger', exact: true }).click()
+    await expect(sheet(page)).toHaveCount(0)
+    await handMoves(page)
+  }
+  await expect(notice(page)).toContainText('Has cogido Escudo')
+  stash.fail('return_to_stash', { lost: true })
+  // The rope from its row, with the notice of the shield still up.
+  await moves(page).getByRole('button', { name: 'Devolver: Cuerda de cáñamo' }).click()
+  await expect(notice(page)).toContainText('No ha llegado la respuesta')
+  await notice(page).getByRole('button', { name: 'Reintentar' }).click()
+  await expect(notice(page)).toContainText('Has devuelto Cuerda de cáñamo')
+  expect(held(ids.shield)).toBe(1)
+  expect(held(ids.rope)).toBe(0)
+  // One that failed does not come back over what is opened next.
+  stash.fail('return_to_stash', { lost: true })
+  await expect(moves(page).first()).toContainText('Devolviste Cuerda de cáñamo')
+  await moves(page).getByRole('button', { name: 'Devolver: Escudo de roble' }).click()
+  await expect(notice(page)).toContainText('No ha llegado la respuesta')
+  await thing(page, /^Antorcha/).click()
+  await page.keyboard.press('Escape')
+  await expect(sheet(page)).toHaveCount(0)
+  await expect(notice(page)).toHaveCount(0)
+})
+
+test('the units of two sources are given back and said together', async ({ page }) => {
+  const { stash, ids } = await table(page)
+  stash.put(ids.rope, 1, { source: 'player' })
+  await page.goto(stashUrl)
+  await thing(page, /^Cuerda de cáñamo, cantidad 2/).click()
+  await sheet(page).getByRole('button', { name: 'Cantidad: uno más' }).click()
+  await sheet(page).getByRole('button', { name: 'Coger 2 de 2' }).click()
+  await notice(page).getByRole('button', { name: 'Devolver' }).click()
+  await expect(notice(page)).toContainText('Has devuelto Cuerda de cáñamo ×2')
+})
+
+test('the keyboard stays on the page when a notice or "Ver más" goes', async ({ page }) => {
+  const { stash, ids } = await table(page)
+  for (let n = 0; n < 25; n += 1)
+    stash.past({ kind: 'left', character_id: beaId, definition_id: ids.torch, quantity: 1 }, n + 1)
+  await page.goto(stashUrl)
+  await page.getByRole('button', { name: 'Ver más' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(moves(page)).toHaveCount(25)
+  await expect(moves(page).nth(20)).toBeFocused()
+  await thing(page, /^Antorcha/).click()
+  await sheet(page).getByRole('button', { name: 'Coger 1 de 6' }).click()
+  await expect(thing(page, /^Antorcha/)).toBeFocused()
+  await notice(page).getByRole('button', { name: 'Ocultar aviso' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(thing(page, /^Antorcha/)).toBeFocused()
+})
+
+test('after "Ver más" the movements still follow the others, without realtime', async ({
+  page,
+}) => {
+  const { stash, ids } = await table(page)
+  for (let n = 0; n < 25; n += 1)
+    stash.past({ kind: 'left', character_id: beaId, definition_id: ids.torch, quantity: 1 }, n + 1)
+  await page.goto(stashUrl)
+  await page.getByRole('button', { name: 'Ver más' }).click()
+  await expect(moves(page)).toHaveCount(25)
+  stash.as(peerId, 'take_from_stash', {
+    target_character: beaId,
+    lines: [{ lot_id: stash.lotOf(ids.rope).id, quantity: 1 }],
+  })
+  await expect(moves(page).first()).toContainText('Bea cogió Cuerda', { timeout: 20_000 })
+})
+
+test('no more gold than the server moves at once', async ({ page }) => {
+  const { stash } = await table(page, { player: false })
+  await page.goto(stashUrl)
+  await thing(page, /146 po/).click()
+  await sheet(page).getByRole('button', { name: 'Meter' }).click()
+  await sheet(page).getByRole('textbox', { name: 'Cuánto oro' }).fill('250000000')
+  await sheet(page)
+    .getByRole('button', { name: /^Meter 100/ })
+    .click()
+  await expect(sheet(page).getByRole('status')).toContainText('Has metido')
+  expect(stash.sent('change_stash_gold')[0]!.body.amount).toBe(100_000_000)
+})
+
+test('nothing slides under a finger: what goes leaves its place for a while', async ({ page }) => {
+  const realtime = await realtimeFixture(page)
+  const { stash, ids } = await table(page)
+  await page.goto(stashUrl)
+  const place = async (name: RegExp) => {
+    const { x, y } = (await thing(page, name).boundingBox())!
+    return [Math.round(x), Math.round(y)]
+  }
+  await expect(thing(page, /^Escudo/)).toBeVisible()
+  const [torch, shield] = [await place(/^Antorcha/), await place(/^Escudo/)]
+  const takes = (id: string, quantity: number) => {
+    stash.as(peerId, 'take_from_stash', {
+      target_character: beaId,
+      lines: [{ lot_id: stash.lotOf(id).id, quantity }],
+    })
+    realtime.push('stash_signals', stash.signal(campaignId))
+  }
+  // Part of the first: its line of who took it was already allowed for.
+  takes(ids.potionOfHealing, 1)
+  await expect(thing(page, /^Poción roja/)).toContainText('Bea cogió 1')
+  expect(await place(/^Escudo/)).toEqual(shield)
+  // All of the second: an empty place that nobody can press.
+  takes(ids.rope, 1)
+  await expect(thing(page, /^Cuerda/)).toHaveCount(0)
+  await expect(page.locator('.stash-thing-gone')).toContainText('Cuerda de cáñamo')
+  expect(await place(/^Antorcha/)).toEqual(torch)
+  expect(await place(/^Escudo/)).toEqual(shield)
+  await expect(page.locator('.stash-thing-gone')).toHaveCount(0)
+  expect(await place(/^Antorcha/)).not.toEqual(torch)
+})
+
+test('with many things "Dejar algo" stands beside the search', async ({ page }, info) => {
+  const { stash, define } = await table(page)
+  for (let n = 0; n < 60; n += 1) stash.put(define(`Trasto ${n}`))
+  await page.goto(stashUrl)
+  const leave = page.getByRole('button', { name: 'Dejar algo' })
+  await expect(leave).toHaveCount(1)
+  expect((await leave.boundingBox())!.y).toBeLessThan(500)
+  await audit(page, info, 'sixty')
+  await leave.click()
+  await expect(sheet(page)).toHaveAccessibleName('Dejar algo')
+  await page.keyboard.press('Escape')
+  await expect(leave).toBeFocused()
+})
+
+test('left from far down the satchel, it is said where the hand is', async ({ page }, info) => {
+  const { fixture, define } = await table(page, {}, { empty: true })
+  for (let n = 0; n < 40; n += 1)
+    fixture.inventory.stacks.push({
+      ...fixture.inventory.stacks[0]!,
+      id: crypto.randomUUID(),
+      definition_id: define(`Trasto ${n}`),
+      quantity: 1,
+    })
+  await page.goto(inventory)
+  await page.getByRole('button', { name: /^Trasto 39,/ }).click()
+  const scrolled = await page.evaluate(() => scrollY)
+  await sheet(page).getByRole('button', { name: 'Dejar en el alijo' }).click()
+  await expect(notice(page)).toContainText('Has dejado Trasto 39 en el alijo')
+  await expect(notice(page).getByRole('button', { name: 'Ver el alijo' })).toBeInViewport()
+  expect(Math.abs((await page.evaluate(() => scrollY)) - scrolled)).toBeLessThan(200)
+  await audit(page, info, 'left-far')
+})
+
+test('at 150% the notice keeps its words whole and leaves the table in sight', async ({ page }) => {
+  await table(page)
+  await page.goto(stashUrl)
+  await thing(page, /^Cuerda/).click()
+  await sheet(page).getByRole('button', { name: 'Coger', exact: true }).click()
+  await page.addStyleTag({ content: 'html { font-size: 150%; }' })
+  await expect.poll(async () => (await notice(page).boundingBox())!.height).toBeLessThan(170)
+})
+
+test('coming back from a step of a sheet, the keyboard is not pulled again', async ({ page }) => {
+  await table(page)
+  await page.goto(stashUrl)
+  await thing(page, /146 po/).click()
+  await sheet(page).getByRole('button', { name: 'Meter' }).click()
+  await sheet(page).getByRole('textbox', { name: 'Cuánto oro' }).fill('5')
+  await page.keyboard.press('Enter')
+  await expect(sheet(page).getByRole('button', { name: 'Meter' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  const out = sheet(page).getByRole('button', { name: 'Sacar' })
+  await expect(out).toBeFocused()
+  await page.waitForTimeout(1500)
+  await expect(out).toBeFocused()
+})
+
+test('Movimientos keeps a readable width on a wide screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  const { stash, ids } = await table(page)
+  stash.past({ kind: 'left', character_id: beaId, definition_id: ids.torch, quantity: 1 }, 5)
+  await page.goto(stashUrl)
+  expect((await moves(page).first().boundingBox())!.width).toBeLessThanOrEqual(704)
+})

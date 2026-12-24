@@ -131,8 +131,11 @@ test('one cart spans merchants and retries only the outstanding order', async ({
     cart.getByRole('status').filter({ hasText: 'Compra completada por 40 po.' }),
   ).toBeVisible()
   await expect(cart.getByText('Poción de curación', { exact: true })).toHaveCount(0)
+  // RYT-265: without an answer nobody knows if it was done, so it waits as it was sent.
+  await expect(cart.getByRole('alert')).toContainText('no se sabe si se hizo')
   await expect(cart.getByRole('textbox', { name: 'Tu oferta por unidad' })).toHaveValue('12')
-  await cart.getByRole('button', { name: 'Enviar petición al DM' }).click()
+  await expect(cart.getByRole('textbox', { name: 'Tu oferta por unidad' })).toBeDisabled()
+  await cart.getByRole('button', { name: 'Reintentar', exact: true }).click()
   await expect(cart).toBeHidden()
   expect(market.gold()).toBe(80)
   expect(attempts.map((a) => a.target_shop)).toEqual([shopIds.market, shopIds.smith, shopIds.smith])

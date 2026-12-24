@@ -137,6 +137,8 @@ const pressed = (where: Locator) =>
   where.locator('.dest-row').getByRole('button', { pressed: true })
 const summary = (page: Page) => loot(page).locator('.loot-summary')
 const deliver = (page: Page) => loot(page).locator('.loot-dock').getByRole('button')
+/** A press on the spot of the last one is a second tap until the hand has left it. */
+const handOff = (page: Page) => page.waitForTimeout(450)
 async function add(page: Page, name: string, es = true) {
   const picker = loot(page).getByRole('searchbox')
   const more = loot(page).getByRole('button', {
@@ -419,6 +421,7 @@ test('what the Forge proposes comes marked for the stash, and so does "Repartir 
     .click()
   const sheet = page.getByRole('dialog').or(page.locator('#store-pane'))
   await sheet.getByRole('button', { name: 'Dar', exact: true }).click()
+  await handOff(page)
   await sheet.getByRole('button', { name: 'Repartir entre varios' }).click()
   await expect(pressed(line(page, 'Farol de niebla'))).toHaveText(['Al alijo'])
 })
@@ -503,6 +506,179 @@ test('a refusal keeps everything prepared and says what to do', async ({ page, c
   expect(sent[2]!.allocations).toMatchObject([{ character_id: beaId }, { character_id: catoId }])
 })
 
+test('offline after a lost answer it is still not known, and closed and opened again it goes on', async ({
+  page,
+  context,
+}) => {
+  const { sent, done, failNext } = await table(page)
+  await page.goto(lootUrl)
+  await add(page, 'Farol de niebla')
+  await to(line(page, 'Farol de niebla'), 'Ilse').click()
+  failNext({ lost: true })
+  await deliver(page).click()
+  const alert = loot(page).getByRole('alert')
+  await expect(alert).toContainText('No se pudo confirmar la entrega')
+  await context.setOffline(true)
+  await deliver(page).click()
+  await expect(deliver(page)).toHaveText('Reintentar')
+  await expect(alert).toContainText('No se pudo confirmar la entrega')
+  await expect(alert).not.toContainText('no se ha entregado nada')
+  await context.setOffline(false)
+  await expect(to(line(page, 'Farol de niebla'), 'Tomas')).toBeDisabled()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Repartir botín', exact: true }).click()
+  await expect(pressed(line(page, 'Farol de niebla'))).toHaveText(['Ilse'])
+  await expect(alert).toContainText('No se pudo confirmar la entrega')
+  // Stopped on the way is not a word on it either.
+  failNext({ message: 'JWT expired', code: 'PGRST301' })
+  await deliver(page).click()
+  await expect.poll(() => sent.length).toBe(2)
+  await expect(to(line(page, 'Farol de niebla'), 'Tomas')).toBeDisabled()
+  await expect(alert).toContainText('No se pudo confirmar la entrega')
+  await deliver(page).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(sent).toHaveLength(3)
+  expect(new Set(sent.map((each) => JSON.stringify(each))).size).toBe(1)
+  expect(done.size).toBe(1)
+  await page.getByRole('button', { name: 'Repartir botín', exact: true }).click()
+  await expect(loot(page).getByRole('searchbox')).toBeVisible()
+})
+
+test('one gift without an answer is the same gift, also after its sheet was closed', async ({
+  page,
+  context,
+}) => {
+  const { sent, failNext } = await table(page)
+  await page.goto(store)
+  const sheet = page.getByRole('dialog').or(page.locator('#store-pane'))
+  const open = (name: string) =>
+    page.locator('.store-row').filter({ hasText: name }).getByRole('button').click()
+  await open('Farol de niebla')
+  await sheet.getByRole('button', { name: 'Dar', exact: true }).click()
+  await handOff(page)
+  await sheet.getByRole('button', { name: /uno más$/ }).click()
+  await sheet.locator('.dest').filter({ hasText: 'Ilse' }).click()
+  failNext({ lost: true })
+  await sheet.getByRole('button', { name: 'Dar a Ilse' }).click()
+  await expect(sheet.getByRole('alert')).toContainText('No se pudo confirmar la entrega')
+  await context.setOffline(true)
+  await sheet.getByRole('button', { name: 'Reintentar' }).click()
+  await expect(sheet.getByRole('alert')).toContainText('No se pudo confirmar la entrega')
+  await context.setOffline(false)
+  await expect(sheet.getByRole('radio').first()).toBeDisabled()
+  await sheet.getByRole('button', { name: 'Cerrar' }).click()
+  await open('Poción de curación')
+  await expect(sheet.getByRole('button', { name: 'Dar', exact: true })).toBeVisible()
+  await sheet.getByRole('button', { name: 'Cerrar' }).click()
+  await open('Farol de niebla')
+  await expect(sheet.getByRole('radio', { name: 'Ilse' })).toBeChecked()
+  await sheet.getByRole('button', { name: 'Reintentar' }).click()
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Ilse recibe 2 × Farol de niebla.' }),
+  ).toBeVisible()
+  expect(sent).toHaveLength(2)
+  expect(sent[1]).toEqual(sent[0])
+})
+
+test('the second tap of a double tap never presses what comes under it', async ({ page }) => {
+  const { sent, fixture, ids } = await table(page)
+  const base = fixture.inventory.definitions.find((entry) => entry.id === ids.lantern)!
+  for (let n = 0; n < 20; n++)
+    fixture.inventory.definitions.push({ ...base, id: crypto.randomUUID(), name: `Vela ${n}` })
+  await page.goto(lootUrl)
+  await add(page, 'Farol de niebla')
+  const at = (await deliver(page).boundingBox())!
+  const x = at.x + at.width / 2
+  const y = at.y + at.height / 2
+  await loot(page).getByRole('button', { name: 'Añadir objeto', exact: true }).click()
+  await expect(loot(page).locator('.loot-pick-row').first()).toBeVisible()
+  await handOff(page)
+  expect(
+    await page.evaluate(
+      ([x, y]) => Boolean(document.elementFromPoint(x!, y!)?.closest('.loot-pick-row')),
+      [x, y],
+    ),
+  ).toBe(true)
+  await page.mouse.click(x, y)
+  await page.waitForTimeout(180)
+  await page.mouse.click(x, y)
+  await page.waitForTimeout(300)
+  expect(sent).toHaveLength(0)
+  await expect(loot(page).locator('.loot-line')).toHaveCount(2)
+  // By keyboard there is no second tap: what comes under the last press can be pressed at once.
+  await page.mouse.click(5, 300)
+  await loot(page).getByRole('button', { name: 'Añadir objeto', exact: true }).click()
+  await loot(page).getByRole('searchbox').fill('Vela 3')
+  await page.keyboard.press('Enter')
+  await loot(page).getByRole('button', { name: 'Añadir objeto', exact: true }).click()
+  await expect(loot(page).getByRole('searchbox')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(loot(page).locator('.loot-line')).toHaveCount(3)
+  // A press meant for it, a moment later, counts.
+  await page.mouse.click(x, y)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(sent).toHaveLength(1)
+})
+
+test('after something is added the keyboard is the DM’s', async ({ page }) => {
+  await table(page)
+  await page.goto(lootUrl)
+  await add(page, 'Farol de niebla')
+  await expect(loot(page).getByRole('button', { name: 'Añadir objeto' })).toBeFocused()
+  await page.waitForTimeout(600)
+  const ilse = to(line(page, 'Farol de niebla'), 'Ilse')
+  await ilse.focus()
+  // Its own row went away with a press: nothing brings the keyboard back up to three seconds later.
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur())
+  await page.waitForTimeout(500)
+  await expect(loot(page).getByRole('button', { name: 'Añadir objeto' })).not.toBeFocused()
+})
+
+test('with four people, two things and gold every destination is in sight, and no name breaks', async ({
+  page,
+}, info) => {
+  const people = group.map((person) =>
+    person.id === catoId ? { ...person, name: 'Wilhelmina' } : person,
+  )
+  await table(page, { people })
+  await page.goto(lootUrl)
+  await add(page, 'Poción de curación')
+  await add(page, 'Farol de niebla')
+  await loot(page).getByRole('button', { name: 'Añadir oro' }).click()
+  await loot(page).getByRole('textbox', { name: 'Cuánto oro (po)' }).fill('120')
+  await loot(page)
+    .locator('.mantine-Drawer-content')
+    .or(loot(page))
+    .last()
+    .evaluate((node) => {
+      for (const each of [node, ...node.querySelectorAll('*')]) each.scrollTop = 0
+    })
+  const dock = (await loot(page).locator('.loot-dock').boundingBox())!
+  const rows = loot(page).locator('.dest-row')
+  await expect(rows).toHaveCount(3)
+  for (const row of await rows.all()) {
+    const box = (await row.boundingBox())!
+    expect(box.y + box.height).toBeLessThanOrEqual(dock.y + 1)
+  }
+  await expectTouchTargets(loot(page), '.dest-all', { height: 44, width: 44 })
+  const broken = await loot(page)
+    .locator('.dest-name')
+    .evaluateAll((names) =>
+      names
+        .filter((name) => {
+          const range = document.createRange()
+          range.selectNodeContents(name)
+          const words = name.textContent!.split(/\s+/).length
+          const lines = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)))
+          return lines.size > words || name.scrollWidth > name.clientWidth + 1
+        })
+        .map((name) => name.textContent),
+    )
+  expect(broken).toEqual([])
+  await audit(page, info, 'loot-in-sight')
+})
+
 test('a tap beside the view does not throw away what is prepared', async ({ page }) => {
   await table(page)
   await page.goto(lootUrl)
@@ -524,6 +700,7 @@ test('one thing from its sheet: to the stash, or to who has not come', async ({ 
       .click()
     const sheet = page.getByRole('dialog').or(page.locator('#store-pane'))
     await sheet.getByRole('button', { name: 'Dar', exact: true }).click()
+    await handOff(page)
     return sheet
   }
   const sheet = await open()
@@ -574,7 +751,8 @@ for (const language of ['es', 'en'] as const)
     await audit(page, info, `loot-150-end-${language}`)
     await line(page, long).scrollIntoViewIfNeeded()
     await loot(page)
-      .locator('.loot-reward')
+      .locator('.loot-line')
+      .first()
       .evaluate((node) => node.scrollIntoView())
     await audit(page, info, `loot-150-${language}`)
   })
@@ -670,6 +848,108 @@ async function sales(page: Page, options: { player?: boolean } = {}) {
     gold: () => gold,
   }
 }
+/** A Player's request to sell for the stash, as the smith left it for the DM. */
+async function ask(page: Page) {
+  await page.goto(shop(shopIds.smith))
+  await page.evaluate(
+    async ([campaign, shopId, character]) => {
+      await fetch('https://rytta-test.supabase.co/rest/v1/rpc/sell_to_shop', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          target_campaign: campaign,
+          target_shop: shopId,
+          target_character: character,
+          order_lines: [],
+          to_stash: true,
+        }),
+      })
+    },
+    [campaignId, shopIds.smith, characterId],
+  )
+}
+
+test('a sale without an answer waits for it: offline, in another tab and on another page', async ({
+  page,
+  context,
+}) => {
+  const { calls, failNext } = await sales(page)
+  await page.goto(shop(shopIds.market))
+  await sword(page).fill('1')
+  failNext()
+  await page.getByRole('button', { name: /^Vender por/ }).click()
+  const again = page.getByRole('button', { name: 'Reintentar', exact: true })
+  const alert = page.getByRole('alert')
+  await expect(alert).toContainText('no se sabe si se hizo')
+  await context.setOffline(true)
+  await again.click()
+  await expect(alert).toContainText('no se sabe si se hizo')
+  await context.setOffline(false)
+  await expect(sword(page)).toHaveCount(0)
+  await page.getByRole('tab', { name: 'Comprar' }).click()
+  await page.getByRole('tab', { name: 'Vender' }).click()
+  await expect(alert).toContainText('no se sabe si se hizo')
+  await page.getByRole('link', { name: 'Inventario' }).first().click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Inventario' })).toBeVisible()
+  await page.goBack()
+  await expect(alert).toContainText('no se sabe si se hizo')
+  await again.click()
+  await expect(page.getByRole('status').filter({ hasText: 'Vendido por 25 po.' })).toBeVisible()
+  expect(calls).toHaveLength(2)
+  expect(calls[1]).toEqual(calls[0])
+  await expect(sword(page)).toBeVisible()
+})
+
+test('a purchase without an answer keeps the cart as it was sent', async ({ page, context }) => {
+  await sales(page)
+  const calls: Record<string, unknown>[] = []
+  await page.route('**/rpc/checkout', (route) => {
+    calls.push(route.request().postDataJSON())
+    return calls.length === 1 ? route.abort('connectionreset') : route.fallback()
+  })
+  await page.goto(shop(shopIds.market, 'buy'))
+  await page.getByRole('button', { name: 'Añadir Poción de curación al carrito' }).click()
+  await page.getByRole('button', { name: /Revisar carrito|Abrir carrito/ }).click()
+  const cart = page.getByRole('dialog', { name: 'Carrito' })
+  await cart.getByRole('button', { name: /^Comprar por/ }).click()
+  await expect(cart.getByRole('alert')).toContainText('no se sabe si se hizo')
+  await expect(cart.getByRole('textbox').first()).toBeDisabled()
+  await context.setOffline(true)
+  await cart.getByRole('button', { name: 'Reintentar' }).click()
+  await expect(cart.getByRole('alert')).toContainText('no se sabe si se hizo')
+  await context.setOffline(false)
+  await expect(cart.getByRole('textbox').first()).toBeDisabled()
+  await page.keyboard.press('Escape')
+  await expect(cart).toHaveCount(0)
+  // From the shelf neither: it opens the cart, which says why.
+  await page.getByRole('button', { name: /Poción de curación.*uno más/ }).click()
+  await expect(cart.getByRole('alert')).toContainText('no se sabe si se hizo')
+  await cart.getByRole('button', { name: 'Reintentar' }).click()
+  await expect(cart).toHaveCount(0)
+  expect(calls).toHaveLength(2)
+  expect(calls[1]).toEqual(calls[0])
+})
+
+test('what the DM answers to an order without an answer back is the same answer when it is sent again', async ({
+  page,
+}) => {
+  const world = await sales(page, { player: false })
+  await ask(page)
+  const calls: Record<string, unknown>[] = []
+  await page.route('**/rpc/respond_order', (route) => {
+    calls.push(route.request().postDataJSON())
+    return calls.length === 1 ? route.abort('connectionreset') : route.fallback()
+  })
+  await page.goto(`./campaign/${campaignId}/shops?tab=ledger`)
+  const approve = page.getByRole('button', { name: 'Aprobar por 25 po' })
+  await approve.click()
+  await expect(page.getByRole('alert')).toContainText('no se sabe si se hizo')
+  await approve.click()
+  await expect.poll(() => world.gold()).toBe(25)
+  expect(calls).toHaveLength(2)
+  expect(calls[1]).toEqual(calls[0])
+})
+
 const shop = (id: string, tab = 'sell') => `./campaign/${campaignId}/shops?shop=${id}&tab=${tab}`
 const payee = (page: Page) => page.getByRole('group', { name: 'Quién se lleva el oro' })
 const sword = (page: Page) => page.getByRole('textbox', { name: 'Cuántos Espada larga vender' })
@@ -692,19 +972,22 @@ for (const scheme of ['dark', 'light'] as const)
     await expect(page.getByText('El alijo recibe', { exact: true })).toBeVisible()
     await payee(page).scrollIntoViewIfNeeded()
     await audit(page, info, `sell-${scheme}`)
-    // A sale without an answer keeps what was chosen, and is the same sale when it is sent again.
+    // Without an answer nobody knows: it stays as it was sent, and is sent again as the same sale.
     failNext()
     const sell = page.getByRole('button', { name: /^Vender por/ })
     await sell.click()
-    await expect(page.getByRole('alert')).toBeVisible()
-    await expect(sword(page)).toHaveValue('1')
-    await sell.click()
+    await expect(page.getByRole('alert')).toContainText('no se sabe si se hizo')
+    await expect(page.getByRole('alert')).toBeFocused()
+    await expect(sword(page)).toHaveCount(0)
+    await audit(page, info, `sell-lost-${scheme}`)
+    await page.getByRole('button', { name: 'Reintentar', exact: true }).click()
     await expect(
       page.getByRole('status').filter({ hasText: 'Vendido: 25 po para el alijo.' }),
     ).toBeVisible()
     expect(calls).toHaveLength(2)
     expect(calls[1]).toEqual(calls[0])
     expect(calls[0]).toMatchObject({ to_stash: true })
+    await handOff(page)
     await expect(payee(page)).toHaveCount(0)
     await sword(page).fill('1')
     await expect(payee(page).getByRole('radio', { name: 'Tú', exact: true })).toBeChecked()
@@ -721,24 +1004,7 @@ test('the choice travels with the request the DM approves, and a sale undone tak
   page,
 }, info) => {
   const world = await sales(page, { player: false })
-  // As the Player's request left it.
-  await page.goto(shop(shopIds.smith))
-  await page.evaluate(
-    async ([campaign, shopId, character]) => {
-      await fetch('https://rytta-test.supabase.co/rest/v1/rpc/sell_to_shop', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          target_campaign: campaign,
-          target_shop: shopId,
-          target_character: character,
-          order_lines: [],
-          to_stash: true,
-        }),
-      })
-    },
-    [campaignId, shopIds.smith, characterId],
-  )
+  await ask(page)
   expect(world.orders).toHaveLength(1)
   await page.goto(`./campaign/${campaignId}/shops?tab=ledger`)
   const order = page.locator('.order-card.order-sale')

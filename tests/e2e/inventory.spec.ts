@@ -245,11 +245,15 @@ test('the DM forges from an existing item, gives it out and sees the hidden-modu
   await audit(page, info.outputPath('forge.png'))
   await forgeToEnd(page.getByRole('dialog'))
   await page.getByRole('dialog').getByRole('button', { name: 'Forjar objeto' }).click()
-  await expect(page.getByRole('status')).toContainText('Objeto guardado: Espada del alba')
+  await expect(page.getByRole('status').filter({ hasText: /./ })).toContainText(
+    'Objeto guardado: Espada del alba',
+  )
   // Row, Give, character, Give to: the storeroom's four taps, then a line on the list.
   await giveItem(page, 'Espada del alba', 'Arin')
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(page.getByRole('status')).toContainText('Arin recibe Espada del alba.')
+  await expect(page.getByRole('status').filter({ hasText: /./ })).toContainText(
+    'Arin recibe Espada del alba.',
+  )
   await page.goto(url)
   await expect(
     page.getByRole('button', { name: /Espada del alba, (cantidad|quantity) 1/ }),

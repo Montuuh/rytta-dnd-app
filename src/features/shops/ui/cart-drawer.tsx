@@ -31,6 +31,8 @@ type Props = {
   tenths: number
   strength: number | null
   busy: boolean
+  /** What is in it left and got no answer: it can only be sent again. */
+  waiting: boolean
   onClose: () => void
   onChange: (shopId: string, lines: CartLine[]) => void
   onNote: (shopId: string, note: string) => void
@@ -39,7 +41,8 @@ type Props = {
 
 /** Checkout review: gold and load before → after, so nothing about the purchase surprises. */
 export function CartDrawer(props: Props) {
-  const { opened, groups, gold, tenths, strength, busy } = props
+  const { opened, groups, gold, tenths, strength, busy, waiting } = props
+  const fixed = busy || waiting
   const { t, i18n } = useTranslation()
   const gp = useGp()
   const { format: weight } = useWeightFormat()
@@ -86,7 +89,8 @@ export function CartDrawer(props: Props) {
       </Text>
     ) : null
   }
-  const blocked = !groups.length || groups.some(({ shop }) => !shop.is_open) || short > 0
+  const blocked =
+    !waiting && (!groups.length || groups.some(({ shop }) => !shop.is_open) || short > 0)
   return (
     <Drawer
       opened={opened}
@@ -133,7 +137,7 @@ export function CartDrawer(props: Props) {
                         variant="subtle"
                         color="red"
                         size={44}
-                        disabled={busy}
+                        disabled={fixed}
                         aria-label={t('cart.removeNamed', { name })}
                         onClick={() =>
                           props.onChange(
@@ -147,7 +151,7 @@ export function CartDrawer(props: Props) {
                     </Group>
                     <Group align="start" gap="md" wrap="wrap">
                       <Stepper
-                        disabled={busy}
+                        disabled={fixed}
                         label={t('shop.quantity')}
                         min={1}
                         max={maxPurchasable(listing)}
@@ -163,7 +167,7 @@ export function CartDrawer(props: Props) {
                       />
                       {shop.mode === 'approval' ? (
                         <Stepper
-                          disabled={busy}
+                          disabled={fixed}
                           label={t('cart.offerEach')}
                           description={t('cart.listEach', { value: gp(listing.unit_price) })}
                           placeholder={gp(listing.unit_price)}
@@ -201,7 +205,7 @@ export function CartDrawer(props: Props) {
               })}
               {shop.mode === 'approval' && (
                 <Textarea
-                  disabled={busy}
+                  disabled={fixed}
                   label={t('cart.noteLabel')}
                   description={t('cart.noteHelp')}
                   maxLength={500}
@@ -267,7 +271,7 @@ export function CartDrawer(props: Props) {
             )}
           </Stack>
         )}
-        {short > 0 && (
+        {short > 0 && !waiting && (
           <Text role="alert" className="load-over">
             {t(requested > 0 ? 'cart.shortByRequest' : 'cart.shortBy', { value: gp(short) })}
           </Text>
@@ -284,11 +288,13 @@ export function CartDrawer(props: Props) {
           </Alert>
         )}
         <Button size="lg" disabled={blocked} loading={busy} onClick={props.onSubmit}>
-          {mixed
-            ? t('cart.confirmMixed')
-            : approval
-              ? t('cart.sendRequest')
-              : t('cart.buyFor', { value: gp(total) })}
+          {waiting
+            ? t('common.retry')
+            : mixed
+              ? t('cart.confirmMixed')
+              : approval
+                ? t('cart.sendRequest')
+                : t('cart.buyFor', { value: gp(total) })}
         </Button>
       </Stack>
     </Drawer>

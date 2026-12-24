@@ -7,20 +7,23 @@ import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import type { StashWriter } from '../api'
 import type { Stash, StashPerson } from '../domain/stash'
 import { sharePlan } from '../domain/things'
-import { Face } from './face'
+import { Face, PersonName } from './face'
 import { MovesList } from './moves-list'
 import { useGp } from './format'
 import { ActButton, StashSheet, WriteFailure } from './parts'
 import { PursePicture } from './thing-picture'
 import { Tick } from './thing-sheet'
+import { useKept } from './use-kept'
 
 type Step = 'main' | 'in' | 'out' | 'share'
+/** What a purse can hold, and what the server moves at once. */
 const mostGold = 9_999_999_999.99
+const mostMoved = 100_000_000
 
 /** RYT-265 (G6): the group's gold. Put in, take out, or share it between who came. */
 export function PurseSheet({
   campaignId,
-  stash,
+  stash: stashNow,
   acts,
   writer,
   onShared,
@@ -36,12 +39,11 @@ export function PurseSheet({
 }) {
   const { t } = useTranslation()
   const gp = useGp()
+  const stash = useKept(stashNow, writer.held)
   const [step, setStep] = useState<Step>('main')
   const [said, setSaid] = useState<string | null>(null)
-  const from = useRef<Step>('main')
   const buttons = useRef<HTMLDivElement>(null)
   const go = (next: Step) => {
-    from.current = step
     writer.reset()
     setSaid(null)
     setStep(next)
@@ -54,6 +56,8 @@ export function PurseSheet({
       () =>
         buttons.current?.querySelector<HTMLElement>(`[data-step="${asked}"]`) ??
         buttons.current?.querySelector<HTMLElement>('button'),
+      // The sheet stays: focus inside it has moved on, it is not on its way out.
+      { leaving: null },
     )
   }
   const mine = stash.me?.gold ?? 0
@@ -67,7 +71,7 @@ export function PurseSheet({
           ? t('stash.takeOut')
           : t('stash.purse')
   return (
-    <StashSheet title={title} onClose={onClose}>
+    <StashSheet title={title} busy={writer.pending} content={step} onClose={onClose}>
       <div className="stash-plate stash-wood" data-small={step !== 'main' || undefined}>
         <PursePicture size={132} />
         <p className="stash-plate-gold">{gp(stash.gold)}</p>
@@ -131,7 +135,8 @@ export function PurseSheet({
         <Button
           variant="subtle"
           leftSection={<ArrowLeft size={18} aria-hidden="true" />}
-          onClick={() => back()}
+          aria-disabled={writer.pending || undefined}
+          onClick={() => !writer.pending && back()}
         >
           {t('stash.back')}
         </Button>
@@ -142,7 +147,7 @@ export function PurseSheet({
 
 function GoldStep({
   into,
-  most,
+  most: mostNow,
   bound,
   characterId,
   writer,
@@ -158,6 +163,9 @@ function GoldStep({
 }) {
   const { t } = useTranslation()
   const gp = useGp()
+  const most = Math.min(mostNow, mostMoved)
+  // Under the server's own limit the reason is what there is; over it, the limit.
+  const all = bound && mostNow <= mostMoved
   const [typed, setTyped] = useState<number | null>(null)
   const form = useRef<HTMLFormElement>(null)
   useEffect(() => form.current?.querySelector('input')?.focus(), [])
@@ -174,15 +182,16 @@ function GoldStep({
       className="stash-gold-step"
       onSubmit={(event) => {
         event.preventDefault()
-        if (writer.reason === 'lost') writer.retry()
+        if (writer.held) writer.retry()
         else if (amount > 0) send()
       }}
     >
       <Stepper
         label={t('stash.howMuch')}
         description={
-          bound ? t(into ? 'stash.youHave' : 'stash.goldThere', { amount: gp(most) }) : undefined
+          bound ? t(into ? 'stash.youHave' : 'stash.goldThere', { amount: gp(mostNow) }) : undefined
         }
+        disabled={writer.held}
         min={0}
         max={most}
         decimalScale={2}
@@ -190,7 +199,7 @@ function GoldStep({
         longPress
         value={typed === null ? null : amount}
         maxMessage={
-          bound ? t(into ? 'stash.onlyHave' : 'stash.onlyThere', { amount: gp(most) }) : undefined
+          all ? t(into ? 'stash.onlyHave' : 'stash.onlyThere', { amount: gp(most) }) : undefined
         }
         onChange={setTyped}
       />
@@ -232,7 +241,7 @@ function ShareStep({
   const chosen = people.filter((person) => person.here && !out.has(person.character_id))
   const plan = sharePlan(stash.gold, chosen.length)
   const [seen] = useState(stash.gold)
-  const changed = !writer.pending && (stash.gold !== seen || writer.reason === 'stale')
+  const changed = !writer.held && (stash.gold !== seen || writer.reason === 'stale')
   useEffect(() => group.current?.querySelector('button')?.focus(), [])
   const total = plan ? plan.each * chosen.length : 0
   const share = () => {
@@ -262,6 +271,7 @@ function ShareStep({
             person={person}
             part={plan && gp(plan.each)}
             chosen={chosen.includes(person)}
+            disabled={writer.held}
             onToggle={() => {
               const next = new Set(out)
               if (!next.delete(person.character_id)) next.add(person.character_id)
@@ -276,10 +286,12 @@ function ShareStep({
         </p>
       )}
       {plan ? (
-        <p className="stash-stays">
-          <span>{t('stash.stays')}</span>
-          <b>{gp(plan.rest)}</b>
-        </p>
+        plan.rest > 0 && (
+          <p className="stash-stays">
+            <span>{t('stash.stays')}</span>
+            <b>{gp(plan.rest)}</b>
+          </p>
+        )
       ) : (
         <p id={`${id}-why`} className="stash-line">
           {t(chosen.length === 0 ? 'stash.chooseSomeone' : 'stash.tooLittle')}
@@ -305,12 +317,14 @@ function Sharer({
   person,
   part,
   chosen,
+  disabled,
   onToggle,
 }: {
   campaignId: string
   person: StashPerson
   part: string | null
   chosen: boolean
+  disabled: boolean
   onToggle: () => void
 }) {
   const { t } = useTranslation()
@@ -319,9 +333,7 @@ function Sharer({
       <Face campaignId={campaignId} person={person} size={64}>
         {chosen && <Tick />}
       </Face>
-      <span className="stash-person-name user-copy">
-        {person.me ? t('stash.you') : person.name}
-      </span>
+      <PersonName>{person.me ? t('stash.you') : person.name}</PersonName>
     </>
   )
   if (!person.here)
@@ -336,7 +348,8 @@ function Sharer({
       className="stash-person"
       data-on={chosen || undefined}
       aria-pressed={chosen}
-      onClick={onToggle}
+      aria-disabled={disabled || undefined}
+      onClick={() => !disabled && onToggle()}
     >
       {words}
       {chosen && part && <b className="stash-person-part">{part}</b>}

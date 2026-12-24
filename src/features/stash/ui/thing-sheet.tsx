@@ -7,9 +7,12 @@ import { localizedName } from '@/shared/lib/translations'
 import type { StashWriter } from '../api'
 import type { Stash, StashPerson } from '../domain/stash'
 import { thingName, type StashThing } from '../domain/things'
-import { Face } from './face'
+import { Face, PersonName } from './face'
 import { ActButton, StashSheet, WriteFailure } from './parts'
 import { ThingPicture } from './thing-picture'
+import { useKept } from './use-kept'
+
+const takeFocus = (button: HTMLButtonElement | null) => button?.focus()
 
 export type ReadoutPart = ComponentProps<
   NonNullable<ComponentProps<typeof InventoryPage>['stash']>['View']
@@ -21,10 +24,10 @@ export type ReadoutPart = ComponentProps<
  */
 export function ThingSheet({
   campaignId,
-  thing,
+  thing: thingNow,
   gone,
-  takenBy,
-  stash,
+  went,
+  stash: stashNow,
   acts,
   why,
   writer,
@@ -38,7 +41,8 @@ export function ThingSheet({
   /** As it is now, or as it was last when `gone`. */
   thing: StashThing
   gone: boolean
-  takenBy: string | null
+  /** Where it went, in words, when it is `gone`. */
+  went: string
   stash: Stash
   acts: boolean
   /** Why the reader cannot take it, when there is something to say. */
@@ -52,6 +56,8 @@ export function ThingSheet({
 }) {
   const { t, i18n } = useTranslation()
   const id = useId()
+  const thing = useKept(thingNow, writer.held)
+  const stash = useKept(stashNow, writer.held)
   const [wanted, setWanted] = useState<number | null>(1)
   const [chosen, setChosen] = useState<string | null>(null)
   const [removing, setRemoving] = useState(false)
@@ -67,7 +73,7 @@ export function ThingSheet({
   const name = thingName(thing, i18n.language)
   const original = localizedName(thing.definition, i18n.language)
   const person = stash.people.find((entry) => entry.character_id === chosen)
-  const over = gone && !writer.pending && writer.reason !== 'lost'
+  const over = gone && !writer.held
   const stepper = total > 1 && (
     <Stepper
       label={t('stash.amount')}
@@ -76,13 +82,18 @@ export function ThingSheet({
       max={total}
       required
       longPress
+      disabled={writer.held}
       value={amount}
-      maxMessage={t('stash.only', { count: total })}
       onChange={setWanted}
     />
   )
   return (
-    <StashSheet title={<span className="user-copy">{name}</span>} onClose={onClose}>
+    <StashSheet
+      title={<span className="user-copy">{name}</span>}
+      busy={writer.pending}
+      content={over ? 'over' : removing ? 'removing' : 'thing'}
+      onClose={onClose}
+    >
       <div className={`stash-readout rarity-${thing.definition.rarity}`}>
         <Readout
           item={thing.definition}
@@ -100,7 +111,12 @@ export function ThingSheet({
           }
           lead={
             <div className="stash-there">
-              <p className="stash-there-count">{t('stash.there', { n: over ? 0 : total })}</p>
+              {/* What is left is said once: here, in place of how many there were. */}
+              <p className="stash-there-count" role="status">
+                {fewer && !over && !writer.held
+                  ? t('stash.only', { count: total })
+                  : t('stash.there', { n: over ? 0 : total })}
+              </p>
               {name !== original && <p className="stash-there-real user-copy">{original}</p>}
             </div>
           }
@@ -110,20 +126,15 @@ export function ThingSheet({
       {over ? (
         <>
           <p role="status" className="stash-line stash-line-strong user-copy">
-            {takenBy ? t('stash.goneBy', { name: takenBy }) : t('stash.gone')}
+            {went}
           </p>
-          <Button variant="default" ref={(button) => button?.focus()} onClick={onClose}>
+          <Button variant="default" ref={takeFocus} onClick={onClose}>
             {t('common.close')}
           </Button>
         </>
       ) : (
         <>
           <WriteFailure writer={writer} />
-          {fewer && acts && !writer.pending && (
-            <p role="status" className="stash-line stash-line-strong">
-              {t('stash.only', { count: total })}
-            </p>
-          )}
           {acts && !stash.dm && (
             <div className="stash-act">
               {stepper}
@@ -153,6 +164,7 @@ export function ThingSheet({
                           person={entry}
                           group={`${id}-who`}
                           chosen={entry.character_id === chosen}
+                          disabled={writer.held}
                           onChoose={() => setChosen(entry.character_id)}
                         />
                       ))}
@@ -192,7 +204,8 @@ export function ThingSheet({
                   className="item-card-disclosure"
                   aria-expanded={removing}
                   aria-controls={`${id}-remove`}
-                  onClick={() => setRemoving(!removing)}
+                  aria-disabled={writer.held || undefined}
+                  onClick={() => !writer.held && setRemoving(!removing)}
                 >
                   <span>{t('stash.remove')}</span>
                   <ChevronDown size={18} aria-hidden="true" className="item-card-chevron" />
@@ -224,12 +237,14 @@ function PersonChoice({
   person,
   group,
   chosen,
+  disabled,
   onChoose,
 }: {
   campaignId: string
   person: StashPerson
   group: string
   chosen: boolean
+  disabled: boolean
   onChoose: () => void
 }) {
   const { t } = useTranslation()
@@ -241,12 +256,13 @@ function PersonChoice({
         className="visually-hidden"
         name={group}
         checked={chosen}
+        disabled={disabled}
         onChange={onChoose}
       />
       <Face campaignId={campaignId} person={person} size={56}>
         {chosen && <Tick />}
       </Face>
-      <span className="stash-person-name user-copy">{person.name}</span>
+      <PersonName>{person.name}</PersonName>
       {away && <small>{t('stash.away')}</small>}
     </label>
   )

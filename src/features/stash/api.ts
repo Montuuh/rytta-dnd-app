@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   infiniteQueryOptions,
   queryOptions,
@@ -8,6 +8,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth'
+import { inventoryQuery } from '@/features/inventory'
 import { liveChannelUp, livePollInterval } from '@/shared/lib/live-poll'
 import { newRequestId } from '@/shared/lib/request-id'
 import {
@@ -19,13 +20,8 @@ import {
   type MovesOf,
   type StashAction,
 } from './data/repository'
-import {
-  reasonOf,
-  StashError,
-  type Stash,
-  type StashAnswer,
-  type StashReason,
-} from './domain/stash'
+import { failed, isHeld, latest, sent, type Request } from './domain/request'
+import { reasonOf, StashError, type Stash, type StashAnswer } from './domain/stash'
 
 export const stashScope = (userId: string, campaignId: string) =>
   ['private', userId, 'campaign', campaignId, 'stash'] as const
@@ -60,9 +56,22 @@ export function useStash(campaignId: string) {
 
 const morePage = 40
 /** Every movement, from the newest: asked for with "Ver más". */
-export function useStashMoves(campaignId: string, of: MovesOf, enabled: boolean) {
+export function useStashMoves(
+  campaignId: string,
+  of: MovesOf,
+  enabled: boolean,
+  /** Of the stash on screen: another one means there are movements these pages do not have. */
+  revision: number,
+) {
   const { state } = useAuth()
   const userId = state.user?.id ?? ''
+  const cache = useQueryClient()
+  const seen = useRef(revision)
+  useEffect(() => {
+    if (seen.current === revision) return
+    seen.current = revision
+    void cache.invalidateQueries({ queryKey: [...stashScope(userId, campaignId), 'moves', of] })
+  }, [cache, campaignId, of, revision, userId])
   return useInfiniteQuery({
     ...infiniteQueryOptions({
       queryKey: [...stashScope(userId, campaignId), 'moves', of],
@@ -76,24 +85,37 @@ export function useStashMoves(campaignId: string, of: MovesOf, enabled: boolean)
   })
 }
 
+/** Writes without an answer, by what they asked for. They outlive the sheet that sent them. */
+const doubts = new Map<string, { id: string; at: number }>()
+/** Later than this, asking for the same is asking for more. */
+const doubtMs = 60_000
+
+type Done = (answer: StashAnswer) => void
+
 /**
- * One writer per place on screen. A second press while one is on its way does nothing. After an
- * answer that never came `retry` sends the same request again, which the server does only once;
- * a new intent would take or pay twice.
+ * One writer per place on screen. While its request is `held` (on its way, or without an answer) the
+ * place shows what was pressed and changes nothing: `retry` sends that same request, which the server
+ * does only once. `reset` lets go of it, for another intent.
  */
 export function useStashAction(campaignId: string) {
   const { state, controller } = useAuth()
   const userId = state.user?.id
   const cache = useQueryClient()
-  const sending = useRef(false)
-  const last = useRef<{ key: string; id: string; action: StashAction; done?: Done } | null>(null)
-  const {
-    mutate,
-    reset: clear,
-    isPending,
-    error,
-    variables,
-  } = useMutation<StashAnswer, Error, { action: StashAction; id: string }>({
+  const [request, setRequest] = useState<Request<StashAction> | null>(null)
+  // The same, for a second press before the screen is drawn again.
+  const current = useRef<{ request: Request<StashAction> | null; done?: Done }>({ request: null })
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
+  const put = useCallback((next: Request<StashAction> | null) => {
+    current.current.request = next
+    setRequest(next)
+  }, [])
+  const { mutateAsync } = useMutation<StashAnswer, Error, { action: StashAction; id: string }>({
     retry: false,
     networkMode: 'always',
     mutationFn: async ({ action, id }) => {
@@ -107,61 +129,80 @@ export function useStashAction(campaignId: string) {
       const { queryKey } = stashQuery(userId, campaignId)
       // A read that left before this write would bring the stash as it was.
       await cache.cancelQueries({ queryKey, exact: true })
-      cache.setQueryData<Stash>(queryKey, answer.stash)
-      const scope = ['private', userId, 'campaign', campaignId]
-      void cache.invalidateQueries({ queryKey: [...stashScope(userId, campaignId), 'moves'] })
-      void cache.invalidateQueries({ queryKey: [...scope, 'inventory'] })
-      void cache.invalidateQueries({ queryKey: [...scope, 'characters'] })
+      cache.setQueryData<Stash>(queryKey, (known) => latest(known, answer.stash))
     },
-    onError: (failure) => {
-      const reason = reasonOf(failure)
-      if (userId && reason !== 'offline' && reason !== 'lost')
-        void cache.invalidateQueries({ queryKey: stashScope(userId, campaignId) })
-    },
-    onSettled: () => {
-      sending.current = false
+    onSettled: (_answer, failure) => {
+      if (!userId || controller?.getSnapshot().user?.id !== userId) return
+      // What was not sent changed nothing. Anything else may have moved things, purses and prices, and
+      // the read cancelled above may have been bringing somebody else's change.
+      if (failure && !(failure instanceof StashError && failure.left)) return
+      void cache.invalidateQueries({ queryKey: ['private', userId, 'campaign', campaignId] })
     },
   })
-  const post = useCallback(() => {
-    const request = last.current
-    if (!request || sending.current) return
-    sending.current = true
-    mutate(
-      { action: request.action, id: request.id },
-      {
-        onSuccess: (answer) => {
-          last.current = null
-          request.done?.(answer)
-        },
-      },
-    )
-  }, [mutate])
+  const doubtOf = useCallback(
+    (action: StashAction) => `${userId}:${campaignId}:${JSON.stringify(action)}`,
+    [userId, campaignId],
+  )
+  /** The id of the same write when it was lost and nothing has been read since: it is that one. */
+  const idFor = useCallback(
+    (action: StashAction) => {
+      const doubt = doubts.get(doubtOf(action))
+      if (!doubt || !userId || Date.now() - doubt.at > doubtMs) return null
+      const read =
+        action.kind === 'leave' || action.kind === 'passAll'
+          ? inventoryQuery(userId, campaignId, action.characterId).queryKey
+          : stashQuery(userId, campaignId).queryKey
+      return (cache.getQueryState(read)?.dataUpdatedAt ?? 0) > doubt.at ? null : doubt.id
+    },
+    [cache, campaignId, doubtOf, userId],
+  )
+  const post = useCallback(
+    async (next: Request<StashAction>) => {
+      put(next)
+      const key = doubtOf(next.action)
+      try {
+        const answer = await mutateAsync({ action: next.action, id: next.id })
+        doubts.delete(key)
+        const { done } = current.current
+        put(null)
+        if (mounted.current) done?.(answer)
+      } catch (failure) {
+        const left = failure instanceof StashError && failure.left
+        const after = failed(next, reasonOf(failure), left)
+        if (after.state === 'refused') doubts.delete(key)
+        else if (left) doubts.set(key, { id: next.id, at: Date.now() })
+        put(after)
+      }
+    },
+    [doubtOf, mutateAsync, put],
+  )
   const send = useCallback(
     (action: StashAction, done?: Done) => {
-      if (sending.current) return
-      const key = JSON.stringify(action)
-      const id = last.current?.key === key ? last.current.id : newRequestId()
-      last.current = { key, id, action, done }
-      post()
+      if (current.current.request?.state === 'sent') return
+      current.current.done = done
+      const again = idFor(action)
+      void post(sent(action, again ?? newRequestId(), again !== null))
     },
-    [post],
+    [idFor, post],
   )
-  /** Another thing, another intent: what had no answer is left as the stash now shows it. */
+  const retry = useCallback(() => {
+    const { request: last } = current.current
+    if (last?.state === 'lost') void post(sent(last.action, last.id, true))
+  }, [post])
   const reset = useCallback(() => {
-    if (sending.current) return
-    last.current = null
-    clear()
-  }, [clear])
+    if (current.current.request?.state !== 'sent') put(null)
+  }, [put])
   return {
     send,
     /** Sends again what had no answer. */
-    retry: post,
+    retry,
+    /** Another thing, another intent. Nothing happens while a request is on its way. */
     reset,
-    pending: isPending,
-    action: isPending ? (variables?.action ?? null) : null,
-    lastKind: variables?.action.kind ?? null,
-    reason: error ? reasonOf(error) : (null as StashReason | null),
+    pending: request?.state === 'sent',
+    held: isHeld(request),
+    /** What was asked, while it is on its way or after it failed. */
+    asked: request?.action ?? null,
+    reason: request?.reason ?? null,
   }
 }
-type Done = (answer: StashAnswer) => void
 export type StashWriter = ReturnType<typeof useStashAction>

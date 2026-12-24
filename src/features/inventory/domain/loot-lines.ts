@@ -141,6 +141,8 @@ export const lootFailures = {
   forbidden: { text: 'inventory.error.forbidden', blocks: true },
   stashFull: { text: 'loot.stashFull', blocks: true },
   refused: { text: 'loot.refused', blocks: false },
+  // The server stopped before looking at it.
+  interrupted: { text: 'loot.refused', blocks: false },
   offline: { text: 'loot.offline', blocks: false },
   // No answer: it may be done. Only the same request can be sent, which is delivered once.
   lost: { text: 'loot.retry', blocks: false },
@@ -148,3 +150,9 @@ export const lootFailures = {
 export type LootFailure = keyof typeof lootFailures
 export const lootFailure = (message: string): LootFailure =>
   Object.hasOwn(lootFailures, message) ? (message as LootFailure) : 'lost'
+/**
+ * What is known after sending again a delivery that had no answer. Only the server's own word on it
+ * says it was not done; without connection, or stopped on the way, it is as unknown as before.
+ */
+export const knownAfter = (unanswered: boolean, failure: LootFailure): LootFailure =>
+  unanswered && ['offline', 'interrupted', 'forbidden'].includes(failure) ? 'lost' : failure

@@ -5,6 +5,8 @@ import {
   cartTotal,
   effectiveLinePrice,
   filterListings,
+  intentOf,
+  knownAfter,
   lineGp,
   maxPurchasable,
   modifiedPrice,
@@ -17,6 +19,7 @@ import {
   sumGp,
   type Listing,
   type OrderLine,
+  type ShopAction,
 } from './shops'
 import { newRequestId } from '@/shared/lib/request-id'
 
@@ -198,4 +201,25 @@ it('RYT-265 an order says whether its gold is for the stash; one of before is no
   }
   expect(orderSchema.parse(order).pays_stash).toBe(false)
   expect(orderSchema.parse({ ...order, pays_stash: true }).pays_stash).toBe(true)
+})
+
+it('RYT-265 an order without an answer is only settled by the server’s word on it', () => {
+  for (const code of ['unavailable', 'forbidden', 'lost'] as const)
+    expect(knownAfter(true, code)).toBe('lost')
+  expect(knownAfter(true, 'insufficient_items')).toBe('insufficient_items')
+  expect(knownAfter(false, 'unavailable')).toBe('unavailable')
+})
+
+it('RYT-265 the same intent is told by what it says, not by its request id', () => {
+  const sale: ShopAction = {
+    kind: 'sell',
+    shopId: 'a',
+    characterId: 'b',
+    lines: [{ definitionId: 'c', quantity: 1, offeredPrice: null }],
+    note: '',
+    toStash: true,
+    requestId: '1',
+  }
+  expect(intentOf({ ...sale, requestId: '2' })).toBe(intentOf(sale))
+  expect(intentOf({ ...sale, toStash: false })).not.toBe(intentOf(sale))
 })

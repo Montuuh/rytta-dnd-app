@@ -1,14 +1,15 @@
-import { useEffect, useId, useRef, useState, type ComponentProps } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps } from 'react'
 import { UnstyledButton } from '@mantine/core'
 import { ChevronDown } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useCampaign } from '@/features/campaigns'
 import { Stepper, type InventoryPage } from '@/features/inventory'
+import { holdSecondTap } from './use-second-tap'
 import { useStashAction } from '../api'
 import { thingName } from '../domain/things'
 import { withCount } from './format'
-import { ActButton, WriteFailure } from './parts'
-import { SackIcon } from './sack-icon'
+import { ActButton, HoldBack, WriteFailure } from './parts'
+import { SackIcon } from '@/shared/ui/sack-icon'
 import './stash.css'
 
 type Props = ComponentProps<NonNullable<ComponentProps<typeof InventoryPage>['stash']>['Leave']>
@@ -24,6 +25,7 @@ export function LeaveRow({
   disabled,
   open,
   onOpenChange,
+  onHeld,
   onLeft,
 }: Props) {
   const { t, i18n } = useTranslation()
@@ -44,6 +46,25 @@ export function LeaveRow({
           quantity >= stack.quantity,
         ),
     )
+  // The card holds what it shows while this is on its way or not known.
+  const held = writer.pending ? 'sent' : writer.held ? 'lost' : null
+  const tell = useRef(onHeld)
+  useLayoutEffect(() => {
+    tell.current = onHeld
+  })
+  useLayoutEffect(() => {
+    tell.current(held)
+    return () => tell.current(null)
+  }, [held])
+  // The card holds the second tap as it opens. This row only as it opens itself, and as it goes: it
+  // may load later than the card, under a finger that is already on something else.
+  const shown = useRef(open)
+  useLayoutEffect(() => {
+    if (shown.current === open) return
+    shown.current = open
+    holdSecondTap()
+  }, [open])
+  useLayoutEffect(() => holdSecondTap, [])
   useEffect(() => {
     if (!open) return
     const first =
@@ -51,19 +72,21 @@ export function LeaveRow({
     first?.focus()
     body.current?.scrollIntoView({ block: 'nearest' })
   }, [open])
-  const busy = writer.pending || disabled
   const lost = writer.reason === 'lost'
+  const busy = writer.pending || (disabled && !lost)
   return (
     <div className="item-card-discard stash-leave">
+      {writer.pending && <HoldBack />}
       <UnstyledButton
         className="item-card-disclosure"
         aria-expanded={asks ? open : undefined}
         aria-controls={asks ? id : undefined}
-        aria-disabled={busy || undefined}
+        aria-disabled={busy || (asks && lost) || undefined}
         onClick={() => {
           if (busy) return
-          if (asks) onOpenChange(!open)
-          else if (lost) writer.retry()
+          if (asks) {
+            if (!lost) onOpenChange(!open)
+          } else if (lost) writer.retry()
           else leave(1)
         }}
       >
@@ -86,6 +109,7 @@ export function LeaveRow({
               max={stack.quantity}
               required
               longPress
+              disabled={writer.held}
               value={amount}
               maxMessage={t('stash.haveOnly', { count: stack.quantity })}
               onChange={setWanted}

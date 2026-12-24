@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type ComponentProps } from 'react'
 import { Alert, Button, TextInput, UnstyledButton } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { Plus, Search } from 'lucide-react'
+import { Plus, Search, Undo2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import {
@@ -13,6 +13,7 @@ import {
 } from '@/features/campaigns'
 import { catalogueQuery, LootDrawer, type InventoryPage } from '@/features/inventory'
 import { rankSearch } from '@/shared/lib/search-rank'
+import { focusLost } from '@/shared/ui/focus-lost'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { useStash, useStashAction } from '../api'
 import { movedName } from '../domain/moves'
@@ -38,6 +39,7 @@ import { PursePicture } from './thing-picture'
 import { ThingSheet } from './thing-sheet'
 import { searchFrom, ThingTile } from './thing-tile'
 import { useNow } from './use-now'
+import { usePlaces } from './use-places'
 import './stash.css'
 
 type Props = ComponentProps<NonNullable<ComponentProps<typeof InventoryPage>['stash']>['View']>
@@ -63,6 +65,7 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
   const title = useRef<HTMLHeadingElement>(null)
   const movesTitle = useRef<HTMLHeadingElement>(null)
   const tiles = useRef(new Map<string, HTMLButtonElement>())
+  const before = useRef<HTMLElement | null>(null)
   const purseButton = useRef<HTMLButtonElement>(null)
   const leaveButton = useRef<HTMLButtonElement>(null)
   const catalogue = useQuery({
@@ -74,6 +77,7 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
     [query.data, playerPreview, previewUserId],
   )
   const things = useMemo(() => groupLots(stash?.lots ?? [], language), [stash?.lots, language])
+  const places = usePlaces(things)
 
   const usable = stash && (!query.isError || keepsStaleData(query.data, query.error))
   if (!usable)
@@ -96,14 +100,19 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
     )
 
   const { me } = stash
+  const returning = giver.asked?.kind === 'return' ? giver.asked.groupId : null
   const acts = canAct && (stash.dm || Boolean(me?.here))
   const away = me && !me.here ? t('stash.awayMe', { name: me.name }) : null
   const why = away ?? (!stash.dm && !me ? t('stash.needsCharacter') : null)
   const keys = things.map((thing) => thing.key)
-  const found = rankSearch(things, things.length >= searchFrom ? search : '', (thing) => [
-    thingName(thing, language),
-    thing.definition.name,
-  ])
+  const many = things.length >= searchFrom
+  const found =
+    many && search.trim()
+      ? rankSearch(things, search, (thing) => [
+          thingName(thing, language),
+          thing.definition.name,
+        ]).map((thing) => ({ thing, gone: false }))
+      : places
   const live =
     open?.kind === 'thing' ? things.find((thing) => thing.key === open.thing.key) : undefined
   // The sheet keeps the last it saw, to say what became of the thing.
@@ -117,6 +126,7 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
     })
   const show = (next: NonNullable<Open>) => {
     writer.reset()
+    giver.reset()
     setNotice(null)
     setOpen(next)
   }
@@ -142,38 +152,49 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
     )
   }
   /** The button that asked goes away: `then` keeps the keyboard near, without moving the page. */
-  const giveBack = (groupId: string, item: string | null, then: HTMLElement | null) => {
+  const giveBack = (groupId: string, name: string | null, then: HTMLElement | null) => {
     if (!me) return
-    giver.send({ kind: 'return', characterId: me.character_id, groupId }, () => {
-      setNotice({ text: t('stash.givenBack', { item: item ?? t('inventory.ledger.unknownItem') }) })
-      focusWhenReady(() => then, { preventScroll: true })
+    if (giver.reason === 'lost' && returning === groupId) return giver.retry()
+    const pressed = document.activeElement
+    giver.send({ kind: 'return', characterId: me.character_id, groupId }, (answer) => {
+      const item = withCount(name ?? t('inventory.ledger.unknownItem'), answer.quantity ?? 1)
+      setNotice({ text: t('stash.givenBack', { item }) })
+      // Whoever has gone on to something else is not pulled back.
+      if (focusLost('.stash-notice') || document.activeElement === pressed)
+        focusWhenReady(() => then, { preventScroll: true })
     })
   }
   const recentOf = (thing: StashThing) => recentBy(stash.moves, thing, now)
-  const takenBy = (thing: StashThing) => {
+  /** What became of a thing that is not on the table any more. */
+  const wentTo = (thing: StashThing) => {
     const last = stash.moves.find(
       (move) =>
         move.kind === 'took' &&
         move.item?.definition_id === thing.definition.id &&
         (move.item.custom_name?.trim() || null) === thing.custom_name,
     )
-    return last?.who && !last.who.me ? last.who.name : null
+    if (!last?.who || last.who.me) return t('stash.gone')
+    return t(last.by_dm === false ? 'stash.goneBy' : 'stash.goneTo', { name: last.who.name })
   }
-  const failed: Notice | null =
-    giver.reason && !giver.pending
-      ? { text: reasonText(giver.reason), failed: true, groupId: notice?.groupId }
-      : null
+  const failed: Notice | null = giver.reason
+    ? {
+        text: reasonText(giver.reason),
+        failed: true,
+        unknown: giver.reason === 'lost',
+        // Nothing is left to give back of it: there is no button to press again.
+        groupId: giver.reason === 'nothing' ? undefined : (returning ?? undefined),
+      }
+    : null
   const shown = failed ?? notice
-  const leaving = acts && (
-    <UnstyledButton
-      ref={leaveButton}
-      className="stash-thing stash-thing-add"
-      onClick={() => {
-        setNotice(null)
-        if (stash.dm) setLooting(true)
-        else show({ kind: 'leave' })
-      }}
-    >
+  const back = shown?.groupId
+  const leave = () => {
+    setNotice(null)
+    giver.reset()
+    if (stash.dm) setLooting(true)
+    else show({ kind: 'leave' })
+  }
+  const leaving = acts && !many && (
+    <UnstyledButton ref={leaveButton} className="stash-thing stash-thing-add" onClick={leave}>
       <span className="stash-add-place" aria-hidden="true">
         <Plus size={28} />
       </span>
@@ -181,7 +202,14 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
     </UnstyledButton>
   )
   return (
-    <div className="stash-view">
+    <div
+      className="stash-view"
+      onFocus={({ target, currentTarget }) => {
+        // A sheet's focus comes up here too, from outside.
+        if (currentTarget.contains(target) && !target.closest('.stash-notice'))
+          before.current = target
+      }}
+    >
       {!me && noCharacter}
       <StaleLine queries={[query]} />
       {away && canAct && <p className="stash-line user-copy">{away}</p>}
@@ -202,18 +230,32 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
           </UnstyledButton>
         }
       >
-        {things.length >= searchFrom && (
-          <TextInput
-            type="search"
-            className="stash-search"
-            aria-label={t('stash.search')}
-            placeholder={t('stash.search')}
-            leftSection={<Search size={16} aria-hidden="true" />}
-            value={search}
-            onChange={(event) => setSearch(event.currentTarget.value)}
-          />
+        {many && (
+          <div className="stash-tools">
+            <TextInput
+              type="search"
+              className="stash-search"
+              aria-label={t('stash.search')}
+              placeholder={t('stash.search')}
+              leftSection={<Search size={16} aria-hidden="true" />}
+              value={search}
+              onChange={(event) => setSearch(event.currentTarget.value)}
+            />
+            {/* The end of so many things is far away. */}
+            {acts && (
+              <Button
+                ref={leaveButton}
+                variant="default"
+                className="stash-leave-top"
+                leftSection={<Plus size={18} aria-hidden="true" />}
+                onClick={leave}
+              >
+                {t('stash.leaveSomething')}
+              </Button>
+            )}
+          </div>
         )}
-        {things.length === 0 && stash.gold === 0 && (
+        {things.length === 0 && places.length === 0 && stash.gold === 0 && (
           <p className="stash-nothing">{t('stash.empty')}</p>
         )}
         {things.length > 0 && found.length === 0 && (
@@ -223,10 +265,10 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
         )}
         {(found.length > 0 || leaving) && (
           <ul className="stash-grid" aria-label={t('stash.title')}>
-            {found.map((thing) => {
+            {found.map(({ thing, gone }) => {
               const recent = recentOf(thing)
               return (
-                <li key={thing.key}>
+                <li key={thing.key} aria-hidden={gone || undefined}>
                   <ThingTile
                     thing={thing}
                     ref={(tile) => {
@@ -236,7 +278,10 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
                     }}
                     recent={
                       recent?.who
-                        ? t('stash.recent', { name: recent.who.name, n: recent.quantity ?? 1 })
+                        ? t(recent.by_dm === false ? 'stash.recent' : 'stash.recentFor', {
+                            name: recent.who.name,
+                            n: recent.quantity ?? 1,
+                          })
                         : undefined
                     }
                     face={
@@ -253,7 +298,7 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
                         />
                       )
                     }
-                    onOpen={() => show({ kind: 'thing', thing })}
+                    onOpen={gone ? undefined : () => show({ kind: 'thing', thing })}
                   />
                 </li>
               )
@@ -271,10 +316,11 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
             campaignId={campaign.id}
             of="things"
             stash={stash}
-            givingBack={giver.action?.kind === 'return' ? giver.action.groupId : null}
+            givingBack={giver.pending ? returning : null}
+            unknown={giver.reason === 'lost' ? returning : null}
             onGiveBack={
               acts
-                ? (move: StashMove, item) => giveBack(move.group_id, item, movesTitle.current)
+                ? (move: StashMove, name) => giveBack(move.group_id, name, movesTitle.current)
                 : undefined
             }
           />
@@ -286,7 +332,7 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
           campaignId={campaign.id}
           thing={live ?? open.thing}
           gone={!live}
-          takenBy={live ? null : takenBy(open.thing)}
+          went={live ? '' : wentTo(open.thing)}
           stash={stash}
           acts={acts}
           why={why}
@@ -371,25 +417,39 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
       )}
       {shown && !open && !looting && (
         <FootNotice
-          key={shown.text}
-          notice={shown}
+          text={shown.text}
+          failed={shown.failed}
           busy={giver.pending}
-          onGiveBack={(groupId) => {
-            const taken = stash.moves.find((move) => move.group_id === groupId)
-            giveBack(
-              groupId,
-              taken?.item
-                ? withCount(
-                    movedName(taken.item, language),
-                    taken.returnable || (taken.quantity ?? 1),
-                  )
-                : null,
-              title.current,
-            )
-          }}
-          onClose={() => {
+          action={
+            back
+              ? {
+                  icon: <Undo2 size={18} aria-hidden="true" />,
+                  label: t(
+                    giver.pending
+                      ? 'stash.givingBack'
+                      : shown.unknown
+                        ? 'common.retry'
+                        : 'stash.giveBack',
+                  ),
+                  onPress: () => {
+                    const taken = stash.moves.find((move) => move.group_id === back)
+                    giveBack(
+                      back,
+                      taken?.item ? movedName(taken.item, language) : null,
+                      title.current,
+                    )
+                  },
+                }
+              : undefined
+          }
+          onClose={(pressed) => {
             giver.reset()
             setNotice(null)
+            // The cross goes with the notice: back to where the keyboard was before it.
+            if (pressed)
+              focusWhenReady(() => (before.current?.isConnected ? before.current : title.current), {
+                preventScroll: true,
+              })
           }}
         />
       )}

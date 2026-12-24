@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react'
 import { Button, UnstyledButton } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { Check, Package } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { packImageOptions } from '@/shared/api/pack-images'
@@ -9,6 +9,7 @@ import { paintingUrl } from '@/shared/lib/paintings'
 import { classThemeIds } from '@/shared/theme/class-themes'
 import { artUrl, itemPaintingUrl } from '@/shared/ui/art-url'
 import { usePackImagePath } from '@/shared/ui/pack-images-context'
+import { SackIcon } from '@/shared/ui/sack-icon'
 import { usePicture } from '@/shared/ui/use-picture'
 import { toggled, type LootPerson } from '../domain/loot-lines'
 import { CharacterPortrait } from './portrait'
@@ -32,7 +33,7 @@ function Sack() {
           onError={painting.onError}
         />
       ) : (
-        <Package size={24} strokeWidth={1.6} />
+        <SackIcon size={24} strokeWidth={1.6} />
       )}
     </span>
   )
@@ -77,6 +78,12 @@ function PersonFace({ campaignId, person }: { campaignId: string; person: LootPe
   )
 }
 
+/** Names break between words only: one word too long for its column is smaller, or ends in "…". */
+const fitOf = (name: string) => {
+  const longest = Math.max(...name.split(/\s+/).map((word) => word.length))
+  return longest > 10 ? 'cut' : longest > 7 ? 'small' : undefined
+}
+
 function Inside({
   art,
   name,
@@ -99,7 +106,9 @@ function Inside({
           </span>
         )}
       </span>
-      <span className="dest-name user-copy">{name}</span>
+      <span className="dest-name" data-fit={fitOf(name)} title={name}>
+        {name}
+      </span>
       {away && <small> {t('loot.away')}</small>}
     </>
   )
@@ -127,13 +136,24 @@ export function Destinations({
   const gone = value.filter((id) => !people.some((person) => person.id === id))
   return (
     <div className="dest-row" role="group" aria-label={label}>
-      <UnstyledButton
-        className="dest"
-        aria-pressed={value.length === 0}
-        onClick={() => value.length > 0 && onChange([])}
-      >
-        <Inside art={<Sack />} name={t('loot.toStash')} chosen={value.length === 0} />
-      </UnstyledButton>
+      <div className="dest-first">
+        <UnstyledButton
+          className="dest"
+          aria-pressed={value.length === 0}
+          onClick={() => value.length > 0 && onChange([])}
+        >
+          <Inside art={<Sack />} name={t('loot.toStash')} chosen={value.length === 0} />
+        </UnstyledButton>
+        {people.length > 3 && (
+          <UnstyledButton
+            className="quiet-link dest-all"
+            aria-pressed={all}
+            onClick={() => onChange(all ? [] : people.map((person) => person.id))}
+          >
+            {t('loot.all')}
+          </UnstyledButton>
+        )}
+      </div>
       <span className="dest-rule" aria-hidden="true" />
       <div className="dest-faces">
         {people.map((person) => (
@@ -152,15 +172,6 @@ export function Destinations({
             />
           </UnstyledButton>
         ))}
-        {people.length > 3 && (
-          <UnstyledButton
-            className="quiet-link dest-all"
-            aria-pressed={all}
-            onClick={() => onChange(all ? [] : people.map((person) => person.id))}
-          >
-            {t('loot.all')}
-          </UnstyledButton>
-        )}
         {gone.map((id) => (
           <Button
             key={id}
@@ -227,9 +238,11 @@ export function OneDestination({
     <fieldset className="dest-choice" disabled={disabled}>
       <legend>{label}</legend>
       <div className="dest-row">
-        <Choice group={group} chosen={value === toStash} onChoose={() => onChange(toStash)}>
-          <Inside art={<Sack />} name={t('loot.toStash')} chosen={value === toStash} />
-        </Choice>
+        <div className="dest-first">
+          <Choice group={group} chosen={value === toStash} onChoose={() => onChange(toStash)}>
+            <Inside art={<Sack />} name={t('loot.toStash')} chosen={value === toStash} />
+          </Choice>
+        </div>
         <span className="dest-rule" aria-hidden="true" />
         <div className="dest-faces">
           {people.map((person) => (

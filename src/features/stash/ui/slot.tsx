@@ -2,13 +2,16 @@ import { Suspense, type ComponentProps } from 'react'
 import type { InventoryPage } from '@/features/inventory'
 import { lazyPart } from '@/shared/lib/failed-parts'
 import { PartBoundary } from '@/shared/ui/part-boundary'
-import { SackIcon } from './sack-icon'
+import { SackIcon } from '@/shared/ui/sack-icon'
 import { TableWaiting } from './stash-table'
 
 type StashSlot = NonNullable<ComponentProps<typeof InventoryPage>['stash']>
 
 const LazyView = lazyPart(() =>
   import('./stash-view').then((module) => ({ default: module.StashView })),
+)
+const LazyLeft = lazyPart(() =>
+  import('./left-notice').then((module) => ({ default: module.LeftNotice })),
 )
 const LazyLeave = lazyPart(() =>
   import('./leave-row').then((module) => ({ default: module.LeaveRow })),
@@ -28,6 +31,13 @@ export const stashSlot: StashSlot = {
     <PartBoundary look="line">
       <Suspense fallback={null}>
         <LazyLeave {...props} />
+      </Suspense>
+    </PartBoundary>
+  ),
+  Left: (props) => (
+    <PartBoundary fallback={null}>
+      <Suspense fallback={null}>
+        <LazyLeft {...props} />
       </Suspense>
     </PartBoundary>
   ),

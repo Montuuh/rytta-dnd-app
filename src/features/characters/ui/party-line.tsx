@@ -10,7 +10,6 @@ import {
   Flame,
   Link2,
   Maximize2,
-  PackageOpen,
   PackagePlus,
   Pencil,
   Radio,
@@ -20,6 +19,7 @@ import {
   Unlink,
   UserRound,
 } from 'lucide-react'
+import { SackIcon } from '@/shared/ui/sack-icon'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { useCampaign } from '@/features/campaigns'
@@ -428,7 +428,7 @@ function CharacterMenu({
         </Menu.Item>
         {!character.user_id && stash && !stash.nothingOf(character.id) && (
           <Menu.Item
-            leftSection={<PackageOpen size={18} aria-hidden="true" />}
+            leftSection={<SackIcon size={18} aria-hidden="true" />}
             onClick={() => {
               trigger.current?.focus()
               stash.passAll(character)

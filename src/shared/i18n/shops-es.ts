@@ -23,6 +23,8 @@ export const shopsEs = {
   'commerce.error.forbidden': 'No puedes hacer esto en esta campaña.',
   'commerce.error.cents':
     'El servidor aún no acepta decimales de oro (cobre). Usa oro entero hasta que se actualice.',
+  'commerce.error.lost':
+    'No ha llegado la respuesta: no se sabe si se hizo. Reintenta: no se hará dos veces.',
   'commerce.error.unavailable': 'No se pudo completar. Revisa la conexión e inténtalo de nuevo.',
   'shop.title': 'Tiendas',
   'shop.previewReadOnly': 'Vista de {{name}}. Las compras están desactivadas en esta vista.',

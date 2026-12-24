@@ -146,7 +146,7 @@ export type StashReason =
   | 'nothing'
   /** Nothing was sent. */
   | 'offline'
-  /** Sent, and no answer came: it may have been done. Only the same request may follow. */
+  /** It left and no answer came: it may have been done. Only the same request may follow. */
   | 'lost'
 
 const reasons: [string, StashReason][] = [
@@ -169,9 +169,12 @@ export const stashError = (message: string): StashReason =>
 
 export class StashError extends Error {
   readonly reason: StashReason
-  constructor(reason: StashReason) {
+  /** Whether the request left this device. */
+  readonly left: boolean
+  constructor(reason: StashReason, left = false) {
     super(reason)
     this.reason = reason
+    this.left = left
   }
 }
 export const reasonOf = (error: unknown): StashReason =>

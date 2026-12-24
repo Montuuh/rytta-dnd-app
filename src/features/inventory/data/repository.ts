@@ -1054,7 +1054,8 @@ export async function distributeLoot(campaignId: string, input: LootRequest) {
     const code = errorCode(result.error.message)
     if (Object.hasOwn(lootFailures, code)) throw new Error(code)
     // Only PostgreSQL's own refusal carries a code: without one, nobody knows whether it was done.
-    throw new Error(result.error.code ? 'refused' : 'lost')
+    if (!result.error.code) throw new Error('lost')
+    throw new Error(/^(PGRST|08|40|53|55|57)/.test(result.error.code) ? 'interrupted' : 'refused')
   }
   return z
     .object({

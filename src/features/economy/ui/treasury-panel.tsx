@@ -209,7 +209,10 @@ export function TreasuryPanel({ campaignId }: { campaignId: string }) {
                 </h3>
                 <PurseBands
                   purses={analysis.purses}
-                  stashGp={analysis.stashGp}
+                  stash={{
+                    gold: analysis.stashGoldGp,
+                    things: analysis.stashGp - analysis.stashGoldGp,
+                  }}
                   level={analysis.level}
                   findings={purseFindings}
                   onAccept={accept}

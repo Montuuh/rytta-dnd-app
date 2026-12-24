@@ -316,8 +316,14 @@
 .tr-purse-gold {
   white-space: nowrap;
 }
+.tr-purse-holds {
+  flex-basis: 100%;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
 .tr-purse-stash {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
   gap: 8px;

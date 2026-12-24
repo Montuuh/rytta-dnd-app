@@ -19,10 +19,22 @@ export function ThingTile({
   recent?: string
   face?: ReactNode
   ref?: Ref<HTMLButtonElement>
-  onOpen: () => void
+  /** Without it the thing has just gone, and only its place is left. */
+  onOpen?: () => void
 }) {
   const { t, i18n } = useTranslation()
   const name = thingName(thing, i18n.language)
+  if (!onOpen)
+    return (
+      <span className="stash-thing stash-thing-gone" aria-hidden="true">
+        <span className="stash-thing-art">
+          <ThingPicture item={thing.definition} image={thing.image_path} size={112} />
+          {face}
+        </span>
+        <span className="stash-thing-name user-copy">{name}</span>
+        {recent && <span className="stash-thing-recent user-copy">{recent}</span>}
+      </span>
+    )
   const label = t('inventory.tileLabel', {
     name,
     quantity: thing.quantity,

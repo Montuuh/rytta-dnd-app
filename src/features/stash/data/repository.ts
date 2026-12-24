@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { StashLeaveLine, StashTakeLine } from '@/shared/api/stash-functions'
 import { config } from '@/shared/lib/config'
 import { trackLiveChannel } from '@/shared/lib/live-poll'
+import { isRefusal } from '../domain/request'
 import {
   stashAnswerSchema,
   StashError,
@@ -53,6 +54,8 @@ export type StashAction =
   | { kind: 'remove'; lines: StashTakeLine[] }
   | { kind: 'passAll'; characterId: string }
 
+const answerMs = 20_000
+
 export async function changeStash(campaignId: string, action: StashAction, requestId: string) {
   const db = await client()
   const target = { target_campaign: uuid(campaignId), request_id: requestId }
@@ -94,13 +97,12 @@ export async function changeStash(campaignId: string, action: StashAction, reque
         return db.rpc('stash_all_of', { ...target, target_character: action.characterId })
     }
   }
-  const { data, error } = await call()
-  if (error) {
-    const reason = stashError(error.message)
-    // Only PostgreSQL's own refusal carries a code: without one, nobody knows whether it was done.
-    throw new StashError(reason === 'unavailable' && !error.code ? 'lost' : reason)
-  }
-  return stashAnswerSchema.parse(data)
+  // A line that hangs would hold the sheet for ever: after a while it is an answer that never came.
+  const { data, error } = await call().abortSignal(AbortSignal.timeout(answerMs))
+  if (error) throw new StashError(isRefusal(error.code) ? stashError(error.message) : 'lost', true)
+  const answer = stashAnswerSchema.safeParse(data)
+  if (!answer.success) throw new StashError('lost', true)
+  return answer.data
 }
 
 export const stashChannelKey = (campaignId: string) => `stash:${campaignId}`

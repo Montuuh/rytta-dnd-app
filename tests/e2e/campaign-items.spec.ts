@@ -24,6 +24,9 @@ import { enterPlayerView } from './fixtures/player-view.ts'
 // RYT-027: /items redirects into the DM Command Center storeroom tab.
 const url = `./campaign/${campaignId}/items`
 
+/** RYT-265: a press on the spot of the last one, as the step changes, is a second tap. */
+const handOff = (page: Page) => page.waitForTimeout(450)
+
 test('RYT-181 the loot view picks alphabetically, toggles recipients, delivers in one action and reopens a saved batch', async ({
   page,
 }, info) => {
@@ -1522,6 +1525,7 @@ test('RYT-181 giving one item is four taps and a status line; "Share among sever
   await page.goto(url)
   const sheet = await openItem(page, 'Espada larga')
   await sheet.getByRole('button', { name: 'Dar', exact: true }).click()
+  await handOff(page)
   await expect(page.getByRole('dialog', { name: 'Dar Espada larga', exact: true })).toBeVisible()
   // With three characters none is chosen yet: the action says so and waits.
   const confirm = sheet.getByRole('button', { name: 'Elige a quién', exact: true })
@@ -1537,6 +1541,7 @@ test('RYT-181 giving one item is four taps and a status line; "Share among sever
   await sheet.getByRole('button', { name: 'Volver', exact: true }).click()
   await expect(sheet.getByRole('button', { name: 'Dar', exact: true })).toBeFocused()
   await sheet.getByRole('button', { name: 'Dar', exact: true }).click()
+  await handOff(page)
   await sheet.locator('.dest').filter({ hasText: 'Bea' }).click()
   await sheet.getByRole('button', { name: 'Dar a Bea', exact: true }).click()
   // No review and no closing screen: the sheet is gone and the page says it.
@@ -1553,6 +1558,7 @@ test('RYT-181 giving one item is four taps and a status line; "Share among sever
   // "Share among several" hands the item to the loot view.
   const potion = await openItem(page, 'Poción de curación')
   await potion.getByRole('button', { name: 'Dar', exact: true }).click()
+  await handOff(page)
   await potion.getByRole('button', { name: 'Repartir entre varios', exact: true }).click()
   const loot = page.getByRole('dialog', { name: 'Repartir botín' })
   await expect(loot.getByRole('group', { name: 'Poción de curación', exact: true })).toBeVisible()
@@ -1816,6 +1822,7 @@ test('RYT-181 with one character each new loot line starts with them, and the sa
   await open.click()
   const dialog = page.getByRole('dialog', { name: 'Repartir botín' })
   await dialog.getByRole('button', { name: /Poción de curación/ }).click()
+  await handOff(page)
   const potion = dialog.getByRole('group', { name: 'Poción de curación', exact: true })
   // Nobody to choose: the only character is already on, so the action is ready and says no reason.
   await expect(potion.getByRole('button', { name: 'Arin', exact: true })).toHaveAttribute(
@@ -1843,6 +1850,7 @@ test('RYT-181 with one character each new loot line starts with them, and the sa
   })
   await open.click()
   await dialog.getByRole('button', { name: /Poción de curación/ }).click()
+  await handOff(page)
   await dialog.getByRole('button', { name: 'Entregar 1 objeto', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   const kept = await status.evaluate((node) => ({
@@ -2172,6 +2180,7 @@ test('RYT-181 a failed give moves focus to the alert and Retry is the next stop'
   await page.goto(url)
   const sheet = await openItem(page, 'Espada larga')
   await sheet.getByRole('button', { name: 'Dar', exact: true }).click()
+  await handOff(page)
   await sheet.locator('.dest').filter({ hasText: 'Bea' }).click()
   await sheet.getByRole('button', { name: 'Dar a Bea', exact: true }).click()
   const alert = sheet.getByRole('alert')

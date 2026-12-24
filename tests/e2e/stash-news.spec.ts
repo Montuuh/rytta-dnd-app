@@ -124,6 +124,13 @@ const notice = (page: Page) => page.locator('.nw-notice')
 const bell = (page: Page) => page.locator('[data-news-bell]')
 
 async function audit(page: Page, scope: string) {
+  // A colour measured halfway through an entrance is not the one people read.
+  await page
+    .locator(scope)
+    .first()
+    .evaluate((node) =>
+      Promise.all(node.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => null))),
+    )
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   expect(
     (
@@ -285,6 +292,27 @@ test('RYT-265 what the same batch gives this person comes first, in the one card
   await expect(notice(page)).toHaveCount(0)
 })
 
+test('RYT-265 a gift that waited and gold of a later batch are both said in the card', async ({
+  page,
+}) => {
+  const news = await asPlayer(page, {
+    path: 'glossary',
+    before: (news) => {
+      news.arrive('item_received', bow({ ago: 60_000 }), true)
+      news.delay(2500, 'list_my_news')
+    },
+  })
+  const at = new Date().toISOString()
+  const same = { created_at: at, updated_at: at }
+  const payload = { delta: 50, balance_after: 75, reason: null, movement: 'loot' }
+  news.arrive('stash_left', left(same), true)
+  news.arrive('gold_changed', { ...same, payload })
+  const dialog = page.getByRole('dialog', { name: 'Koka te da Arco largo' })
+  await expect(dialog).toContainText('+50 po')
+  await expect(dialog).toContainText('En el alijo: Farol de niebla')
+  await shot(page, 'card-mine-gold-and-stash')
+})
+
 for (const theme of ['default', 'parchment'])
   test(`RYT-265 who was away finds it on coming back, with the day (${theme})`, async ({
     page,
@@ -407,7 +435,9 @@ for (const theme of ['default', 'parchment'])
     const budget = await page.locator('.tr-budget-line').textContent()
     withStash = true
     await page.reload()
-    await expect(purses.locator('.tr-purse-stash')).toHaveText(/^Alijo\d+\spo$/)
+    await expect(purses.locator('.tr-purse-stash')).toHaveText(
+      /^Alijo246\spo146\spo y cosas por 100\spo$/,
+    )
     // It has no band and no verdict of its own.
     await expect(purses.getByRole('meter')).toHaveCount(4)
     expect(await page.locator('.tr-budget-line').textContent()).not.toBe(budget)
@@ -452,6 +482,7 @@ async function passing(page: Page, options: Parameters<typeof identityFixture>[1
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const sent: Record<string, unknown>[] = []
   let fails = 0
+  let lost = 0
   // The identity fixture answers no purse to the satchel's own read.
   const purses = new Map<string, number>([
     [characterId, 25],
@@ -472,9 +503,16 @@ async function passing(page: Page, options: Parameters<typeof identityFixture>[1
         json: { code: 'P0001', message: 'Stash full', details: null, hint: null },
       })
     }
-    for (const stack of fixture.inventory.stacks)
-      if (stack.character_id === body.target_character) stack.quantity = 0
+    fixture.inventory.stacks.splice(
+      0,
+      Infinity,
+      ...fixture.inventory.stacks.filter((s) => s.character_id !== body.target_character),
+    )
     purses.set(body.target_character!, 0)
+    if (lost > 0) {
+      lost -= 1
+      return route.abort('connectionreset')
+    }
     return route.fulfill({
       json: {
         group_id: body.request_id,
@@ -485,7 +523,9 @@ async function passing(page: Page, options: Parameters<typeof identityFixture>[1
       },
     })
   })
-  return { fixture, sent, failOnce: () => void (fails = 1) }
+  /** Somebody gives them gold from another device. */
+  const give = (id: string, gold: number) => void purses.set(id, gold)
+  return { fixture, sent, give, failOnce: () => void (fails = 1), loseOnce: () => void (lost = 1) }
 }
 
 const passItem = (page: Page) => page.getByRole('menuitem', { name: 'Pasar sus cosas al alijo' })
@@ -498,7 +538,7 @@ for (const theme of ['default', 'parchment'])
   }, info) => {
     limitMatrix(info, theme === 'default')
     await prefer(page, 'es', theme)
-    const { sent, failOnce } = await passing(page, { linkedPlayer: true })
+    const { sent, failOnce, loseOnce } = await passing(page, { linkedPlayer: true })
     await page.goto(`${campaign}/members`)
     await page.getByRole('button', { name: 'Acciones de Arin' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Retirar miembro' }).click()
@@ -516,12 +556,22 @@ for (const theme of ['default', 'parchment'])
     failOnce()
     await dialog.getByRole('button', { name: 'Pasar al alijo' }).click()
     await expect(dialog.getByRole('alert')).toHaveText('El alijo está lleno: coged algo antes.')
-    // The same intent, tried again, is the same request.
+    // Without an answer nobody knows whether it was done: trying again is the same request.
+    loseOnce()
+    await dialog.getByRole('button', { name: 'Pasar al alijo' }).click()
+    await expect(dialog.getByRole('alert')).toContainText('No ha llegado la respuesta')
+    // It was done: what was asked stays on screen, whatever the satchel reads now.
+    await page.waitForTimeout(700)
+    await expect(dialog).toContainText(/\d+ cosas y 25 po de Arin/)
     await dialog.getByRole('button', { name: 'Pasar al alijo' }).click()
     await expect(dialog.getByRole('heading', { name: 'Ya está en el alijo' })).toBeVisible()
     await expect(dialog.getByRole('button', { name: 'Cerrar' }).last()).toBeFocused()
-    expect(sent.map((body) => body.target_character)).toEqual([characterId, characterId])
-    expect(new Set(sent.map((body) => body.request_id)).size).toBe(1)
+    expect(sent.map((body) => body.target_character)).toEqual([
+      characterId,
+      characterId,
+      characterId,
+    ])
+    expect(sent[2]!.request_id).toBe(sent[1]!.request_id)
     await shot(page, `passed-${theme}`)
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
@@ -566,14 +616,38 @@ test('RYT-265 Grupo and Personajes offer it for who has no Player, and for archi
   await page.waitForTimeout(400)
   await shot(page, 'archived')
   await menu.click()
+  await expect(passItem(page)).toBeVisible()
+  await shot(page, 'archived-menu')
   await passItem(page).click()
   await expect(passDialog(page)).toContainText('1 po de Eira')
+})
+
+test('RYT-265 who was emptied and gets something new is offered again', async ({ page }) => {
+  const { give } = await passing(page, { free: ['Nico'] })
+  await page.goto(`${campaign}/party`)
+  const more = page.getByRole('button', { name: 'Más acciones para Nico' })
+  await more.click()
+  await passItem(page).click()
+  await passDialog(page).getByRole('button', { name: 'Pasar al alijo' }).click()
+  await expect(passDialog(page).getByRole('link', { name: 'Ver el alijo' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(passDialog(page)).toHaveCount(0)
+  await more.click()
+  await expect(page.getByRole('menuitem', { name: 'Archivar personaje' })).toBeVisible()
+  await expect(passItem(page)).toHaveCount(0)
+  give(freeIds[0]!, 40)
+  // The menu is open: it is offered in it as soon as the read is not fresh.
+  await expect(passItem(page)).toBeVisible({ timeout: 30_000 })
+  await passItem(page).click()
+  await expect(passDialog(page)).toContainText('40 po de Nico')
 })
 
 test('RYT-265 the search finds the stash by what people call it', async ({ page }) => {
   await asPlayer(page)
   await page.keyboard.press('Control+k')
   await page.keyboard.type('cofre')
+  await expect(page.getByRole('option', { name: /Alijo/ }).first()).toBeVisible()
+  await shot(page, 'search')
   await page.getByRole('option', { name: /Alijo/ }).first().click()
   await expect(page).toHaveURL(/\/inventory\?view=stash$/)
   await expect(page.locator('.stash-table')).toBeVisible()

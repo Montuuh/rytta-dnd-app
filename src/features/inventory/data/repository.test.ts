@@ -191,5 +191,6 @@ describe('RYT-265 a delivery', () => {
     expect(await failsWith({ message: 'Stash full', code: 'P0001' })).toBe('stashFull')
     expect(await failsWith({ message: 'Invalid allocation', code: '22023' })).toBe('refused')
     expect(await failsWith({ message: 'TypeError: Failed to fetch', code: '' })).toBe('lost')
+    expect(await failsWith({ message: 'JWT expired', code: 'PGRST301' })).toBe('interrupted')
   })
 })

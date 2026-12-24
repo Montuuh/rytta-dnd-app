@@ -102,6 +102,8 @@ export type Analysis = {
   purses: Purse[]
   /** RYT-265: what the group's stash is worth; the budget and the allotment count it too. */
   stashGp: number
+  /** The part of it that is gold; the rest is what its things are worth. */
+  stashGoldGp: number
   budget: Budget | null
   allotment: AllotmentRow[] | null
   ruler: { bands: ReturnType<typeof rarityBands>; marks: RulerMark[] }
@@ -240,6 +242,7 @@ export function analyze(snapshot: Snapshot): Analysis {
     homeCount: findings.filter(countsForHome).length,
     purses,
     stashGp: ctx.stashWealth,
+    stashGoldGp: snapshot.stash?.gold ?? 0,
     budget,
     allotment,
     ruler: { bands: rarityBands(), marks },

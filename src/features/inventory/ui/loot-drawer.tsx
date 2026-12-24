@@ -44,6 +44,7 @@ import { ItemIcon } from './item-icon'
 import { useAiTools } from '@/shared/ui/ai-tools-context'
 import { RewardEntry } from '@/shared/ui/reward-entry'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
+import { ignoreSecondTap } from '@/shared/ui/second-tap'
 import { LootGold } from './loot-gold'
 import { LootLineFrame } from './loot-line'
 import { NoCharacters } from './no-characters'
@@ -254,6 +255,19 @@ function useWhereText(nameOf: (itemId: string) => string) {
   }
 }
 
+/** Focus within the view, which stays: once it is there the keyboard is the DM's again. */
+const focusHere = (target: () => HTMLElement | null | undefined) =>
+  focusWhenReady(target, { leaving: null })
+
+/** What a delivery without an answer brings back to the view. */
+type Prepared = {
+  lines: LootLine[]
+  gold: LootGoldDraft | null
+  /** The name of the batch it is also saved as. */
+  batch: string | null
+  told: string
+}
+
 /**
  * The loot view: one line per thing, the gold as one more, and under each where it goes. RYT-265
  * (G7): that is the group's stash until the DM touches a face. One fixed action delivers it all,
@@ -277,17 +291,20 @@ export function LootDrawer({
   const { t, i18n } = useTranslation()
   const phone = usePhone()
   const roster = useQuery(lootPeopleQuery(state.user!.id, campaignId))
-  const delivery = useLootDelivery(campaignId)
+  const delivery = useLootDelivery<Prepared>(campaignId, 'loot')
+  const { held } = delivery
   // RYT-193 (P11 A): the Forge proposes campaign items for the moment; the lines stay editable.
   const Propose = useAiTools()?.Propose
-  const [lines, setLines] = useState<LootLine[]>(() => (initial ? [newLine(initial.id, 1)] : []))
+  const [lines, setLines] = useState<LootLine[]>(
+    () => held?.lines ?? (initial ? [newLine(initial.id, 1)] : []),
+  )
   const [loadingBatch, setLoadingBatch] = useState(false)
   // Without an item to start from the picker is the first thing the view shows.
-  const [picking, setPicking] = useState(!initial)
-  const [saveBatch, setSaveBatch] = useState(false)
+  const [picking, setPicking] = useState(!initial && !held)
+  const [saveBatch, setSaveBatch] = useState(Boolean(held?.batch))
   // RYT-211: the gold that goes with the items (or alone).
-  const [gold, setGold] = useState<LootGoldDraft | null>(null)
-  const [batchName, setBatchName] = useState('')
+  const [gold, setGold] = useState<LootGoldDraft | null>(held?.gold ?? null)
+  const [batchName, setBatchName] = useState(held?.batch ?? '')
   const view = useRef<HTMLDivElement>(null)
   const addButton = useRef<HTMLButtonElement>(null)
   const addGold = useRef<HTMLButtonElement>(null)
@@ -298,6 +315,8 @@ export function LootDrawer({
   useEffect(() => {
     if (failedAt) failureLine.current?.focus()
   }, [failedAt])
+  // Nothing under the finger that opened it is pressed by the second tap.
+  useEffect(() => ignoreSecondTap(), [])
   const people = roster.data ?? []
   // What was laid down before the group was read takes its destination now, once: a character who
   // comes or goes later never moves what the DM has prepared.
@@ -360,19 +379,19 @@ export function LootDrawer({
   }
   const deliver = async () => {
     if (!valid && delivery.failure !== 'lost') return
-    const done = await delivery.send({
-      allocations,
-      name: saving ? batchName.trim() : null,
-      gold: lootGoldOf(gold),
-    })
-    if (!done) return
-    onDelivered?.(t('loot.deliveredLine', { summary: whereText(where, true) }))
+    const batch = saving ? batchName.trim() : null
+    const told = held?.told ?? t('loot.deliveredLine', { summary: whereText(where, true) })
+    const draft = { allocations, name: batch, gold: lootGoldOf(gold) }
+    if (!(await delivery.send(draft, { lines, gold, batch, told }))) return
+    onDelivered?.(told)
+    ignoreSecondTap()
     onClose()
   }
   const showLines = () => {
+    ignoreSecondTap()
     setPicking(false)
     setLoadingBatch(false)
-    focusWhenReady(() => addButton.current)
+    focusHere(() => addButton.current)
   }
   const close = () => {
     if (delivery.busy()) return
@@ -394,14 +413,9 @@ export function LootDrawer({
       // A tap beside the view does not throw away what is prepared.
       closeOnClickOutside={lines.length === 0 && gold === null}
       closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
-      classNames={{ content: 'loot-drawer', body: 'loot-drawer-body' }}
+      classNames={{ content: 'loot-drawer', title: 'loot-title', body: 'loot-drawer-body' }}
     >
-      {roster.data?.length !== 0 && !loadingBatch && (
-        <div className="loot-reward">
-          <RewardEntry source="loot" />
-        </div>
-      )}
-      {roster.data?.length === 0 ? (
+      {roster.data?.length === 0 && !locked ? (
         <NoCharacters campaignId={campaignId} />
       ) : loadingBatch ? (
         <Stack>
@@ -518,7 +532,7 @@ export function LootDrawer({
                 onRemove={() => {
                   delivery.edited()
                   setLines((prior) => prior.filter((entry) => entry.key !== line.key))
-                  focusWhenReady(() => addButton.current)
+                  focusHere(() => addButton.current)
                 }}
               >
                 <Destinations
@@ -544,7 +558,7 @@ export function LootDrawer({
               onRemove={() => {
                 delivery.edited()
                 setGold(null)
-                focusWhenReady(() => addGold.current)
+                focusHere(() => addGold.current)
               }}
             />
           )}
@@ -555,7 +569,10 @@ export function LootDrawer({
                 variant="subtle"
                 leftSection={<Plus size={18} aria-hidden="true" />}
                 disabled={locked}
-                onClick={() => setPicking(true)}
+                onClick={() => {
+                  ignoreSecondTap()
+                  setPicking(true)
+                }}
               >
                 {t('loot.add')}
               </Button>
@@ -569,12 +586,13 @@ export function LootDrawer({
                 onClick={() => {
                   delivery.edited()
                   setGold(emptyLootGold(known ? usual : null))
-                  focusWhenReady(() => view.current?.querySelector('.loot-gold-amount input'))
+                  focusHere(() => view.current?.querySelector('.loot-gold-amount input'))
                 }}
               >
                 {t('gold.loot.add')}
               </Button>
             )}
+            {!locked && <RewardEntry source="loot" />}
           </div>
           {lines.length === 0 && (
             <UnstyledButton

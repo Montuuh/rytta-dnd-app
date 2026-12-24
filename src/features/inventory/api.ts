@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth'
 import {
@@ -55,7 +55,7 @@ import { packImageBlob } from '@/shared/api/pack-images'
 import { toItemImage } from './ui/item-image'
 import type { ImportItem } from './domain/catalogue'
 import type { InventoryAction } from './domain/item'
-import { lootFailure } from './domain/loot-lines'
+import { knownAfter, lootFailure } from './domain/loot-lines'
 import { newRequestId } from '@/shared/lib/request-id'
 
 export const inventoryQuery = (userId: string, campaignId: string, characterId: string) =>
@@ -549,56 +549,74 @@ export const lootBatchesQuery = (userId: string, campaignId: string, after: stri
     queryKey: ['private', userId, 'campaign', campaignId, 'loot-batches', after],
     queryFn: ({ signal }) => listLootBatches(campaignId, after, signal),
   })
+type Sent<Screen> = { request: LootRequest; screen: Screen }
+// What left and has no answer yet, by who sent it and from where. It outlives the screen: closed and
+// opened again, the same place goes on from there instead of delivering it a second time.
+const unanswered = new Map<string, Sent<unknown>>()
+
 /**
- * Hands loot out, once. A second press while it is on its way does nothing, and the same delivery
- * keeps its request id, so sending it again after a failure never gives anything twice. While the
- * answer to one is `lost` it may be done: that same one is what is sent next, whatever the screen
- * has read since, and whoever shows it must not let it be edited.
+ * Hands loot out, once. A second press while it is on its way does nothing. A delivery without an
+ * answer (`lost`) may be done: until the server says, that same request is the only one that can be
+ * sent, whoever shows it does not let it be edited, and `screen` brings back what was on it.
  */
-export function useLootDelivery(campaignId: string) {
+export function useLootDelivery<Screen>(campaignId: string, place: string) {
   const { userId, current } = useGuard()
   const cache = useQueryClient()
+  const key = `${userId}:${campaignId}:${place}`
+  const [held, setHeld] = useState(() => (unanswered.get(key) as Sent<Screen> | undefined) ?? null)
   const sending = useRef(false)
-  const request = useRef<{ key: string; sent: LootRequest } | null>(null)
+  // The same delivery after a refusal keeps its id.
+  const last = useRef<{ draft: string; id: string } | null>(null)
   const grant = useMutation({
     retry: false,
     networkMode: 'always',
-    mutationFn: async (input: LootRequest) => {
-      if (!navigator.onLine) throw new Error('offline')
-      if (!current()) throw new Error('forbidden')
-      return distributeLoot(campaignId, input)
+    mutationFn: async ({ request, again }: { request: LootRequest; again: boolean }) => {
+      try {
+        if (!navigator.onLine) throw new Error('offline')
+        if (!current()) throw new Error('forbidden')
+        return await distributeLoot(campaignId, request)
+      } catch (error) {
+        throw new Error(knownAfter(again, lootFailure((error as Error).message)), { cause: error })
+      }
     },
     onSettled: async () => {
       if (current())
         await cache.invalidateQueries({ queryKey: ['private', userId, 'campaign', campaignId] })
     },
   })
-  const failure = grant.error ? lootFailure(grant.error.message) : null
+  const failure = grant.error ? lootFailure(grant.error.message) : held ? ('lost' as const) : null
   return {
     /** Whether it was delivered. */
-    send: async (draft: Omit<LootRequest, 'requestId'>) => {
+    send: async (draft: Omit<LootRequest, 'requestId'>, screen: Screen) => {
       if (sending.current) return false
-      const key = JSON.stringify(draft)
-      if (!request.current || (failure !== 'lost' && request.current.key !== key))
-        request.current = { key, sent: { ...draft, requestId: newRequestId() } }
+      const text = JSON.stringify(draft)
+      if (last.current?.draft !== text) last.current = { draft: text, id: newRequestId() }
+      const sent = held ?? { request: { ...draft, requestId: last.current.id }, screen }
       sending.current = true
+      unanswered.set(key, sent)
+      let lost = false
       try {
-        await grant.mutateAsync(request.current.sent)
-        request.current = null
+        await grant.mutateAsync({ request: sent.request, again: held !== null })
+        last.current = null
         return true
-      } catch {
+      } catch (error) {
+        lost = lootFailure((error as Error).message) === 'lost'
         return false
       } finally {
+        if (!lost) unanswered.delete(key)
+        setHeld(lost ? sent : null)
         sending.current = false
       }
     },
+    /** What was on the screen when what has no answer was sent. */
+    held: held?.screen ?? null,
     busy: () => sending.current,
     pending: grant.isPending,
     failure,
     failedAt: grant.isError ? grant.submittedAt : 0,
-    /** Something changed since: the last failure no longer applies. */
+    /** Something changed since: the last failure no longer applies. What has no answer stays. */
     edited: () => {
-      if (grant.isError) grant.reset()
+      if (grant.isError && !held) grant.reset()
     },
   }
 }

@@ -617,15 +617,20 @@
 /* ---- Shortcuts ------------------------------------------------------------------------ */
 .dm-big {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* Large text or a narrow column: one per row rather than words broken mid-tile. */
-@container dm-side (max-width: 17rem) {
+/* Large text or a narrow column: two by two, and one per row rather than words broken mid-tile. */
+@container dm-side (max-width: 22rem) {
+  .dm-big {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container dm-side (max-width: 13rem) {
   .dm-big {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -669,6 +674,17 @@
   font-size: var(--fs-meta);
   color: var(--app-muted);
   overflow-wrap: anywhere;
+}
+
+/* Four across on a phone: each word whole. */
+@container dm-side (min-width: 22.01rem) and (max-width: 27rem) {
+  .dm-big-tile {
+    padding: 12px 8px;
+  }
+  .dm-big-label {
+    font-size: 0.9375rem;
+    hyphens: manual;
+  }
 }
 
 /* From 75em the side list of panels is the one home of these destinations on the landing. */

@@ -15,14 +15,16 @@ export function appPath(path: unknown): string {
 
 /**
  * Whether the page already is where the notice would take it, so that nothing moves. A fight and a
- * map have a page of their own under the section; the rest are one page.
+ * map have a page of their own under the section, and an address ending in `/*` takes in all of its
+ * pages; the rest are one page.
  */
 export function staysOn(pathname: string, stay: unknown): boolean {
   if (!Array.isArray(stay)) return false
   const here = pathname.replace(/\/+$/, '')
-  return stay.some(
-    (route) =>
-      typeof route === 'string' &&
-      (here === route || (/\/(?:combat|tabletop)$/.test(route) && here.startsWith(`${route}/`))),
-  )
+  return stay.some((route) => {
+    if (typeof route !== 'string') return false
+    const root = route.replace(/\/\*$/, '')
+    const under = root !== route || /\/(?:combat|tabletop)$/.test(root)
+    return here === root || (under && here.startsWith(`${root}/`))
+  })
 }

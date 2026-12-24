@@ -1,7 +1,8 @@
 import { z } from 'zod'
 import type { AppSupabaseClient } from '@/shared/api/database.types'
-import type { ShowFunctions, ShowWhat } from '@/shared/api/show-functions'
+import type { ShowWhat } from '@/shared/api/show-functions'
 import { trackLiveChannel } from '@/shared/lib/live-poll'
+import { isRefusal } from '../domain/sending'
 import {
   dmShowsSchema,
   myShowsSchema,
@@ -38,66 +39,71 @@ export interface ShowingRepository {
   subscribe(userId: string, onSignal: (campaignId: string | null) => void): () => void
 }
 
-type Answer<Data> = PromiseLike<{ data: Data | null; error: { message: string } | null }> & {
-  abortSignal(signal: AbortSignal): Answer<Data>
-}
-/** The functions of `show-functions.ts`, for as long as `Database` does not hold them. */
-type ShowClient = {
-  rpc<Name extends keyof ShowFunctions>(
-    name: Name,
-    args?: ShowFunctions[Name]['Args'],
-  ): Answer<ShowFunctions[Name]['Returns']>
-}
+/** Later than this, what was sent counts as having no answer. */
+const answerMs = 15_000
 
 export const showChannelKey = (userId: string) => `shows:${userId}`
 const signalSchema = z.object({ campaign_id: z.uuid() })
 let channelSerial = 0
 
 export function createShowingRepository(client: AppSupabaseClient): ShowingRepository {
-  const db = client as unknown as ShowClient
-  async function ask<Name extends keyof ShowFunctions>(
-    name: Name,
-    args?: ShowFunctions[Name]['Args'],
-    signal?: AbortSignal,
-  ) {
-    const request = db.rpc(name, args)
+  type Answer = { data: unknown; error: { message: string; code?: string } | null }
+  type Request = PromiseLike<Answer> & { abortSignal(signal: AbortSignal): PromiseLike<Answer> }
+  async function read(request: Request, signal?: AbortSignal) {
     const { data, error } = await (signal ? request.abortSignal(signal) : request)
     if (error) throw new ShowError(showReason(error.message))
     return data
   }
   const of = (campaignId: string) => ({ target_campaign: z.uuid().parse(campaignId) })
   return {
-    mine: async (signal) => myShowsSchema.parse(await ask('get_my_shows', undefined, signal)),
+    mine: async (signal) => myShowsSchema.parse(await read(client.rpc('get_my_shows'), signal)),
     dm: async (campaignId, signal) =>
-      dmShowsSchema.parse(await ask('get_dm_shows', of(campaignId), signal)),
+      dmShowsSchema.parse(await read(client.rpc('get_dm_shows', of(campaignId)), signal)),
     table: async (campaignId, signal) =>
-      tableShowSchema.parse(await ask('get_table_show', of(campaignId), signal)),
+      tableShowSchema.parse(await read(client.rpc('get_table_show', of(campaignId)), signal)),
     shown: async (campaignId, before, signal) =>
       shownPageSchema.parse(
-        await ask(
-          'list_shown',
-          { ...of(campaignId), before_at: before, max_rows: shownPageSize },
+        await read(
+          client.rpc('list_shown', {
+            ...of(campaignId),
+            before_at: before,
+            max_rows: shownPageSize,
+          }),
           signal,
         ),
       ),
-    show: async (campaignId, { what, people, keep, requestId }) =>
-      dmShowsSchema.parse(
-        await ask('show_to_table', {
-          ...of(campaignId),
-          what,
-          people,
-          keep,
-          request_id: z.uuid().parse(requestId),
-        }),
-      ),
+    async show(campaignId, { what, people, keep, requestId }) {
+      const args = {
+        ...of(campaignId),
+        what,
+        people,
+        keep,
+        request_id: z.uuid().parse(requestId),
+      }
+      const request: Request = client.rpc('show_to_table', args)
+      const { data, error } = (await request
+        .abortSignal(AbortSignal.timeout(answerMs))
+        .then(undefined, () => ({ data: null, error: { message: '' } }))) as Answer
+      if (error) {
+        const reason = showReason(error.message)
+        throw new ShowError(reason === 'unavailable' && !isRefusal(error.code) ? 'lost' : reason)
+      }
+      const answer = dmShowsSchema.safeParse(data)
+      if (!answer.success) throw new ShowError('lost')
+      return answer.data
+    },
     async stop(campaignId, showId) {
-      await ask('stop_showing', { ...of(campaignId), target_show: z.uuid().parse(showId) })
+      await read(
+        client.rpc('stop_showing', { ...of(campaignId), target_show: z.uuid().parse(showId) }),
+      )
     },
     async remove(campaignId, showId) {
-      await ask('remove_shown', { ...of(campaignId), target_show: z.uuid().parse(showId) })
+      await read(
+        client.rpc('remove_shown', { ...of(campaignId), target_show: z.uuid().parse(showId) }),
+      )
     },
     async mark(showId, closed) {
-      await ask('mark_show', { target_show: z.uuid().parse(showId), closed })
+      await read(client.rpc('mark_show', { target_show: z.uuid().parse(showId), closed }))
     },
     subscribe(userId, onSignal) {
       let stop: (() => void) | undefined

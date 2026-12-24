@@ -19,6 +19,7 @@ export const switcherEs = {
   'switcher.kw.newItem': 'crear objeto almacen',
   'switcher.reward': 'Recompensa',
   'switcher.kw.reward': 'recompensa oro dinero cuanto dar premio',
+  'switcher.kw.show': 'mostrar ensenar carta nota cartel foto imagen moviles',
   'switcher.kw.loot': 'botin tesoro entregar repartir objetos',
   'switcher.kw.setLevel': 'nivel grupo fijar personajes',
   'switcher.kw.nextSession': 'fecha dia calendario cuando jugamos quedar partida',

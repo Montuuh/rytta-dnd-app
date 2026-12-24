@@ -174,11 +174,8 @@ async function keep(
     forwarded,
   )
   if (reserved !== true) return failure(403, refused, cors)
-  try {
-    // R2 refuses a body whose length differs from Content-Length, so the record's size holds.
-    await target.put(key, await file.body(), { httpMetadata: { contentType: type } })
-  } catch {
-    await rpc(
+  const forget = () =>
+    rpc(
       env,
       'media_forget',
       { target_bucket: bucket, object_names: [path] },
@@ -186,13 +183,23 @@ async function keep(
       true,
       forwarded,
     )
+  try {
+    // R2 refuses a body whose length differs from Content-Length, so the record's size holds.
+    await target.put(key, await file.body(), { httpMetadata: { contentType: type } })
+  } catch {
+    await forget()
     return failure(500, 'Upload failed', cors)
   }
   // RYT-202: mark the record as stored. When the record is gone (the sweep forgot it while
   // the bytes were still on their way, or the file was removed meanwhile), the bytes go too.
   // When the confirmation itself fails, the file stays and the sweep confirms it later.
-  const settled = await settle(env, [{ bucket, name: path, stored: true }])
-  if (settled && settled.stored === 0) {
+  const confirm = () => settle(env, [{ bucket, name: path, stored: true }])
+  let settled = await confirm()
+  // RYT-266: what is shown is used at once and only when confirmed, so it cannot wait an hour.
+  const now = bucket === 'shown-pictures'
+  if (now) settled ??= await confirm()
+  if (now && !settled) await forget()
+  if (settled ? settled.stored === 0 : now) {
     await target.delete(key).catch(() => null)
     return failure(500, 'Upload failed', cors)
   }
@@ -217,6 +224,9 @@ async function copyShown(
   authorization: string,
   cors: Record<string, string>,
 ) {
+  // Who may not write there learns nothing of the source, not even whether it exists.
+  const writable = await authorize(env, 'shown-pictures', [to], 'write', authorization, {})
+  if (writable?.[0] !== true) return failure(403, writable ? refused : 'Forbidden', cors)
   if (from.bucket !== 'paintings' && !isPublicBucket(from.bucket)) {
     const allowed = await authorize(env, from.bucket, [from.path], 'read', authorization, {})
     if (allowed?.[0] !== true) return failure(403, 'Forbidden', cors)

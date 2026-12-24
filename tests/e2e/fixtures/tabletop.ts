@@ -404,7 +404,9 @@ export function tabletopServer(
               other.hidden = false
               shown++
             }
-        if (actions.card_id) live = { ...live, card_id: actions.card_id }
+        // RYT-266: the app of today shows the card by itself; one not updated leaves it here.
+        if (actions.card_id && body.with_card !== false)
+          live = { ...live, card_id: actions.card_id }
         if (actions.ambience) live = { ...live, ambience: actions.ambience, playing: true }
         if (actions.sound) live = { ...live, sound: { key: actions.sound, at: now() } }
         item.data = { ...item.data, fired: true }

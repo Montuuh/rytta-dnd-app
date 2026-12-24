@@ -12,6 +12,12 @@ export const refreshAfterMs = 12 * 60 * 60 * 1000
 /** Signing out never waits longer than this for the browser. */
 export const forgetWaitMs = 2000
 
+/**
+ * RYT-266 (P4 A): comes on together with the first notice somebody turns on from a page (a fight,
+ * the next session), once. Ajustes turns it off, and then it stays off.
+ */
+export const comesWithFirst = 'show' satisfies NoticeSwitch
+
 type Subject = NoticeSwitch | 'device'
 export type DeviceSnapshot = Omit<PushFacts, 'busy' | 'failed'> & {
   busy: Subject | null
@@ -295,7 +301,8 @@ export function createDeviceStore({
     })
   }
 
-  function turnOn(kind: NoticeSwitch): Promise<void> {
+  /** `along`: what a first notice brings with it, for who did not come to choose. */
+  function turnOn(kind: NoticeSwitch, along: NoticeSwitch | null): Promise<void> {
     if (!current().api || !owner || current().busy) return Promise.resolve()
     // Before anything else: Safari and Firefox only ask straight from the tap.
     const answer = browser.ask()
@@ -312,8 +319,15 @@ export function createDeviceStore({
         mine()
         if (current().open === false) return
         return alone(mine, async () => {
-          const before = shelf.read(user)?.switches
-          const switches = { turn: false, gift: false, next: false, join: false, ...before }
+          const switches = {
+            turn: false,
+            gift: false,
+            show: false,
+            next: false,
+            join: false,
+            ...shelf.read(user)?.switches,
+          }
+          if (along && !shelf.had(user)) switches[along] = true
           let device = await connect({ ...switches, [kind]: true }, mine)
           // The server reads the switches of a new device only.
           if (!device.switches[kind]) {
@@ -351,7 +365,7 @@ export function createDeviceStore({
 
   function set(kind: NoticeSwitch, on: boolean): Promise<void> {
     const { device, permission, busy } = current()
-    if (on && (!device || permission !== 'granted')) return turnOn(kind)
+    if (on && (!device || permission !== 'granted')) return turnOn(kind, null)
     if (!device || !owner || busy) return Promise.resolve()
     return change(
       kind,
@@ -450,7 +464,8 @@ export function createDeviceStore({
       return () => void listeners.delete(listener)
     },
     snapshot: current,
-    turnOn,
+    /** From the line of a page. Ajustes goes through `set`. */
+    turnOn: (kind: NoticeSwitch) => turnOn(kind, comesWithFirst),
     set,
     mute,
     /** Whoever is signed in here; null while nobody is. */

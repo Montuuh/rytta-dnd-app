@@ -4,7 +4,7 @@ import { pushState, type PushFacts } from './state'
 const now = Date.parse('2027-01-06T22:00:00Z')
 const device = (on: boolean, muted_until: string | null = null) => ({
   id: '90000000-0000-4000-8000-000000000001',
-  switches: { turn: on, gift: false, next: false, join: false },
+  switches: { turn: on, gift: false, show: false, next: false, join: false },
   muted_until,
 })
 /** An open Android phone with the turn's notices on; each row changes what it is about. */

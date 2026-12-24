@@ -7,14 +7,12 @@ import { paintingsBase } from '@/shared/lib/paintings'
 import { encodePicture, type EncodedPicture } from '@/shared/lib/picture-encode'
 import { newRequestId } from '@/shared/lib/request-id'
 import type { Showable, ShowSource } from '@/shared/ui/show-context'
-import type { PreparedFile } from '../domain/shows'
+import { shownSeconds, type PreparedFile } from '../domain/shows'
 import { client } from './client'
 import { PrepareError } from './preparing'
 
 /** RYT-266: the files of what is shown. Nothing in their address says what they are. */
 export const shownBucket = 'shown-pictures'
-/** Read links are short: once something is no longer shown, its link soon stops working. */
-export const shownSeconds = 300
 /** A new photo, lighter than the Album's: it is seen at once on the phones of the whole table. */
 export const photoLimits = { side: 2048, bytes: 1_500_000, thumb: 480, thumbBytes: 262_144 }
 
@@ -30,8 +28,8 @@ const refusal = (error: { message: string; statusCode?: string }) => {
   return new PrepareError(storageUploadError(error) === 'storageQuota' ? 'quota' : 'unavailable')
 }
 
-/** An address the picture can be read at, for its size alone. */
-async function addressOf({ bucket, full }: ShowSource) {
+/** An address the DM can read the picture at, for its size and its thumbnail. */
+export async function addressOf({ bucket, full }: ShowSource) {
   if (bucket === 'paintings') return `${paintingsBase}/${full}`
   if (bucket === 'pack-images') return packImageUrl(full)
   const { data } = await storageOf(await client())

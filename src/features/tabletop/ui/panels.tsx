@@ -4,6 +4,7 @@ import { Button, FileButton, Select, Slider, Switch, Textarea, TextInput } from 
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { CopyArtPrompt } from '@/shared/ui/copy-art-prompt'
+import { useShow } from '@/shared/ui/show-context'
 import {
   Beer,
   Bell,
@@ -19,6 +20,7 @@ import {
   Play,
   Plus,
   Search,
+  SmartphoneNfc,
   Square,
   Swords,
   Trash2,
@@ -64,6 +66,7 @@ import { propCategories, propLibrary, type PropCategory } from '../domain/props'
 import { groundColors, tokenColorValues } from './palette'
 import { PropIcon } from './prop-art'
 import type { TableAudio } from '../audio/engine'
+import './story-panel.css'
 
 /** One glyph per table sound, so the keys read apart at a glance. */
 /** About what the table shows at a readable size; longer cards shrink their type to fit. */
@@ -388,7 +391,7 @@ export function PropsPanel({
 }
 
 // ---------------------------------------------------------------------------------------------
-// Story cards (RYT-060)
+// Story cards (RYT-060): written here, and shown to the phones and the table screen (RYT-266)
 // ---------------------------------------------------------------------------------------------
 
 export function StoryPanel({ campaignId, live }: { campaignId: string; live: Live }) {
@@ -399,6 +402,7 @@ export function StoryPanel({ campaignId, live }: { campaignId: string; live: Liv
   const upload = useMediaUpload(campaignId)
   const [editing, setEditing] = useState<Card | 'new' | null>(null)
   const cards = library.data?.cards ?? []
+  const tools = useShow()
   return (
     <div className="tt-panel-body">
       {editing ? (
@@ -434,24 +438,43 @@ export function StoryPanel({ campaignId, live }: { campaignId: string; live: Liv
           {cards.length === 0 && <p className="tt-note">{t('tabletop.story.empty')}</p>}
           <ul className="tt-list">
             {cards.map((card) => {
+              // Put on the map by an app that has not been updated: it can still be taken away.
               const shown = live.card_id === card.id
               return (
-                <li key={card.id} className={`tt-card-row ${shown ? 'is-shown' : ''}`}>
+                <li key={card.id} className="tt-story-row">
                   <button type="button" className="tt-card-open" onClick={() => setEditing(card)}>
                     <span className="tt-card-title">{card.title}</span>
                     <span className="tt-card-excerpt">{card.body.slice(0, 90)}</span>
                   </button>
-                  {shown && <span className="tt-placed">{t('tabletop.story.shown')}</span>}
-                  <Button
-                    size="compact-md"
-                    variant={shown ? 'filled' : 'default'}
-                    disabled={action.isPending}
-                    onClick={() =>
-                      action.mutate({ kind: 'live', patch: { card_id: shown ? null : card.id } })
-                    }
-                  >
-                    {shown ? t('tabletop.story.hide') : t('tabletop.story.show')}
-                  </Button>
+                  {(tools || shown) && (
+                    <div className="tt-story-actions">
+                      {tools && (
+                        <Button
+                          variant="default"
+                          leftSection={<SmartphoneNfc size={18} aria-hidden="true" />}
+                          aria-label={`${t('tabletop.story.show')}: ${card.title}`}
+                          onClick={() =>
+                            tools.showCard({
+                              title: card.title,
+                              body: card.body,
+                              image_path: card.image_path,
+                            })
+                          }
+                        >
+                          {t('tabletop.story.show')}
+                        </Button>
+                      )}
+                      {shown && (
+                        <Button
+                          variant="subtle"
+                          disabled={action.isPending}
+                          onClick={() => action.mutate({ kind: 'live', patch: { card_id: null } })}
+                        >
+                          {t('tabletop.story.hide')}
+                        </Button>
+                      )}
+                    </div>
+                  )}
                 </li>
               )
             })}

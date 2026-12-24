@@ -38,9 +38,10 @@ begin
     for patch in select * from (values
       (env || '.delete_my_account(text,uuid)', '.table_shows set shown_by = null',
         'delete from ' || env || '.profiles where user_id = viewer;',
-        format('delete from %1$s.table_show_people where user_id = viewer; '
+        -- Shows, people, signals: the order of the locks.
+        format('update %1$s.table_shows set shown_by = null where shown_by = viewer; '
+          'delete from %1$s.table_show_people where user_id = viewer; '
           'delete from %2$s.show_signals where user_id = viewer; '
-          'update %1$s.table_shows set shown_by = null where shown_by = viewer; '
           'delete from %2$s.profiles where user_id = viewer;', helper, env)),
       (env || '.export_my_data()', '''shown_to_me'', coalesce(',
         'sections := jsonb_build_object(',

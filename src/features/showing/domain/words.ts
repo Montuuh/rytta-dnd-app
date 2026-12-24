@@ -81,6 +81,10 @@ export type StripItem = {
 export type StripView =
   { kind: 'none' } | { kind: 'one'; item: StripItem } | { kind: 'several'; items: StripItem[] }
 
+/** On a screen the table may look at: the title the Players read, never the DM's own name for it. */
+export const sharedLabel = ({ show: { content } }: StripItem) =>
+  ('title' in content && content.title.trim()) || null
+
 /** The DM's strip while something is shown, newest first. */
 export function stripView(state: DmShows): StripView {
   const players = new Map(state.players.map((player) => [player.user_id, player]))

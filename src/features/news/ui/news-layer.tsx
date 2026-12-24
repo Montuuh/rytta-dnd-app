@@ -11,6 +11,7 @@ import { useCampaign, useCampaignView, useIsRealDm } from '@/features/campaigns'
 import { encountersQuery, isLive } from '@/features/combat'
 import { config } from '@/shared/lib/config'
 import { useConnectionPhase } from '@/shared/lib/connection-context'
+import { useShowOnScreen } from '@/shared/ui/show-context'
 import {
   useMarkCardShown,
   useMarkNewsSeen,
@@ -98,7 +99,9 @@ function PlayerNews({ campaignId }: { campaignId: string }) {
   const [since, setSince] = useState<string | null>(null)
   if (summary.data && since === null) setSince(latest ?? new Date(0).toISOString())
   const arrived = !!latest && since !== null && Date.parse(latest) > Date.parse(since)
-  const wantCard = lootCardWanted(summary.data, { player: true, combatLive, online })
+  // RYT-266: never over what the DM is showing.
+  const showOpen = useShowOnScreen()
+  const wantCard = !showOpen && lootCardWanted(summary.data, { player: true, combatLive, online })
   const list = useNewsList(campaignId, online && (arrived || wantCard))
   const rows = list.data?.rows
   const visible = useDocumentVisibility() !== 'hidden'

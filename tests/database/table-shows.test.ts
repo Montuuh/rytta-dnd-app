@@ -229,7 +229,8 @@ describe.each(schemas)('%s: one thing for each person', (s) => {
     const all = await db.show(s, t, note('Para todos'))
     const own = await db.show(s, t, note('Para Ilse'), [t.ilse])
     expect(await bodies(s, t.ilse)).toEqual(['Para Ilse'])
-    expect(await db.rpc.table(s, t.c)).toBeNull()
+    // A table screen with her account does not go blank: the whole table would see that she got something.
+    expect(await db.rpc.table(s, t.c)).toMatchObject({ id: all })
     expect(await bodies(s, t.bruna)).toEqual(['Para todos'])
     expect(await db.rpc.table(s, t.c)).toMatchObject({ id: all })
     const { live } = await dmSees(s, t)
@@ -433,12 +434,17 @@ describe.each(schemas)('%s: how it ends', (s) => {
     const all = await db.show(s, t, note('Para todos'))
     const own = await db.show(s, t, note('Para Ilse'), [t.ilse])
     const heard = await db.signals(s, t.c, t.bruna)
+    const unheard = await db.signals(s, t.c, t.sael)
     if (how === 'finish_game') {
       await db.asUser(t.dm)
       await db.db.query(`select ${s}.finish_game($1)`, [t.c])
     } else await db.closeLive(s, t, session, 'El faro sin luz')
     expect([await ended(s, all), await ended(s, own)]).toEqual([true, true])
     expect(await db.signals(s, t.c, t.bruna)).toBe(heard + 1)
+    // Sael came back with the end of the game, and must not learn that something was shown without him.
+    await db.asUser(t.dm)
+    expect((await db.rpc.dm(s, t.c)).players.map((x) => x.absent)).toEqual([false, false, false])
+    expect(await db.signals(s, t.c, t.sael)).toBe(unheard)
     for (const who of [t.bruna, t.ilse, t.sael]) expect(await db.sees(s, who)).toEqual([])
     expect((await dmSees(s, t)).live).toEqual([])
   })
@@ -681,6 +687,73 @@ describe.each(schemas)('%s: opening and closing', (s) => {
       gone: false,
     })
     expect(await db.sees(s, tomas)).toMatchObject([{ opened: true }])
+  })
+})
+
+// PGlite holds one connection: two calls that cross are played by leaving what the other one would leave.
+describe.each(schemas)('%s: an opening that crosses an end', (s) => {
+  it('an open row left on one that ended does not stop the next, for everybody or for some', async () => {
+    const t = await db.table(s)
+    for (const next of [null, [t.bruna]]) {
+      const old = await db.show(s, t, note('Vieja'))
+      await db.asUser(t.dm)
+      await db.rpc.stop(s, t.c, old)
+      await db.system(
+        `update ${priv(s)}.table_show_people set over_at = null where show_id = $1 and user_id = $2`,
+        [old, t.bruna],
+      )
+      await db.show(s, t, note('Nueva'), next)
+      expect(await bodies(s, t.bruna)).toEqual(['Nueva'])
+      expect((await people(s, old)).filter((x) => !x.gone)).toEqual([])
+    }
+  })
+
+  it('stopping everything closes it too', async () => {
+    const t = await db.table(s)
+    const old = await db.show(s, t, note('Vieja'), [t.bruna])
+    await db.asUser(t.dm)
+    await db.rpc.stop(s, t.c, old)
+    await db.system(`update ${priv(s)}.table_show_people set over_at = null where show_id = $1`, [
+      old,
+    ])
+    await db.show(s, t, note('Para Ilse'), [t.ilse])
+    await db.asUser(t.dm)
+    await db.rpc.stop(s, t.c)
+    expect(await people(s, old)).toMatchObject([{ gone: true }])
+  })
+
+  it('somebody who came later and opens it at that moment still gets the one for them', async () => {
+    const t = await db.table(s)
+    const all = await db.show(s, t, note('Para todos'))
+    const tomas = await db.user('tomas')
+    await db.join(s, t.c, t.dm, tomas)
+    // His row appears between the two steps of the next show.
+    await db.system(`create function ${s}.crossing() returns trigger language plpgsql security definer as $$
+      begin
+        insert into ${priv(s)}.table_show_people(show_id, campaign_id, user_id)
+          values ('${all}', '${t.c}', '${tomas}') on conflict do nothing;
+        return null;
+      end $$`)
+    await db.system(`create trigger crossing after update on ${priv(s)}.table_show_people
+      for each statement execute function ${s}.crossing()`)
+    try {
+      await db.show(s, t, note('Para dos'), [t.bruna, tomas])
+    } finally {
+      await db.system(`drop function ${s}.crossing() cascade`)
+    }
+    expect(await bodies(s, tomas)).toEqual(['Para dos'])
+    expect((await people(s, all)).find((x) => x.user_id === tomas)).toMatchObject({ gone: true })
+  })
+
+  it('opening holds the show, so an end waits for it', async () => {
+    const t = await db.table(s)
+    const id = await db.show(s, t, note(), [t.bruna])
+    const holder = () =>
+      db.value<string>(`select xmax::text result from ${priv(s)}.table_shows where id = $1`, [id])
+    const before = await holder()
+    await db.asUser(t.bruna)
+    await db.rpc.mark(s, id)
+    expect(await holder()).not.toBe(before)
   })
 })
 
@@ -942,6 +1015,52 @@ describe.each(schemas)('%s: what stays', (s) => {
     expect(await db.sees(s, t.bruna)).toEqual([])
   })
 
+  it('the Álbum is a place of the chronicle for whoever has something in it, and nobody writes it down', async () => {
+    const t = await db.table(s)
+    const places = async (who: string) => (await db.shelf(s, t.c, who)).places
+    const first = await db.shelf(s, t.c, t.bruna)
+    const firstDm = await db.shelf(s, t.c, t.dm)
+    expect([first.places, firstDm.places]).toEqual([[], []])
+    const loose = await db.show(s, t, note('No se queda'), [t.bruna], false)
+    expect(await places(t.bruna)).toEqual([])
+    // The DM has a list of everything, kept or not.
+    expect(await places(t.dm)).toEqual(['album'])
+    const kept = await db.show(s, t, note('Se queda'), [t.bruna])
+    await db.asUser(t.dm)
+    await db.rpc.stop(s, t.c)
+    // Only the place: neither the steps nor whether there was a chronicle.
+    expect(await db.shelf(s, t.c, t.bruna)).toEqual({ ...first, places: ['album'] })
+    expect(await db.shelf(s, t.c, t.dm)).toEqual({ ...firstDm, places: ['album'] })
+    expect(await places(t.ilse)).toEqual([])
+    expect(
+      await db.system(`select place from ${priv(s)}.chronicle_places where campaign_id = $1`, [
+        t.c,
+      ]),
+    ).toEqual([])
+    // An AI app reads the chronicle of its member without it.
+    await db.asUser(t.bruna, { client_id: randomUUID() })
+    expect(
+      await db.scalar(`select ${s}.get_chronicles($1) -> 'shelf' -> 'places' result`, [t.c]),
+    ).toEqual([])
+    // What they keep in another campaign says nothing here.
+    const other = await db.table(s)
+    await db.join(s, other.c, other.dm, t.bruna)
+    expect(await places(t.bruna)).toEqual(['album'])
+    expect((await db.shelf(s, other.c, t.bruna)).places).toEqual([])
+    // With the chronicle off there is no shelf to read.
+    await db.modules(s, t.c, t.dm, ['party'])
+    await expect(places(t.bruna)).rejects.toThrow('Forbidden')
+    expect(await places(t.dm)).toEqual(['album'])
+    await db.modules(s, t.c, t.dm, db.everyModule)
+    expect(await places(t.bruna)).toEqual(['album'])
+    await db.asUser(t.dm)
+    await db.rpc.remove(s, t.c, kept)
+    expect(await places(t.bruna)).toEqual([])
+    expect(await places(t.dm)).toEqual(['album'])
+    await db.rpc.remove(s, t.c, loose)
+    expect(await places(t.dm)).toEqual([])
+  })
+
   it('by pages', async () => {
     const t = await db.table(s)
     for (const body of ['1', '2', '3']) await db.show(s, t, note(body), [t.bruna])
@@ -1103,7 +1222,7 @@ describe('the files', () => {
                 'pre_private'::regnamespace, 'media'::regnamespace)) functions,
             (select md5(string_agg(p.oid::regprocedure::text || coalesce(p.proacl::text, ''), '' order by p.oid::regprocedure::text))
               from pg_proc p where p.pronamespace in ('public'::regnamespace, 'pre'::regnamespace)) grants,
-            (select count(*)::int from pg_trigger where tgname ~ '^(table_show|push_from)') triggers,
+            (select count(*)::int from pg_trigger where tgname ~ '^(table_show|live_session_ends|push_from)') triggers,
             (select count(*)::int from pg_policies where tablename = 'show_signals') policies,
             (select count(*)::int from pg_publication_tables where tablename = 'show_signals') published,
             (select md5(string_agg(indexdef, '' order by indexdef)) from pg_indexes where tablename like 'table_show%') indexes,

@@ -33,7 +33,8 @@ name. And a note for one only works if the others cannot tell that there was one
 8. **Whoever comes later gets what everybody is seeing.** They have no row until they open it. When they get
    something of their own first, a row that is already over says that the other one is not theirs.
 9. **The table screen draws only what is for everybody.** `get_table_show` never returns one for some, not even to
-   its DM, so the screen cannot fail at it.
+   its DM, so the screen cannot fail at it. Signed in as a Player, it goes on with what is for everybody while that
+   Player has a note of their own: a screen gone blank would tell the table.
 10. **The notice says who and nothing else.** Not what it is, nor that it is for one. It is written once for each
     show and device, and it is judged again just before it leaves.
 11. **An assistant has no part in it.** Every function refuses an OAuth token, so a connected app can neither show

@@ -630,6 +630,10 @@ test.describe('the landing as a whole', () => {
       await expect(settings).toHaveCount(0)
       await expect(table.getByRole('button', { name: 'Ensayar en solitario' })).toBeVisible()
     }
+    // RYT-266: what the DM shows has its tile beside the other three, whole.
+    const tiles = table.locator('.dm-big-tile')
+    await expect(tiles).toHaveCount(4)
+    await expect(tiles.last()).toHaveAccessibleName('Mostrar')
     // The tiles stay quieter than Ahora: no fill of their own.
     const grounds = await page
       .locator('.dm-big-tile')

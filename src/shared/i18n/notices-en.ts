@@ -11,6 +11,7 @@ export const noticesEn = {
   'notices.title.other': 'Notices on this device',
   'notices.kind.turn': 'When it’s my turn',
   'notices.kind.gift': 'When I’m given something',
+  'notices.kind.show': 'When I am shown something',
   'notices.kind.next': 'The next session',
   'notices.kind.join': 'Someone asks to join',
   'notices.kind.joinHelp': 'Only where you’re the DM',

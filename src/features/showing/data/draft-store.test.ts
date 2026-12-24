@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { forgetDeviceData } from '@/shared/lib/device-data'
 import { emptyDraft } from '../domain/draft'
 import { dropDraft, loadDraft, saveDraft } from './draft-store'
-import { createRequestIds } from './request-ids'
 
 const wanted = 'Se busca'
 const draft = { ...emptyDraft(wanted), body: 'Corred.' }
@@ -37,20 +36,5 @@ describe('the draft on this device', () => {
     saveDraft('u1', 'c1', draft, wanted)
     forgetDeviceData()
     expect(kept.size).toBe(0)
-  })
-})
-
-describe('request ids', () => {
-  it('one for the same words and people, another when either changes or once it is done', () => {
-    let made = 0
-    const ids = createRequestIds(() => `r${++made}`)
-    const note = { what: 'note', people: ['ilse'] }
-    expect(ids.idFor(note)).toBe('r1')
-    expect(ids.idFor({ ...note })).toBe('r1')
-    expect(ids.idFor({ ...note, people: null })).toBe('r2')
-    ids.done('r1')
-    expect(ids.idFor({ ...note, people: null })).toBe('r2')
-    ids.done('r2')
-    expect(ids.idFor({ ...note, people: null })).toBe('r3')
   })
 })

@@ -16,6 +16,7 @@ function tagFor(kind: NoticeKind, campaign: string): string {
     case 'turn':
     case 'gift':
     case 'join':
+    case 'shown':
       return `${kind}:${campaign}`
     case 'next':
     case 'remind_going':
@@ -40,6 +41,9 @@ function routeFor(claimed: Claimed): { path: string; stay: string[] } {
       if (!uuid.test(facts.character_id ?? '')) return { path: `${base}/inventory`, stay: [] }
       return { path: `${base}/inventory?character=${facts.character_id}`, stay: [] }
     }
+    // It opens by itself wherever they are in the campaign: a touch never takes them elsewhere.
+    case 'shown':
+      return { path: `${base}/party`, stay: [`${base}/*`] }
     case 'next': {
       const path = facts.dm ? base : `${base}/party`
       return { path, stay: [path] }
@@ -71,7 +75,7 @@ export function buildMessage(claimed: Claimed, now: number): PushMessage {
     lang: claimed.language === 'en' ? 'en' : 'es',
     tag,
     ...routeFor(claimed),
-    renotify: claimed.kind === 'turn',
+    renotify: claimed.kind === 'turn' || claimed.kind === 'shown',
     always: apple.test(claimed.endpoint),
   }
 }

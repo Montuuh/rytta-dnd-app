@@ -5,10 +5,10 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
+  type QueryClient,
   type UseQueryResult,
 } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth'
-import type { ShowWhat } from '@/shared/api/show-functions'
 import { config } from '@/shared/lib/config'
 import {
   liveChannelUp,
@@ -16,17 +16,22 @@ import {
   livePollInterval,
   slowPollMs,
 } from '@/shared/lib/live-poll'
-import type { Showable } from '@/shared/ui/show-context'
+import { newRequestId } from '@/shared/lib/request-id'
+import type { Showable, ShowCard } from '@/shared/ui/show-context'
 import { client } from './data/client'
-import { copyPicture, photoSender, shownSeconds, shownUrl } from './data/files'
-import { createPreparing, type PrepareReason, type Preparing } from './data/preparing'
-import type { ShowingRepository } from './data/repository'
-import { createRequestIds } from './data/request-ids'
+import { createPreparing, PrepareError, type PrepareReason, type Preparing } from './data/preparing'
+import type { ShowingRepository, ShowInput } from './data/repository'
+import { newShow } from './domain/content'
+import { arrivedShow, inDoubt, knownAfter } from './domain/sending'
+import { cardContent, cardPicture } from './domain/showable'
+import { changedCampaigns } from './domain/place'
 import {
   ShowError,
+  shownSeconds,
   type DmShows,
   type MyShow,
   type PreparedFile,
+  type ShowReason,
   type TableShowing,
 } from './domain/shows'
 
@@ -37,6 +42,8 @@ async function repository(): Promise<ShowingRepository> {
   ])
   return createShowingRepository(db)
 }
+/** The encoder and the uploads: only for whoever has a picture to prepare or to draw. */
+const files = () => import('./data/files')
 const live = () => config.VITE_DATA_MODE === 'supabase'
 
 /** The Player's crosses campaigns, as Novedades does; the rest sits under the campaign. */
@@ -45,6 +52,18 @@ export const campaignShowsKey = (userId: string, campaignId: string) =>
   ['private', userId, 'campaign', campaignId, 'shows'] as const
 const partKey = (userId: string, campaignId: string, part: 'dm' | 'table' | 'wall') =>
   [...campaignShowsKey(userId, campaignId), part] as const
+
+/** What Crónicas read of a campaign: its shelf says whether there is something kept in the Album. The key
+ * is that feature's own, which imports this one; api.test.ts holds them together. */
+export const shelfKey = (userId: string, campaignId: string) =>
+  ['private', userId, 'campaign', campaignId, 'chronicles'] as const
+/** When a signal last had the shelf read again, so the answer that follows it does not repeat it. */
+const shelfAsked = new Map<string, number>()
+function refreshShelf(cache: QueryClient, userId: string, campaignId: string) {
+  shelfAsked.set(`${userId}|${campaignId}`, Date.now())
+  // Only what is on screen is asked for; the rest is read when it is opened.
+  void cache.invalidateQueries({ queryKey: shelfKey(userId, campaignId), exact: true })
+}
 
 const channelUp = (userId: string) => liveChannelUp(`shows:${userId}`)
 const watched = {
@@ -130,9 +149,10 @@ export function useShowSignals(enabled = true) {
     const changed = (campaignId: string | null) => {
       if (cancelled || controller?.getSnapshot().user?.id !== userId) return
       void cache.invalidateQueries({ queryKey: myShowsKey(userId) })
-      if (campaignId)
+      if (campaignId) {
         void cache.invalidateQueries({ queryKey: campaignShowsKey(userId, campaignId) })
-      else
+        refreshShelf(cache, userId, campaignId)
+      } else
         void cache.invalidateQueries({
           queryKey: ['private', userId, 'campaign'],
           predicate: ({ queryKey }) => queryKey[4] === 'shows',
@@ -152,13 +172,34 @@ export function useShowSignals(enabled = true) {
   }, [enabled, userId, cache, controller])
 }
 
+/**
+ * Without the channel nothing says that something changed but the next answer: what came or went
+ * renews the wall and the shelf of its campaign.
+ */
+export function useShowsFollowed(shows: readonly MyShow[] | undefined) {
+  const userId = useUserId()
+  const cache = useQueryClient()
+  const before = useRef<readonly MyShow[] | null>(null)
+  useEffect(() => {
+    if (!shows) return
+    const last = before.current
+    before.current = shows
+    if (!last || userId === '') return
+    for (const campaignId of changedCampaigns(last, shows)) {
+      void cache.invalidateQueries({ queryKey: partKey(userId, campaignId, 'wall') })
+      const asked = shelfAsked.get(`${userId}|${campaignId}`) ?? 0
+      if (Date.now() - asked > 5000) refreshShelf(cache, userId, campaignId)
+    }
+  }, [shows, userId, cache])
+}
+
 /** A read link of something shown. It is not renewed while on screen, which would start the picture
  * again: when an old one fails to load, call `refetch`. */
 export function useShownUrl(path: string | null | undefined) {
   const userId = useUserId()
   return useQuery({
     queryKey: ['private', userId, 'shown-picture', path],
-    queryFn: () => shownUrl(path!),
+    queryFn: async () => (await files()).shownUrl(path!),
     enabled: Boolean(path) && userId !== '',
     staleTime: shownSeconds * 800,
     gcTime: shownSeconds * 900,
@@ -166,6 +207,21 @@ export function useShownUrl(path: string | null | undefined) {
     refetchOnReconnect: false,
     retry: false,
   })
+}
+
+/** The picture that is about to be shown, on the DM's own screen, when it comes without an address. */
+export function useSourceUrl(what: Showable | null) {
+  const userId = useUserId()
+  return useQuery({
+    queryKey: ['private', userId, 'show-source', what?.source.bucket, what?.source.full],
+    queryFn: async () => (await files()).addressOf(what!.source),
+    enabled: what !== null && what.src === null && userId !== '',
+    // They are signed for a minute, and only read here.
+    staleTime: 45_000,
+    gcTime: 50_000,
+    refetchOnWindowFocus: false,
+    retry: false,
+  }).data
 }
 
 function useWrites() {
@@ -187,38 +243,200 @@ function useWrites() {
 }
 const once = { retry: false, networkMode: 'always' } as const
 
-/** The DM shows something. A repeated press or a retry of the same is one request. */
-export function useShowToTable(campaignId: string) {
+type Sent<Screen> = {
+  input: ShowInput
+  screen: Screen
+  before: ReadonlySet<string> | null
+  /** The last time it left. */
+  at: number
+}
+/** What left and has no answer yet, by who sent it and what it is. It outlives the sheet. */
+const unanswered = new Map<string, Sent<unknown>>()
+/** How long the list is waited for, to see whether what had no answer is there. */
+const lookMs = 6000
+
+const idsOf = (state: DmShows | undefined) =>
+  state ? new Set(state.live.map(({ id }) => id)) : null
+
+/** Sends one request and says what is known of it. Shared by the sheet and the events of the map. */
+function useSender(campaignId: string) {
   const { userId, cache, same, send } = useWrites()
-  const ids = useRef<ReturnType<typeof createRequestIds> | null>(null)
   const dmKey = partKey(userId, campaignId, 'dm')
-  return useMutation<
-    DmShows,
-    ShowError,
-    { what: ShowWhat; people: string[] | null; keep: boolean }
-  >({
-    ...once,
-    mutationFn: async (input) => {
-      ids.current ??= createRequestIds()
-      const requestId = ids.current.idFor(input)
-      const answer = await send((repo) => repo.show(campaignId, { ...input, requestId }))
-      ids.current.done(requestId)
-      return answer
-    },
-    onSuccess: async (answer) => {
+  const known = () => cache.getQueryData<DmShows>(dmKey)
+  const heldAt = <Screen>(place: string) => {
+    const key = `${userId}:${campaignId}:${place}`
+    const sent = unanswered.get(key) as Sent<Screen> | undefined
+    if (!sent) return null
+    const now = known()
+    const readAt = cache.getQueryState(dmKey)?.dataUpdatedAt ?? 0
+    if (inDoubt(sent.at, readAt) && !(now && arrivedShow(sent.input, sent.before, now))) return sent
+    unanswered.delete(key)
+    return null
+  }
+  /** The list as it is now, or null when it does not come in time. */
+  const look = async () => {
+    if (!navigator.onLine) return null
+    const reading = cache
+      .fetchQuery({ ...dmShowsQuery(userId, campaignId), staleTime: 0, retry: false })
+      .catch(() => null)
+    return Promise.race([
+      reading,
+      new Promise<null>((resolve) => window.setTimeout(() => resolve(null), lookMs)),
+    ])
+  }
+  const post = async (place: string, sent: Sent<unknown>, doubt: boolean) => {
+    const key = `${userId}:${campaignId}:${place}`
+    unanswered.set(key, { ...sent, at: Date.now() })
+    try {
+      const answer = await send((repo) => repo.show(campaignId, sent.input))
+      unanswered.delete(key)
       if (!same()) return
       // A read that left before would bring back what there was.
       await cache.cancelQueries({ queryKey: dmKey })
       cache.setQueryData<DmShows>(dmKey, answer)
       void cache.invalidateQueries({ queryKey: partKey(userId, campaignId, 'wall') })
-    },
-    onError: ({ reason }) => {
-      if (!same() || reason === 'offline') return
-      const reading = cache.invalidateQueries({ queryKey: dmKey })
-      // The refusal speaks of the faces, so it waits for the new ones.
-      if (reason === 'people') return reading
-    },
+    } catch (error) {
+      const reason = knownAfter(doubt, error instanceof ShowError ? error.reason : 'unavailable')
+      if (reason !== 'lost') unanswered.delete(key)
+      if (same() && reason !== 'offline') {
+        const now = await look()
+        if (reason === 'lost' && now && arrivedShow(sent.input, sent.before, now)) {
+          unanswered.delete(key)
+          void cache.invalidateQueries({ queryKey: partKey(userId, campaignId, 'wall') })
+          return
+        }
+      }
+      throw new ShowError(reason)
+    }
+  }
+  const make = <Screen>(input: Omit<ShowInput, 'requestId'>, screen: Screen): Sent<Screen> => ({
+    input: { ...input, requestId: newRequestId() },
+    screen,
+    before: idsOf(known()),
+    at: Date.now(),
   })
+  return { heldAt, post, make }
+}
+
+type SendState = {
+  /** `waiting`: pressed, and the file is still on its way. `sent`: the request has left. */
+  phase: 'idle' | 'waiting' | 'sent'
+  failure: ShowReason | null
+  /** Changes with each failure, so that it is said again. */
+  failures: number
+}
+/**
+ * "Mostrar a": shows it once. A second press while it is on its way does nothing. While there is no
+ * answer (`lost`) the same request is the only one that can be sent, and `held` is what was on the
+ * screen when it left, also after closing the sheet and opening it again.
+ */
+export function useSendShow<Screen>(campaignId: string, place: string) {
+  const { heldAt, post, make } = useSender(campaignId)
+  const [held, setHeld] = useState(() => heldAt<Screen>(place))
+  const [state, setState] = useState<SendState>({
+    phase: 'idle',
+    failure: held ? 'lost' : null,
+    failures: 0,
+  })
+  const busy = useRef<'waiting' | 'sent' | null>(null)
+  const turn = useRef(0)
+  const fail = (failure: ShowReason | null) =>
+    setState(({ failures }) => ({ phase: 'idle', failure, failures: failures + 1 }))
+  useEffect(
+    () => () => {
+      turn.current += 1
+    },
+    [],
+  )
+  return {
+    ...state,
+    held: held?.screen ?? null,
+    /** The request has left: nothing takes it back. */
+    leaving: () => busy.current === 'sent',
+    /** Whether it was shown. `file` is waited for; it rejects when it could not be made ready. */
+    send: async (
+      file: () => Promise<PreparedFile | null>,
+      input: (file: PreparedFile | null) => Omit<ShowInput, 'requestId'>,
+      screen: Screen,
+    ) => {
+      if (busy.current) return false
+      const mine = ++turn.current
+      let sent = held
+      if (!sent) {
+        busy.current = 'waiting'
+        setState((before) => ({ ...before, phase: 'waiting', failure: null }))
+        try {
+          const ready = await file()
+          if (turn.current !== mine) return false
+          sent = make(input(ready), screen)
+        } catch {
+          // The preview of the file says why.
+          if (turn.current === mine) {
+            busy.current = null
+            fail(null)
+          }
+          return false
+        }
+      }
+      busy.current = 'sent'
+      setState((before) => ({ ...before, phase: 'sent', failure: null }))
+      try {
+        await post(place, sent, held !== null)
+        setHeld(null)
+        setState({ phase: 'idle', failure: null, failures: 0 })
+        return true
+      } catch (error) {
+        const { reason } = error as ShowError
+        setHeld(reason === 'lost' ? sent : null)
+        fail(reason)
+        return false
+      } finally {
+        busy.current = null
+      }
+    },
+    /** Pressed and still waiting for the file: nothing has left, and nothing will. */
+    cancel: () => {
+      if (busy.current !== 'waiting') return false
+      turn.current += 1
+      busy.current = null
+      setState((before) => ({ ...before, phase: 'idle' }))
+      return true
+    },
+    /** Something was changed since: the last failure no longer applies. What has no answer stays. */
+    edited: () => {
+      if (!busy.current && !held && state.failure)
+        setState((before) => ({ ...before, failure: null }))
+    },
+  }
+}
+
+/** For the events of the map: a story card, to everybody and without a sheet. Rejects with ShowError. */
+export function useShowCardToAll(campaignId: string) {
+  const { heldAt, post, make } = useSender(campaignId)
+  const running = useRef(new Map<string, Promise<void>>())
+  return (card: ShowCard) => {
+    const place = `event:${JSON.stringify([card.title, card.body, card.image_path])}`
+    const now = running.current.get(place)
+    if (now) return now
+    const run = async () => {
+      const held = heldAt(place)
+      if (held) return post(place, held, true)
+      const picture = cardPicture(card)
+      const file = picture
+        ? await files()
+            .then(({ copyPicture }) => copyPicture(campaignId, picture))
+            .catch((error: unknown) => {
+              const reason = error instanceof PrepareError ? error.reason : 'unavailable'
+              throw new ShowError(reason === 'photo' ? 'unavailable' : reason)
+            })
+        : null
+      const what = newShow(cardContent(card), card.title, file)
+      return post(place, make({ what, people: null, keep: true }, null), false)
+    }
+    const sending = run().finally(() => running.current.delete(place))
+    running.current.set(place, sending)
+    return sending
+  }
 }
 
 const useEnding = (
@@ -229,6 +447,13 @@ const useEnding = (
   return useMutation<void, ShowError, string>({
     ...once,
     mutationFn: (showId) => send((repo) => end(repo, showId)),
+    // Said at once, also when the reading that follows does not come.
+    onSuccess: (_done, showId) =>
+      same() &&
+      void cache.setQueryData<DmShows>(
+        partKey(userId, campaignId, 'dm'),
+        (now) => now && { ...now, live: now.live.filter(({ id }) => id !== showId) },
+      ),
     onSettled: async () => {
       if (same()) await cache.invalidateQueries({ queryKey: campaignShowsKey(userId, campaignId) })
     },
@@ -277,12 +502,17 @@ type What = Showable | File | null
 /** The same picture described again is not another one. */
 const identity = (what: What) =>
   what === null || what instanceof File ? what : `${what.source.bucket}|${what.source.full}`
-const jobFor = (campaignId: string, what: What) =>
-  what === null
-    ? null
-    : createPreparing(
-        what instanceof File ? photoSender(campaignId, what) : () => copyPicture(campaignId, what),
-      )
+function jobFor(campaignId: string, what: What) {
+  if (what === null) return null
+  if (!(what instanceof File))
+    return createPreparing(async () => (await files()).copyPicture(campaignId, what))
+  // One sender for every try: the photo is encoded once.
+  let sender: ReturnType<Awaited<ReturnType<typeof files>>['photoSender']> | null = null
+  return createPreparing(async (onProgress, signal) => {
+    sender ??= (await files()).photoSender(campaignId, what)
+    return sender(onProgress, signal)
+  })
+}
 
 /** The file of what is about to be shown, made ready from the moment this is mounted. */
 export function usePrepared(campaignId: string, what: What): Prepared {

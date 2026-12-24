@@ -45,6 +45,14 @@ describe('the address of a notice', () => {
     [base],
   ])('anything else is the start: %j', (path) => expect(appPath(path)).toBe('/'))
 
+  it('an address that ends in /* is itself and everything under it', () => {
+    const campaign = [`${base}/*`]
+    for (const here of [base, `${base}/`, `${base}/party`, `${base}/tabletop-table`])
+      expect(staysOn(here, campaign), here).toBe(true)
+    for (const here of ['/', '/campaign', `${base}0`, `${base}0/party`])
+      expect(staysOn(here, campaign), here).toBe(false)
+  })
+
   it('a fight and a map are the section with their own page; the rest are one page', () => {
     const turn = [`${base}/combat`, `${base}/tabletop`]
     expect(staysOn(`${base}/combat`, turn)).toBe(true)

@@ -104,7 +104,8 @@ async function sendOne(deps: SenderDeps, signer: VapidSigner, row: Claimed): Pro
     } catch {
       return { id, outcome: 'bad' }
     }
-    const urgency = row.kind === 'turn' ? 'high' : 'normal'
+    // The table is waiting for that phone now: a sleeping one is woken.
+    const urgency = row.kind === 'turn' || row.kind === 'shown' ? 'high' : 'normal'
     const authorization = await signer.authorization(url.origin, deps.now())
 
     const controller = new AbortController()

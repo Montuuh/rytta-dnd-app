@@ -1,11 +1,20 @@
 import { z } from 'zod'
 import type { NoticeSwitch } from '@/shared/api/push-functions'
 
-export const noticeSwitches = ['turn', 'gift', 'next', 'join'] as const satisfies NoticeSwitch[]
+/** In the order Ajustes draws them. */
+export const noticeSwitches = [
+  'turn',
+  'gift',
+  'show',
+  'next',
+  'join',
+] as const satisfies NoticeSwitch[]
 
 const switchesSchema = z.object({
   turn: z.boolean(),
   gift: z.boolean(),
+  // A mark left by a release without this switch, or a server without it, is still a device.
+  show: z.boolean().default(false),
   next: z.boolean(),
   join: z.boolean(),
 })

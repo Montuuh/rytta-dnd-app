@@ -4,12 +4,13 @@ import {
   Eye,
   Gift,
   LayoutDashboard,
-  PackageOpen,
   Plus,
+  SmartphoneNfc,
   TrendingUp,
   UserPlus,
   type LucideIcon,
 } from 'lucide-react'
+import { SackIcon } from '@/shared/ui/sack-icon'
 import {
   campaignModules,
   dmPanelIcons,
@@ -39,7 +40,7 @@ const actions = [
 
 const places: readonly DmPlace[] = ['home', ...dmPanels]
 type ModuleEntry = (typeof campaignModules)[number]
-type ActionId = (typeof actions)[number]['id'] | 'reward' | 'setLevel' | 'viewPlayer'
+type ActionId = (typeof actions)[number]['id'] | 'reward' | 'show' | 'setLevel' | 'viewPlayer'
 
 /** The names of the places and actions, and the words that find them without being shown. */
 export type GoKey =
@@ -47,6 +48,7 @@ export type GoKey =
   | (typeof dmPanelLabels)[DmPanel]
   | (typeof actions)[number]['label']
   | 'switcher.reward'
+  | 'showing.show'
   | 'switcher.setLevel'
   | 'start.preview'
   | 'next.title'
@@ -62,7 +64,7 @@ export type GoInput = {
   campaignId: string
   /** The modules open to Players. */
   modules: readonly string[]
-  /** Where the reader is: a reward and the Player view open on that screen. */
+  /** Where the reader is: a reward, what is shown and the Player view open on that screen. */
   pathname: string
   search: string
   t: (key: GoKey) => string
@@ -114,7 +116,7 @@ export function goDocs(input: GoInput): SearchEntryOf<'go'>[] {
       0,
       doc('screen-stash', 'stash.title', 'search.kw.stash', {
         to: `/campaign/${campaignId}/inventory?view=stash`,
-        icon: PackageOpen,
+        icon: SackIcon,
         place: 'screen',
       }),
     )
@@ -150,6 +152,12 @@ export function goDocs(input: GoInput): SearchEntryOf<'go'>[] {
     icon: Coins,
     place: 'action',
   })
+  // RYT-266: something new to show, over whatever screen the DM is on.
+  const show = doc('action-show', 'showing.show', 'switcher.kw.show', {
+    to: here('show'),
+    icon: SmartphoneNfc,
+    place: 'action',
+  })
   const setLevel = doc('action-setLevel', 'switcher.setLevel', 'switcher.kw.setLevel', {
     to: partyLevelHref(campaignId, true),
     icon: TrendingUp,
@@ -162,7 +170,7 @@ export function goDocs(input: GoInput): SearchEntryOf<'go'>[] {
     typed: true,
   })
   return [
-    ...[...panels, invite!, loot!, reward, ...creations, setLevel, viewPlayer],
+    ...[...panels, invite!, loot!, reward, show, ...creations, setLevel, viewPlayer],
     ...[...screens, nextSession('/next-session')],
   ]
 }

@@ -5,7 +5,7 @@ import {
   topicFor,
 } from '../../supabase/functions/_shared/push/message.ts'
 import { cleanName, composeText } from '../../supabase/functions/_shared/push/texts.ts'
-import { appPath } from '../../src/features/push/domain/notice-path.ts'
+import { appPath, staysOn } from '../../src/features/push/domain/notice-path.ts'
 import type { Claimed, Facts, Language } from '../../supabase/functions/_shared/push/types.ts'
 
 // RYT-264 (plan 2.5): the words of every notice in both languages, computed from the facts and the
@@ -145,6 +145,49 @@ describe('turn, loot and requests', () => {
       title: 'Someone wants to join',
       body: 'La Puerta de Sal',
     })
+  })
+})
+
+describe('something the DM shows (RYT-266)', () => {
+  const shown: Facts = { kind: 'shown', by: 'Koka' }
+  const nameless: Facts = { kind: 'shown', by: null }
+  it('names who shows it and the campaign, never what it is nor that it is for one', () => {
+    expect(text(shown, 'es', eve)).toEqual({
+      title: 'Koka te enseña algo',
+      body: 'La Puerta de Sal',
+    })
+    expect(text(shown, 'en', eve)).toEqual({
+      title: 'Koka is showing you something',
+      body: 'La Puerta de Sal',
+    })
+  })
+
+  it('says the DM for whoever has no username, or one that draws nothing', () => {
+    for (const facts of [nameless, { kind: 'shown', by: '\u3164' } as Facts]) {
+      expect(text(facts, 'es', eve).title).toBe('El DM te enseña algo')
+      expect(text(facts, 'en', eve).title).toBe('The DM is showing you something')
+    }
+  })
+
+  it('has the campaign as its body already, and cleans the name it prints', () => {
+    expect(text(shown, 'es', eve, { several: true }).body).toBe('La Puerta de Sal')
+    expect(text({ kind: 'shown', by: 'Ko\u202Eka\n' }, 'es', eve).title).toBe('Koka te enseña algo')
+  })
+
+  it('opens the group and leaves whoever is already in the campaign where they are', () => {
+    const base = `/campaign/${campaignId}`
+    const message = buildMessage(claim(shown, 'es'), Date.parse(eve))
+    expect(message).toMatchObject({
+      path: `${base}/party`,
+      stay: [`${base}/*`],
+      tag: `shown:${campaignId}`,
+      renotify: true,
+    })
+    expect(appPath(message.path)).toBe(message.path)
+    for (const here of [base, `${base}/party`, `${base}/inventory`, `${base}/combat/one`])
+      expect(staysOn(here, message.stay), here).toBe(true)
+    for (const here of ['/', '/library', `/campaign/${characterId}/party`, `${base}x`])
+      expect(staysOn(here, message.stay), here).toBe(false)
   })
 })
 

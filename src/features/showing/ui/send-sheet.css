@@ -1,0 +1,227 @@
+/* RYT-266: the sheets the DM shows with. One look with those of the stash: a serif title on the plain
+   surface, from below on a phone and at the side from a tablet up. */
+.show-sheet,
+.show-sheet .mantine-Drawer-header {
+  background: var(--app-surface);
+}
+.show-sheet-title {
+  font-family: Georgia, Cambria, serif;
+  font-size: var(--fs-h2);
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.show-sheet-body {
+  container: show-sheet / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 0;
+}
+/* At the side the action rests at the foot, however little there is above it. */
+.show-sheet {
+  display: flex;
+  flex-direction: column;
+}
+.show-sheet .show-sheet-body {
+  flex: 1 0 auto;
+}
+.show-sheet .mantine-Button-root {
+  height: auto;
+  min-height: 44px;
+  padding-block: 8px;
+}
+.show-sheet .mantine-Button-label {
+  line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.show-sheet .mantine-Button-root[aria-disabled] {
+  cursor: default;
+  opacity: 0.62;
+}
+
+/* What goes: the picture, and the words that go with it. */
+.show-what {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--app-border);
+}
+.show-thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  width: 72px;
+  height: 88px;
+  border-radius: 6px;
+  background: var(--app-raised);
+  color: var(--app-muted);
+}
+.show-thumb > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.show-thumb[data-paper] {
+  overflow: visible;
+  height: auto;
+  background: none;
+}
+.show-progress {
+  position: absolute;
+  inset: auto 0 0;
+  height: 8px;
+  background: rgb(0 0 0 / 65%);
+}
+.show-progress > i {
+  display: block;
+  height: 100%;
+  background: var(--app-accent);
+  transition: inline-size 200ms linear;
+}
+.show-what-title .mantine-TextInput-input {
+  min-height: 44px;
+  font-size: max(1rem, 16px);
+}
+.show-what-words {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.show-what-words > span {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.show-what-words > b {
+  font-family: var(--mantine-font-family-headings);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.show-what-words > p {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+/* To whom: four across on a phone, three with the text at 150%. */
+.show-faces {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(4.25rem, 100%), 1fr));
+  gap: 6px 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.show-face-cell {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding: 6px 2px 8px;
+  border-radius: 10px;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.show-face-cell:is([data-absent], [data-locked]) {
+  cursor: default;
+}
+.show-face-cell:has(:focus-visible) {
+  outline: 3px solid var(--app-focus);
+  outline-offset: -1px;
+}
+@media (hover: hover) {
+  .show-face-cell:not([data-absent], [data-locked]):hover {
+    background: var(--app-hover);
+  }
+}
+.show-face-name {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 100%;
+  margin-top: 6px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  overflow-wrap: break-word;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.show-face-word {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.show-face-cell:has(:checked) .show-face-word {
+  color: var(--app-text);
+}
+.show-face-cell[data-absent] .show-face-name {
+  color: var(--app-muted);
+}
+.show-table-only {
+  margin: 0;
+  padding: 6px 0;
+}
+.show-faces-failed {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.show-faces-failed > p {
+  margin: 0;
+}
+
+.show-keep {
+  padding-block: 8px;
+  border-top: 1px solid var(--app-border);
+}
+.show-keep .mantine-Switch-body {
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+}
+.show-keep .mantine-Switch-labelWrapper {
+  flex: 1;
+  min-width: 0;
+}
+.show-keep .mantine-Switch-label {
+  font-weight: 700;
+}
+.show-keep .mantine-Switch-description {
+  margin-top: 0;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+
+/* What went wrong is beside what is pressed next, and neither ever scrolls away. */
+.show-dock {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  display: grid;
+  gap: 8px;
+  margin-top: auto;
+  padding: 10px 0 max(16px, env(safe-area-inset-bottom));
+  background: var(--app-surface);
+}
+.show-problem {
+  margin: 0;
+  color: var(--danger);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.show-problem:empty {
+  display: none;
+}

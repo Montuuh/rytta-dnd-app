@@ -1,11 +1,10 @@
 -- RYT-266, part 1 of 4: the DM shows a picture or a text on the Players' phones (owner's decisions M1 to M10,
--- 23 December 2026; ADR 081). Its files are in 20270303130000_table_shows_files.sql, the notice in
--- 20270303140000_table_shows_notices.sql, account data and retention in 20270303150000_table_shows_account_data.sql.
+-- 23 December 2026; ADR 081). Files, notice and account data are in 20270303130000, 20270303140000 and 20270303150000.
 --
 -- What.
---   - private.table_shows: what was shown, as it was then: kind, words, the copied file, for whom. Changing or
---     deleting the original changes nothing. label is the DM's own name for it and never leaves for a Player.
---     private.table_show_people: who has it, when they opened and closed it, and when it was over for them.
+--   - private.table_shows: what was shown, as it was then: kind, words, the copied file, for whom. label is the DM's
+--     own name for it and never leaves for a Player. private.table_show_people: who has it, when they opened and
+--     closed it, and when it was over for them.
 --   - One thing at a time for each person, not for the campaign: a partial unique index refuses a second open
 --     row. A show for some takes the place of what those people had; one for everybody, of everything.
 --   - One for everybody also reaches who joins or comes back later; their row is written when they open it, or
@@ -13,11 +12,11 @@
 --   - It is live until the DM stops or removes it, another one for everybody comes, the live session or the game
 --     ends, or 4 hours pass (computed on reading: nothing runs to end one).
 --   - public.show_signals: one row per person and campaign with a revision, for realtime. It says "something of
---     yours changed". Its key is random because Realtime sends the key of a deleted row without looking at RLS.
+--     yours changed". Its key is random: Realtime sends that of a deleted row without looking at RLS.
 --   - Eight RPCs, below; their shapes are in src/shared/api/show-functions.ts.
---   - Story cards. fire_tabletop_event gains with_card (default true): the new web sends false and shows the card
---     to everybody by itself. A show for everybody clears a card that an older web left on the table.
---   - finish_game ("Terminar sin capítulo", which leaves the live session open) also ends what is shown.
+--   - fire_tabletop_event gains with_card (default true): the new web sends false and shows the card by itself. A
+--     show for everybody clears a card that an older web left on the table.
+--   - finish_game, which leaves the live session open, also ends what is shown.
 --
 -- Whoever was not chosen cannot tell. No row, signal, revision or answer of theirs changes, and mark_show refuses
 -- a show that is not theirs as one that does not exist. "others" counts everybody it was shown to, also who has
@@ -26,34 +25,31 @@
 --
 -- Actor matrix.
 --   anon: no execution. No role has any privilege on the two private tables.
---   show_to_table, stop_showing, remove_shown, get_dm_shows: the DM of the campaign, and an administrator inside
---     through admin access. Everybody else, 'Forbidden' (42501), also for a campaign that does not exist.
+--   show_to_table, stop_showing, remove_shown, get_dm_shows: the DM, admin access included. Everybody else,
+--     'Forbidden' (42501), also for a campaign that does not exist.
 --   get_my_shows: anybody signed in, about themselves; empty for who is not an active Player or is absent.
 --   mark_show: whoever it reaches; 'Forbidden' for the rest.
---   get_table_show: a member. The DM and the Players it reaches get the live one for everybody, the rest null.
---     One for some is never there, not even for its DM: that screen is on the table.
+--   get_table_show: a member. The DM and the Players who have come get the live one for everybody, also who has
+--     another one now; the rest null. One for some is never there: that screen is on the table.
 --   list_shown: the DM, everything; a Player with the chronicle on, their own that are kept; else 'Forbidden'.
 --   show_signals: own rows only. OAuth token: 'Forbidden' everywhere, and no signal.
 --
--- Locks. The three writes of the DM check who calls, lock the campaign and check again; then shows, people, the
--- live row of the map, signals by account id. mark_show takes no campaign lock: its own row, then signals. The
--- moment of a show is taken behind the lock, so of two sent at once the later one wins.
+-- Locks. The writes of the DM check who calls, lock the campaign and check again; then shows, people, the live
+-- row of the map, signals by account id. mark_show: the show (shared), its own row, signals. The moment of a show
+-- is taken behind the lock, so of two sent at once the later one wins.
 --
--- Requests. A request id is one intent. private.campaign_requests keeps a digest of what was sent and the id of
--- the show: no text.
+-- Requests. private.campaign_requests keeps a digest of what was sent and the id of the show: no text.
 --
 -- PRE. The same DDL is applied to pre / pre_private with pre_admin.remap when PRE exists. The three tables join
 -- pre_admin.etl_schema_only: letters are personal, and PRE has no copy of the files.
 --
--- Clients already open keep working: fire_tabletop_event with its four named arguments does what it did, and a
--- card that they put on the table is still drawn.
--- Recovery. To stop using it: revoke execute on public.show_to_table from authenticated, in public and pre. To
--- undo, after the recoveries of the three later files and in both environments: drop
--- public.fire_tabletop_event(uuid, uuid, boolean, uuid, boolean) before the one of four arguments comes back from
--- 20261111120000_tabletop.sql, or every named call is ambiguous; public.finish_game from
--- 20270301120000_absent_come_back.sql; drop the triggers table_shows_follow_session and table_show_member_changed,
--- the eight RPCs, the private.show_% functions and the three tables; the three quota rows and the three rows of
--- pre_admin.etl_schema_only.
+-- Clients already open keep working: fire_tabletop_event with four named arguments does what it did.
+-- Recovery, in public and pre. To stop using it: revoke execute on show_to_table from authenticated. To undo, after
+-- the recoveries of the three later files: drop the fire_tabletop_event of five arguments before the one of four
+-- comes back from 20261111120000_tabletop.sql, or every named call is ambiguous; finish_game from
+-- 20270301120000_absent_come_back.sql; drop the triggers live_session_ends_shows and table_show_member_changed,
+-- the eight RPCs, the private functions of this file, the three tables and their rows of quota_limits and
+-- etl_schema_only.
 set local lock_timeout = '5s';
 
 do $migration$
@@ -126,11 +122,11 @@ drop policy if exists show_signals_read on public.show_signals;
 create policy show_signals_read on public.show_signals for select to authenticated
   using (user_id = (select auth.uid()));
 comment on table private.table_shows is
-  'RYT-266: what the DM showed, as it was then. label never leaves for a Player. RPC access only, never copied to PRE.';
+  'RYT-266: what the DM showed, as it was then. label never leaves for a Player. RPC access only.';
 comment on table private.table_show_people is
   'RYT-266: who has what was shown. The partial unique index keeps one open thing for each person.';
 comment on table public.show_signals is
-  'RYT-266 realtime signal: something shown to this person, or by this DM, changed. Written by definer functions only.';
+  'RYT-266 realtime signal: something shown to this person, or by this DM, changed.';
 
 -- Helpers ------------------------------------------------------------------------------------------
 
@@ -175,8 +171,7 @@ begin
 end;
 $fn$;
 
-/** Who has a live one, opened or not: whoever is already with another is out. Somebody chosen who was marked
-    absent later stays, since it waits for them. */
+/** Who has a live one, opened or not. Somebody chosen who was marked absent later stays: it waits for them. */
 create or replace function private.show_holders(s private.table_shows)
   returns table (user_id uuid, opened_at timestamptz)
 language plpgsql stable security definer set search_path = '' as $fn$
@@ -190,7 +185,7 @@ begin
 end;
 $fn$;
 
-/** Raises the signal of one person. A campaign being deleted cascades into the triggers: nothing to say then. */
+/** Raises the signal of one person, unless the campaign is being deleted. */
 create or replace function private.show_signal(person uuid, target_campaign uuid) returns void
 language plpgsql security definer set search_path = '' as $fn$
 begin
@@ -201,8 +196,7 @@ begin
 end;
 $fn$;
 
-/** Tells some people and every DM, in the order of their ids. The DM who acts too: another device of theirs has
-    the strip or the table screen. */
+/** Tells some people and every DM by id, also the one who acts: another device of theirs may be the screen. */
 create or replace function private.show_tell(target_campaign uuid, people uuid[]) returns void
 language plpgsql security definer set search_path = '' as $fn$
 declare person uuid;
@@ -215,6 +209,15 @@ begin
     where x.id is not null order by x.id loop
     perform private.show_signal(person, target_campaign);
   end loop;
+end;
+$fn$;
+
+/** Holds what has not ended, before touching who has it: mark_show takes them in that order. */
+create or replace function private.show_lock(target_campaign uuid) returns void
+language plpgsql security definer set search_path = '' as $fn$
+begin
+  perform 1 from private.table_shows x where x.campaign_id = target_campaign and x.ended_at is null
+    order by x.id for update;
 end;
 $fn$;
 
@@ -241,6 +244,10 @@ begin
       where x.id = s.id;
     update private.table_show_people p set over_at = clock_timestamp() where p.show_id = s.id and p.over_at is null;
   end loop;
+  if target_show is null then
+    -- Also a row that an opening left on one that had ended.
+    update private.table_show_people p set over_at = clock_timestamp()
+      where p.campaign_id = target_campaign and p.over_at is null; end if;
   return had;
 end;
 $fn$;
@@ -260,8 +267,8 @@ language sql stable set search_path = '' as $fn$
       'thumb_path', s.thumb_path, 'width', s.width, 'height', s.height) end);
 $fn$;
 
-/** Who else it was shown to, when it was for some: up to three names and how many more. It does not look at whether
-    they still have it: a number that moved would tell that they were shown something else. */
+/** Who else it was shown to, when it was for some: up to three names and how many more. Whether they still have it
+    does not count: a number that moved would tell that they were shown something else. */
 create or replace function private.show_others(s private.table_shows, viewer uuid) returns jsonb
 language plpgsql stable security definer set search_path = '' as $fn$
 declare names text[]; total integer;
@@ -362,8 +369,9 @@ $fn$;
 
 -- What ends by itself ------------------------------------------------------------------------------
 
-/** The live session closes: what is shown goes with it. It never fails the close. */
-create or replace function private.table_shows_follow_session() returns trigger
+/** The live session closes: what is shown goes with it. It never fails the close. The name sorts before
+    next_session_follows_live, which brings the absent back: they must not hear of it. */
+create or replace function private.live_session_ends_shows() returns trigger
 language plpgsql security definer set search_path = '' as $fn$
 declare failed text;
 begin
@@ -378,18 +386,19 @@ begin
   return null;
 end;
 $fn$;
-drop trigger if exists table_shows_follow_session on public.chronicle_sessions;
-create trigger table_shows_follow_session after update of closed_at on public.chronicle_sessions
-  for each row execute function private.table_shows_follow_session();
+drop trigger if exists live_session_ends_shows on public.chronicle_sessions;
+create trigger live_session_ends_shows after update of closed_at on public.chronicle_sessions
+  for each row execute function private.live_session_ends_shows();
 
-/** Whoever stops being an active Player has nothing in front of them. It never fails the change: without it, the
-    functions above already leave them out. */
+/** Whoever stops being an active Player has nothing in front of them. It never fails the change: the functions
+    above leave them out anyway. */
 create or replace function private.table_show_member_changed() returns trigger
 language plpgsql security definer set search_path = '' as $fn$
 declare failed text;
 begin
   if not (new.active and new.role = 'player') then
     begin
+      perform private.show_lock(new.campaign_id);
       update private.table_show_people p set over_at = clock_timestamp()
         where p.campaign_id = new.campaign_id and p.user_id = new.user_id and p.over_at is null;
       if found then
@@ -464,7 +473,7 @@ begin
       >= private.quota_limit('shows_per_campaign') then
     raise exception 'Quota exceeded' using errcode = 'P0001'; end if;
 
-  -- Behind the lock and after the last one: the order of the shows is the order they were made in.
+  -- After the last one: the order of the shows is the order they were made in.
   select greatest(clock_timestamp(), max(x.created_at) + interval '1 microsecond') into moment
     from private.table_shows x where x.campaign_id = target_campaign;
   if everybody then
@@ -473,13 +482,14 @@ begin
     update public.tabletop_live l set card_id = null, revision = l.revision + 1, updated_at = now()
       where l.campaign_id = target_campaign and l.card_id is not null;
   else
+    perform private.show_lock(target_campaign);
     update private.table_show_people p set over_at = moment
       where p.campaign_id = target_campaign and p.user_id = any(chosen) and p.over_at is null;
     -- Whoever had one for everybody without a row yet no longer has it.
-    insert into private.table_show_people (show_id, campaign_id, user_id, over_at)
+    insert into private.table_show_people as t (show_id, campaign_id, user_id, over_at)
       select x.id, target_campaign, c.id, moment from private.table_shows x cross join unnest(chosen) c(id)
        where x.campaign_id = target_campaign and x.for_all and private.show_live(x, now())
-      on conflict (show_id, user_id) do nothing;
+      on conflict (show_id, user_id) do update set over_at = coalesce(t.over_at, excluded.over_at);
     perform private.show_tidy(target_campaign);
   end if;
   insert into private.table_shows (campaign_id, kind, content, label, full_path, thumb_path, width, height,
@@ -550,7 +560,8 @@ declare viewer uuid := auth.uid(); s private.table_shows;
 begin
   if viewer is null or mcp.oauth_client() is not null then
     raise exception 'Forbidden' using errcode = '42501'; end if;
-  select * into s from private.table_shows x where x.id = target_show;
+  -- Held until the end: whoever ends it waits, and sees the row this may write.
+  select * into s from private.table_shows x where x.id = target_show for share;
   if s.id is null or not private.show_reaches(s, viewer) then
     raise exception 'Forbidden' using errcode = '42501'; end if;
   if mark_show.closed is null then raise exception 'Invalid request' using errcode = '22023'; end if;
@@ -582,13 +593,14 @@ begin
   return (select private.show_base(s) || jsonb_build_object('until', s.created_at + interval '4 hours')
     from private.table_shows s
     where s.campaign_id = target_campaign and s.for_all and private.show_live(s, now())
-      and (dm or private.show_reaches(s, viewer))
+      -- Also for who has something of their own: a screen gone blank would tell the table.
+      and (dm or private.show_can_see(target_campaign, viewer))
     order by s.created_at desc limit 1);
 end;
 $fn$;
 
 /** A page of what was shown, newest first: everything for the DM, with whom; for a Player, their own that is kept.
-    The episode is the chapter that the session became, which everybody with the chronicle reads. */
+    The episode is the chapter that the session became. */
 create or replace function public.list_shown(target_campaign uuid, before_at timestamptz, max_rows integer)
   returns jsonb
 language plpgsql stable security definer set search_path = '' as $fn$
@@ -630,10 +642,10 @@ $fn$;
 revoke all on function private.show_gate(uuid, boolean), private.show_live(private.table_shows, timestamptz),
   private.show_can_see(uuid, uuid), private.show_reaches(private.table_shows, uuid),
   private.show_holders(private.table_shows), private.show_signal(uuid, uuid), private.show_tell(uuid, uuid[]),
-  private.show_tidy(uuid), private.show_end(uuid, uuid), private.show_by(private.table_shows),
+  private.show_lock(uuid), private.show_tidy(uuid), private.show_end(uuid, uuid), private.show_by(private.table_shows),
   private.show_base(private.table_shows), private.show_others(private.table_shows, uuid),
   private.show_json(private.table_shows, uuid), private.show_snapshot(uuid, jsonb),
-  private.table_shows_follow_session(), private.table_show_member_changed()
+  private.live_session_ends_shows(), private.table_show_member_changed()
   from public, anon, authenticated;
 revoke all on function public.get_dm_shows(uuid), public.show_to_table(uuid, jsonb, uuid[], boolean, uuid),
   public.stop_showing(uuid, uuid), public.remove_shown(uuid, uuid), public.get_my_shows(),
@@ -649,11 +661,9 @@ begin
     if to_regprocedure('pre_admin.remap(text)') is null
         or to_regclass('pre_admin.etl_schema_only') is null
         or to_regclass('pre_private.quota_limits') is null
-        or to_regclass('pre_private.campaign_requests') is null
         or to_regclass('pre.chronicle_sessions') is null
         or to_regclass('pre.chronicle_chapters') is null
         or to_regclass('pre.tabletop_live') is null
-        or to_regclass('pre.character_sheets') is null
         or to_regprocedure('pre_private.next_session_character(uuid,uuid)') is null
         or to_regprocedure('pre_private.next_session_name(uuid,uuid)') is null
         or to_regprocedure('pre_private.next_session_replay(uuid,jsonb)') is null
@@ -670,8 +680,7 @@ begin
 end;
 $migration$;
 
--- finish_game ends what is shown, and an event of the map may leave its card to the web. Both are changed from
--- their current text: a patch already there is skipped, and a changed text raises.
+-- Changed from their current text: a patch already there is skipped, and a changed text raises.
 do $patches$
 declare env text; helper text; fn regprocedure; def text; anchor text; step text[];
 begin
@@ -686,8 +695,9 @@ begin
       anchor := 'perform ' || helper || '.game_finished(target_campaign);';
       if (length(def) - length(replace(def, anchor, ''))) / length(anchor) <> 1 then
         raise exception '%.finish_game changed: one anchor expected', env; end if;
-      execute replace(def, anchor, anchor || chr(10) || '  perform ' || helper || '.show_tell(target_campaign, '
-        || helper || '.show_end(target_campaign, null));');
+      -- Before the absent come back: they must not hear of it.
+      execute replace(def, anchor, 'perform ' || helper || '.show_tell(target_campaign, ' || helper
+        || '.show_end(target_campaign, null));' || chr(10) || '  ' || anchor);
     end if;
 
     fn := to_regprocedure(env || '.fire_tabletop_event(uuid,uuid,boolean,uuid)');

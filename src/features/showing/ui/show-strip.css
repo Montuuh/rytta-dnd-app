@@ -1,0 +1,199 @@
+/* RYT-266 (M7): "Mostrando". Opaque, on the raised ground, with the accent as its lower edge: it is of
+   the DM alone and goes with them to every screen. */
+.show-strip {
+  --show-ground: var(--app-raised);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  box-sizing: border-box;
+  min-height: 64px;
+  padding: 7px max(14px, calc((100% - var(--content-max)) / 2 + 24px)) 7px
+    max(16px, calc((100% - var(--content-max)) / 2 + 24px));
+  border-bottom: 1.5px solid color-mix(in srgb, var(--app-accent) 60%, var(--app-border));
+  background: var(--show-ground);
+  color: var(--app-text);
+}
+.show-strip > .show-thumb {
+  flex: none;
+  width: 40px;
+  height: 48px;
+}
+.show-strip > .show-thumb[data-paper] {
+  height: auto;
+  max-height: 50px;
+}
+.show-strip-words {
+  display: grid;
+  flex: 1 1 7rem;
+  min-width: 0;
+  line-height: 1.2;
+  text-align: start;
+}
+.show-strip-words > em {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--app-accent);
+  font-family: Georgia, Cambria, serif;
+  font-size: 0.9375rem;
+}
+.show-strip-words > b {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.9688rem;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.show-strip-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--success);
+  font-family: var(--mantine-font-family);
+  font-size: var(--fs-meta);
+  font-style: normal;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.show-strip-look {
+  display: flex;
+  flex: 1 1 7.5rem;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.show-strip-look > .show-strip-words {
+  flex-basis: 0;
+  overflow: hidden;
+}
+.show-strip-look:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 1px;
+}
+.show-strip-see {
+  flex: none;
+  color: var(--app-accent);
+  font-weight: 700;
+}
+@media (hover: hover) {
+  .show-strip-look:hover .show-strip-see {
+    text-decoration: underline;
+  }
+}
+.show-stop {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px 10px;
+  max-width: 100%;
+}
+.show-stop .mantine-Button-root {
+  height: auto;
+  min-height: 44px;
+  padding: 6px 12px;
+}
+.show-stop .mantine-Button-label {
+  white-space: normal;
+  line-height: 1.2;
+}
+.show-stop .mantine-Button-root[aria-disabled] {
+  cursor: default;
+  opacity: 0.62;
+}
+.show-strip .show-problem {
+  max-width: 11rem;
+  font-size: var(--fs-meta);
+  line-height: 1.25;
+}
+.show-on-table {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.show-strip > .show-seen {
+  flex-wrap: nowrap;
+  margin-inline-end: 6px;
+}
+.show-strip-faces {
+  --show-ground: var(--app-raised);
+  padding: 9px 16px 11px;
+  border-bottom: 1px solid var(--app-border);
+  background: var(--show-ground);
+}
+.show-strip-faces > .show-seen {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(6.75rem, 100%), 1fr));
+  gap: 10px 8px;
+}
+/* With large text on a phone the button goes to a row of its own rather than squeeze the words. */
+.show-strip > .show-stop {
+  flex: 0 1 auto;
+  margin-inline-start: auto;
+}
+
+/* Least height: one row, without the picture. */
+.show-strip[data-tight] {
+  min-height: 52px;
+  padding-block: 2px;
+}
+.show-strip[data-tight] .show-strip-words > b {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+@media (max-height: 30em) {
+  .show-strip-words {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+}
+
+.show-live {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0 0 max(20px, env(safe-area-inset-bottom));
+  list-style: none;
+}
+.show-live > li {
+  display: grid;
+  gap: 12px;
+}
+.show-live > li + li {
+  padding-top: 16px;
+  border-top: 1px solid var(--app-border);
+}
+.show-live-what {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.show-live-what > .show-thumb {
+  width: 56px;
+  height: 68px;
+}
+.show-live-what > .show-thumb[data-paper] {
+  height: auto;
+}
+.show-live .show-stop {
+  justify-content: stretch;
+}
+.show-live .show-stop .mantine-Button-root {
+  flex: 1;
+}

@@ -36,6 +36,8 @@ export const legalEn = {
     'What you create or is created for you: campaigns, memberships, invitations (the invited email address is kept until it is accepted or expires), characters, inventories, shops, combats, rolls you log in a campaign and tabletop scenes.',
   'legal.privacy.collect.l4':
     'The images and audio you upload for creatures, items, shops and tabletop scenes.',
+  'legal.privacy.collect.l5':
+    'What a DM shows their players: texts, pictures and photos, to whom and whether they opened them. What they do not keep is deleted after 30 days.',
   'legal.privacy.collect.p2':
     'This data is used only to sign you in, show your campaigns to the people you play with and keep your game. It is not sold and not used for advertising.',
   'legal.privacy.collect.p3':

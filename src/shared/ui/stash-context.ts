@@ -6,7 +6,7 @@ type Who = { id: string; name: string }
 export type StashTools = {
   /** Opens the dialog that says what goes and asks. */
   passAll: (who: Who) => void
-  /** Whether their satchel and purse were read and are empty: there is nothing to offer. */
+  /** Whether their satchel and purse were read empty a moment ago: there is nothing to offer. */
   nothingOf: (characterId: string) => boolean
   /** The characters a member plays, asked for before they leave. */
   charactersOf: (userId: string) => Who[]

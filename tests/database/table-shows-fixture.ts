@@ -17,6 +17,7 @@ export const files = {
   storage: '20270303130000_table_shows_files.sql',
   notices: '20270303140000_table_shows_notices.sql',
   account: '20270303150000_table_shows_account_data.sql',
+  shelf: '20270303160000_table_shows_shelf.sql',
 }
 export const schemas = ['public', 'pre'] as const
 export { priv, sqlOf, type Row, type Schema }
@@ -154,6 +155,16 @@ export async function openShows() {
           ended_at = ended_at - $2::interval where id = $1`,
       [show, interval],
     )
+  /** The places of Crónicas that somebody finds, with its first steps. */
+  const shelf = async (s: Schema, c: string, who: string) => {
+    await asUser(who)
+    return (
+      await scalar<{ shelf: { existing: boolean; steps: unknown; places: string[] } }>(
+        `select ${s}.get_chronicles($1) result`,
+        [c],
+      )
+    ).shelf
+  }
   /** How many signals somebody has had in a campaign. */
   const signals = (s: Schema, c: string, who: string) =>
     value<number>(
@@ -207,6 +218,7 @@ export async function openShows() {
     named,
     absent,
     age,
+    shelf,
     signals,
     openLive,
     closeLive,

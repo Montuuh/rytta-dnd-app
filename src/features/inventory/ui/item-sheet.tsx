@@ -9,6 +9,7 @@ import {
   Gift,
   GitMerge,
   Pencil,
+  SmartphoneNfc,
   Store,
   Trash2,
   Users,
@@ -17,8 +18,13 @@ import {
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { Drawer } from '@/shared/ui/overlays'
+import { ignoreSecondTap } from '@/shared/ui/second-tap'
+import { packImageOptions } from '@/shared/api/pack-images'
+import { itemPaintingUrl } from '@/shared/ui/art-url'
+import { usePackImagePath } from '@/shared/ui/pack-images-context'
+import { paintingSource, useShow, type ShowSource } from '@/shared/ui/show-context'
 import { usePhone } from '@/shared/ui/use-viewport'
-import { lootPeopleQuery, useLootDelivery } from '../api'
+import { itemImageQuery, lootPeopleQuery, useLootDelivery } from '../api'
 import type { ItemDefinition } from '../domain/item'
 import { allocationsOf, lootFailures, mostUnits, newLine } from '../domain/loot-lines'
 import { OneDestination, toStash } from './destinations'
@@ -62,8 +68,8 @@ export function ItemSheet({
   /** "Share among several": the loot view opens with this item already in it. */
   onShare: () => void
   /** The item reached the character or the stash, by its name: the page leaves its status line and
-   * the sheet closes. */
-  onGiven: (receiver: string, quantity: number) => void
+   * the sheet closes, unless another item took its place meanwhile. */
+  onGiven: (receiver: string, quantity: number, onScreen: boolean) => void
   /** RYT-209: the DM's reference price and rarity check, composed by the page (shown after the figures). */
   reference?: ReactNode
 }) {
@@ -72,10 +78,26 @@ export function ItemSheet({
   const phone = usePhone()
   const text = useItemText()
   const roster = useQuery(lootPeopleQuery(state.user!.id, campaignId))
-  const delivery = useLootDelivery(campaignId)
-  const [step, setStep] = useState<'read' | 'give'>('read')
-  const [quantity, setQuantity] = useState<number | null>(1)
-  const [chosen, setChosen] = useState<string | null>(null)
+  const delivery = useLootDelivery<{ quantity: number; target: string; receiver: string }>(
+    campaignId,
+    `gift:${item.id}`,
+  )
+  const { held } = delivery
+  const [step, setStep] = useState<'read' | 'give'>(held ? 'give' : 'read')
+  const [quantity, setQuantity] = useState<number | null>(held?.quantity ?? 1)
+  const [chosen, setChosen] = useState<string | null>(held?.target ?? null)
+  const onScreen = useRef(false)
+  useEffect(() => {
+    onScreen.current = true
+    ignoreSecondTap()
+    return () => {
+      onScreen.current = false
+    }
+  }, [])
+  const goTo = (next: 'read' | 'give') => {
+    ignoreSecondTap()
+    setStep(next)
+  }
   const focused = useRef(false)
   const failureLine = useRef<HTMLDivElement>(null)
   // The pressed button went busy and dropped focus: the failure is where the keyboard is, and
@@ -89,7 +111,7 @@ export function ItemSheet({
   // Exactly one character: nothing to choose, so it is already chosen.
   const target = chosen ?? (characters.length === 1 ? characters[0]!.id : null)
   const character = characters.find((entry) => entry.id === target)
-  const receiver = target === toStash ? t('loot.theStash') : character?.name
+  const receiver = held?.receiver ?? (target === toStash ? t('loot.theStash') : character?.name)
 
   // The give step puts focus on the chosen character, else on the first one, once they are there.
   useEffect(() => {
@@ -113,10 +135,13 @@ export function ItemSheet({
   }, [step, nobody])
 
   const give = async () => {
-    if (!receiver) return
+    if (!receiver || !target) return
     const line = newLine(item.id, quantity ?? 1, character ? [character.id] : [])
     const allocations = allocationsOf([line], () => item.revision)
-    if (await delivery.send({ allocations, name: null })) onGiven(receiver, quantity ?? 1)
+    const screen = { quantity: quantity ?? 1, target, receiver }
+    if (!(await delivery.send({ allocations, name: null }, screen))) return
+    if (onScreen.current) ignoreSecondTap()
+    onGiven(receiver, quantity ?? 1, onScreen.current)
   }
   const failure = delivery.failure ? lootFailures[delivery.failure] : null
   // On its way, or without an answer: what was sent is what there is until it is known.
@@ -126,20 +151,30 @@ export function ItemSheet({
   }
   const backToItem = () => {
     delivery.edited()
-    setStep('read')
+    goTo('read')
     // The Give button is where the user was: focus returns to it once the item is back.
-    requestAnimationFrame(() =>
-      document.querySelector<HTMLElement>('.item-sheet-actions button')?.focus(),
-    )
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('.item-sheet-give')?.focus())
   }
 
+  const show = useItemShow(item, name)
   // In the pane, Give, Edit and ··· lead, so they are in view without scrolling (RYT-206 m3).
   const actions = (
-    <div className="item-sheet-actions">
+    <div className="item-sheet-actions" data-show={show ? '' : undefined}>
+      {show && (
+        <Button
+          size="md"
+          variant="outline"
+          leftSection={<SmartphoneNfc size={18} aria-hidden="true" />}
+          onClick={show}
+        >
+          {t('showing.show')}
+        </Button>
+      )}
       <Button
         size="md"
+        className="item-sheet-give"
         leftSection={<Gift size={18} aria-hidden="true" />}
-        onClick={() => setStep('give')}
+        onClick={() => goTo('give')}
       >
         {t('store.give')}
       </Button>
@@ -207,7 +242,7 @@ export function ItemSheet({
   )
 
   const giving =
-    roster.data?.length === 0 ? (
+    roster.data?.length === 0 && !locked ? (
       <Stack gap="md">
         <BackToItem onBack={backToItem} />
         <NoCharacters campaignId={campaignId} />
@@ -331,6 +366,28 @@ export function ItemSheet({
       {body}
     </Drawer>
   )
+}
+
+/** RYT-266: the picture the DM can show: the item's own, its pack's or its painting. The one of its
+ * category is not of the item. */
+function useItemShow(item: ItemDefinition, name: string) {
+  const tools = useShow()
+  const { state } = useAuth()
+  const userId = tools ? state.user?.id : undefined
+  const packPath = usePackImagePath('item', item.image_path ? null : item.basic_key)
+  const own = useQuery(itemImageQuery(userId, item.image_path))
+  const pack = useQuery(packImageOptions(userId, packPath))
+  if (!tools) return null
+  const uploaded: ShowSource | null = item.image_path
+    ? { bucket: 'item-images', full: item.image_path }
+    : packPath
+      ? { bucket: 'pack-images', full: packPath }
+      : null
+  const painting = itemPaintingUrl(item.basic_key, 'full')
+  const source = uploaded ?? paintingSource(painting)
+  if (!source) return null
+  const src = uploaded ? (own.data ?? pack.data ?? null) : painting
+  return () => tools.show({ source, src, title: '', alt: '', label: name })
 }
 
 /** The give step's way back to the item, as the loot picker has it. */

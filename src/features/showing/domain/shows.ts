@@ -140,11 +140,15 @@ export const shownPageSchema = z.object({
 export type ShownPage = z.infer<typeof shownPageSchema>
 export const shownPageSize = 60
 
+/** Read links are short: once something is no longer shown, its link soon stops working. */
+export const shownSeconds = 300
+
 /** A picture already in `shown-pictures`, ready to be shown. */
 export type PreparedFile = ShownPicture
 
+/** `lost`: it left and no answer came, so it is not known whether it was shown. */
 export type ShowReason =
-  'forbidden' | 'people' | 'gone' | 'quota' | 'rate' | 'offline' | 'unavailable'
+  'forbidden' | 'people' | 'gone' | 'quota' | 'rate' | 'offline' | 'unavailable' | 'lost'
 export class ShowError extends Error {
   reason: ShowReason
   constructor(reason: ShowReason) {

@@ -22,6 +22,9 @@ const families: Record<string, RegExp> = {
   // RYT-254: a Player's news counts (the tray reads only when opened or when something arrives).
   news: /^rpc\/news_summary$/,
   newsList: /^rpc\/(list_my_news|mark_news)/,
+  // RYT-266: what is being shown to a Player, and for a DM what they are showing.
+  shows: /^rpc\/get_my_shows$/,
+  dmShows: /^rpc\/get_dm_shows$/,
 }
 
 function counter(page: Page) {
@@ -109,6 +112,11 @@ test('RYT-114 a Player tab idle for five minutes with realtime up stays inside t
   expect(loaded.news ?? 0).toBeLessThanOrEqual(2)
   expect(counts.news ?? 0).toBeLessThanOrEqual(6)
   expect(requests.snapshot().newsList ?? 0).toBe(0)
+  // What is shown to them: on entry and when its channel subscribes, then the minute safety poll.
+  expect(loaded.shows ?? 0).toBeGreaterThanOrEqual(1)
+  expect(loaded.shows ?? 0).toBeLessThanOrEqual(2)
+  expect(counts.shows ?? 0).toBeLessThanOrEqual(6)
+  expect(requests.snapshot().dmShows ?? 0).toBe(0)
   // Pictures are signed in one batch for the whole satchel and not again within the hour.
   expect(requests.snapshot()['sign:item-images'] ?? 0).toBe(1)
   expect(counts['sign:item-images'] ?? 0).toBe(0)
@@ -150,6 +158,9 @@ test('RYT-114 trades and rest return to the fast poll as soon as realtime goes d
   // RYT-254 (Q8): the news counts fall back to a 20 s check while the channel is down.
   expect(connected.news ?? 0).toBeLessThanOrEqual(3)
   expect(down.news ?? 0).toBeGreaterThanOrEqual(5)
+  // RYT-266: something shown is awaited at the table, so without the channel it is asked every 10 s.
+  expect(connected.shows ?? 0).toBeLessThanOrEqual(3)
+  expect(down.shows ?? 0).toBeGreaterThanOrEqual(10)
 })
 
 test('RYT-114 a DM tab idle for five minutes reads members once a minute', async ({
@@ -175,6 +186,10 @@ test('RYT-114 a DM tab idle for five minutes reads members once a minute', async
   expect(counts.glossary ?? 0).toBe(0)
   // The DM has no tray: nothing of the news is read.
   expect((requests.snapshot().news ?? 0) + (requests.snapshot().newsList ?? 0)).toBe(0)
+  // RYT-266: with nothing being shown, the strip looks once a minute.
+  expect(counts.dmShows ?? 0).toBeGreaterThanOrEqual(1)
+  expect(counts.dmShows ?? 0).toBeLessThanOrEqual(6)
+  expect(counts.shows ?? 0).toBeLessThanOrEqual(6)
 })
 
 test('RYT-254 the hub reads the news counts of every campaign once', async ({ page }) => {

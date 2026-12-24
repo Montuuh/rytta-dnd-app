@@ -1,0 +1,38 @@
+/* RYT-266: "Mostrado a Bruna e Ilse". Over whatever it was shown from, and never in the way of it. */
+.show-said {
+  position: fixed;
+  z-index: 478;
+  inset-inline: 16px;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+.show-said > p {
+  max-width: 30rem;
+  margin: 0;
+  padding: 11px 16px;
+  border: 1px solid color-mix(in srgb, var(--app-accent) 55%, var(--app-border));
+  border-radius: 10px;
+  background: var(--app-raised);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 35%);
+  color: var(--app-text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 48em) {
+  .show-said {
+    bottom: 24px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .show-said > p {
+    animation: show-said-in 180ms ease-out;
+  }
+}
+@keyframes show-said-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}

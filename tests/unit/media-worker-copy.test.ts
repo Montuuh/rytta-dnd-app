@@ -70,19 +70,25 @@ function setup(answers: Record<string, unknown> = granted) {
     'fetch',
     vi.fn(async (url: string, init: RequestInit) => {
       const name = url.split('/rpc/')[1] ?? ''
-      calls.push({
-        name,
-        headers: init.headers as Record<string, string>,
-        body: JSON.parse(String(init.body)),
-      })
-      return new Response(JSON.stringify(answers[name] ?? null), { status: 200 })
+      const body = JSON.parse(String(init.body)) as { action?: string }
+      calls.push({ name, headers: init.headers as Record<string, string>, body })
+      // `media_authorize:write` answers for the destination alone.
+      const own = answers[`${name}:${body.action}`]
+      const answer = own === undefined ? answers[name] : own
+      if (answer instanceof Error) throw answer
+      return new Response(JSON.stringify(answer ?? null), { status: 200 })
     }),
   )
   const stores = [env.MEDIA, env.MEDIA_PRE, env.PRIVATE, env.PRIVATE_PRE]
   return {
     env,
     calls,
-    names: () => calls.map((call) => call.name),
+    /** What the database was asked, in order. */
+    names: () =>
+      calls.map(({ name, body }) => {
+        const { action } = body as { action?: string }
+        return action ? `${name}:${action}` : name
+      }),
     written: () => stores.flatMap((store) => store.put.mock.calls.map(([key]) => key)),
     copy: (body: unknown, headers: Record<string, string> = {}) =>
       worker.fetch(
@@ -110,12 +116,21 @@ describe('media Worker copy', () => {
       bytes: 'faro',
       type: 'image/webp',
     })
-    expect(names()).toEqual(['media_authorize', 'media_record', 'media_settle'])
+    expect(names()).toEqual([
+      'media_authorize:write',
+      'media_authorize:read',
+      'media_record',
+      'media_settle',
+    ])
     expect(calls[0]).toMatchObject({
+      headers: { Authorization: 'Bearer dm' },
+      body: { target_bucket: 'shown-pictures', object_names: [to], action: 'write' },
+    })
+    expect(calls[1]).toMatchObject({
       headers: { Authorization: 'Bearer dm' },
       body: { target_bucket: 'chronicle-pictures', object_names: [album], action: 'read' },
     })
-    expect(calls[1]).toMatchObject({
+    expect(calls[2]).toMatchObject({
       headers: { Authorization: 'Bearer dm', 'X-Media-Worker': 'w'.repeat(40) },
       body: {
         target_bucket: 'shown-pictures',
@@ -124,23 +139,45 @@ describe('media Worker copy', () => {
         object_type: 'image/webp',
       },
     })
-    expect(calls[2]!.body).toEqual({
+    expect(calls[3]!.body).toEqual({
       entries: [{ bucket: 'shown-pictures', name: to, stored: true }],
     })
   })
 
   it('refuses a source the DM may not read, before looking for it', async () => {
-    for (const media_authorize of [[false], null, []]) {
-      const { env, names, copy } = setup({ ...granted, media_authorize })
+    for (const read of [[false], null, []]) {
+      const { env, names, copy } = setup({ ...granted, 'media_authorize:read': read })
       env.PRIVATE.objects.set(`chronicle-pictures/${album}`, { bytes: 'faro', type: 'image/webp' })
       expect((await copy(fromAlbum)).status).toBe(403)
-      expect(names()).toEqual(['media_authorize'])
+      expect(names()).toEqual(['media_authorize:write', 'media_authorize:read'])
       expect(env.PRIVATE.head).not.toHaveBeenCalled()
       expect(env.PRIVATE.put).not.toHaveBeenCalled()
     }
   })
 
-  it('copies a painting and a pack picture without asking: both are public', async () => {
+  it('tells nobody but the DM of the campaign whether a file is there, public ones included', async () => {
+    const sources = [
+      { bucket: 'paintings', path: 'bestiary/art/merrow.webp' },
+      { bucket: 'pack-images', path: album },
+      fromAlbum.from,
+    ]
+    // An expired or invented session gets no answer; anybody else, or a full campaign, a no.
+    for (const [write, message] of [
+      [null, 'Forbidden'],
+      [[false], 'new row violates row-level security policy'],
+      [[], 'new row violates row-level security policy'],
+    ] as const)
+      for (const from of sources) {
+        const { env, names, copy } = setup({ ...granted, 'media_authorize:write': write })
+        const response = await copy({ from, to })
+        expect(response.status).toBe(403)
+        expect(await response.json()).toMatchObject({ message })
+        expect(names()).toEqual(['media_authorize:write'])
+        for (const store of [env.MEDIA, env.PRIVATE]) expect(store.head).not.toHaveBeenCalled()
+      }
+  })
+
+  it('copies a painting and a pack picture without asking to read them: both are public', async () => {
     const { env, names, copy } = setup()
     env.MEDIA.objects.set('paintings/bestiary/art/merrow.webp', {
       bytes: 'merrow',
@@ -153,7 +190,7 @@ describe('media Worker copy', () => {
     expect(env.PRIVATE.objects.get(`shown-pictures/${to}`)?.bytes).toBe('merrow')
     expect((await copy({ from: { bucket: 'pack-images', path: album }, to })).status).toBe(200)
     expect(env.PRIVATE.objects.get(`shown-pictures/${to}`)?.bytes).toBe('pack')
-    expect(names()).not.toContain('media_authorize')
+    expect(names()).not.toContain('media_authorize:read')
   })
 
   it('keeps each environment in its own bucket; paintings are always production ones', async () => {
@@ -279,6 +316,43 @@ describe('media Worker copy', () => {
     expect([...env.PRIVATE.objects.keys()]).toEqual([`chronicle-pictures/${album}`])
   })
 
+  it('asks once more when the confirmation does not come, and answers only what it confirmed', async () => {
+    const { env, names, copy } = setup()
+    env.PRIVATE.objects.set(`chronicle-pictures/${album}`, { bytes: 'faro', type: 'image/webp' })
+    const answer = vi.mocked(fetch).getMockImplementation()!
+    let settles = 0
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      const response = await answer(url, init)
+      return String(url).endsWith('/media_settle') && ++settles === 1
+        ? new Response('', { status: 503 })
+        : response
+    })
+    expect((await copy(fromAlbum)).status).toBe(200)
+    expect(names().filter((name) => name === 'media_settle')).toHaveLength(2)
+    expect(env.PRIVATE.objects.has(`shown-pictures/${to}`)).toBe(true)
+  })
+
+  it('leaves nothing behind when it cannot be confirmed: showing it would say it is gone', async () => {
+    for (const media_settle of [null, new Error('network')]) {
+      const { env, calls, names, copy } = setup({ ...granted, media_settle, media_forget: [to] })
+      env.PRIVATE.objects.set(`chronicle-pictures/${album}`, { bytes: 'faro', type: 'image/webp' })
+      expect((await copy(fromAlbum)).status).toBe(500)
+      expect(names().slice(-3)).toEqual(['media_settle', 'media_settle', 'media_forget'])
+      expect(calls.at(-1)).toMatchObject({
+        headers: { Authorization: 'Bearer dm', 'X-Media-Worker': 'w'.repeat(40) },
+        body: { target_bucket: 'shown-pictures', object_names: [to] },
+      })
+      expect([...env.PRIVATE.objects.keys()]).toEqual([`chronicle-pictures/${album}`])
+    }
+  })
+
+  it('still answers 500 when the bytes cannot be taken away', async () => {
+    const { env, copy } = setup({ ...granted, media_settle: null })
+    env.PRIVATE.objects.set(`chronicle-pictures/${album}`, { bytes: 'faro', type: 'image/webp' })
+    env.PRIVATE.delete.mockRejectedValueOnce(new Error('R2 unavailable'))
+    expect((await copy(fromAlbum)).status).toBe(500)
+  })
+
   it('needs a session, and an assistant’s pass is not handed on', async () => {
     const { env, calls, copy } = setup()
     env.PRIVATE.objects.set(`chronicle-pictures/${album}`, { bytes: 'faro', type: 'image/webp' })
@@ -290,6 +364,29 @@ describe('media Worker copy', () => {
 })
 
 describe('media Worker shown pictures', () => {
+  it('confirms an upload of theirs the same way; one of another bucket waits for the sweep', async () => {
+    const { env, names } = setup({ ...granted, media_settle: null })
+    const upload = (bucket: string) =>
+      worker.fetch(
+        new Request(`https://files.example/storage/v1/object/${bucket}/${to}`, {
+          method: 'POST',
+          body: 'abc',
+          headers: {
+            Authorization: 'Bearer dm',
+            'Content-Type': 'image/webp',
+            'Content-Length': '3',
+          },
+        }),
+        env as unknown as Env,
+      )
+    expect((await upload('shown-pictures')).status).toBe(500)
+    expect(names()).toEqual(['media_record', 'media_settle', 'media_settle', 'media_forget'])
+    expect(env.PRIVATE.objects.size).toBe(0)
+    expect((await upload('chronicle-pictures')).status).toBe(200)
+    expect(names().slice(4)).toEqual(['media_record', 'media_settle'])
+    expect(env.PRIVATE.objects.has(`chronicle-pictures/${to}`)).toBe(true)
+  })
+
   it('uploads, signs and removes them like any private bucket, images up to 4 MB', async () => {
     const { env } = setup()
     const upload = (size: number, type = 'image/webp') =>

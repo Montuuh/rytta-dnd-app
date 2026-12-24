@@ -58,6 +58,7 @@ import { searchEs } from './search-es'
 import { nextSessionEs } from './next-session-es'
 import { noticesEs } from './notices-es'
 import { stashEs } from './stash-es'
+import { showingEs } from './showing-es'
 
 import { sessionEs } from './session-es'
 
@@ -72,6 +73,7 @@ export const es = {
   ...nextSessionEs,
   ...noticesEs,
   ...stashEs,
+  ...showingEs,
   ...legalEs,
   ...adminEs,
   ...adminAiEs,

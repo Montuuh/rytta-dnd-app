@@ -187,6 +187,15 @@ function compose(facts: Facts, c: Context): Text {
       return { title: es ? 'Tienes botín nuevo' : 'You have new loot', body: c.camp }
     case 'join':
       return { title: es ? 'Alguien quiere unirse' : 'Someone wants to join', body: c.camp }
+    case 'shown': {
+      const name = cleanName(facts.by)
+      return {
+        title: es
+          ? `${name || 'El DM'} te enseña algo`
+          : `${name || 'The DM'} is showing you something`,
+        body: c.camp,
+      }
+    }
     case 'next':
       return composeNext(facts, c)
     case 'remind_going': {

@@ -8,17 +8,19 @@ import { inventoryQuery } from '@/features/inventory'
 import { useStashAction, useStashReasonText } from '@/features/stash'
 import { formatGp } from '@/shared/lib/money'
 import { Modal } from '@/shared/ui/overlays'
+import './stash-pass-dialog.css'
 
 /** Says what a character carries and passes all of it to the stash, worn things included. */
 export function StashPassDialog({
   campaignId,
   who,
-  onPassed,
+  onEmpty,
   onClose,
 }: {
   campaignId: string
   who: { id: string; name: string }
-  onPassed: () => void
+  /** Their satchel and purse are empty, as read or because all of it has just gone. */
+  onEmpty: (characterId: string) => void
   onClose: (leaving?: boolean) => void
 }) {
   const { t, i18n } = useTranslation()
@@ -28,6 +30,8 @@ export function StashPassDialog({
   const reasonText = useStashReasonText()
   /** What went, in words; the satchel read afterwards is empty. */
   const [passed, setPassed] = useState<string | null>(null)
+  /** What was asked for: without an answer the satchel may already read empty. */
+  const [asked, setAsked] = useState('')
   const done = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (passed !== null) done.current?.focus()
@@ -46,25 +50,31 @@ export function StashPassDialog({
       ]
     : []
   // A character without a sheet has no satchel to read here; the server passes what there is.
-  const what =
+  const carried =
     read === null
       ? t('roster.passAll', { name: who.name })
       : t('roster.passWhat', {
           what: new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(parts),
           name: who.name,
         })
-  const nothing = !!read && parts.length === 0
+  const what = writer.held ? asked : carried
+  const nothing = !!read && parts.length === 0 && !writer.held
+  useEffect(() => {
+    if (nothing) onEmpty(who.id)
+  }, [nothing, onEmpty, who.id])
   const noted = read?.stacks.some((stack) => stack.notes.trim() !== '')
   const close = () => {
     if (!writer.pending) onClose()
   }
   const pass = () => {
     if (writer.reason === 'lost') writer.retry()
-    else
+    else {
+      setAsked(carried)
       writer.send({ kind: 'passAll', characterId: who.id }, () => {
-        setPassed(what)
-        onPassed()
+        setPassed(carried)
+        onEmpty(who.id)
       })
+    }
   }
 
   return (
@@ -74,6 +84,7 @@ export function StashPassDialog({
       centered
       returnFocus={false}
       title={t(passed === null ? 'roster.pass' : 'roster.passDone')}
+      classNames={{ title: 'stash-pass-title' }}
       closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
     >
       <Stack>

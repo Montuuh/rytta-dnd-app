@@ -50,6 +50,13 @@
 .item-sheet-more {
   flex: 1 1 auto;
 }
+/* RYT-266: with something to show, Show and Give share the first row and the rest is under them. */
+.item-sheet-actions[data-show] > .mantine-Button-root {
+  flex: 1 1 0;
+}
+.item-sheet-actions[data-show] > .item-sheet-more {
+  flex-basis: 100%;
+}
 /* Edit and ··· travel together: when the row wraps they take the second line side by side. */
 .item-sheet-more {
   display: flex;

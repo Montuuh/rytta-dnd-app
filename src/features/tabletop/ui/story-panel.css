@@ -1,0 +1,20 @@
+/* RYT-266 (M10): a story card as it is read, with its action under it. */
+.tt-story-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 0.375rem;
+  padding: 0.5rem 0 0.75rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--app-border) 60%, transparent);
+}
+.tt-story-row > .tt-card-open {
+  width: 100%;
+}
+.tt-story-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.tt-story-actions .mantine-Button-root {
+  min-height: 44px;
+}

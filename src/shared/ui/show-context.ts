@@ -1,4 +1,5 @@
 import { createContext, useContext, useSyncExternalStore } from 'react'
+import { paintingPath } from '@/shared/lib/paintings'
 
 /** Where the picture is now. The media Worker copies it: its address never reaches a Player. */
 export type ShowSource =
@@ -15,6 +16,12 @@ export type ShowSource =
     }
   /** `full`: the path under `paintings/`, with its extension. */
   | { bucket: 'paintings'; full: string }
+
+/** The source of a painting by the address it is on screen with; null for any other. */
+export function paintingSource(url: string | null | undefined): ShowSource | null {
+  const full = paintingPath(url)
+  return full === null ? null : { bucket: 'paintings', full }
+}
 
 /** A picture the DM has in front. What goes in `title` and `alt` is what a Player gets. */
 export type Showable = {

@@ -1,0 +1,86 @@
+/* RYT-266 (M2): "Koka te enseña algo · Ver". */
+.show-line {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 4px max(16px, calc((100% - var(--content-max)) / 2 + 24px));
+  border: 0;
+  border-bottom: 1px solid var(--app-accent);
+  /* Opaque under its tint: nothing shows through it, and the page scrolls behind. */
+  background: color-mix(in srgb, var(--app-accent) 15%, var(--app-surface));
+  color: var(--app-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.show-line[data-over] {
+  position: fixed;
+  z-index: 480;
+  top: 0;
+  inset-inline: 0;
+  padding: calc(4px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 4px
+    max(16px, env(safe-area-inset-left));
+}
+.show-line > svg {
+  flex: none;
+  color: var(--app-accent);
+}
+.show-line-words {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.show-line-words > span {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.show-line-look {
+  flex: none;
+  color: var(--app-accent);
+  font-weight: 700;
+}
+.show-line:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: -3px;
+}
+@media (hover: hover) {
+  .show-line:hover .show-line-look {
+    text-decoration: underline;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .show-line {
+    animation: show-line-in 200ms ease-out;
+  }
+}
+@keyframes show-line-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A sheet that reaches the top gives the line its height, so its own bar stays in reach. */
+html[data-show-line] :is(.mantine-Modal-inner, .mantine-Drawer-inner) {
+  top: var(--show-line);
+}
+html[data-show-line] .mantine-Modal-content {
+  max-height: calc(
+    100dvh - var(--show-line) - var(--modal-inner-y-offset, var(--modal-y-offset)) * 2
+  );
+}
+html[data-show-line] .mantine-Modal-root[data-full-screen] .mantine-Modal-content {
+  height: calc(100dvh - var(--show-line));
+  max-height: none;
+}
+html[data-show-line] [data-slot='drawer-popup'][data-swipe-axis='x'] {
+  top: var(--show-line);
+}
+html[data-show-line] [data-slot='drawer-popup'][data-swipe-axis='y'] {
+  max-height: calc(100dvh - var(--show-line));
+}

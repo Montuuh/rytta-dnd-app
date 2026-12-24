@@ -272,6 +272,34 @@ describe('what the push service answers', () => {
 })
 
 describe('the request', () => {
+  it('sends what the DM shows with nothing of it but who and where (RYT-266)', async () => {
+    const h = harness({
+      batches: [[row(1, { kind: 'shown', facts: { kind: 'shown', by: 'Koka' } })]],
+    })
+    await runSender(h.deps)
+    expect(outcomes(h.settled)).toEqual(['sent'])
+    const message = JSON.parse(
+      new TextDecoder().decode(await decrypt(h.calls[0]!.init.body as Uint8Array, ua)),
+    ) as PushMessage
+    expect(message).toMatchObject({
+      title: 'Koka te enseña algo',
+      body: 'La Puerta de Sal',
+      path: `/campaign/${campaignId}/party`,
+      tag: `shown:${campaignId}`,
+    })
+    // The table is waiting: a sleeping phone is woken.
+    expect(h.calls[0]!.init.headers).toMatchObject({ Urgency: 'high' })
+  })
+
+  // A sender of a former release meets the kind like this: that row goes, nothing else does.
+  it('drops a kind it does not know without counting it against the device', async () => {
+    const unknown = { kind: 'later', facts: { kind: 'later' } } as unknown as Partial<Claimed>
+    const h = harness({ batches: [[row(1, unknown), row(2)]] })
+    await runSender(h.deps)
+    expect(outcomes(h.settled).sort()).toEqual(['refused', 'sent'])
+    expect(h.calls).toHaveLength(1)
+  })
+
   it('carries the encrypted message, its lifetime, urgency, topic and a VAPID signature', async () => {
     const h = harness({
       batches: [

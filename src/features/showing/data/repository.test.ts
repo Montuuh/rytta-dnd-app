@@ -9,7 +9,7 @@ vi.mock('@/shared/api/supabase', () => ({ activeSchema: () => 'pre' }))
 const now = '2026-12-23T20:41:00+00:00'
 const requestId = '5c1d9a3e-2b7f-4c1a-9e3d-7a6b5c4d3e2f'
 
-function setup(data: unknown, error: { message: string } | null = null) {
+function setup(data: unknown, error: { message: string; code?: string } | null = null) {
   const abortSignal = vi.fn()
   const rpc = vi.fn((_name: string, _args?: unknown) => {
     const answer = Promise.resolve({ data, error })
@@ -28,7 +28,7 @@ describe('the functions of the database', () => {
     const { rpc, abortSignal, repo } = setup({ now, shows: [myRow()] })
     const { signal } = new AbortController()
     expect(await repo.mine(signal)).toMatchObject([{ id: showId, campaign: 'La Puerta de Sal' }])
-    expect(rpc).toHaveBeenCalledWith('get_my_shows', undefined)
+    expect(rpc).toHaveBeenCalledWith('get_my_shows')
     expect(abortSignal).toHaveBeenCalledWith(signal)
   })
   it('shows to some, and answers what is live now', async () => {
@@ -43,6 +43,25 @@ describe('the functions of the database', () => {
       keep: true,
       request_id: requestId,
     })
+  })
+  it('tells a refusal from an answer that never came', async () => {
+    const input = {
+      what: newShow({ kind: 'note', body: 'Corred.' }, '', null),
+      people: null,
+      keep: true,
+      requestId,
+    }
+    const reasonOf = (error: { message: string; code?: string } | null, data: unknown = null) =>
+      setup(data, error)
+        .repo.show(campaignId, input)
+        .catch(({ reason }: { reason: string }) => reason)
+    expect(await reasonOf({ message: 'People changed', code: 'P0001' })).toBe('people')
+    expect(await reasonOf({ message: 'Invalid request', code: '22023' })).toBe('unavailable')
+    // A gateway, no network, a lost connection of the database, and an answer that does not read.
+    expect(await reasonOf({ message: 'Service unavailable' })).toBe('lost')
+    expect(await reasonOf({ message: 'TypeError: Failed to fetch', code: '' })).toBe('lost')
+    expect(await reasonOf({ message: 'server closed', code: '08006' })).toBe('lost')
+    expect(await reasonOf(null, { odd: true })).toBe('lost')
   })
   it('stops, removes and marks one', async () => {
     const { rpc, repo } = setup(null)

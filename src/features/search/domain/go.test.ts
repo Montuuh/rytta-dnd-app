@@ -16,7 +16,7 @@ const go = (over: Partial<GoInput> = {}) =>
   })
 
 describe('RYT-257 "Ir a"', () => {
-  it('gives the DM the ten places and seven actions of the quick switcher', () => {
+  it('gives the DM the ten places and eight actions of the quick switcher', () => {
     const own = go().filter(({ source }) => source.place !== 'screen')
     expect(own.map((doc) => [doc.id, doc.name, doc.source.to])).toEqual([
       ['panel-home', 'Inicio', '/campaign/c1'],
@@ -32,6 +32,7 @@ describe('RYT-257 "Ir a"', () => {
       ['action-invite', 'Invitar jugador', '/campaign/c1/members?do=invite'],
       ['action-loot', 'Repartir botín', '/campaign/c1/members?panel=items&do=loot'],
       ['action-reward', 'Recompensa', '/campaign/c1/shops?shop=s1&do=reward'],
+      ['action-show', 'Mostrar', '/campaign/c1/shops?shop=s1&do=show'],
       ['action-newCreature', 'Nueva criatura', '/campaign/c1/members?panel=bestiary&do=new'],
       ['action-newItem', 'Nuevo objeto', '/campaign/c1/members?panel=items&do=new'],
       ['action-setLevel', 'Fijar nivel del grupo', '/campaign/c1/party?level=set'],

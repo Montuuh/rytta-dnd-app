@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router'
@@ -24,6 +32,8 @@ import {
   useCombatRealtime,
   useFreshness,
 } from '@/features/combat'
+import { TableShow } from '@/features/showing'
+import { PartBoundary } from '@/shared/ui/part-boundary'
 import { mediaQuery, tabletopQuery, useTabletopRealtime } from '../api'
 import { tabletopPollMs } from '../domain/model'
 import { turnMark } from '../domain/table-order'
@@ -393,6 +403,12 @@ export function TableScreen({ campaignId }: { campaignId: string }) {
         />
       )}
       {view?.card && <StoryPlate card={view.card} fit />}
+      {/* RYT-266 (M9): what the DM shows to everybody. The map does not wait for it, nor fails with it. */}
+      <PartBoundary fallback={null}>
+        <Suspense fallback={null}>
+          <TableShow campaignId={campaignId} />
+        </Suspense>
+      </PartBoundary>
       {ruler && calibration && (
         <div className="tt-ruler-wrap">
           <TableRuler square={square} baseMm={calibration.baseMm} />

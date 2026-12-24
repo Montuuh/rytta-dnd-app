@@ -1,8 +1,17 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { beaId, campaignId, characterId, identityFixture } from './fixtures/identity.ts'
+import {
+  beaId,
+  campaignId,
+  characterId,
+  dmId,
+  identityFixture,
+  playerId,
+} from './fixtures/identity.ts'
 import { expectTouchTargets, focusAcrossFrames } from './fixtures/audit.ts'
 import { combatServer } from './fixtures/combat.ts'
+import { realtimeFixture } from './fixtures/realtime.ts'
+import { showingFixture, type ShowSeed } from './fixtures/showing.ts'
 import { tabletopServer } from './fixtures/tabletop.ts'
 
 // RYT-131 (ADR 046): the one table screen for combat. With a map the map fills the screen under a
@@ -1014,4 +1023,177 @@ test('RYT-131 without a reduced-motion setting the order follows the turn smooth
   await page.goto(`./campaign/${campaignId}/tabletop-table`)
   await expect(page.locator('.tt-order')).toBeVisible({ timeout: 15_000 })
   expect(await scrolls(page)).toContain('smooth')
+})
+
+// ---- RYT-266 (M9): what the DM shows to everybody ------------------------------------------------
+
+const onTable = (page: Page) => page.locator('.table-show')
+const tide = 'Bajó la marea y dejó en la arena las llaves de una casa que nadie recuerda. '
+async function showing(page: Page, role: Role, install: { map?: boolean; flip?: boolean } = {}) {
+  const { combat, server } = await prepare(page, role)
+  seedFight(combat, 3)
+  if (install.map !== false) {
+    const scene = putSceneOnTable(server)
+    if (install.flip)
+      server.act('set_tabletop_live', {
+        target_campaign: campaignId,
+        request_id: 'turned',
+        patch: {
+          scene_id: scene,
+          screen: { diagonal_in: 32, px_w: 1920, px_h: 1080, base_mm: 25.4, fine: 1, flip: true },
+        },
+      })
+  }
+  // Last: the live channel is this one's.
+  const realtime = await realtimeFixture(page)
+  const shows = await showingFixture(page)
+  const signal = () =>
+    expect
+      .poll(() =>
+        realtime.push('show_signals', shows.signal(role === 'dm' ? dmId : playerId, campaignId)),
+      )
+      .toBeGreaterThan(0)
+  return {
+    shows,
+    signal,
+    async arrive(seed: ShowSeed) {
+      const id = shows.put(seed)
+      await signal()
+      return id
+    },
+  }
+}
+/** All of it is on the screen, above the status row. */
+async function fits(page: Page, what: Locator) {
+  const box = (await what.boundingBox())!
+  const view = page.viewportSize()!
+  const bar = (await page.locator('.tt-status').boundingBox())!
+  expect(box.x).toBeGreaterThanOrEqual(0)
+  expect(box.x + box.width).toBeLessThanOrEqual(view.width)
+  expect(box.y).toBeGreaterThanOrEqual(0)
+  expect(box.y + box.height).toBeLessThanOrEqual(bar.y + 1)
+}
+
+for (const role of ['dm', 'player'] as const)
+  for (const size of sizes)
+    test(`RYT-266 what is for everybody covers the map, ${role} at ${size.name}px`, async ({
+      page,
+    }) => {
+      test.setTimeout(90_000)
+      await page.setViewportSize(size)
+      const table = await showing(page, role)
+      await page.goto(`./campaign/${campaignId}/tabletop-table`)
+      await begin(page)
+      await expect(page.locator('.tt-world')).toBeVisible({ timeout: 15_000 })
+      await expect(onTable(page)).toHaveCount(0)
+      const shown = await table.arrive({ kind: 'picture', picture: { width: 768, height: 1024 } })
+      const frame = page.locator('.table-show-frame')
+      await expect(frame).toBeVisible()
+      await expect(
+        frame.getByRole('img', { name: 'Un faro apagado entre la niebla' }),
+      ).toBeVisible()
+      await expect(frame).toContainText('El faro, desde la barca')
+      await fits(page, frame)
+      // Neither who shows it, nor who has seen it, nor a way to close it.
+      await expect(onTable(page)).not.toContainText('Koka')
+      await expect(onTable(page).getByRole('button')).toHaveCount(0)
+      await expect(page.getByRole('button', { name: 'Salir' })).toBeVisible()
+      await audit(page)
+      if (process.env.RYT_EVIDENCE)
+        await page.screenshot({
+          path: `docs/evidence/ui-review/ryt-266/s3-table-${role}-${size.name}-picture.png`,
+        })
+      const papers: [string, ShowSeed][] = [
+        ['letter', { kind: 'letter' }],
+        ['letter-long', { kind: 'letter', content: { body: tide.repeat(28).trim() } }],
+        ['note', { kind: 'note' }],
+        ['poster', { kind: 'poster', picture: { width: 1024, height: 1024 } }],
+        ['poster-no-picture', { kind: 'poster' }],
+        ['card', { kind: 'card' }],
+        ['card-picture', { kind: 'card', picture: { width: 1024, height: 768 } }],
+      ]
+      const paper = page.locator('.table-show .paper')
+      for (const [name, seed] of role === 'dm' ? papers : papers.slice(0, 1)) {
+        await table.arrive(seed)
+        await expect(paper).toHaveAttribute('data-kind', seed.kind!)
+        await expect(onTable(page)).toHaveCount(1)
+        await expect(page.locator('.table-show-room')).not.toHaveAttribute('data-cut', /.*/)
+        await fits(page, paper)
+        // It reads from a chair.
+        expect(
+          await paper.evaluate((node) => parseFloat(getComputedStyle(node).fontSize)),
+        ).toBeGreaterThanOrEqual(16)
+        await audit(page)
+        if (process.env.RYT_EVIDENCE) {
+          await page.waitForTimeout(400)
+          await page.screenshot({
+            path: `docs/evidence/ui-review/ryt-266/s3-table-${role}-${size.name}-${name}.png`,
+          })
+        }
+      }
+      // It marks nothing, and it goes when the DM stops it.
+      expect(table.shows.sent('mark_show')).toEqual([])
+      table.shows.stop(null)
+      await table.signal()
+      await expect(onTable(page)).toHaveCount(0)
+      expect(shown).toBeTruthy()
+    })
+
+for (const role of ['dm', 'player'] as const)
+  test(`RYT-266 what is for some never comes out on the table (${role})`, async ({ page }) => {
+    await page.setViewportSize(sizes[1]!)
+    const table = await showing(page, role)
+    await page.goto(`./campaign/${campaignId}/tabletop-table`)
+    await begin(page)
+    await expect(page.locator('.tt-world')).toBeVisible({ timeout: 15_000 })
+    await table.arrive({ kind: 'note', people: [playerId] })
+    await page.waitForTimeout(1500)
+    await expect(onTable(page)).toHaveCount(0)
+    // Neither the line of a phone nor its window: this screen is the whole table's.
+    await expect(page.locator('.show-line, .shown-content')).toHaveCount(0)
+    expect(await page.content()).not.toContain('escalera')
+    expect(table.shows.sent('get_my_shows')).toEqual([])
+  })
+
+test('RYT-266 over the order without a map, and turned with the table', async ({ page }) => {
+  await page.setViewportSize(sizes[1]!)
+  const table = await showing(page, 'dm', { map: false })
+  table.shows.put({ kind: 'letter' })
+  await page.goto(`./campaign/${campaignId}/tabletop-table`)
+  await expect(page.locator('.tt-order')).toBeVisible({ timeout: 15_000 })
+  await expect(page.locator('.table-show .paper')).toBeVisible()
+  await fits(page, page.locator('.table-show .paper'))
+})
+
+test('RYT-266 a table turned round shows it turned round', async ({ page }) => {
+  await page.setViewportSize(sizes[1]!)
+  const table = await showing(page, 'dm', { flip: true })
+  table.shows.put({ kind: 'letter' })
+  await page.goto(`./campaign/${campaignId}/tabletop-table`)
+  await begin(page)
+  await expect(page.locator('.tt-table')).toHaveClass(/is-flipped/)
+  const [greeting, signature] = [
+    page.locator('.table-show .paper-greeting'),
+    page.locator('.table-show .paper-signature'),
+  ]
+  await expect(greeting).toBeVisible()
+  expect((await greeting.boundingBox())!.y).toBeGreaterThan((await signature.boundingBox())!.y)
+})
+
+test('RYT-266 without its picture, its title alone; then the picture by itself', async ({
+  page,
+}) => {
+  test.setTimeout(90_000)
+  await page.setViewportSize(sizes[1]!)
+  const table = await showing(page, 'dm')
+  table.shows.fail('picture', { times: 40 })
+  table.shows.put({ kind: 'picture' })
+  await page.goto(`./campaign/${campaignId}/tabletop-table`)
+  await begin(page)
+  await expect(onTable(page)).toHaveText('El faro, desde la barca')
+  await expect(onTable(page).getByRole('img')).toHaveCount(0)
+  table.shows.fail('picture', { times: 0 })
+  await expect(onTable(page).getByRole('img', { name: /Un faro apagado/ })).toBeVisible({
+    timeout: 25_000,
+  })
 })

@@ -7,8 +7,8 @@ export type LegalKey = keyof typeof legalEn
  * on 2026-11-17) shows the effective date. This is the only switch. The privacy policy changed on
  * 2026-11-21 (RYT-157: email sign-in, Brevo and Cloudflare Turnstile) and again on 2026-11-26, when
  * the owner approved the aggregate activation counts (RYT-147) and the offline shell's files
- * (RYT-128), and on 2026-12-23, when they approved the notices on the phone (RYT-264) and what the
- * Oracle reads of the campaign (RYT-263); its date moved with each.
+ * (RYT-128), and on 2026-12-23, when they approved the notices on the phone (RYT-264), what the
+ * Oracle reads of the campaign (RYT-263) and what a DM shows (RYT-266); its date moved with each.
  */
 export const LEGAL_DRAFT = false
 /** The day both documents take effect (ISO date, shown in the visitor's language). */
@@ -65,6 +65,7 @@ export const legalDocuments: Record<LegalKind, LegalDocument> = {
             'legal.privacy.collect.l2',
             'legal.privacy.collect.l3',
             'legal.privacy.collect.l4',
+            'legal.privacy.collect.l5',
           ),
           p('legal.privacy.collect.p2'),
           p('legal.privacy.collect.p3'),

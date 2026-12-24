@@ -1,4 +1,5 @@
-import type { Showable, ShowSource } from '@/shared/ui/show-context'
+import type { Showable, ShowCard, ShowSource } from '@/shared/ui/show-context'
+import type { ShowContent } from './shows'
 
 /**
  * RYT-266: which words travel with a picture. What the DM reads in "Título" is all a Player gets: a
@@ -40,6 +41,17 @@ export const namedShowable = (
   name: string,
   picture: { source: ShowSource; src: string | null; width?: number; height?: number },
 ): Showable => ({ ...picture, title: '', alt: '', label: name.trim() })
+
+/** A story card of the map. Its words are written to be read by Players. */
+export const cardContent = ({ title, body }: ShowCard): ShowContent => ({
+  kind: 'card',
+  title,
+  body,
+})
+export const cardPicture = ({ title, image_path }: ShowCard): Showable | null =>
+  image_path === null
+    ? null
+    : namedShowable(title, { source: { bucket: 'tabletop-media', full: image_path }, src: null })
 
 /** A photo of this device: its file name says nothing to anybody. */
 export const photoWords = (photo: string) => ({ title: '', alt: '', label: photo })

@@ -35,6 +35,8 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/features/auth'
 import { combatStateQuery, useCombatRealtime, type Combatant } from '@/features/combat'
+import { ShowError } from '@/features/showing'
+import { useShow } from '@/shared/ui/show-context'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { libraryQuery, tabletopQuery, useTabletopAction, useTabletopRealtime } from '../api'
 import { TableAudio } from '../audio/engine'
@@ -395,6 +397,46 @@ function EditorBody({
       run({ kind: 'putItems', sceneId: scene.id, items: patch }, message),
     [run, scene.id],
   )
+  const showTools = useShow()
+  /** The story card of an event goes to everybody by itself: if it cannot, the event still stands. */
+  const showEventCard = ({ title, body, image_path }: Card) => {
+    const id = ++attempts.current
+    const attempt = async () => {
+      try {
+        await showTools?.showCardToAll({ title, body, image_path })
+        setFailure((f) => (f?.id === id ? null : f))
+      } catch (error) {
+        const reason = error instanceof ShowError ? error.reason : 'unavailable'
+        // What only changes something first, or somebody else, says what; the rest is tried again.
+        const explained = reason === 'quota' || reason === 'rate' || reason === 'forbidden'
+        // Without an answer nobody knows whether it was shown: it is not said that it was not.
+        const words: string[] =
+          reason === 'lost'
+            ? [t('showing.error.lost')]
+            : [t('tabletop.event.cardFailed', { title })]
+        if (explained) words.push(t(`showing.error.${reason}`))
+        // On a phone the event's sheet covers the board, where this is said.
+        if (phone) setSelectedId(null)
+        setNotice(null)
+        setFailure({
+          id,
+          message: words.join(' '),
+          retry: reason === 'forbidden' ? undefined : () => void attempt(),
+        })
+      }
+    }
+    void attempt()
+  }
+  const fireEvent = (item: Item, reset: boolean) => {
+    const wanted = item.kind === 'event' ? item.secret?.actions?.card_id : undefined
+    // Without the tools, or before the cards are read, the map shows it as it always did.
+    const card = showTools && !reset ? cards.find(({ id }) => id === wanted) : undefined
+    run(
+      { kind: 'fireEvent', itemId: item.id, reset, withCard: !card },
+      t(reset ? 'tabletop.announce.eventReset' : 'tabletop.announce.eventFired'),
+      card && (() => showEventCard(card)),
+    )
+  }
   const live_ = (patch: TabletopAction & { kind: 'live' }) => run(patch)
   /** Move what the table shows: live when the scene is on the table, prepared otherwise. */
   const moveFrame = (to: Point) => {
@@ -1480,12 +1522,7 @@ function EditorBody({
       onDelete={() => removeItem(selected)}
       onMove={() => startMove(selected)}
       onClose={closeInspector}
-      onFire={(reset) =>
-        run(
-          { kind: 'fireEvent', itemId: selected.id, reset },
-          t(reset ? 'tabletop.announce.eventReset' : 'tabletop.announce.eventFired'),
-        )
-      }
+      onFire={(reset) => fireEvent(selected, reset)}
       onCenterTable={() => moveFrame([selected.x + selected.w / 2, selected.y + selected.h / 2])}
     />
   )

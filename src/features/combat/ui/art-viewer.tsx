@@ -1,11 +1,20 @@
 import { useId, useState, type RefObject } from 'react'
 import { Anchor, Button, Collapse, UnstyledButton, VisuallyHidden } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronDown, ExternalLink, ImagePlus, RotateCcw, Trash2 } from 'lucide-react'
+import {
+  ChevronDown,
+  ExternalLink,
+  ImagePlus,
+  RotateCcw,
+  SmartphoneNfc,
+  Trash2,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import type { CreatureArt } from '@/features/bestiary'
+import { isPackImagePath } from '@/shared/api/pack-images'
 import { PictureWindow } from '@/shared/ui/picture-window'
+import { paintingSource, useShow, type ShowSource } from '@/shared/ui/show-context'
 import { combatImageQuery } from '../api'
 
 /**
@@ -64,6 +73,19 @@ export function ArtViewer({
   const alt = t(imageKind === 'character' ? 'combat.image.portrait' : 'combat.image.creature', {
     name,
   })
+  // RYT-266: the DM shows the picture alone; what it is called never leaves with it.
+  const tools = useShow()
+  const source: ShowSource | null = !showingOwn
+    ? paintingSource(art)
+    : {
+        bucket:
+          imageKind === 'character'
+            ? 'character-portraits'
+            : isPackImagePath(imagePath)
+              ? 'pack-images'
+              : 'creature-images',
+        full: imagePath!,
+      }
   const external = <VisuallyHidden>{t('bestiary.art.newTab')}</VisuallyHidden>
   const bundled = !showingOwn && credit
   const credits = bundled ? (
@@ -148,6 +170,14 @@ export function ArtViewer({
               onClick={onChange}
             >
               {t('bestiary.art.change')}
+            </Button>
+          )}
+          {tools && source && src && (
+            <Button
+              leftSection={<SmartphoneNfc size={18} aria-hidden="true" />}
+              onClick={() => tools.show({ source, src, title: '', alt: '', label: name })}
+            >
+              {t('showing.show')}
             </Button>
           )}
           {remove && (

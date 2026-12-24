@@ -1,0 +1,158 @@
+/* RYT-266 (M4): "Escribir algo". On a phone the fields; from a tablet up, the paper beside them as it
+   will be read. */
+.show-compose {
+  display: flex;
+  flex-direction: column;
+  border: 0;
+  background: var(--app-bg);
+}
+.show-compose-head {
+  background: var(--app-bg);
+  padding-top: max(8px, env(safe-area-inset-top));
+}
+.show-compose-body {
+  display: grid;
+  flex: 1 0 auto;
+  grid-template-columns: minmax(0, 1fr);
+  padding-bottom: 0;
+}
+.show-form {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.show-form-fields {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+.show-form .mantine-InputWrapper-label,
+.show-label {
+  margin-bottom: 4px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+.show-form :is(.mantine-TextInput-input, .mantine-Textarea-input) {
+  min-height: 48px;
+  font-size: max(1rem, 16px);
+}
+.show-form .mantine-Textarea-input {
+  line-height: 1.45;
+}
+.show-form .mantine-InputWrapper-description {
+  margin-top: 4px;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  font-variant-numeric: tabular-nums;
+}
+.show-form .mantine-InputWrapper-error {
+  margin-top: 4px;
+  color: var(--danger);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+}
+
+/* The three papers: the one chosen has a tick, the ink and the line under it. */
+.show-pick {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  gap: 8px;
+  padding-top: 4px;
+  border-radius: 6px 6px 0 0;
+  box-shadow: inset 0 -1px 0 var(--app-border);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.show-pick:has(:checked) {
+  box-shadow: var(--select-underline);
+}
+.show-pick:has(:focus-visible) {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+}
+.show-pick:not(:has(:checked)) .show-paper-art {
+  opacity: 0.62;
+}
+.show-pick-name {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  font-family: var(--mantine-font-family-headings);
+  font-weight: 650;
+  line-height: 1.2;
+}
+.show-pick:has(:checked) .show-pick-name {
+  color: var(--app-accent);
+}
+
+.show-poster-picture {
+  display: grid;
+  gap: 8px;
+}
+.show-poster-picture > .show-label {
+  margin: 0;
+}
+.show-poster-chosen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.show-poster-chosen > img {
+  display: block;
+  width: 88px;
+  height: 88px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+.show-compose .mantine-Button-root {
+  padding-inline: 10px;
+  height: auto;
+  min-height: 44px;
+  padding-block: 8px;
+}
+.show-compose .mantine-Button-label {
+  line-height: 1.2;
+  white-space: normal;
+}
+.show-compose-dock {
+  grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr));
+  margin-top: auto;
+  border-top: 1px solid var(--app-border);
+  margin-inline: calc(var(--mb-padding, 16px) * -1);
+  padding-inline: var(--mb-padding, 16px);
+  background: var(--app-bg);
+}
+.show-form-fields {
+  padding-bottom: 20px;
+}
+
+@media (min-width: 48em) {
+  .show-compose-body {
+    grid-template-columns: minmax(20rem, 5fr) minmax(0, 6fr);
+    gap: 24px;
+    min-height: 0;
+  }
+  .show-seen-as {
+    position: sticky;
+    top: 60px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-y: auto;
+    height: calc(100dvh - 76px);
+    padding: 24px;
+    border-radius: 12px;
+    background: radial-gradient(120% 70% at 50% 44%, #3a2817, #100a06 78%);
+  }
+  .show-seen-as::before,
+  .show-seen-as::after {
+    content: '';
+    flex: 1 0 0;
+  }
+  .show-seen-as > .paper {
+    flex: none;
+  }
+}

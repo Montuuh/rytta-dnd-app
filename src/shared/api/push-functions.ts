@@ -5,7 +5,8 @@ import type { Json } from './database.generated'
 // sender (push_claim, push_settle, push_sender_keys, push_store_sender_keys) are for service_role and
 // have no place here: their contract is supabase/functions/_shared/push/types.ts.
 
-export type NoticeSwitch = 'turn' | 'gift' | 'next' | 'join'
+/** `show` (20270303140000_table_shows_notices): when the DM shows the Player something. */
+export type NoticeSwitch = 'turn' | 'gift' | 'next' | 'join' | 'show'
 
 /** What register_push_device, set_push_device and mute_push_device answer. */
 export type PushDevice = {
@@ -35,7 +36,7 @@ export type PushFunctions = {
     Returns: Json
   }
   /**
-   * Only the keys present change: turn, gift, next, join, language, time_zone. Answers a PushDevice.
+   * Only the keys present change: turn, gift, next, join, show, language, time_zone. Answers a PushDevice.
    * Errors: 'Closed', 'Unknown device' (gone, or not the caller's), 'Invalid request'.
    */
   set_push_device: { Args: { device: string; changes: Json }; Returns: Json }

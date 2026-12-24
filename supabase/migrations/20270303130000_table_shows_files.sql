@@ -14,8 +14,8 @@
 --     removed by the DM, or of a campaign that is gone.
 --
 -- Actor matrix.
---   read: a file that some show of its campaign names, for the DM, for whoever has it in front of them, and for
---     whoever keeps it, with the chronicle on.
+--   read: a file that some show of its campaign names, for the DM, for whoever has it in front of them, for every
+--     Player who has come while it is shown to everybody, and for whoever keeps it, with the chronicle on.
 --   write: the DM, a file that no show names, while the campaign has room. delete: the DM, the same files.
 --   Everybody else, an OAuth token included: no, and the same no for a file that does not exist. A Player who was
 --     not chosen gets it also knowing the path.
@@ -47,6 +47,8 @@ begin
     return exists (select 1 from private.table_shows s
       where s.campaign_id = target_campaign and (s.full_path = object_name or s.thumb_path = object_name)
         and (dm or private.show_reaches(s, viewer)
+          -- What their table screen draws, also while they have something of their own.
+          or (s.for_all and private.show_live(s, now()) and private.show_can_see(target_campaign, viewer))
           or (s.keep and private.can_use_chronicles(target_campaign) and exists (
             select 1 from private.table_show_people p where p.show_id = s.id and p.user_id = viewer))));
   end if;

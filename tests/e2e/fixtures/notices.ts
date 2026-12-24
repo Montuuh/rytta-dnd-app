@@ -21,7 +21,7 @@ const methods = [
 type Method = (typeof methods)[number]
 export const noticesMethods: ReadonlySet<string> = new Set(methods)
 
-const kinds = ['turn', 'gift', 'next', 'join'] as const
+const kinds = ['turn', 'gift', 'show', 'next', 'join'] as const
 type Kind = (typeof kinds)[number]
 type Device = {
   id: string
@@ -96,7 +96,7 @@ export function noticesServer(options: NoticesOptions = {}) {
             id: `90000000-0000-4000-8000-${String(++count).padStart(12, '0')}`,
             user: '',
             endpoint: subscription.endpoint,
-            switches: { turn: false, gift: false, next: false, join: false },
+            switches: { turn: false, gift: false, show: false, next: false, join: false },
             muted_until: null,
           }
           devices.push(device)

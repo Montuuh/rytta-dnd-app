@@ -14,8 +14,10 @@ import { deviceShelf } from './shelf'
 const bruna = '10000000-0000-4000-8000-000000000001'
 const sael = '10000000-0000-4000-8000-000000000002'
 const deviceId = '90000000-0000-4000-8000-000000000001'
-const off = { turn: false, gift: false, next: false, join: false }
+const off = { turn: false, gift: false, show: false, next: false, join: false }
 const onlyTurn = { ...off, turn: true }
+/** The first notice turned on from a page: what the DM shows comes with it. */
+const firstTurn = { ...onlyTurn, show: true }
 type Call = 'config' | 'register' | 'set' | 'remove' | 'subscribe' | 'greet'
 
 /** A browser and a server, each only as true as these tests need. */
@@ -227,9 +229,9 @@ describe('turning them on', () => {
     expect(f.store.snapshot()).toMatchObject({
       busy: null,
       failed: null,
-      device: { switches: onlyTurn },
+      device: { switches: firstTurn },
     })
-    expect(kept()).toEqual({ id: deviceId, switches: onlyTurn })
+    expect(kept()).toEqual({ id: deviceId, switches: firstTurn })
     expect(deviceShelf.loose()).toBe(false)
   })
   it('a refusal is not an unanswered question', async () => {
@@ -309,6 +311,116 @@ describe('turning them on', () => {
     await f.store.turnOn('next')
     expect(f.store.snapshot().device?.switches).toEqual({ ...onlyTurn, next: true })
     expect(f.calls).not.toContain('subscribe')
+  })
+})
+
+describe('what the DM shows, with the first notice (RYT-266, P4 A)', () => {
+  async function fresh() {
+    const f = phone()
+    f.store.follow(bruna)
+    f.store.watch('device')
+    await settle()
+    return f
+  }
+  const switches = (f: Awaited<ReturnType<typeof fresh>>) => f.store.snapshot().device?.switches
+
+  it.each(['turn', 'next'] as const)('comes on with the first one turned on: %s', async (kind) => {
+    const f = await fresh()
+    await f.store.turnOn(kind)
+    expect(f.world.row?.switches).toEqual({ ...off, [kind]: true, show: true })
+    expect(switches(f)).toEqual({ ...off, [kind]: true, show: true })
+  })
+
+  it('stays as chosen when the first one is turned on in Ajustes, and afterwards', async () => {
+    const f = await fresh()
+    await f.store.set('gift', true)
+    expect(switches(f)).toEqual({ ...off, gift: true })
+    await f.store.turnOn('turn')
+    expect(switches(f)).toEqual({ ...off, gift: true, turn: true })
+  })
+
+  it('once: whoever turned it off keeps it off, also with every notice off', async () => {
+    const f = await fresh()
+    await f.store.turnOn('turn')
+    await f.store.set('show', false)
+    await f.store.set('turn', false)
+    expect(f.world.row).toBeNull()
+    await f.store.turnOn('next')
+    expect(switches(f)).toEqual({ ...off, next: true })
+  })
+
+  it('once: signing out does not forget it', async () => {
+    const f = await fresh()
+    await f.store.turnOn('turn')
+    await f.store.set('show', false)
+    await f.store.forget()
+    f.store.follow(bruna)
+    await settle()
+    await f.store.turnOn('turn')
+    expect(switches(f)).toEqual(onlyTurn)
+  })
+
+  it('is for each account of the browser on its own', async () => {
+    const f = await fresh()
+    await f.store.turnOn('turn')
+    await f.store.forget()
+    f.store.follow(sael)
+    await settle()
+    await f.store.turnOn('turn')
+    expect(switches(f)).toEqual(firstTurn)
+  })
+
+  it('a first one that failed is still the first', async () => {
+    const f = await fresh()
+    f.world.fail.register = new PushError('unavailable')
+    await f.store.turnOn('turn')
+    expect(f.store.snapshot().failed?.why).toBe('subscribe')
+    delete f.world.fail.register
+    await f.store.turnOn('turn')
+    expect(switches(f)).toEqual(firstTurn)
+  })
+
+  it('never turns it on in a device the server already had', async () => {
+    const f = await fresh()
+    f.world.row = { id: deviceId, switches: { ...off, gift: true }, muted_until: null, at: 1 }
+    await f.store.turnOn('turn')
+    expect(switches(f)).toEqual({ ...off, gift: true, turn: true })
+  })
+
+  /** What the released web left in this browser: a mark without the switch. */
+  const released = () =>
+    localStorage.setItem(
+      `rytta.push:${bruna}`,
+      JSON.stringify({
+        id: deviceId,
+        switches: { turn: true, gift: false, next: false, join: false },
+      }),
+    )
+
+  it('a device of the released web goes on working, with it off', async () => {
+    released()
+    const f = phone()
+    f.world.permission = 'granted'
+    f.world.subscribed = { key: 'key-1', at: 100 }
+    f.world.row = { id: deviceId, switches: onlyTurn, muted_until: null, at: 100 }
+    f.store.follow(bruna)
+    await settle()
+    expect(f.calls).toEqual(['close', 'config', 'register', 'greet'])
+    expect(f.calls).not.toContain('unsubscribe')
+    expect(switches(f)).toEqual(onlyTurn)
+    await f.store.turnOn('next')
+    expect(switches(f)).toEqual({ ...onlyTurn, next: true })
+  })
+
+  it('having had a notice there counts, though the sign-out came first', async () => {
+    released()
+    const f = phone()
+    await f.store.forget()
+    f.store.follow(bruna)
+    f.store.watch('turn')
+    await settle()
+    await f.store.turnOn('turn')
+    expect(switches(f)).toEqual(onlyTurn)
   })
 })
 
@@ -458,7 +570,9 @@ describe('signing out', () => {
     await f.store.forget()
     expect(f.calls).toEqual(['unsubscribe', 'close'])
     expect(f.world.subscribed).toBeNull()
-    expect(localStorage.length).toBe(0)
+    // Nothing of the device; only that this account has had notices here (P4 A, once).
+    expect(kept()).toBeNull()
+    expect([localStorage.length, localStorage.key(0)]).toEqual([1, `rytta.push.had:${bruna}`])
     await vi.advanceTimersByTimeAsync(greetEveryMs * 2)
     expect(f.calls).not.toContain('greet')
   })
@@ -540,9 +654,9 @@ describe('two tabs of one browser', () => {
     await settle()
     expect(f.world.subscribed).not.toBeNull()
     expect(f.calls).not.toContain('unsubscribe')
-    expect(kept()).toEqual({ id: deviceId, switches: onlyTurn })
+    expect(kept()).toEqual({ id: deviceId, switches: firstTurn })
     for (const tab of [f.store, f.second])
-      expect(tab.snapshot()).toMatchObject({ open: true, device: { switches: onlyTurn } })
+      expect(tab.snapshot()).toMatchObject({ open: true, device: { switches: firstTurn } })
   })
   it('signing out does not wait for the other beyond its two seconds', async () => {
     const f = await registering()

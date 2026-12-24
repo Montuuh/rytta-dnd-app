@@ -118,6 +118,7 @@ describe.each(schemas)('%s: whoever was not chosen cannot tell', (s) => {
       'list_shown(uuid,timestamp with time zone,integer)',
       'get_tabletop(uuid,uuid,boolean)',
       'export_my_data()',
+      'get_chronicles(uuid)',
       'show_signals',
       'tabletop_live',
       'campaign_members',
@@ -195,6 +196,18 @@ describe.each(schemas)('%s: whoever was not chosen cannot tell', (s) => {
     await db.rpc.stop(s, t.c, shown)
     expect(await db.signals(s, t.c, t.sael)).toBe(heard)
     await db.absent(s, t, t.characters.Sael!, false)
+  })
+
+  it('the Álbum of a chronicle that nobody has opened is there for whoever keeps something, and only for them', async () => {
+    const fresh = await db.table(s)
+    const before = await world(s, fresh.c, fresh.ilse)
+    const id = await db.show(s, fresh, note(), [fresh.bruna])
+    expect((await db.shelf(s, fresh.c, fresh.bruna)).places).toEqual(['album'])
+    expect((await db.shelf(s, fresh.c, fresh.ilse)).places).toEqual([])
+    expect(await world(s, fresh.c, fresh.ilse)).toEqual(before)
+    await db.asUser(fresh.dm)
+    await db.rpc.remove(s, fresh.c, id)
+    expect(await world(s, fresh.c, fresh.ilse)).toEqual(before)
   })
 
   it('writes nothing where the whole table looks', async () => {

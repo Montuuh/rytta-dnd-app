@@ -27,5 +27,12 @@ export { LastTime } from './ui/last-time'
 export const LastSummaryPage = lazyPart(() =>
   import('./ui/last-summary-page').then((module) => ({ default: module.LastSummaryPage })),
 )
+// RYT-266: the Album's pictures where the DM chooses what to show.
+export const AlbumRow = lazyPart(() =>
+  import('./ui/album-choice').then((module) => ({ default: module.AlbumRow })),
+)
+export const AlbumPicker = lazyPart(() =>
+  import('./ui/album-choice').then((module) => ({ default: module.AlbumPicker })),
+)
 export { useLiveTools } from './ui/live-context'
 export { chroniclesQuery, chroniclesScope } from './api'

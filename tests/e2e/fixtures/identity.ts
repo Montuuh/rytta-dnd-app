@@ -10,6 +10,7 @@ import { newsMethods, newsRpc } from './news.ts'
 import { nextSessionMethods, nextSessionRpc } from './next-session.ts'
 import { noticesMethods, noticesRpc } from './notices.ts'
 import { stashFixture, stashMethods, stashRpc } from './stash.ts'
+import { showingMethods, showingRpc } from './showing.ts'
 import {
   createDiceStore,
   type DiceMode,
@@ -1305,6 +1306,24 @@ export async function identityFixture(
         },
         respond,
       )
+    // RYT-266: what the DM shows (fixtures/showing.ts); nothing unless a spec puts something there.
+    if (showingMethods.has(method)) {
+      const campaign = campaigns.find((c) => c.id === campaignId)
+      return showingRpc(
+        page,
+        method,
+        body,
+        {
+          actor,
+          campaignId,
+          campaign: campaign?.name ?? '',
+          members,
+          characters,
+          chronicles: campaign?.player_modules.includes('chronicles') ?? false,
+        },
+        respond,
+      )
+    }
     if (await (await import('./dm-home.ts')).dmHomeRoute(page, route, method, body)) return
     // RYT-245: table codes and join requests (fixtures/table-join.ts).
     const joinReply = tableJoinRpc(page, method, body, actor, campaigns)

@@ -12,6 +12,7 @@ export const noticesEs: Record<keyof typeof noticesEn, string> = {
   'notices.title.other': 'Avisos en este dispositivo',
   'notices.kind.turn': 'Cuando me toca',
   'notices.kind.gift': 'Cuando me dan algo',
+  'notices.kind.show': 'Cuando me enseñan algo',
   'notices.kind.next': 'La próxima sesión',
   'notices.kind.join': 'Alguien pide entrar',
   'notices.kind.joinHelp': 'Solo donde diriges',

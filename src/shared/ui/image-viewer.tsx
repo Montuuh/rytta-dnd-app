@@ -1,40 +1,14 @@
-import {
-  useEffect,
-  useEffectEvent,
-  useState,
-  type ReactNode,
-  type RefObject,
-  type SyntheticEvent,
-} from 'react'
+import { useState, type ReactNode, type RefObject, type SyntheticEvent } from 'react'
 import { ActionIcon, Modal } from '@mantine/core'
 import { useReducedMotion } from '@mantine/hooks'
 import { X, ZoomIn, ZoomOut } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { focusWhenReady } from './focus-when-ready'
+import { useTopLayerKeys } from './top-layer-keys'
 import { useBackToClose } from './use-back-to-close'
 import { useZoomStage } from './use-zoom-stage'
 import { ZoomStage } from './zoom-stage'
 import './image-viewer.css'
-
-/*
- * Escape closes the topmost viewer and nothing under it. Mantine's modals and drawers each listen
- * for Escape on the window in the capture phase, in the order they mounted, so a drawer under a
- * viewer would close with it. This listener is registered when the module loads, before any
- * component that renders a viewer can mount its drawer, and stops the event while a viewer is open.
- */
-const openViewers: Array<() => void> = []
-if (typeof window !== 'undefined')
-  window.addEventListener(
-    'keydown',
-    (event) => {
-      const close = openViewers.at(-1)
-      if (event.key !== 'Escape' || event.isComposing || !close) return
-      event.preventDefault()
-      event.stopImmediatePropagation()
-      close()
-    },
-    { capture: true },
-  )
 
 const stop = (event: SyntheticEvent) => event.stopPropagation()
 
@@ -125,17 +99,7 @@ export function ImageViewer({
   }
   // Back closes the viewer like Escape and returns focus to the picture that opened it.
   useBackToClose(opened, requestClose)
-  const closeOnEscape = useEffectEvent(requestClose)
-
-  // While open it owns Escape.
-  useEffect(() => {
-    if (!opened) return
-    const entry = () => closeOnEscape()
-    openViewers.push(entry)
-    return () => {
-      openViewers.splice(openViewers.indexOf(entry), 1)
-    }
-  }, [opened])
+  useTopLayerKeys(opened, requestClose)
 
   return (
     <Modal.Root

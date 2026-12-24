@@ -17,6 +17,7 @@ export const switcherEn = {
   'switcher.kw.newItem': 'create item storeroom',
   'switcher.reward': 'Reward',
   'switcher.kw.reward': 'reward gold money how much give prize',
+  'switcher.kw.show': 'show letter note poster photo picture handout phones',
   'switcher.kw.loot': 'loot treasure give distribute items',
   'switcher.kw.setLevel': 'level party set characters',
   'switcher.kw.nextSession': 'date day calendar when we play schedule game',

@@ -53,6 +53,7 @@ import { useContentEditor } from '@/features/content-library'
 import { AdminBanner, useAdminStatus } from '@/features/admin'
 import { NewsBell, newsServedOn, useNewsDots } from '@/features/news'
 import { NoticesLayer, type NoticeSwitch } from '@/features/push'
+import { ShowLayer, ShowStrip, ShowStripFaces } from '@/features/showing'
 import { forgetGlossaryRecents } from '@/features/glossary'
 import {
   forgetSearches,
@@ -70,6 +71,7 @@ import { isTableDisplay } from '@/shared/lib/table-display'
 import { SettingsPanel } from '@/pages/settings-panel'
 import { RewardHost } from './reward-host'
 import { StashHost } from './stash-host'
+import { ShowHost } from './show-host'
 import { useSearchShortcuts } from './use-search-shortcuts'
 
 /**
@@ -454,6 +456,8 @@ export function Layout() {
   const entries = useNavEntries(campaign, playerPreview, fromShell)
   // The DM's own tools: never in Player view or on a kept campaign shell.
   const dmTools = live && !!state.user && campaign?.role === 'dm' && !playerPreview && !fromShell
+  // RYT-266: what is shown to one Player is named there, so never on a screen the table looks at.
+  const showingTo = dmTools && campaign && !isTableDisplay(pathname) ? campaign.id : null
   // RYT-257: one search for everybody, on every campaign screen but the fight the table shares.
   const searchOn = live && !!state.user && !!campaign && !fromShell && !isTableDisplay(pathname)
   useSearchShortcuts(searchOn, useSearchStore().shell.open, openSearch)
@@ -840,29 +844,33 @@ export function Layout() {
               )}
               {live && campaign && !fromShell && <AdminBanner campaignId={campaign.id} />}
               {live && campaign && <RestBanner />}
+              {showingTo && <ShowStrip campaignId={showingTo} />}
             </div>
+            {showingTo && <ShowStripFaces campaignId={showingTo} />}
             {live && <ConnectionStatus phase={connection.phase} />}
             <main id="main-content" ref={mainRef} tabIndex={-1}>
               <ConnectionContext.Provider value={connection.phase}>
                 <SettingsDrawerContext.Provider value={settings.open}>
                   <RewardHost campaignId={dmTools && campaign ? campaign.id : null}>
                     <StashHost campaignId={dmTools && campaign ? campaign.id : null}>
-                      <NoticesLayer
-                        on={live && !!state.user && campaign?.role === 'player' && !fromShell}
-                        at={`${state.user?.id}:${pathname}`}
-                        openSettings={(kind, line) => {
-                          noticeLine.current = line
-                          setNoticeAsked(kind)
-                          settings.open()
-                        }}
-                      >
-                        <PartBoundary
-                          at={pathname}
-                          name={pageTitleKey ? t(pageTitleKey) : undefined}
+                      <ShowHost campaignId={dmTools && campaign ? campaign.id : null}>
+                        <NoticesLayer
+                          on={live && !!state.user && campaign?.role === 'player' && !fromShell}
+                          at={`${state.user?.id}:${pathname}`}
+                          openSettings={(kind, line) => {
+                            noticeLine.current = line
+                            setNoticeAsked(kind)
+                            settings.open()
+                          }}
                         >
-                          <Outlet key={state.user?.id ?? 'guest'} />
-                        </PartBoundary>
-                      </NoticesLayer>
+                          <PartBoundary
+                            at={pathname}
+                            name={pageTitleKey ? t(pageTitleKey) : undefined}
+                          >
+                            <Outlet key={state.user?.id ?? 'guest'} />
+                          </PartBoundary>
+                        </NoticesLayer>
+                      </ShowHost>
                     </StashHost>
                   </RewardHost>
                 </SettingsDrawerContext.Provider>
@@ -954,6 +962,7 @@ export function Layout() {
               onClosed={() => mainRef.current?.focus()}
             />
           )}
+          {live && state.user && !state.recovery && <ShowLayer key={state.user.id} />}
         </div>
       </RestProvider>
     </CampaignViewContext.Provider>

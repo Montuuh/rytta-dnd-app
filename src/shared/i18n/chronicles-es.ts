@@ -93,7 +93,7 @@ export const chroniclesEs: Record<keyof typeof chroniclesEn, string> = {
   'chronicles.menu': 'Más de {{name}}',
   'chronicles.history': 'Historial',
   'chronicles.hideFromTable': 'Solo para el DM',
-  'chronicles.showToTable': 'Mostrar a la mesa',
+  'chronicles.showToTable': 'Revelar',
   'chronicles.archive': 'Archivar',
   'chronicles.unarchive': 'Recuperar del archivo',
   'chronicles.archivedNote':
@@ -296,10 +296,10 @@ export const chroniclesEs: Record<keyof typeof chroniclesEn, string> = {
   'chronicles.noteUseTheirs': 'Usar la nueva',
   'chronicles.fieldUnsaved': 'No se guardó. Tu texto sigue aquí: vuelve a intentarlo.',
   'chronicles.setStatus': 'Cambiar el estado tras el episodio {{number}} (ahora: {{status}})',
-  'chronicles.reveal.title': '¿Mostrar a {{name}} a la mesa?',
+  'chronicles.reveal.title': '¿Revelar a {{name}}?',
   'chronicles.reveal.body':
     'Todos los jugadores verán su ficha. Lo que vean ya no se puede ocultar.',
-  'chronicles.reveal.do': 'Mostrar a la mesa',
+  'chronicles.reveal.do': 'Revelar',
   'chronicles.twin': 'Ya existe {{name}}.',
   'chronicles.twinPlace': 'Ya existe {{name}} ({{place}}).',
   'chronicles.twinOpen': 'Abrir',

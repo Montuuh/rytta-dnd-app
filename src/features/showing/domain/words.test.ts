@@ -10,7 +10,7 @@ import {
   tomas,
   otherCampaignId,
 } from './shows.fixture'
-import { chosenAfter, newlyOpened, sendWords, stripView, viewerLine } from './words'
+import { chosenAfter, newlyOpened, sendWords, sharedLabel, stripView, viewerLine } from './words'
 
 const unnamed = 'Jugador'
 
@@ -114,6 +114,16 @@ describe('the strip', () => {
     }
     expect(label({ label: '', content: { title: 'El faro' } })).toBe('El faro')
     expect(label({ label: '', kind: 'note', content: { body: 'x' }, picture: null })).toBeNull()
+  })
+  it('on a screen the table may look at, only by the title its Players read', () => {
+    const shared = (change: object) => {
+      const view = stripView(dmShows([liveRow(change)]))
+      return view.kind === 'one' ? sharedLabel(view.item) : undefined
+    }
+    expect(shared({ label: 'Ahogado', content: { title: '', alt: '' } })).toBeNull()
+    expect(shared({ label: 'Ahogado', content: { title: 'Sale del agua', alt: '' } })).toBe(
+      'Sale del agua',
+    )
   })
   it('says who has it, who knows, and when only the table screen does', () => {
     const some = stripView(

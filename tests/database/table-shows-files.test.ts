@@ -106,6 +106,21 @@ describe.each(schemas)('%s: who reads, writes and deletes', (s) => {
     for (const who of [t.bruna, t.dm]) expect(await may(who, both(file))).toEqual(no)
   })
 
+  it('one for everybody is still read by whoever got something of their own, for their table screen', async () => {
+    const t = await db.table(s)
+    const file = await db.upload(s, t.c, t.dm)
+    const all = await db.show(s, t, picture(file), null, false)
+    await db.show(s, t, note(), [t.ilse])
+    expect(await may(t.ilse, both(file))).toEqual(yes)
+    await db.absent(s, t, t.characters.Ilse!, true)
+    expect(await may(t.ilse, both(file))).toEqual(no)
+    await db.absent(s, t, t.characters.Ilse!, false)
+    expect(await may(t.outsider, both(file))).toEqual(no)
+    await db.asUser(t.dm)
+    await db.rpc.stop(s, t.c, all)
+    expect(await may(t.ilse, both(file))).toEqual(no)
+  })
+
   it('one file of two shows is read by whoever has either', async () => {
     const file = await db.upload(s, t.c, t.dm)
     const first = await db.show(s, t, picture(file), [t.bruna], false)

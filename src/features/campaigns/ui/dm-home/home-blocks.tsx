@@ -1,8 +1,17 @@
 import { useId, type MouseEvent, type ReactNode } from 'react'
 import { UnstyledButton } from '@mantine/core'
-import { BookOpen, ChevronRight, Gift, Map as TableMap, Play, type LucideIcon } from 'lucide-react'
+import {
+  BookOpen,
+  ChevronRight,
+  Gift,
+  Map as TableMap,
+  Play,
+  SmartphoneNfc,
+  type LucideIcon,
+} from 'lucide-react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import { useShow } from '@/shared/ui/show-context'
 import { dmPlaceHref } from '../../domain/dm-panels'
 import { dmPanelIcons } from '../dm-panel-meta'
 import './dm-home.css'
@@ -72,6 +81,7 @@ export function HomeShortcuts({
   onRehearse: (from: HTMLElement) => void
 }) {
   const { t } = useTranslation()
+  const show = useShow()
   const base = `/campaign/${campaignId}`
   const big: { to: string; icon: LucideIcon; label: string; detail?: string }[] = [
     { to: `${base}/tabletop`, icon: TableMap, label: t('centre.shortcuts.table') },
@@ -104,6 +114,18 @@ export function HomeShortcuts({
             </Link>
           </li>
         ))}
+        {show && (
+          <li>
+            <UnstyledButton
+              className="dm-big-tile"
+              aria-haspopup="dialog"
+              onClick={() => show.choose()}
+            >
+              <SmartphoneNfc size={22} aria-hidden="true" className="dm-big-icon" />
+              <span className="dm-big-label">{t('showing.show')}</span>
+            </UnstyledButton>
+          </li>
+        )}
       </ul>
       <ul className="dm-small">
         {/* From 75em the side list of panels is the one home of Bestiario and the storeroom. */}

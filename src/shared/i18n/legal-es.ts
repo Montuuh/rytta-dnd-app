@@ -40,6 +40,8 @@ export const legalEs: Record<keyof typeof legalEn, string> = {
     'Lo que creas o se crea para ti: campañas, pertenencias, invitaciones (el correo invitado se guarda hasta que se acepta o caduca), personajes, inventarios, tiendas, combates, tiradas que registras en una campaña y escenas de mesa.',
   'legal.privacy.collect.l4':
     'Las imágenes y el audio que subes para criaturas, objetos, tiendas y escenas de mesa.',
+  'legal.privacy.collect.l5':
+    'Lo que un DM enseña a sus jugadores: textos, imágenes y fotos, a quién y si lo han abierto. Lo que no se quedan se borra a los 30 días.',
   'legal.privacy.collect.p2':
     'Estos datos se usan solo para iniciar tu sesión, mostrar tus campañas a las personas con las que juegas y conservar tu partida. No se venden ni se usan para publicidad.',
   'legal.privacy.collect.p3':

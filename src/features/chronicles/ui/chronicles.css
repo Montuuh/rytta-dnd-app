@@ -1083,6 +1083,20 @@ html:has(.chr-viewer) {
   font-family: var(--mantine-font-family-headings);
   font-size: 1.0625rem;
 }
+/* RYT-266: at the end of the caption, beside it where there is room. */
+.chr-viewer-caption:has(> .chr-viewer-show) {
+  max-width: none;
+}
+.chr-viewer-caption > .chr-viewer-show {
+  justify-self: start;
+  min-height: 44px;
+  margin-top: 10px;
+}
+@media (max-width: 47.99em) {
+  .chr-viewer-caption > .chr-viewer-show {
+    justify-self: stretch;
+  }
+}
 .chr-viewer-caption .chr-meta {
   color: #cbb699;
 }

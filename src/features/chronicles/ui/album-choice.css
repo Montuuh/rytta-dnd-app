@@ -1,0 +1,62 @@
+/* RYT-266 (M3): the Album's pictures where the DM chooses what to show. */
+#show-album {
+  float: left;
+  min-height: 44px;
+  margin: 0;
+}
+.chr-choice-whole {
+  float: right;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--app-accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+.chr-choice-whole:hover {
+  text-decoration: underline;
+}
+.chr-choice-row,
+.chr-choice-grid {
+  display: grid;
+  clear: both;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chr-choice-row {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* Its height is there before the pictures are. */
+  min-height: 104px;
+}
+.chr-choice-grid {
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+}
+.chr-choice {
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  height: 104px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: var(--app-raised);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.chr-choice > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.chr-choice:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .chr-choice:hover > img {
+    filter: brightness(1.1);
+  }
+}

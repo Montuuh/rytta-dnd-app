@@ -19,7 +19,7 @@ import { enterPlayerView, profileMenu } from './fixtures/player-view.ts'
 // tests/database/notices.test.ts, and the subscription in src/features/push.
 const evidence = process.env.RYT_EVIDENCE
 const now = '2026-12-22T09:00:00Z'
-type Kind = 'turn' | 'gift' | 'next' | 'join'
+type Kind = 'turn' | 'gift' | 'show' | 'next' | 'join'
 type Place = 'fight' | 'card'
 type Options = NoticesOptions & {
   /** This device already has these switches on. */
@@ -46,7 +46,13 @@ async function phone(page: Page, options: Options = {}) {
   )
   if (options.has) {
     const on = (kind: Kind) => options.has!.includes(kind)
-    const switches = { turn: on('turn'), gift: on('gift'), next: on('next'), join: on('join') }
+    const switches = {
+      turn: on('turn'),
+      gift: on('gift'),
+      show: on('show'),
+      next: on('next'),
+      join: on('join'),
+    }
     const user = options.dm ? dmId : playerId
     const endpoint = 'https://fcm.googleapis.com/fcm/send/seeded'
     server.devices.push({
@@ -237,9 +243,9 @@ for (const place of ['fight', 'card'] as const) {
     await expect(line(page).getByRole('status')).toHaveText(said[place])
     await expect(change(page)).toBeFocused()
     expect((await phoneState(page)).asked).toBe(1)
-    // Only what they asked for.
+    // What they asked for, and with the first one what the DM shows (RYT-266, P4 A).
     expect(notices.devices.map(({ switches }) => switches)).toEqual([
-      { turn: false, gift: false, next: false, join: false, [kind]: true },
+      { turn: false, gift: false, show: true, next: false, join: false, [kind]: true },
     ])
     await audit(page, '.notice-line')
     await shot(page, `${place}-on`, '.notice-line')
@@ -330,7 +336,8 @@ for (const place of ['fight', 'card'] as const) {
     await context.setOffline(false)
     await offer(page, place).click()
     await expect(change(page)).toBeVisible()
-    expect(notices.devices[0]!.switches).toMatchObject({ gift: true, [kind]: true })
+    // Not a first one: they have seen the switches and left that one off.
+    expect(notices.devices[0]!.switches).toMatchObject({ gift: true, show: false, [kind]: true })
   })
 
   test(`RYT-264 ${place}: nothing for whoever has it on or cannot have it`, async ({ browser }) => {
@@ -496,7 +503,13 @@ test('RYT-264 Ajustes: a switch per kind, the whole row, and the last one takes 
 }) => {
   const { notices } = await card(page)
   await settings(page)
-  await expect(section(page).getByRole('switch')).toHaveCount(3)
+  await expect(section(page).getByRole('switch')).toHaveCount(4)
+  await expect(section(page).locator('.notice-row')).toHaveText([
+    'Cuando me toca',
+    'Cuando me dan algo',
+    'Cuando me enseñan algo',
+    'La próxima sesión',
+  ])
   await expect(toggle(page, 'Alguien pide entrar')).toHaveCount(0)
   await expect(section(page).getByRole('button')).toHaveCount(0)
   await section(page).scrollIntoViewIfNeeded()
@@ -525,12 +538,38 @@ test('RYT-264 Ajustes: a switch per kind, the whole row, and the last one takes 
   release()
   await expect(section(page).getByRole('button', { name: /^Silenciar hasta mañana/ })).toBeVisible()
   await expect(toggle(page, 'Cuando me dan algo')).toBeFocused()
+  // Turned on here, it is the only one: whoever chooses in Ajustes gets what they chose.
   expect(notices.devices[0]!.switches).toEqual({
     turn: false,
     gift: true,
+    show: false,
     next: false,
     join: false,
   })
+})
+
+test('RYT-266 Ajustes: what is shown comes on with the first notice, once', async ({ page }) => {
+  const { notices } = await card(page)
+  await offer(page, 'card').click()
+  await change(page).click()
+  const shown = toggle(page, 'Cuando me enseñan algo')
+  await expect(shown).toBeChecked()
+  await audit(page, '.settings-drawer .notice-settings')
+  await shot(page, 'settings-first', '.notice-mute')
+  await shown.focus()
+  await page.keyboard.press('Space')
+  await expect(shown).not.toBeChecked()
+  await expect.poll(() => notices.devices[0]!.switches.show).toBe(false)
+
+  // Every notice off, and later the line again: it stays as they left it.
+  await toggle(page, 'La próxima sesión').focus()
+  await page.keyboard.press('Space')
+  await expect.poll(() => notices.devices.length).toBe(0)
+  await page.keyboard.press('Escape')
+  await page.reload()
+  await offer(page, 'card').click()
+  await expect(change(page)).toBeVisible()
+  expect(notices.devices[0]!.switches).toMatchObject({ next: true, show: false })
 })
 
 test('RYT-264 Ajustes: silence until tomorrow, and back', async ({ page }) => {
@@ -560,6 +599,7 @@ test('RYT-264 Ajustes: silence until tomorrow, and back', async ({ page }) => {
 test('RYT-264 Ajustes: who directs a campaign hears who asks to join', async ({ page }) => {
   const { notices } = await card(page, { dm: true, has: ['turn', 'gift', 'next', 'join'] })
   await settings(page)
+  await expect(section(page).getByRole('switch')).toHaveCount(5)
   const join = toggle(page, 'Alguien pide entrar')
   await expect(join).toBeChecked()
   await expect(join).toHaveAccessibleDescription('Solo donde diriges')
@@ -704,7 +744,7 @@ for (const language of ['es', 'en'] as const)
           await audit(second, '.party-lead')
           await shot(second, `size-card-on-${label}`, '.notice-line')
           await settings(second)
-          await expect(section(second).getByRole('switch')).toHaveCount(3)
+          await expect(section(second).getByRole('switch')).toHaveCount(4)
           await audit(second, '.settings-drawer .notice-settings')
           await shot(second, `size-settings-${label}`, '.notice-mute')
           await second.close()

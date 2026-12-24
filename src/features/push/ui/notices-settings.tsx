@@ -1,6 +1,15 @@
 import { Suspense, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Loader, Switch, UnstyledButton, VisuallyHidden } from '@mantine/core'
-import { BellOff, CalendarDays, Gift, Moon, Swords, UserRoundPlus, WifiOff } from 'lucide-react'
+import {
+  BellOff,
+  CalendarDays,
+  Gift,
+  Moon,
+  SmartphoneNfc,
+  Swords,
+  UserRoundPlus,
+  WifiOff,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { NoticeSwitch } from '@/shared/api/push-functions'
 import { lazyPart } from '@/shared/lib/failed-parts'
@@ -16,7 +25,13 @@ const InstallSheet = lazyPart(() =>
   import('./install-sheet').then((module) => ({ default: module.InstallSheet })),
 )
 
-const icons = { turn: Swords, gift: Gift, next: CalendarDays, join: UserRoundPlus }
+const icons = {
+  turn: Swords,
+  gift: Gift,
+  show: SmartphoneNfc,
+  next: CalendarDays,
+  join: UserRoundPlus,
+}
 type Change = { about: NoticeSwitch | 'mute'; on: boolean }
 
 type Props = {

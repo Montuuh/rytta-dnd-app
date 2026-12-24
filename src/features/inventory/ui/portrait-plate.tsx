@@ -1,12 +1,13 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Alert, Button, Loader, Text, UnstyledButton } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { Camera, ImageUp, Trash2 } from 'lucide-react'
+import { Camera, ImageUp, SmartphoneNfc, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import type { ArtSubject } from '@/shared/lib/art-prompt'
 import { CopyArtPrompt } from '@/shared/ui/copy-art-prompt'
 import { PictureWindow } from '@/shared/ui/picture-window'
+import { useShow } from '@/shared/ui/show-context'
 import { usePicture } from '@/shared/ui/use-picture'
 import { portraitQuery, usePortraitRemove, usePortraitUpload } from '../api'
 import { initials } from './initials'
@@ -96,6 +97,24 @@ export function PortraitPlate({
     wantFocus.current = false
     requestAnimationFrame(() => target.focus())
   }, [src, loading, focusRequest])
+  // RYT-266: the DM shows the portrait alone; whose it is never leaves with it.
+  const tools = useShow()
+  const showButton = tools && path && src && (
+    <Button
+      leftSection={<SmartphoneNfc size={18} aria-hidden="true" />}
+      onClick={() =>
+        tools.show({
+          source: { bucket: 'character-portraits', full: path },
+          src,
+          title: '',
+          alt: '',
+          label: name,
+        })
+      }
+    >
+      {t('showing.show')}
+    </Button>
+  )
   const closeViewer = () => {
     setViewer(false)
     setAsking(false)
@@ -275,6 +294,7 @@ export function PortraitPlate({
                     >
                       {t(path ? 'inventory.portrait.replace' : 'inventory.portrait.add')}
                     </Button>
+                    {showButton}
                     {path && (
                       <Button
                         ref={removeButton}
@@ -292,7 +312,9 @@ export function PortraitPlate({
                     exactly where Remove was. */}
                 <CopyArtPrompt subject={artSubject ?? { kind: 'character', name }} />
               </>
-            ) : undefined
+            ) : (
+              showButton || undefined
+            )
           }
         />
       )}

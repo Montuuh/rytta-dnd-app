@@ -1205,7 +1205,7 @@ campaign and nothing else.
 | Anon                                           | No execution                       | No execution                                      | No execution          | No execution                     | No                                       | Nothing        |
 | Outsider, removed member, admin without access | `Forbidden`                        | Empty; `Forbidden`                                | `Forbidden`           | `Forbidden`                      | No                                       | Their own      |
 | DM of another campaign                         | `Forbidden`                        | Empty; `Forbidden`                                | `Forbidden`           | `Forbidden`                      | No                                       | Their own      |
-| Player who was chosen                          | `Forbidden`                        | Theirs                                            | Only if for everybody | Own, kept, with the chronicle on | While shown; kept, with the chronicle on | Their own      |
+| Player who was chosen                          | `Forbidden`                        | Theirs                                            | What is for everybody | Own, kept, with the chronicle on | While shown; kept, with the chronicle on | Their own      |
 | Player who was not chosen                      | `Forbidden`                        | Empty; `Forbidden` as for one that does not exist | `null`                | Without it                       | No, also knowing the path                | Their own      |
 | Player who is absent                           | `Forbidden`                        | Empty; `Forbidden`                                | `null`                | What they were shown before      | What they keep                           | Their own      |
 | DM (admin access included)                     | Yes                                | Empty; `Forbidden`                                | For everybody only    | Everything, with whom            | Every one that a show names              | Their own      |
@@ -1214,13 +1214,16 @@ campaign and nothing else.
 - **Whoever was not chosen cannot tell.** Nothing they can read changes: no row, signal, revision, count or
   answer. The refusal of `mark_show` and of a file is the one for something that does not exist. `others` is who it
   was shown to and does not move when one of them gets something else. `tabletop_live` changes only with a show for
-  everybody, to clear an old story card.
+  everybody, to clear an old story card. The end of a game ends the shows before the absent come back. The table
+  screen of a Player goes on with what is for everybody while they have something of their own.
+- The chronicle's shelf (`get_chronicles`) has the Álbum for whoever has something in "Mostrado", as `list_shown` would
+  give it to them. It is the answer to the caller: no row of `chronicle_places`, which everybody reads, nor a signal.
 - **No name the DM did not write for them.** A Player's answer has no `label`, account id, path of an original, nor
   who has opened it. `by` is the username of a member, or null: never an email, nor an administrator.
 - `Forbidden` is the same for a campaign that does not exist and comes before any value is looked at. The writes of
   the DM check access, lock the campaign and check again. Stopping or removing one that is not there is no error.
-- Locks go campaign, shows, people, `tabletop_live`, signals by account id. `mark_show` takes its own row and then the
-  signals.
+- Locks go campaign, shows, people, `tabletop_live`, signals by account id. `mark_show` holds the show, shared, then
+  its own row and the signals, so an end waits for an opening and closes the row it wrote.
 - A list of people with somebody who left, is absent or is not a Player is refused whole (`People changed`).
 - The words are checked before the constraints, whose errors would print them in the log. `campaign_requests` keeps a
   digest and the id of the show.

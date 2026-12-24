@@ -1,7 +1,16 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { ActionIcon, Button, Modal as MantineModal, Text } from '@mantine/core'
 import { useElementSize } from '@mantine/hooks'
-import { ChevronLeft, ChevronRight, Info, Lock, X, ZoomIn, ZoomOut } from 'lucide-react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  Info,
+  Lock,
+  SmartphoneNfc,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   containedSize,
@@ -18,8 +27,11 @@ import {
 import { Drawer, Modal } from '@/shared/ui/overlays'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { afterOverlayEntriesSettle, useBackToClose } from '@/shared/ui/use-back-to-close'
-import { useAlbumWrites } from '../album-api'
-import { portraitOf, type Album, type Picture } from '../domain/album'
+import { useCampaign } from '@/features/campaigns'
+import { albumShowable } from '@/features/showing'
+import { useShow } from '@/shared/ui/show-context'
+import { useAlbumWrites, usePictureUrl } from '../album-api'
+import { playersFind, portraitOf, type Album, type Picture } from '../domain/album'
 import type { Chronicle } from '../domain/chronicle'
 import { useSaveFailed, useUndoNotice } from './feedback'
 import { PictureDetails } from './picture-details'
@@ -59,6 +71,9 @@ export function PictureViewer({
   const [confirming, setConfirming] = useState<Picture | null>(null)
   useBackToClose(true, onClose)
   const picture = pictures[index]!
+  const campaign = useCampaign()
+  const tools = useShow()
+  const thumb = usePictureUrl(tools ? picture.thumb_path : null).data ?? null
   const names = picture.people
     .map((id) => chronicle.people.find((p) => p.id === id)?.name)
     .filter(Boolean)
@@ -411,6 +426,25 @@ export function PictureViewer({
                     .filter(Boolean)
                     .join(' · ')}
                 </span>
+                {tools && (
+                  <Button
+                    className="chr-viewer-show"
+                    leftSection={<SmartphoneNfc size={18} aria-hidden="true" />}
+                    onClick={() =>
+                      tools.show(
+                        albumShowable(picture, {
+                          src: thumb,
+                          playersRead:
+                            (campaign.player_modules ?? []).includes('chronicles') &&
+                            playersFind(album, picture),
+                          unnamed: t('showing.kind.picture'),
+                        }),
+                      )
+                    }
+                  >
+                    {t('showing.show')}
+                  </Button>
+                )}
               </div>
             </div>
             {details && !phone && (

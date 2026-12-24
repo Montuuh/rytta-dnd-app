@@ -10,6 +10,7 @@ import {
 } from './fixtures/identity.ts'
 import { capture, expectTouchTargets, expectArtPrompt } from './fixtures/audit.ts'
 import { combatServer } from './fixtures/combat.ts'
+import { showingFixture } from './fixtures/showing.ts'
 import { tabletopServer } from './fixtures/tabletop.ts'
 
 // RYT-055–062 (ADR 032): the tabletop library, generator, editor, table screen and Player view.
@@ -704,7 +705,7 @@ test('RYT-055 the table screen shows only what the table may see', async ({ page
   await expect(table.locator('.tt-pin')).toHaveCount(0)
   await expect(table.locator('.tt-door')).toHaveCount(0)
   await expect(table.locator('.tt-fog.is-opaque')).toHaveCount(1)
-  await expect(page.getByRole('status')).toContainText('Puente de Vado')
+  await expect(page.getByRole('status').filter({ hasText: /./ })).toContainText('Puente de Vado')
   const ruler = page.getByRole('button', { name: 'Regla', exact: true })
   await ruler.click()
   const surface = table.locator('.tt-table-measure')
@@ -921,6 +922,7 @@ test('RYT-056–062 story cards, audio, props, areas, fog and events from the ed
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   const { server } = await prepare(page)
+  const showing = await showingFixture(page)
   const sceneId = seedScene(server)
   await page.goto(`./campaign/${campaignId}/tabletop/${sceneId}`)
   await expect(page.getByRole('heading', { level: 1, name: 'Puente de Vado' })).toBeVisible({
@@ -928,17 +930,26 @@ test('RYT-056–062 story cards, audio, props, areas, fog and events from the ed
   })
   await expect(page.getByText('En la mesa', { exact: true })).toBeVisible()
 
-  // Story: write a card and show it on the table.
+  // Story: write a card and show it to the table (RYT-266): a show like any other, not the map's plate.
   let panel = await openPanel(page, info, 'Historia')
   await panel.getByRole('button', { name: 'Nueva carta de historia' }).click()
   await panel.getByLabel('Título').fill('Llegada al vado')
   await expectArtPrompt(panel, page, /^Story card illustration .*"Llegada al vado"/)
   await panel.getByLabel('Texto para leer en voz alta').fill('Las ranas callan de golpe.')
   await panel.getByRole('button', { name: 'Guardar la carta' }).click()
-  await panel.getByRole('button', { name: 'Mostrar en la mesa' }).click()
-  await expect(panel.getByRole('button', { name: 'Quitar de la mesa' })).toBeVisible()
-  expect(server.live.card_id).toBe(server.cards[0]!.id)
+  await expect(panel.getByRole('button', { name: 'Mostrar: Llegada al vado' })).toBeVisible()
+  await evidence(page, info, 'story')
   await expectTouchTargets(panel, 'button:visible')
+  await panel.getByRole('button', { name: 'Mostrar: Llegada al vado' }).click()
+  const send = page.getByRole('dialog', { name: 'Mostrar a', exact: true })
+  await send.getByRole('button', { name: /^Mostrar/ }).click()
+  await expect.poll(() => showing.sent('show_to_table').length).toBe(1)
+  expect(showing.sent('show_to_table')[0]!.body.what).toMatchObject({
+    kind: 'card',
+    content: { title: 'Llegada al vado', body: 'Las ranas callan de golpe.' },
+  })
+  await expect(send).toHaveCount(0)
+  expect(server.live.card_id).toBeNull()
   await closePanel(page, info)
 
   // Audio: a synthesized ambience and an effect, played by the table.
@@ -1537,4 +1548,82 @@ test('RYT-131 every scene card in the library is visible and none covers another
       expect(across > 1 && down > 1, `scene cards ${i} and ${j} overlap`).toBe(false)
     })
   })
+})
+
+/** A scene whose event shows a story card, open in the editor with that event chosen. */
+async function chosenEvent(page: Page, info: TestInfo) {
+  const { server } = await prepare(page)
+  const showing = await showingFixture(page)
+  const sceneId = seedScene(server)
+  const card = server.act('save_tabletop_card', {
+    target_campaign: campaignId,
+    target_card: null,
+    request_id: 'card',
+    fields: { title: 'Suena la campana', body: 'Tres golpes.', image_path: null },
+  }) as { id: string }
+  const event = server.items.find((i) => i.kind === 'event')!
+  event.secret = { actions: { card_id: card.id, ambience: 'rain' } }
+  await page.goto(`./campaign/${campaignId}/tabletop/${sceneId}`)
+  const pin = page.getByRole('button', { name: 'Evento: Emboscada' })
+  await expect(pin).toBeVisible({ timeout: 15_000 })
+  await pin.focus()
+  await page.keyboard.press('Enter')
+  const inspector = phone(info)
+    ? page.getByRole('dialog', { name: 'Selección' })
+    : page.locator('.tt-inspector')
+  return { server, showing, event, card, inspector, sceneId }
+}
+const fired = (server: ReturnType<typeof tabletopServer>) =>
+  server.calls.filter(({ method }) => method === 'fire_tabletop_event')
+
+test('RYT-266 an event of the map shows its card to everybody, and stands when that fails', async ({
+  page,
+}, info) => {
+  const { server, showing, event, inspector } = await chosenEvent(page, info)
+  showing.fail('show_to_table')
+  await inspector.getByRole('button', { name: 'Activar el evento' }).click()
+  const failure = page.getByRole('alert').filter({ hasText: 'Suena la campana' })
+  await expect(failure).toHaveText(
+    /^El evento se ha activado, pero «Suena la campana» no se ha mostrado\./,
+  )
+  // The rest of the event stands, and the map's own plate is left alone.
+  expect(event.data.fired).toBe(true)
+  expect(server.live).toMatchObject({ ambience: 'rain', card_id: null })
+  expect(fired(server).map(({ body }) => body.with_card)).toEqual([false])
+  // On a phone the event's sheet leaves the board in sight, where it is said.
+  if (phone(info)) await expect(page.getByRole('dialog')).toHaveCount(0)
+  await evidence(page, info, 'event-card-failed')
+  await expectTouchTargets(failure, 'button:visible')
+  await failure.getByRole('button', { name: 'Reintentar' }).click()
+  await expect(failure).toHaveCount(0)
+  const last = showing.sent('show_to_table').at(-1)!
+  expect(last.body).toMatchObject({
+    people: null,
+    what: { kind: 'card', content: { title: 'Suena la campana', body: 'Tres golpes.' } },
+  })
+  // Trying again shows the card alone: the event is not fired twice.
+  expect(fired(server)).toHaveLength(1)
+})
+
+test('RYT-266 a card put on the map by an app not yet updated can be taken away', async ({
+  page,
+}, info) => {
+  const { server, showing, event, card, sceneId } = await chosenEvent(page, info)
+  // The four named arguments of the app released before.
+  server.act('fire_tabletop_event', {
+    target_campaign: campaignId,
+    target_item: event.id,
+    reset: false,
+    request_id: 'old',
+  })
+  expect(server.live.card_id).toBe(card.id)
+  await page.goto(`./campaign/${campaignId}/tabletop/${sceneId}`)
+  await expect(page.getByRole('button', { name: /^Evento/ }).first()).toBeVisible({
+    timeout: 15_000,
+  })
+  const panel = await openPanel(page, info, 'Historia')
+  await panel.getByRole('button', { name: 'Quitar de la mesa' }).click()
+  await expect.poll(() => server.live.card_id).toBeNull()
+  await expect(panel.getByRole('button', { name: 'Quitar de la mesa' })).toHaveCount(0)
+  expect(showing.sent('show_to_table')).toEqual([])
 })

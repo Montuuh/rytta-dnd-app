@@ -32,3 +32,12 @@ export function nextShow(
   const elsewhere = here !== 'hub' && (here === 'away' || here.campaign !== show.campaign_id)
   return { show, elsewhere }
 }
+
+/** The campaigns where something came or went between two answers; opening or closing it is neither. */
+export function changedCampaigns(before: readonly MyShow[], now: readonly MyShow[]): string[] {
+  const other = (from: readonly MyShow[], to: readonly MyShow[]) => {
+    const known = new Set(to.map(({ id }) => id))
+    return from.filter(({ id }) => !known.has(id)).map((show) => show.campaign_id)
+  }
+  return [...new Set([...other(before, now), ...other(now, before)])]
+}

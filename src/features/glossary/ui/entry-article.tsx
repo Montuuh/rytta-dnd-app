@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { entryOriginById } from '@/shared/api/pack-origins'
 import { usePackOrigins } from '@/shared/ui/pack-origins-context'
+import { PinSlot } from '@/shared/ui/pin-slot'
 import type { GlossaryEntry } from '../domain/catalog'
 import { homebrewParagraphs, type HomebrewEntry } from '../domain/homebrew'
 import { factKeys, type Block, type EntryBody, type FactKey } from '../domain/types'
@@ -290,6 +291,7 @@ export function EntryArticle({
             <span className="gl-edition">{t('glossary.homebrewTag')}</span>
           )}
           <div className="gl-entry-actions">
+            <PinSlot kind="rule" id={entry.id} name={entry.name} />
             {homebrew ? (
               <EntryActions target={{ homebrew }} />
             ) : (

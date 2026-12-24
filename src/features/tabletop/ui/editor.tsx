@@ -37,6 +37,7 @@ import { useAuth } from '@/features/auth'
 import { combatStateQuery, useCombatRealtime, type Combatant } from '@/features/combat'
 import { ShowError } from '@/features/showing'
 import { useShow } from '@/shared/ui/show-context'
+import { useAside, usePageAtLeast } from '@/shared/ui/use-page-at-least'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { libraryQuery, tabletopQuery, useTabletopAction, useTabletopRealtime } from '../api'
 import { TableAudio } from '../audio/engine'
@@ -214,12 +215,13 @@ function EditorBody({
   const [tool, setToolState] = useState<Tool>('select')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   // Wide screens open the Tokens panel beside the board; narrower ones keep the board clear.
-  const roomy = useMediaQuery('(min-width: 75em)', undefined, { getInitialValueInEffect: false })
+  const roomy = usePageAtLeast(75)
   // Portrait tablets keep the board full width: tools in a row under it, panels below it.
-  const narrow = useMediaQuery('(max-width: 61.99em)', undefined, {
-    getInitialValueInEffect: false,
-  })
-  const compact = narrow && !phone
+  const compact = !usePageAtLeast(62) && !phone
+  // Beside the DM's cheat sheet a portrait tablet leaves a phone's width: the words of one.
+  const aside = useAside()
+  const tight = !usePageAtLeast(40) && aside
+  const short = phone || tight
   const root = useRef<HTMLDivElement>(null)
   /** The keyboard cursor: a square the arrows move and Enter acts on with the current tool. */
   const [cursor, setCursor] = useState<[number, number] | null>(null)
@@ -227,6 +229,16 @@ function EditorBody({
   const [moving, setMoving] = useState<string | null>(null)
   const [notice, setNotice] = useState<{ message: string; undo?: () => void } | null>(null)
   const [panel, setPanel] = useState<Panel | null>(roomy ? 'tokens' : null)
+  // The panel that opened by itself gives its room to the sheet, and has it back after it.
+  const [asideSeen, setAsideSeen] = useState(aside)
+  const [gave, setGave] = useState(false)
+  if (asideSeen !== aside) {
+    setAsideSeen(aside)
+    const gives = aside && !roomy && panel === 'tokens'
+    if (gives) setPanel(null)
+    else if (!aside && roomy && gave && panel === null) setPanel('tokens')
+    setGave(gives)
+  }
   const [drag, setDrag] = useState<(DragOverride & { ox: number; oy: number }) | null>(null)
   const [measure, setMeasure] = useState<Point[]>([])
   const [measureEnd, setMeasureEnd] = useState<Point | null>(null)
@@ -1533,7 +1545,7 @@ function EditorBody({
   return (
     <div
       ref={root}
-      className={`tt-editor ${phone ? 'is-phone' : compact ? 'is-compact' : 'is-wide'}`}
+      className={`tt-editor ${phone ? 'is-phone' : compact ? 'is-compact' : 'is-wide'}${roomy ? ' is-roomy' : ''}`}
     >
       <header className="tt-head">
         <Link to=".." relative="path" className="tt-back" aria-label={t('tabletop.backToLibrary')}>
@@ -1563,7 +1575,7 @@ function EditorBody({
             }
             loading={action.isPending && action.variables?.kind === 'live'}
           >
-            {phone ? t('tabletop.putOnTableShort') : t('tabletop.putOnTable')}
+            {short ? t('tabletop.putOnTableShort') : t('tabletop.putOnTable')}
           </Button>
         )}
         <div className="tt-head-actions">
@@ -1580,7 +1592,7 @@ function EditorBody({
                 )
               }
             >
-              {phone ? t('tabletop.frame.hereShort') : t('tabletop.frame.here')}
+              {short ? t('tabletop.frame.hereShort') : t('tabletop.frame.here')}
             </Button>
           )}
           {phone ? (
@@ -1840,7 +1852,7 @@ function EditorBody({
             {t('tabletop.boardHelp')}
           </p>
           {(phone || compact) && (
-            <ToolKit tool={tool} onChange={setTool} variant={phone ? 'tray' : 'row'} />
+            <ToolKit tool={tool} onChange={setTool} variant={short ? 'tray' : 'row'} />
           )}
         </div>
         {!phone && (

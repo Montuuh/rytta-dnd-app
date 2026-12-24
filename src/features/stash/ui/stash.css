@@ -785,13 +785,13 @@ button.stash-person {
   justify-content: flex-end;
   position: fixed;
   z-index: 150;
-  left: 50%;
+  left: calc(50% - var(--aside-w) / 2);
   bottom: max(12px, env(safe-area-inset-bottom));
   transform: translateX(-50%);
   display: flex;
   align-items: center;
   gap: 6px 10px;
-  width: min(560px, calc(100vw - 24px));
+  width: min(560px, calc(100vw - var(--aside-w) - 24px));
   padding: 8px 6px 8px 16px;
   border: 1px solid var(--app-accent);
   border-radius: 12px;

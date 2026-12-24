@@ -4,12 +4,18 @@ export type SheetLanguage = keyof Both
 /** Where a rule without a Glossary entry comes from. The Spanish edition of 5.1 was not at hand. */
 export type SrdSource = { doc: '5.2.1' | '5.1'; page: { en: number; es?: number } }
 
+/**
+ * A shorter wording for the whole sheet, where the four leaves have to fit on a tablet that stands on
+ * the table. It leaves nothing out that would make the rest false: what goes is in the line itself.
+ */
+export type Glance = { name?: Both; text: Both }
+
 /** A short rule. With `entry`, the whole rule is that Glossary entry; without one, it cites its page. */
-export type Line = { id: string; name: Both; text: Both } & (
+export type Line = { id: string; name: Both; text: Both; glance?: Glance } & (
   { entry: string; source?: undefined } | { entry: null; source: SrdSource }
 )
 
-export type Section = { id: string; title: Both | null; lines: Line[] }
+export type Section = { id: string; title: Both | null; glance?: Both; lines: Line[] }
 
 /**
  * Distances are written as `{5}`, in feet, and read in the reader's unit (ADR 076). Pass `format`

@@ -26,6 +26,9 @@ export {
   type MemberCharacterView,
 } from './ui/member-characters'
 export { hasActiveCharacter } from './domain/roster'
+// RYT-268: the DM's cheat sheet works out the party's passive values as the sheet does.
+export { skillBonus, spellcasting } from './domain/rules'
+export { buildSchema } from './domain/sheet'
 // RYT-168: the library edits classes and subclasses.
 export { classIndexSchema, subclassIndexSchema } from './domain/class-catalog'
 export {

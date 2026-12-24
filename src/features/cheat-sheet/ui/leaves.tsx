@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { useReducedMotion } from '@mantine/hooks'
+import { ChevronLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { useBackToClose } from '@/shared/ui/use-back-to-close'
 import {
   combatSections,
   conditionLines,
@@ -12,15 +14,17 @@ import {
   sortedByName,
 } from '../content'
 import { leafKeys, type LeafKey } from '../domain/leaves'
+import { AtAGlance } from './at-a-glance'
 import { LeafMine } from './leaf-mine'
 import { Lines, LineSection } from './line'
 import { Now } from './now'
+import { closeMine } from './open-sheet'
 import { panelId, tabId } from './panel-ids'
 import { Party } from './party'
 import { useSheetPlace } from './place'
 import { Hinges } from './sheet-parts'
 import { sheetStore, useSheetStore, type OpenRule } from './store'
-import { Difficulties, PaceSection, PairsSection, TableSection } from './tables'
+import { PaceSection, PairsSection, TableSection } from './tables'
 import { useWording } from './use-wording'
 import { WholeRule } from './whole-rule'
 import './leaves.css'
@@ -32,9 +36,7 @@ function CombatLeaf({ scroller }: LeafProps) {
   const { userId, campaignId } = useSheetPlace()
   return (
     <>
-      {Now && userId && campaignId && (
-        <Now userId={userId} campaignId={campaignId} scroller={scroller} />
-      )}
+      {userId && campaignId && <Now userId={userId} campaignId={campaignId} scroller={scroller} />}
       {combatSections.map((section) => (
         <LineSection
           key={section.id}
@@ -58,7 +60,7 @@ function ChecksLeaf({ active }: LeafProps) {
   const place = useSheetPlace()
   return (
     <>
-      {Party ? <Party {...place} active={active} /> : <Difficulties />}
+      <Party {...place} active={active} />
       <PairsSection table={objectArmor} />
       <TableSection table={objectHitPoints} />
       <TableSection table={damageByLevel} />
@@ -80,7 +82,7 @@ function RoadLeaf() {
 
 function MineLeaf({ active }: LeafProps) {
   const place = useSheetPlace()
-  return LeafMine && <LeafMine {...place} active={active} />
+  return <LeafMine {...place} active={active} />
 }
 
 const inside: Record<LeafKey, (props: LeafProps) => ReactNode> = {
@@ -91,14 +93,29 @@ const inside: Record<LeafKey, (props: LeafProps) => ReactNode> = {
   mine: MineLeaf,
 }
 
+function LeafText({ leaf, active, scroller }: LeafProps & { leaf: LeafKey }) {
+  const { t } = useTranslation()
+  const Inside = inside[leaf]
+  return (
+    <>
+      <Inside active={active} scroller={scroller} />
+      {leaf !== 'mine' && (
+        <p className="chs-source">
+          {leaf === 'checks'
+            ? t('cheat.sourceChecks', { page: damageByLevel.source?.page.en ?? '' })
+            : t('cheat.source')}
+        </p>
+      )}
+    </>
+  )
+}
+
 /** One leaf, with its own scrolling, so it keeps its place while the others are read. */
 export function Leaf({ leaf, active }: { leaf: LeafKey; active: boolean }) {
-  const { t } = useTranslation()
   const scroller = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     if (scroller.current) scroller.current.scrollTop = sheetStore.placeOf(leaf)
   }, [leaf])
-  const Inside = inside[leaf]
   return (
     <div className="chs-leaf" inert={!active}>
       <div
@@ -111,17 +128,112 @@ export function Leaf({ leaf, active }: { leaf: LeafKey; active: boolean }) {
         tabIndex={0}
         onScroll={({ currentTarget }) => sheetStore.keepPlace(leaf, currentTarget.scrollTop)}
       >
-        <Inside active={active} scroller={scroller} />
-        {leaf !== 'mine' && (
-          <p className="chs-source">
-            {leaf === 'checks'
-              ? t('cheat.sourceChecks', { page: damageByLevel.source?.page.en ?? '' })
-              : t('cheat.source')}
-          </p>
-        )}
+        <LeafText leaf={leaf} active={active} scroller={scroller} />
       </div>
       <Hinges />
     </div>
+  )
+}
+
+/**
+ * One of the four leaves that stand open together, under its name. It starts at the top: how far
+ * down it was read at the side is still there for when the sheet goes back.
+ */
+function Standing({ leaf, covered }: { leaf: LeafKey; covered: boolean }) {
+  const { t } = useTranslation()
+  const scroller = useRef<HTMLDivElement>(null)
+  const name = `${panelId(leaf)}-name`
+  return (
+    <div className="chs-leaf" inert={covered}>
+      <section className="chs-page" aria-labelledby={name}>
+        <h3 className="chs-page-name" id={name}>
+          {t(`cheat.leaf.${leaf}`)}
+        </h3>
+        <div
+          ref={scroller}
+          className="chs-scroll"
+          role="group"
+          id={panelId(leaf)}
+          aria-labelledby={name}
+          tabIndex={0}
+          // A rule opens in the place of the leaf it was touched in.
+          onClickCapture={({ target }) => {
+            if (target instanceof Element && target.closest('[data-line]')) sheetStore.show(leaf)
+          }}
+        >
+          <LeafText leaf={leaf} active scroller={scroller} />
+        </div>
+      </section>
+      <Hinges />
+    </div>
+  )
+}
+
+/** "Lo tuyo" over the four leaves, with the way back to them. */
+function MineOver({ covered }: { covered: boolean }) {
+  const { t } = useTranslation()
+  const scroller = useRef<HTMLDivElement>(null)
+  const back = useRef<HTMLButtonElement>(null)
+  useBackToClose(true, closeMine)
+  useEffect(() => {
+    back.current?.focus({ preventScroll: true })
+    return () => {
+      // WebKit gives a pressed button's focus to the dialog around it, or it fell with the leaf.
+      const active = document.activeElement
+      if (active === document.body || active?.matches('[role="dialog"]'))
+        document.querySelector<HTMLElement>('[data-cheat-mine]')?.focus({ preventScroll: true })
+    }
+  }, [])
+  return (
+    <div className="chs-leaf" inert={covered}>
+      <div
+        ref={scroller}
+        className="chs-scroll"
+        role="region"
+        id={panelId('mine')}
+        aria-label={t('cheat.leaf.mine')}
+      >
+        <button type="button" ref={back} className="chs-back" onClick={closeMine}>
+          <ChevronLeft size={18} aria-hidden="true" />
+          {t('cheat.four')}
+        </button>
+        <LeafText leaf="mine" active scroller={scroller} />
+      </div>
+      <Hinges />
+    </div>
+  )
+}
+
+/** The four leaves at once, each with its own scrolling where it does not fit. */
+function Board({ leaf, mine, rule }: { leaf: LeafKey; mine: boolean; rule: OpenRule | null }) {
+  const whole = rule && <WholeRule key={rule.entry} rule={rule} leaf={leaf} standing />
+  return (
+    <>
+      <div className="chs-board" inert={mine}>
+        <AtAGlance value={true}>
+          {leafKeys
+            .filter((key) => key !== 'mine')
+            .map((key) => {
+              const read = !mine && key === leaf
+              return (
+                <div key={key} className="chs-stand" data-leaf={key}>
+                  <Standing leaf={key} covered={read && rule !== null} />
+                  {read && whole}
+                </div>
+              )
+            })}
+        </AtAGlance>
+      </div>
+      {mine && (
+        <>
+          <div className="chs-veil" onClick={closeMine} />
+          <div className="chs-over chs-stand">
+            <MineOver covered={rule !== null} />
+            {whole}
+          </div>
+        </>
+      )}
+    </>
   )
 }
 
@@ -188,7 +300,8 @@ function Strip({ leaf, covered }: { leaf: LeafKey; covered: boolean }) {
 
 /** The leaves, or a rule of theirs read whole over them: they stay where they are under it. */
 export function Leaves() {
-  const { leaf, rule } = useSheetStore()
+  const { leaf: named, rule, shape, mine } = useSheetStore()
+  const leaf = mine ? 'mine' : named
   const last = useRef<OpenRule | null>(null)
   useLayoutEffect(() => {
     const from = last.current
@@ -201,6 +314,7 @@ export function Leaves() {
       ?.querySelector<HTMLElement>(`[data-line="${from.line}"]`)
       ?.focus({ preventScroll: true })
   }, [rule, leaf])
+  if (shape === 'whole') return <Board leaf={leaf} mine={mine} rule={rule} />
   return (
     <>
       <Strip leaf={leaf} covered={rule !== null} />

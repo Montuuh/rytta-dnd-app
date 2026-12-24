@@ -382,7 +382,16 @@
   font-weight: 600;
 }
 .gl-entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   margin-left: auto;
+}
+/* On a phone the kind, the pin and the house rule share one line: the pin goes without its word. */
+@media (max-width: 47.99em) {
+  .gl-entry:not([data-compact]) .gl-entry-actions .pin-word {
+    display: none;
+  }
 }
 /* Entry actions: 44px icon buttons that sit on the right of the kind line or a house rule. */
 .gl-actions {

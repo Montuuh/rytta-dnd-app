@@ -1029,8 +1029,9 @@ button.tt-token:focus-visible {
   align-items: start;
   min-height: 0;
 }
-/* Below 75em the sheet floats over the board instead of narrowing it. */
-@media (max-width: 74.99em) {
+/* Without the room of 75em (the editor says when: `is-roomy`) the sheet floats over the board instead
+   of narrowing it. */
+:where(.tt-editor:not(.is-roomy)) {
   .tt-dock {
     grid-template-columns: auto;
   }
@@ -3523,4 +3524,38 @@ html.tt-pm-mode {
 .tt-pm .tt-token.is-active::after {
   inset: calc(-6px * min(var(--tt-label-k, 1), 1.5));
   border-width: calc(3px * min(var(--tt-label-k, 1), 1.5));
+}
+
+/* RYT-268: beside the DM's cheat sheet the board has what is left of the window, and on a portrait
+   tablet the option strip is one scrolling row, as on a phone. */
+html[data-aside] .app-layout:has(.tt-editor) main {
+  margin-left: 0;
+}
+html[data-aside='narrow'] {
+  /* Both actions on the row under the title, so the map starts one row higher. */
+  .tt-head-actions {
+    display: contents;
+  }
+  .tt-head {
+    column-gap: 6px;
+  }
+  .tt-head-actions > .mantine-Button-root {
+    padding-inline: 6px;
+  }
+  .tt-strip {
+    flex-wrap: nowrap;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+  .tt-strip > *,
+  .tt-strip .bst-tiles-grid > * {
+    flex: none;
+  }
+  .tt-strip .bst-tiles-grid {
+    flex-wrap: nowrap;
+  }
+  .tt-strip > .tt-readout-hint {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
 }

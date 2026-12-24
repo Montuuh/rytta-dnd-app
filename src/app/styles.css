@@ -355,11 +355,29 @@ a.brand-bar {
 /* The height of those notices, which `useNoticesHeight` measures: whatever sticks to the top of a page
    stops under them, and what is scrolled to lands under them. Not in a dialog, which is over them. */
 html {
+  /* What stands at the right of the page takes this much, while it stands: `holdAside`
+     (src/shared/ui/use-page-at-least.ts), which knows the same number. */
+  --aside-size: 21.5rem;
+  --aside-w: 0px;
   --notices-h: 0px;
   scroll-padding-top: var(--notices-h);
 }
 :is([role='dialog'], [role='alertdialog']) {
   --notices-h: 0px;
+}
+/* RYT-268: the page beside the DM's cheat sheet. The header and the notices keep the whole window;
+   what floats over the page keeps to the page. Its layout asks `usePageAtLeast`, and its styles
+   `html[data-aside='narrow']`, which is a page as narrow as a phone's. No container around it: older
+   Safari would pin what is fixed in it to that box. */
+html[data-aside] {
+  --aside-w: var(--aside-size);
+}
+html[data-aside] .workspace > main {
+  width: calc(100% - var(--aside-w));
+  margin-left: max(0px, calc((100% - var(--aside-w) - 1360px) / 2));
+}
+html[data-aside='narrow'] .workspace > main {
+  padding: 22px 16px;
 }
 
 /* RYT-013: connection line under the header. Opaque, so content scrolling under it never shows. */
@@ -1897,10 +1915,10 @@ html[data-mantine-color-scheme='light'] {
 .undo-fuse {
   position: fixed;
   z-index: 150;
-  left: 50%;
+  left: calc(50% - var(--aside-w) / 2);
   bottom: max(12px, env(safe-area-inset-bottom));
   transform: translateX(-50%);
-  width: min(560px, calc(100vw - 24px));
+  width: min(560px, calc(100vw - var(--aside-w) - 24px));
   display: flex;
   align-items: center;
   gap: 10px;
@@ -3503,11 +3521,11 @@ html[data-mantine-color-scheme='light'] .order-counter {
 }
 .save-pill-region {
   position: fixed;
-  left: 50%;
+  left: calc(50% - var(--aside-w) / 2);
   bottom: 24px;
   transform: translateX(-50%);
   z-index: 190;
-  width: min(92vw, 480px);
+  width: min(92vw - var(--aside-w), 480px);
   pointer-events: none;
 }
 .save-pill {
@@ -4583,10 +4601,10 @@ html[data-mantine-color-scheme='light'] .order-counter {
 .update-notice {
   position: fixed;
   z-index: 130;
-  left: 50%;
+  left: calc(50% - var(--aside-w) / 2);
   bottom: max(12px, env(safe-area-inset-bottom));
   transform: translateX(-50%);
-  width: min(520px, calc(100vw - 24px));
+  width: min(520px, calc(100vw - var(--aside-w) - 24px));
   display: flex;
   flex-wrap: wrap;
   align-items: center;

@@ -1,0 +1,27 @@
+/* RYT-268: "Fijar". Quiet, the same everywhere; what is pinned has its pin filled in. */
+.pin-button {
+  flex: none;
+  height: auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 10px;
+  color: var(--app-accent);
+  font-weight: 600;
+}
+.pin-button .mantine-Button-label {
+  gap: 7px;
+  overflow: visible;
+}
+.pin-button[data-look='mark'] {
+  padding-inline: 0;
+}
+.pin-button svg {
+  flex: none;
+}
+.pin-button[data-pinned] svg {
+  fill: currentColor;
+}
+/* On the line of a creature's name, which is no taller for it. */
+.sb-name-row .pin-button {
+  margin-block: -12px;
+}

@@ -7,3 +7,7 @@ export { openSearch } from './ui/open-search'
 export { useSearchStore } from './ui/search-store'
 export { forgetSearches } from './domain/recents'
 export { viewPlayerAction } from './domain/view-player'
+// RYT-268: a pinned thing says the same as the search does, and leads to the same place.
+export { answerOf, ruleResult, type SearchAnswer } from './domain/answer'
+export { creatureRoute, storeRoute } from './domain/routes'
+export { useSearchText } from './ui/use-search-text'

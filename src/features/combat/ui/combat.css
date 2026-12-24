@@ -403,10 +403,10 @@ button.combat-row-main:focus-visible {
 }
 .combat-turn-bar {
   position: fixed;
-  left: 50%;
+  left: calc(50% - var(--aside-w) / 2);
   transform: translateX(-50%);
   bottom: calc(var(--bottom-nav-h) + 10px + env(safe-area-inset-bottom));
-  width: min(720px, calc(100vw - 24px));
+  width: min(720px, calc(100vw - var(--aside-w) - 24px));
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -547,9 +547,9 @@ button.combat-row-main:focus-visible {
 .combat-toast {
   position: fixed;
   top: calc(12px + env(safe-area-inset-top));
-  left: 50%;
+  left: calc(50% - var(--aside-w) / 2);
   transform: translateX(-50%);
-  width: min(560px, calc(100vw - 24px));
+  width: min(560px, calc(100vw - var(--aside-w) - 24px));
   z-index: 1000;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
   border-radius: 12px;
@@ -1344,26 +1344,27 @@ button.combat-row-main:focus-visible {
 .combat-recap-cols {
   display: none;
 }
+/* Beside the DM's cheat sheet the page may be as narrow as a phone's: `data-aside` (styles.css). */
 @media (min-width: 40em) {
-  .combat-recap-row,
-  .combat-recap-cols {
+  :where(html:not([data-aside='narrow'])) .combat-recap-row,
+  :where(html:not([data-aside='narrow'])) .combat-recap-cols {
     grid-template-columns: minmax(0, 1fr) 21rem;
     column-gap: 16px;
   }
-  .combat-recap-cols {
+  :where(html:not([data-aside='narrow'])) .combat-recap-cols {
     display: grid;
     padding: 0 15px;
     font-size: var(--fs-meta);
     font-weight: 700;
     color: var(--app-muted);
   }
-  .combat-recap-cols-stats > span,
-  .combat-recap-stats > div {
+  :where(html:not([data-aside='narrow'])) .combat-recap-cols-stats > span,
+  :where(html:not([data-aside='narrow'])) .combat-recap-stats > div {
     justify-items: end;
     text-align: right;
   }
   /* The header carries the labels on screen; rows keep them for assistive tech only. */
-  .combat-recap-stats dt {
+  :where(html:not([data-aside='narrow'])) .combat-recap-stats dt {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -2510,4 +2511,42 @@ button.combat-row-main:focus-visible {
 .combat-reward {
   display: flex;
   max-width: 52rem;
+}
+
+/* RYT-268: beside the DM's cheat sheet on a portrait tablet the fight is as wide as on a phone, and
+   takes the sizes it has there (the `max-width: 40em` rules above). */
+html[data-aside='narrow'] {
+  .combat-table-now,
+  .combat-table-now.is-rolling {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .combat-table-now.is-rolling {
+    gap: 10px;
+  }
+  .combat-table-now.is-rolling .combat-table-active {
+    font-size: var(--fs-h1);
+  }
+  .combat-rail:not(.is-large) .combat-row-main {
+    gap: 8px;
+    padding: 8px 10px;
+  }
+  .combat-rail:not(.is-large) .combat-token {
+    --token-size: 36px;
+  }
+  .combat-rail.is-large .combat-row-main {
+    gap: 10px;
+    padding: 10px;
+  }
+  .combat-rail.is-large .combat-init {
+    width: 46px;
+    height: 46px;
+    font-size: 1.3rem;
+  }
+  .combat-rail.is-large .combat-token {
+    --token-size: 44px;
+  }
+  .combat-rail.is-large .combat-row-name {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }

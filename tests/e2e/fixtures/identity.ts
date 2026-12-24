@@ -11,6 +11,7 @@ import { nextSessionMethods, nextSessionRpc } from './next-session.ts'
 import { noticesMethods, noticesRpc } from './notices.ts'
 import { stashFixture, stashMethods, stashRpc } from './stash.ts'
 import { showingMethods, showingRpc } from './showing.ts'
+import { cheatMethods, cheatRpc } from './cheat-sheet.ts'
 import {
   createDiceStore,
   type DiceMode,
@@ -1323,6 +1324,14 @@ export async function identityFixture(
         },
         respond,
       )
+    }
+    // RYT-268: the DM's own leaf of the cheat sheet (fixtures/cheat-sheet.ts); empty until written on.
+    if (cheatMethods.has(method)) {
+      // The campaigns that are not the fixture's own are listed as a DM's.
+      const dm =
+        body.target_campaign !== campaignId ||
+        members.find((m) => m.user_id === actor)?.role === 'dm'
+      return cheatRpc(page, method, body, { actor, dm }, respond, () => route.abort())
     }
     if (await (await import('./dm-home.ts')).dmHomeRoute(page, route, method, body)) return
     // RYT-245: table codes and join requests (fixtures/table-join.ts).

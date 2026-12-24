@@ -13,7 +13,14 @@ export type SheetGlossary = { value: GlossaryContextValue; origins: PackOrigins 
 type SheetState = {
   open: boolean
   shape: SheetShape
+  /**
+   * It stays at the side in the fight and the map. Null until the device's mark is read: from then
+   * on each window goes its own way.
+   */
+  kept: boolean | null
   leaf: LeafKey
+  /** In the whole sheet, "Lo tuyo" lies over the four leaves. */
+  mine: boolean
   rule: OpenRule | null
   /** The control the sheet was opened from. */
   opener: HTMLElement | null
@@ -28,7 +35,9 @@ type SheetState = {
 const closed: SheetState = {
   open: false,
   shape: 'over',
+  kept: null,
   leaf: firstLeaf,
+  mine: false,
   rule: null,
   opener: null,
   glossary: null,
@@ -49,18 +58,34 @@ export const sheetStore = {
     listeners.add(listener)
     return () => void listeners.delete(listener)
   },
-  open(at: { leaf: LeafKey; opener: HTMLElement | null }) {
-    if (!state.open) set({ ...at, open: true, rule: null })
+  open(at: { leaf: LeafKey; opener: HTMLElement | null; shape: SheetShape }) {
+    if (!state.open) set({ ...at, open: true, rule: null, mine: false })
+  },
+  /**
+   * The same sheet in another frame: the leaf, its rule and how far each was read go with it. Whole,
+   * it opens at its four leaves.
+   */
+  reshape(shape: SheetShape) {
+    if (state.shape === shape) return
+    const { mine, leaf, rule } = state
+    set({ shape, mine: false, leaf: mine ? 'mine' : leaf, rule: shape === 'whole' ? null : rule })
+  },
+  keep(kept: boolean) {
+    if (state.kept !== kept) set({ kept })
   },
   /** What is on screen stays while the sheet leaves; `gone` drops it. */
   close() {
     if (state.open) set({ open: false })
   },
   gone() {
-    if (!state.open) set({ rule: null, opener: null })
+    if (!state.open) set({ rule: null, opener: null, mine: false })
   },
   show(leaf: LeafKey) {
     if (state.leaf !== leaf || state.rule) set({ leaf, rule: null })
+  },
+  /** "Lo tuyo" over the four leaves of the whole sheet, or put away. */
+  showMine(mine: boolean) {
+    if (state.mine !== mine) set({ mine, rule: null })
   },
   read(rule: OpenRule | null) {
     if (state.rule !== rule) set({ rule })

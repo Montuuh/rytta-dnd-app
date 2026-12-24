@@ -59,6 +59,7 @@ export const roadSections: Section[] = [
           es: 'Al mirar ahí es como si estuvieras cegado.',
           en: 'You’re Blinded when you try to see there.',
         },
+        glance: { text: { es: 'Como si estuvieras cegado.', en: 'You’re Blinded there.' } },
       },
     ],
   },
@@ -74,6 +75,12 @@ export const roadSections: Section[] = [
           es: '1d6 por cada {10}, hasta 20d6, y derribado. Al agua, reacción: CD 15 de Atletismo o Acrobacias para la mitad.',
           en: '1d6 per {10}, up to 20d6, and you’re Prone. Into water, Reaction: DC 15 Athletics or Acrobatics for half.',
         },
+        glance: {
+          text: {
+            es: '1d6 cada {10}, hasta 20d6, y derribado. Al agua, reacción: Atletismo o Acrobacias CD 15, la mitad.',
+            en: '1d6 per {10}, up to 20d6, and Prone. Into water, Reaction: DC 15 Athletics or Acrobatics for half.',
+          },
+        },
       },
       {
         id: 'hazard.suffocation',
@@ -83,12 +90,19 @@ export const roadSections: Section[] = [
           es: 'Aguantas 1 + mod. de CON minutos, al menos 30 segundos. Después, +1 de cansancio al final de cada turno tuyo.',
           en: 'You hold your breath 1 + Con modifier minutes, at least 30 seconds. Then +1 Exhaustion at the end of each of your turns.',
         },
+        glance: {
+          text: {
+            es: 'Aguantas 1 + mod. de CON minutos, mínimo 30\u00a0s. Luego, +1 de cansancio cada turno.',
+            en: 'You last 1 + Con modifier minutes, 30\u00a0s at least. Then +1 Exhaustion each turn.',
+          },
+        },
       },
     ],
   },
   {
     id: 'jump',
     title: { es: 'Saltar', en: 'Jumping' },
+    glance: { es: 'Saltar con 3 m de carrera', en: 'Jumping, 10-foot run-up' },
     lines: [
       {
         id: 'rule.long-jump',
@@ -98,6 +112,12 @@ export const roadSections: Section[] = [
           es: '30 cm × tu puntuación de FUE, con 3 m de carrera. En parado, la mitad.',
           en: 'As many feet as your Str score, with a 10-foot run-up. Standing, half.',
         },
+        glance: {
+          text: {
+            es: '30 cm × FUE. En parado, la mitad.',
+            en: 'Your Str score in feet. Standing, half.',
+          },
+        },
       },
       {
         id: 'rule.high-jump',
@@ -106,6 +126,12 @@ export const roadSections: Section[] = [
         text: {
           es: '90 cm + 30 cm × tu mod. de FUE, con 3 m de carrera. En parado, la mitad.',
           en: '3 + your Str modifier, in feet, with a 10-foot run-up. Standing, half.',
+        },
+        glance: {
+          text: {
+            es: '90 cm + 30 cm × mod. de FUE. En parado, la mitad.',
+            en: '3 + Str modifier, in feet. Standing, half.',
+          },
         },
       },
     ],

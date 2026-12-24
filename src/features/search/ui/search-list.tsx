@@ -4,9 +4,9 @@ import { useTranslation } from 'react-i18next'
 import { campaignModules, dmPanelIcons } from '@/features/campaigns'
 import { Skeleton } from '@/shared/ui/kit/skeleton'
 import type { SearchDocs } from '../data/types'
-import { answerOf, glossOf, type SearchAnswer } from '../domain/answer'
+import { answerOf, glossOf, ruleResult, type SearchAnswer } from '../domain/answer'
 import { markLabel } from '../domain/text'
-import type { SearchEntry, SearchEntryOf, SearchKind } from '../domain/types'
+import type { SearchEntry, SearchKind } from '../domain/types'
 import { nameParts } from './hits'
 import type { SearchBlock, SearchOption } from './screen'
 import { useSearchText } from './use-search-text'
@@ -116,16 +116,6 @@ function Answer({
   )
 }
 
-const ruleEntry = (entry: SearchEntryOf<'rule'>['source']['entry']): SearchEntryOf<'rule'> => ({
-  id: entry.id,
-  kind: 'rule',
-  name: entry.name,
-  also: [],
-  words: '',
-  text: '',
-  source: { kind: 'rule', entry },
-})
-
 function Condition({
   option,
   shared,
@@ -139,7 +129,7 @@ function Condition({
   const { id, name, level } = option.condition
   const say = useSearchText()
   const rule = first ? shared.catalog?.byId.get(id) : undefined
-  const answer = rule ? answerOf(ruleEntry(rule), shared.answer) : null
+  const answer = rule ? answerOf(ruleResult(rule), shared.answer) : null
   // A text still missing when the name was drawn stays out: it would push what is below.
   const [late] = useState(answer?.partial ?? false)
   return (

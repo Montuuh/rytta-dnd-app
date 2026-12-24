@@ -145,7 +145,13 @@ test('the frame and the names open at once, and a part that fails comes with Ret
   await visit(page)
   await trigger(page).click()
   await expect(sheet(page)).toBeVisible()
-  await expect(sheet(page).getByRole('tab')).toHaveText(['Combate', 'Estados', 'Pruebas', 'Camino'])
+  await expect(sheet(page).getByRole('tab')).toHaveText([
+    'Combate',
+    'Estados',
+    'Pruebas',
+    'Camino',
+    'Lo tuyo',
+  ])
   await expect(sheet(page).getByRole('status')).toHaveText('Cargando…')
   // A leaf can be chosen before it is there.
   await tab(page, 'Estados').click()
@@ -191,12 +197,15 @@ test('the leaves change by their names and the arrows; each keeps its place', as
   await page.keyboard.press('ArrowRight')
   await expect(tab(page, 'Camino')).toBeFocused()
   await expect(leaf(page, 'Camino')).toBeInViewport()
+  await page.keyboard.press('ArrowRight')
+  await expect(leaf(page, 'Lo tuyo')).toBeInViewport()
   // Around the end, back at the first, which is where it was left.
   await page.keyboard.press('ArrowRight')
   await expect(leaf(page, 'Combate')).toBeInViewport()
   expect(await scrolled(leaf(page, 'Combate'))).toBe(300)
 
   // The keyboard goes through the leaf in sight and never into the ones beside it.
+  await page.keyboard.press('ArrowLeft')
   await page.keyboard.press('ArrowLeft')
   await expect(tab(page, 'Camino')).toBeFocused()
   const reached = new Set<string>()
@@ -387,7 +396,7 @@ test('in a fight it opens at Combate, elsewhere where it was left', async ({ pag
   await expect(leaf(page, 'Combate')).toBeInViewport()
 })
 
-test('opening it asks the backend for nothing', async ({ page }) => {
+test('opening it asks the backend for nothing but the party on its ruler', async ({ page }) => {
   await visit(page)
   await page.waitForLoadState('networkidle')
   const asked: string[] = []
@@ -395,7 +404,7 @@ test('opening it asks the backend for nothing', async ({ page }) => {
     if (new URL(request.url()).hostname.endsWith('supabase.co')) asked.push(request.url())
   })
   await open(page)
-  for (const name of ['Estados', 'Pruebas', 'Camino']) await tab(page, name).click()
+  for (const name of ['Estados', 'Camino']) await tab(page, name).click()
   await expect(leaf(page, 'Camino')).toBeInViewport()
   // Other parts of the page go on with their own.
   expect(asked.filter((url) => /cheat|content|pack|sheet|overview|encounter/.test(url))).toEqual([])
@@ -421,7 +430,7 @@ for (const [language, theme] of [
     )
     await visit(page)
     await open(page)
-    const names = await sheet(page).getByRole('tab').allTextContents()
+    const names = await sheet(page).locator('.chs-tabs').getByRole('tab').allTextContents()
     let written = ''
     for (const name of names) {
       await tab(page, name).click()
@@ -457,7 +466,7 @@ test('nothing is cut at 360, at 150% text nor on a phone on its side', async ({ 
   if (info.project.name.endsWith('mobile')) await page.setViewportSize({ width: 360, height: 740 })
   await open(page)
   const fits = async () => {
-    for (const name of ['Combate', 'Estados', 'Pruebas', 'Camino']) {
+    for (const name of ['Combate', 'Estados', 'Pruebas', 'Camino', 'Lo tuyo']) {
       await tab(page, name).click()
       const box = await sheet(page).evaluate((el) => {
         const cut = [

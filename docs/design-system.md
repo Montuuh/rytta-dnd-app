@@ -973,3 +973,33 @@ hand-built.
   Every bar that sticks uses it: `top: var(--notices-h)`. Over a map it lies on the board and moves nothing.
 - **What closes everybody's phone can be undone**: "Ya no se muestra · Deshacer", eight seconds, waiting while it is
   touched, and gone when something else is shown.
+
+## Beside the page: the DM's cheat sheet (RYT-268, ADR 082)
+
+- **One sheet, four frames** (`src/features/cheat-sheet/ui`): from below on phones, over the page at the right,
+  **at the side** of the fight and the map (`beside.tsx`), and **whole**, four leaves at once (`whole.tsx`). The leaf,
+  its open rule and how far each leaf was read go from one frame to another; what a leaf holds is mounted again, so
+  anything typed lives outside it.
+- **At the side it is a part of the page**, an `aside` after `main`: it takes no focus but at its opening, Escape in
+  it only leaves a rule, and Back leaves the page. It stays until it is closed there. On a page that is not a fight or
+  a map it goes away, and comes back with them without taking focus.
+- **It is offered only with room**: 48 of the reader's letters across and 30 down (`domain/beside.ts`). Without it the
+  sheet opens over, and nothing is said about it.
+- **What the page has left** is `--aside-w` (0 without the column). Anything fixed that is centred uses it:
+  `left: calc(50% - var(--aside-w) / 2)` and `100vw - var(--aside-w)`. Layout in code asks `usePageAtLeast(em)`
+  (`src/shared/ui/use-page-at-least.ts`), never a media query, on a screen the sheet can stand beside. Styles use
+  `html[data-aside='narrow']`: the page is under 40 letters, as on a phone. No container goes around the turn bar.
+- **Whole** is read from a distance: text of 14 px, rows of 24 px or more that touch each other, the whole row to
+  press. One of its rules opens in the place of its leaf and the other three stay. Under 70 letters it is two by two.
+  On a tablet lying down nothing scrolls in either language, with nobody's turn over the actions: a line too long for
+  that has a shorter wording (`glance`, in the feature's `content`), used only there, and its tests say what it keeps.
+- **The party stands on a ruler** (`ruler.tsx`): brass from 5 to 30, each face over its passive value with a stem to its
+  mark. Who notices is said in words ("CD 13: Sael y Bruna") and with a tick, never only by its glow. One mark, moved by
+  dragging, touching or the arrows; what is under the ruler does not move with it.
+- **"Ahora"** heads the fight's leaf while there is one: whoever has the turn, then whoever has something on them. When
+  it grows or shrinks, the line being read stays where it was.
+- **"Fijar"** is one control (`PinSlot`, `src/shared/ui/pin-slot.tsx`), a pin beside the name of a rule, a spell, a
+  creature or an item: empty for a DM only where it can be used, filled when it is on their leaf. Taking one off on the
+  leaf leaves its line there with "Deshacer".
+- **The paper saves itself**: every key is on the device first and leaves it when the server has it. Two devices are
+  joined by lines, so nobody is asked which one is right.

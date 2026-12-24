@@ -22,6 +22,7 @@ import { ignoreSecondTap } from '@/shared/ui/second-tap'
 import { packImageOptions } from '@/shared/api/pack-images'
 import { itemPaintingUrl } from '@/shared/ui/art-url'
 import { usePackImagePath } from '@/shared/ui/pack-images-context'
+import { PinSlot } from '@/shared/ui/pin-slot'
 import { paintingSource, useShow, type ShowSource } from '@/shared/ui/show-context'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { itemImageQuery, lootPeopleQuery, useLootDelivery } from '../api'
@@ -187,6 +188,7 @@ export function ItemSheet({
         >
           {t('catalogue.edit')}
         </Button>
+        <PinSlot kind="item" id={item.id} name={name} look="mark" />
         <Menu position="top-end" withinPortal zIndex={400}>
           <Menu.Target>
             <ActionIcon

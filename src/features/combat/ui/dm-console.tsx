@@ -16,7 +16,8 @@ import {
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { NoteSlot } from '@/shared/ui/note-slot'
 import { Drawer, Modal } from '@/shared/ui/overlays'
-import { useMediaQuery, useReducedMotion } from '@mantine/hooks'
+import { usePageAtLeast } from '@/shared/ui/use-page-at-least'
+import { useReducedMotion } from '@mantine/hooks'
 import {
   ChevronLeft,
   ChevronRight,
@@ -88,7 +89,7 @@ function DmConsoleBody({
   retry: () => void
 }) {
   const { t } = useTranslation()
-  const wide = useMediaQuery('(min-width: 62em)')
+  const wide = usePageAtLeast(62)
   const navigate = useNavigate()
   const encounter = state.encounter!
   const reduceMotion = useReducedMotion()

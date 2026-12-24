@@ -47,6 +47,9 @@ describe('RYT-257 creature names for the campaign search', () => {
     const names = creatureNames([template({})], [{ pack, rows }], 'es')
     expect(names.map((creature) => creature.name)).toEqual(['Vigía de sal', 'Goblin'])
     expect(creatureNames([], [{ pack: { ...pack, enabled: false }, rows }], 'es')).toEqual([])
+    // One that only started from an official creature does not stand for it.
+    const [copy] = creatureNames([template({ srd_id: 'goblin' })], [{ pack, rows }], 'es')
+    expect(copy).not.toHaveProperty('srdId')
   })
 
   it('shows a campaign version in place of the official creature, found by both names', () => {
@@ -57,6 +60,8 @@ describe('RYT-257 creature names for the campaign search', () => {
         key: `hb:${version.id}`,
         name: 'Goblin de marea',
         altName: 'Goblin',
+        // What was pinned as the official one is found again (RYT-268).
+        srdId: 'goblin',
         cr: null,
         ac: 14,
         hp: 22,

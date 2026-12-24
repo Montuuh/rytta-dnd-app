@@ -57,18 +57,29 @@ function useRule(id: string): {
   const entry = glossary?.catalog?.byId.get(id)
   const body = glossary?.bodies?.[id]
   const retry = () => setFailed(false)
-  if (entry && body) return { entry, body, failed: false, retry }
+  if (entry && (body || entry.homebrew)) return { entry, body, failed: false, retry }
   if (!own) return { failed, retry }
-  return {
-    entry: catalogOf(own, language).byId.get(id),
-    body: own.bodies[language][id],
-    failed: false,
-    retry,
-  }
+  const carried = catalogOf(own, language).byId.get(id)
+  // Of what the DM has pinned the app carries no copy: it is the campaign's or nothing.
+  if (!carried)
+    return {
+      failed: !glossary || glossary.indexError || glossary.bodiesError,
+      retry: () => glossary?.retry(),
+    }
+  return { entry: carried, body: own.bodies[language][id], failed: false, retry }
 }
 
 /** A rule read whole in the place of the leaves, with the way back to the line it came from. */
-export function WholeRule({ rule, leaf }: { rule: OpenRule; leaf: LeafKey }) {
+export function WholeRule({
+  rule,
+  leaf,
+  standing = false,
+}: {
+  rule: OpenRule
+  leaf: LeafKey
+  /** Beside the other leaves, which have no names to choose between. */
+  standing?: boolean
+}) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { open, glossary } = useSheetStore()
@@ -76,7 +87,7 @@ export function WholeRule({ rule, leaf }: { rule: OpenRule; leaf: LeafKey }) {
   const heading = useRef<HTMLHeadingElement>(null)
   const back = useRef<HTMLButtonElement>(null)
   useBackToClose(open, closeRule)
-  const ready = Boolean(entry && body)
+  const ready = Boolean(entry)
   // The way back holds focus while the text is on its way.
   useEffect(() => {
     if (ready) heading.current?.focus({ preventScroll: true })
@@ -89,12 +100,18 @@ export function WholeRule({ rule, leaf }: { rule: OpenRule; leaf: LeafKey }) {
       : null
   return (
     <div className="chs-leaf chs-rule">
-      <div className="chs-scroll" role="tabpanel" aria-labelledby={tabId(leaf)} tabIndex={0}>
+      <div
+        className="chs-scroll"
+        {...(standing
+          ? { role: 'group', 'aria-label': t(`cheat.leaf.${leaf}`) }
+          : { role: 'tabpanel', 'aria-labelledby': tabId(leaf) })}
+        tabIndex={0}
+      >
         <button type="button" ref={back} className="chs-back" onClick={closeRule}>
           <ChevronLeft size={18} aria-hidden="true" />
           {t(`cheat.leaf.${leaf}`)}
         </button>
-        {entry && body ? (
+        {entry ? (
           <div className="chs-article">
             <PackOriginsContext value={glossary?.origins ?? noPackOrigins}>
               {/* Read here, and changed in the Glossary: its editor would open over the sheet. */}
@@ -102,7 +119,7 @@ export function WholeRule({ rule, leaf }: { rule: OpenRule; leaf: LeafKey }) {
                 <EntryArticle
                   entry={entry}
                   // The rule of 2014 is not the one that is played.
-                  body={{ ...body, legacy: undefined }}
+                  body={body && { ...body, legacy: undefined }}
                   houseRules={catalog?.houseRules.get(rule.entry)}
                   headingLevel={2}
                   headingRef={heading}

@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useContext, useMemo } from 'react'
 import { useQuery, type UseQueryResult } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router'
@@ -9,6 +9,7 @@ import { useClassName, useGlossary } from '@/features/glossary'
 import { catalogueQuery, inventoryQuery } from '@/features/inventory'
 import { playerView, questsQuery } from '@/features/quests'
 import { shopAdminQuery, storefrontQuery } from '@/features/shops'
+import { PinSlotContext } from '@/shared/ui/pin-slot-context'
 import {
   characterDocs,
   creatureDocs,
@@ -271,10 +272,14 @@ export function useFight(reader: SearchReader, characterId: string | null) {
 export function useGoKind({ open, role, campaignId, modules }: SearchReader): KindOf<'go'> {
   const { t } = useTranslation()
   const { pathname, search } = useLocation()
+  // Whoever can pin something has the sheet it is pinned to.
+  const cheatSheet = useContext(PinSlotContext) !== null
   const docs = useMemo(
     () =>
-      open ? goDocs({ role, campaignId, modules, pathname, search, t: (key) => t(key) }) : none,
-    [open, role, campaignId, modules, pathname, search, t],
+      open
+        ? goDocs({ role, campaignId, modules, pathname, search, cheatSheet, t: (key) => t(key) })
+        : none,
+    [open, role, campaignId, modules, pathname, search, cheatSheet, t],
   )
   return open ? { kind: 'go', docs, status: 'ready', retry: noRetry } : null
 }

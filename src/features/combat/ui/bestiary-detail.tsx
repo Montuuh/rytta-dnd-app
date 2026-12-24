@@ -15,6 +15,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import { signed, statBlockToText, StatBlockView, type CreatureListItem } from '@/features/bestiary'
 import { usePackOrigins } from '@/shared/ui/pack-origins-context'
+import { PinSlot } from '@/shared/ui/pin-slot'
 import type { EncounterSummary } from '../domain/combat'
 import { AddStatus, AddStepper } from './bestiary-add'
 import { BestiaryCompareItem } from './bestiary-encounter'
@@ -151,6 +152,19 @@ export function CreatureDetail({
         {t('bestiary.edit')}
       </Menu.Item>
     )
+  // Beside the name, as in the search: with an encounter the bar has no room for anything else.
+  const nameMark = (
+    <>
+      {favorite && <FavouriteMark />}
+      <PinSlot
+        kind="creature"
+        id={item.key}
+        name={item.name}
+        also={item.version && item.srdId ? `srd:${item.srdId}` : undefined}
+        look="mark"
+      />
+    </>
+  )
   const actions = (
     <div
       ref={bar}
@@ -328,7 +342,7 @@ export function CreatureDetail({
                   <Title order={inSheet ? 2 : 3} id={headingId} className="sb-name">
                     {item.name}
                   </Title>
-                  {favorite && <FavouriteMark />}
+                  {nameMark}
                 </div>
                 <p className="sb-meta">
                   {[
@@ -387,7 +401,7 @@ export function CreatureDetail({
           plateButton={art.plateButton}
           origin={origin}
           badges={badges}
-          nameMark={favorite ? <FavouriteMark /> : null}
+          nameMark={nameMark}
           playOrder
           footnote={footnote || undefined}
         />

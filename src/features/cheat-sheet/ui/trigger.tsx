@@ -16,7 +16,6 @@ export function CheatSheetTrigger() {
       data-cheat-trigger=""
       leftSection={<NotebookTabs size={18} aria-hidden="true" />}
       aria-label={t('cheat.title')}
-      aria-haspopup="dialog"
       aria-expanded={open}
       onPointerEnter={wantLeaves}
       onPointerDown={wantLeaves}

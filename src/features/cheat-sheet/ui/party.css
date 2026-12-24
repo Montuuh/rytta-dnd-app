@@ -1,0 +1,361 @@
+/* RYT-268 (D6): a brass ruler with the party standing on it. The brass is the same metal in both
+ * themes, so its inks are its own and not the theme's; party.test.ts holds their contrast. */
+.chs-ruler {
+  --chs-metal: linear-gradient(178deg, #f2d194, #e2b970 26%, #d9ac60 66%, #c8974a);
+  --chs-metal-ink: #2b1705;
+  --chs-metal-line: #951707;
+  --chs-metal-fall: 0 6px 12px rgb(0 0 0 / 55%);
+  --chs-stem: color-mix(in srgb, var(--app-muted) 80%, var(--app-surface));
+  user-select: none;
+  -webkit-user-select: none;
+}
+html[data-mantine-color-scheme='light'] .chs-ruler {
+  --chs-metal-fall: 0 4px 9px rgb(90 60 25 / 34%);
+}
+
+.chs-skills {
+  display: flex;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--app-border);
+}
+.chs-skill {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 4px 5px;
+  border: 0;
+  background: none;
+  color: var(--app-muted);
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.chs-skill[aria-selected='true'] {
+  box-shadow: inset 0 -3px 0 var(--app-accent);
+  color: var(--app-accent);
+}
+.chs-skill:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: -3px;
+}
+@media (hover: hover) {
+  .chs-skill:not([aria-selected='true']):hover {
+    color: var(--app-text);
+  }
+}
+
+/* ---- the party ---- */
+.chs-faces {
+  position: relative;
+  margin-top: 6px;
+}
+.chs-faces > svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke: var(--chs-stem);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.chs-faces path[data-up] {
+  stroke: var(--app-accent);
+  stroke-width: 2.25;
+}
+.chs-faces ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chs-faces li {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  translate: -50% 0;
+  color: var(--app-muted);
+  transition: transform 140ms ease;
+}
+.chs-faces li[data-up] {
+  transform: translateY(-5px);
+  color: var(--app-text);
+}
+.chs-faces b {
+  max-width: 100%;
+  padding-inline: 2px;
+  overflow: hidden;
+  font-size: 0.9375em;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chs-faces[data-close] b {
+  padding-inline: 0;
+  font-size: 0.8125em;
+  line-height: 1.55;
+}
+.chs-faces strong {
+  font-family: Georgia, Cambria, serif;
+  font-size: 1.1875em;
+  font-variant-numeric: lining-nums;
+  line-height: 1.2;
+}
+.chs-face {
+  position: relative;
+  flex: none;
+}
+.chs-face > .combat-token {
+  --ring: var(--chs-stem);
+}
+.chs-faces li:not([data-up]) .combat-token-face {
+  filter: grayscale(0.75);
+  opacity: 0.62;
+}
+[data-up] > .chs-face > .combat-token {
+  --ring: var(--app-accent);
+}
+/* The tick says it to whoever does not tell the two rims apart. */
+.chs-face > svg {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  box-sizing: content-box;
+  padding: 2.5px;
+  border-radius: 50%;
+  background: var(--app-accent);
+  box-shadow: 0 0 0 1.5px var(--app-surface);
+  color: var(--app-bg);
+}
+.chs-faces li:not([data-up]) .chs-face > svg,
+[data-waiting] :is(.chs-faces > svg, .chs-face > svg, strong) {
+  display: none;
+}
+.chs-face-waiting {
+  height: 100%;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chs-faces li {
+    transition: none;
+  }
+}
+
+/* ---- the brass ---- */
+.chs-stock {
+  position: relative;
+  height: 4.6em;
+  overflow: hidden;
+  background: var(--chs-metal);
+  box-shadow:
+    inset 0 1.5px 0 rgb(255 240 205 / 75%),
+    inset 0 -2px 0 rgb(70 38 8 / 55%),
+    0 0 0 0.5px var(--chs-brass-edge),
+    var(--chs-metal-fall);
+  color: var(--chs-metal-ink);
+}
+/* Brushed along its length. */
+.chs-stock::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(180deg, rgb(255 244 214 / 14%) 0 1px, transparent 1px 4px),
+    linear-gradient(90deg, rgb(255 240 200 / 20%), transparent 22% 70%, rgb(255 240 200 / 16%));
+}
+.chs-stock > svg {
+  position: absolute;
+  inset: 0 auto auto 0;
+  stroke: currentColor;
+}
+.chs-stock ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chs-stock li {
+  position: absolute;
+  top: 19px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min-content;
+  translate: -50% 0;
+  text-align: center;
+}
+.chs-stock b {
+  font-family: Georgia, Cambria, serif;
+  font-size: 1.3125em;
+  font-variant-numeric: lining-nums;
+  line-height: 1;
+}
+.chs-stock li > span {
+  margin-top: 2px;
+  font-size: max(0.75em, 0.75rem);
+  font-weight: 600;
+  line-height: 1.05;
+}
+/* By turns in two lines, each name whole; the last one is against the edge. */
+.chs-stock[data-tight] {
+  height: 5.4em;
+}
+.chs-stock[data-tight] li > span {
+  white-space: nowrap;
+}
+.chs-stock[data-tight] li:nth-child(even) > span {
+  margin-top: calc(2px + 1.05em);
+}
+.chs-stock[data-tight] li:first-child > span {
+  translate: 5px 0;
+}
+.chs-stock[data-tight] li:last-child > span {
+  translate: -4px 0;
+  white-space: normal;
+}
+.chs-bar {
+  position: relative;
+  padding-bottom: 38px;
+  /* Up and down scrolls the leaf; across moves the mark, and never the strip of leaves. */
+  touch-action: pan-y;
+  cursor: pointer;
+}
+.chs-slider {
+  position: absolute;
+  inset: -7px 0 0;
+  pointer-events: none;
+}
+.chs-mark {
+  position: absolute;
+  inset-block: 0;
+  width: 44px;
+  translate: -50% 0;
+  outline: none;
+}
+/* A glass runner with a hair line, and a grip under the brass for the finger. */
+.chs-mark::before,
+.chs-mark::after {
+  content: '';
+  position: absolute;
+  bottom: 32px;
+}
+.chs-mark::before {
+  inset-inline: 8px;
+  top: 0;
+  border: 2px solid var(--chs-metal-ink);
+  border-radius: 5px;
+  background: linear-gradient(
+    120deg,
+    rgb(255 255 255 / 42%),
+    rgb(255 255 255 / 6%) 45%,
+    rgb(255 255 255 / 16%)
+  );
+  box-shadow:
+    0 0 0 1px #e3bd7b,
+    0 5px 12px rgb(0 0 0 / 40%);
+}
+.chs-mark::after {
+  top: -3px;
+  left: calc(50% - 1.1px);
+  width: 2.2px;
+  background: var(--chs-metal-line);
+}
+.chs-grip {
+  position: absolute;
+  z-index: 1;
+  inset: auto -3px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 38px;
+  border: 1.5px solid var(--chs-brass-edge);
+  border-radius: 6px;
+  background: var(--app-raised);
+  box-shadow: 0 3px 8px rgb(0 0 0 / 35%);
+  color: var(--app-text);
+}
+html[data-mantine-color-scheme='dark'] .chs-grip {
+  border-color: #e3bd7b;
+}
+.chs-mark:focus-visible > .chs-grip {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+}
+
+/* ---- what it says ---- */
+.chs-says {
+  display: grid;
+  margin: 0;
+  padding: 0.6rem var(--chs-pad) 0.7rem;
+  font-family: Georgia, Cambria, serif;
+  font-size: 1.4em;
+  font-variant-numeric: lining-nums;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.chs-says > span {
+  grid-area: 1 / 1;
+}
+.chs-says > [aria-hidden] {
+  visibility: hidden;
+}
+.chs-says b {
+  color: var(--app-accent);
+}
+.chs-ruler-note {
+  margin: 0;
+  padding: 14px var(--chs-pad) 6px;
+  color: var(--app-muted);
+  line-height: 1.4;
+}
+
+.chs-who {
+  border-top: 1px solid var(--app-border);
+}
+.chs-table.chs-who :is(th, td) {
+  padding-block: 3px;
+  vertical-align: middle;
+}
+.chs-table.chs-who thead th {
+  padding-block: 7px 1px;
+}
+.chs-companion .combat-token {
+  --ring: var(--chs-stem);
+}
+.chs-companion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.chs-companion b {
+  min-width: 0;
+  color: var(--app-text);
+  overflow-wrap: anywhere;
+}
+.chs-who .chs-unfinished {
+  color: var(--app-muted);
+  font: inherit;
+  white-space: normal;
+}
+
+/* Whole: the narrow leaf, at 14 px. */
+.chs-board .chs-skill {
+  padding-inline: 2px;
+  font-size: 0.78125rem;
+}
+.chs-board .chs-faces {
+  margin-top: 4px;
+}
+.chs-board .chs-says {
+  padding: 0.35rem 12px;
+  font-size: 1.125em;
+}
+.chs-board .chs-companion .combat-token {
+  --ring: var(--chs-stem);
+}
+.chs-companion {
+  gap: 8px;
+}
+.chs-board .chs-companion .combat-token {
+  --token-size: 20px !important;
+}

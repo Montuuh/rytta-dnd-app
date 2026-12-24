@@ -10,7 +10,13 @@ import { campaignBestiary } from './campaign-bestiary'
 import type { CombatantTemplate } from './combat'
 
 /** A creature by name, with the three numbers a DM asks for. Never the DM's notes on it. */
-export type CreatureName = Pick<CreatureListItem, 'key' | 'name' | 'altName' | 'cr' | 'ac' | 'hp'>
+export type CreatureName = Pick<
+  CreatureListItem,
+  'key' | 'name' | 'altName' | 'cr' | 'ac' | 'hp'
+> & {
+  /** The official creature it stands for, when it is the campaign's version of one. */
+  srdId?: string
+}
 
 /** RYT-257: the campaign's bestiary as names, without stat blocks or pictures. */
 export function creatureNames(
@@ -40,12 +46,15 @@ export function creatureNames(
     srdId: template.srd_id ?? null,
     version: template.srd_override === true || undefined,
   }))
-  return campaignBestiary(own, listed).map(({ key, name, altName, cr, ac, hp }) => ({
-    key,
-    name,
-    altName,
-    cr,
-    ac,
-    hp,
-  }))
+  return campaignBestiary(own, listed).map(
+    ({ key, name, altName, cr, ac, hp, srdId, version }) => ({
+      key,
+      name,
+      altName,
+      ...(version && srdId ? { srdId } : {}),
+      cr,
+      ac,
+      hp,
+    }),
+  )
 }

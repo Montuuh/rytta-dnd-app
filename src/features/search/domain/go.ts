@@ -4,6 +4,7 @@ import {
   Eye,
   Gift,
   LayoutDashboard,
+  NotebookTabs,
   Plus,
   SmartphoneNfc,
   TrendingUp,
@@ -50,6 +51,8 @@ export type GoKey =
   | 'switcher.reward'
   | 'showing.show'
   | 'switcher.setLevel'
+  | 'cheat.open'
+  | 'cheat.kw.open'
   | 'start.preview'
   | 'next.title'
   | 'stash.title'
@@ -67,6 +70,8 @@ export type GoInput = {
   /** Where the reader is: a reward, what is shown and the Player view open on that screen. */
   pathname: string
   search: string
+  /** The reader has the DM's cheat sheet at hand. */
+  cheatSheet?: boolean
   t: (key: GoKey) => string
 }
 
@@ -171,8 +176,16 @@ export function goDocs(input: GoInput): SearchEntryOf<'go'>[] {
     place: 'action',
     typed: true,
   })
+  // RYT-268: like "Mostrar", only by its words.
+  const cheatSheet = doc('action-cheatSheet', 'cheat.open', 'cheat.kw.open', {
+    to: null,
+    icon: NotebookTabs,
+    place: 'action',
+    typed: true,
+  })
   return [
     ...[...panels, invite!, loot!, reward, show, ...creations, setLevel, viewPlayer],
+    ...(input.cheatSheet ? [cheatSheet] : []),
     ...[...screens, nextSession('/next-session')],
   ]
 }

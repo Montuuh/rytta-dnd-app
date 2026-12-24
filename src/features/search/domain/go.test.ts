@@ -51,6 +51,18 @@ describe('RYT-257 "Ir a"', () => {
     expect(best('vista jugador')).toBe('action-viewPlayer')
   })
 
+  it('opens the cheat sheet by its words, for whoever has it (RYT-268)', () => {
+    const best = (query: string, over: Partial<GoInput> = {}) =>
+      rankSearch(go({ cheatSheet: true, ...over }), query, { role: 'dm' }).best?.id
+    for (const query of ['chuleta', 'abrir la chuleta', 'pantalla del dm'])
+      expect(best(query), query).toBe('action-cheatSheet')
+    expect(best('chuleta', { cheatSheet: false })).toBeUndefined()
+    expect(best('chuleta', { role: 'player' })).toBeUndefined()
+    const doc = go({ cheatSheet: true }).find(({ id }) => id === 'action-cheatSheet')!
+    expect(doc.source.typed).toBe(true)
+    expect(searchRoute('c1', doc.source)).toBeNull()
+  })
+
   it('gives the DM every screen too, also the ones closed to Players', () => {
     const screens = go({ modules: [] }).filter(({ source }) => source.place === 'screen')
     expect(screens.map(({ name }) => name)).toEqual([

@@ -66,9 +66,23 @@ describe('RYT-268 texts of the cheat sheet', () => {
       ...lines.flatMap((line): [string, Both, number][] => [
         [line.id, line.name, 26],
         [line.id, line.text, 155],
+        // What a leaf of the whole sheet holds: four lines of its narrowest column, and the one
+        // line that has five things to say.
+        ...(line.glance
+          ? ([[line.id, line.glance.text, line.id === 'rule.death-saving-throw' ? 115 : 110]] as [
+              string,
+              Both,
+              number,
+            ][])
+          : []),
+        ...(line.glance?.name
+          ? ([[line.id, line.glance.name, 15]] as [string, Both, number][])
+          : []),
       ]),
       ...[...combatSections, ...roadSections].flatMap((section): [string, Both, number][] =>
-        section.title ? [[section.id, section.title, 30]] : [],
+        [section.title, section.glance].flatMap((title): [string, Both, number][] =>
+          title ? [[section.id, title, 30]] : [],
+        ),
       ),
       ['pace', travelPace.title, 30],
       ...travelPace.rows.flatMap((row): [string, Both, number][] =>
@@ -81,7 +95,11 @@ describe('RYT-268 texts of the cheat sheet', () => {
           ...table.columns,
           ...table.rows
             .flat()
-            .flatMap((cell) => [cell.text, ...(cell.detail ? [cell.detail] : [])]),
+            .flatMap((cell) => [
+              cell.text,
+              ...(cell.detail ? [cell.detail] : []),
+              ...(cell.glance ? [cell.glance] : []),
+            ]),
         ].map((text) => [table.id, text, 30]),
       ),
     ]
@@ -126,6 +144,24 @@ describe('RYT-268 texts of the cheat sheet', () => {
     },
   )
 
+  it.each(lines.flatMap((line) => (line.glance ? [[line.id, line, line.glance] as const] : [])))(
+    '%s is shorter at a glance, and has no number the line lacks',
+    (_, line, { text }) => {
+      const length = (words: Both) => read(words, 'es').length + read(words, 'en').length
+      expect(length(text)).toBeLessThan(length(line.text))
+      for (const language of languages) {
+        expect(read(text, language).length).toBeLessThanOrEqual(read(line.text, language).length)
+        expect(numbers(read(line.text, language)), text[language]).toEqual(
+          expect.arrayContaining(numbers(read(text, language))),
+        )
+        expect(counted(textOf(line.entry!, language), language), text[language]).toEqual(
+          expect.arrayContaining(counted(text[language], language)),
+        )
+      }
+      if (!/jump/.test(line.id)) expect(numbers(text.es)).toEqual(numbers(text.en))
+    },
+  )
+
   it('names the same skills in both languages, all of them of the rule', () => {
     const skills = index.filter((row) => row.cat === 'skill')
     const named = (text: string, language: SheetLanguage) =>
@@ -134,6 +170,16 @@ describe('RYT-268 texts of the cheat sheet', () => {
       const [spanish, english] = languages.map((language) =>
         named(line.text[language], language).map((row) => row.id),
       )
+      if (line.glance)
+        for (const language of languages)
+          // Among the other lores nobody takes "Arcano" for anything else.
+          expect(
+            named(
+              line.glance.text[language].replace(/^Arcano/, 'Conocimiento arcano'),
+              language,
+            ).map((row) => row.id),
+            line.id,
+          ).toEqual(spanish)
       expect(spanish, line.id).toEqual(english)
       for (const language of languages)
         expect(named(textOf(line.entry!, language), language).map((row) => row.id)).toEqual(
@@ -353,6 +399,103 @@ const rules: [id: string, entry: RegExp, es: RegExp, en: RegExp][] = [
     /^3 \+ your Str modifier, in feet, with a 10-foot run-up. Standing, half/,
   ],
 ]
+
+/** What the shorter wordings keep of each rule: without it the result at the table would be another. */
+const glances: [id: string, es: RegExp, en: RegExp][] = [
+  ['action.attack', /Con un arma o sin armas/, /With a weapon or unarmed/],
+  ['action.help', /^Prueba de otro, si eres competente/, /^Ally’s check, if you’re proficient/],
+  ['action.help', /ataque a quien tengas a \{5\}: ventaja/, /foe within \{5\}: Advantage/],
+  ['action.dash', /otra vez tu velocidad/, /your Speed again/],
+  ['action.disengage', /no provoca ataques/, /provokes no attacks/],
+  ['action.hide', /^Sigilo CD 15 sin que te vean/, /^DC 15 Stealth, unseen/],
+  [
+    'action.hide',
+    /zona muy oscura o cobertura tres cuartos o más/,
+    /Three-Quarters or Total Cover, or Heavily Obscured/,
+  ],
+  ['action.dodge', /con desventaja si los ves/, /Attackers you see: Disadvantage/],
+  ['action.dodge', /salvas DES con ventaja/, /Dex saves: Advantage/],
+  ['action.study', /Investigación/, /Investigation/],
+  ['action.influence', /^Si duda, CD 15 o su INT, lo mayor/, /DC 15, or Int if higher/],
+  ['action.influence', /Carisma o Trato con animales/, /^If it hesitates: Charisma or Animal/],
+  ['action.magic', /Conjuro, rasgo u objeto mágico/, /spell, feature or magic item/],
+  ['action.ready', /será tu reacción/, /will be your Reaction/],
+  ['action.utilize', /no sea mágico/, /nonmagical/],
+  ['cover.total', /directamente/, /directly/],
+  [
+    'rule.concentration',
+    /salva CON: 10 o su mitad, lo mayor; máximo 30/,
+    /half of it, the higher; 30/,
+  ],
+  [
+    'rule.death-saving-throw',
+    /10 o más, éxito. Tres, estable; tres fallos, muerto. Un 1 son dos fallos; un 20, vuelves con 1 PG/,
+    /10\+ is a success. Three, Stable; three failures, dead. A 1 is two failures; on a 20, 1 HP/,
+  ],
+  [
+    'rule.opportunity-attacks',
+    /^Reacción: cuerpo a cuerpo a quien ves salir de tu alcance/,
+    /^Reaction, one melee attack: a creature you see leaves your reach/,
+  ],
+  [
+    'rule.unarmed-strike',
+    /^Salva FUE o DES, CD 8 \+ tu mod\. de FUE \+ competencia: agarrado, empujado \{5\} o derribado/,
+    /^Str or Dex save, DC 8 \+ your Str modifier \+ proficiency: Grappled, pushed \{5\} or Prone/,
+  ],
+  ['rule.grappling', /^Acción: Atletismo o Acrobacias/, /^Action: Athletics or Acrobatics/],
+  ['rule.surprise', /Desventaja en tu iniciativa/, /Disadvantage on Initiative/],
+  ['light.darkness', /cegado/, /Blinded/],
+  [
+    'hazard.falling',
+    /^1d6 cada \{10\}, hasta 20d6, y derribado/,
+    /^1d6 per \{10\}, up to 20d6, and Prone/,
+  ],
+  [
+    'hazard.falling',
+    /Al agua, reacción: Atletismo o Acrobacias CD 15, la mitad/,
+    /Into water, Reaction: DC 15 Athletics or Acrobatics for half/,
+  ],
+  [
+    'hazard.suffocation',
+    /1 \+ mod\. de CON minutos, mínimo 30\ss/,
+    /1 \+ Con modifier minutes, 30\ss at least/,
+  ],
+  ['hazard.suffocation', /\+1 de cansancio cada turno/, /\+1 Exhaustion each turn/],
+  [
+    'rule.long-jump',
+    /^30 cm × FUE. En parado, la mitad/,
+    /^Your Str score in feet. Standing, half/,
+  ],
+  [
+    'rule.high-jump',
+    /^90 cm \+ 30 cm × mod\. de FUE. En parado, la mitad/,
+    /^3 \+ Str modifier, in feet. Standing, half/,
+  ],
+]
+
+describe('RYT-268 what is read at a glance', () => {
+  it.each(glances)('%s keeps %s', (id, spanish, english) => {
+    const { glance } = lines.find((item) => item.id === id)!
+    expect(glance!.text.es).toMatch(spanish)
+    expect(glance!.text.en).toMatch(english)
+  })
+  it('is checked in every line that is not a condition', () => {
+    const shorter = lines.filter(({ id, glance }) => glance && !id.startsWith('condition.'))
+    expect(new Set(glances.map(([id]) => id))).toEqual(new Set(shorter.map(({ id }) => id)))
+  })
+  it('says the run-up of the jumps over them', () => {
+    const jump = roadSections.find((section) => section.id === 'jump')!
+    expect(jump.glance).toEqual({
+      es: 'Saltar con 3 m de carrera',
+      en: 'Jumping, 10-foot run-up',
+    })
+    // The names it breaks and the ones it shortens are still those names.
+    for (const { name, glance } of lines)
+      if (glance?.name)
+        for (const language of languages)
+          expect(name[language].startsWith(glance.name[language].replace('\u00ad', ''))).toBe(true)
+  })
+})
 
 describe('RYT-268 each rule against its entry', () => {
   it.each(rules)('%s: %s', (id, entry, spanish, english) => {

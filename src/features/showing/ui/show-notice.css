@@ -13,7 +13,7 @@
   top: calc(
     max(var(--under, 0px) + var(--notices-h, 0px), 3.75rem + env(safe-area-inset-top)) + 8px
   );
-  left: 50%;
+  left: calc(50% - var(--aside-w) / 2);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -21,7 +21,7 @@
   gap: 0 18px;
   box-sizing: border-box;
   width: max-content;
-  max-width: min(30rem, calc(100vw - 32px));
+  max-width: min(30rem, calc(100vw - var(--aside-w) - 32px));
   padding: 8px 16px;
   border: 1px solid color-mix(in srgb, var(--app-accent) 55%, var(--app-border));
   border-radius: 10px;

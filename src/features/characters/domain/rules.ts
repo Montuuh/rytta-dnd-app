@@ -94,7 +94,11 @@ export function finalAbilities(build: Pick<Build, 'baseAbilities' | 'bonuses'>):
 export const saveBonus = (build: Build, level: number, ability: Ability) =>
   modifier(finalAbilities(build)[ability]) +
   (build.saves.includes(ability) ? proficiencyBonus(level) : 0)
-export function skillBonus(build: Build, level: number, skill: Skill) {
+export function skillBonus(
+  build: Pick<Build, 'baseAbilities' | 'bonuses' | 'skills'>,
+  level: number,
+  skill: Skill,
+) {
   const proficiency = build.skills[skill]
   const multiplier = proficiency === 'expertise' ? 2 : proficiency === 'proficient' ? 1 : 0
   return (
@@ -429,7 +433,10 @@ export function speedBreakdown(
   const formula = modified ? speedFormula(parts) : ''
   return { total, base, formula, modified, parts }
 }
-export function spellcasting(build: Build, level: number) {
+export function spellcasting(
+  build: Pick<Build, 'baseAbilities' | 'bonuses' | 'casterKind' | 'spellAbility'>,
+  level: number,
+) {
   if (build.casterKind === 'none' || !build.spellAbility) return null
   const mod = modifier(finalAbilities(build)[build.spellAbility])
   const prof = proficiencyBonus(level)

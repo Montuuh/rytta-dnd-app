@@ -118,14 +118,14 @@ export function itemDocs(
 
 /** DM only. */
 export const creatureDocs = (creatures: readonly CreatureName[]): SearchEntryOf<'creature'>[] =>
-  creatures.map(({ key, name, altName, ac, hp, cr }) => ({
+  creatures.map(({ key, name, altName, srdId, ac, hp, cr }) => ({
     id: key,
     kind: 'creature',
     name,
     also: altName && altName !== name ? [altName] : [],
     words: '',
     text: '',
-    source: { kind: 'creature', key, ac, hp, cr },
+    source: { kind: 'creature', key, srdId, ac, hp, cr },
   }))
 
 /** DM only: the storeroom without what was archived. */

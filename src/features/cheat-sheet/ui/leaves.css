@@ -96,6 +96,7 @@ button.chs-line {
   font-weight: 700;
   line-height: 1.2;
   text-align: right;
+  font-variant-numeric: lining-nums;
   overflow-wrap: break-word;
 }
 .chs-text {
@@ -256,8 +257,209 @@ button.chs-line:focus-visible,
   outline: none;
 }
 
+/* At the side: a narrower margin, for a column of 21.5rem. */
+.chs-beside .chs-line {
+  --chs-margin: 6.9rem;
+  column-gap: 17px;
+}
+.chs-beside .chs-line::before {
+  left: calc(var(--chs-margin) + 16px);
+}
+.chs-beside .chs-name {
+  font-size: 0.9rem;
+}
+
+/* The four leaves at once, for a tablet that stands on the table: smaller letters and rows without
+ * air, and still the whole row to touch. Each leaf leans where the screen folds. */
+.chs-board {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / 347fr 305fr 246fr 218fr;
+  padding: 0 5px 3px;
+  font-size: 0.875rem;
+}
+.chs-stand {
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+.chs-stand > .chs-rule {
+  position: absolute;
+  inset: 0;
+}
+.chs-board .chs-leaf {
+  min-height: 0;
+  background: none;
+}
+.chs-board .chs-rule {
+  background: var(--chs-leaf);
+}
+.chs-page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: linear-gradient(270deg, var(--chs-dim), var(--chs-lit));
+  clip-path: polygon(0 0, 100% 9px, 100% 100%, 0 calc(100% - 7px));
+}
+.chs-stand:nth-child(even) .chs-page {
+  background: linear-gradient(90deg, var(--chs-dim), var(--chs-lit));
+  clip-path: polygon(0 9px, 100% 0, 100% calc(100% - 7px), 0 100%);
+}
+.chs-page-name {
+  margin: 0;
+  padding: 7px 12px 3px;
+  border-bottom: 1px solid var(--app-border);
+  font-family: Georgia, Cambria, serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1;
+}
+/* Its columns are narrow by design: the names stay in the margin. */
+.chs-page > .chs-scroll {
+  container-name: page;
+  padding-bottom: 4px;
+  scroll-padding-block: 8px 14px;
+  mask-image: linear-gradient(#000 calc(100% - 10px), transparent);
+}
+.chs-board .chs-hinges {
+  margin-block: 9px 7px;
+}
+.chs-stand:last-child > .chs-leaf > .chs-hinges {
+  display: none;
+}
+.chs-board .chs-section {
+  padding-bottom: 1px;
+}
+.chs-board .chs-section-title,
+.chs-board .chs-section-title > button {
+  min-height: 0;
+  padding: 1px 12px 0;
+  font-size: 0.96875rem;
+  line-height: 1.15;
+}
+.chs-board .chs-section-title:has(> button) {
+  padding: 0;
+}
+.chs-board .chs-section-title > button {
+  min-height: 24px;
+}
+.chs-board .chs-line {
+  --chs-margin: 5.4rem;
+  column-gap: 11px;
+  min-height: 24px;
+  padding: 1px 4px 1px 3px;
+  line-height: 1.15;
+}
+.chs-board .chs-line::before {
+  left: calc(var(--chs-margin) + 8.5px);
+}
+.chs-board [data-leaf='combat'] .chs-line {
+  --chs-margin: 4.9rem;
+}
+.chs-board [data-leaf='road'] .chs-line {
+  --chs-margin: 4.7rem;
+}
+.chs-board .chs-name {
+  font-size: 0.75rem;
+}
+.chs-board .chs-text {
+  letter-spacing: -0.02em;
+}
+.chs-board .chs-table :is(th, td) {
+  padding: 1px 0 1px 5px;
+  line-height: 1.18;
+}
+.chs-board .chs-table :is(th, td):first-child {
+  padding-left: 12px;
+}
+/* "5 a 10" is one thing; what has examples after its name wraps between them. */
+.chs-board .chs-table th:not(:has(small)) {
+  white-space: nowrap;
+}
+.chs-board .chs-table :is(th, td):last-child {
+  padding-right: 12px;
+}
+.chs-board :is(.chs-table td, .chs-pairs dd, .chs-pace b) {
+  font-size: 0.90625rem;
+}
+.chs-board :is(.chs-table small, .chs-pace small) {
+  font-size: 0.8125rem;
+}
+.chs-board .chs-table {
+  letter-spacing: -0.02em;
+}
+.chs-board .chs-table thead th {
+  font-size: 0.75rem;
+}
+.chs-board .chs-pairs {
+  column-gap: 14px;
+  padding-inline: 12px;
+  line-height: 1.18;
+}
+.chs-board .chs-pairs > div {
+  padding-block: 1px;
+}
+.chs-board .chs-pace li {
+  column-gap: 4px;
+  padding: 1px 8px 1px 12px;
+  font-size: 0.84375rem;
+  letter-spacing: -0.02em;
+  line-height: 1.18;
+}
+.chs-board .chs-pace b {
+  font-size: 0.875rem;
+}
+.chs-board .chs-source {
+  padding: 5px 12px 0;
+  font-size: 0.75rem;
+  line-height: 1.25;
+}
+/* Together they need to say it once, and Pruebas says it whole. */
+.chs-stand:not([data-leaf='checks'], .chs-over) .chs-source {
+  display: none;
+}
+/* With a laptop's width the tables have room to spare, and the lines take it. */
+@container whole-sheet (min-width: 80rem) {
+  .chs-board {
+    grid-template-columns: 346fr 304fr 249fr 229fr;
+  }
+}
+/* And where the four leave room below, the lines take air. */
+@media (min-width: 80em) and (min-height: 56em) {
+  .chs-board .chs-line {
+    padding-block: 3px;
+  }
+}
+/* A portrait tablet, or larger letters: two by two. */
+@container whole-sheet (max-width: 69.99rem) {
+  .chs-board {
+    grid-template: minmax(0, 1.12fr) minmax(0, 1fr) / repeat(2, minmax(0, 1fr));
+  }
+  .chs-stand:nth-child(2n) > .chs-leaf > .chs-hinges {
+    display: none;
+  }
+}
+
+/* "Lo tuyo", over the four. */
+.chs-veil {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--app-bg) 62%, transparent);
+}
+.chs-over {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(27.5rem, 100%);
+  border-left: 1px solid color-mix(in srgb, var(--app-accent) 40%, var(--app-border));
+  box-shadow: -14px 0 40px rgba(0, 0, 0, 0.5);
+}
+
 /* Large text, or a narrow leaf: the margin would take half the line, so the names go above. */
-@container (max-width: 20rem) {
+@container leaf (max-width: 19.5rem) {
   .chs-line {
     grid-template-columns: minmax(0, 1fr);
     padding-inline: var(--chs-pad) 12px;
@@ -273,7 +475,7 @@ button.chs-line:focus-visible,
     border-top: 1px solid color-mix(in srgb, var(--app-border) 55%, transparent);
   }
 }
-@container (max-width: 17rem) {
+@container leaf (max-width: 17rem) {
   .chs-table :is(th, td) {
     padding-left: 5px;
   }

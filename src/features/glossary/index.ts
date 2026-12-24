@@ -14,7 +14,7 @@ export { featureClasses, spellClasses, spellSchools } from './domain/types'
 export { GlossaryEntryText } from './ui/entry-text'
 export { useGlossarySummary } from './ui/entry-summary'
 // RYT-191: the importer saves spells, features, feats and rules as campaign homebrew.
-export { useHomebrewAction } from './api'
+export { homebrewQuery, useHomebrewAction } from './api'
 export { homebrewDraftSchema, homebrewLimits, type HomebrewDraft } from './domain/homebrew'
 // RYT-257: the campaign search reads the catalog, opens entries over itself and forgets on sign-out.
 export type { Catalog, GlossaryCategory, GlossaryEntry } from './domain/catalog'

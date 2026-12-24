@@ -210,6 +210,7 @@ export function activeOption(
 export type Choice =
   | { do: 'read'; ruleId: string }
   | { do: 'visit'; entry: SearchEntry }
+  | { do: 'cheat-sheet' }
   | { do: 'run'; query: string }
   | { do: 'browse'; category: string }
   | { do: 'expand'; kind: SearchKind; next: string | null }
@@ -219,6 +220,7 @@ export function choiceOf(option: SearchOption): Choice {
   switch (option.type) {
     case 'entry': {
       const { source } = option.entry
+      if (source.kind === 'go' && source.to === null) return { do: 'cheat-sheet' }
       return source.kind === 'rule' || source.kind === 'house'
         ? { do: 'read', ruleId: source.entry.id }
         : { do: 'visit', entry: option.entry }

@@ -22,25 +22,25 @@
   --bld-tone: var(--danger);
 }
 /* From tablets the one action sits beside the reading; on phones it ends the reading, under the
-   thumb, before the notes. */
+   thumb, before the notes; and so it does beside the DM's cheat sheet when the page is as narrow. */
 @media (min-width: 48em) {
-  .bld:has(> .bld-head) {
+  :where(html:not([data-aside='narrow'])) .bld:has(> .bld-head) {
     grid-template-columns: minmax(0, 1fr) auto;
   }
-  .bld > * {
+  :where(html:not([data-aside='narrow'])) .bld > * {
     grid-column: 1 / -1;
   }
-  .bld > .bld-head {
+  :where(html:not([data-aside='narrow'])) .bld > .bld-head {
     grid-column: 1;
     grid-row: 1;
   }
-  .bld > .bld-suggest,
-  .bld > .bld-full {
+  :where(html:not([data-aside='narrow'])) .bld > .bld-suggest,
+  :where(html:not([data-aside='narrow'])) .bld > .bld-full {
     grid-column: 2;
     grid-row: 1;
     align-self: center;
   }
-  .bld > .bld-full {
+  :where(html:not([data-aside='narrow'])) .bld > .bld-full {
     max-width: 18rem;
   }
 }
@@ -293,7 +293,7 @@
   padding: 4px 0 8px;
 }
 @media (min-width: 48em) {
-  .bld-ledgers {
+  :where(html:not([data-aside='narrow'])) .bld-ledgers {
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     gap: 24px;
   }

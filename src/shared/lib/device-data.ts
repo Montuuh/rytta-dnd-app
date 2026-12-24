@@ -1,7 +1,7 @@
 /**
  * What the app keeps on this device for whoever is signed in: unsent live notes and their
- * pictures, local chapter and summary drafts, a session's close half written and what the DM was
- * writing to show. Signing out on a shared device takes it all away; an expired session keeps it, so
+ * pictures, local chapter and summary drafts, a session's close half written, what the DM was
+ * writing to show and what their paper has not saved. Signing out on a shared device takes it all away; an expired session keeps it, so
  * nothing typed offline is lost before it is sent.
  */
 const localPrefixes = [
@@ -10,6 +10,7 @@ const localPrefixes = [
   'rytta.book.summary.',
   'rytta.session.close.',
   'rytta.show.draft.',
+  'rytta.cheat.note.',
 ]
 /** Goes with the rest, but nobody typed it: signing out does not ask about it. */
 const quietPrefixes = ['rytta.show.marks.']

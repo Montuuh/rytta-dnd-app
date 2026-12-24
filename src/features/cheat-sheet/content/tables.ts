@@ -1,6 +1,7 @@
 import type { Both, SrdSource } from './lines'
 
-export type SheetCell = { text: Both; detail?: Both }
+/** `glance`, for the whole sheet, which also does without the details. */
+export type SheetCell = { text: Both; detail?: Both; glance?: Both }
 export type SheetTable = {
   id: string
   title: Both
@@ -15,6 +16,10 @@ const same = (value: string | number): SheetCell => ({
 const cell = (es: string, en: string, detail?: Both): SheetCell => ({
   text: { es, en },
   ...(detail && { detail }),
+})
+const short = (one: SheetCell, es: string, en: string): SheetCell => ({
+  ...one,
+  glance: { es, en },
 })
 const coins = { cp: 'pc', sp: 'pp', gp: 'po' }
 const price = (amount: number, coin: keyof typeof coins) =>
@@ -47,8 +52,14 @@ export const objectArmor: SheetTable = {
     { es: 'CA', en: 'AC' },
   ],
   rows: [
-    [cell('Tela, papel, cuerda', 'Cloth, paper, rope'), same(11)],
-    [cell('Cristal, vidrio, hielo', 'Crystal, glass, ice'), same(13)],
+    [
+      short(cell('Tela, papel, cuerda', 'Cloth, paper, rope'), 'Tela, cuerda', 'Cloth, rope'),
+      same(11),
+    ],
+    [
+      short(cell('Cristal, vidrio, hielo', 'Crystal, glass, ice'), 'Cristal, hielo', 'Glass, ice'),
+      same(13),
+    ],
     [cell('Madera', 'Wood'), same(15)],
     [cell('Piedra', 'Stone'), same(17)],
     [cell('Hierro, acero', 'Iron, steel'), same(19)],

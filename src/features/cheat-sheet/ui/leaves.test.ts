@@ -1,4 +1,5 @@
 import { createElement } from 'react'
+import { MantineProvider } from '@mantine/core'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
@@ -51,7 +52,11 @@ async function write(language: 'es' | 'en') {
   const html = leafKeys
     .map((leaf) =>
       renderToStaticMarkup(
-        createElement(I18nextProvider, { i18n }, createElement(Leaf, { leaf, active: true })),
+        createElement(
+          MantineProvider,
+          { env: 'test', withCssVariables: false, withGlobalClasses: false },
+          createElement(I18nextProvider, { i18n }, createElement(Leaf, { leaf, active: true })),
+        ),
       ),
     )
     .join(' ')

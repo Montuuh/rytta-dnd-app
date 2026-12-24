@@ -6,6 +6,7 @@ export {
   sortedByName,
   writeDistances,
   type Both,
+  type Glance,
   type Line,
   type Section,
   type SheetLanguage,

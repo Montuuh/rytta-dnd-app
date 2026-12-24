@@ -297,6 +297,17 @@
   padding-right: 6.5rem;
 }
 
+/* RYT-268: "Fijar", on the line of the best match's name. */
+.sx-pin {
+  position: absolute;
+  z-index: 2;
+  right: calc(var(--sx-pad) - 10px);
+  margin-top: -9px;
+}
+.sx-list:has(~ .sx-pin > *) [data-readable='true'] > .sx-headword {
+  padding-right: 48px;
+}
+
 /* ---- what is missing, and the ways out ------------------------------------------------------ */
 .sx-list + .sx-note {
   border-top: 1px solid var(--app-border);

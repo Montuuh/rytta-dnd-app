@@ -11,6 +11,8 @@
     color-mix(in srgb, var(--app-hero) 55%, var(--app-surface)) 70%,
     var(--app-hero)
   );
+  --chs-dim: color-mix(in srgb, var(--app-bg) 35%, var(--app-surface));
+  --chs-lit: var(--app-hero);
   --chs-bar: color-mix(in srgb, var(--app-bg) 88%, black);
   --chs-picked: color-mix(in srgb, var(--app-accent) 12%, var(--app-surface));
   --chs-rule: color-mix(in srgb, var(--app-accent) 28%, var(--app-border));
@@ -32,6 +34,8 @@ html[data-mantine-color-scheme='light'] .chs-content {
     var(--app-surface) 80%,
     color-mix(in srgb, var(--app-hero) 60%, var(--app-bg))
   );
+  --chs-dim: color-mix(in srgb, var(--app-hero) 55%, var(--app-surface));
+  --chs-lit: var(--app-surface);
   --chs-bar: var(--app-raised);
   --chs-picked: var(--app-surface);
   --chs-rule: color-mix(in srgb, var(--app-accent-secondary) 45%, var(--app-border));
@@ -44,7 +48,7 @@ html[data-mantine-color-scheme='light'] .chs-content {
   border-radius: 16px 16px 0 0;
   border-top: 1px solid color-mix(in srgb, var(--app-accent) 40%, var(--app-border));
 }
-.chs-content:not([data-phone]) {
+.chs-content:not([data-phone], .chs-whole) {
   border-left: 1px solid color-mix(in srgb, var(--app-accent) 40%, var(--app-border));
 }
 .chs-body {
@@ -68,6 +72,7 @@ html[data-mantine-color-scheme='light'] .chs-content {
 .chs-title {
   flex: 1;
   min-width: 0;
+  margin: 0;
   font-family: Georgia, Cambria, serif;
   font-size: 1.5rem;
   font-weight: 500;
@@ -156,7 +161,7 @@ html[data-mantine-color-scheme='light'] .chs-content {
   overscroll-behavior-y: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--chs-rule) transparent;
-  container-type: inline-size;
+  container: leaf / inline-size;
   padding-bottom: 28px;
   /* The leaf goes on under its lower edge; what takes focus stops above it. */
   scroll-padding-block: 48px 28px;
@@ -219,6 +224,53 @@ html[data-mantine-color-scheme='light'] .chs-content {
   margin-left: -10px;
   padding-inline: 10px;
   color: var(--app-accent);
+}
+
+/* At the side of the fight or the map: a column of the page, under the header and its notices, and
+ * under every drawer and dialog. beside.tsx says where its upper edge is. */
+.chs-beside {
+  position: fixed;
+  z-index: 80;
+  /* Its size is known before the page has made room for it: each leaf finds its place in it. */
+  inset: 0 0 0 auto;
+  box-sizing: border-box;
+  width: var(--aside-size);
+  padding-bottom: env(safe-area-inset-bottom);
+  color: var(--app-text);
+  font-size: 0.96875rem;
+}
+.chs-beside .chs-tab {
+  padding-inline: 2px;
+  font-size: 0.90625rem;
+}
+.chs-whole-key.mantine-ActionIcon-root {
+  color: var(--app-text);
+}
+
+/* Whole: the screen stands open, four leaves hinged one to another. */
+.chs-whole {
+  background: var(--chs-bar);
+}
+html[data-mantine-color-scheme='light'] .chs-whole {
+  background: var(--chs-bar);
+}
+.chs-whole .chs-body {
+  container: whole-sheet / inline-size;
+}
+.chs-whole .chs-head {
+  gap: 9px;
+  min-height: 46px;
+  padding-inline: 19px 9px;
+}
+.chs-whole .chs-in {
+  border-top: 0;
+}
+.chs-tool .mantine-Button-section {
+  color: var(--app-accent);
+}
+.chs-tool[aria-expanded='true'] {
+  border-color: var(--app-accent);
+  box-shadow: var(--select-underline);
 }
 
 /* The button in the header, while its sheet is open. */

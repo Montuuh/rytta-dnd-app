@@ -10,7 +10,7 @@ import { formatGp } from '@/shared/lib/money'
 import { isChecked, paragraphsOf } from './checked-spells'
 import { spellEffect, type SpellEffect } from './spell'
 import { line, type SearchText } from './text'
-import type { SearchEntry } from './types'
+import type { SearchEntry, SearchEntryOf } from './types'
 
 /** `wide` takes two lines on a phone. */
 export type AnswerFact = { label: SearchText; value: SearchText; wide?: boolean }
@@ -137,6 +137,17 @@ function whereIs(item: { equipped: boolean; quantity: number }): SearchText {
 
 const creatureLine = ({ ac, hp, cr }: { ac: number; hp: number; cr: string | null }) =>
   cr ? line('search.gloss.creatureCr', { ac, hp, cr }) : line('search.gloss.creature', { ac, hp })
+
+/** A rule as the search answers it, for whoever holds the entry and not a result. */
+export const ruleResult = (entry: GlossaryEntry): SearchEntryOf<'rule'> => ({
+  id: entry.id,
+  kind: 'rule',
+  name: entry.name,
+  also: [],
+  words: '',
+  text: '',
+  source: { kind: 'rule', entry },
+})
 
 /** The best match as an answer: what the reader most likely came for, without opening it. */
 export function answerOf(entry: SearchEntry, context: AnswerContext): SearchAnswer {

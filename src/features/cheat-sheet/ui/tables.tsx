@@ -1,6 +1,6 @@
-import { useId, type CSSProperties } from 'react'
-import { difficulties, travelPace, type Both, type SheetTable } from '../content'
-import { useTranslation } from 'react-i18next'
+import { useContext, useId, type CSSProperties } from 'react'
+import { travelPace, type Both, type SheetTable } from '../content'
+import { AtAGlance } from './at-a-glance'
 import { SectionTitle } from './line'
 import { useWording } from './use-wording'
 
@@ -9,6 +9,7 @@ const ruleOf = ({ id, entry }: SheetTable) => (entry ? { entry, line: id } : und
 export function TableSection({ table }: { table: SheetTable }) {
   const { write } = useWording()
   const title = useId()
+  const atAGlance = useContext(AtAGlance)
   return (
     <section className="chs-section">
       <div id={title}>
@@ -31,7 +32,7 @@ export function TableSection({ table }: { table: SheetTable }) {
                 at === 0 ? (
                   <th key={at} scope="row">
                     {write(cell.text)}
-                    {cell.detail && <small> {write(cell.detail)}</small>}
+                    {cell.detail && !atAGlance && <small> {write(cell.detail)}</small>}
                   </th>
                 ) : (
                   <td key={at}>{write(cell.text)}</td>
@@ -48,11 +49,15 @@ export function TableSection({ table }: { table: SheetTable }) {
 /** Names with one number each, in two columns read downwards. */
 export function PairsSection({ table }: { table: SheetTable }) {
   const { write } = useWording()
+  const atAGlance = useContext(AtAGlance)
   return (
     <section className="chs-section">
       <SectionTitle title={write(table.title)} rule={ruleOf(table)} />
       <Pairs
-        pairs={table.rows.map(([name, value]) => ({ name: name!.text, value: write(value!.text) }))}
+        pairs={table.rows.map(([name, value]) => ({
+          name: (atAGlance && name!.glance) || name!.text,
+          value: write(value!.text),
+        }))}
       />
     </section>
   )
@@ -70,17 +75,6 @@ function Pairs({ pairs }: { pairs: { name: Both; value: string }[] }) {
         </div>
       ))}
     </dl>
-  )
-}
-
-/** The six typical difficulties, by their name. */
-export function Difficulties() {
-  const { t } = useTranslation()
-  return (
-    <section className="chs-section">
-      <SectionTitle title={t('cheat.difficulties')} />
-      <Pairs pairs={difficulties.steps.map(({ dc, name }) => ({ name, value: String(dc) }))} />
-    </section>
   )
 }
 

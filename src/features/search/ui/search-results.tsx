@@ -13,12 +13,15 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { useCampaign, useCampaignView } from '@/features/campaigns'
+import { openCheatSheet } from '@/features/cheat-sheet'
 import { useGlossary } from '@/features/glossary'
 import { useAiTools } from '@/shared/ui/ai-tools-context'
+import { PinSlot } from '@/shared/ui/pin-slot'
+import type { Pinnable } from '@/shared/ui/pin-slot-context'
 import { afterOverlayEntriesSettle } from '@/shared/ui/use-back-to-close'
 import { useSearchDocs } from '../data/use-search-docs'
 import type { SearchDocs } from '../data/types'
-import type { SearchKind } from '../domain/types'
+import type { SearchEntry, SearchKind } from '../domain/types'
 import { clearSearches, readSearches, rememberSearch } from '../domain/recents'
 import { exploreRoute, searchRoute } from '../domain/routes'
 import { announcement, kindLabel } from '../domain/text'
@@ -97,6 +100,10 @@ export function SearchResults({ onCombobox, onKeys, tight }: SearchResultsProps)
         visit(to)
         return
       }
+      case 'cheat-sheet':
+        closeSearch()
+        void afterOverlayEntriesSettle().then(openCheatSheet)
+        return
       case 'run':
         searchStore.send({ type: 'type', query: choice.query })
         moveFocus('stayed')
@@ -137,10 +144,14 @@ export function SearchResults({ onCombobox, onKeys, tight }: SearchResultsProps)
   const explore = exploreRoute(pagePath, query)
   const recent = screen.blocks.some(({ part }) => part === 'recent')
   // A listbox holds nothing but options, so the controls that belong inside it are placed over it:
-  // "Borrar" by its heading, and the retry of a missing text where the text would be.
+  // "Borrar" by its heading, "Fijar" by the name of the best match, and the retry of a missing
+  // text where the text would be.
   const clear = useRef<HTMLButtonElement>(null)
+  const pin = useRef<HTMLDivElement>(null)
   const textRetry = useRef<HTMLDivElement>(null)
   const readsBest = screen.blocks[0]?.part === 'best'
+  const best = readsBest ? screen.blocks[0]?.options[0] : undefined
+  const pinnable = best?.type === 'entry' ? pinnableOf(best.entry) : null
   useLayoutEffect(() => {
     const page = scroller.current
     if (!page) return
@@ -150,6 +161,7 @@ export function SearchResults({ onCombobox, onKeys, tight }: SearchResultsProps)
       control.style.top = `${place.getBoundingClientRect().top - from}px`
     }
     over(clear.current, document.getElementById(`${uid}-block-recent`)?.parentElement)
+    over(pin.current, page.querySelector('.sx-headword'))
     over(textRetry.current, page.querySelector('.sx-answer[data-failed]'))
   })
   const spoken =
@@ -215,6 +227,12 @@ export function SearchResults({ onCombobox, onKeys, tight }: SearchResultsProps)
             {t('search.clear')}
           </Button>
         )}
+        {pinnable && (
+          // The keyboard stays up: what is pinned was only met on the way to something else.
+          <div ref={pin} className="sx-pin" onMouseDown={(event) => event.preventDefault()}>
+            <PinSlot {...pinnable} look="mark" />
+          </div>
+        )}
         {screen.state === 'none' && (
           <p className="sx-none user-copy" aria-hidden="true">
             {t('search.none', { query: typed })}
@@ -246,6 +264,26 @@ export function SearchResults({ onCombobox, onKeys, tight }: SearchResultsProps)
       <Spoken text={spoken && say(spoken)} />
     </>
   )
+}
+
+/** What of a result can be pinned to the DM's cheat sheet (RYT-268). */
+function pinnableOf({ name, source }: SearchEntry): Pinnable | null {
+  switch (source.kind) {
+    case 'rule':
+    case 'house':
+      return { kind: 'rule', id: source.entry.id, name }
+    case 'creature':
+      return {
+        kind: 'creature',
+        id: source.key,
+        name,
+        also: source.srdId && `srd:${source.srdId}`,
+      }
+    case 'store':
+      return { kind: 'item', id: source.definitionId, name }
+    default:
+      return null
+  }
 }
 
 /** Says how many there are once the reader stops typing, and again if a slow kind changes it. */

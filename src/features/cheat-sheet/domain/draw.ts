@@ -1,8 +1,8 @@
 import { searchKey } from '@/shared/lib/text-search'
 import type { Both } from '../content/lines'
-import { places, type PlaceKey } from '../content/names'
+import { places, type Gender, type PlaceKey } from '../content/names'
 
-export type DrawnPerson = { name: Both; trade: Both }
+export type DrawnPerson = { name: Both; trade: Both; g: Gender }
 
 const SIX = 6
 
@@ -15,6 +15,12 @@ const shuffled = <Item>(items: readonly Item[], random: () => number): Item[] =>
   return pile
 }
 
+/** Who is not on the paper, whatever the language and the accents they were written with. */
+export function notOn(paper: string) {
+  const written = ` ${searchKey(paper)} `
+  return ({ es, en }: Both) => ![es, en].some((name) => written.includes(` ${searchKey(name)} `))
+}
+
 /**
  * Six people with a trade, from one shuffled pile per place: nobody comes back until the pile ends.
  * `paper` is what the DM has written; whoever is on it, in either language, is skipped. Only when
@@ -25,11 +31,8 @@ export function createNameDraw(random: () => number = Math.random) {
 
   return (place: PlaceKey, paper = ''): DrawnPerson[] => {
     const { people, trades } = places[place]
-    const written = ` ${searchKey(paper)} `
-    const free = (index: number) => {
-      const { es, en } = people[index]!.name
-      return ![es, en].some((name) => written.includes(` ${searchKey(name)} `))
-    }
+    const unwritten = notOn(paper)
+    const free = (index: number) => unwritten(people[index]!.name)
     const drawn: number[] = []
     const takeFrom = (pile: number[]) => {
       while (drawn.length < SIX && pile.length > 0) {
@@ -45,7 +48,7 @@ export function createNameDraw(random: () => number = Math.random) {
     return drawn.map((index, position) => {
       const { name, g } = people[index]!
       const trade = theirs[position]!
-      return { name, trade: { es: trade.es[g], en: trade.en } }
+      return { name, trade: { es: trade.es[g], en: trade.en }, g }
     })
   }
 }

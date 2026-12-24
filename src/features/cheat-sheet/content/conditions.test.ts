@@ -3,7 +3,7 @@ import en from '../../../../tests/fixtures/srd/glossary/en.json'
 import index from '../../../../tests/fixtures/srd/glossary/index.json'
 import { conditionEffects, type ConditionEffect } from './condition-effects'
 import { conditionLines } from './conditions'
-import { sortedByName } from './lines'
+import { sortedByName, type Both } from './lines'
 
 type Pattern = {
   /** The key and the words of the English fact that states the effect. */
@@ -11,6 +11,69 @@ type Pattern = {
   /** The words a short line uses for it. Without them, no line says it. */
   es?: RegExp
   en?: RegExp
+}
+/** The words of the shorter wording. An effect without them is not said at a glance. */
+const atAGlance: Partial<Record<ConditionEffect, { es: RegExp; en: RegExp }>> = {
+  incapacitated: { es: /^Incapacitado\b/, en: /^Incapacitated\b/ },
+  prone: { es: /, derribado,/, en: /, Prone,/ },
+  speed0: { es: /\b[Vv]elocidad 0\b/, en: /\bSpeed 0\b/ },
+  noActions: {
+    es: /^Sin acciones, adicionales ni reacciones/,
+    en: /^No actions, Bonus Actions, Reactions/,
+  },
+  noSpeech: { es: /ni hablar/, en: /^No .*speech/ },
+  noConcentration: { es: /ni concentración/, en: /^No .*Concentration/ },
+  attackedWithAdvantage: { es: /[Tt]e atacan con ventaja(?! a \{)/, en: /Attacked with Advantage/ },
+  attackedWithDisadvantage: {
+    es: /te atacan con desventaja/,
+    en: /attacked with Disadvantage/,
+  },
+  attackedByDistance: {
+    es: /Te atacan con ventaja a \{5\}; más lejos, con desventaja/,
+    en: /your attackers have Disadvantage; within \{5\}, they have Advantage/,
+  },
+  closeHitsCrit: {
+    es: /Te atacan con ventaja; a \{5\}, crítico/,
+    en: /Attacked with Advantage, Critical at \{5\}/,
+  },
+  attacksWithAdvantage: { es: /^Atacas con ventaja/, en: /^Attack with Advantage/ },
+  attacksWithDisadvantage: {
+    es: /\b[Aa]tacas (y salvas DES )?con desventaja(?! a los demás)|Desventaja al atacar/,
+    en: /attack (and save Dex )?with Disadvantage|^You and your attackers have Disadvantage|^Disadvantage on attacks/,
+  },
+  attacksOthersWithDisadvantage: {
+    es: /Atacas con desventaja a los demás/,
+    en: /Attack anyone else with Disadvantage/,
+  },
+  exceptWhoSeesYou: { es: /no si el otro te ve/, en: /unless seen/ },
+  checksWithDisadvantage: {
+    es: /Desventaja al atacar y en pruebas/,
+    en: /Disadvantage on attacks and (ability )?checks/,
+  },
+  whileFearInSight: { es: /si ves lo que temes/, en: /if you see what you fear/ },
+  cannotApproach: { es: /No puedes acercarte/, en: /You can’t move closer/ },
+  failsStrDexSaves: { es: /No salvas FUE\/DES/, en: /Fail Str\/Dex saves/ },
+  dexSavesWithDisadvantage: {
+    es: /salvas DES con desventaja/,
+    en: /save Dex with Disadvantage/,
+  },
+  failsHearing: { es: /Fallas lo que dependa del oído/, en: /Fail checks that need hearing/ },
+  cannotHarmCharmer: {
+    es: /No atacas ni dañas a quien te hechizó/,
+    en: /Can’t attack or harm the charmer/,
+  },
+  charmerSocialAdvantage: {
+    es: /quien te hechizó: tiene ventaja social/,
+    en: /the charmer, who has Advantage on social checks/,
+  },
+  resistsAllDamage: { es: /Resistes todo el daño/, en: /Resist all damage/ },
+  standsForHalfSpeed: { es: /Levantarte, media velocidad/, en: /Half your Speed to stand/ },
+  d20PenaltyPerLevel: { es: /^Por nivel: −2 al d20/, en: /^Per level: −2 to D20 Tests/ },
+  slowerPerLevel: {
+    es: /^Por nivel: .*−\{5\} de velocidad/,
+    en: /^Per level: .*−\{5\} of Speed/,
+  },
+  diesAtLevel6: { es: /Con 6, mueres/, en: /At 6 you die/ },
 }
 
 const patterns: Record<ConditionEffect, Pattern> = {
@@ -202,6 +265,20 @@ describe('RYT-268 conditions of the cheat sheet', () => {
           patterns[effect][language]?.test(line.text[language]),
         )
         expect(said.sort(), `${language}: ${line.text[language]}`).toEqual([...says].sort())
+      }
+    },
+  )
+
+  it.each(conditionLines.flatMap((line) => (line.glance ? [[line.id, line.glance.text]] : [])))(
+    '%s loses at a glance only what was decided',
+    (id, glance) => {
+      const { says, notAtAGlance = [] } = conditionEffects[id as string]!
+      for (const language of ['es', 'en'] as const) {
+        const words = (glance as Both)[language]
+        const said = effects.filter((effect) => atAGlance[effect]?.[language].test(words))
+        expect(said.sort(), `${language}: ${words}`).toEqual(
+          says.filter((effect) => !notAtAGlance.includes(effect)).sort(),
+        )
       }
     },
   )

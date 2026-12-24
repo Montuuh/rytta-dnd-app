@@ -3,14 +3,16 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useLocation } from 'react-router'
 import type { Reach } from '../domain/reach'
 import { readMark, writeMark } from '../domain/mark'
+import { standsBeside } from '../domain/beside'
 import { firstLeaf } from '../domain/leaves'
 import { fightOn } from './fight-on'
 import { keepSheet } from './leaves-part'
-import { leaveCheatSheet, startFrom, stepBack } from './open-sheet'
+import { dropCheatSheet, returnToSide, startFrom, stepAside, stepBack } from './open-sheet'
 import { PinHost } from './pin-host'
 import { SheetPlaceContext } from './place'
 import { CheatSheet } from './sheet'
 import { sheetStore, useSheetStore } from './store'
+import { useRoom } from './use-room'
 
 /** Once the page has settled; Safari has no idle callback. */
 function whenIdle(run: () => void) {
@@ -45,16 +47,18 @@ export function CheatSheetHost({
 }) {
   const cache = useQueryClient()
   const { pathname } = useLocation()
-  const { open, leaf } = useSheetStore()
+  const { open, leaf, kept } = useSheetStore()
+  const room = useRoom()
+  const beside = room && standsBeside(pathname)
   const place = useMemo(() => ({ userId: reader, campaignId }), [reader, campaignId])
 
   useEffect(() => {
     startFrom(() =>
       reader && campaignId && fightOn(cache, reader, campaignId)
-        ? { leaf: firstLeaf, fromTop: true }
-        : { leaf: readMark(reader)?.leaf ?? firstLeaf, fromTop: false },
+        ? { leaf: firstLeaf, fromTop: true, beside }
+        : { leaf: readMark(reader)?.leaf ?? firstLeaf, fromTop: false, beside },
     )
-  }, [cache, reader, campaignId])
+  }, [cache, reader, campaignId, beside])
 
   const wasFor = useRef(reader)
   useEffect(() => {
@@ -66,15 +70,33 @@ export function CheatSheetHost({
   useEffect(() => {
     if (wasAt.current === pathname) return
     wasAt.current = pathname
-    leaveCheatSheet()
-  }, [pathname])
+    // From the fight to its map it goes on at the side, as it was.
+    if (!beside || sheetStore.get().shape !== 'beside') dropCheatSheet()
+  }, [pathname, beside])
+  // Kept, it is at the side whenever this is a fight or a map with room for both.
+  useEffect(() => {
+    if (reach !== 'button' || !reader) return
+    if (sheetStore.get().kept === null) sheetStore.keep(readMark(reader)?.kept ?? false)
+    const { open, shape, kept } = sheetStore.get()
+    if (beside && open && shape === 'over') {
+      // The window grew under it.
+      sheetStore.keep(true)
+      sheetStore.reshape('beside')
+    } else if (beside && kept && !open) returnToSide(readMark(reader)?.leaf ?? firstLeaf)
+    else if (!beside && open && shape === 'beside') {
+      // Whoever is in it goes on with it, over the page; for whoever is not, it makes room.
+      if (document.activeElement?.closest('.chs-content')) sheetStore.reshape('over')
+      else stepAside()
+    } else if (!room && shape === 'whole') sheetStore.reshape('over')
+  }, [reach, reader, room, beside, pathname])
 
   // The first opening leaves the sheet ready for a table without signal, and every new build has it
   // again: its files are named anew and nothing else would ask for them before they are missed.
   useEffect(() => {
-    if (!open || !reader) return
-    writeMark(reader, { leaf })
-  }, [open, reader, leaf])
+    if (!reader || kept === null || !(open || readMark(reader))) return
+    // Closed, the leaf it was left at is the one the mark has.
+    writeMark(reader, open ? { leaf, kept } : { kept })
+  }, [open, reader, leaf, kept])
   useEffect(() => {
     if (open) keepSheet()
     else if (!cut && readMark(reader)) return whenIdle(keepSheet)
@@ -84,10 +106,16 @@ export function CheatSheetHost({
   // open over the sheet; this one is on the document, so it only hears what nobody took.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.isComposing || !sheetStore.get().open) return
-      const { target } = event
-      const dialog = target instanceof Element ? target.closest('[role="dialog"]') : null
-      if (dialog && !dialog.classList.contains('chs-content')) return
+      const { open, shape, rule } = sheetStore.get()
+      if (event.key !== 'Escape' || event.isComposing || !open) return
+      const target = event.target instanceof Element ? event.target : null
+      if (shape === 'beside') {
+        // The page beside it has its own Escape, and the sheet only a rule to leave.
+        if (!rule || !target?.closest('.chs-beside')) return
+      } else {
+        const dialog = target?.closest('[role="dialog"]')
+        if (dialog && !dialog.classList.contains('chs-content')) return
+      }
       event.stopPropagation()
       stepBack()
     }

@@ -1,0 +1,1063 @@
+{
+  "action.attack": {
+    "page": 196,
+    "summary": "Cuando llevas a cabo la acción de atacar, puedes hacer una tirada de ataque con un arma o un ataque sin armas.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Cuando llevas a cabo la acción de atacar, puedes hacer una tirada de ataque con un arma o un ataque sin armas."
+      },
+      {
+        "t": "p",
+        "lead": "Equiparse con armas y desequiparse de ellas.",
+        "x": "Como parte de la acción de atacar, puedes equiparte con un arma o desequiparte de ella. Puedes hacerlo antes o después del ataque. Si te equipas con un arma antes de un ataque, no tienes por qué usarla en él. Equiparse con un arma incluye desenvainarla o recogerla. Desequiparse de un arma incluye envainarla, guardarla o soltarla."
+      },
+      {
+        "t": "p",
+        "lead": "Moverse entre ataques.",
+        "x": "Si te mueves en tu turno y tienes un rasgo, como Ataque adicional, que te permite hacer más de un ataque como parte de la acción de atacar, puedes usar parte del movimiento o todo él para moverte entre esos ataques."
+      }
+    ],
+    "facts": [
+      ["action", "Acción"],
+      [
+        "effect",
+        "Haz una tirada de ataque con un arma o un ataque sin armas; puedes equipar o desequipar un arma como parte de ella."
+      ],
+      ["speed", "Con Ataque adicional puedes moverte entre tus ataques."]
+    ]
+  },
+  "action.dash": {
+    "page": 198,
+    "summary": "Cuando llevas a cabo la acción de correr, consigues movimiento adicional para ese turno.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Cuando llevas a cabo la acción de correr, consigues movimiento adicional para ese turno. Este aumento es igual a tu velocidad tras aplicar cualquier modificador pertinente. Así, si tu velocidad fuera de 9 m, podrías moverte hasta 18 m en un turno en el que corras. Si tu velocidad de 9 m se redujera a 4,5 m, podrías moverte hasta 9 m en un turno en el que realizaras la acción de correr. Si tienes una velocidad especial, como una velocidad nadando o una velocidad volando, puedes emplearla en lugar de tu velocidad normal cuando llevas a cabo esta acción. Eliges la velocidad que vas a emplear cada vez que realizas la acción. *Consulta también* “Velocidad”."
+      }
+    ],
+    "facts": [
+      ["action", "Acción"],
+      [
+        "speed",
+        "Movimiento adicional igual a tu velocidad (tras modificadores) durante el resto del turno."
+      ]
+    ]
+  },
+  "action.disengage": {
+    "page": 200,
+    "summary": "Si llevas a cabo la acción de destrabarse, tu movimiento no provocará ataques de oportunidad durante el resto del turno actual.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Si llevas a cabo la acción de destrabarse, tu movimiento no provocará ataques de oportunidad durante el resto del turno actual."
+      }
+    ],
+    "facts": [
+      ["action", "Acción"],
+      ["effect", "Tu movimiento no provoca ataques de oportunidad durante el resto del turno."]
+    ]
+  },
+  "action.dodge": {
+    "page": 201,
+    "summary": "Si llevas a cabo la acción de esquivar, obtienes los siguientes beneficios: hasta el principio de tu siguiente turno, las tiradas de ataque contra ti tendrán desventaja si puedes ver al…",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Si llevas a cabo la acción de esquivar, obtienes los siguientes beneficios: hasta el principio de tu siguiente turno, las tiradas de ataque contra ti tendrán desventaja si puedes ver al atacante y tendrás ventaja en las tiradas de salvación de Destreza. Perderás estos beneficios si tienes el estado de incapacitado o si tu velocidad es 0."
+      }
+    ],
+    "facts": [
+      ["action", "Acción"],
+      [
+        "attack",
+        "Hasta el principio de tu siguiente turno, los ataques contra ti tienen desventaja (si ves al atacante)."
+      ],
+      ["save", "Tiradas de salvación de Destreza con ventaja."],
+      ["ends", "Lo pierdes si tienes el estado de incapacitado o tu velocidad es 0."]
+    ]
+  },
+  "action.help": {
+    "page": 196,
+    "summary": "Cuando llevas a cabo la acción de ayudar, tienes estas opciones:",
+    "blocks": [
+      { "t": "p", "x": "Cuando llevas a cabo la acción de ayudar, tienes estas opciones:" },
+      {
+        "t": "p",
+        "lead": "Ayudar en una prueba de característica.",
+        "x": "Elige una de tus competencias en habilidades o con herramientas y un aliado que esté lo bastante cerca como para ayudarle verbal o físicamente cuando haga una prueba de característica. Ese aliado tendrá ventaja en la siguiente prueba de característica que haga con la habilidad o herramienta elegidas. Este beneficio concluye si el aliado no lo usa antes del principio de tu siguiente turno. Tu GM tiene la última palabra sobre si puedes o no prestar esta ayuda."
+      },
+      {
+        "t": "p",
+        "lead": "Ayudar en una tirada de ataque.",
+        "x": "Distraes por un momento a un enemigo que esté a 1,5 m o menos de ti, lo que da ventaja a la siguiente tirada de ataque que uno de tus aliados haga contra ese enemigo. Este beneficio concluye al principio de tu siguiente turno."
+      }
+    ],
+    "facts": [
+      ["action", "Acción"],
+      [
+        "check",
+        "Ayuda a un aliado en una prueba con una de tus competencias en habilidades o herramientas: ventaja en su siguiente prueba."
+      ],
+      [
+        "attack",
+        "Distrae a un enemigo a 1,5 m o menos: la siguiente tirada de ataque de un aliado contra él tiene ventaja."
+      ],
+      ["duration", "El beneficio expira al principio de tu siguiente turno."]
+    ]
+  },
+  "action.hide": {
+    "page": 201,
+    "summary": "Con la acción de esconderse, tratas de ocultarte.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Con la acción de esconderse, tratas de ocultarte. Para ello, debes superar una prueba de Destreza (Sigilo) con CD 15 mientras estás en una zona muy oscura o detrás de una cobertura tres cuartos o completa, y deberás estar fuera de la línea de visión de cualquier enemigo; si puedes ver a una criatura, sabrás si te puede ver o no. Si la superas, tendrás el estado de invisible mientras permanezcas oculto. Anota el resultado de tu prueba, que es la CD para que una criatura te detecte con una prueba de Sabiduría (Percepción). Dejas de estar oculto inmediatamente después de que ocurra algo de lo siguiente: haces un ruido más alto que un susurro, un enemigo te detecta, haces una tirada de ataque o lanzas un conjuro con un componente verbal."
+      }
+    ],
+    "facts": [
+      ["action", "Acción"],
+      [
+        "check",
+        "Prueba de Destreza (Sigilo) CD 15 en una zona muy oscura o tras cobertura tres cuartos o completa, fuera de la vista de los enemigos."
+      ],
+      [
+        "effect",
+        "Si la superas, tienes el estado de invisible; tu resultado es la CD para encontrarte con Sabiduría (Percepción)."
+      ],
+      [
+        "ends",
+        "Haces un ruido más alto que un susurro, te encuentran, haces una tirada de ataque o lanzas un conjuro con componente verbal."
+      ]
+    ]
+  },
+  "action.influence": {
+    "page": 202,
+    "summary": "Con la acción de influir, instas a un monstruo a que haga algo.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Con la acción de influir, instas a un monstruo a que haga algo. Describe o interpreta cómo te comunicas con ese monstruo. ¿Tratas de engañarlo, intimidarlo, entretenerlo o persuadirlo disimuladamente? Tu GM determinará si el monstruo muestra disposición (voluntario) o no (no voluntario), o si está indeciso por tu interacción; conforme a esto, establecerá si se necesita o no hacer una prueba de característica, como se explica a continuación."
+      },
+      {
+        "t": "p",
+        "lead": "Voluntario.",
+        "x": "Si tu afán concuerda con los deseos del monstruo, no será necesaria ninguna prueba de característica: el monstruo cumplirá con lo que le pidas de la forma que estime pertinente."
+      },
+      {
+        "t": "p",
+        "lead": "No voluntario.",
+        "x": "Si tu deseo resulta aversivo para el monstruo u opuesto a su alineamiento, no será necesaria ninguna prueba de característica: no lo aceptará."
+      },
+      {
+        "t": "p",
+        "lead": "Indeciso.",
+        "x": "Si instas al monstruo a que haga algo sobre lo que siente dudas, deberás realizar una prueba de característica, en la que influirá la actitud del monstruo: indiferente, amistosa u hostil, todas ellas definidas en este glosario. La tabla “Pruebas de influencia” sugiere qué prueba de característica se debe hacer en función de cómo interactúas con el monstruo. Tu GM elegirá la prueba, que tendrá por defecto una CD igual a 15 o la puntuación de Inteligencia del monstruo, la que sea más alta. Si la superas, el monstruo hará lo que le pides. Si la fallas, deberás esperar 24 horas (o el plazo que establezca tu GM) antes de volver a insistir."
+      },
+      {
+        "t": "table",
+        "caption": "Pruebas de influencia",
+        "head": ["Prueba de característica", "Interacción"],
+        "rows": [
+          ["Carisma (Engaño)", "Engañar a un monstruo que te entienda."],
+          ["Carisma (Interpretación)", "Entretener a un monstruo."],
+          ["Carisma (Intimidación)", "Intimidar a un monstruo."],
+          ["Carisma (Persuasión)", "Persuadir a un monstruo que te entienda."],
+          ["Sabiduría (Trato con animales)", "Convencer poco a poco a una bestia o monstruosidad."]
+        ]
+      }
+    ],
+    "facts": [
+      ["action", "Acción"],
+      [
+        "check",
+        "Carisma (Engaño, Intimidación, Interpretación o Persuasión) o Sabiduría (Trato con animales), a elección del GM."
+      ],
+      [
+        "effect",
+        "CD 15 o la Inteligencia del monstruo, lo que sea mayor. Si fallas, espera 24 horas para volver a pedir lo mismo."
+      ]
+    ]
+  },
+  "action.magic": {
+    "page": 203,
+    "summary": "Cuando llevas a cabo la acción de magia, puedes lanzar un conjuro que tenga un tiempo de lanzamiento de una acción o usar un rasgo u objeto mágico que requiera una acción de magia para…",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Cuando llevas a cabo la acción de magia, puedes lanzar un conjuro que tenga un tiempo de lanzamiento de una acción o usar un rasgo u objeto mágico que requiera una acción de magia para activarlo. Si lanzas un conjuro que tiene un tiempo de lanzamiento de 1 minuto o superior, deberás realizar la acción de magia en cada turno de ese lanzamiento y mantener la concentración mientras lo haces. Si pierdes la concentración, el conjuro fallará, pero no gastarás un espacio de conjuro. *Consulta también* “Concentración”."
+      }
+    ],
+    "facts": [
+      ["action", "Acción"],
+      [
+        "effect",
+        "Lanza un conjuro con tiempo de lanzamiento de una acción, o usa un rasgo u objeto mágico que requiera la acción de magia."
+      ],
+      [
+        "duration",
+        "Los conjuros de 1 minuto o más exigen la acción de magia cada turno y concentración."
+      ]
+    ]
+  },
+  "action.ready": {
+    "page": 206,
+    "summary": "Preparas una acción para esperar a que ocurra algo concreto antes de actuar.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Preparas una acción para esperar a que ocurra algo concreto antes de actuar. Para ello, llevas a cabo esta acción en tu turno, lo que te permitirá actuar usando tu reacción antes del principio de tu siguiente turno. En primer lugar, decide qué circunstancia (que puedas percibir) activará tu reacción. A continuación, elige la acción que realizarás en respuesta a dicha circunstancia. Como alternativa, en vez de una acción puedes decidir moverte hasta tu velocidad. Por ejemplo: “Si los sectarios pisan la trampilla, tiraré de la palanca que la abre” o “si el zombi se acerca, me alejaré de él”. Cuando se produzca la circunstancia de activación, podrás elegir entre usar tu reacción cuando dicha circunstancia termine o ignorarla. Cuando te preparas para lanzar un conjuro, lo lanzas con normalidad (gastando cualquier recurso empleado para lanzarlo), pero retienes su energía y la liberas usando tu reacción cuando se produzca la circunstancia que la desencadene. Solo los conjuros cuyo tiempo de lanzamiento sea de una acción pueden formar parte de una acción preparada. Además, el esfuerzo que implica contener las energías mágicas exige concentración, que podrás mantener hasta el principio de tu siguiente turno. Si pierdes la concentración, el conjuro se disipará sin causar efecto alguno."
+      }
+    ],
+    "facts": [
+      ["action", "Acción ahora y tu reacción cuando ocurra el desencadenante"],
+      [
+        "trigger",
+        "Elige una circunstancia perceptible y la acción (o movimiento) con la que responderás."
+      ],
+      [
+        "duration",
+        "Hasta el principio de tu siguiente turno. Un conjuro preparado requiere concentración."
+      ]
+    ]
+  },
+  "action.search": {
+    "page": 197,
+    "summary": "Cuando llevas a cabo la acción de buscar, realizas una prueba de Sabiduría para distinguir algo que no resulta evidente.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Cuando llevas a cabo la acción de buscar, realizas una prueba de Sabiduría para distinguir algo que no resulta evidente. La tabla “Búsqueda” indica las habilidades que se pueden aplicar al usar esta acción, en función de lo que trates de detectar."
+      },
+      {
+        "t": "table",
+        "caption": "Búsqueda",
+        "head": ["Habilidad", "Objeto de detección"],
+        "rows": [
+          ["Medicina", "Dolencia o causa de la muerte de una criatura"],
+          ["Percepción", "Criatura u objeto ocultos"],
+          ["Perspicacia", "Estado mental de una criatura"],
+          ["Supervivencia", "Huellas o alimentos"]
+        ]
+      }
+    ],
+    "facts": [
+      ["action", "Acción"],
+      ["check", "Sabiduría (Medicina, Percepción, Perspicacia o Supervivencia)."]
+    ]
+  },
+  "action.study": {
+    "page": 201,
+    "summary": "Cuando llevas a cabo la acción de estudiar, haces una prueba de Inteligencia para explorar tus recuerdos o examinar un libro, una pista u otra fuente de conocimiento y recordar algún dato…",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Cuando llevas a cabo la acción de estudiar, haces una prueba de Inteligencia para explorar tus recuerdos o examinar un libro, una pista u otra fuente de conocimiento y recordar algún dato importante. La tabla “Áreas de conocimiento” sugiere qué habilidades se pueden aplicar a diversos ámbitos."
+      },
+      {
+        "t": "table",
+        "caption": "Áreas de conocimiento",
+        "head": ["Habilidad", "Áreas"],
+        "rows": [
+          [
+            "Conocimiento arcano",
+            "Conjuros, objetos mágicos, símbolos sobrenaturales, tradiciones mágicas, planos de existencia y determinadas criaturas (aberraciones, autómatas, elementales, feéricos y monstruosidades)"
+          ],
+          [
+            "Historia",
+            "Acontecimientos y personajes históricos, civilizaciones antiguas, guerras y determinadas criaturas (gigantes y humanoides)"
+          ],
+          ["Investigación", "Trampas, códigos, enigmas y artilugios"],
+          [
+            "Naturaleza",
+            "Terreno, flora, clima y determinadas criaturas (bestias, cienos, dragones y plantas)"
+          ],
+          [
+            "Religión",
+            "Deidades, jerarquías religiosas y ritos, símbolos sagrados, sectas y determinadas criaturas (celestiales, infernales y muertos vivientes)"
+          ]
+        ]
+      }
+    ],
+    "facts": [
+      ["action", "Acción"],
+      [
+        "check",
+        "Inteligencia (Conocimiento arcano, Historia, Investigación, Naturaleza o Religión)."
+      ]
+    ]
+  },
+  "action.utilize": {
+    "page": 209,
+    "summary": "Normalmente, interactúas con un objeto mientras haces otra cosa, como cuando desenvainas una espada como parte de una acción de atacar.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Normalmente, interactúas con un objeto mientras haces otra cosa, como cuando desenvainas una espada como parte de una acción de atacar. Si quieres utilizar un objeto que requiera una acción para ello, tendrás que llevar a cabo la acción de utilizar."
+      }
+    ],
+    "facts": [
+      ["action", "Acción"],
+      ["effect", "Usa un objeto no mágico, como abrir una puerta o tirar de una palanca."]
+    ]
+  },
+  "condition.blinded": {
+    "page": 197,
+    "summary": "No ves; los ataques contra ti tienen ventaja y los tuyos, desventaja.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Mientras tengas el estado de cegado, experimentarás los siguientes efectos:"
+      },
+      {
+        "t": "p",
+        "lead": "No puedes ver.",
+        "x": "No puedes ver y fallas automáticamente todas las pruebas de característica que requieran la vista."
+      },
+      {
+        "t": "p",
+        "lead": "Ataques afectados.",
+        "x": "Las tiradas de ataque contra ti tienen ventaja y tus tiradas de ataque tienen desventaja."
+      }
+    ],
+    "facts": [
+      [
+        "effect",
+        "No ves; fallas automáticamente las pruebas de característica que requieran la vista."
+      ],
+      ["attack", "Los ataques contra ti tienen ventaja; los tuyos, desventaja."]
+    ]
+  },
+  "condition.charmed": {
+    "page": 202,
+    "summary": "No puedes dañar a quien te hechizó, que tiene ventaja en pruebas sociales contra ti.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Mientras tengas el estado de hechizado, experimentarás los siguientes efectos:"
+      },
+      {
+        "t": "p",
+        "lead": "No puedes dañar a quien te haya hechizado.",
+        "x": "No puedes atacar ni elegir como objetivo de efectos dañinos o mágicos a quien te haya hechizado."
+      },
+      {
+        "t": "p",
+        "lead": "Ventaja social.",
+        "x": "Quien te haya hechizado tiene ventaja en las pruebas de característica para interactuar socialmente contigo."
+      }
+    ],
+    "facts": [
+      [
+        "effect",
+        "No puedes atacar a quien te hechizó ni elegirlo como objetivo de capacidades dañinas o efectos mágicos."
+      ],
+      [
+        "check",
+        "Quien te hechizó tiene ventaja en las pruebas para interactuar socialmente contigo."
+      ]
+    ]
+  },
+  "condition.deafened": {
+    "page": 200,
+    "summary": "No oyes y fallas automáticamente las pruebas que requieran oído.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Mientras tengas el estado de ensordecido, experimentarás el siguiente efecto:"
+      },
+      {
+        "t": "p",
+        "lead": "No puedes oír.",
+        "x": "No puedes oír y fallas automáticamente las pruebas de característica que requieran el oído."
+      }
+    ],
+    "facts": [
+      [
+        "effect",
+        "No oyes; fallas automáticamente las pruebas de característica que requieran el oído."
+      ]
+    ]
+  },
+  "condition.exhaustion": {
+    "page": 197,
+    "summary": "Niveles acumulativos: −2 por nivel a cada prueba con d20 y menos velocidad; el nivel 6 es la muerte.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Mientras tengas el estado de cansancio, experimentarás los siguientes efectos:"
+      },
+      {
+        "t": "p",
+        "lead": "Niveles de cansancio.",
+        "x": "Este estado es acumulativo. Cada vez que lo recibas, sumas 1 nivel de cansancio. Morirás si tu nivel de cansancio es 6."
+      },
+      {
+        "t": "p",
+        "lead": "Pruebas con d20 afectadas.",
+        "x": "Cuando hagas una prueba con d20, el resultado se reduce en 2 × tu nivel de cansancio."
+      },
+      {
+        "t": "p",
+        "lead": "Velocidad reducida.",
+        "x": "Tu velocidad se reduce en 1,5 m × tu nivel de cansancio."
+      },
+      {
+        "t": "p",
+        "lead": "Eliminar niveles de cansancio.",
+        "x": "Tras finalizar un descanso largo, resta 1 nivel de cansancio."
+      },
+      { "t": "p", "x": "Cuando tus niveles de cansancio se reduzcan a 0, el estado terminará." }
+    ],
+    "facts": [
+      ["effect", "Acumulativo: cada vez que lo recibes, +1 nivel de cansancio. Nivel 6 = muerte."],
+      ["check", "Cada prueba con d20 se reduce en 2 × tu nivel de cansancio."],
+      ["speed", "Velocidad reducida en 1,5 m × tu nivel de cansancio."],
+      ["ends", "Cada descanso largo elimina 1 nivel; el estado termina en el nivel 0."]
+    ]
+  },
+  "condition.frightened": {
+    "page": 196,
+    "summary": "Desventaja mientras veas la fuente del miedo, y no puedes acercarte a ella.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Mientras tengas el estado de asustado, experimentarás los siguientes efectos:"
+      },
+      {
+        "t": "p",
+        "lead": "Pruebas de característica y ataques afectados.",
+        "x": "Tienes desventaja en las pruebas de característica y las tiradas de ataque mientras la fuente de tu miedo esté en tu línea de visión."
+      },
+      {
+        "t": "p",
+        "lead": "No puedes acercarte.",
+        "x": "No puedes acercarte voluntariamente a la fuente de tu miedo."
+      }
+    ],
+    "facts": [
+      [
+        "check",
+        "Desventaja en pruebas de característica y tiradas de ataque mientras la fuente del miedo esté a la vista."
+      ],
+      ["effect", "No puedes acercarte voluntariamente a la fuente del miedo."]
+    ]
+  },
+  "condition.grappled": {
+    "page": 194,
+    "summary": "Velocidad 0, desventaja contra cualquiera salvo quien te agarra, y pueden arrastrarte.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Mientras tengas el estado de agarrado, experimentarás los siguientes efectos:"
+      },
+      { "t": "p", "lead": "Velocidad 0.", "x": "Tu velocidad es 0 y no puede aumentar." },
+      {
+        "t": "p",
+        "lead": "Ataques afectados.",
+        "x": "Tienes desventaja en las tiradas de ataque contra cualquier objetivo que no sea quien te agarra."
+      },
+      {
+        "t": "p",
+        "lead": "Desplazable.",
+        "x": "Quien te agarra puede arrastrarte o transportarte al moverse, pero cada metro de movimiento le cuesta 1 m adicional, salvo que seas Diminuto o tu tamaño sea dos o más categorías inferior al suyo."
+      }
+    ],
+    "facts": [
+      [
+        "cause",
+        "Normalmente un ataque sin armas (agarre): el objetivo hace una salvación de FUE o DES (a su elección) contra CD 8 + modificador por Fuerza + bonificador por competencia de quien agarra."
+      ],
+      [
+        "speed",
+        "Velocidad 0 y no puede aumentar. Quien te agarra puede arrastrarte o llevarte (cada metro le cuesta 1 m adicional)."
+      ],
+      [
+        "attack",
+        "Desventaja en las tiradas de ataque contra cualquier objetivo que no sea quien te agarra."
+      ],
+      ["escape", "Acción: prueba de FUE (Atletismo) o DES (Acrobacias) contra la CD para escapar."],
+      [
+        "ends",
+        "También termina si quien agarra queda incapacitado, quedas fuera de su alcance o te suelta (sin acción)."
+      ]
+    ]
+  },
+  "condition.incapacitated": {
+    "page": 202,
+    "summary": "Sin acciones, acciones adicionales ni reacciones; no puedes hablar y pierdes la concentración.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Mientras tengas el estado de incapacitado, experimentarás los siguientes efectos:"
+      },
+      {
+        "t": "p",
+        "lead": "Inactivo.",
+        "x": "No puedes llevar a cabo ninguna acción, acción adicional o reacción."
+      },
+      { "t": "p", "lead": "Pérdida de concentración.", "x": "Pierdes la concentración." },
+      { "t": "p", "lead": "Mudo.", "x": "No puedes hablar." },
+      {
+        "t": "p",
+        "lead": "Sorprendido.",
+        "x": "Si tienes el estado de incapacitado cuando tiras iniciativa, tendrás desventaja en la tirada."
+      }
+    ],
+    "facts": [
+      [
+        "effect",
+        "No puedes llevar a cabo acciones, acciones adicionales ni reacciones, y no puedes hablar."
+      ],
+      ["ends", "Tu concentración se rompe."],
+      ["check", "Desventaja en la iniciativa si estás incapacitado al tirarla."]
+    ]
+  },
+  "condition.invisible": {
+    "page": 203,
+    "summary": "No se te puede ver: los ataques contra ti tienen desventaja y los tuyos, ventaja.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Mientras tengas el estado de invisible, experimentarás los siguientes efectos:"
+      },
+      {
+        "t": "p",
+        "lead": "Sorpresa.",
+        "x": "Si tienes el estado de invisible cuando tiras iniciativa, tendrás ventaja en la tirada."
+      },
+      {
+        "t": "p",
+        "lead": "Oculto.",
+        "x": "No te afecta ningún efecto que requiera ver a su objetivo, salvo que el creador del efecto pueda verte de alguna forma. Cualquier equipo que vistas o lleves contigo también se oculta."
+      },
+      {
+        "t": "p",
+        "lead": "Ataques afectados.",
+        "x": "Las tiradas de ataque contra ti tienen desventaja y tus tiradas de ataque tienen ventaja. Si una criatura puede verte de alguna forma, no obtienes este beneficio contra esa criatura."
+      }
+    ],
+    "facts": [
+      [
+        "effect",
+        "No te afectan los efectos que requieren ver al objetivo; tu equipo también queda oculto."
+      ],
+      [
+        "attack",
+        "Los ataques contra ti tienen desventaja; los tuyos, ventaja (no frente a quien pueda verte)."
+      ],
+      ["check", "Ventaja en la iniciativa si estás invisible al tirarla."]
+    ]
+  },
+  "condition.paralyzed": {
+    "page": 204,
+    "summary": "Incapacitado con velocidad 0; fallas las salvaciones de FUE/DES y los impactos cercanos son críticos.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Mientras tengas el estado de paralizado, experimentarás los siguientes efectos:"
+      },
+      { "t": "p", "lead": "Incapacitado.", "x": "Tienes el estado de incapacitado." },
+      { "t": "p", "lead": "Velocidad 0.", "x": "Tu velocidad es 0 y no puede aumentar." },
+      {
+        "t": "p",
+        "lead": "Tiradas de salvación afectadas.",
+        "x": "Fallas automáticamente las tiradas de salvación de Fuerza y Destreza."
+      },
+      {
+        "t": "p",
+        "lead": "Ataques afectados.",
+        "x": "Las tiradas de ataque contra ti tienen ventaja."
+      },
+      {
+        "t": "p",
+        "lead": "Críticos automáticos.",
+        "x": "Cualquier tirada de ataque que te acierte es un crítico si el atacante está a 1,5 m o menos de ti."
+      }
+    ],
+    "facts": [
+      ["effect", "Incapacitado; velocidad 0 y no puede aumentar."],
+      ["save", "Fallas automáticamente las tiradas de salvación de Fuerza y Destreza."],
+      ["attack", "Los ataques contra ti tienen ventaja; un impacto a 1,5 m o menos es crítico."]
+    ]
+  },
+  "condition.petrified": {
+    "page": 205,
+    "summary": "Convertido en piedra: incapacitado, velocidad 0 y resistente a todo el daño.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Mientras tengas el estado de petrificado, experimentarás los siguientes efectos:"
+      },
+      {
+        "t": "p",
+        "lead": "Transformación en sustancia inanimada.",
+        "x": "Te transformas, junto con cualquier objeto no mágico que vistas o lleves contigo, en una sustancia sólida e inanimada (normalmente piedra). Tu peso se multiplica por diez y dejas de envejecer."
+      },
+      { "t": "p", "lead": "Incapacitado.", "x": "Tienes el estado de incapacitado." },
+      { "t": "p", "lead": "Velocidad 0.", "x": "Tu velocidad es 0 y no puede aumentar." },
+      {
+        "t": "p",
+        "lead": "Ataques afectados.",
+        "x": "Las tiradas de ataque contra ti tienen ventaja."
+      },
+      {
+        "t": "p",
+        "lead": "Tiradas de salvación afectadas.",
+        "x": "Fallas automáticamente las tiradas de salvación de Fuerza y Destreza."
+      },
+      { "t": "p", "lead": "Resistencia al daño.", "x": "Tienes resistencia a todo el daño." },
+      { "t": "p", "lead": "Inmunidad al veneno.", "x": "Tienes inmunidad al estado de envenenado." }
+    ],
+    "facts": [
+      [
+        "effect",
+        "Te conviertes en sustancia inanimada junto con tu equipo no mágico; peso ×10 y dejas de envejecer. Incapacitado, velocidad 0."
+      ],
+      ["save", "Fallas automáticamente las tiradas de salvación de Fuerza y Destreza."],
+      ["attack", "Los ataques contra ti tienen ventaja."],
+      ["damage", "Resistencia a todo el daño; inmunidad al estado de envenenado."]
+    ]
+  },
+  "condition.poisoned": {
+    "page": 201,
+    "summary": "Desventaja en tiradas de ataque y pruebas de característica.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Mientras tengas el estado de envenenado, experimentarás el siguiente efecto:"
+      },
+      {
+        "t": "p",
+        "lead": "Pruebas de característica y ataques afectados.",
+        "x": "Tienes desventaja en las tiradas de ataque y las pruebas de característica."
+      }
+    ],
+    "facts": [["check", "Desventaja en las tiradas de ataque y las pruebas de característica."]]
+  },
+  "condition.prone": {
+    "page": 199,
+    "summary": "Te arrastras o gastas la mitad de tu velocidad en levantarte; los ataques cercanos contra ti tienen ventaja.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Mientras tengas el estado de derribado, experimentarás los siguientes efectos:"
+      },
+      {
+        "t": "p",
+        "lead": "Movimiento restringido.",
+        "x": "Tus únicas opciones de movimiento son arrastrarte o gastar una cantidad de movimiento igual a la mitad de tu velocidad (redondeando hacia abajo) para levantarte y, por tanto, poner fin a este estado. Si tu velocidad es 0, no puedes levantarte."
+      },
+      {
+        "t": "p",
+        "lead": "Ataques afectados.",
+        "x": "Tienes desventaja en las tiradas de ataque. Las tiradas de ataque contra ti tienen ventaja si el atacante está a 1,5 m o menos de ti. De lo contrario, las tiradas de ataque tienen desventaja."
+      }
+    ],
+    "facts": [
+      [
+        "speed",
+        "Solo puedes arrastrarte, o gastar la mitad de tu velocidad para levantarte y terminar el estado (no con velocidad 0)."
+      ],
+      [
+        "attack",
+        "Tus ataques tienen desventaja. Los ataques contra ti tienen ventaja a 1,5 m o menos, y desventaja desde más lejos."
+      ]
+    ]
+  },
+  "condition.restrained": {
+    "page": 195,
+    "summary": "Velocidad 0; los ataques contra ti tienen ventaja, y los tuyos y tus salvaciones de DES, desventaja.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Mientras tengas el estado de apresado, experimentarás los siguientes efectos:"
+      },
+      { "t": "p", "lead": "Velocidad 0.", "x": "Tu velocidad es 0 y no puede aumentar." },
+      {
+        "t": "p",
+        "lead": "Ataques afectados.",
+        "x": "Las tiradas de ataque contra ti tienen ventaja y tus tiradas de ataque tienen desventaja."
+      },
+      {
+        "t": "p",
+        "lead": "Tiradas de salvación afectadas.",
+        "x": "Tienes desventaja en las tiradas de salvación de Destreza."
+      }
+    ],
+    "facts": [
+      ["speed", "Velocidad 0 y no puede aumentar."],
+      ["attack", "Los ataques contra ti tienen ventaja; los tuyos, desventaja."],
+      ["save", "Desventaja en las tiradas de salvación de Destreza."]
+    ]
+  },
+  "condition.stunned": {
+    "page": 196,
+    "summary": "Incapacitado; fallas las salvaciones de FUE/DES y los ataques contra ti tienen ventaja.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Mientras tengas el estado de aturdido, experimentarás los siguientes efectos:"
+      },
+      { "t": "p", "lead": "Incapacitado.", "x": "Tienes el estado de incapacitado." },
+      {
+        "t": "p",
+        "lead": "Tiradas de salvación afectadas.",
+        "x": "Fallas automáticamente las tiradas de salvación de Fuerza y Destreza."
+      },
+      {
+        "t": "p",
+        "lead": "Ataques afectados.",
+        "x": "Las tiradas de ataque contra ti tienen ventaja."
+      }
+    ],
+    "facts": [
+      ["effect", "Incapacitado."],
+      ["save", "Fallas automáticamente las tiradas de salvación de Fuerza y Destreza."],
+      ["attack", "Los ataques contra ti tienen ventaja."]
+    ]
+  },
+  "condition.unconscious": {
+    "page": 202,
+    "summary": "Incapacitado y derribado, sin consciencia; los impactos cercanos contra ti son críticos.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Mientras tengas el estado de inconsciente, experimentarás los siguientes efectos:"
+      },
+      {
+        "t": "p",
+        "lead": "Inerte.",
+        "x": "Tienes los estados de derribado e incapacitado y sueltas lo que estés sujetando. Cuando concluya este estado, permanecerás derribado."
+      },
+      { "t": "p", "lead": "Velocidad 0.", "x": "Tu velocidad es 0 y no puede aumentar." },
+      {
+        "t": "p",
+        "lead": "Ataques afectados.",
+        "x": "Las tiradas de ataque contra ti tienen ventaja."
+      },
+      {
+        "t": "p",
+        "lead": "Tiradas de salvación afectadas.",
+        "x": "Fallas automáticamente las tiradas de salvación de Fuerza y Destreza."
+      },
+      {
+        "t": "p",
+        "lead": "Críticos automáticos.",
+        "x": "Cualquier tirada de ataque que te acierte es un crítico si el atacante está a 1,5 m o menos de ti."
+      },
+      { "t": "p", "lead": "Ignorante.", "x": "No eres consciente de tu entorno." }
+    ],
+    "facts": [
+      [
+        "effect",
+        "Incapacitado y derribado, velocidad 0; sueltas lo que sostienes y no eres consciente de tu entorno."
+      ],
+      ["save", "Fallas automáticamente las tiradas de salvación de Fuerza y Destreza."],
+      ["attack", "Los ataques contra ti tienen ventaja; un impacto a 1,5 m o menos es crítico."],
+      ["ends", "Sigues derribado cuando el estado termina."]
+    ]
+  },
+  "hazard.falling": {
+    "page": 197,
+    "summary": "Una criatura que sufra una caída recibirá 1d6 de daño contundente por cada 3 m que haya caído antes de golpearse contra el suelo, hasta un máximo de 20d6.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Una criatura que sufra una caída recibirá 1d6 de daño contundente por cada 3 m que haya caído antes de golpearse contra el suelo, hasta un máximo de 20d6. La criatura caerá de bruces y tendrá el estado de derribada salvo que, de alguna forma, evite recibir daño de la caída. Toda criatura que caiga al agua u otro líquido podrá usar su reacción y hacer una prueba de Fuerza (Atletismo) o Destreza (Acrobacias) con CD 15 para entrar al agua de cabeza o de pie. Si la supera, cualquier daño que reciba por la caída se reducirá a la mitad."
+      }
+    ],
+    "facts": [
+      [
+        "damage",
+        "1d6 de daño contundente por cada 3 m de caída, hasta 20d6; caes derribado salvo que no sufras daño."
+      ],
+      [
+        "check",
+        "Al agua: reacción, prueba de FUE (Atletismo) o DES (Acrobacias) CD 15 para reducir el daño a la mitad."
+      ]
+    ]
+  },
+  "hazard.suffocation": {
+    "page": 196,
+    "summary": "Una criatura puede aguantar la respiración durante una cantidad de minutos igual a 1 más su modificador por Constitución (mínimo de 30 segundos) antes de que empiece a asfixiarse.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Una criatura puede aguantar la respiración durante una cantidad de minutos igual a 1 más su modificador por Constitución (mínimo de 30 segundos) antes de que empiece a asfixiarse. Cuando una criatura se quede sin aire o se esté ahogando, sumará 1 nivel de cansancio al final de cada uno de sus turnos. Cuando recupere el aliento, perderá todos los niveles de cansancio sumados por la asfixia."
+      }
+    ],
+    "facts": [
+      [
+        "duration",
+        "Aguantas la respiración 1 + modificador por Constitución minutos (mínimo 30 segundos)."
+      ],
+      ["effect", "Sin aire: +1 nivel de cansancio al final de cada uno de tus turnos."],
+      ["ends", "Al volver a respirar pierdes el cansancio ganado así."]
+    ]
+  },
+  "rule.breaking-objects": {
+    "page": 207,
+    "summary": "Los objetos pueden dañarse con ataques y algunos conjuros, conforme a las siguientes reglas.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Los objetos pueden dañarse con ataques y algunos conjuros, conforme a las siguientes reglas. Si un objeto es extremadamente frágil, tu GM puede permitir que una criatura lo rompa automáticamente con las acciones de atacar o utilizar."
+      },
+      {
+        "t": "p",
+        "lead": "Clase de armadura.",
+        "x": "La tabla “Clase de armadura de objetos” muestra las CA de varias sustancias."
+      },
+      {
+        "t": "table",
+        "caption": "Clase de armadura de objetos",
+        "head": ["CA", "Sustancia", "CA", "Sustancia"],
+        "rows": [
+          ["11", "Tela, papel, cuerda", "19", "Hierro, acero"],
+          ["13", "Cristal, vidrio, hielo", "21", "Mithral"],
+          ["15", "Madera", "23", "Adamantina"],
+          ["17", "Piedra"]
+        ]
+      },
+      {
+        "t": "p",
+        "lead": "Puntos de golpe.",
+        "x": "Un objeto se destruye cuando sus puntos de golpe se reducen a 0. La tabla “Puntos de golpe de objetos” sugiere puntos de golpe para objetos frágiles y resistentes de tamaño Grande o más pequeño. Para asignar puntos de golpe a un objeto Enorme o Gargantuesco, divídelo en secciones Grandes o más pequeñas y lleva la cuenta de cada una por separado. Cada GM determina si destruir parte de un objeto hará que se desmorone por completo."
+      },
+      {
+        "t": "table",
+        "caption": "Puntos de golpe de objetos",
+        "head": ["Tamaño", "Frágil", "Resistente"],
+        "rows": [
+          ["Diminuto (botella, cerradura)", "2 (1d4)", "5 (2d4)"],
+          ["Pequeño (cofre, laúd)", "3 (1d6)", "10 (3d6)"],
+          ["Mediano (barril, candelabro)", "4 (1d8)", "18 (4d8)"],
+          ["Grande (carreta, mesa de comedor)", "5 (1d10)", "27 (5d10)"]
+        ]
+      },
+      {
+        "t": "p",
+        "lead": "Tipos de daño y objetos.",
+        "x": "Los objetos tienen inmunidad al daño psíquico y de veneno. Cada GM puede decidir que determinados tipos de daño sean más o menos efectivos contra un objeto. Por ejemplo, el daño contundente sirve para destrozar cosas a golpes, pero no para cortar. Los objetos de papel o tela pueden ser vulnerables al daño de fuego."
+      },
+      {
+        "t": "p",
+        "lead": "Umbral de daño.",
+        "x": "Los objetos de gran tamaño, como los muros de un castillo, suelen tener una resistencia mayor, lo que se representa mediante un umbral de daño. *Consulta también* “Umbral de daño”."
+      },
+      {
+        "t": "p",
+        "lead": "Sin puntuaciones de característica.",
+        "x": "Los objetos no tienen puntuaciones de característica, salvo que una regla les asigne puntuaciones. Al no tener puntuaciones de característica, los objetos no pueden hacer pruebas de característica y fallan todas las tiradas de salvación."
+      }
+    ]
+  },
+  "rule.concentration": {
+    "page": 198,
+    "summary": "Algunos conjuros y otros efectos requieren concentración para permanecer activos, según se especifique en sus descripciones.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Algunos conjuros y otros efectos requieren concentración para permanecer activos, según se especifique en sus descripciones. Si el creador del efecto pierde la concentración, el efecto concluye. Si el efecto tiene una duración máxima, la descripción detalla cuánto tiempo puede concentrarse el creador en él: hasta 1 minuto, 1 hora u otra duración. El creador puede dejar de concentrarse en cualquier momento (no requiere acción). Los siguientes factores rompen la concentración:"
+      },
+      {
+        "t": "p",
+        "lead": "Otro efecto de concentración.",
+        "x": "Pierdes la concentración en un efecto en cuanto comienzas a lanzar un conjuro que también requiere concentración o activas otro efecto que requiere concentración."
+      },
+      {
+        "t": "p",
+        "lead": "Daño.",
+        "x": "Si sufres daño, debes superar una tirada de salvación de Constitución para mantener la concentración. La CD es de 10 o la mitad del daño sufrido (redondeando hacia abajo), lo que sea mayor, hasta un máximo de 30."
+      },
+      {
+        "t": "p",
+        "lead": "Incapacitado o muerto.",
+        "x": "Tu concentración acaba si tienes el estado de incapacitado o mueres."
+      }
+    ],
+    "facts": [
+      [
+        "save",
+        "Al sufrir daño: salvación de Constitución, CD 10 o la mitad del daño (redondeando hacia abajo), lo que sea mayor, máximo 30."
+      ],
+      ["ends", "Lanzar otro conjuro de concentración, quedar incapacitado o morir."]
+    ]
+  },
+  "rule.cover": {
+    "page": 198,
+    "summary": "La cobertura proporciona un grado de protección a un objetivo situado tras ella.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "La cobertura proporciona un grado de protección a un objetivo situado tras ella. Hay tres niveles de cobertura, cada uno de los cuales otorga un beneficio diferente al objetivo: cobertura media (bonificador de +2 a la CA y las tiradas de salvación de Destreza), cobertura tres cuartos (bonificador de +5 a la CA y las tiradas de salvación de Destreza) y cobertura completa (no puede ser el objetivo directo). Si un objetivo está detrás de más de un grado de cobertura, solo se beneficia del que le proporciona más protección. *Consulta también* el capítulo “Cómo jugar” (“Combate”)."
+      }
+    ],
+    "facts": [
+      [
+        "effect",
+        "Media: +2 a la CA y salvaciones de DES. Tres cuartos: +5. Completa: no te pueden elegir directamente como objetivo."
+      ]
+    ]
+  },
+  "rule.death-saving-throw": {
+    "page": 209,
+    "summary": "Si un personaje jugador comienza su turno con 0 puntos de golpe, deberá realizar una tirada de salvación contra muerte (también llamada salvación contra muerte).",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Si un personaje jugador comienza su turno con 0 puntos de golpe, deberá realizar una tirada de salvación contra muerte (también llamada salvación contra muerte). *Consulta también* el capítulo “Cómo jugar” (“Daño y curación”)."
+      }
+    ],
+    "facts": [
+      ["trigger", "Empiezas tu turno con 0 puntos de golpe."],
+      ["check", "Tira 1d20: 10 o más es un éxito. Tres éxitos: estable. Tres fallos: muerto."],
+      ["effect", "Un 1 cuenta como dos fallos; un 20 te hace recuperar 1 punto de golpe."]
+    ]
+  },
+  "rule.grappling": {
+    "page": 194,
+    "summary": "Una criatura puede agarrar a otra.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Una criatura puede agarrar a otra. Por lo general, los personajes realizan agarres usando un ataque sin armas. Muchos monstruos poseen ataques especiales que les permiten agarrar a sus presas rápidamente. Cuando se inicia un agarre, este sigue las siguientes reglas. *Consulta también* “Agarrado” y “Ataque sin armas”."
+      },
+      {
+        "t": "p",
+        "lead": "Estado de agarrada.",
+        "x": "Agarrar a una criatura le impone el estado de agarrada."
+      },
+      {
+        "t": "p",
+        "lead": "Un agarre por mano.",
+        "x": "Una criatura debe tener una mano libre para agarrar a otra criatura. Algunos perfiles y efectos del juego permiten que una criatura agarre a otra usando un tentáculo, sus fauces u otra parte del cuerpo. Independientemente de la parte del cuerpo que emplee, podrá agarrar solo a una criatura a la vez con esa parte y no podrá usar esa parte para hacer objetivo a otra criatura salvo que ponga fin al agarre."
+      },
+      {
+        "t": "p",
+        "lead": "Poner fin a un agarre.",
+        "x": "Una criatura agarrada puede emplear su acción para hacer una prueba de Fuerza (Atletismo) o Destreza (Acrobacias) contra la CD para escapar del agarre; si la supera, pondrá fin a su estado. El estado también termina si quien agarra tiene el estado de incapacitado o si la distancia entre el objetivo agarrado y quien lo agarra supera el alcance del agarre. Además, quien agarra puede soltar al objetivo en cualquier momento (no requiere acción)."
+      }
+    ],
+    "facts": [
+      [
+        "cause",
+        "Ataque sin armas (agarre): salvación de FUE o DES (a elección del objetivo) contra CD 8 + modificador por Fuerza + bonificador por competencia."
+      ],
+      ["effect", "Requiere una mano libre; una criatura por mano o parte del cuerpo."],
+      ["escape", "Acción: prueba de FUE (Atletismo) o DES (Acrobacias) contra la CD para escapar."]
+    ]
+  },
+  "rule.heavily-obscured": {
+    "page": 204,
+    "summary": "Cuando tratas de ver algo en un espacio muy oscuro, tienes el estado de cegado.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Cuando tratas de ver algo en un espacio muy oscuro, tienes el estado de cegado. *Consulta también* “Cegado”, “Oscuridad” y el capítulo “Cómo jugar” (“Exploración”)."
+      }
+    ]
+  },
+  "rule.high-jump": {
+    "page": 207,
+    "summary": "Cuando hagas un salto de altura, ascenderás una distancia de 90 cm + 30 cm × tu modificador por Fuerza (como mínimo 0 m) si te mueves al menos 3 m a pie antes de saltar.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Cuando hagas un salto de altura, ascenderás una distancia de 90 cm + 30 cm × tu modificador por Fuerza (como mínimo 0 m) si te mueves al menos 3 m a pie antes de saltar. Si saltas sin coger carrerilla, solo podrás ascender la mitad de esa distancia. En cualquier caso, cada metro que saltes te costará un metro de tu movimiento. Mientras saltas, puedes estirar los brazos una distancia equivalente a la mitad de tu altura por encima de ti. De esta forma, podrás alcanzar con las manos una distancia igual a la de la altura del salto más una vez y media tu altura."
+      }
+    ]
+  },
+  "rule.lightly-obscured": {
+    "page": 203,
+    "summary": "Tienes desventaja en las pruebas de Sabiduría (Percepción) para ver algo en un espacio ligeramente oscuro.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Tienes desventaja en las pruebas de Sabiduría (Percepción) para ver algo en un espacio ligeramente oscuro. *Consulta también* “Luz tenue” y el capítulo “Cómo jugar” (“Exploración”)."
+      }
+    ]
+  },
+  "rule.long-jump": {
+    "page": 207,
+    "summary": "Cuando hagas un salto de longitud, avanzarás horizontalmente una distancia de hasta 30 cm × tu puntuación de Fuerza si recorres al menos 3 m antes de saltar.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Cuando hagas un salto de longitud, avanzarás horizontalmente una distancia de hasta 30 cm × tu puntuación de Fuerza si recorres al menos 3 m antes de saltar. Si saltas sin coger carrerilla, solo podrás recorrer la mitad de esa distancia. En cualquier caso, cada metro que saltes te costará 1 m de tu movimiento. Si aterrizas en terreno difícil, deberás superar una prueba de Destreza (Acrobacias) con CD 10 o tendrás el estado de derribado. La regla de los saltos de longitud da por supuesto que la altura del salto no influye, como cuando se salta para cruzar un río o una grieta. Si tu GM lo cree conveniente, deberás superar una prueba de Fuerza (Atletismo) con CD 10 para superar un obstáculo de una altura no superior a la cuarta parte de la distancia del salto, como puede ser un seto o un muro bajo. De lo contrario, chocarás contra el obstáculo."
+      }
+    ]
+  },
+  "rule.opportunity-attacks": {
+    "page": 196,
+    "summary": "Puedes hacer un ataque de oportunidad cuando una criatura que puedas ver salga de tu alcance usando su acción, acción adicional, reacción o una de sus velocidades.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Puedes hacer un ataque de oportunidad cuando una criatura que puedas ver salga de tu alcance usando su acción, acción adicional, reacción o una de sus velocidades. Para ello, usa una reacción para hacer un ataque cuerpo a cuerpo con un arma o un ataque sin armas contra la criatura que lo provoque. Este ataque sucede justo antes de que la criatura se mueva fuera de tu alcance. *Consulta también* el capítulo “Cómo jugar” (“Combate”)."
+      }
+    ],
+    "facts": [
+      [
+        "trigger",
+        "Una criatura que puedes ver sale de tu alcance usando su acción, acción adicional, reacción o una velocidad."
+      ],
+      ["action", "Reacción"],
+      [
+        "attack",
+        "Un ataque cuerpo a cuerpo con un arma o sin armas, justo antes de que salga de tu alcance."
+      ]
+    ]
+  },
+  "rule.surprise": {
+    "page": 208,
+    "summary": "Si el comienzo de un combate pilla desprevenida a una criatura, estará sorprendida, lo que le hará tener desventaja en su tirada de iniciativa.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "Si el comienzo de un combate pilla desprevenida a una criatura, estará sorprendida, lo que le hará tener desventaja en su tirada de iniciativa. *Consulta también* el capítulo “Cómo jugar” (“Combate”)."
+      }
+    ],
+    "facts": [["check", "Desventaja en tu tirada de iniciativa."]]
+  },
+  "rule.unarmed-strike": {
+    "page": 196,
+    "summary": "En lugar de utilizar un arma para realizar un ataque cuerpo a cuerpo, puedes dar un puñetazo, una patada, un cabezazo o cualquier otro golpe enérgico.",
+    "blocks": [
+      {
+        "t": "p",
+        "x": "En lugar de utilizar un arma para realizar un ataque cuerpo a cuerpo, puedes dar un puñetazo, una patada, un cabezazo o cualquier otro golpe enérgico. En la terminología del juego, esto se denomina un ataque sin armas: un ataque cuerpo a cuerpo en el que usas tu cuerpo para dañar, agarrar o empujar a un objetivo a 1,5 m o menos de ti. Cuando uses tu ataque sin armas, elige una de las siguientes opciones para su efecto."
+      },
+      {
+        "t": "p",
+        "lead": "Daño.",
+        "x": "Haces una tirada de ataque contra el objetivo. Tu bonificador a la tirada es igual a tu modificador por Fuerza más tu bonificador por competencia. Si acierta, el objetivo sufre una cantidad de daño contundente igual a 1 más tu modificador por Fuerza."
+      },
+      {
+        "t": "p",
+        "lead": "Agarre.",
+        "x": "El objetivo deberá superar una tirada de salvación de Fuerza o Destreza (a su elección) o tendrá el estado de agarrado. La CD para la tirada de salvación y cualquier intento de escapar será igual a 8 más tu modificador por Fuerza y tu bonificador por competencia. Solo se puede ejecutar este agarre si el tamaño del objetivo está, como mucho, una categoría por encima de la tuya y si tienes una mano libre para agarrarlo. *Consulta también* “Agarrar”."
+      },
+      {
+        "t": "p",
+        "lead": "Empujón.",
+        "x": "El objetivo deberá superar una tirada de salvación de Fuerza o Destreza (a su elección); de lo contrario, lo empujarás 1,5 m respecto a ti o harás que tenga el estado de derribado. La CD para la tirada de salvación será igual a 8 más tu modificador por Fuerza y tu bonificador por competencia. Solo se puede dar este empujón si el tamaño del objetivo está, como mucho, una categoría por encima de la tuya."
+      }
+    ],
+    "facts": [
+      [
+        "attack",
+        "Daño: tirada de ataque con modificador por Fuerza + bonificador por competencia; 1 + modificador por Fuerza de daño contundente."
+      ],
+      [
+        "save",
+        "Agarre o empujón: salvación de FUE o DES (a elección del objetivo) contra CD 8 + modificador por Fuerza + bonificador por competencia."
+      ],
+      [
+        "effect",
+        "Empujón: aleja al objetivo 1,5 m o déjalo derribado. El objetivo puede ser como mucho una categoría de tamaño mayor."
+      ]
+    ]
+  }
+}

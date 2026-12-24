@@ -94,7 +94,7 @@ describe('public to pre bulk refresh', () => {
     // RYT-264 adds private.push_settings, push_devices and push_outbox.
     // RYT-265 adds stash_signals and private.stashes, stash_lots and stash_moves.
     // RYT-266 adds show_signals and private.table_shows and table_show_people.
-    expect(report.rows[0]!.result.tables).toHaveLength(144)
+    expect(report.rows[0]!.result.tables).toHaveLength(145)
     expect((await db.query("select to_regnamespace('pre') ns")).rows).toEqual([{ ns: null }])
     await db.exec('commit')
   })
@@ -326,6 +326,7 @@ describe('public to pre bulk refresh', () => {
         'private.push_outbox',
         'private.push_settings',
         // RYT-266: nor what a DM showed, nor to whom.
+        'private.cheat_sheets',
         'private.table_shows',
         'private.table_show_people',
         'public.show_signals',

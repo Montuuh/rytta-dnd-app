@@ -1249,3 +1249,33 @@ can select, before and after a show for somebody else; `table-shows.test.ts`, `t
 `table-shows-notices.test.ts` and `table-shows-account.test.ts` hold the rest. Public and PRE. PGlite holds one
 connection and has no Realtime nor R2: two shows at the same instant, what the signal really sends and the copy of a
 file are only shown by the hosted project.
+
+## The DM's own leaf of the cheat sheet (RYT-268, ADR 082)
+
+What is stored: `private.cheat_sheets`, one row for each DM and campaign with their paper (4000 characters) and up
+to 40 pins (kind, reference and the name it had). RLS is on, without policies, and no role has any privilege,
+`service_role` included.
+
+| Caller                                                 | `get_cheat_sheet` | `save_cheat_note`, `set_cheat_pin` |
+| ------------------------------------------------------ | ----------------- | ---------------------------------- |
+| Anon                                                   | No execution      | No execution                       |
+| Outsider, removed member, Player, DM elsewhere         | `Forbidden`       | `Forbidden`                        |
+| DM of the campaign                                     | Their own         | Their own                          |
+| Another DM of the campaign                             | Their own         | Their own                          |
+| Admin access, for whoever is not a DM of that campaign | `null`            | `Forbidden`                        |
+| OAuth token                                            | `Forbidden`       | `Forbidden`                        |
+
+- **Admin access is not enough.** The owner is an active member whose role there is `dm`, read from
+  `campaign_members` (`private.cheat_owner`). `private.is_campaign_dm` lets admin access in and is never used here.
+- `Forbidden` is the same for a campaign that does not exist and comes before any value is looked at. The words are
+  checked before the constraints, whose errors would print them in the log.
+- Each write holds the row, so of two devices pinning at once none loses its pin. A paper is saved over the revision
+  that was read, or `Stale revision`; the same words again are no conflict.
+- A pin's name is what the DM's client sent. It opens nothing: the thing itself is read with its own policies.
+- `delete_my_account` deletes the caller's sheets. The export has their own words and the names of their pins, also
+  once they are no longer a DM there. `prune_stale_rows` deletes a sheet 30 days after the first run that finds its
+  person is not an active DM of the campaign; if they are a DM again before that, it stays.
+- The PRE refresh copies the table as schema only.
+
+Denial tests: `tests/database/cheat-sheet.test.ts` and `cheat-sheet-account.test.ts`, public and PRE. PGlite holds one
+connection: two writes at the same instant are not shown there.

@@ -1,0 +1,183 @@
+[
+  { "id": "action.attack", "cat": "action", "en": "Attack", "es": "Atacar", "nl": 1 },
+  { "id": "action.dash", "cat": "action", "en": "Dash", "es": "Correr", "sa": ["Carrera"] },
+  { "id": "action.disengage", "cat": "action", "en": "Disengage", "es": "Destrabarse" },
+  { "id": "action.dodge", "cat": "action", "en": "Dodge", "es": "Esquivar" },
+  { "id": "action.help", "cat": "action", "en": "Help", "es": "Ayudar", "nl": 1 },
+  { "id": "action.hide", "cat": "action", "en": "Hide", "es": "Esconderse", "nl": 1 },
+  { "id": "action.influence", "cat": "action", "en": "Influence", "es": "Influir", "nl": 1 },
+  {
+    "id": "action.magic",
+    "cat": "action",
+    "en": "Magic",
+    "es": "Magia",
+    "ea": ["Cast a Spell"],
+    "sa": ["Lanzar un conjuro"],
+    "nl": 1
+  },
+  {
+    "id": "action.ready",
+    "cat": "action",
+    "en": "Ready",
+    "es": "Preparar una acción",
+    "sa": ["Preparar"],
+    "nl": 1
+  },
+  { "id": "action.search", "cat": "action", "en": "Search", "es": "Buscar", "nl": 1 },
+  { "id": "action.study", "cat": "action", "en": "Study", "es": "Estudiar", "nl": 1 },
+  {
+    "id": "action.utilize",
+    "cat": "action",
+    "en": "Utilize",
+    "es": "Utilizar",
+    "ea": ["Use an Object"],
+    "sa": ["Usar un objeto"],
+    "nl": 1
+  },
+  {
+    "id": "condition.blinded",
+    "cat": "condition",
+    "en": "Blinded",
+    "es": "Cegado",
+    "sa": ["Cegada", "Cegados", "Cegadas"]
+  },
+  {
+    "id": "condition.charmed",
+    "cat": "condition",
+    "en": "Charmed",
+    "es": "Hechizado",
+    "sa": ["Hechizada", "Hechizados", "Hechizadas"]
+  },
+  {
+    "id": "condition.deafened",
+    "cat": "condition",
+    "en": "Deafened",
+    "es": "Ensordecido",
+    "sa": ["Ensordecida", "Ensordecidos", "Ensordecidas"]
+  },
+  {
+    "id": "condition.exhaustion",
+    "cat": "condition",
+    "en": "Exhaustion",
+    "es": "Cansancio",
+    "ea": ["Exhausted"],
+    "sa": ["Agotamiento", "Agotado", "Agotada", "Cansado", "Cansada"]
+  },
+  {
+    "id": "condition.frightened",
+    "cat": "condition",
+    "en": "Frightened",
+    "es": "Asustado",
+    "sa": ["Asustada", "Asustados", "Asustadas"]
+  },
+  {
+    "id": "condition.grappled",
+    "cat": "condition",
+    "en": "Grappled",
+    "es": "Agarrado",
+    "sa": ["Agarrada", "Agarrados", "Agarradas"]
+  },
+  {
+    "id": "condition.incapacitated",
+    "cat": "condition",
+    "en": "Incapacitated",
+    "es": "Incapacitado",
+    "sa": ["Incapacitada", "Incapacitados", "Incapacitadas"]
+  },
+  { "id": "condition.invisible", "cat": "condition", "en": "Invisible", "es": "Invisible" },
+  {
+    "id": "condition.paralyzed",
+    "cat": "condition",
+    "en": "Paralyzed",
+    "es": "Paralizado",
+    "ea": ["Paralysed"],
+    "sa": ["Paralizada", "Paralizados", "Paralizadas"]
+  },
+  {
+    "id": "condition.petrified",
+    "cat": "condition",
+    "en": "Petrified",
+    "es": "Petrificado",
+    "sa": ["Petrificada", "Petrificados", "Petrificadas"]
+  },
+  {
+    "id": "condition.poisoned",
+    "cat": "condition",
+    "en": "Poisoned",
+    "es": "Envenenado",
+    "sa": ["Envenenada", "Envenenados", "Envenenadas"]
+  },
+  {
+    "id": "condition.prone",
+    "cat": "condition",
+    "en": "Prone",
+    "es": "Derribado",
+    "sa": ["Derribada", "Derribados", "Derribadas", "Tumbado"]
+  },
+  {
+    "id": "condition.restrained",
+    "cat": "condition",
+    "en": "Restrained",
+    "es": "Apresado",
+    "sa": ["Apresada", "Apresados", "Apresadas", "Neutralizado"]
+  },
+  {
+    "id": "condition.stunned",
+    "cat": "condition",
+    "en": "Stunned",
+    "es": "Aturdido",
+    "sa": ["Aturdida", "Aturdidos", "Aturdidas"]
+  },
+  {
+    "id": "condition.unconscious",
+    "cat": "condition",
+    "en": "Unconscious",
+    "es": "Inconsciente",
+    "sa": ["Inconscientes"]
+  },
+  { "id": "hazard.falling", "cat": "hazard", "en": "Falling", "es": "Caídas" },
+  { "id": "hazard.suffocation", "cat": "hazard", "en": "Suffocation", "es": "Asfixia" },
+  {
+    "id": "rule.breaking-objects",
+    "cat": "rule",
+    "en": "Breaking Objects",
+    "es": "Romper objetos"
+  },
+  { "id": "rule.concentration", "cat": "rule", "en": "Concentration", "es": "Concentración" },
+  { "id": "rule.cover", "cat": "rule", "en": "Cover", "es": "Cobertura" },
+  {
+    "id": "rule.death-saving-throw",
+    "cat": "rule",
+    "en": "Death Saving Throw",
+    "es": "Tirada de salvación contra muerte",
+    "ea": ["Death Save", "Death Saves", "Death Saving Throws"],
+    "sa": ["Salvación contra muerte", "Salvaciones contra muerte"]
+  },
+  { "id": "rule.grappling", "cat": "rule", "en": "Grappling", "es": "Agarrar" },
+  { "id": "rule.heavily-obscured", "cat": "rule", "en": "Heavily Obscured", "es": "Muy oscuro" },
+  { "id": "rule.high-jump", "cat": "rule", "en": "High Jump", "es": "Salto de altura" },
+  {
+    "id": "rule.lightly-obscured",
+    "cat": "rule",
+    "en": "Lightly Obscured",
+    "es": "Ligeramente oscuro"
+  },
+  { "id": "rule.long-jump", "cat": "rule", "en": "Long Jump", "es": "Salto de longitud" },
+  {
+    "id": "rule.opportunity-attacks",
+    "cat": "rule",
+    "en": "Opportunity Attacks",
+    "es": "Ataques de oportunidad",
+    "ea": ["Opportunity Attack"],
+    "sa": ["Ataque de oportunidad"]
+  },
+  { "id": "rule.surprise", "cat": "rule", "en": "Surprise", "es": "Sorpresa", "nl": 1 },
+  {
+    "id": "rule.unarmed-strike",
+    "cat": "rule",
+    "en": "Unarmed Strike",
+    "es": "Ataque sin armas",
+    "ea": ["Unarmed Strikes"],
+    "sa": ["Ataques sin armas"]
+  }
+]

@@ -1,0 +1,116 @@
+/**
+ * What each condition does, one name per effect. The tests derive the same sets from the Glossary
+ * and look for the words of each effect in the short lines. `leftOut` are the effects the line does
+ * not say, because the whole rule is one touch away: leaving one out is a decision, never a slip.
+ */
+export type ConditionEffect =
+  | 'incapacitated'
+  | 'prone'
+  | 'speed0'
+  | 'noActions'
+  | 'noSpeech'
+  | 'noConcentration'
+  | 'attackedWithAdvantage'
+  | 'attackedWithDisadvantage'
+  | 'attackedByDistance'
+  | 'closeHitsCrit'
+  | 'attacksWithAdvantage'
+  | 'attacksWithDisadvantage'
+  | 'attacksOthersWithDisadvantage'
+  | 'exceptWhoSeesYou'
+  | 'checksWithDisadvantage'
+  | 'whileFearInSight'
+  | 'cannotApproach'
+  | 'failsStrDexSaves'
+  | 'dexSavesWithDisadvantage'
+  | 'failsSight'
+  | 'failsHearing'
+  | 'cannotHarmCharmer'
+  | 'charmerSocialAdvantage'
+  | 'resistsAllDamage'
+  | 'draggedByGrappler'
+  | 'standsForHalfSpeed'
+  | 'd20PenaltyPerLevel'
+  | 'slowerPerLevel'
+  | 'diesAtLevel6'
+  | 'longRestRemoves1'
+  | 'causedByGrapple'
+  | 'escapeCheck'
+  | 'endsWithGrappler'
+  | 'initiativeDisadvantage'
+  | 'initiativeAdvantage'
+  | 'unseenByEffects'
+  | 'turnedToStone'
+  | 'poisonImmunity'
+  | 'dropsAndUnaware'
+  | 'staysProne'
+
+type Effects = { says: ConditionEffect[]; leftOut?: ConditionEffect[] }
+
+export const conditionEffects: Record<string, Effects> = {
+  'condition.blinded': {
+    says: ['failsSight', 'attackedWithAdvantage', 'attacksWithDisadvantage'],
+  },
+  'condition.charmed': { says: ['cannotHarmCharmer', 'charmerSocialAdvantage'] },
+  'condition.deafened': { says: ['failsHearing'] },
+  'condition.exhaustion': {
+    says: ['d20PenaltyPerLevel', 'slowerPerLevel', 'diesAtLevel6', 'longRestRemoves1'],
+  },
+  'condition.frightened': {
+    says: [
+      'attacksWithDisadvantage',
+      'checksWithDisadvantage',
+      'whileFearInSight',
+      'cannotApproach',
+    ],
+  },
+  'condition.grappled': {
+    says: ['speed0', 'attacksOthersWithDisadvantage', 'draggedByGrappler'],
+    leftOut: ['causedByGrapple', 'escapeCheck', 'endsWithGrappler'],
+  },
+  'condition.incapacitated': {
+    says: ['noActions', 'noSpeech', 'noConcentration'],
+    leftOut: ['initiativeDisadvantage'],
+  },
+  'condition.invisible': {
+    says: ['attackedWithDisadvantage', 'attacksWithAdvantage', 'exceptWhoSeesYou'],
+    leftOut: ['unseenByEffects', 'initiativeAdvantage'],
+  },
+  'condition.paralyzed': {
+    says: ['incapacitated', 'speed0', 'failsStrDexSaves', 'attackedWithAdvantage', 'closeHitsCrit'],
+  },
+  'condition.petrified': {
+    says: [
+      'incapacitated',
+      'speed0',
+      'failsStrDexSaves',
+      'attackedWithAdvantage',
+      'resistsAllDamage',
+    ],
+    leftOut: ['turnedToStone', 'poisonImmunity'],
+  },
+  'condition.poisoned': { says: ['attacksWithDisadvantage', 'checksWithDisadvantage'] },
+  'condition.prone': {
+    says: ['attacksWithDisadvantage', 'attackedByDistance', 'standsForHalfSpeed'],
+  },
+  'condition.restrained': {
+    says: [
+      'speed0',
+      'attackedWithAdvantage',
+      'attacksWithDisadvantage',
+      'dexSavesWithDisadvantage',
+    ],
+  },
+  'condition.stunned': { says: ['incapacitated', 'failsStrDexSaves', 'attackedWithAdvantage'] },
+  'condition.unconscious': {
+    says: [
+      'incapacitated',
+      'prone',
+      'speed0',
+      'failsStrDexSaves',
+      'attackedWithAdvantage',
+      'closeHitsCrit',
+    ],
+    leftOut: ['dropsAndUnaware', 'staysProne'],
+  },
+}

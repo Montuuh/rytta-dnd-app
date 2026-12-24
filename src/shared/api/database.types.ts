@@ -24,6 +24,7 @@ import type { NewsFunctions } from './news-functions'
 import type { NextSessionFunctions } from './next-session-functions'
 import type { PushFunctions } from './push-functions'
 import type { ShowFunctions } from './show-functions'
+import type { CheatFunctions } from './cheat-functions'
 import type { StashFunctions } from './stash-functions'
 import type {
   CampaignRollSignalsTable,
@@ -211,6 +212,7 @@ type PublicDatabase = Omit<GeneratedDatabase, 'public'> & {
       NextSessionFunctions &
       PushFunctions &
       ShowFunctions &
+      CheatFunctions &
       StashFunctions &
       CampaignSettingsFunctions & {
         list_my_invitations: Omit<Functions['list_my_invitations'], 'Returns'> & {

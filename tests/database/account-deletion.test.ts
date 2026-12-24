@@ -183,6 +183,7 @@ describe('foreign keys to auth.users', () => {
       // RYT-245: join requests and code attempts leave with the account.
       'pre_private.campaign_join_requests',
       'pre_private.campaign_requests',
+      'pre_private.cheat_sheets',
       // RYT-216: the chapters someone wrote stop naming them.
       'pre_private.chronicle_chapter_authors',
       'pre_private.content_editors',
@@ -206,6 +207,7 @@ describe('foreign keys to auth.users', () => {
       'private.campaign_create_requests',
       'private.campaign_join_requests',
       'private.campaign_requests',
+      'private.cheat_sheets',
       'private.chronicle_chapter_authors',
       'private.content_editors',
       'private.join_code_attempts',

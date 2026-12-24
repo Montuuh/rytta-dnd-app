@@ -120,6 +120,58 @@ describe('RYT-008 bundled SRD content contract', () => {
       }
   })
 
+  it('RYT-268 has no word split by the extraction in Spanish', () => {
+    const texts = Object.entries(bodies.es).flatMap(([id, value]) => {
+      const found: [string, string][] = []
+      const visit = (node: unknown, key: string) => {
+        // `t` is the kind of a block and `components` is "VSM".
+        if (key === 't' || key === 'components') return
+        if (typeof node === 'string') found.push([id, node])
+        else if (node && typeof node === 'object')
+          for (const [name, child] of Object.entries(node)) visit(child, name)
+      }
+      visit(value, '')
+      return found
+    })
+    const wordsOf = (pattern: RegExp) =>
+      new Set(texts.flatMap(([, text]) => text.toLowerCase().match(pattern) ?? []))
+    const words = wordsOf(/(?<![\p{L}\d])\p{L}+/gu)
+    const wordsWithoutVowelBefore = wordsOf(/(?<![\p{L}\d]|(?<!\p{L})[aeouy] )\p{L}+/gu)
+    for (const [id, text] of texts) {
+      // A letter that is no word by itself, unless it is a unit after a number: "9 m", "20 km/h".
+      const alone = [...text.matchAll(/(?<![\p{L}\d/])(?![aeouyºª])\p{L}(?![\p{L}\d.])/giu)].filter(
+        (match) => !(/[mhlg]/.test(match[0]) && /[\d½] $/.test(text.slice(0, match.index))),
+      )
+      expect(
+        alone.map((match) => text.slice(match.index, match.index + 20)),
+        id,
+      ).toEqual([])
+      // "a taque", "o bjetivo": what follows the vowel is a word nowhere else.
+      for (const [split, vowel, rest] of text
+        .toLowerCase()
+        .matchAll(/(?<!\p{L})([aeouy]) (\p{L}+)/gu))
+        if (words.has(`${vowel}${rest}`))
+          expect(wordsWithoutVowelBefore.has(rest!), `${id}: ${split}`).toBe(true)
+      expect(text, id).not.toMatch(/\p{L}-$/u)
+    }
+  })
+
+  it('RYT-268 has no table cell cut between two rows or two columns', () => {
+    for (const language of ['en', 'es'] as const)
+      for (const [id, value] of Object.entries(bodies[language])) {
+        const tables = (value as EntryBody).blocks.filter((block) => block.t === 'table')
+        const others = (bodies.en[id] as EntryBody).blocks.filter((block) => block.t === 'table')
+        expect(
+          tables.map((table) => table.rows.map((row) => row.length)),
+          id,
+        ).toEqual(others.map((table) => table.rows.map((row) => row.length)))
+        for (const cell of tables.flatMap((table) => table.rows.flat())) {
+          expect(cell.split('(').length, `${id}: ${cell}`).toBe(cell.split(')').length)
+          expect(cell, id).not.toMatch(/-$| (?:de|del|con|y|a|la|el)$/)
+        }
+      }
+  })
+
   it('offers quick facts for every condition and action, and 2014 rules where they differ', () => {
     for (const row of rows.filter((r) => r.cat === 'condition' || r.cat === 'action'))
       for (const language of ['en', 'es'] as const)

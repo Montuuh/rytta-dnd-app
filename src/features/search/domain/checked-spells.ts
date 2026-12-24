@@ -19,6 +19,22 @@ export function markOf(body: EntryBody): string {
 }
 
 const marks: Readonly<Record<string, readonly string[]>> = checked
+/**
+ * The Spanish texts as the published pack has them until its split words are corrected (RYT-268):
+ * only letters of other words change, so they were compared too.
+ */
+const uncorrected: Readonly<Record<string, string>> = {
+  'spell.acid-splash': 'grxwxn',
+  'spell.banishment': 'a00tds',
+  'spell.black-tentacles': 'uqarb6',
+  'spell.dissonant-whispers': '1x07lpy',
+  'spell.enthrall': '1fd5mc',
+  'spell.freezing-sphere': 'zkenkq',
+  'spell.globe-of-invulnerability': '17hk7t6',
+  'spell.lightning-bolt': '1g9tpvd',
+  'spell.polymorph': 'n3d0fs',
+  'spell.sacred-flame': 'l8ww0q',
+}
 /** Entries of every pack but the base one carry its reference: `spell.<ref>--<key>`. */
 const ofAnotherPack = /^[^.]+\.[0-9a-f]{8}--/
 
@@ -33,5 +49,7 @@ export function isChecked(
   language: 'es' | 'en',
 ): boolean {
   if (entry.source !== 'srd' || ofAnotherPack.test(entry.id)) return false
-  return marks[entry.id]?.[language === 'es' ? 0 : 1] === markOf(body)
+  const mark = markOf(body)
+  if (language === 'es' && uncorrected[entry.id] === mark) return true
+  return marks[entry.id]?.[language === 'es' ? 0 : 1] === mark
 }

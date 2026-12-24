@@ -1,0 +1,196 @@
+import type { Section } from './lines'
+
+export const combatSections: Section[] = [
+  {
+    id: 'actions',
+    title: { es: 'Acciones', en: 'Actions' },
+    lines: [
+      {
+        id: 'action.attack',
+        entry: 'action.attack',
+        name: { es: 'Atacar', en: 'Attack' },
+        text: {
+          es: 'Con un arma o sin armas. Puedes sacar o guardar un arma.',
+          en: 'With a weapon or unarmed. You can draw or stow one weapon.',
+        },
+      },
+      {
+        id: 'action.help',
+        entry: 'action.help',
+        name: { es: 'Ayudar', en: 'Help' },
+        text: {
+          es: 'Ventaja a un aliado en su siguiente prueba, si eres competente en ella, o al atacar a un enemigo que tengas a {5} o menos.',
+          en: 'Give an ally Advantage on their next check, if you’re proficient in it, or on an attack against an enemy within {5} of you.',
+        },
+      },
+      {
+        id: 'action.search',
+        entry: 'action.search',
+        name: { es: 'Buscar', en: 'Search' },
+        text: {
+          es: 'Percepción, Perspicacia, Medicina o Supervivencia.',
+          en: 'Perception, Insight, Medicine or Survival.',
+        },
+      },
+      {
+        id: 'action.dash',
+        entry: 'action.dash',
+        name: { es: 'Correr', en: 'Dash' },
+        text: {
+          es: 'Este turno puedes moverte otra vez tu velocidad.',
+          en: 'You can move your Speed again this turn.',
+        },
+      },
+      {
+        id: 'action.disengage',
+        entry: 'action.disengage',
+        name: { es: 'Destrabarse', en: 'Disengage' },
+        text: {
+          es: 'El resto del turno, moverte no provoca ataques de oportunidad.',
+          en: 'Moving doesn’t provoke Opportunity Attacks for the rest of the turn.',
+        },
+      },
+      {
+        id: 'action.hide',
+        entry: 'action.hide',
+        name: { es: 'Esconderse', en: 'Hide' },
+        text: {
+          es: 'Sigilo CD 15, sin que te vean: en una zona muy oscura o tras cobertura tres cuartos o completa. Si lo logras, eres invisible.',
+          en: 'DC 15 Stealth, out of enemies’ sight: Heavily Obscured, or behind Three-Quarters or Total Cover. If you succeed, you’re Invisible.',
+        },
+      },
+      {
+        id: 'action.dodge',
+        entry: 'action.dodge',
+        name: { es: 'Esquivar', en: 'Dodge' },
+        text: {
+          es: 'Hasta tu siguiente turno, te atacan con desventaja si los ves y salvas DES con ventaja.',
+          en: 'Until your next turn, attackers you can see have Disadvantage, and you make Dex saves with Advantage.',
+        },
+      },
+      {
+        id: 'action.study',
+        entry: 'action.study',
+        name: { es: 'Estudiar', en: 'Study' },
+        text: {
+          es: 'Conocimiento arcano, Historia, Investigación, Naturaleza o Religión.',
+          en: 'Arcana, History, Investigation, Nature or Religion.',
+        },
+      },
+      {
+        id: 'action.influence',
+        entry: 'action.influence',
+        name: { es: 'Influir', en: 'Influence' },
+        text: {
+          es: 'Si la criatura duda: Carisma, o Trato con animales, contra 15 o su Inteligencia, lo mayor.',
+          en: 'If the creature hesitates: Charisma, or Animal Handling, against 15 or its Intelligence, whichever is higher.',
+        },
+      },
+      {
+        id: 'action.magic',
+        entry: 'action.magic',
+        name: { es: 'Magia', en: 'Magic' },
+        text: {
+          es: 'Lanzas un conjuro que tarde una acción, o usas un rasgo u objeto mágico que la pida.',
+          en: 'Cast a spell with a casting time of an action, or use a feature or magic item that needs this action.',
+        },
+      },
+      {
+        id: 'action.ready',
+        entry: 'action.ready',
+        name: { es: 'Preparar una acción', en: 'Ready' },
+        text: {
+          es: 'Dices qué esperas y con qué responderás. Si pasa antes de tu siguiente turno, usas tu reacción.',
+          en: 'Say what you’re waiting for and how you’ll respond. If it happens before your next turn, use your Reaction.',
+        },
+      },
+      {
+        id: 'action.utilize',
+        entry: 'action.utilize',
+        name: { es: 'Utilizar', en: 'Utilize' },
+        text: { es: 'Usas un objeto que no sea mágico.', en: 'Use a nonmagical object.' },
+      },
+    ],
+  },
+  {
+    id: 'cover',
+    title: { es: 'Cobertura', en: 'Cover' },
+    lines: [
+      {
+        id: 'cover.half',
+        entry: 'rule.cover',
+        name: { es: 'Media', en: 'Half' },
+        text: { es: '+2 a la CA y a salvar DES.', en: '+2 to AC and Dex saves.' },
+      },
+      {
+        id: 'cover.three-quarters',
+        entry: 'rule.cover',
+        name: { es: 'Tres cuartos', en: 'Three-Quarters' },
+        text: { es: '+5 a la CA y a salvar DES.', en: '+5 to AC and Dex saves.' },
+      },
+      {
+        id: 'cover.total',
+        entry: 'rule.cover',
+        name: { es: 'Completa', en: 'Total' },
+        text: { es: 'No se le puede elegir directamente.', en: 'Can’t be targeted directly.' },
+      },
+    ],
+  },
+  {
+    id: 'moments',
+    title: null,
+    lines: [
+      {
+        id: 'rule.concentration',
+        entry: 'rule.concentration',
+        name: { es: 'Concentración', en: 'Concentration' },
+        text: {
+          es: 'Al sufrir daño, salva CON contra 10 o la mitad del daño, lo mayor; como mucho, 30.',
+          en: 'When you take damage, Con save against 10 or half the damage, whichever is higher; 30 at most.',
+        },
+      },
+      {
+        id: 'rule.death-saving-throw',
+        entry: 'rule.death-saving-throw',
+        name: { es: 'A 0 puntos de golpe', en: 'At 0 Hit Points' },
+        text: {
+          es: 'd20 al empezar tu turno: 10 o más, éxito. Tres éxitos, estable; tres fallos, muerto. Un 1 son dos fallos; con un 20 vuelves con 1 PG.',
+          en: 'd20 at the start of your turn: 10 or higher succeeds. Three successes, Stable; three failures, dead. A 1 is two failures; on a 20 you’re back with 1 HP.',
+        },
+      },
+      {
+        id: 'rule.opportunity-attacks',
+        entry: 'rule.opportunity-attacks',
+        name: { es: 'Ataque de oportunidad', en: 'Opportunity Attack' },
+        text: {
+          es: 'Reacción: un ataque cuerpo a cuerpo cuando alguien a quien ves sale de tu alcance.',
+          en: 'Reaction: one melee attack when a creature you can see leaves your reach.',
+        },
+      },
+      {
+        id: 'rule.unarmed-strike',
+        entry: 'rule.unarmed-strike',
+        name: { es: 'Agarrar o empujar', en: 'Grapple or Shove' },
+        text: {
+          es: 'El otro elige y salva FUE o DES contra 8 + tu mod. de FUE + competencia. Si falla, agarrado; o empujado {5}, o derribado.',
+          en: 'The target chooses a Str or Dex save against 8 + your Str modifier + Proficiency Bonus. If it fails: Grappled; or pushed {5}, or Prone.',
+        },
+      },
+      {
+        id: 'rule.grappling',
+        entry: 'rule.grappling',
+        name: { es: 'Soltarse de un agarre', en: 'Escape a grapple' },
+        text: {
+          es: 'Una acción: Atletismo o Acrobacias contra la CD del agarre.',
+          en: 'An action: Athletics or Acrobatics against the escape DC.',
+        },
+      },
+      {
+        id: 'rule.surprise',
+        entry: 'rule.surprise',
+        name: { es: 'Sorpresa', en: 'Surprise' },
+        text: { es: 'Desventaja en tu iniciativa.', en: 'Disadvantage on your Initiative roll.' },
+      },
+    ],
+  },
+]

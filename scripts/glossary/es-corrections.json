@@ -1,0 +1,318 @@
+[
+  {
+    "id": "action.influence",
+    "field": "blocks.4.rows",
+    "before": [
+      ["Sabiduría (Trato con", "Convencer poco a poco a"],
+      ["animales)", "una bestia o monstruosidad."]
+    ],
+    "after": [
+      ["Sabiduría (Trato con animales)", "Convencer poco a poco a una bestia o monstruosidad."]
+    ]
+  },
+  {
+    "id": "action.search",
+    "field": "blocks.0.x",
+    "before": "h abilidades",
+    "after": "habilidades"
+  },
+  { "id": "action.study", "field": "summary", "before": "r ecuerdos", "after": "recuerdos" },
+  { "id": "action.study", "field": "blocks.0.x", "before": "r ecuerdos", "after": "recuerdos" },
+  { "id": "condition.blinded", "field": "blocks.2.x", "before": "c ontra", "after": "contra" },
+  { "id": "condition.restrained", "field": "blocks.2.x", "before": "c ontra", "after": "contra" },
+  {
+    "id": "feature.bard-expertise",
+    "field": "summary",
+    "before": "h abilidades",
+    "after": "habilidades"
+  },
+  {
+    "id": "feature.bard-expertise",
+    "field": "blocks.0.x",
+    "before": "h abilidades",
+    "after": "habilidades"
+  },
+  {
+    "id": "feature.cleric-channel-divinity",
+    "field": "blocks.0.x",
+    "before": "f inalizar",
+    "after": "finalizar"
+  },
+  {
+    "id": "feature.monk-deflect-attacks",
+    "field": "summary",
+    "before": "i ncluya",
+    "after": "incluya"
+  },
+  {
+    "id": "feature.monk-deflect-attacks",
+    "field": "blocks.0.x",
+    "before": "i ncluya",
+    "after": "incluya"
+  },
+  {
+    "id": "feature.monk-open-hand-wholeness-of-body",
+    "field": "blocks.0.x",
+    "before": "m ínimo",
+    "after": "mínimo"
+  },
+  {
+    "id": "feature.paladin-channel-divinity",
+    "field": "blocks.0.x",
+    "before": "f inalizar",
+    "after": "finalizar"
+  },
+  {
+    "id": "feature.sorcerer-draconic-dragon-wings",
+    "field": "blocks.0.x",
+    "before": "p ermanecen",
+    "after": "permanecen"
+  },
+  {
+    "id": "feature.sorcerer-spellcasting",
+    "field": "blocks",
+    "before": [
+      {
+        "t": "p",
+        "lead": "Conjuros preparados de nivel 1 y superiores.",
+        "x": "Preparas una serie de conjuros de nivel 1 y superio-"
+      },
+      {
+        "t": "p",
+        "x": "res, que son los que podrás lanzar con este rasgo. Para empezar, elige dos conjuros de hechicero de nivel 1. Se recomiendan *detectar magia* y *manos ardientes*. El número de conjuros de tu lista aumenta conforme subes de nivel de hechicero, como se muestra en la columna “Conjuros preparados” de la tabla “Rasgos de hechicero”. Cuando ese número aumente, elige conjuros de hechicero adicionales hasta que el número de conjuros de tu lista coincida con el número de la tabla “Rasgos de hechicero”. Estos conjuros deben ser de un nivel para el que tengas espacios de conjuro. Por ejemplo, si eres un hechicero de nivel 3, podrías preparar cualquier combinación de seis conjuros de hechicero de nivel 1 o 2. Si otro rasgo de hechicero te proporciona conjuros que siempre tienes preparados, esos conjuros no cuentan para el total que puedes preparar con este rasgo, pero sí que cuentan como conjuros de hechicero para ti."
+      }
+    ],
+    "after": [
+      {
+        "t": "p",
+        "lead": "Conjuros preparados de nivel 1 y superiores.",
+        "x": "Preparas una serie de conjuros de nivel 1 y superiores, que son los que podrás lanzar con este rasgo. Para empezar, elige dos conjuros de hechicero de nivel 1. Se recomiendan *detectar magia* y *manos ardientes*. El número de conjuros de tu lista aumenta conforme subes de nivel de hechicero, como se muestra en la columna “Conjuros preparados” de la tabla “Rasgos de hechicero”. Cuando ese número aumente, elige conjuros de hechicero adicionales hasta que el número de conjuros de tu lista coincida con el número de la tabla “Rasgos de hechicero”. Estos conjuros deben ser de un nivel para el que tengas espacios de conjuro. Por ejemplo, si eres un hechicero de nivel 3, podrías preparar cualquier combinación de seis conjuros de hechicero de nivel 1 o 2. Si otro rasgo de hechicero te proporciona conjuros que siempre tienes preparados, esos conjuros no cuentan para el total que puedes preparar con este rasgo, pero sí que cuentan como conjuros de hechicero para ti."
+      }
+    ]
+  },
+  {
+    "id": "feature.warlock-contact-patron",
+    "field": "blocks.0.x",
+    "before": "c omunicarte",
+    "after": "comunicarte"
+  },
+  {
+    "id": "feature.warlock-contact-patron",
+    "field": "blocks.0.x",
+    "before": "r asgo",
+    "after": "rasgo"
+  },
+  {
+    "id": "feature.warlock-pact-magic",
+    "field": "blocks.4.x",
+    "before": "a umente",
+    "after": "aumente"
+  },
+  {
+    "id": "feature.warlock-warlock-subclass",
+    "field": "blocks.0.x",
+    "before": "c uando",
+    "after": "cuando"
+  },
+  {
+    "id": "feature.wizard-spellcasting",
+    "field": "blocks.4.x",
+    "before": "a umente",
+    "after": "aumente"
+  },
+  {
+    "id": "hazard.malnutrition",
+    "field": "blocks.1.rows",
+    "before": [["Mediano", "0,5 kg", "Gargan-", "32 kg tuesco"]],
+    "after": [["Mediano", "0,5 kg", "Gargantuesco", "32 kg"]]
+  },
+  { "id": "mastery.cleave", "field": "summary", "before": "a taque", "after": "ataque" },
+  { "id": "mastery.cleave", "field": "blocks.0.x", "before": "a taque", "after": "ataque" },
+  { "id": "mastery.vex", "field": "summary", "before": "c ausas", "after": "causas" },
+  { "id": "mastery.vex", "field": "blocks.0.x", "before": "c ausas", "after": "causas" },
+  {
+    "id": "rule.breaking-objects",
+    "field": "blocks.4.rows",
+    "before": [["Grande (carreta, mesa de", "5 (1d10)", "27 (5d10) comedor)"]],
+    "after": [["Grande (carreta, mesa de comedor)", "5 (1d10)", "27 (5d10)"]]
+  },
+  {
+    "id": "rule.challenge-rating",
+    "field": "blocks.0.x",
+    "before": "c ircunstancias",
+    "after": "circunstancias"
+  },
+  { "id": "rule.spellcasting-focus", "field": "summary", "before": "p ueden", "after": "pueden" },
+  {
+    "id": "rule.spellcasting-focus",
+    "field": "blocks.0.x",
+    "before": "p ueden",
+    "after": "pueden"
+  },
+  {
+    "id": "rule.spellcasting-focus",
+    "field": "blocks.0.x",
+    "before": "e specificado",
+    "after": "especificado"
+  },
+  { "id": "spell.acid-splash", "field": "blocks.0.x", "before": "e sfera", "after": "esfera" },
+  {
+    "id": "spell.augury",
+    "field": "blocks.1.rows",
+    "before": [["Fortuna y", "Buenos y malos desdicha"]],
+    "after": [["Fortuna y desdicha", "Buenos y malos"]]
+  },
+  { "id": "spell.banishment", "field": "blocks.0.x", "before": "c ercano", "after": "cercano" },
+  { "id": "spell.black-tentacles", "field": "blocks.0.x", "before": "p ondrá", "after": "pondrá" },
+  { "id": "spell.clone", "field": "blocks.0.x", "before": "e mpleado", "after": "empleado" },
+  {
+    "id": "spell.commune",
+    "field": "blocks.0.x",
+    "before": "i nformación",
+    "after": "información"
+  },
+  {
+    "id": "spell.contact-other-plane",
+    "field": "blocks.0.x",
+    "before": "p síquico",
+    "after": "psíquico"
+  },
+  {
+    "id": "spell.contingency",
+    "field": "blocks.0.x",
+    "before": "c ontingente",
+    "after": "contingente"
+  },
+  {
+    "id": "spell.contingency",
+    "field": "blocks.0.x",
+    "before": "c ontingencia",
+    "after": "contingencia"
+  },
+  { "id": "spell.control-water", "field": "blocks.2.x", "before": "t ambién", "after": "también" },
+  { "id": "spell.death-ward", "field": "blocks.0.x", "before": "c ausarle", "after": "causarle" },
+  { "id": "spell.detect-magic", "field": "blocks.0.x", "before": "o bjeto", "after": "objeto" },
+  {
+    "id": "spell.detect-thoughts",
+    "field": "blocks.2.x",
+    "before": "s alvación",
+    "after": "salvación"
+  },
+  {
+    "id": "spell.dimension-door",
+    "field": "blocks.0.x",
+    "before": "a parecerá",
+    "after": "aparecerá"
+  },
+  {
+    "id": "spell.dispel-evil-and-good",
+    "field": "blocks.2.x",
+    "before": "m agia",
+    "after": "magia"
+  },
+  { "id": "spell.dissonant-whispers", "field": "summary", "before": "d entro", "after": "dentro" },
+  {
+    "id": "spell.dissonant-whispers",
+    "field": "blocks.0.x",
+    "before": "d entro",
+    "after": "dentro"
+  },
+  { "id": "spell.enthrall", "field": "blocks.0.x", "before": "c riatura", "after": "criatura" },
+  { "id": "spell.enthrall", "field": "blocks.0.x", "before": "s ufrirá", "after": "sufrirá" },
+  { "id": "spell.fire-shield", "field": "blocks.0.x", "before": "e scudo", "after": "escudo" },
+  {
+    "id": "spell.freedom-of-movement",
+    "field": "blocks.0.x",
+    "before": "p aralizado",
+    "after": "paralizado"
+  },
+  {
+    "id": "spell.freezing-sphere",
+    "field": "blocks.0.x",
+    "before": "c ausará",
+    "after": "causará"
+  },
+  {
+    "id": "spell.globe-of-invulnerability",
+    "field": "blocks.0.x",
+    "before": "l ance",
+    "after": "lance"
+  },
+  {
+    "id": "spell.hallow",
+    "field": "blocks.5.x",
+    "before": "c ualesquiera",
+    "after": "cualesquiera"
+  },
+  { "id": "spell.haste", "field": "blocks.0.x", "before": "p uede", "after": "puede" },
+  {
+    "id": "spell.levitate",
+    "field": "summary",
+    "before": "v erticalmente",
+    "after": "verticalmente"
+  },
+  {
+    "id": "spell.levitate",
+    "field": "blocks.0.x",
+    "before": "v erticalmente",
+    "after": "verticalmente"
+  },
+  {
+    "id": "spell.lightning-bolt",
+    "field": "blocks.0.x",
+    "before": "D estreza",
+    "after": "Destreza"
+  },
+  { "id": "spell.magic-jar", "field": "blocks.0.x", "before": "v elocidad", "after": "velocidad" },
+  {
+    "id": "spell.magnificent-mansion",
+    "field": "blocks.0.x",
+    "before": "t areas",
+    "after": "tareas"
+  },
+  { "id": "spell.nondetection", "field": "summary", "before": "o bjetivo", "after": "objetivo" },
+  { "id": "spell.nondetection", "field": "blocks.0.x", "before": "o bjetivo", "after": "objetivo" },
+  {
+    "id": "spell.planar-ally",
+    "field": "blocks.0.x",
+    "before": "e specialmente",
+    "after": "especialmente"
+  },
+  { "id": "spell.polymorph", "field": "summary", "before": "c riatura", "after": "criatura" },
+  { "id": "spell.polymorph", "field": "blocks.0.x", "before": "c riatura", "after": "criatura" },
+  { "id": "spell.polymorph", "field": "blocks.0.x", "before": "t ermine", "after": "termine" },
+  { "id": "spell.reincarnate", "field": "blocks.0.x", "before": "c uerpo", "after": "cuerpo" },
+  { "id": "spell.reincarnate", "field": "blocks.2.x", "before": "r ecuerda", "after": "recuerda" },
+  { "id": "spell.resurrection", "field": "blocks.0.x", "before": "h eridas", "after": "heridas" },
+  {
+    "id": "spell.reverse-gravity",
+    "field": "spell.material",
+    "before": "h ierro",
+    "after": "hierro"
+  },
+  { "id": "spell.sacred-flame", "field": "summary", "before": "c riatura", "after": "criatura" },
+  { "id": "spell.sacred-flame", "field": "blocks.0.x", "before": "c riatura", "after": "criatura" },
+  { "id": "spell.sacred-flame", "field": "blocks.0.x", "before": "d eberá", "after": "deberá" },
+  { "id": "spell.shapechange", "field": "summary", "before": "t ermine", "after": "termine" },
+  { "id": "spell.shapechange", "field": "blocks.0.x", "before": "t ermine", "after": "termine" },
+  { "id": "spell.thaumaturgy", "field": "blocks.4.x", "before": "a lcance", "after": "alcance" },
+  { "id": "spell.thaumaturgy", "field": "blocks.4.x", "before": "a güero", "after": "agüero" },
+  {
+    "id": "spell.true-resurrection",
+    "field": "blocks.0.x",
+    "before": "c uerpo",
+    "after": "cuerpo"
+  },
+  {
+    "id": "spell.unseen-servant",
+    "field": "blocks.0.x",
+    "before": "s encillas",
+    "after": "sencillas"
+  },
+  {
+    "id": "spell.word-of-recall",
+    "field": "blocks.0.x",
+    "before": "a pareceréis",
+    "after": "apareceréis"
+  }
+]

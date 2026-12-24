@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import rows from '../../../../tests/fixtures/srd/glossary/index.json'
 import spanish from '../../../../tests/fixtures/srd/glossary/es.json'
 import english from '../../../../tests/fixtures/srd/glossary/en.json'
+import corrections from '../../../../scripts/glossary/es-corrections.json'
 import { entryBodySchema, type EntryBody, type GlossaryEntry } from '@/features/glossary'
 import { answerOf } from './answer'
 import { isChecked, markOf, paragraphsOf } from './checked-spells'
@@ -234,6 +235,47 @@ describe('RYT-257 the numbers of a text nobody compared', () => {
     await expect(`{\n${marked.join(',\n')}\n}\n`).toMatchFileSnapshot('./checked-spells.json')
     expect(isChecked({ id: 'spell.fireball', source: 'srd' }, fireball, 'es')).toBe(true)
     expect(labels('spell.fireball', fireball)).toContainEqual(line('search.fact.damage'))
+  })
+
+  it('stay for the published text whose split words are not corrected yet, with the same numbers', () => {
+    const spells = corrections.filter(({ id }) => id.startsWith('spell.'))
+    /** The text with each correction undone, at every place where its word could have been split. */
+    const undone = (id: string) =>
+      spells
+        .filter((one) => one.id === id)
+        .reduce<EntryBody[]>(
+          (bodies, { field, before, after }) => {
+            const [, at, part] = field.split('.')
+            if (part !== 'x' || typeof before !== 'string') return bodies
+            return bodies.flatMap((body) => {
+              const block = body.blocks[Number(at)]
+              if (block?.t !== 'p') return []
+              const pieces = block.x.split(String(after))
+              return pieces.slice(1).map((_, k): EntryBody => {
+                const x = [
+                  pieces.slice(0, k + 1).join(String(after)),
+                  pieces.slice(k + 1).join(String(after)),
+                ].join(before)
+                return { ...body, blocks: body.blocks.with(Number(at), { ...block, x }) }
+              })
+            })
+          },
+          [library.es[id.slice(6)]!],
+        )
+    const ids = [...new Set(spells.map(({ id }) => id))].filter((id) => {
+      const body = library.es[id.slice(6)]!
+      return (
+        isChecked({ id, source: 'srd' }, body, 'es') &&
+        undone(id).some((old) => markOf(old) !== markOf(body))
+      )
+    })
+    expect(ids).toHaveLength(10)
+    for (const id of ids) {
+      const old = undone(id).find((body) => isChecked({ id, source: 'srd' }, body, 'es'))
+      expect(old, id).toBeDefined()
+      const facts = (body: EntryBody) => card(id.slice(6), 'es', { entryId: id, body }).facts
+      expect(facts(old!)).toEqual(facts(library.es[id.slice(6)]!))
+    }
   })
 
   it('of another pack are left to its text, which gets their room', () => {

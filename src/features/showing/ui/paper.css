@@ -35,6 +35,26 @@
   background-image: var(--paper-rim, none), var(--paper-stock);
   background-size: auto, 28em;
 }
+/* Every text asks for a size (--most) and takes less when its widest word would not fit the line: its
+   width in em is measured (letter-width.ts), and the room is the sheet's. What is written large may
+   shrink further, to --least, for the whole to take few lines (--line). Under --floor letters would be
+   too small to read, and only then may a word break. */
+.paper :is(p, h2)[style],
+.paper-text {
+  --fits: calc(var(--room, 100cqi) / var(--word, 1));
+  --few: calc(var(--room, 100cqi) / var(--line, 0.001));
+  font-size: max(
+    var(--floor, 0.85em),
+    min(var(--fits), max(var(--least, 0em), min(var(--most, 1em), var(--few))))
+  );
+}
+.paper[data-waiting] {
+  visibility: hidden;
+}
+.paper-text {
+  hyphens: auto;
+  hyphenate-limit-chars: 9 4 4;
+}
 .paper-text > p {
   white-space: pre-line;
 }
@@ -75,7 +95,8 @@
   --paper-most: 34rem;
 }
 .paper[data-kind='letter'] .paper-sheet {
-  padding: 1.75em 1.6em 1.35em;
+  /* The sides give way before the letters do. */
+  padding: 1.75em min(1.6em, 8vw) 1.35em;
   clip-path: var(--paper-edge-letter);
 }
 .paper[data-kind='letter'] .paper-sheet::before,
@@ -105,8 +126,8 @@
   z-index: 1;
 }
 .paper-greeting {
+  --most: 1.22em;
   margin-bottom: 0.6em !important;
-  font-size: 1.22em;
   font-weight: 650;
   line-height: 1.25;
   text-wrap: balance;
@@ -130,13 +151,16 @@
   filter: drop-shadow(0 0.1em 0.1em rgb(50 15 5 / 55%));
 }
 .paper .paper-signature {
+  --most: max(2.05em, 1.75rem);
+  --floor: 1.2em;
+  /* Its own sides, and a tilt that takes a little more. */
+  --room: calc(100cqi - 1.2em);
   /* Beside the wax while its longest word fits there; under it when it does not. */
   flex: 1 1 min-content;
   max-width: 100%;
   padding-inline: 0.2em;
   color: #2d2233;
   font-family: 'Marck Script', 'Segoe Script', cursive;
-  font-size: max(2.05em, 1.75rem);
   font-weight: 400;
   line-height: 1;
   text-align: center;
@@ -158,7 +182,7 @@
   clip-path: var(--paper-edge-note-fibre);
 }
 .paper[data-kind='note'] .paper-sheet {
-  padding: 2.1em 2em 3em 1.9em;
+  padding: 2.1em min(2em, 9.5vw) 3em min(1.9em, 9vw);
   overflow: hidden;
   clip-path: var(--paper-edge-note);
 }
@@ -211,11 +235,11 @@
   line-height: 1.4;
 }
 .paper[data-written='short'] .paper-text {
-  font-size: 1.42em;
+  --most: 1.42em;
   line-height: 1.36;
 }
 .paper[data-written='medium'] .paper-text {
-  font-size: 1.18em;
+  --most: 1.18em;
 }
 
 /* Poster: a sheet nailed to planks. */
@@ -234,21 +258,24 @@
   filter: drop-shadow(0 2px 2px rgb(0 0 0 / 60%)) drop-shadow(0 0.6em 0.8em rgb(0 0 0 / 55%));
 }
 .paper[data-kind='poster'] .paper-sheet {
-  padding: 1.9em 1.35em 1.4em;
+  padding: 1.9em min(1.35em, 7vw) 1.4em;
   clip-path: var(--paper-edge-poster);
 }
 .paper[data-kind='poster'] .paper-title,
 .paper-reward {
-  /* No smaller than the text around it, however long the words. */
-  font-size: max(var(--least), min(var(--most), var(--fit) * var(--paper-column, 1)));
+  --most: 3.5em;
+  --least: 1.35em;
+  --floor: 0.6em;
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.025em;
   text-wrap: balance;
 }
 .paper .paper-who {
+  --most: 1.42em;
+  --least: 1em;
+  --floor: 0.6em;
   margin-top: 0.2em;
-  font-size: max(var(--least), min(var(--most), var(--fit) * var(--paper-column, 1)));
   line-height: 1.2;
   text-wrap: balance;
 }
@@ -270,8 +297,8 @@
   filter: sepia(0.35) saturate(0.7);
 }
 .paper[data-kind='poster'] .paper-text {
+  --most: 1.08em;
   margin-top: 0.85em;
-  font-size: 1.08em;
   line-height: 1.34;
   text-wrap: balance;
 }
@@ -279,18 +306,21 @@
   display: none;
 }
 .paper .paper-reward {
+  --most: 2.8em;
   margin-top: 0.25em;
   font-variant-numeric: lining-nums;
 }
 .paper .paper-for {
+  --most: 1.08em;
+  --floor: 0.6em;
   margin-top: 0.15em;
-  font-size: 1.08em;
   line-height: 1.25;
   text-wrap: balance;
 }
 .paper .paper-by {
+  --most: 0.95em;
+  --floor: 0.6em;
   margin-top: 0.9em;
-  font-size: 0.95em;
   line-height: 1.3;
 }
 .paper-nail {
@@ -315,12 +345,12 @@
 .paper[data-kind='card'] .paper-sheet {
   display: grid;
   gap: 1.2em;
-  padding: 1.5em 1.45em 1.7em;
+  padding: 1.5em min(1.45em, 7vw) 1.7em;
   border-radius: 0.25em;
 }
 .paper[data-kind='card'] .paper-title {
+  --most: 1.5em;
   margin-bottom: 0.4em;
-  font-size: 1.5em;
   font-weight: 650;
   line-height: 1.15;
   text-wrap: balance;
@@ -358,7 +388,7 @@
   filter: drop-shadow(0 1px 2px rgb(0 0 0 / 50%));
 }
 .paper[data-size='thumb'] .paper-signature {
-  font-size: 2.05em;
+  --most: 2.05em;
 }
 .paper[data-size='thumb'] .paper-text {
   max-height: 9em;

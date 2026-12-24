@@ -48,5 +48,8 @@ type Source = { bucket: string; full: string }
 const keyOf = ({ bucket, full }: Source) => `${bucket}|${full}`
 export const rememberShown = (source: Source, showId: string) =>
   from.set(new Map(from.get()).set(keyOf(source), showId))
+/** Shown again after an undo: the picture it came from is now that one. */
+export const movedShown = (formerId: string, newId: string) =>
+  from.set(new Map([...from.get()].map(([key, id]) => [key, id === formerId ? newId : id])))
 export const useShownAs = (source: Source) =>
   useSyncExternalStore(from.subscribe, from.get).get(keyOf(source)) ?? null

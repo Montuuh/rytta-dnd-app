@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { Button } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
@@ -7,18 +8,19 @@ import { ignoreSecondTap } from '@/shared/ui/second-tap'
 import { stay, useTopLayerKeys } from '@/shared/ui/top-layer-keys'
 import { usePhone, useWide } from '@/shared/ui/use-viewport'
 import { useShownUrl } from '../api'
-import { tableMayLook } from '../domain/shared-view'
-import { playerName, sharedLabel, type StripItem, type StripView } from '../domain/words'
+import { stripSays } from '../domain/shared-view'
+import { playerName, type StripItem, type StripView } from '../domain/words'
 import { Face } from './faces'
 import { Thumb } from './send-sheet'
 import { OpenCount, Stop } from './stop'
+import { useStill } from './use-still'
 import { useTight } from './use-tight'
 import './show-strip.css'
 
 function useItemName() {
   const { t } = useTranslation()
-  return (item: StripItem, shared = false) => {
-    const what = (shared ? sharedLabel(item) : item.label) ?? t(`showing.kind.${item.kind}`)
+  return (item: StripItem) => {
+    const what = item.label ?? t(`showing.kind.${item.kind}`)
     const [first, ...rest] = item.people
     if (!item.some || !first) return what
     // The faces have the names; twice they leave no room for what it is.
@@ -55,7 +57,7 @@ function Seen({ campaignId, item }: { campaignId: string; item: StripItem }) {
 
 /**
  * What is being shown and how to stop it. On the screens of a fight, which the table may be looking at,
- * what is only for some says nothing of itself.
+ * it says that something is, and nothing that changes with what it is (`stripSays`).
  */
 export function StripRow({
   campaignId,
@@ -78,41 +80,43 @@ export function StripRow({
   // It goes from under the finger that stopped it, and the page moves up.
   useLayoutEffect(() => () => ignoreSecondTap(), [])
 
-  const one = view.kind === 'one' ? view.item : null
-  const secret = one !== null && tableMayLook(pathname, one.show.for_all)
-  const shared = tableMayLook(pathname, false)
+  const items = view.kind === 'one' ? [view.item] : view.items
+  const says = stripSays(pathname, view)
+  const one = says.kind === 'one' ? says.item : null
+  const still = useStill(items.map(({ show }) => show.id).join())
   // Beside the title where they fit; on a phone they are under this row and leave with the page, so
   // what stays says how many, and who is behind "Ver".
   const beside = !phone && !tight && (one?.people.length ?? 0) <= (wide ? 4 : 3)
-  const counted = one !== null && !secret && !one.tableOnly && !beside
-  const behind = one === null || secret || counted
+  const counted = one !== null && !one.tableOnly && !beside
+  const behind = one === null || counted
 
   const words = (
     <span className="show-strip-words">
-      {one && !secret ? (
+      {one ? (
         <>
           <em>
             {t('showing.showing')}
             {counted && <OpenCount people={one.people} />}
           </em>
-          <b className="user-copy">{nameOf(one, shared)}</b>
+          <b className="user-copy">{nameOf(one)}</b>
         </>
       ) : (
         <b>
-          {one
-            ? t('showing.something')
-            : t('showing.showingMany', { count: view.kind === 'several' ? view.items.length : 1 })}
+          {says.kind === 'several'
+            ? t('showing.showingMany', { count: says.items.length })
+            : t('showing.something')}
         </b>
       )}
     </span>
   )
+  const [only, ...rest] = items
   return (
     <section
       className="show-strip"
       data-tight={tight || undefined}
       aria-label={t('showing.showing')}
     >
-      {one && !secret && !counted && <ItemThumb item={one} />}
+      {one && !counted && <ItemThumb item={one} />}
       {behind ? (
         <button
           ref={look}
@@ -128,18 +132,29 @@ export function StripRow({
         words
       )}
       {one && !behind && !phone && !tight && <Seen campaignId={campaignId} item={one} />}
-      {one && (
+      {only && rest.length === 0 ? (
         <Stop
-          key={one.show.id}
+          key={only.show.id}
           campaignId={campaignId}
-          show={one.show}
+          show={only.show}
+          still={still}
           onStopped={() => onStopped(true)}
         />
+      ) : (
+        // With several, the same button as with one: which of them is asked behind it.
+        says.kind === 'something' && (
+          <div className="show-stop">
+            <span className="show-problem" role="alert" />
+            <Button variant="default" onClick={() => !still() && setOpen(true)}>
+              {t('showing.stop')}
+            </Button>
+          </div>
+        )
       )}
       {open && (
         <StripSheet
           campaignId={campaignId}
-          items={view.kind === 'one' ? [view.item] : view.items}
+          items={items}
           onClose={() => {
             setOpen(false)
             focusWhenReady(() => look.current, { preventScroll: true })
@@ -166,6 +181,7 @@ function StripSheet({
   const phone = usePhone()
   const nameOf = useItemName()
   const list = useRef<HTMLUListElement>(null)
+  const still = useStill(items.map(({ show }) => show.id).join())
   useTopLayerKeys(true, onClose, stay)
   useLayoutEffect(() => {
     ignoreSecondTap()
@@ -195,6 +211,7 @@ function StripSheet({
             <Stop
               campaignId={campaignId}
               show={item.show}
+              still={still}
               name={items.length > 1 ? nameOf(item) : undefined}
               onStopped={() => {
                 const last = items.length === 1

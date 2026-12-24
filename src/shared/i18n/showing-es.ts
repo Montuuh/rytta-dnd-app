@@ -42,7 +42,7 @@ export const showingEs = {
   'showing.wanted': 'Se busca',
   'showing.who': 'Quién',
   'showing.reward': 'Recompensa',
-  'showing.rewardFor': 'A cambio de',
+  'showing.rewardFor': 'Condición',
   'showing.picture': 'Imagen',
   'showing.pictureChange': 'Cambiar',
   'showing.pictureRemove': 'Quitar',

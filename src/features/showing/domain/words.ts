@@ -110,9 +110,17 @@ export type StripItem = {
 export type StripView =
   { kind: 'none' } | { kind: 'one'; item: StripItem } | { kind: 'several'; items: StripItem[] }
 
-/** On a screen the table may look at: the title the Players read, never the DM's own name for it. */
-export const sharedLabel = ({ show: { content } }: StripItem) =>
-  ('title' in content && content.title.trim()) || null
+/**
+ * Whether taking the former away loses nothing now that it is shown again: whoever still has it in what
+ * they keep was given the new one too. One who had gone on to something else was not.
+ */
+export const takesItsPlace = (
+  former: { keep: boolean; people: readonly { user_id: string }[] },
+  again: { keep: boolean; people: readonly { user_id: string }[] },
+) =>
+  !former.keep ||
+  (again.keep &&
+    former.people.every(({ user_id }) => again.people.some((one) => one.user_id === user_id)))
 
 /** The DM's strip while something is shown, newest first. */
 export function stripView(state: DmShows): StripView {

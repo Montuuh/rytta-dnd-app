@@ -20,6 +20,7 @@ import { shopsFixture } from './fixtures/shops.ts'
 import { showingFixture, type ShowSeed, type ShowServer } from './fixtures/showing.ts'
 import { tabletopServer } from './fixtures/tabletop.ts'
 import { tradeServer } from './fixtures/trades.ts'
+import { brokenWords, longest, titles } from './fixtures/words.ts'
 
 // RYT-266: what the DM shows, on the phone of a Player. It opens at once over a screen nobody is
 // using, and it never takes anything from somebody: then it is a line at the top, or it waits.
@@ -1077,6 +1078,138 @@ for (const [name, seed] of Object.entries(papers))
     await audit(page, '.shown-content')
     if (info.project.name === 'identity-mobile') await shot(page, `paper-${name}-150`)
   })
+
+/** On screen, with its letters. */
+const drawnPaper = async (page: Page, words: string) => {
+  const paper = page.locator('.shown-body .paper')
+  await expect(paper).toContainText(words)
+  await expect(paper).toBeVisible()
+  return paper
+}
+const large = (page: Page) => page.addStyleTag({ content: 'html { font-size: 150% !important }' })
+
+for (const width of [360, 390, 820])
+  test(`RYT-266 no word of a poster is broken at ${width}px, at any size of letter`, async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== 'identity-mobile', 'It sets its own widths')
+    test.setTimeout(120_000)
+    await page.setViewportSize({ width, height: width === 820 ? 1180 : 780 })
+    const table = await player(page)
+    await ready(page)
+    const broken: Record<string, string[]> = {}
+    const look = async (word: string, how: string) => {
+      const found = await brokenWords(await drawnPaper(page, word))
+      if (found.length > 0) broken[`${word}, ${how}`] = found
+    }
+    const show = (word: string) =>
+      table.arrive({
+        kind: 'poster',
+        content: {
+          title: word,
+          who: word,
+          reward: word,
+          body: '',
+          reward_for: word,
+          signature: word,
+        },
+      })
+    for (const word of [...titles, longest]) {
+      await show(word)
+      await look(word, 'as it is')
+    }
+    await settled(page)
+    for (const word of titles) {
+      await show(word)
+      await drawnPaper(page, word)
+      await settled(page)
+      await zoomKey(page).click()
+      await expect(zoomKey(page)).toHaveAttribute('aria-pressed', 'true')
+      await look(word, 'enlarged')
+    }
+    await large(page)
+    await look(titles.at(-1)!, '150% and enlarged')
+    for (const word of [...titles, longest]) {
+      await show(word)
+      await look(word, '150%')
+    }
+    expect(broken).toEqual({})
+  })
+
+test('RYT-266 nor of a note, a letter or a signature', async ({ page }) => {
+  test.setTimeout(90_000)
+  const table = await player(page)
+  await ready(page)
+  const body = 'Encontraréis inmediatamente al contramaestre bajo la escalera.'
+  const seeds: ShowSeed[] = [
+    { kind: 'note', content: { body } },
+    {
+      kind: 'letter',
+      content: { greeting: 'Queridísimos aventureros:', body, signature: 'Contramaestre' },
+    },
+    { kind: 'card', content: { title: 'Proclamación extraordinaria', body } },
+  ]
+  for (const text of [100, 150]) {
+    if (text === 150) await large(page)
+    for (const seed of seeds) {
+      await table.arrive(seed)
+      const paper = await drawnPaper(page, 'contramaestre')
+      await expect(paper).toHaveAttribute('data-kind', seed.kind!)
+      expect(await brokenWords(paper), `${seed.kind} ${text}%`).toEqual([])
+      await settled(page)
+      await zoomKey(page).click()
+      await expect(paper).toHaveAttribute('data-large', 'true')
+      expect(await brokenWords(paper), `${seed.kind} ${text}% enlarged`).toEqual([])
+      await shot(page, `words-${seed.kind}-${text}-large`)
+    }
+  }
+  // Longer than any line: a hyphen where the browser knows how, in the language of the page.
+  expect(await page.locator('.paper-text').evaluate((node) => getComputedStyle(node).hyphens)).toBe(
+    'auto',
+  )
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es')
+})
+
+test('RYT-266 a paper waits for its letters, and never changes them in front of its reader', async ({
+  page,
+}) => {
+  const table = await player(page)
+  let letGo = () => {}
+  const held = new Promise<void>((resolve) => (letGo = resolve))
+  await page.route(/literata.*\.woff2/, async (route) => {
+    await held
+    await route.fallback()
+  })
+  await ready(page)
+  await table.arrive({ kind: 'poster', content: { title: 'Recompensa' } })
+  await expect(closeKey(page)).toBeVisible()
+  const title = page.locator('.shown-body .paper-title')
+  await expect(title).toHaveCount(1)
+  await expect(title).toBeHidden()
+  letGo()
+  await expect(title).toBeVisible()
+  const sizes = await title.evaluate(async (node) => {
+    const seen = new Set<string>()
+    for (let frame = 0; frame < 60; frame += 1) {
+      await new Promise((done) => requestAnimationFrame(done))
+      const { width, height } = node.getBoundingClientRect()
+      seen.add(`${getComputedStyle(node).fontSize} ${Math.round(width)} ${Math.round(height)}`)
+    }
+    return [...seen]
+  })
+  expect(sizes).toHaveLength(1)
+  expect(await page.evaluate(() => document.fonts.check("700 20px 'Literata Variable'"))).toBe(true)
+  expect(await brokenWords(page.locator('.shown-body .paper'))).toEqual([])
+})
+
+test('RYT-266 letters that never come do not keep the paper from its reader', async ({ page }) => {
+  const table = await player(page)
+  await page.route(/(literata|marck).*\.woff2/, (route) => route.abort())
+  await ready(page)
+  await table.arrive({ kind: 'poster', content: { title: 'RECOMPENSA' } })
+  const paper = await drawnPaper(page, 'RECOMPENSA')
+  expect(await brokenWords(paper)).toEqual([])
+})
 
 test('RYT-266 a poster enlarged keeps its words whole, and prints its picture as it is', async ({
   page,

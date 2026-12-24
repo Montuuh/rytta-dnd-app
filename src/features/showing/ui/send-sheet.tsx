@@ -14,7 +14,7 @@ import { usePhone } from '@/shared/ui/use-viewport'
 import { useDmShows, usePrepared, useSendShow, useShown, useShownUrl } from '../api'
 import type { PrepareReason } from '../data/preparing'
 import { newShow, titled } from '../domain/content'
-import { tableMayLook } from '../domain/shared-view'
+import { tableLooks } from '../domain/shared-view'
 import { contentLimits, type ShowContent, type ShownItem, type ShowReason } from '../domain/shows'
 import {
   facesAfter,
@@ -179,7 +179,7 @@ function OpenSheet({
     if (!again && what.picture && !(what.picture instanceof File) && shown.show)
       rememberShown(what.picture.source, shown.show.id)
     onSent?.(
-      names.length === 0 || tableMayLook(pathname, people === null)
+      names.length === 0 || tableLooks(pathname)
         ? t('showing.done')
         : t('showing.sent', { names: new Intl.ListFormat(i18n.language).format(names) }),
     )

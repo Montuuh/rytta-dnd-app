@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { UnstyledButton } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { ignoreSecondTap } from '@/shared/ui/second-tap'
-import { useDmShows, useSendShow } from '../api'
+import { useDmShows, useSendShow, useTidyFormer } from '../api'
 import type { DmShows } from '../domain/shows'
-import { clearNotice, useNotice, type Stopped } from './notice-store'
+import { clearNotice, movedShown, useNotice, type Stopped } from './notice-store'
 import './show-notice.css'
 
 const readMs = 4000
@@ -13,6 +13,10 @@ const undoMs = 8000
 /** As it comes and as it goes the notice is there and does nothing: a press that was meant for what is
  * under it never undoes, and one that was meant for it never lands on what is under it. */
 const stillMs = 450
+
+/** Where the header ends now: its height is that of its letters, and it leaves with the page. */
+const headerEdge = () =>
+  Math.max(0, document.querySelector('.app-header')?.getBoundingClientRect().bottom ?? 0)
 
 /** RYT-266: "Mostrado a Bruna", "Ya no se muestra · Deshacer". */
 export function ShowNotice({ campaignId }: { campaignId: string }): ReactNode {
@@ -46,6 +50,7 @@ function Shown({
 }) {
   const [phase, setPhase] = useState<'coming' | 'here' | 'going'>('coming')
   const [kept, setKept] = useState(false)
+  const [below] = useState(headerEdge)
   useEffect(() => {
     if (phase !== 'coming') return
     const timer = window.setTimeout(() => setPhase('here'), stillMs)
@@ -65,6 +70,7 @@ function Shown({
   return (
     <div
       className="show-notice"
+      style={{ '--under': `${below}px` } as CSSProperties}
       data-phase={phase}
       data-undo={undo ? '' : undefined}
       onPointerEnter={() => setKept(true)}
@@ -105,6 +111,7 @@ function Undo({
 }) {
   const { t } = useTranslation()
   const sender = useSendShow<null>(campaignId, `undo:${showId}`)
+  const tidy = useTidyFormer(campaignId)
   const { data } = useDmShows(campaignId)
   const [before] = useState(() => idsOf(data))
   // Something else was shown meanwhile, here or by another DM: undoing would take its place.
@@ -126,6 +133,10 @@ function Undo({
     )
     onBusy(false)
     if (!shown) return
+    if (shown.show) {
+      movedShown(showId, shown.show.id)
+      void tidy(showId, shown.show.id)
+    }
     ignoreSecondTap()
     clearNotice()
     focusWhenReady(

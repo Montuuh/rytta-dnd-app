@@ -106,8 +106,6 @@
   /* A poster has its picture at the left and its words at the right: both as large as the screen lets. */
   .paper[data-size='table'][data-pictured][data-kind='poster'] {
     --picture: min(20em, 17em * var(--ratio, 1));
-    /* Of the sheet, what the words have. */
-    --paper-column: 0.5;
     width: min(100cqw, 23em + var(--picture));
   }
   .paper[data-size='table'][data-pictured][data-kind='poster'] .paper-sheet {
@@ -118,6 +116,8 @@
     padding: 1.8em 1.7em 1.6em;
   }
   .paper[data-size='table'][data-pictured][data-kind='poster'] .paper-sheet > * {
+    /* Of the sheet, what the picture and the gap leave. */
+    --room: calc(100cqi - var(--picture) - 1.6em);
     grid-column: 2;
   }
   .paper[data-size='table'][data-pictured][data-kind='poster'] .paper-sheet::before {
@@ -137,6 +137,7 @@
     --sheet: 54;
   }
   .table-show[data-long] .paper-text {
+    --room: calc(50cqi - 1em);
     columns: 2;
     column-gap: 2em;
   }

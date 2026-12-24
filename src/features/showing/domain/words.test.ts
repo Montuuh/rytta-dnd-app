@@ -15,10 +15,10 @@ import {
   facesAfter,
   newlyOpened,
   sendWords,
-  sharedLabel,
   stripView,
   takeAll,
   takeNone,
+  takesItsPlace,
   touchFace,
   viewerLine,
   willSee,
@@ -196,16 +196,6 @@ describe('the strip', () => {
     expect(label({ label: '', content: { title: 'El faro' } })).toBe('El faro')
     expect(label({ label: '', kind: 'note', content: { body: 'x' }, picture: null })).toBeNull()
   })
-  it('on a screen the table may look at, only by the title its Players read', () => {
-    const shared = (change: object) => {
-      const view = stripView(dmShows([liveRow(change)]))
-      return view.kind === 'one' ? sharedLabel(view.item) : undefined
-    }
-    expect(shared({ label: 'Ahogado', content: { title: '', alt: '' } })).toBeNull()
-    expect(shared({ label: 'Ahogado', content: { title: 'Sale del agua', alt: '' } })).toBe(
-      'Sale del agua',
-    )
-  })
   it('says who has it, who knows, and when only the table screen does', () => {
     const some = stripView(
       dmShows([liveRow({ for_all: false, people: [{ user_id: ilse, state: 'open' }] })]),
@@ -232,4 +222,14 @@ describe('the strip', () => {
     expect(names(newlyOpened(now(), now(tomas, bruna)))).toEqual(['Bruna', 'Tomás'])
     expect(newlyOpened(now(bruna), now(bruna))).toEqual([])
   })
+})
+
+describe('shown again in the place of the former', () => {
+  const kept = (...ids: string[]) => ({ keep: true, people: ids.map((user_id) => ({ user_id })) })
+  it('when all who keep it have the new one', () => {
+    expect(takesItsPlace(kept(bruna, ilse), kept(ilse, tomas, bruna))).toBe(true)
+    expect(takesItsPlace({ ...kept(bruna), keep: false }, { ...kept(), keep: false })).toBe(true)
+  })
+  it('not when one of them had gone on to something else', () =>
+    expect(takesItsPlace(kept(bruna, ilse), kept(bruna))).toBe(false))
 })

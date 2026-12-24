@@ -7,7 +7,7 @@ import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { PartBoundary } from '@/shared/ui/part-boundary'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { useDmShows } from '../api'
-import { tableMayLook } from '../domain/shared-view'
+import { tableLooks } from '../domain/shared-view'
 import type { DmShows } from '../domain/shows'
 import { newlyOpened, playerName, stripView } from '../domain/words'
 import { useTight } from './use-tight'
@@ -36,11 +36,7 @@ export function ShowStrip({ campaignId }: { campaignId: string }): ReactNode {
   if (data && data !== seen) {
     setSeen(data)
     // What the table must not read, it must not hear either.
-    const known = ({ live, ...rest }: DmShows) => ({
-      ...rest,
-      live: live.filter(({ for_all }) => !tableMayLook(pathname, for_all)),
-    })
-    const came = newlyOpened(seen ? known(seen) : null, known(data))
+    const came = tableLooks(pathname) ? [] : newlyOpened(seen ?? null, data)
     if (came.length > 0) {
       const names = came.map((player) => playerName(player, t('next.player')))
       setSaid(

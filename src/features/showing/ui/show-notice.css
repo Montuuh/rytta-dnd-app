@@ -9,7 +9,10 @@
 .show-notice {
   position: fixed;
   z-index: 478;
-  top: calc(68px + env(safe-area-inset-top));
+  /* Under the notices that stay, too; and never over the bar of a viewer, with the header scrolled. */
+  top: calc(
+    max(var(--under, 0px) + var(--notices-h, 0px), 3.75rem + env(safe-area-inset-top)) + 8px
+  );
   left: 50%;
   display: flex;
   flex-wrap: wrap;
@@ -51,11 +54,6 @@
 .show-notice-undo:focus-visible {
   outline: 3px solid var(--app-focus);
   outline-offset: 2px;
-}
-@media (min-width: 48em) {
-  .show-notice {
-    top: 124px;
-  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .show-notice {

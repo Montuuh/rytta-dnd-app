@@ -27,6 +27,7 @@ import { newShow } from './domain/content'
 import { arrivedShow, fateOf, knownAfter } from './domain/sending'
 import { cardContent, cardPicture } from './domain/showable'
 import { changedCampaigns } from './domain/place'
+import { takesItsPlace } from './domain/words'
 import {
   ShowError,
   shownSeconds,
@@ -541,6 +542,23 @@ export const useStopShowing = (campaignId: string) =>
 /** The DM: takes it away, also from whoever kept it. */
 export const useRemoveShown = (campaignId: string) =>
   useEnding(campaignId, (repo, showId) => repo.remove(campaignId, showId), true)
+
+/** After an undo: the former goes when the new one has taken its place for all who keep it. It is a tidy
+ * "Mostrado" and nothing else, so what fails is not told. */
+export function useTidyFormer(campaignId: string) {
+  const { send } = useWrites()
+  const { mutateAsync } = useRemoveShown(campaignId)
+  return async (formerId: string, newId: string) => {
+    try {
+      const { items } = await send((repo) => repo.shown(campaignId, null))
+      const former = items.find(({ id }) => id === formerId)
+      const again = items.find(({ id }) => id === newId)
+      if (former && again && takesItsPlace(former, again)) await mutateAsync(formerId)
+    } catch {
+      // It stays twice in the list.
+    }
+  }
+}
 
 /** The Player has it on screen, or has closed it. */
 const markKey = ['show-mark']

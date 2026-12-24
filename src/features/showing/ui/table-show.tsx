@@ -64,14 +64,11 @@ function OnTable({ show: { content, picture } }: { show: TableShowing }) {
       box.toggleAttribute('data-cut', tall())
     }
     fit()
-    let gone = false
-    void document.fonts.ready.then(() => !gone && fit())
+    // The paper too: it changes when its letters arrive.
     const observer = new ResizeObserver(fit)
     observer.observe(box)
-    return () => {
-      gone = true
-      observer.disconnect()
-    }
+    observer.observe(paper)
+    return () => observer.disconnect()
   }, [content, pictured])
 
   const title = content.kind === 'picture' ? content.title.trim() : ''

@@ -475,7 +475,7 @@ for (const [language, theme, text] of [
       es ? 'Episodio 9El faro sin luz1' : 'Episode 9El faro sin luz1',
     ])
     await expect(tile(page, shown.trap)).toHaveCount(0)
-    await expect(tile(page, shown.note)).toContainText(es ? 'Nota, solo a ti' : 'Note, only you')
+    await expect(tile(page, shown.note)).toContainText(es ? 'Nota, solo a ti' : 'Note, only to you')
     await expect(tile(page, shown.picture).locator('img')).toBeVisible()
     await expect(page.locator('body')).not.toContainText('Ahogado')
     await expect(page.locator('.shown-wall-who')).toHaveCount(0)

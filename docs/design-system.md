@@ -928,3 +928,48 @@ hand-built.
   by day and week, Page Up and Page Down by month. Past days are passed over. Cells are 44 px or more.
 - **What a change erases is said before the button**, in the same place and only when it is true: moving the
   date to another day clears the answers; another hour or place does not and says nothing.
+
+## The stash (RYT-265, ADR 080)
+
+- **The table** (`StashTable`) is wood with things on it, large and without frames: no card, no border, one
+  number on the corner when there is more than one. The purse is on the same wood, at the top.
+- **Nothing moves under the finger.** Each place keeps room for the line that says who took from it, and an
+  emptied place stays, dimmed, for a few seconds before the others close up.
+- **A thing opens its sheet** (`StashSheet`), whose filled action says the amount: "Coger 2". What a request did is
+  one notice at the foot, with the way back in it ("Devolver", "Ver el alijo").
+- **Destinations** (`destinations.tsx`): the sack first and square, a rule, then the people, round. The one
+  who has not come is dashed and says it in words. "Todos" is under the sack and never in a row of its own.
+- **Names under a face** break between words only. `nameFit` (`src/shared/lib/name-fit.ts`) makes a long one smaller
+  and cuts one that still does not fit with "…"; the whole name is in its title.
+- **From 25 things on** the search, "Dejar algo" and "Movimientos" are together over the table.
+- **The stash is always the sack** (`SackIcon`), never a box or a chest.
+
+## Answers that do not come (RYT-265)
+
+- **A request without an answer is not a failure.** The screen stays as it was, its controls locked, and says
+  that nobody knows whether it was done. "Reintentar" sends the same request, never another.
+- **While a write is on its way** its sheet cannot be closed: the cross is dimmed and, after a second and a half
+  or when somebody tries, the sheet says why.
+- **The second tap of a double tap does nothing** (`ignoreSecondTap`). Call it where what is under the finger
+  changes: a sheet that closes, a step that takes the place of another.
+- **A list that is read after a press** says it on what was pressed, and opens only if the person is still there.
+
+## Showing to the table (RYT-266, ADR 081)
+
+- **The papers** (`Paper`): a letter with folds and a seal, a torn note, a poster with nails. The text is real text
+  in the reading face; only the signature is handwritten. They look the same in every theme, over a dark
+  curtain, and grow with "Ampliar". A picture on a poster gets a light sepia, never a darker blend.
+- **On a dark curtain** the filled action sets its fill, its hover and its ink together.
+  `tests/unit/curtain-contrast.test.ts` fails when a theme leaves one of them out.
+- **It never takes over.** With something being written, bought or confirmed (`inUse`), or a dialog open, the
+  Player gets one line at the top and opens it when they want.
+- **The button says who**: "Mostrar a los 3", "Mostrar solo a Ilse". Without anybody it is off and says why. Whoever
+  the DM takes out stays out, whatever happens to them meanwhile.
+- **The strip** (`ShowStrip`) is one row: what, how many have opened it, "Ver" and "Dejar de mostrar". On a page
+  the faces go under it, on phones up to four people. The tick is green only when everybody has opened it. On
+  a screen the table looks at, it says "Mostrando algo" and nothing else, for everybody or for some: if the two
+  differed, the table would know.
+- **What lies at the top of a page** publishes its height as `--notices-h` (`src/app/use-notices-height.ts`).
+  Every bar that sticks uses it: `top: var(--notices-h)`. Over a map it lies on the board and moves nothing.
+- **What closes everybody's phone can be undone**: "Ya no se muestra · Deshacer", eight seconds, waiting while it is
+  touched, and gone when something else is shown.

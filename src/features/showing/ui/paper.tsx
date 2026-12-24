@@ -5,6 +5,7 @@ import '@fontsource/marck-script/latin-ext.css'
 import { artUrl } from '@/shared/ui/art-url'
 import { lengthOf, paragraphs } from '../domain/content'
 import type { ShowContent } from '../domain/shows'
+import { lineWidth, useFaces, widestWord, type Face } from './letter-width'
 import { Seal } from './seal'
 import './paper-edges.css'
 import './paper.css'
@@ -25,26 +26,36 @@ export type PaperProps = {
   large?: boolean
 }
 
-const Text = ({ body }: { body: string }) => (
-  <div className="paper-text">
+const Text = ({ body, fit }: { body: string; fit: CSSProperties }) => (
+  <div className="paper-text" style={fit}>
     {paragraphs(body).map((paragraph, at) => (
       <p key={at}>{paragraph}</p>
     ))}
   </div>
 )
 
-/**
- * Letters that fill the line as printed ones do: the longest word fits the sheet and the whole takes
- * three lines at most. `most` and `least` are in em of the paper; the room is measured by CSS.
- */
-function fitted(text: string, most: number, least = 1.35): CSSProperties {
-  const longest = Math.max(1, ...text.split(/\s+/).map(lengthOf))
-  const share = Math.max(longest, lengthOf(text) / 2.4)
-  return {
-    '--fit': `${(165 / share).toFixed(1)}cqi`,
-    '--most': `${most}em`,
-    '--least': `${least}em`,
-  } as CSSProperties
+/** The texts of a paper with the face each is drawn in. */
+function lettering(content: Exclude<ShowContent, { kind: 'picture' }>): [Face, string][] {
+  switch (content.kind) {
+    case 'letter':
+      return [
+        ['strong', content.greeting],
+        ['text', content.body],
+        ['hand', content.signature],
+      ]
+    case 'note':
+      return [['text', content.body]]
+    case 'poster':
+      return [
+        ['poster', content.title + content.reward],
+        ['text', content.who + content.body + content.reward_for + content.signature],
+      ]
+    case 'card':
+      return [
+        ['strong', content.title],
+        ['text', content.body],
+      ]
+  }
 }
 
 /** A note of three words is written large; a long one has to fit. */
@@ -66,8 +77,21 @@ export function Paper({
   size,
   large = false,
 }: PaperProps): ReactNode {
+  const texts = content.kind === 'picture' ? [] : lettering(content)
+  const { loaded, drawn: ready } = useFaces(texts)
   if (content.kind === 'picture') return null
   const { kind } = content
+  /**
+   * Whatever the size asked for, the widest word fits its line; `lines`, for what is written large,
+   * keeps the whole in that many. The room and the sizes are in the stylesheet (`--word`, `--line`).
+   */
+  const fit = (text: string, face: Face, lines?: number) =>
+    ({
+      '--word': widestWord(text, face, loaded).toFixed(3),
+      // Only a word this long can meet the smallest size: then with a hyphen, never one letter alone.
+      ...(/\S{18}/.test(text) && { hyphens: 'auto' }),
+      ...(lines && { '--line': (lineWidth(text, face, loaded) / lines).toFixed(3) }),
+    }) as CSSProperties
   const stock = {
     '--paper-stock': `url("${artUrl(`papers/${kind}`)}")`,
     ...(ratio && { '--ratio': ratio }),
@@ -90,40 +114,56 @@ export function Paper({
     content.kind === 'letter' ? (
       sheet(
         <>
-          {content.greeting.trim() && <p className="paper-greeting">{content.greeting}</p>}
-          <Text body={content.body} />
+          {content.greeting.trim() && (
+            <p className="paper-greeting" style={fit(content.greeting, 'strong')}>
+              {content.greeting}
+            </p>
+          )}
+          <Text body={content.body} fit={fit(content.body, 'text')} />
           <div className="paper-end" data-signed={content.signature.trim() !== '' || undefined}>
             <Seal />
-            {content.signature.trim() && <p className="paper-signature">{content.signature}</p>}
+            {content.signature.trim() && (
+              <p className="paper-signature" style={fit(content.signature, 'hand')}>
+                {content.signature}
+              </p>
+            )}
           </div>
         </>,
       )
     ) : content.kind === 'note' ? (
       <>
         <div className="paper-fibre" />
-        {sheet(<Text body={content.body} />)}
+        {sheet(<Text body={content.body} fit={fit(content.body, 'text')} />)}
       </>
     ) : content.kind === 'poster' ? (
       <>
         {sheet(
           <>
-            <Heading className="paper-title" style={fitted(content.title, 3.5)}>
+            <Heading className="paper-title" style={fit(content.title, 'poster', 2.5)}>
               {content.title}
             </Heading>
             {content.who.trim() && (
-              <p className="paper-who" style={fitted(content.who, 1.42, 1)}>
+              <p className="paper-who" style={fit(content.who, 'text', 2.5)}>
                 {content.who}
               </p>
             )}
             {picture && <div className="paper-frame">{picture}</div>}
-            <Text body={content.body} />
+            <Text body={content.body} fit={fit(content.body, 'text')} />
             {content.reward.trim() && (
-              <p className="paper-reward" style={fitted(content.reward, 2.8)}>
+              <p className="paper-reward" style={fit(content.reward, 'poster', 2.5)}>
                 {content.reward}
               </p>
             )}
-            {content.reward_for.trim() && <p className="paper-for">{content.reward_for}</p>}
-            {content.signature.trim() && <p className="paper-by">{content.signature}</p>}
+            {content.reward_for.trim() && (
+              <p className="paper-for" style={fit(content.reward_for, 'text')}>
+                {content.reward_for}
+              </p>
+            )}
+            {content.signature.trim() && (
+              <p className="paper-by" style={fit(content.signature, 'text')}>
+                {content.signature}
+              </p>
+            )}
           </>,
         )}
         <span className="paper-nail" />
@@ -134,8 +174,10 @@ export function Paper({
         <>
           {picture}
           <div className="paper-words">
-            <Heading className="paper-title">{content.title}</Heading>
-            <Text body={content.body} />
+            <Heading className="paper-title" style={fit(content.title, 'strong')}>
+              {content.title}
+            </Heading>
+            <Text body={content.body} fit={fit(content.body, 'text')} />
           </div>
         </>,
       )
@@ -150,6 +192,7 @@ export function Paper({
       data-large={large || undefined}
       data-written={written}
       data-pictured={picture ? true : undefined}
+      data-waiting={!ready || undefined}
       style={stock}
     >
       {drawn}

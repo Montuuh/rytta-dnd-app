@@ -114,8 +114,9 @@ No code, text or art was copied: the table is a list of behaviours. Labels and v
     with a trigger description and actions run together when the DM fires them: reveal a room or a
     radius, show hidden tokens nearby, show a story card, start an ambience or a sound. A fired
     event is marked and can be reset.
-11. **Story cards (RYT-060)**: title, text to read aloud and an optional image. "Show on the table"
-    puts one over the map on the table and on players' phones; "hide" removes it.
+11. **Story cards (RYT-060, RYT-266)**: title, text to read aloud and an optional image. "Mostrar" puts one
+    on the phones of whom the DM chooses and, when it is for everybody, on the table screen, like
+    anything else that is shown (ADR 081). A fired event shows its card to everybody.
 12. **Audio (RYT-061)**: synthesized ambiences (dungeon, cave, forest, rain, storm, campfire,
     tavern, sea) and effects (door, thunder, gong, swords, coins) made by Web Audio code, and
     uploaded tracks (MP3, OGG, M4A, WebM up to 20 MB). The table screen plays; the DM controls
@@ -138,7 +139,7 @@ No code, text or art was copied: the table is a list of behaviours. Labels and v
 | Doors                                 | ✓           | not secret (or discovered)                       | same                       |
 | Props                                 | ✓           | not hidden                                       | same                       |
 | Notes, events                         | ✓           | —                                                | —                          |
-| Story card                            | all         | the shown card only                              | the shown card only        |
+| Story card                            | all         | once shown to them                               | once shown to all          |
 | Audio                                 | library     | the current ambience and track                   | — (the table plays)        |
 | Measure, areas, ping                  | ✓           | shared measure, lasting areas, ping              | same                       |
 
@@ -166,8 +167,8 @@ square, Delete removes, H hides, Escape returns to select and closes menus.
 
 **Table screen.** The map at the calibrated scale, centred on the table frame, with a thin status
 corner (scene name, round and turn when a fight runs, connection state). A first-run card asks for
-a tap (sound and full screen) and points to calibration. Story cards slide over the map with the
-text set large for reading across the table. The screen keeps itself awake (Wake Lock) while open.
+a tap (sound and full screen) and points to calibration. What is shown to everybody (ADR 081) comes over
+the map, set large for reading across the table. The screen keeps itself awake (Wake Lock) while open.
 
 **Player view.** The same board read-only, fitted to the phone, pinch to zoom, measure locally.
 

@@ -145,7 +145,7 @@ for (const [language, theme] of [
     await audit(page, '.show-sheet')
     await shot(page, `send-${language}-${theme}`)
     await settled(page)
-    await dialog.getByRole('button', { name: es ? 'Mostrar a los 3' : 'Show all 3' }).click()
+    await dialog.getByRole('button', { name: es ? 'Mostrar a los 3' : 'Show to all 3' }).click()
     await expect(dialog).toHaveCount(0)
     await expect(said(page)).toHaveText(
       es ? 'Mostrado a Arin, Bea y Cato' : 'Shown to Arin, Bea, and Cato',
@@ -842,6 +842,8 @@ test('RYT-266 a stop without an answer says so and can be tried again', async ({
   shows.put({ kind: 'note' })
   await page.goto(`${home}/party`)
   shows.delay('stop_showing', 40_000)
+  await expect(strip(page)).toBeVisible()
+  await settled(page)
   await strip(page).getByRole('button', { name: 'Dejar de mostrar' }).click()
   await expect(strip(page).getByRole('alert')).toHaveText('No se ha podido quitar.', {
     timeout: 20_000,
@@ -866,6 +868,7 @@ test('RYT-266 the strip says who has opened it and stops it on every phone', asy
   await expect(page.getByText('Arin y Cato lo han abierto')).toBeAttached()
   const stop = strip(page).getByRole('button', { name: 'Dejar de mostrar' })
   shows.fail('stop_showing')
+  await settled(page)
   await stop.click()
   await expect(strip(page).getByRole('alert')).toHaveText('No se ha podido quitar.')
   await strip(page).getByRole('button', { name: 'Reintentar' }).click()
@@ -975,6 +978,8 @@ test('RYT-266 what was stopped can be shown again to the same people, for a mome
   const { shows, signal } = await dm(page)
   const id = shows.put({ kind: 'note', people: [playerId], keep: false })
   await page.goto(`${home}/party`)
+  await expect(strip(page)).toBeVisible()
+  await settled(page)
   await strip(page).getByRole('button', { name: 'Dejar de mostrar' }).click()
   const undo = notice(page).getByRole('button', { name: 'Deshacer' })
   await expect(notice(page)).toContainText('Ya no se muestra')
@@ -1006,6 +1011,8 @@ test('RYT-266 the undo goes by itself, and a late press lands on nothing', async
   const { shows } = await dm(page)
   shows.put({ kind: 'note' })
   await page.goto(`${home}/party`)
+  await expect(strip(page)).toBeVisible()
+  await settled(page)
   await strip(page).getByRole('button', { name: 'Dejar de mostrar' }).click()
   await page.mouse.move(5, 700)
   const undo = notice(page).getByRole('button', { name: 'Deshacer' })
@@ -1087,27 +1094,152 @@ test('RYT-266 two things at once are stopped one by one', async ({ page }) => {
   await expect(strip(page)).toContainText('Nota, solo a Arin')
 })
 
-test('RYT-266 on a fight the strip never says what is only for some', async ({ page }) => {
+test('RYT-266 on a fight the strip is the same for everybody, for some and for several', async ({
+  page,
+}) => {
   const server = combatServer()
-  const { shows } = await dm(page, {}, () => server.install(page))
+  const { shows, signal } = await dm(page, {}, () => server.install(page))
+  const look = async (word?: string) => {
+    await expect(strip(page)).toContainText(word ?? 'Mostrando algo')
+    const { width, height } = (await strip(page).boundingBox())!
+    return { html: await strip(page).evaluate((node) => node.outerHTML), width, height }
+  }
   shows.put({ kind: 'note', people: [playerId], opened: [playerId] })
   await page.goto(`${home}/combat`)
-  await expect(strip(page)).toContainText('Mostrando algo')
-  for (const word of ['Nota', 'Arin', 'Abierto', '1/1'])
-    await expect(strip(page)).not.toContainText(word)
-  await expect(strip(page).getByRole('button', { name: 'Dejar de mostrar' })).toBeVisible()
+  const some = await look()
+  for (const word of ['Nota', 'Arin', 'Abierto', '1/1']) expect(some.html).not.toContain(word)
   await expect(page.locator('.show-strip-faces')).toHaveCount(0)
   await shot(page, 'strip-fight-some')
+  // Behind "Ver", all of it.
   await strip(page).getByRole('button', { name: /Ver$/ }).click()
   await expect(page.getByRole('dialog').getByText('Nota, solo a Arin')).toBeVisible()
   await page.keyboard.press('Escape')
-  // For everybody it reads as everywhere, but for the name the DM gives it.
-  shows.put({ kind: 'picture', label: 'Ahogado', content: { title: '', alt: '' } })
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
+  shows.put({ kind: 'picture', label: 'Ahogado', opened: [peerId] })
   await page.reload()
-  await expect(strip(page)).toContainText('Imagen')
-  await expect(strip(page)).not.toContainText('Ahogado')
+  const all = await look()
+  await shot(page, 'strip-fight-all')
+  shows.put({ kind: 'letter', people: [playerId] })
+  await page.reload()
+  const several = await look()
+  expect(all).toEqual(some)
+  expect(several).toEqual(some)
+  // An opening is not said there either, whoever it is of.
+  shows.open(shows.put({ kind: 'note' }), playerId)
+  await signal()
+  await page.waitForTimeout(600)
+  await expect(page.getByText('lo ha abierto')).toHaveCount(0)
+  // With several, the same button asks which.
+  shows.put({ kind: 'letter', people: [playerId] })
+  await page.reload()
+  await look()
+  await settled(page)
+  await strip(page).getByRole('button', { name: 'Dejar de mostrar' }).click()
+  await expect(page.getByRole('dialog').getByRole('listitem').first()).toBeVisible()
+  expect(shows.sent('stop_showing')).toHaveLength(0)
   await page.goto(`${home}/party`)
-  await expect(strip(page)).toContainText('Ahogado')
+  await look('Mostrando 2 cosas')
+})
+
+test('RYT-266 a press on its way does not stop what has just taken its place', async ({ page }) => {
+  const { shows, signal } = await dm(page)
+  shows.put({ kind: 'note' })
+  await page.goto(`${home}/party`)
+  const stop = strip(page).getByRole('button', { name: 'Dejar de mostrar' })
+  const { x, y, width, height } = (await stop.boundingBox())!
+  const letter = shows.put({ kind: 'letter' })
+  await signal()
+  await page.waitForFunction(() =>
+    document.querySelector('.show-strip-words')?.textContent?.includes('Carta'),
+  )
+  await page.mouse.click(x + width / 2, y + height / 2)
+  await settled(page)
+  expect(shows.sent('stop_showing')).toHaveLength(0)
+  await expect(strip(page)).toContainText('Carta')
+  await stop.click()
+  await expect(strip(page)).toHaveCount(0)
+  expect(shows.sent('stop_showing').map(({ body }) => body.target_show)).toEqual([letter])
+})
+
+/** Stops what the strip shows and undoes it. */
+async function stopAndUndo(page: Page) {
+  await expect(strip(page)).toBeVisible()
+  await settled(page)
+  await strip(page).getByRole('button', { name: 'Dejar de mostrar' }).click()
+  const undo = notice(page).getByRole('button', { name: 'Deshacer' })
+  await expect(undo).not.toHaveAttribute('aria-disabled')
+  await undo.click()
+  await expect(notice(page)).toHaveCount(0)
+  await expect(strip(page)).toBeVisible()
+}
+
+test('RYT-266 shown again after an undo it is once in "Mostrado"', async ({ page }) => {
+  const { shows } = await dm(page)
+  const former = shows.put({ kind: 'note', people: [playerId, peerId] })
+  await page.goto(`${home}/party`)
+  await stopAndUndo(page)
+  await expect
+    .poll(() => shows.sent('remove_shown').map(({ body }) => body.target_show))
+    .toEqual([former])
+  await expect(strip(page)).toContainText('Nota, solo a 2')
+  await page.goto(`${album}?shown`)
+  await expect(page.locator('[data-shown]')).toHaveCount(1)
+})
+
+test('RYT-266 the former stays when somebody who keeps it was not given the new one', async ({
+  page,
+}) => {
+  const { shows } = await dm(page)
+  shows.put({ kind: 'note', people: [playerId, peerId] })
+  // Bea goes on to something else, which ends before the note does.
+  const other = shows.put({ kind: 'letter', people: [peerId] })
+  shows.stop(other)
+  await page.goto(`${home}/party`)
+  await stopAndUndo(page)
+  expect(sent(shows)[0]!.people).toEqual([playerId])
+  await expect.poll(() => shows.sent('list_shown').length).toBeGreaterThan(0)
+  await page.waitForTimeout(500)
+  expect(shows.sent('remove_shown')).toHaveLength(0)
+})
+
+test('RYT-266 a former one that cannot be taken away is not told', async ({ page }) => {
+  const { shows } = await dm(page)
+  shows.put({ kind: 'note' })
+  shows.fail('remove_shown')
+  await page.goto(`${home}/party`)
+  await stopAndUndo(page)
+  await expect.poll(() => shows.sent('remove_shown').length).toBe(1)
+  await page.waitForTimeout(500)
+  await expect(page.getByText('No se ha podido quitar.')).toHaveCount(0)
+  await expect(strip(page)).toContainText('Nota')
+})
+
+test('RYT-266 with large text the notice is under the header, and on a narrow phone the count is whole', async ({
+  page,
+}, info) => {
+  const { shows } = await dm(page)
+  shows.put({ kind: 'letter', opened: [playerId] })
+  if (info.project.name === 'identity-mobile') {
+    for (const width of [320, 335, 349, 375]) {
+      await page.setViewportSize({ width, height: 740 })
+      await page.goto(`${home}/party`)
+      const words = strip(page).locator('.show-strip-words')
+      await expect(words).toContainText('1/3')
+      expect(await words.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true)
+      if (width === 320) await shot(page, 'strip')
+    }
+    return
+  }
+  await page.goto(`${home}/party`)
+  await page.addStyleTag({ content: 'html { font-size: 150% !important; }' })
+  await expect(strip(page)).toBeVisible()
+  await settled(page)
+  await strip(page).getByRole('button', { name: 'Dejar de mostrar' }).click()
+  await expect(notice(page)).toBeVisible()
+  const header = (await page.locator('.app-header').boundingBox())!
+  expect((await notice(page).boundingBox())!.y).toBeGreaterThanOrEqual(header.y + header.height)
+  await shot(page, 'undo-150')
 })
 
 test('RYT-266 lying down the strip takes one row', async ({ page }, info) => {

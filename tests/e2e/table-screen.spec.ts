@@ -13,6 +13,7 @@ import { combatServer } from './fixtures/combat.ts'
 import { realtimeFixture } from './fixtures/realtime.ts'
 import { showingFixture, type ShowSeed } from './fixtures/showing.ts'
 import { tabletopServer } from './fixtures/tabletop.ts'
+import { brokenWords, longest, titles } from './fixtures/words.ts'
 
 // RYT-131 (ADR 046): the one table screen for combat. With a map the map fills the screen under a
 // turn plate that moves and shrinks; without one it is the "now and next" order in columns.
@@ -1208,3 +1209,30 @@ test('RYT-266 without its picture, its title alone; then the picture by itself',
     timeout: 25_000,
   })
 })
+
+for (const pictured of [false, true])
+  test(`RYT-266 no word of a poster is broken on the table, ${pictured ? 'with' : 'without'} a picture`, async ({
+    page,
+  }) => {
+    test.setTimeout(120_000)
+    await page.setViewportSize(sizes[1]!)
+    const table = await showing(page, 'dm')
+    await page.goto(`./campaign/${campaignId}/tabletop-table`)
+    await begin(page)
+    await expect(page.locator('.tt-world')).toBeVisible({ timeout: 15_000 })
+    const broken: Record<string, string[]> = {}
+    for (const word of [...titles, longest]) {
+      await table.arrive({
+        kind: 'poster',
+        content: { title: word, who: word, reward: word },
+        ...(pictured && { picture: { width: 1024, height: 768 } }),
+      })
+      const paper = page.locator('.table-show .paper')
+      await expect(paper.locator('.paper-title')).toHaveText(word)
+      await expect(paper).toBeVisible()
+      await fits(page, paper)
+      const found = await brokenWords(paper)
+      if (found.length > 0) broken[word] = found
+    }
+    expect(broken).toEqual({})
+  })

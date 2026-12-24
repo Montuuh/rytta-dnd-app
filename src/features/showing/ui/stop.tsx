@@ -26,18 +26,21 @@ export function Stop({
   campaignId,
   show,
   name,
+  still,
   onStopped,
 }: {
   campaignId: string
   show: Pick<LiveShow, 'id' | 'for_all' | 'keep' | 'people'>
   /** What it stops, where there are several. */
   name?: string
+  /** What is here has just taken the place of another: a press now was meant for that one. */
+  still: () => boolean
   onStopped: () => void
 }) {
   const { t } = useTranslation()
   const stop = useStopShowing(campaignId)
   const press = async () => {
-    if (stop.isPending) return
+    if (stop.isPending || still()) return
     clearNotice()
     try {
       await stop.mutateAsync(show.id)

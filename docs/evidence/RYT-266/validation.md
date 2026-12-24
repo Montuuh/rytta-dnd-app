@@ -23,7 +23,8 @@ The ten decisions of the [design record](./design.md). Decisions kept as
 
 - **M5.** When it is for two or three, each reads who else sees it. The owner decided it on 23 December.
 - **M8.** The switch comes on together with the first notice a Player turns on. The owner decided it on 23 December.
-- **M7.** On the large view of a fight the strip does not say what is shown to only some, because the table looks at it.
+- **M7.** In a fight the strip always says "Mostrando algo", for everybody or for some, because the table looks at that
+  screen. What it is, to whom and who has opened it are behind "Ver".
 - **M2.** What a Player closes stays closed until the DM shows it again.
 - In the DM's Player view, a Player who was shown nothing may appear with the Álbum tab. Only the DM sees that.
 

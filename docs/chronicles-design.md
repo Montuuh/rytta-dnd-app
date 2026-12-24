@@ -284,3 +284,16 @@ owner answered a new options page with the recommended option of every question:
 
 The decisions on the technical plan (T1 to T7) are in [the ticket's design](evidence/RYT-258/design.md) and
 the result in [ADR 075](decisions/075-chronicles-opens-on-a-cover-and-grows-with-the-table.md).
+
+## 12. What the DM showed (2026-12-23)
+
+"Mostrado" is a wall inside the Album with what the DM put on the phones (RYT-266): pictures, letters, notes,
+posters and story cards, by episode. Each Player has their own, and nothing there says what others were
+shown. The DM sees all of it with who opened each one, shows it again or takes it away. Without a title it is
+named by its hour. What the DM sent without "Se lo quedan" never comes here.
+
+What this module called "Mostrar a la mesa", which stops hiding an entry, is "Revelar": the entry was always in
+the module, and now the table reads it. "Mostrar" is for the phones.
+
+The decisions are in [the ticket's design](evidence/RYT-266/design.md) and the result in
+[ADR 081](decisions/081-what-the-dm-shows-is-a-copy-for-chosen-people.md).

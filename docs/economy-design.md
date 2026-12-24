@@ -318,6 +318,9 @@ Undo, which re-applies the previous values with a revision check. Fixes that tou
 6. **Forge proposals.** Stock and loot drafted by the Forge are checked before the DM accepts
    them ("this loot gives three rare items at level 4").
 
+7. **The stash (RYT-265).** The Treasury has a row for it: the gold in the purse and what its things are worth.
+   Gold that goes in or out of it is neither income nor expense.
+
 Players see nothing new in phase 1.
 
 ## 9. Reward suggestion

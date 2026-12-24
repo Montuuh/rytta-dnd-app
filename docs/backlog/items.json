@@ -8063,7 +8063,7 @@
       "title": "Cheat sheet: the DM's screen, with the rules looked up most always in sight",
       "priority": "P1",
       "owner": "fullstack",
-      "status": "in_progress",
+      "status": "review",
       "dependsOn": ["RYT-257", "RYT-255"],
       "sources": [
         "UX audit of December 2026 (docs/evidence/RYT-244/validation.md), decision P9: the module \"Pantalla del DM\".",
@@ -8086,7 +8086,7 @@
         "security review",
         "UI review"
       ],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-268/validation.md"]
     }
   ]
 }

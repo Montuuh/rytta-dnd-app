@@ -8057,6 +8057,36 @@
       ],
       "validation": ["npm run check", "e2e on a slowed processor"],
       "evidence": []
+    },
+    {
+      "id": "RYT-268",
+      "title": "Cheat sheet: the DM's screen, with the rules looked up most always in sight",
+      "priority": "P1",
+      "owner": "fullstack",
+      "status": "in_progress",
+      "dependsOn": ["RYT-257", "RYT-255"],
+      "sources": [
+        "UX audit of December 2026 (docs/evidence/RYT-244/validation.md), decision P9: the module \"Pantalla del DM\".",
+        "docs/evidence/RYT-268/design.md: the owner's answers of 24 December 2026."
+      ],
+      "scope": "The ten decisions of the design record: the button in the DM's header, the four leaves of rules, the DM's own leaf with pins, a paper and names, the ruler of difficulties with the party, what is going on in the fight, staying at the side and opening whole on a tablet, and the texts the Glossary lacks. Non-goals: dice, weather, treasure, random encounters, a timer, a cheat sheet for Players, showing a rule on their phones.",
+      "acceptance": [
+        "Each decision of the design record is built as written, on phone and tablet, in both themes and languages; any difference is written in the validation record.",
+        "Every rule and number matches the free rules it comes from, in both languages, and a test compares them with the Glossary where the entry exists.",
+        "Only the DM has it: no Player, no table screen and no Player view shows it, and only that DM reads their pins and their paper; denial tests for anon, outsider, player and cross-campaign DM.",
+        "The four leaves of rules open without connection on a device where the cheat sheet was opened before, also after reloading.",
+        "Kept at the side, the fight and the map stay usable, and no page is broken by the narrower space.",
+        "The ruler works by touch, mouse and keyboard, says who reaches the difficulty in words, and holds a party of seven.",
+        "Keyboard, focus, 150% text and axe clean on every changed screen; UI review passes."
+      ],
+      "validation": [
+        "npm run check",
+        "PGlite denial tests",
+        "e2e at 1180, 820 and 390",
+        "security review",
+        "UI review"
+      ],
+      "evidence": []
     }
   ]
 }

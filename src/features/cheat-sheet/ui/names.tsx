@@ -5,23 +5,28 @@ import { useTranslation } from 'react-i18next'
 import { placeKeys, type PlaceKey } from '../content'
 import { createNameDraw, notOn, type DrawnPerson } from '../domain/draw'
 import { lengthOf, paperLimit, type Paper } from '../domain/paper'
+import { sheetStore } from './store'
 import { useWording } from './use-wording'
 
 type Drawn = { place: PlaceKey; six: Partial<Record<PlaceKey, DrawnPerson[]>> }
 /**
  * The names on the table while the app is open: closing the sheet to say one of them aloud and
- * opening it again finds the same six. Another campaign starts anew.
+ * opening it again finds the same six. Another campaign starts anew, and so does another account.
  */
-let table: { campaignId: string | null; draw: ReturnType<typeof createNameDraw>; drawn: Drawn } = {
-  campaignId: null,
+type Table = { campaignId: string | null; draw: ReturnType<typeof createNameDraw>; drawn: Drawn }
+const newTable = (campaignId: string | null = null): Table => ({
+  campaignId,
   draw: createNameDraw(),
-  drawn: { place: 'port', six: {} },
-}
+  drawn: { place: placeKeys[0]!, six: {} },
+})
+let table = newTable()
+sheetStore.onReset(() => {
+  table = newTable()
+})
 const textOf = (paper: Paper | null) => paper?.get().text ?? ''
 
 function dealt(campaignId: string | null, place: PlaceKey, paper: Paper | null, anew: boolean) {
-  if (table.campaignId !== campaignId)
-    table = { campaignId, draw: createNameDraw(), drawn: { place, six: {} } }
+  if (table.campaignId !== campaignId) table = newTable(campaignId)
   const { six } = table.drawn
   const people = (!anew && six[place]) || table.draw(place, textOf(paper))
   table.drawn = { place, six: { ...six, [place]: people } }

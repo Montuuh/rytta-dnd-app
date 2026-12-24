@@ -5,6 +5,8 @@ export type SheetCell = { text: Both; detail?: Both; glance?: Both }
 export type SheetTable = {
   id: string
   title: Both
+  /** The title of the whole sheet, where a narrow leaf holds it on one line. */
+  glance?: Both
   /** One per column; the first is the name of the row. */
   columns: Both[]
   rows: SheetCell[][]
@@ -72,6 +74,7 @@ export const objectHitPoints: SheetTable = {
   id: 'object.hit-points',
   entry: 'rule.breaking-objects',
   title: { es: 'Puntos de golpe de un objeto', en: 'Hit Points of an object' },
+  glance: { es: 'PG de un objeto', en: 'Object HP' },
   columns: [
     { es: 'Tamaño', en: 'Size' },
     { es: 'Frágil', en: 'Fragile' },

@@ -9,7 +9,7 @@ export const cheatPartyEn = {
   'cheat.party.ac': 'AC',
   'cheat.party.spellDc': 'Spell DC',
   'cheat.party.noSpells': 'Casts no spells',
-  'cheat.party.offline': 'The party loads with a connection.',
+  'cheat.party.offline': 'Offline: party not available',
   'cheat.party.failed': 'The party could not be loaded.',
   'cheat.now.title': 'Now',
   'cheat.now.turn': 'Their turn',

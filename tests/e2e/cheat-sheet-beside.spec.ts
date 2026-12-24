@@ -80,6 +80,7 @@ async function world(page: Page, size: { width: number; height: number }) {
     },
   }) as { id: string }
   return {
+    combatants: () => combat.encounters.find(({ id }) => id === fight)!.combatants,
     start,
     status,
     fight: `${base}/combat/${fight}?view=console`,
@@ -485,7 +486,9 @@ test('whole, its four leaves stand open at once, each rule in the place of its l
       .first()
       .evaluate((el) => getComputedStyle(el).fontSize),
   ).toBe('14px')
-  // The whole row is touched, and none is thinner than a finger's tip can tell apart.
+  // The one exception to 44 px (docs/design-system.md): four leaves at once have rows of 24, the least
+  // WCAG 2.5.8 asks for. They touch each other and all of each is the target, so a finger that slips
+  // opens the rule beside it, which is left at a touch.
   await expectTouchTargets(whole(page), '[data-line]', { height: 24 })
   await expectTouchTargets(dialog(page), '.chs-head button')
   const cut = await whole(page).evaluate((board) =>
@@ -638,6 +641,66 @@ test('a window that loses the room gives it back to the fight, and the sheet wit
   await expect(key(page)).toHaveCount(0)
 })
 
+test('whoever writes at the side does not lose it to a keyboard that lowers the window', async ({
+  page,
+}) => {
+  const { map } = await world(page, landscape)
+  await page.goto(map)
+  await trigger(page).click()
+  await tab(page, 'Lo tuyo').click()
+  const paper = side(page).getByRole('textbox')
+  await paper.click()
+  await page.keyboard.type('El barquero ')
+  await page.setViewportSize({ width: 1180, height: 440 })
+  await page.keyboard.type('debe tres favores')
+  await expect(paper).toBeFocused()
+  await expect(paper).toHaveValue('El barquero debe tres favores')
+  await expect(dialog(page)).toHaveCount(0)
+  // The keyboard goes and the window grows back, a moment later.
+  await paper.evaluate((el) => (el as HTMLElement).blur())
+  await page.waitForTimeout(300)
+  await expect(side(page)).toBeVisible()
+  await page.setViewportSize(landscape)
+  await page.waitForTimeout(1200)
+  await expect(side(page)).toBeVisible()
+  // Low for good, and nobody writing: the map has it whole.
+  await page.setViewportSize({ width: 1180, height: 440 })
+  await expect(side(page)).toHaveCount(0)
+  await page.setViewportSize(landscape)
+  await expect(side(page)).toBeVisible()
+  // Narrower is another window, whoever writes in it.
+  await paper.click()
+  await page.setViewportSize({ width: 700, height: 820 })
+  await expect(side(page)).toHaveCount(0)
+})
+
+test('the DM’s own paper does not come back by itself to a screen the table may see', async ({
+  page,
+}) => {
+  const { fight, order, map, start } = await world(page, landscape)
+  start()
+  await page.goto(fight)
+  await trigger(page).click()
+  await tab(page, 'Lo tuyo').click()
+  // The DM changes the view with it open: it stays as it is.
+  await page.locator('.combat-view-switch label', { hasText: 'Orden' }).click()
+  await expect(page.locator('.combat-table-now:visible')).toBeVisible()
+  await expect(tab(page, 'Lo tuyo')).toHaveAttribute('aria-selected', 'true')
+  // At the console and on the map it comes back at the leaf it was left at.
+  for (const address of [fight, map]) {
+    await page.goto(address)
+    await expect(tab(page, 'Lo tuyo')).toHaveAttribute('aria-selected', 'true')
+  }
+  for (const address of [order, order.replace('?view=table', '')]) {
+    await page.goto(address)
+    await expect(tab(page, 'Combate')).toHaveAttribute('aria-selected', 'true')
+    await expect(side(page).getByRole('textbox')).not.toBeInViewport()
+    // Asked for, it opens.
+    await tab(page, 'Lo tuyo').click()
+    await expect(side(page).getByRole('textbox')).toBeInViewport()
+  }
+})
+
 test('the room is counted in the reader’s letters', async ({ page }) => {
   const { fight, start } = await world(page, portrait)
   start()
@@ -753,4 +816,29 @@ for (const language of ['es', 'en'])
     // The letters did not get smaller for it, and each line is still what is touched.
     await expect(whole(page).locator('.chs-text').first()).toHaveCSS('font-size', '14px')
     await expectTouchTargets(whole(page), '[data-line]', { height: 24 })
+  })
+
+for (const language of ['es', 'en'])
+  test(`with two people in "Ahora", what a fight asks for is still in sight (${language})`, async ({
+    page,
+  }) => {
+    await page.addInitScript((to) => localStorage.setItem('rytta-language', to), language)
+    const { fight, start, combatants } = await world(page, landscape)
+    start()
+    const [first, second] = combatants()
+    first!.conditions = ['prone']
+    second!.conditions = ['poisoned']
+    await page.goto(fight)
+    await trigger(page).click()
+    await page.locator('.chs-whole-key').click()
+    const combat = stand(page, 'combat')
+    await expect(combat.locator('.chs-one')).toHaveCount(2)
+    const edge = await combat
+      .locator('.chs-scroll')
+      .evaluate((el) => el.getBoundingClientRect().bottom)
+    for (const id of ['cover.half', 'cover.total', 'rule.concentration', 'rule.death-saving-throw'])
+      expect(
+        await line(combat, id).evaluate((el) => el.getBoundingClientRect().bottom),
+        id,
+      ).toBeLessThanOrEqual(edge)
   })

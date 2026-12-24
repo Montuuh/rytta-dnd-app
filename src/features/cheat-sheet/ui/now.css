@@ -122,9 +122,14 @@
 .chs-board .chs-one-name small {
   font-size: 0.8125rem;
 }
-.chs-board .chs-on button {
+.chs-on[data-names] {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+}
+.chs-on[data-names] button {
   min-height: 24px;
-  padding: 2px 4px 2px 8px;
+  padding: 3px 8px;
   line-height: 1.18;
 }
 

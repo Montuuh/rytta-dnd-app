@@ -85,7 +85,7 @@ export function PaperSlip({ paper }: { paper: Paper }) {
           )}
           <span id={`${id}-count`} className="chs-count" data-over={extra > 0 || undefined}>
             {extra > 0
-              ? t('cheat.mine.over', { extra: number.format(extra) })
+              ? t('cheat.mine.over', { count: extra, extra: number.format(extra) })
               : used >= countFrom &&
                 t('cheat.mine.length', {
                   used: number.format(used),

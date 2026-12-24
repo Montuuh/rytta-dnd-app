@@ -86,20 +86,20 @@ html[data-mantine-color-scheme='light'] .chs-ruler {
   padding-inline: 2px;
   overflow: hidden;
   font-size: 0.9375em;
-  line-height: 1.35;
+  line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .chs-faces[data-close] b {
   padding-inline: 0;
   font-size: 0.8125em;
-  line-height: 1.55;
+  line-height: 1.38;
 }
 .chs-faces strong {
   font-family: Georgia, Cambria, serif;
   font-size: 1.1875em;
   font-variant-numeric: lining-nums;
-  line-height: 1.2;
+  line-height: 1.06;
 }
 .chs-face {
   position: relative;
@@ -195,9 +195,13 @@ html[data-mantine-color-scheme='light'] .chs-ruler {
   font-weight: 600;
   line-height: 1.05;
 }
-/* By turns in two lines, each name whole; the last one is against the edge. */
+/* The longest name is the one against the edge. */
+.chs-stock li:last-child > span {
+  translate: -4px 0;
+}
+/* By turns in two lines, each name whole. */
 .chs-stock[data-tight] {
-  height: 5.4em;
+  height: 6.2em;
 }
 .chs-stock[data-tight] li > span {
   white-space: nowrap;
@@ -209,12 +213,13 @@ html[data-mantine-color-scheme='light'] .chs-ruler {
   translate: 5px 0;
 }
 .chs-stock[data-tight] li:last-child > span {
-  translate: -4px 0;
+  translate: -7px 0;
   white-space: normal;
 }
 .chs-bar {
   position: relative;
-  padding-bottom: 38px;
+  --chs-grip: 38px;
+  padding-bottom: var(--chs-grip);
   /* Up and down scrolls the leaf; across moves the mark, and never the strip of leaves. */
   touch-action: pan-y;
   cursor: pointer;
@@ -236,7 +241,7 @@ html[data-mantine-color-scheme='light'] .chs-ruler {
 .chs-mark::after {
   content: '';
   position: absolute;
-  bottom: 32px;
+  bottom: calc(var(--chs-grip) - 6px);
 }
 .chs-mark::before {
   inset-inline: 8px;
@@ -267,7 +272,7 @@ html[data-mantine-color-scheme='light'] .chs-ruler {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  height: 38px;
+  height: var(--chs-grip);
   border: 1.5px solid var(--chs-brass-edge);
   border-radius: 6px;
   background: var(--app-raised);
@@ -322,6 +327,9 @@ html[data-mantine-color-scheme='dark'] .chs-grip {
 .chs-companion .combat-token {
   --ring: var(--chs-stem);
 }
+.chs-companion > [aria-hidden] {
+  display: flex;
+}
 .chs-companion {
   display: flex;
   align-items: center;
@@ -338,24 +346,50 @@ html[data-mantine-color-scheme='dark'] .chs-grip {
   white-space: normal;
 }
 
-/* Whole: the narrow leaf, at 14 px. */
+/* Whole: the narrow leaf, at 14 px, where the party has rows of 21 px. */
 .chs-board .chs-skill {
+  min-height: 30px;
   padding-inline: 2px;
   font-size: 0.78125rem;
 }
 .chs-board .chs-faces {
-  margin-top: 4px;
+  margin-top: 0;
+}
+.chs-board .chs-stock[data-tight] {
+  height: 5.6em;
+}
+.chs-board .chs-stock[data-tight] li {
+  top: 17px;
+}
+.chs-board .chs-bar {
+  --chs-grip: 25px;
 }
 .chs-board .chs-says {
-  padding: 0.35rem 12px;
-  font-size: 1.125em;
+  padding: 0.15rem 12px 0.2rem;
+  font-size: 1.0625em;
+  letter-spacing: -0.02em;
 }
-.chs-board .chs-companion .combat-token {
-  --ring: var(--chs-stem);
+.chs-board .chs-table.chs-who :is(th, td) {
+  padding-block: 0;
 }
-.chs-companion {
+.chs-board .chs-table.chs-who thead th {
+  padding-block: 0;
+}
+.chs-board .chs-companion {
   gap: 8px;
 }
 .chs-board .chs-companion .combat-token {
   --token-size: 20px !important;
+}
+/* The ruler takes what the tables under it can give, so that the leaf is read without scrolling. */
+.chs-board [data-leaf='checks'] .chs-scroll {
+  padding-bottom: 4px;
+}
+.chs-board [data-leaf='checks'] :is(.chs-table :is(th, td), .chs-pairs > div) {
+  padding-block: 0;
+}
+.chs-board [data-leaf='checks'] .chs-source {
+  padding-top: 3px;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
 }

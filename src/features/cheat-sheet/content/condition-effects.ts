@@ -31,6 +31,8 @@ export type ConditionEffect =
   | 'resistsAllDamage'
   | 'draggedByGrappler'
   | 'standsForHalfSpeed'
+  | 'onlyCrawls'
+  | 'cannotStandAtSpeed0'
   | 'd20PenaltyPerLevel'
   | 'slowerPerLevel'
   | 'diesAtLevel6'
@@ -100,6 +102,7 @@ export const conditionEffects: Record<string, Effects> = {
   'condition.poisoned': { says: ['attacksWithDisadvantage', 'checksWithDisadvantage'] },
   'condition.prone': {
     says: ['attacksWithDisadvantage', 'attackedByDistance', 'standsForHalfSpeed'],
+    leftOut: ['onlyCrawls', 'cannotStandAtSpeed0'],
   },
   'condition.restrained': {
     says: [

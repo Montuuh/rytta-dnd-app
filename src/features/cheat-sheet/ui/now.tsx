@@ -213,11 +213,11 @@ function On({ person }: { person: NowPerson }) {
   ]
   if (lines.length === 0) return null
   return (
-    <ul className="chs-on">
+    <ul className="chs-on" data-names={atAGlance || undefined}>
       {lines.map(({ line, name }) => {
         // Estados has a line of its own for the same rule, and focus comes back to this one.
         const at = `now.${id}.${line.id}`
-        const { entry, glance } = line
+        const { entry } = line
         return (
           <li key={line.id}>
             <button
@@ -225,8 +225,15 @@ function On({ person }: { person: NowPerson }) {
               data-line={at}
               onClick={() => entry && readRule({ entry, line: at })}
             >
-              <b>{name}.</b> {write((atAGlance && glance?.text) || line.text)}
-              <HouseMark entry={entry} />
+              {/* Whole, Estados stands beside it with what each one does. */}
+              {atAGlance ? (
+                <b>{name}</b>
+              ) : (
+                <>
+                  <b>{name}.</b> {write(line.text)}
+                  <HouseMark entry={entry} />
+                </>
+              )}
             </button>
           </li>
         )

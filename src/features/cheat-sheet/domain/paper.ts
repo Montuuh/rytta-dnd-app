@@ -22,7 +22,8 @@ export type PaperDeps = {
   /** Whether trying again by itself makes sense: nobody answered. */
   unanswered: (error: unknown) => boolean
   copy: {
-    read: () => PaperCopy | null
+    /** What another tab left on the device, once: from then on it is this one's to write over. */
+    take: () => PaperCopy | null
     write: (copy: PaperCopy) => boolean
     clear: () => void
   }
@@ -37,7 +38,7 @@ const restMs = 800
 const againMs = 15_000
 /** Another device writing all the time would keep both going round. */
 const rounds = 5
-const remembered = 3
+const remembered = 6
 
 /**
  * The DM's paper while the app is open, whichever screen is on. Every key is on the device before
@@ -45,18 +46,21 @@ const remembered = 3
  * the sheet with a save on its way changes nothing.
  */
 export function createPaper(deps: PaperDeps) {
-  const copy = deps.copy.read()
+  const copy = deps.copy.take()
   let base: SavedNote | null = copy && { note: copy.note, revision: copy.revision }
   let text: string | null = copy?.text ?? null
   /** What was sent and nobody answered: found on the server, it is mine and no conflict. */
   let sent: string[] = copy?.sent ?? []
+  /** What this tab last put on the device: another that wrote over it began from there. */
+  let written = text
   let trouble: PaperTrouble | null = null
   let kept = true
   /** Read while the DM was writing: it takes its place when they stop. */
   let held: SavedNote | null = null
   let writing = false
   let saving = false
-  let left = false
+  /** The campaign was left: what to do once there is nothing more to be done for this paper. */
+  let onSettled: (() => void) | null = null
   let dropped = false
   /** Asked again after each wait: signing out may have come between. */
   const gone = () => dropped
@@ -70,18 +74,50 @@ export function createPaper(deps: PaperDeps) {
     for (const listener of listeners) listener()
   }
   const unsaved = () => text !== null && base !== null && text !== base.note
+  const fits = () => lengthOf(text ?? '') <= paperLimit
+  const recall = (...texts: string[]) => {
+    sent = [...new Set([...sent, ...texts])].slice(-remembered)
+  }
+
+  /**
+   * Another tab of the same person, closed perhaps, has words on the device. The device holds one
+   * text, so they are joined here before anything is written over them.
+   */
+  const absorb = () => {
+    const other = deps.copy.take()
+    if (!other) return false
+    if (text === null || !base) {
+      text = other.text
+      base = { note: other.note, revision: other.revision }
+    } else {
+      // Both come from the older of the two papers, unless the other tab began from what this one
+      // had left on the device.
+      const from = written ?? (other.revision < base.revision ? other.note : base.note)
+      text = joinNotes(from, text, other.text)
+      if (other.revision > base.revision) base = { note: other.note, revision: other.revision }
+    }
+    recall(...other.sent)
+    return true
+  }
   const keep = () => {
-    if (text !== null && base && unsaved()) kept = deps.copy.write({ ...base, text, sent })
-    else {
+    if (unsaved()) absorb()
+    if (text !== null && base && unsaved()) {
+      kept = deps.copy.write({ ...base, text, sent })
+      written = text
+    } else {
       deps.copy.clear()
+      written = null
       kept = true
       trouble = null
     }
   }
   const later = (ms: number) => {
     clearTimeout(timer)
-    if (!left && !dropped) timer = setTimeout(() => void push(), ms)
+    if (!dropped) timer = setTimeout(() => void push(), ms)
   }
+  /** Left, it goes on until its words are saved or, refused, are safe on the device. */
+  const settled = () =>
+    onSettled !== null && (!unsaved() || (kept && (trouble === 'failed' || !fits())))
 
   /** What the server has now, met with what is written here. */
   const meet = (fresh: SavedNote) => {
@@ -99,9 +135,10 @@ export function createPaper(deps: PaperDeps) {
     let wait = restMs
     try {
       for (let round = 1; text !== null && base && unsaved(); round += 1) {
-        if (lengthOf(text) > paperLimit) return
+        keep()
+        if (!unsaved() || !fits()) return
         const sending = text
-        sent = [...sent.filter((one) => one !== sending), sending].slice(-remembered)
+        recall(sending)
         keep()
         const answer = await deps.save(sending, base.revision)
         if (gone()) return
@@ -129,7 +166,9 @@ export function createPaper(deps: PaperDeps) {
       saving = false
       if (!gone()) {
         publish()
-        if (unsaved() && lengthOf(text ?? '') <= paperLimit) later(wait)
+        if (settled()) onSettled?.()
+        // Left with newer words than the ones that went, nobody is going to write more.
+        else if (unsaved() && fits()) later(onSettled && !trouble ? 0 : wait)
       }
     }
   }
@@ -143,7 +182,7 @@ export function createPaper(deps: PaperDeps) {
     unsaved,
     /** What the server answered to a reading. */
     seen(fresh: SavedNote) {
-      if (left || dropped) return
+      if (dropped) return
       if (!base) {
         base = fresh
         text = fresh.note
@@ -157,7 +196,7 @@ export function createPaper(deps: PaperDeps) {
       publish()
     },
     write(next: string) {
-      if (text === null || left || dropped) return
+      if (text === null || dropped) return
       // PostgreSQL does not store a zero character; pasted text may carry one.
       text = next.replaceAll('\0', '')
       keep()
@@ -177,11 +216,21 @@ export function createPaper(deps: PaperDeps) {
       if (waiting) this.seen(waiting)
     },
     push,
-    /** Another campaign: what is left is sent, and stays on the device if it does not arrive. */
-    leave() {
-      left = true
+    /** The signal is back, or the DM is: what a closed tab left goes too. */
+    wake() {
+      if (dropped) return
+      if (absorb() || !unsaved()) keep()
+      publish()
+      if (unsaved()) void push()
+    },
+    /** Another campaign. What is not saved goes now, and is tried again until `done`. */
+    leave(done: () => void) {
+      onSettled = done
       void push()
-      listeners.clear()
+    },
+    /** The DM came back before that. */
+    stay() {
+      onSettled = null
     },
     /** Another account, or none: it leaves memory, and nothing more is sent nor written. */
     drop() {
@@ -189,6 +238,7 @@ export function createPaper(deps: PaperDeps) {
       clearTimeout(timer)
       text = null
       base = held = null
+      written = null
       sent = []
       publish()
       listeners.clear()

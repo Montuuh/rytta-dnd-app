@@ -81,4 +81,46 @@ describe('what is going on in the fight', () => {
     expect(JSON.stringify(seen)).not.toMatch(/Acechador|Marga|marga|spy|rogue|wolf/)
     expect(seen[2]?.face.image_path).toBe('lobo.webp')
   })
+
+  const on: Partial<Combatant> = {
+    kind: 'character',
+    side: 'party',
+    conditions: ['poisoned'],
+    exhaustion: 2,
+    concentration: 'Bendición',
+  }
+  const party = [
+    one('Bandido 1', { is_active: true }),
+    one('Sael', { ...on, shares_live: true }),
+    // Without a Player the server says the same as for a Player who does not share.
+    one('Ilse', { ...on, shares_live: false }),
+    one('Tomas', on),
+    one('Bruna', { ...on, shares_live: true, public_name: 'Peregrina' }),
+  ]
+  it('keeps from the table view what a Player does not share, and all of an alias', () => {
+    const seen = goingOn(fight(party), { tableView: true })
+    expect(seen.map(({ name }) => name)).toEqual(['Bandido 1', 'Sael'])
+    expect(seen[1]).toMatchObject({
+      conditions: ['poisoned'],
+      exhaustion: 2,
+      concentration: 'Bendición',
+    })
+    expect(goingOn(fight(party), { tableView: false })).toHaveLength(5)
+  })
+  it.each([
+    ['who does not share', { shares_live: false }, 'Ilse'],
+    ['whose sharing is not known', {}, 'Ilse'],
+    ['with an alias', { shares_live: true, public_name: 'Peregrina' }, 'Peregrina'],
+  ])('says the turn of a character %s, with nothing on them', (_, more, name) => {
+    const [seen] = goingOn(fight([one('Ilse', { ...on, ...more, is_active: true })]), {
+      tableView: true,
+    })
+    expect(seen).toMatchObject({
+      name,
+      turn: 'now',
+      conditions: [],
+      exhaustion: 0,
+      concentration: null,
+    })
+  })
 })

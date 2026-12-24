@@ -11,7 +11,7 @@ export const cheatPartyEs = {
   'cheat.party.ac': 'CA',
   'cheat.party.spellDc': 'CD de conjuros',
   'cheat.party.noSpells': 'No lanza conjuros',
-  'cheat.party.offline': 'El grupo se carga con conexión.',
+  'cheat.party.offline': 'Sin conexión: falta el grupo',
   'cheat.party.failed': 'No se ha podido cargar el grupo.',
   'cheat.now.title': 'Ahora',
   'cheat.now.turn': 'Su turno',

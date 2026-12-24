@@ -171,6 +171,43 @@ test('the search opens the sheet, and the sheet the search', async ({ page }) =>
   await expect(page.locator('header :focus')).toHaveCount(1)
 })
 
+test('from the whole sheet in a fight, the search leaves it at the side', async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 820 })
+  const { combat } = await visit(page, { pins: [fireball] })
+  combat.seedActive()
+  await page.goto(`${base}/combat/${combat.encounters[0]!.id}?view=console`)
+  await trigger(page).click()
+  const side = page.getByRole('complementary', { name: 'Chuleta', exact: true })
+  await expect(side).toBeVisible()
+  await side.getByRole('button', { name: 'Entera', exact: true }).click()
+  await page.locator('[data-cheat-mine]').click()
+  await mine(page).getByRole('button', { name: 'Fijar algo' }).click()
+  const field = page.locator('[data-search-field]')
+  await expect(field).toBeFocused()
+  await page.keyboard.type('derribado')
+  await page.locator('.sx-pin button').click()
+  await expect(field).toHaveValue('derribado')
+  await page.keyboard.press('Escape')
+  await expect(field).toHaveCount(0)
+  await expect(side).toBeVisible()
+  await expect(row(page, 'Derribado')).toBeVisible()
+  await expect(row(page, 'Bola de fuego')).toBeVisible()
+})
+
+test('the names do not wait for the next one who signs in', async ({ page }) => {
+  await visit(page)
+  await openMine(page)
+  const names = () => people(page).locator('b').allTextContents()
+  const first = await names()
+  await close(page)
+  // The Player view takes the sheet away as signing out does: nothing of it stays.
+  await enterPlayerView(page)
+  await leavePlayerView(page)
+  await openMine(page)
+  await expect(people(page)).toHaveCount(6)
+  expect(await names()).not.toEqual(first)
+})
+
 test('taking a pin off is one touch, and "Deshacer" waits where it was', async ({ page }) => {
   const { server } = await visit(page, { pins: [fireball, hardRest, bandit] })
   await openMine(page)
@@ -389,7 +426,13 @@ test('four thousand characters fit, and one more stays until it does', async ({ 
   expect((await paper(page).boundingBox())!.height).toBeLessThan(480)
   await paper(page).press('Control+End')
   await page.keyboard.type('yz')
-  await expect(mine(page).locator('.chs-count')).toContainText('Sobran 1 caracteres')
+  await expect(mine(page).locator('.chs-count')).toHaveText('Sobra 1 carácter para poder guardar')
+  await page.keyboard.type('z')
+  await expect(mine(page).locator('.chs-count')).toHaveText(
+    'Sobran 2 caracteres para poder guardar',
+  )
+  await page.keyboard.press('Backspace')
+  await expect(mine(page).locator('.chs-count')).toHaveText('Sobra 1 carácter para poder guardar')
   const apuntar = people(page).first().getByRole('button')
   await apuntar.click()
   await expect(mine(page).getByRole('alert')).toContainText('No cabe en el papel')

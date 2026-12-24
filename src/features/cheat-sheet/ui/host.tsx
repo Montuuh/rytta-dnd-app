@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useLocation } from 'react-router'
 import type { Reach } from '../domain/reach'
 import { readMark, writeMark } from '../domain/mark'
-import { standsBeside } from '../domain/beside'
+import { shownToTable, standsBeside } from '../domain/beside'
 import { firstLeaf } from '../domain/leaves'
 import { fightOn } from './fight-on'
 import { keepSheet } from './leaves-part'
@@ -46,7 +46,7 @@ export function CheatSheetHost({
   children: ReactNode
 }) {
   const cache = useQueryClient()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const { open, leaf, kept } = useSheetStore()
   const room = useRoom()
   const beside = room && standsBeside(pathname)
@@ -82,13 +82,16 @@ export function CheatSheetHost({
       // The window grew under it.
       sheetStore.keep(true)
       sheetStore.reshape('beside')
-    } else if (beside && kept && !open) returnToSide(readMark(reader)?.leaf ?? firstLeaf)
-    else if (!beside && open && shape === 'beside') {
+    } else if (beside && kept && !open) {
+      // The DM's own paper is not put by itself where Players may be looking.
+      const leaf = readMark(reader)?.leaf ?? firstLeaf
+      returnToSide(leaf === 'mine' && shownToTable(pathname, search) ? firstLeaf : leaf)
+    } else if (!beside && open && shape === 'beside') {
       // Whoever is in it goes on with it, over the page; for whoever is not, it makes room.
       if (document.activeElement?.closest('.chs-content')) sheetStore.reshape('over')
       else stepAside()
     } else if (!room && shape === 'whole') sheetStore.reshape('over')
-  }, [reach, reader, room, beside, pathname])
+  }, [reach, reader, room, beside, pathname, search])
 
   // The first opening leaves the sheet ready for a table without signal, and every new build has it
   // again: its files are named anew and nothing else would ask for them before they are missed.

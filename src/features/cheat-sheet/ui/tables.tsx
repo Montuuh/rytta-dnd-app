@@ -13,7 +13,10 @@ export function TableSection({ table }: { table: SheetTable }) {
   return (
     <section className="chs-section">
       <div id={title}>
-        <SectionTitle title={write(table.title)} rule={ruleOf(table)} />
+        <SectionTitle
+          title={write((atAGlance && table.glance) || table.title)}
+          rule={ruleOf(table)}
+        />
       </div>
       <table className="chs-table" aria-labelledby={title}>
         <thead>
@@ -52,7 +55,10 @@ export function PairsSection({ table }: { table: SheetTable }) {
   const atAGlance = useContext(AtAGlance)
   return (
     <section className="chs-section">
-      <SectionTitle title={write(table.title)} rule={ruleOf(table)} />
+      <SectionTitle
+        title={write((atAGlance && table.glance) || table.title)}
+        rule={ruleOf(table)}
+      />
       <Pairs
         pairs={table.rows.map(([name, value]) => ({
           name: (atAGlance && name!.glance) || name!.text,
@@ -91,6 +97,7 @@ function Measure({ text }: { text: string }) {
 
 export function PaceSection() {
   const { write } = useWording()
+  const atAGlance = useContext(AtAGlance)
   return (
     <section className="chs-section">
       <SectionTitle title={write(travelPace.title)} />
@@ -102,7 +109,7 @@ export function PaceSection() {
               <Measure text={write(pace.hour)} />
             </span>{' '}
             <span>
-              <Measure text={write(pace.day)} />
+              <Measure text={write(atAGlance ? pace.glance : pace.day)} />
             </span>{' '}
             <small>{write(pace.text)}</small>
           </li>

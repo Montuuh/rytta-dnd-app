@@ -25,8 +25,8 @@ export const combatSections: Section[] = [
         },
         glance: {
           text: {
-            es: 'Prueba de otro, si eres competente, o ataque a quien tengas a {5}: ventaja.',
-            en: 'Ally’s check, if you’re proficient, or attack on a foe within {5}: Advantage.',
+            es: 'Das ventaja a una prueba, si eres competente, o a un ataque a quien tengas a {5}.',
+            en: 'Give Advantage on a check, if you’re proficient, or against a foe within {5}.',
           },
         },
       },
@@ -116,8 +116,8 @@ export const combatSections: Section[] = [
         },
         glance: {
           text: {
-            es: 'Si duda, CD 15 o su INT, lo mayor: Carisma o Trato con animales.',
-            en: 'If it hesitates: Charisma or Animal Handling. DC 15, or Int if higher.',
+            es: 'Si duda: Carisma o Trato con animales, CD 15 o su INT si es mayor.',
+            en: 'If it hesitates: Charisma or Animal Handling, DC 15 or its Int if higher.',
           },
         },
       },
@@ -198,7 +198,7 @@ export const combatSections: Section[] = [
           name: { es: 'Concentra\u00adción', en: 'Concen\u00adtration' },
           text: {
             es: 'Al sufrir daño, salva CON: 10 o su mitad, lo mayor; máximo 30.',
-            en: 'On damage, Con save: DC 10 or half of it, the higher; 30 at most.',
+            en: 'On damage, Con save: DC 10, or half the damage if higher; 30 at most.',
           },
         },
       },
@@ -222,13 +222,13 @@ export const combatSections: Section[] = [
         entry: 'rule.opportunity-attacks',
         name: { es: 'Ataque de oportunidad', en: 'Opportunity Attack' },
         text: {
-          es: 'Reacción: un ataque cuerpo a cuerpo cuando alguien a quien ves sale de tu alcance.',
-          en: 'Reaction: one melee attack when a creature you can see leaves your reach.',
+          es: 'Reacción: un ataque cuerpo a cuerpo cuando alguien a quien ves sale de tu alcance por sí mismo, no si lo empujan.',
+          en: 'Reaction: one melee attack when a creature you can see leaves your reach by itself, not if it’s pushed.',
         },
         glance: {
           text: {
-            es: 'Reacción: cuerpo a cuerpo a quien ves salir de tu alcance.',
-            en: 'Reaction, one melee attack: a creature you see leaves your reach.',
+            es: 'Reacción: cuerpo a cuerpo a quien ves salir de tu alcance por sí mismo.',
+            en: 'Reaction, one melee attack: someone you see leaves your reach by itself.',
           },
         },
       },

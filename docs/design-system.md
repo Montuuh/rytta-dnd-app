@@ -984,13 +984,17 @@ hand-built.
   it only leaves a rule, and Back leaves the page. It stays until it is closed there. On a page that is not a fight or
   a map it goes away, and comes back with them without taking focus.
 - **It is offered only with room**: 48 of the reader's letters across and 30 down (`domain/beside.ts`). Without it the
-  sheet opens over, and nothing is said about it.
+  sheet opens over, and nothing is said about it. A keyboard that lowers the window while somebody writes in the sheet
+  is not a loss of room (`use-room.ts`).
+- **It never brings the DM's own paper by itself** to a fight that shows the view of the table: left at "Lo tuyo", it
+  comes back at its first leaf.
 - **What the page has left** is `--aside-w` (0 without the column). Anything fixed that is centred uses it:
   `left: calc(50% - var(--aside-w) / 2)` and `100vw - var(--aside-w)`. Layout in code asks `usePageAtLeast(em)`
   (`src/shared/ui/use-page-at-least.ts`), never a media query, on a screen the sheet can stand beside. Styles use
   `html[data-aside='narrow']`: the page is under 40 letters, as on a phone. No container goes around the turn bar.
-- **Whole** is read from a distance: text of 14 px, rows of 24 px or more that touch each other, the whole row to
-  press. One of its rules opens in the place of its leaf and the other three stay. Under 70 letters it is two by two.
+- **Whole** is read from a distance: text of 14 px, names of 13. Its rows are the one accepted exception to targets of
+  44 px: 24 at least, as WCAG 2.5.8 (AA) asks. They touch each other, the whole row is the target, and a slip only
+  opens the rule beside, which is left at a touch. Its head keeps 44. One of its rules opens in the place of its leaf and the other three stay. Under 70 letters it is two by two.
   On a tablet lying down nothing scrolls in either language, with nobody's turn over the actions: a line too long for
   that has a shorter wording (`glance`, in the feature's `content`), used only there, and its tests say what it keeps.
 - **The party stands on a ruler** (`ruler.tsx`): brass from 5 to 30, each face over its passive value with a stem to its

@@ -4,6 +4,7 @@ import { beaId, campaignId, catoId, characterId, identityFixture } from './fixtu
 import { combatServer } from './fixtures/combat.ts'
 import { expectTouchTargets } from './fixtures/audit.ts'
 import { rulerParty, type RulerPerson } from './fixtures/cheat-sheet.ts'
+import { enterPlayerView, leavePlayerView } from './fixtures/player-view.ts'
 
 // RYT-268 (D6, D7): the party on the ruler of difficulties, and what is going on in the fight, over
 // the actions. Where the faces go is tested in place-faces.test.ts, and who is told in now.test.ts.
@@ -276,7 +277,7 @@ test.describe('without connection', () => {
     await expect(page.locator('.offline-placeholder')).toBeVisible()
     await page.locator('header [data-cheat-trigger]').click()
     await tab(page, 'Pruebas').click()
-    await expect(checks(page)).toContainText('El grupo se carga con conexión.')
+    await expect(checks(page)).toContainText('Sin conexión: falta el grupo')
     for (const name of ['Muy fácil', 'Media', 'Casi imposible'])
       await expect(difficulty(page, name)).toBeVisible()
     await expect(mark(page)).toHaveCount(0)
@@ -284,7 +285,7 @@ test.describe('without connection', () => {
     await page.unroute(backend, unreachable)
     await context.setOffline(false)
     await expect(says(page)).toHaveText('CD 15: Sael', { timeout: 30_000 })
-    await expect(checks(page)).not.toContainText('con conexión')
+    await expect(checks(page)).not.toContainText('falta el grupo')
   })
 })
 
@@ -395,6 +396,9 @@ async function fight(page: Page, changes: Change[]) {
     combat.act('set_encounter_status', { target_encounter: id, new_status: 'active' })
   return { combat, id, combatants, begin }
 }
+/** The fight changed on the server: the page reads it on coming back to it, and not at its next turn. */
+const comeBack = (page: Page) =>
+  page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
 const people = (page: Page) => now(page).locator('.chs-one-name')
 const onThem = (page: Page, name: string) =>
   now(page).locator('.chs-one').filter({ hasText: name }).getByRole('button')
@@ -436,6 +440,7 @@ test('in a fight it opens with what is going on, whose turn it is first', async 
     expected_active: combatants[0]!.id,
   })
   Object.assign(combatants[4]!, { conditions: [] })
+  await comeBack(page)
   await expect(people(page)).toHaveText([/^Bandido 2\s*Su turno$/, /^Bandido 3\s*Después$/, 'Ilse'])
   await expect(onThem(page, 'Ilse')).toHaveCount(1)
 })
@@ -459,9 +464,11 @@ test('what changes above the reader does not move the line they are reading', as
   const height = () => now(page).evaluate((el) => el.getBoundingClientRect().height)
   Object.assign(combatants[1]!, { conditions: ['blinded', 'charmed'] })
   Object.assign(combatants[2]!, { conditions: ['stunned'] })
+  await comeBack(page)
   await expect.poll(height).toBeGreaterThan(tall + 60)
   expect(Math.abs(Math.round((await boxOf(read)).y) - at)).toBeLessThanOrEqual(1)
   for (const one of combatants) one.conditions = []
+  await comeBack(page)
   await expect.poll(height).toBeLessThan(tall)
   expect(Math.abs(Math.round((await boxOf(read)).y) - at)).toBeLessThanOrEqual(1)
 })
@@ -472,6 +479,7 @@ test('a condition that ends under the focus leaves it in the leaf', async ({ pag
   await sheet(page, `combat/${id}?view=console`)
   await onThem(page, 'Bandido 1').first().focus()
   combatants[0]!.conditions = ['blinded']
+  await comeBack(page)
   await expect(onThem(page, 'Bandido 1')).toHaveCount(1)
   await expect(combatLeaf(page)).toBeFocused()
 })
@@ -512,10 +520,33 @@ test('a fight begun on this screen is at its console, and the hidden are said', 
     { name: 'Acechador', hidden: true, conditions: ['invisible'] },
   ])
   await sheet(page, `combat/${id}`)
+  // Read as a draft first: a fight that is already on when the page reads it opens at the table view.
+  await expect(page.locator('.bld').first()).toBeVisible()
   begin()
-  await expect(page.getByRole('radio', { name: 'Consola del DM' })).toBeChecked({ timeout: 30_000 })
+  await comeBack(page)
+  await expect(page.getByRole('radio', { name: 'Consola del DM' })).toBeChecked()
   expect(new URL(page.url()).searchParams.get('view')).toBe(null)
   await expect(people(page)).toContainText(['Bandido 1', 'Acechador'])
+})
+
+test('what a Player does not share is not said beside the table view', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  const { id, begin } = await fight(page, [
+    {},
+    {},
+    {},
+    {},
+    { conditions: ['poisoned'], concentration: 'Bendición' },
+    {},
+    // Cato's Player does not share it.
+    { name: 'Tomas', conditions: ['frightened'], concentration: 'Invisibilidad' },
+  ])
+  begin()
+  await sheet(page, `combat/${id}?view=table`)
+  await expect(people(page)).toContainText(['Bandido 1', 'Arin'])
+  await expect(now(page)).not.toContainText(/Tomas|Asustado|Invisibilidad/)
+  await page.locator('.combat-view-switch label', { hasText: 'Consola del DM' }).click()
+  await expect(onThem(page, 'Tomas')).toHaveCount(2)
 })
 
 test('more than five are behind a button, which leaves the focus on the sixth', async ({
@@ -531,6 +562,55 @@ test('more than five are behind a button, which leaves the focus on the sixth', 
   await expect(people(page)).toHaveCount(7)
   await expect(more).toHaveCount(0)
   await expect(now(page).locator('.chs-one').nth(5).getByRole('button')).toBeFocused()
+})
+
+for (const language of ['es', 'en'])
+  test(`whole, Pruebas fits without scrolling with a party of four (${language})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1180, height: 796 })
+    await page.addInitScript((to) => localStorage.setItem('rytta-language', to), language)
+    const { id, begin } = await fight(page, [
+      { conditions: ['prone'] },
+      {},
+      {},
+      {},
+      { conditions: ['poisoned'], concentration: 'Invisibilidad' },
+    ])
+    begin()
+    await sheet(page, `combat/${id}?view=console`)
+    await page.locator('.chs-whole-key').click()
+    const leaf = page.locator('.chs-board [data-leaf="checks"] .chs-scroll')
+    await expect(leaf.locator('.chs-face')).toHaveCount(4)
+    await page.evaluate(() => document.fonts.ready)
+    expect(await leaf.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(0)
+    // "Ahora" says the names alone: what each one does is in Estados, beside it.
+    const names = now(page).getByRole('button')
+    await expect(names).toHaveText(
+      language === 'es'
+        ? ['Derribado', 'Envenenado', 'Concentrado en Invisibilidad']
+        : ['Prone', 'Poisoned', 'Concentrating on Invisibilidad'],
+    )
+    expect((await boxOf(now(page))).height).toBeLessThan(120)
+    await names.first().click()
+    await expect(page.locator('.chs-board .chs-rule .gl-headword')).toBeVisible()
+  })
+
+test('the mark goes back to its place when the sheet is somebody else’s', async ({ page }) => {
+  await ruler(page)
+  await mark(page).focus()
+  await page.keyboard.press('ArrowLeft')
+  await tab(page, 'Perspicacia').click()
+  await expect(mark(page)).toHaveAttribute('aria-valuenow', '14')
+  await page.locator('.chs-head').getByRole('button', { name: 'Cerrar la chuleta' }).click()
+  await expect(chuleta(page)).toHaveCount(0)
+  // The Player view does not have the sheet: everything it kept goes.
+  await enterPlayerView(page)
+  await leavePlayerView(page)
+  await page.locator('header [data-cheat-trigger]').click()
+  await tab(page, 'Pruebas').click()
+  await expect(mark(page)).toHaveAttribute('aria-valuenow', '15')
+  await expect(tab(page, 'Percepción')).toHaveAttribute('aria-selected', 'true')
 })
 
 test('whole, the ruler and what is going on have their place in the four leaves', async ({
@@ -567,6 +647,8 @@ test('whole, the ruler and what is going on have their place in the four leaves'
       ).toBe(true)
   }
   expect(await leaf.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
-  await expectTouchTargets(leaf, '[role="tab"], [role="slider"]')
+  // Its rows are lower there, as those of the other leaves; the mark is not.
+  await expectTouchTargets(leaf, '[role="slider"]', { height: 44, width: 44 })
+  await expectTouchTargets(leaf, '[role="tab"]', { height: 30, width: 44 })
   await axeClean(page)
 })

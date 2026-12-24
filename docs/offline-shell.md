@@ -22,9 +22,10 @@ returns (P3 A).
   shows its title and the offline notice; the screens load when the campaign list does.
 - Navigations to the app go to the network first; without signal the cached `index.html` opens
   and the screens show the offline line and placeholders.
-- After a release the page is already of the new build while the former worker still serves it. During its
-  first minute the page tells both workers what it loads, so the cache that stays has it (RYT-268). A
-  device needs that one visit with connection after each release.
+- After a release the page is already of the new build while the former worker still serves it. The
+  page tells the next worker everything it loads for as long as it is open, so the cache that stays has it
+  (RYT-268); only a worker found in its first minute, which is of the same build. A device needs that one
+  visit with connection after each release.
 - One cache per build (`rytta-shell-<build id>`). A new deploy installs a new worker that waits;
   the version notice's Reload asks it to take over (bounded to 3 s) and the old caches are deleted
   when it activates. Navigations never come from the cache while online, so a stale shell cannot

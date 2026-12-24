@@ -159,8 +159,8 @@ export function Mark({
 export type Face = { id: string; name: string; value: number; picture: (size: number) => ReactNode }
 
 /** Heights of a face, in the letters of the leaf: its name over it and its number under it. */
-const nameRow = 1.35
-const numberRow = 1.45
+const nameRow = 1.15
+const numberRow = 1.3
 /** How far a face goes up when the difficulty is within its reach. */
 const lift = 5
 
@@ -172,8 +172,8 @@ export function Faces({ box, faces, dc }: { box: RulerBox; faces: readonly Face[
     box,
   )
   const { letter } = box
-  const row = Math.ceil(nameRow * letter + size + numberRow * letter + lift + 4)
-  const stem = Math.round(isTight(box) ? 1.6 * letter : 2.5 * letter)
+  const row = Math.ceil(nameRow * letter + size + numberRow * letter + lift + 2)
+  const stem = Math.round(isTight(box) ? 0.85 * letter : 2.5 * letter)
   const height = rows * row + stem
   return (
     <div

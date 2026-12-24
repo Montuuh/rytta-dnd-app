@@ -18,12 +18,12 @@ export const conditionLines: Line[] = [
     [
       'Agarrado',
       'Velocidad 0. Atacas con desventaja, salvo a quien te agarra. Puede arrastrarte.',
-      'Velocidad 0. Atacas con desventaja a los demás.',
+      'Velocidad 0. Atacas con desventaja, salvo a quien te agarra.',
     ],
     [
       'Grappled',
       'Speed 0. Disadvantage on attacks against anyone but the grappler, who can drag you.',
-      'Speed 0. Attack anyone else with Disadvantage.',
+      'Speed 0. Disadvantage on attacks except on the grappler.',
     ],
   ),
   line(
@@ -57,7 +57,7 @@ export const conditionLines: Line[] = [
     [
       'Aturdido',
       'Incapacitado. Fallas las salvaciones de FUE y DES. Te atacan con ventaja.',
-      'Incapacitado. No salvas FUE/DES. Te atacan con ventaja.',
+      'Incapacitado. Fallas al salvar FUE/DES. Te atacan con ventaja.',
     ],
     [
       'Stunned',
@@ -83,12 +83,12 @@ export const conditionLines: Line[] = [
     [
       'Cegado',
       'No ves. Te atacan con ventaja y atacas con desventaja. Fallas las pruebas que dependan de la vista.',
-      'Te atacan con ventaja y atacas con desventaja.',
+      'No ves. Te atacan con ventaja y atacas con desventaja.',
     ],
     [
       'Blinded',
       'You can’t see. Attacks against you have Advantage; your attacks have Disadvantage. You fail checks that need sight.',
-      'Attacked with Advantage; attack with Disadvantage.',
+      'You can’t see. Attacked with Advantage; attack with Disadvantage.',
     ],
   ),
   line(
@@ -101,7 +101,7 @@ export const conditionLines: Line[] = [
     [
       'Prone',
       'Your attacks have Disadvantage. Attacks against you have Advantage within {5}, Disadvantage from farther away. Standing up costs half your Speed.',
-      'You and your attackers have Disadvantage; within {5}, they have Advantage. Half your Speed to stand.',
+      'Attack with Disadvantage. Attacked with Advantage within {5}, otherwise Disadvantage. Half your Speed to stand.',
     ],
   ),
   line(
@@ -109,12 +109,12 @@ export const conditionLines: Line[] = [
     [
       'Ensordecido',
       'No oyes. Fallas las pruebas que dependan del oído.',
-      'Fallas lo que dependa del oído.',
+      'No oyes: fallas lo que dependa del oído.',
     ],
     [
       'Deafened',
       'You can’t hear. You fail checks that need hearing.',
-      'Fail checks that need hearing.',
+      'You can’t hear: fail checks that need it.',
     ],
   ),
   line(
@@ -127,7 +127,7 @@ export const conditionLines: Line[] = [
     [
       'Hechizado',
       'No puedes atacar ni dañar a quien te hechizó, tampoco con magia. Tiene ventaja en sus pruebas sociales contigo.',
-      'No atacas ni dañas a quien te hechizó: tiene ventaja social.',
+      'No atacas ni dañas a quien te hechizó, que tiene ventaja social.',
     ],
     [
       'Charmed',
@@ -153,12 +153,12 @@ export const conditionLines: Line[] = [
     [
       'Inconsciente',
       'Incapacitado, derribado, velocidad 0. Fallas las salvaciones de FUE y DES. Te atacan con ventaja; si te dan a {5} o menos, es crítico.',
-      'Incapacitado, derribado, velocidad 0. No salvas FUE/DES. Te atacan con ventaja; a {5}, crítico.',
+      'Incapacitado, derribado, velocidad 0. Fallas al salvar FUE/DES. Te atacan con ventaja; a {5}, crítico.',
     ],
     [
       'Unconscious',
       'Incapacitated, Prone, Speed 0. You fail Str and Dex saves. Attacks against you have Advantage; a hit from within {5} is a Critical Hit.',
-      'Incapacitated, Prone, Speed 0. Fail Str/Dex saves. Attacked with Advantage, Critical at {5}.',
+      'Incapacitated, Prone, Speed 0. Fail Str/Dex saves. Attacked with Advantage; hits within {5} are Critical.',
     ],
   ),
   line(
@@ -166,7 +166,7 @@ export const conditionLines: Line[] = [
     [
       'Invisible',
       'Te atacan con desventaja y atacas con ventaja, salvo si el otro puede verte.',
-      'Atacas con ventaja, te atacan con desventaja; no si el otro te ve.',
+      'Atacas con ventaja y te atacan con desventaja, salvo si te ven.',
     ],
     [
       'Invisible',
@@ -179,12 +179,12 @@ export const conditionLines: Line[] = [
     [
       'Paralizado',
       'Incapacitado, velocidad 0. Fallas las salvaciones de FUE y DES. Te atacan con ventaja; si te dan a {5} o menos, es crítico.',
-      'Incapacitado, velocidad 0. No salvas FUE/DES. Te atacan con ventaja; a {5}, crítico.',
+      'Incapacitado, velocidad 0. Fallas al salvar FUE/DES. Te atacan con ventaja; a {5}, crítico.',
     ],
     [
       'Paralyzed',
       'Incapacitated, Speed 0. You fail Str and Dex saves. Attacks against you have Advantage; a hit from within {5} is a Critical Hit.',
-      'Incapacitated, Speed 0. Fail Str/Dex saves. Attacked with Advantage, Critical at {5}.',
+      'Incapacitated, Speed 0. Fail Str/Dex saves. Attacked with Advantage; hits within {5} are Critical.',
     ],
   ),
   line(
@@ -192,7 +192,7 @@ export const conditionLines: Line[] = [
     [
       'Petrificado',
       'Incapacitado, velocidad 0. Fallas las salvaciones de FUE y DES. Te atacan con ventaja. Resistes todo el daño.',
-      'Incapacitado, velocidad 0. No salvas FUE/DES. Te atacan con ventaja. Resistes todo el daño.',
+      'Incapacitado, velocidad 0. Fallas al salvar FUE/DES. Te atacan con ventaja. Resistes todo el daño.',
     ],
     [
       'Petrified',

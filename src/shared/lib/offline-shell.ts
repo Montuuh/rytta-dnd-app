@@ -30,13 +30,20 @@ export function registerOfflineShell(base: string, production: boolean) {
         // RYT-268: after a release this page is already of the new build, but the worker that serves
         // it is still the former one, whose cache goes with it. The next one, which waits for every
         // tab to close, is told as well: otherwise the app would not open without signal until it had
-        // been opened once more with it.
-        const next = () => registration.installing ?? registration.waiting
+        // been opened once more with it. Found within the first minute it is of this page's build, and
+        // it is told for as long as the page is open: a part may be opened for the first time an hour
+        // later. One found after that is of a build this page is not of.
+        let next: ServiceWorker | null = null
+        let first = true
+        const look = () => {
+          if (first) next = registration.installing ?? registration.waiting
+        }
         const report = (urls: string[]) => {
+          look()
           const mine = urls.filter(own)
           mine.forEach((url) => loaded.add(url))
-          tell(registration.active, mine)
-          tell(next(), mine)
+          if (first) tell(registration.active, mine)
+          tell(next, mine)
         }
         report(performance.getEntriesByType('resource').map((entry) => entry.name))
         if (typeof PerformanceObserver !== 'function') return
@@ -44,12 +51,16 @@ export function registerOfflineShell(base: string, production: boolean) {
           report(list.getEntries().map((entry) => entry.name)),
         )
         observer.observe({ type: 'resource' })
-        // Found within this first minute: later, it would be of a build this page is not of.
-        const found = () => tell(next(), [...loaded])
+        const found = () => {
+          look()
+          tell(next, [...loaded])
+        }
         registration.addEventListener('updatefound', found)
         window.setTimeout(() => {
-          observer.disconnect()
+          look()
+          first = false
           registration.removeEventListener('updatefound', found)
+          if (!next) observer.disconnect()
         }, 60_000)
       })
       .catch(() => {})

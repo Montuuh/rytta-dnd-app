@@ -51,6 +51,7 @@ const set = (change: Partial<SheetState>) => {
 
 /** How far down each leaf was read; it outlives the frame that draws the leaves. */
 const places = new Map<LeafKey, number>()
+const forgets: (() => void)[] = []
 
 export const sheetStore = {
   get: () => state,
@@ -96,7 +97,12 @@ export const sheetStore = {
   /** The reader must not have it any more: nothing of it stays for the next one. */
   reset() {
     places.clear()
+    for (const forget of forgets) forget()
     set({ ...closed, glossary: state.glossary })
+  },
+  /** What a part keeps while the app is open goes with the rest. */
+  onReset(forget: () => void) {
+    forgets.push(forget)
   },
   placeOf: (leaf: LeafKey) => places.get(leaf) ?? 0,
   keepPlace: (leaf: LeafKey, top: number) => void places.set(leaf, top),

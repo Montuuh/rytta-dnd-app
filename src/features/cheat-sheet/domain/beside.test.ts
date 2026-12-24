@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hasRoom, standsBeside } from './beside'
+import { hasRoom, shownToTable, standsBeside } from './beside'
 
 describe('where the sheet stands at the side', () => {
   it('is a fight and a map, not their lists nor the rest of the campaign', () => {
@@ -9,6 +9,14 @@ describe('where the sheet stands at the side', () => {
       expect(standsBeside(`/campaign/c/${path}`), path).toBe(false)
     expect(standsBeside('/campaign/c/tabletop-table')).toBe(false)
     expect(standsBeside('/combat/a1')).toBe(false)
+  })
+  it('knows the fight that Players may be looking at', () => {
+    const fight = '/campaign/c/combat/a1'
+    expect(shownToTable(fight, '?view=table')).toBe(true)
+    // It opens so, and the address does not say it.
+    expect(shownToTable(fight, '')).toBe(true)
+    expect(shownToTable(fight, '?view=console')).toBe(false)
+    expect(shownToTable('/campaign/c/tabletop/b2', '')).toBe(false)
   })
   it('needs a tablet’s room, counted in the reader’s letters', () => {
     expect(hasRoom({ width: 768, height: 1024, letter: 16 })).toBe(true)

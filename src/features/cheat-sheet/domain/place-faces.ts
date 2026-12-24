@@ -74,7 +74,7 @@ export function placeFaces(values: readonly number[], box: RulerBox): FacePlaces
   // The first and the last face have half their room on the outer side.
   const gap = Math.min(width / (count + rows - 1), 4.75 * letter)
   const room = gap * rows
-  const most = rows === 2 || width < 19 * letter ? 40 : 54
+  const most = rows === 2 || width < 19 * letter ? 38 : 54
   const size = Math.round(Math.max(32, Math.min(most, room - 4)))
   const order = values
     .map((value, at) => ({ at, mark: markAt(value, box) }))

@@ -36,7 +36,7 @@ the kept shell. With a session that has run out not even the campaign is known.
    known there is no button. It is presentation: what is private in the sheet is decided by the database.
 7. **The page also hands its files to the worker that waits.** After a release the first visit is served by the former
    worker, whose cache is deleted with it. If the tabs were then closed, the next opening without signal had only the
-   shell and the app did not start. Now the page tells both workers what it loads during its first minute.
+   shell and the app did not start. Now the page tells the worker that waits what it loads, for as long as it is open.
 
 ## Alternatives rejected
 

@@ -275,8 +275,8 @@ button.chs-line:focus-visible,
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template: minmax(0, 1fr) / 347fr 305fr 246fr 218fr;
-  padding: 0 5px 3px;
+  grid-template: minmax(0, 1fr) / 349fr 315fr 242fr 212fr;
+  padding: 0 4px 3px;
   font-size: 0.875rem;
 }
 .chs-stand {
@@ -348,29 +348,40 @@ button.chs-line:focus-visible,
   min-height: 24px;
 }
 .chs-board .chs-line {
-  --chs-margin: 5.4rem;
-  column-gap: 11px;
+  --chs-margin: 5.55rem;
+  column-gap: 9px;
   min-height: 24px;
-  padding: 1px 4px 1px 3px;
-  line-height: 1.15;
+  padding: 1px 3px 1px 2px;
+  line-height: 1.125;
 }
 .chs-board .chs-line::before {
-  left: calc(var(--chs-margin) + 8.5px);
+  left: calc(var(--chs-margin) + 6.5px);
 }
 .chs-board [data-leaf='combat'] .chs-line {
-  --chs-margin: 4.9rem;
+  --chs-margin: 5.15rem;
 }
 .chs-board [data-leaf='road'] .chs-line {
   --chs-margin: 4.7rem;
 }
+/* Each margin is its longest name, and the Spanish ones are shorter. */
+.chs-board:lang(es) .chs-line {
+  --chs-margin: 5.3rem;
+}
+.chs-board:lang(es) [data-leaf='combat'] .chs-line {
+  --chs-margin: 5.15rem;
+}
+.chs-board:lang(es) [data-leaf='road'] .chs-line {
+  --chs-margin: 4.25rem;
+}
 .chs-board .chs-name {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
+  letter-spacing: -0.02em;
 }
 .chs-board .chs-text {
   letter-spacing: -0.02em;
 }
 .chs-board .chs-table :is(th, td) {
-  padding: 1px 0 1px 5px;
+  padding: 1px 0 1px 3px;
   line-height: 1.18;
 }
 .chs-board .chs-table :is(th, td):first-child {
@@ -396,16 +407,20 @@ button.chs-line:focus-visible,
   font-size: 0.75rem;
 }
 .chs-board .chs-pairs {
-  column-gap: 14px;
+  /* Each column as wide as its own words: none of them breaks. */
+  grid-template-columns: repeat(2, minmax(max-content, 1fr));
+  column-gap: 9px;
   padding-inline: 12px;
+  letter-spacing: -0.02em;
   line-height: 1.18;
 }
 .chs-board .chs-pairs > div {
+  gap: 4px;
   padding-block: 1px;
 }
 .chs-board .chs-pace li {
-  column-gap: 4px;
-  padding: 1px 8px 1px 12px;
+  column-gap: 12px;
+  padding: 1px 12px;
   font-size: 0.84375rem;
   letter-spacing: -0.02em;
   line-height: 1.18;
@@ -431,7 +446,7 @@ button.chs-line:focus-visible,
 /* And where the four leave room below, the lines take air. */
 @media (min-width: 80em) and (min-height: 56em) {
   .chs-board .chs-line {
-    padding-block: 3px;
+    padding-block: 2px;
   }
 }
 /* A portrait tablet, or larger letters: two by two. */

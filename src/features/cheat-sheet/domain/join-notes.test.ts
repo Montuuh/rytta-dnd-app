@@ -28,6 +28,18 @@ describe('RYT-268 the paper written on two devices', () => {
       text('Odo calla', 'Odo miente', 'fin'),
     )
   })
+  it('tells apart what each side did to lines that lie together', () => {
+    // One goes on with the last line while the other adds one under it.
+    expect(joinNotes(text('Odo', 'Bru'), text('Odo', 'Bruna'), text('Odo', 'Bru', 'Sael'))).toBe(
+      text('Odo', 'Bruna', 'Sael'),
+    )
+    expect(joinNotes('Bru', text('Bru', 'Sael'), 'Bruna')).toBe(text('Bruna', 'Sael'))
+    expect(joinNotes('Bru', 'Bruna', text('Sael', 'Bru'))).toBe(text('Sael', 'Bruna'))
+    // Each changed one of the two.
+    expect(joinNotes(text('Bru', 'Sael'), text('Bru', 'Sael sabe'), text('Bruna', 'Sael'))).toBe(
+      text('Bruna', 'Sael sabe'),
+    )
+  })
   it('does not lose a line that was changed here and taken away there, or the other way', () => {
     expect(joinNotes(text('Odo', 'fin'), text('Odo miente', 'fin'), 'fin')).toBe(
       text('Odo miente', 'fin'),
@@ -46,10 +58,15 @@ describe('RYT-268 the paper written on two devices', () => {
       text('cero', base, 'cuatro'),
     )
   })
+  it('keeps a line that was twice when each side took away another one', () => {
+    expect(
+      joinNotes(text('Odo', 'faro', 'Odo'), text('faro', 'Odo'), text('Odo', 'faro')),
+    ).toContain('Odo')
+  })
   it('loses no line, whatever both sides do', () => {
     let seed = 5
     const random = (below: number) => (seed = (seed * 16807) % 2147483647) % below
-    for (let time = 0; time < 400; time += 1) {
+    for (let time = 0; time < 4000; time += 1) {
       const base = Array.from({ length: random(6) }, () => `b${random(4)}`)
       const change = (mark: string) => {
         const lines = [...base]

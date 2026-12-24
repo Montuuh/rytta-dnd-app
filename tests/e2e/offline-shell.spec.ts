@@ -573,8 +573,13 @@ test.describe('RYT-268 the cheat sheet without connection', () => {
       for (const name of await caches.keys()) {
         const cache = await caches.open(name)
         for (const request of await cache.keys()) {
-          const text = /\.js$/.test(request.url) ? await (await cache.match(request))!.text() : ''
-          found.push({ url: request.url, text })
+          // A file written twice is missing for an instant between one and the other: the next look has it.
+          const file = await cache.match(request, { ignoreVary: true })
+          if (!file) continue
+          found.push({
+            url: request.url,
+            text: /\.js$/.test(request.url) ? await file.text() : '',
+          })
         }
       }
       return found

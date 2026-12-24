@@ -8,6 +8,7 @@ function table(start: SavedNote = { note: 'Odo', revision: 3 }) {
   const saves: string[] = []
   let trouble: 'none' | 'cut' | 'refused' | 'answer lost' = 'none'
   let gate: Promise<void> | null = null
+  let fresh = false
   const deps = {
     save: vi.fn(async (note: string, seen: number) => {
       saves.push(note)
@@ -27,7 +28,12 @@ function table(start: SavedNote = { note: 'Odo', revision: 3 }) {
     }),
     unanswered: (error: unknown) => error instanceof Error && error.message === 'lost',
     copy: {
-      read: () => stored.copy,
+      // One tab: what is on the device is another's only when the paper is opened.
+      take: () => {
+        const copy = fresh ? stored.copy : null
+        fresh = false
+        return copy
+      },
       write: (copy: PaperCopy) => {
         stored.copy = structuredClone(copy)
         return true
@@ -43,7 +49,10 @@ function table(start: SavedNote = { note: 'Odo', revision: 3 }) {
     stored,
     saves,
     deps,
-    open: () => createPaper(deps),
+    open: () => {
+      fresh = true
+      return createPaper(deps)
+    },
     /** Another device saves over whatever there is. */
     elsewhere: (note: string) => Object.assign(server, { note, revision: server.revision + 1 }),
     turn: (next: typeof trouble) => {
@@ -225,10 +234,12 @@ describe('RYT-268 the paper', () => {
     const paper = world.open()
     paper.seen({ ...world.server })
     paper.write('uno')
-    paper.leave()
+    const settled = vi.fn()
+    paper.leave(settled)
     await vi.advanceTimersByTimeAsync(0)
     expect(world.server.note).toBe('uno')
     expect(world.stored.copy).toBeNull()
+    expect(settled).toHaveBeenCalledOnce()
 
     const next = world.open()
     next.seen({ ...world.server })

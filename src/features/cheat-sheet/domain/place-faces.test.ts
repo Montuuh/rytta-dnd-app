@@ -63,7 +63,7 @@ describe('the room of the faces', () => {
     const seven = [10, 11, 12, 13, 14, 15, 16]
     expect(placeFaces(seven, phone)).toMatchObject({ rows: 1, size: 46 })
     expect(placeFaces(seven, frames.whole!).rows).toBe(2)
-    expect(placeFaces(seven.slice(0, 4), frames.whole!)).toMatchObject({ rows: 1, size: 40 })
+    expect(placeFaces(seven.slice(0, 4), frames.whole!)).toMatchObject({ rows: 1, size: 38 })
   })
   it('puts a lone face over its own mark', () => {
     const [face] = placeFaces([17], phone).places

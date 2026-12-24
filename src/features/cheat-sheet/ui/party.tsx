@@ -10,6 +10,7 @@ import { companions, passiveKeys, type Companion, type PassiveKey } from '../dom
 import { SectionTitle } from './line'
 import { Faces, Mark, Stock, type Face } from './ruler'
 import { Failure } from './sheet-parts'
+import { sheetStore } from './store'
 import { useRulerBox } from './use-ruler-box'
 import './party.css'
 
@@ -22,7 +23,9 @@ export type PartyProps = {
 }
 
 /** Where the mark was left while the app is open: the sheet goes from one frame to another. */
-let left: { skill: PassiveKey; dc: number } = { skill: 'perception', dc: 15 }
+const start: { skill: PassiveKey; dc: number } = { skill: 'perception', dc: 15 }
+let left = start
+sheetStore.onReset(() => (left = start))
 
 /** The ruler of difficulties (D6), with the party standing on it when there is one to read. */
 export function Party({ userId, campaignId, active }: PartyProps) {

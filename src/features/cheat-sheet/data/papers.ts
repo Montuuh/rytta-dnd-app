@@ -26,14 +26,16 @@ function parseCopy(raw: string | null): PaperCopy | null {
   }
 }
 
-/** The words of this paper on the device. Those another tab left there are not this one's to clear. */
+/** The words of this paper on the device, and whether they are this tab's or another's. */
 function deviceCopy(place: PaperPlace) {
   const key = copyKey(place)
   let mine: string | null = null
   return {
-    read() {
-      mine = readDevice(key)
-      return parseCopy(mine)
+    take() {
+      const stored = readDevice(key)
+      if (stored === null || stored === mine) return null
+      mine = stored
+      return parseCopy(stored)
     },
     write(copy: PaperCopy) {
       mine = JSON.stringify(copy)
@@ -64,36 +66,45 @@ const open = (place: PaperPlace, cache: QueryClient) =>
       ),
   })
 
-const papers = new Map<string, PaperPlace & { paper: Paper }>()
+/** Also those of the campaigns that were left, until they settle: a campaign never has two. */
+const papers = new Map<string, PaperPlace & { paper: Paper; left: boolean }>()
 
 /** The paper of where the DM is, made when it is first asked for. */
 export function paperAt(place: PaperPlace, cache: QueryClient): Paper {
   const key = copyKey(place)
   const known = papers.get(key)
-  if (known) return known.paper
+  if (known) {
+    known.left = false
+    known.paper.stay()
+    return known.paper
+  }
   const paper = open(place, cache)
-  papers.set(key, { ...place, paper })
+  papers.set(key, { ...place, paper, left: false })
   return paper
 }
 
 /** Told by the app's frame of every change of campaign or account. */
 export function followPaper(place: PaperPlace | null, userId: string | null, cache: QueryClient) {
   const here = place && copyKey(place)
-  for (const [key, { userId: owner, paper }] of papers) {
-    if (key === here) continue
-    papers.delete(key)
-    // With another account, or none, nothing more is sent either.
-    if (owner === userId) paper.leave()
-    else paper.drop()
+  for (const [key, known] of papers) {
+    if (known.userId !== userId) {
+      // With another account, or none, nothing more is sent nor written, left before or not.
+      papers.delete(key)
+      known.paper.drop()
+    } else if (key !== here && !known.left) {
+      known.left = true
+      known.paper.leave(() => papers.delete(key))
+    }
   }
+  if (!place) return
   // Words that did not reach the server the last time go now, with the leaf closed too.
-  if (place && !papers.has(copyKey(place)) && readDevice(copyKey(place)) !== null)
-    void paperAt(place, cache).push()
+  if (papers.has(copyKey(place)) || readDevice(copyKey(place)) !== null)
+    paperAt(place, cache).wake()
 }
 
 /** The connection is back, or the DM is: no need to wait for the next try. */
 export function pushPapers() {
-  for (const { paper } of papers.values()) if (paper.unsaved()) void paper.push()
+  for (const { paper } of papers.values()) paper.wake()
 }
 /** Closing the tab now would lose words. */
 export const paperAtRisk = () => [...papers.values()].some(({ paper }) => !paper.get().kept)

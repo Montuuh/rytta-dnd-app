@@ -17,7 +17,8 @@ export type NowPerson = {
  * What is going on in the fight: whoever has the turn, with or without anything on them, and then
  * everybody who has something, in the order they will act. While the fight shows its table view the
  * tablet may be in sight of the Players: hidden creatures are left out, and whoever goes by another
- * name goes by it here, without the face that would give them away.
+ * name goes by it here, without the face that would give them away. A character has nothing on them
+ * unless their Player shares it, as the server answers a table.
  */
 export function goingOn(
   state: Pick<CombatState, 'encounter' | 'combatants'> | undefined,
@@ -31,14 +32,15 @@ export function goingOn(
   return order
     .map((one): NowPerson => {
       const masked = tableView && Boolean(one.public_name)
+      const kept = tableView && one.kind === 'character' && (masked || one.shares_live !== true)
       return {
         id: one.id,
         name: masked ? one.public_name! : one.name,
         turn: one.is_active ? 'now' : one === next ? 'next' : null,
         hidden: one.hidden === true,
-        conditions: one.conditions ?? [],
-        exhaustion: one.exhaustion ?? 0,
-        concentration: one.concentration?.trim() || null,
+        conditions: kept ? [] : (one.conditions ?? []),
+        exhaustion: kept ? 0 : (one.exhaustion ?? 0),
+        concentration: (!kept && one.concentration?.trim()) || null,
         face: {
           kind: one.kind,
           side: one.side,

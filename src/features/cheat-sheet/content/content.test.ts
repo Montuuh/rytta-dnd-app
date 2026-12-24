@@ -66,15 +66,8 @@ describe('RYT-268 texts of the cheat sheet', () => {
       ...lines.flatMap((line): [string, Both, number][] => [
         [line.id, line.name, 26],
         [line.id, line.text, 155],
-        // What a leaf of the whole sheet holds: four lines of its narrowest column, and the one
-        // line that has five things to say.
-        ...(line.glance
-          ? ([[line.id, line.glance.text, line.id === 'rule.death-saving-throw' ? 115 : 110]] as [
-              string,
-              Both,
-              number,
-            ][])
-          : []),
+        // What a leaf of the whole sheet holds: four lines of its narrowest column.
+        ...(line.glance ? ([[line.id, line.glance.text, 115]] as [string, Both, number][]) : []),
         ...(line.glance?.name
           ? ([[line.id, line.glance.name, 15]] as [string, Both, number][])
           : []),
@@ -86,12 +79,13 @@ describe('RYT-268 texts of the cheat sheet', () => {
       ),
       ['pace', travelPace.title, 30],
       ...travelPace.rows.flatMap((row): [string, Both, number][] =>
-        [row.name, row.hour, row.day, row.text].map((text) => [row.id, text, 60]),
+        [row.name, row.hour, row.day, row.glance, row.text].map((text) => [row.id, text, 60]),
       ),
       ...difficulties.steps.map((step): [string, Both, number] => [`dc ${step.dc}`, step.name, 20]),
       ...tables.flatMap((table): [string, Both, number][] =>
         [
           table.title,
+          ...(table.glance ? [table.glance] : []),
           ...table.columns,
           ...table.rows
             .flat()
@@ -316,9 +310,9 @@ const rules: [id: string, entry: RegExp, es: RegExp, en: RegExp][] = [
   ],
   [
     'rule.opportunity-attacks',
-    /A creature you can see leaves your reach/,
-    /alguien a quien ves sale de tu alcance/,
-    /a creature you can see leaves your reach/,
+    /A creature you can see leaves your reach using its action, Bonus Action, Reaction or a speed/,
+    /alguien a quien ves sale de tu alcance por sí mismo, no si lo empujan/,
+    /a creature you can see leaves your reach by itself, not if it’s pushed/,
   ],
   [
     'rule.opportunity-attacks',
@@ -403,8 +397,12 @@ const rules: [id: string, entry: RegExp, es: RegExp, en: RegExp][] = [
 /** What the shorter wordings keep of each rule: without it the result at the table would be another. */
 const glances: [id: string, es: RegExp, en: RegExp][] = [
   ['action.attack', /Con un arma o sin armas/, /With a weapon or unarmed/],
-  ['action.help', /^Prueba de otro, si eres competente/, /^Ally’s check, if you’re proficient/],
-  ['action.help', /ataque a quien tengas a \{5\}: ventaja/, /foe within \{5\}: Advantage/],
+  [
+    'action.help',
+    /^Das ventaja a una prueba, si eres competente/,
+    /^Give Advantage on a check, if you’re proficient/,
+  ],
+  ['action.help', /a un ataque a quien tengas a \{5\}/, /against a foe within \{5\}/],
   ['action.dash', /otra vez tu velocidad/, /your Speed again/],
   ['action.disengage', /no provoca ataques/, /provokes no attacks/],
   ['action.hide', /^Sigilo CD 15 sin que te vean/, /^DC 15 Stealth, unseen/],
@@ -416,8 +414,8 @@ const glances: [id: string, es: RegExp, en: RegExp][] = [
   ['action.dodge', /con desventaja si los ves/, /Attackers you see: Disadvantage/],
   ['action.dodge', /salvas DES con ventaja/, /Dex saves: Advantage/],
   ['action.study', /Investigación/, /Investigation/],
-  ['action.influence', /^Si duda, CD 15 o su INT, lo mayor/, /DC 15, or Int if higher/],
-  ['action.influence', /Carisma o Trato con animales/, /^If it hesitates: Charisma or Animal/],
+  ['action.influence', /^Si duda: Carisma o Trato con/, /^If it hesitates: Charisma or Animal/],
+  ['action.influence', /CD 15 o su INT si es mayor/, /DC 15 or its Int if higher/],
   ['action.magic', /Conjuro, rasgo u objeto mágico/, /spell, feature or magic item/],
   ['action.ready', /será tu reacción/, /will be your Reaction/],
   ['action.utilize', /no sea mágico/, /nonmagical/],
@@ -425,7 +423,7 @@ const glances: [id: string, es: RegExp, en: RegExp][] = [
   [
     'rule.concentration',
     /salva CON: 10 o su mitad, lo mayor; máximo 30/,
-    /half of it, the higher; 30/,
+    /Con save: DC 10, or half the damage if higher; 30 at most/,
   ],
   [
     'rule.death-saving-throw',
@@ -434,8 +432,8 @@ const glances: [id: string, es: RegExp, en: RegExp][] = [
   ],
   [
     'rule.opportunity-attacks',
-    /^Reacción: cuerpo a cuerpo a quien ves salir de tu alcance/,
-    /^Reaction, one melee attack: a creature you see leaves your reach/,
+    /^Reacción: cuerpo a cuerpo a quien ves salir de tu alcance por sí mismo/,
+    /^Reaction, one melee attack: someone you see leaves your reach by itself/,
   ],
   [
     'rule.unarmed-strike',
@@ -444,7 +442,7 @@ const glances: [id: string, es: RegExp, en: RegExp][] = [
   ],
   ['rule.grappling', /^Acción: Atletismo o Acrobacias/, /^Action: Athletics or Acrobatics/],
   ['rule.surprise', /Desventaja en tu iniciativa/, /Disadvantage on Initiative/],
-  ['light.darkness', /cegado/, /Blinded/],
+  ['light.darkness', /^Cegado al mirar ahí/, /^Blinded when looking into it/],
   [
     'hazard.falling',
     /^1d6 cada \{10\}, hasta 20d6, y derribado/,
@@ -562,6 +560,11 @@ describe('RYT-268 tables of the cheat sheet', () => {
       'Normal | 4,5 km/h | 36 km al día | Desventaja en Sigilo.',
       'Lento | 3 km/h | 27 km al día | Ventaja en Percepción y Supervivencia.',
     ])
+    // Apart from the hour at a glance: the same figure.
+    for (const { day, glance } of travelPace.rows) {
+      expect(glance.es).toBe(day.es.replace(' al ', '/'))
+      expect(glance.en).toBe(day.en.replace(' per ', '/'))
+    }
     expect(travelPace.source).toEqual({ doc: '5.2.1', page: { en: 12, es: 13 } })
   })
 

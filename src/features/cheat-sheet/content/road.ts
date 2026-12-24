@@ -1,7 +1,15 @@
 import type { Both, Section, SrdSource } from './lines'
 
 /** Its numbers follow the language, not the reader's unit: the Spanish table is its own. */
-export type Pace = { id: string; name: Both; hour: Both; day: Both; text: Both }
+export type Pace = {
+  id: string
+  name: Both
+  hour: Both
+  day: Both
+  /** The day, for the whole sheet: apart from the hour at a glance. */
+  glance: Both
+  text: Both
+}
 
 export const travelPace: { title: Both; source: SrdSource; rows: Pace[] } = {
   title: { es: 'Ritmo de viaje', en: 'Travel pace' },
@@ -12,6 +20,7 @@ export const travelPace: { title: Both; source: SrdSource; rows: Pace[] } = {
       name: { es: 'Rápido', en: 'Fast' },
       hour: { es: '6 km/h', en: '4 mph' },
       day: { es: '45 km al día', en: '30 miles per day' },
+      glance: { es: '45 km/día', en: '30 miles/day' },
       text: {
         es: 'Desventaja en Percepción, Supervivencia y Sigilo.',
         en: 'Disadvantage on Perception, Survival and Stealth.',
@@ -22,6 +31,7 @@ export const travelPace: { title: Both; source: SrdSource; rows: Pace[] } = {
       name: { es: 'Normal', en: 'Normal' },
       hour: { es: '4,5 km/h', en: '3 mph' },
       day: { es: '36 km al día', en: '24 miles per day' },
+      glance: { es: '36 km/día', en: '24 miles/day' },
       text: { es: 'Desventaja en Sigilo.', en: 'Disadvantage on Stealth.' },
     },
     {
@@ -29,6 +39,7 @@ export const travelPace: { title: Both; source: SrdSource; rows: Pace[] } = {
       name: { es: 'Lento', en: 'Slow' },
       hour: { es: '3 km/h', en: '2 mph' },
       day: { es: '27 km al día', en: '18 miles per day' },
+      glance: { es: '27 km/día', en: '18 miles/day' },
       text: {
         es: 'Ventaja en Percepción y Supervivencia.',
         en: 'Advantage on Perception and Survival.',
@@ -59,7 +70,7 @@ export const roadSections: Section[] = [
           es: 'Al mirar ahí es como si estuvieras cegado.',
           en: 'You’re Blinded when you try to see there.',
         },
-        glance: { text: { es: 'Como si estuvieras cegado.', en: 'You’re Blinded there.' } },
+        glance: { text: { es: 'Cegado al mirar ahí.', en: 'Blinded when looking into it.' } },
       },
     ],
   },

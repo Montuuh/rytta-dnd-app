@@ -50,6 +50,28 @@ function both(theirs: readonly string[], mine: readonly string[]): string[] {
   return joined
 }
 
+const startsWith = (lines: readonly string[], start: readonly string[]) =>
+  same(lines.slice(0, start.length), start)
+const endsWith = (lines: readonly string[], end: readonly string[]) =>
+  lines.length >= end.length && same(lines.slice(lines.length - end.length), end)
+
+/** Lines next to each other that both sides touched, told apart as far as they can be. */
+function apart(was: readonly string[], mine: readonly string[], theirs: readonly string[]) {
+  const size = was.length
+  if (size === 0) return both(theirs, mine)
+  // Each line changed by one of the two, or by both.
+  if (mine.length === size && theirs.length === size)
+    return was.flatMap((line, at) => {
+      const [own, other] = [mine[at]!, theirs[at]!]
+      return own === line || own === other ? [other] : other === line ? [own] : [other, own]
+    })
+  // One side only added lines before or after the ones the other changed.
+  if (startsWith(theirs, was)) return [...mine, ...theirs.slice(size)]
+  if (endsWith(theirs, was)) return [...theirs.slice(0, -size), ...mine]
+  if (startsWith(mine, was)) return [...theirs, ...mine.slice(size)]
+  if (endsWith(mine, was)) return [...mine.slice(0, -size), ...theirs]
+  return both(theirs, mine)
+}
 /**
  * One paper out of two that started from the same words, line by line. What only one side changed
  * is taken as that side left it, a line taken away included; what both changed in the same place
@@ -57,6 +79,13 @@ function both(theirs: readonly string[], mine: readonly string[]): string[] {
  */
 export function joinNotes(base: string, mine: string, theirs: string): string {
   const [b, m, t] = [base, mine, theirs].map(linesOf) as [string[], string[], string[]]
+  const joined = follow(b, m, t)
+  // Of a line that was twice, each side may have taken away another one: it is still on both.
+  const holds = m.every((line) => !t.includes(line) || joined.includes(line))
+  return (holds ? joined : both(t, m)).join('\n')
+}
+
+function follow(b: readonly string[], m: readonly string[], t: readonly string[]): string[] {
   const inMine = new Map(sharedLines(b, m))
   const inTheirs = new Map(sharedLines(b, t))
   const joined: string[] = []
@@ -65,7 +94,7 @@ export function joinNotes(base: string, mine: string, theirs: string): string {
     const [was, own, other] = [b.slice(fromB, toB), m.slice(fromM, toM), t.slice(fromT, toT)]
     if (same(own, was)) joined.push(...other)
     else if (same(other, was)) joined.push(...own)
-    else joined.push(...both(other, own))
+    else joined.push(...apart(was, own, other))
   }
   b.forEach((line, at) => {
     const [mineAt, theirsAt] = [inMine.get(at), inTheirs.get(at)]
@@ -75,7 +104,7 @@ export function joinNotes(base: string, mine: string, theirs: string): string {
     ;[fromB, fromM, fromT] = [at + 1, mineAt + 1, theirsAt + 1]
   })
   between(b.length, m.length, t.length)
-  return joined.join('\n')
+  return joined
 }
 
 /** Where the caret goes when the text around it changes: it stays with the words it was among. */

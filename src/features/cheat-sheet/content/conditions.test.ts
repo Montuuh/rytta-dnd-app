@@ -23,47 +23,53 @@ const atAGlance: Partial<Record<ConditionEffect, { es: RegExp; en: RegExp }>> = 
   },
   noSpeech: { es: /ni hablar/, en: /^No .*speech/ },
   noConcentration: { es: /ni concentración/, en: /^No .*Concentration/ },
-  attackedWithAdvantage: { es: /[Tt]e atacan con ventaja(?! a \{)/, en: /Attacked with Advantage/ },
+  attackedWithAdvantage: {
+    es: /[Tt]e atacan con ventaja(?! a \{)/,
+    en: /Attacked with Advantage(?! within)/,
+  },
   attackedWithDisadvantage: {
     es: /te atacan con desventaja/,
     en: /attacked with Disadvantage/,
   },
   attackedByDistance: {
     es: /Te atacan con ventaja a \{5\}; más lejos, con desventaja/,
-    en: /your attackers have Disadvantage; within \{5\}, they have Advantage/,
+    en: /Attacked with Advantage within \{5\}, otherwise Disadvantage/,
   },
   closeHitsCrit: {
     es: /Te atacan con ventaja; a \{5\}, crítico/,
-    en: /Attacked with Advantage, Critical at \{5\}/,
+    en: /Attacked with Advantage; hits within \{5\} are Critical/,
   },
   attacksWithAdvantage: { es: /^Atacas con ventaja/, en: /^Attack with Advantage/ },
   attacksWithDisadvantage: {
-    es: /\b[Aa]tacas (y salvas DES )?con desventaja(?! a los demás)|Desventaja al atacar/,
-    en: /attack (and save Dex )?with Disadvantage|^You and your attackers have Disadvantage|^Disadvantage on attacks/,
+    es: /\b[Aa]tacas (y salvas DES )?con desventaja(?!, salvo)|Desventaja al atacar/,
+    en: /[Aa]ttack (and save Dex )?with Disadvantage|^Disadvantage on attacks/,
   },
   attacksOthersWithDisadvantage: {
-    es: /Atacas con desventaja a los demás/,
-    en: /Attack anyone else with Disadvantage/,
+    es: /Atacas con desventaja, salvo a quien te agarra/,
+    en: /Disadvantage on attacks except on the grappler/,
   },
-  exceptWhoSeesYou: { es: /no si el otro te ve/, en: /unless seen/ },
+  exceptWhoSeesYou: { es: /, salvo si te ven/, en: /unless seen/ },
   checksWithDisadvantage: {
     es: /Desventaja al atacar y en pruebas/,
     en: /Disadvantage on attacks and (ability )?checks/,
   },
   whileFearInSight: { es: /si ves lo que temes/, en: /if you see what you fear/ },
   cannotApproach: { es: /No puedes acercarte/, en: /You can’t move closer/ },
-  failsStrDexSaves: { es: /No salvas FUE\/DES/, en: /Fail Str\/Dex saves/ },
+  failsStrDexSaves: { es: /Fallas al salvar FUE\/DES/, en: /Fail Str\/Dex saves/ },
   dexSavesWithDisadvantage: {
     es: /salvas DES con desventaja/,
     en: /save Dex with Disadvantage/,
   },
-  failsHearing: { es: /Fallas lo que dependa del oído/, en: /Fail checks that need hearing/ },
+  failsHearing: {
+    es: /^No oyes: fallas lo que dependa del oído/,
+    en: /^You can’t hear: fail checks that need it/,
+  },
   cannotHarmCharmer: {
     es: /No atacas ni dañas a quien te hechizó/,
     en: /Can’t attack or harm the charmer/,
   },
   charmerSocialAdvantage: {
-    es: /quien te hechizó: tiene ventaja social/,
+    es: /quien te hechizó, que tiene ventaja social/,
     en: /the charmer, who has Advantage on social checks/,
   },
   resistsAllDamage: { es: /Resistes todo el daño/, en: /Resist all damage/ },
@@ -202,6 +208,8 @@ const patterns: Record<ConditionEffect, Pattern> = {
     es: /Levantarte cuesta la mitad de tu velocidad/,
     en: /Standing up costs half your Speed/,
   },
+  onlyCrawls: { fact: ['speed', /You can only crawl/] },
+  cannotStandAtSpeed0: { fact: ['speed', /not with Speed 0/] },
   d20PenaltyPerLevel: {
     fact: ['check', /Every D20 Test is reduced by 2 × your Exhaustion level/],
     es: /Por nivel: −2 a cada prueba con d20/,
@@ -282,6 +290,14 @@ describe('RYT-268 conditions of the cheat sheet', () => {
       }
     },
   )
+
+  it('says at a glance which sense is lost, though not every check that fails', () => {
+    const { glance } = conditionLines.find((line) => line.id === 'condition.blinded')!
+    expect(glance!.text).toEqual({
+      es: expect.stringMatching(/^No ves\./),
+      en: expect.stringMatching(/^You can’t see\./),
+    })
+  })
 
   it('orders them by the name the reader sees', () => {
     const names = (language: 'es' | 'en') =>

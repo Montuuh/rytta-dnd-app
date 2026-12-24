@@ -10,7 +10,7 @@ import { afterOverlayEntriesSettle } from '@/shared/ui/use-back-to-close'
 import type { PaperPlace } from '../data/papers'
 import { pinKey, pinRows, samePin } from '../domain/pins'
 import { HouseMark } from './line'
-import { leaveCheatSheet, readRule } from './open-sheet'
+import { leaveCheatSheet, leaveWhole, readRule } from './open-sheet'
 import { Waiting } from './sheet-parts'
 import { sheetStore } from './store'
 import { usePin } from './use-pin'
@@ -152,7 +152,9 @@ export function Pins({
         className="chs-pin-more"
         leftSection={<Plus size={18} aria-hidden="true" />}
         onClick={() => {
-          // At the side of the fight it stays; over the page it leaves its place to the search.
+          // At the side of the fight it stays, and whole it goes back there; over the page it leaves
+          // its place to the search.
+          leaveWhole()
           if (sheetStore.get().shape !== 'beside') sheetStore.close()
           openSearch()
         }}

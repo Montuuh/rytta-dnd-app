@@ -85,6 +85,23 @@ describe('what the page hands over to the offline shell', () => {
     expect(next.told.at(-1)).toEqual(['leaves.js'])
     expect(registration.active.told.at(-1)).toEqual(['leaves.js'])
   })
+  it('goes to that worker an hour later too: a part may be opened for the first time then', async () => {
+    const { registration, load, find } = stage()
+    await start()
+    const next = find()
+    registration.installing = null
+    registration.waiting = next
+    await vi.advanceTimersByTimeAsync(3_600_000)
+    load('leaves.js')
+    expect(next.told.at(-1)).toEqual(['leaves.js'])
+    // The one that serves the page keeps what it fetches by itself.
+    expect(registration.active.told).toEqual([['index.js']])
+    // Another release meanwhile: that worker is of a build this page is not of.
+    const later = find()
+    load('party.js')
+    expect(later.told).toEqual([])
+    expect(next.told.at(-1)).toEqual(['party.js'])
+  })
   it('never fills the cache of a build this page is not of', async () => {
     const { find } = stage()
     await start()

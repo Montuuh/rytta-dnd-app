@@ -241,7 +241,7 @@ html[data-mantine-color-scheme='light'] .chs-content {
 }
 .chs-beside .chs-tab {
   padding-inline: 2px;
-  font-size: 0.90625rem;
+  font-size: 0.875rem;
 }
 .chs-whole-key.mantine-ActionIcon-root {
   color: var(--app-text);

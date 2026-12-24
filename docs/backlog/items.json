@@ -8044,7 +8044,7 @@
       "title": "A live change that arrives during the first reading of a screen is not lost",
       "priority": "P2",
       "owner": "frontend",
-      "status": "planned",
+      "status": "review",
       "dependsOn": ["RYT-245", "RYT-254", "RYT-266"],
       "sources": [
         "Full browser run of RYT-266 on 24 December 2026 (docs/evidence/RYT-266/validation.md): reproduced in joining a table on a slowed processor."
@@ -8056,7 +8056,7 @@
         "The test of a request that lapses passes forty times in a row on a loaded machine."
       ],
       "validation": ["npm run check", "e2e on a slowed processor"],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-267/validation.md"]
     },
     {
       "id": "RYT-268",

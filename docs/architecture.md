@@ -55,8 +55,13 @@ the database verifies JWT identity and RLS.
 
 Auth subscribes to identity changes and clears/cancels private queries before showing a
 different identity. Keys include user and campaign IDs. Do not persist private query caches.
-Realtime later invalidates authorized keys; reconnect/foreground refetches authoritative
+Realtime invalidates authorized keys; reconnect/foreground refetches authoritative
 data. Stale, connecting and offline states must be visible. No offline mutation queue yet.
+
+The cache is a `LiveQueryClient` (`src/shared/lib/live-query-client.ts`, RYT-267), and there is no other. A
+signal or an operation says "read it again" with `invalidateQueries`. The library keeps the first reading of
+a screen when it is told so, although that reading may have left before the change; this client follows it
+with one more, however many signals there were, and with none when nothing had left yet.
 
 ## Routing and auth
 

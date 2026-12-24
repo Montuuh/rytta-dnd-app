@@ -1,16 +1,17 @@
 import { MantineProvider, type MantineColorSchemeManager } from '@mantine/core'
 import { Notifications } from '@mantine/notifications'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { useEffect, useMemo, type PropsWithChildren } from 'react'
 import { useTranslation } from 'react-i18next'
 import { createAppTheme } from './theme'
 import { classThemes, getClassTheme, themeScheme, useClassTheme } from '@/shared/theme'
 import { AuthProvider } from '@/features/auth'
+import { LiveQueryClient } from '@/shared/lib/live-query-client'
 import { holdDismissingPresses } from '@/shared/ui/dismissing-press'
 import { PartBoundary } from '@/shared/ui/part-boundary'
 import { acceptTrueMinus } from '@/shared/ui/true-minus'
 
-const queryClient = new QueryClient({
+const queryClient = new LiveQueryClient({
   defaultOptions: {
     queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: true },
     // A mutation is never paused for the network and resumed later: offline it fails at once, so

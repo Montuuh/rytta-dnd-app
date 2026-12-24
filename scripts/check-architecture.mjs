@@ -45,6 +45,9 @@ for (const file of (await walk('src')).filter((f) => /\.[jt]sx?$/.test(f))) {
     )
       failures.push(`${file}: Supabase belongs in an adapter`)
   }
+  // RYT-267: a plain client loses a live change that arrives during a screen's first reading.
+  if (/new QueryClient\(/.test(content) && !/\.test\.tsx?$/.test(normalized))
+    failures.push(`${file}: use LiveQueryClient (src/shared/lib/live-query-client.ts)`)
   if (/dangerouslySetInnerHTML/.test(content))
     failures.push(`${file}: rich text needs an explicit sanitization design`)
 }

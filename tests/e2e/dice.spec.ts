@@ -443,7 +443,8 @@ test('RYT-133 physical dice: each line says what to roll, and the result can be 
   expect(logged(f.calls)).toHaveLength(2)
 })
 
-const spoken = (page: Page) => page.locator('p.visually-hidden[role="status"]')
+/** The sheet's line; the app has others of its own outside the page. */
+const spoken = (page: Page) => page.locator('main p.visually-hidden[role="status"]')
 
 test('RYT-133 dice in the app: Rytta rolls on the server, the card and the strip show its dice', async ({
   page,

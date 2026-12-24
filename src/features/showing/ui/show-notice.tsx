@@ -5,7 +5,8 @@ import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { ignoreSecondTap } from '@/shared/ui/second-tap'
 import { useDmShows, useSendShow, useTidyFormer } from '../api'
 import type { DmShows } from '../domain/shows'
-import { clearNotice, movedShown, useNotice, type Stopped } from './notice-store'
+import type { Stopped } from '../domain/undo'
+import { clearNotice, movedShown, useNotice } from './notice-store'
 import './show-notice.css'
 
 const readMs = 4000

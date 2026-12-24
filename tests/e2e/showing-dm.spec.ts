@@ -1007,6 +1007,26 @@ test('RYT-266 what was stopped can be shown again to the same people, for a mome
   expect(sent(shows)).toHaveLength(1)
 })
 
+test('RYT-266 what was for everybody has no way back over a note shown apart', async ({ page }) => {
+  const { shows } = await dm(page)
+  shows.put({ kind: 'letter' })
+  shows.put({ kind: 'note', people: [playerId] })
+  await page.goto(`${home}/party`)
+  await strip(page).getByRole('button', { name: /Ver$/ }).click()
+  const list = page.getByRole('dialog', { name: 'Mostrando' })
+  await settled(page)
+  await list.getByRole('button', { name: /^Dejar de mostrar: Carta/ }).click()
+  await expect(list.getByRole('listitem').filter({ hasText: 'Carta' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Deshacer' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  // The note of one stays, and has a way back of its own.
+  await expect(strip(page)).toContainText('Nota, solo a Arin')
+  await settled(page)
+  await strip(page).getByRole('button', { name: 'Dejar de mostrar' }).click()
+  await expect(notice(page).getByRole('button', { name: 'Deshacer' })).toBeVisible()
+  expect(sent(shows)).toHaveLength(0)
+})
+
 test('RYT-266 the undo goes by itself, and a late press lands on nothing', async ({ page }) => {
   const { shows } = await dm(page)
   shows.put({ kind: 'note' })

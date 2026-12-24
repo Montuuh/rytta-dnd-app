@@ -1,8 +1,9 @@
 import { Button } from '@mantine/core'
 import { Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useStopShowing } from '../api'
+import { useDmShows, useStopShowing } from '../api'
 import type { LiveShow } from '../domain/shows'
+import { undoOf } from '../domain/undo'
 import { clearNotice, sayNotice } from './notice-store'
 import './stop.css'
 
@@ -39,6 +40,7 @@ export function Stop({
 }) {
   const { t } = useTranslation()
   const stop = useStopShowing(campaignId)
+  const { data } = useDmShows(campaignId)
   const press = async () => {
     if (stop.isPending || still()) return
     clearNotice()
@@ -48,11 +50,7 @@ export function Stop({
       // It stays, and says so.
       return
     }
-    const people = show.for_all ? null : show.people.map(({ user_id }) => user_id)
-    sayNotice(t('showing.nowStopped'), {
-      // Whoever had it may all have gone on to something else.
-      undo: people?.length === 0 ? null : { showId: show.id, people, keep: show.keep },
-    })
+    sayNotice(t('showing.nowStopped'), { undo: undoOf(show, data?.live ?? []) })
     onStopped()
   }
   return (

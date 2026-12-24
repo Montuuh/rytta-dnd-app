@@ -982,6 +982,9 @@ test('RYT-056–062 story cards, audio, props, areas, fog and events from the ed
   await closePanel(page, info)
   // The strip lies over the top of the board, whose squares are tapped below.
   const strip = page.getByRole('region', { name: 'Mostrando' })
+  await expect(strip).toBeVisible()
+  // A press as it comes was meant for what was there before.
+  await page.waitForTimeout(500)
   await strip.getByRole('button', { name: 'Dejar de mostrar' }).click()
   await expect(strip).toHaveCount(0)
 

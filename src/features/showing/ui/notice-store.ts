@@ -1,12 +1,6 @@
 import { useSyncExternalStore } from 'react'
+import type { Stopped } from '../domain/undo'
 
-/** Something that has just been stopped, which can be shown again as it was. */
-export type Stopped = {
-  showId: string
-  /** The same people; null when it was for everybody. */
-  people: string[] | null
-  keep: boolean
-}
 export type Notice = {
   at: number
   words: string

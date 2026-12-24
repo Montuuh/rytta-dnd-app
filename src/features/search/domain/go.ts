@@ -152,11 +152,13 @@ export function goDocs(input: GoInput): SearchEntryOf<'go'>[] {
     icon: Coins,
     place: 'action',
   })
-  // RYT-266: something new to show, over whatever screen the DM is on.
+  // RYT-266: something new to show, over whatever screen the DM is on. Found by its words: one more
+  // action before anything is typed would leave the last behind the keyboard, and Inicio has its tile.
   const show = doc('action-show', 'showing.show', 'switcher.kw.show', {
     to: here('show'),
     icon: SmartphoneNfc,
     place: 'action',
+    typed: true,
   })
   const setLevel = doc('action-setLevel', 'switcher.setLevel', 'switcher.kw.setLevel', {
     to: partyLevelHref(campaignId, true),

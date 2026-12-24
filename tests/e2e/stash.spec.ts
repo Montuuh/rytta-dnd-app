@@ -1223,6 +1223,68 @@ test('a storeroom that cannot be read is said on the button, which tries again',
   await expect(page.getByRole('dialog', { name: 'Repartir botín' })).toBeVisible()
 })
 
+test('pressed without connection, it says so and does not open by itself when the line is back', async ({
+  page,
+  context,
+}) => {
+  await table(page, { player: false })
+  await page.goto(stashUrl)
+  await expect(thing(page, /^Cuerda/)).toBeVisible()
+  await context.setOffline(true)
+  await page.getByRole('button', { name: 'Dejar algo' }).click()
+  const again = page.getByRole('button', { name: 'No se pudo abrir. Reintentar' })
+  await expect(again).toBeVisible()
+  await context.setOffline(false)
+  await page.waitForTimeout(2_500)
+  await expect(sheet(page)).toHaveCount(0)
+  await again.click()
+  await expect(page.getByRole('dialog', { name: 'Repartir botín' })).toBeVisible()
+})
+
+test('a list that takes too long is not waited for: it opens with another press', async ({
+  page,
+}) => {
+  await table(page, { player: false })
+  const storeroom = await holdStoreroom(page)
+  await page.goto(stashUrl)
+  await page.getByRole('button', { name: 'Dejar algo' }).click()
+  await expect(page.getByRole('button', { name: 'Abriendo…' })).toBeVisible()
+  const again = page.getByRole('button', { name: 'No se pudo abrir. Reintentar' })
+  await expect(again).toBeVisible({ timeout: 12_000 })
+  const read = page.waitForResponse(/item_definitions/)
+  storeroom.release()
+  await read
+  await page.waitForTimeout(800)
+  await expect(sheet(page)).toHaveCount(0)
+  await again.click()
+  await expect(page.getByRole('dialog', { name: 'Repartir botín' })).toBeVisible()
+})
+
+test('after a thing is left whole the keyboard stands on a list with a name', async ({ page }) => {
+  const { fixture } = await table(page, {}, { empty: true })
+  const [, sword] = fixture.inventory.stacks
+  await page.goto(stashUrl)
+  await page.getByRole('button', { name: 'Dejar algo' }).click()
+  await sheet(page)
+    .getByRole('button', { name: /^Espada larga/ })
+    .click()
+  await handMoves(page)
+  await sheet(page).getByRole('button', { name: 'Dejar en el alijo' }).click()
+  await expect(sheet(page).getByRole('group', { name: 'Lo que llevas suelto' })).toBeFocused()
+  // The last one: what is left to read is that there is nothing.
+  for (const stack of fixture.inventory.stacks)
+    if (stack !== sword && !stack.equipped_slot) stack.quantity = 0
+  fixture.inventory.stacks[0]!.quantity = 1
+  await page.reload()
+  await page.getByRole('button', { name: 'Dejar algo' }).click()
+  await sheet(page)
+    .getByRole('button', { name: /^Poción de curación/ })
+    .click()
+  await handMoves(page)
+  await sheet(page).getByRole('button', { name: 'Dejar en el alijo' }).click()
+  await expect(sheet(page).getByText('No llevas nada suelto.')).toBeFocused()
+})
+
 test('choosing a thing to leave keeps the keyboard in the sheet and says what it is', async ({
   page,
 }) => {

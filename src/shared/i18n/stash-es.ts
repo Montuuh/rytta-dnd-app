@@ -65,6 +65,7 @@ export const stashEs = {
   'stash.left': 'Has dejado {{item}} en el alijo',
   'stash.see': 'Ver el alijo',
   'stash.noteGoes': 'La nota va con el objeto y la leerá el grupo.',
+  'stash.loose': 'Lo que llevas suelto',
   'stash.nothingLoose': 'No llevas nada suelto.',
   'stash.have': 'Llevas {{n}}',
   'stash.haveOnly_one': 'Solo llevas {{count}}',

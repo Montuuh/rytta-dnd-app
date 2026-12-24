@@ -38,6 +38,7 @@ export function LeaveSheet({
   const [wanted, setWanted] = useState<number | null>(1)
   const [said, setSaid] = useState<string | null>(null)
   const list = useRef<HTMLDivElement>(null)
+  const nothing = useRef<HTMLParagraphElement>(null)
   const language = i18n.language
   const things = useMemo(() => {
     const definitions = new Map(satchel.data?.definitions.map((entry) => [entry.id, entry]))
@@ -71,7 +72,7 @@ export function LeaveSheet({
         ? step.current?.querySelector<HTMLElement>('.stash-act-main')
         : field
       )?.focus()
-    } else if (focusLost()) list.current?.focus()
+    } else if (focusLost()) (list.current ?? nothing.current)?.focus()
   }, [picked, touch])
   const found = rankSearch(things, search, (entry) => [
     thingName(entry, language),
@@ -84,7 +85,9 @@ export function LeaveSheet({
       () =>
         [...(list.current?.querySelectorAll<HTMLElement>('[data-thing]') ?? [])].find(
           (tile) => tile.dataset.thing === key,
-        ) ?? list.current,
+        ) ??
+        list.current ??
+        nothing.current,
       // The sheet stays: focus inside it has moved on, it is not on its way out.
       { leaving: null },
     )
@@ -179,7 +182,11 @@ export function LeaveSheet({
           </Button>
         </Alert>
       )}
-      {satchel.data && things.length === 0 && <Text>{t('stash.nothingLoose')}</Text>}
+      {satchel.data && things.length === 0 && (
+        <Text ref={nothing} tabIndex={-1}>
+          {t('stash.nothingLoose')}
+        </Text>
+      )}
       {things.length >= searchFrom && (
         <TextInput
           type="search"
@@ -191,9 +198,16 @@ export function LeaveSheet({
         />
       )}
       {things.length > 0 && (
-        <div className="stash-table stash-wood" ref={list} tabIndex={-1}>
+        // It takes the keyboard when the thing it was on has gone, and says what it holds.
+        <div
+          className="stash-table stash-wood"
+          ref={list}
+          tabIndex={-1}
+          role="group"
+          aria-label={t('stash.loose')}
+        >
           {found.length > 0 ? (
-            <ul className="stash-grid" aria-label={t('stash.leaveSomething')}>
+            <ul className="stash-grid">
               {found.map((entry) => (
                 <li key={entry.key}>
                   <ThingTile

@@ -9,32 +9,47 @@ const inSight = (element: HTMLElement | null) => {
   return bottom > 0 && top < window.innerHeight
 }
 
+/** After this long the DM is not waiting any more, and nothing opens by itself. */
+const waitMs = 8_000
+
 /**
- * The DM's "Dejar algo" needs the storeroom. While it is read, or could not be, the button that was
- * pressed says so; it opens only for a DM who is still there, never over something else.
+ * The DM's "Dejar algo" needs the storeroom. While it is read the button that was pressed says so; it
+ * opens only for a DM who is still there, never over something else. Without connection, after a
+ * failure or a long wait that press is over: the button says it and opens with the next one.
  */
 export function useLootAsked(campaignId: string, button: RefObject<HTMLButtonElement | null>) {
   const { state } = useAuth()
-  const [asked, setAsked] = useState(false)
+  const [pressed, setPressed] = useState<'waiting' | 'over' | null>(null)
   const [open, setOpen] = useState(false)
-  const { data, isError, fetchStatus, refetch } = useQuery({
+  const { data, isError, fetchStatus } = useQuery({
     ...catalogueQuery(state.user!.id, campaignId),
-    enabled: asked || open,
+    enabled: pressed === 'waiting' || open,
   })
   const ready = data !== undefined
+  if (
+    pressed === 'waiting' &&
+    !ready &&
+    (fetchStatus === 'paused' || (isError && fetchStatus === 'idle'))
+  )
+    setPressed('over')
   useEffect(() => {
-    if (!asked) return
-    if (ready) {
+    if (pressed !== 'waiting' || ready) return
+    const timer = window.setTimeout(() => setPressed('over'), waitMs)
+    return () => window.clearTimeout(timer)
+  }, [pressed, ready])
+  useEffect(() => {
+    if (!pressed) return
+    if (ready && pressed === 'waiting') {
       const waits = inSight(button.current) && !document.querySelector('[role="dialog"]')
       const frame = requestAnimationFrame(() => {
-        setAsked(false)
+        setPressed(null)
         if (waits) setOpen(true)
       })
       return () => cancelAnimationFrame(frame)
     }
     // Another press, or the keyboard on another control: the DM has gone on. Scrolling is not that.
     const elsewhere = ({ target }: Event) => {
-      if (!(target instanceof Node && button.current?.contains(target))) setAsked(false)
+      if (!(target instanceof Node && button.current?.contains(target))) setPressed(null)
     }
     window.addEventListener('click', elsewhere, true)
     window.addEventListener('focusin', elsewhere, true)
@@ -42,19 +57,16 @@ export function useLootAsked(campaignId: string, button: RefObject<HTMLButtonEle
       window.removeEventListener('click', elsewhere, true)
       window.removeEventListener('focusin', elsewhere, true)
     }
-  }, [asked, button, ready])
-  const failed =
-    asked && !ready && (fetchStatus === 'paused' || (isError && fetchStatus === 'idle'))
+  }, [pressed, button, ready])
   return {
     items: open ? data : undefined,
-    failed,
-    waiting: asked && !ready && !failed,
+    failed: pressed === 'over',
+    waiting: pressed === 'waiting' && !ready,
     ask: () => {
-      if (ready) setOpen(true)
-      else {
-        setAsked(true)
-        if (failed) void refetch()
-      }
+      if (ready) {
+        setPressed(null)
+        setOpen(true)
+      } else setPressed('waiting')
     },
     close: () => setOpen(false),
   }

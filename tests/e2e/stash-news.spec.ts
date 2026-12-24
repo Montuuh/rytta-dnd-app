@@ -163,7 +163,10 @@ for (const [language, theme] of [
     const es = language === 'es'
     await prefer(page, language, theme)
     const news = await asPlayer(page)
-    const back = page.locator('main a:visible, main button:visible').first()
+    // By its name: which control is the first of the page changes while the page fills.
+    const back = page
+      .getByRole('main')
+      .getByRole('link', { name: es ? /^Mis personajes/ : /^My characters/ })
     await back.focus()
     const row = news.arrive('stash_left', left())
     const dialog = page.getByRole('dialog', {

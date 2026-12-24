@@ -63,6 +63,7 @@ export const stashEn = {
   'stash.left': 'You left {{item}} in the stash',
   'stash.see': 'See the stash',
   'stash.noteGoes': 'The note goes with the item and the group will read it.',
+  'stash.loose': 'What you carry loose',
   'stash.nothingLoose': 'You carry nothing loose.',
   'stash.have': 'You carry {{n}}',
   'stash.haveOnly_one': 'You only carry {{count}}',

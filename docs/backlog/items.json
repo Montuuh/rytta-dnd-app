@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-23",
+  "updatedAt": "2026-12-24",
   "items": [
     {
       "id": "RYT-000",
@@ -7984,7 +7984,7 @@
       "title": "The stash: what belongs to the whole group, from which anybody takes, with a common purse",
       "priority": "P1",
       "owner": "fullstack",
-      "status": "in_progress",
+      "status": "review",
       "dependsOn": ["RYT-211", "RYT-254"],
       "sources": [
         "UX audit of December 2026 (docs/evidence/RYT-244/validation.md), decision P9: the module \"Botín del grupo\".",
@@ -8006,14 +8006,14 @@
         "security review",
         "UI review"
       ],
-      "evidence": []
+      "evidence": ["docs/evidence/RYT-265/validation.md"]
     },
     {
       "id": "RYT-266",
       "title": "Show to the table: the DM puts a picture or a letter on the Players' phones",
       "priority": "P1",
       "owner": "fullstack",
-      "status": "in_progress",
+      "status": "review",
       "dependsOn": ["RYT-009", "RYT-264"],
       "sources": [
         "UX audit of December 2026 (docs/evidence/RYT-244/validation.md), decision P9: the module \"Mostrar a la mesa\".",
@@ -8037,6 +8037,25 @@
         "security review",
         "UI review"
       ],
+      "evidence": ["docs/evidence/RYT-266/validation.md"]
+    },
+    {
+      "id": "RYT-267",
+      "title": "A live change that arrives during the first reading of a screen is not lost",
+      "priority": "P2",
+      "owner": "frontend",
+      "status": "planned",
+      "dependsOn": ["RYT-245", "RYT-254", "RYT-266"],
+      "sources": [
+        "Full browser run of RYT-266 on 24 December 2026 (docs/evidence/RYT-266/validation.md): reproduced in joining a table on a slowed processor."
+      ],
+      "scope": "While a query has no data yet, invalidating it reuses the reading in flight, which may have left before the change: the screen learns of it at its next reading, up to a minute later. One shared way of answering a live signal, used by every module that listens to one (joining a table, Novedades, Mostrar, and the ones that listen from their own hooks): a signal that finds a first reading in flight asks for another when it ends. Non-goals: other polling intervals, or what a signal carries.",
+      "acceptance": [
+        "A signal that lands during the first reading ends in the new state without waiting for the next poll, in every module that listens to one.",
+        "One signal never causes more than one extra reading, and none when the reading left after it.",
+        "The test of a request that lapses passes forty times in a row on a loaded machine."
+      ],
+      "validation": ["npm run check", "e2e on a slowed processor"],
       "evidence": []
     }
   ]

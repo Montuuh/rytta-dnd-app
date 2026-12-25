@@ -27,10 +27,11 @@ html body[data-scroll-locked] {
 .tabular {
   font-variant-numeric: lining-nums tabular-nums;
 }
-/* Mantine's own error red is 3.6:1 (dark) and 2.9:1 (light): field errors use the accessible token.
+/* Mantine's own error red is 3.6:1 (dark) and 2.9:1 (light): errors use the accessible token.
    The extra :root outranks Mantine's own scheme rule. */
 html[data-mantine-color-scheme]:root {
   --mantine-color-error: var(--danger);
+  --mantine-color-red-text: var(--danger);
 }
 body {
   margin: 0;
@@ -447,7 +448,7 @@ html[data-aside='narrow'] .workspace > main {
   overflow-wrap: anywhere;
   transition: color 140ms;
 }
-.nav-item:hover:not(.disabled-module) {
+.nav-item:hover {
   color: var(--app-text);
 }
 .nav-item.active {
@@ -706,79 +707,6 @@ main h3 {
   transform-origin: 52% 58%;
   filter: brightness(1.3) contrast(0.96);
 }
-.rarity-uncommon {
-  --rarity: var(--rarity-uncommon);
-}
-.rarity-rare {
-  --rarity: var(--rarity-rare);
-}
-.rarity-very_rare {
-  --rarity: var(--rarity-very_rare);
-}
-.rarity-legendary {
-  --rarity: var(--rarity-legendary);
-}
-.rarity-artifact {
-  --rarity: var(--rarity-artifact);
-}
-.quiet-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 4px;
-  color: var(--app-muted);
-  text-decoration: underline;
-  text-decoration-color: var(--quiet-line);
-  text-underline-offset: 4px;
-}
-.quiet-link.danger {
-  color: var(--danger);
-}
-.quiet-link:disabled,
-.quiet-link[aria-disabled='true'] {
-  opacity: 0.5;
-  cursor: progress;
-}
-.picker-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 52px;
-  padding: 0 14px;
-  border-radius: var(--r-3);
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
-  color: var(--app-text);
-}
-.picker-row span {
-  color: var(--app-text);
-}
-.picker-remove {
-  border-style: dashed;
-}
-.picker-count {
-  margin-left: auto;
-}
-/* Forge */
-.icon-picker {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
-  gap: 6px;
-}
-.icon-choice {
-  height: 44px;
-  border-radius: var(--r-2);
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--app-border);
-  color: var(--app-muted);
-}
-.icon-choice[aria-pressed='true'] {
-  color: var(--metal-ink);
-  background: var(--metal-body);
-  border-color: var(--metal-edge);
-}
 /* RYT-025 bottom navigation for phones, "More" drawer and compact refresh. */
 .bottom-nav {
   display: none;
@@ -1000,12 +928,6 @@ main h3 {
   }
 }
 
-.pick-dock {
-  position: sticky;
-  bottom: 0;
-  padding: 10px 0 4px;
-  background: var(--mantine-color-body);
-}
 .wrap-segments .mantine-SegmentedControl-label {
   min-height: 44px;
   white-space: normal;

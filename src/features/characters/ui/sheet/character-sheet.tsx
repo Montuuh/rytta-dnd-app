@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { ActionIcon, Alert, Button, Group, Paper, Stack, Text, Title, Tooltip } from '@mantine/core'
+import { ActionIcon, Alert, Button, Group, Stack, Text, Title, Tooltip } from '@mantine/core'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeft,
@@ -50,6 +50,7 @@ import {
   inventoryQuery,
   proficiencyBonus,
   SheetAttacks,
+  useCampaignPortraits,
 } from '@/features/inventory'
 import { RestRequestDialog, type RecoveryView } from '@/features/rest'
 import { NoteSlot } from '@/shared/ui/note-slot'
@@ -101,7 +102,9 @@ import { LibraryPicker, type LibraryTab } from './library'
 import type { PanelNotice, PanelProps } from './panel-types'
 import { PersonaliseDrawer } from './personalise'
 import { ResourcesBlock } from './resources-block'
+import { PartyFace } from '../party-face'
 import { SheetMenu } from './sheet-menu'
+import { EmptyPage } from '@/shared/ui/empty-page'
 import { BlockSheet, UseMeter } from './widgets'
 import { BookGlyph } from '@/shared/ui/glyphs/drawings/book'
 import { HalfHeartGlyph } from '@/shared/ui/glyphs/drawings/half-heart'
@@ -159,6 +162,7 @@ export function CharacterSheetPage() {
       campaign.role === 'dm' ? undefined : playerPreview ? (previewUserId ?? userId) : userId,
     ),
   )
+  const portraits = useCampaignPortraits(campaign.id)
   const [chooser, setChooser] = useState(false)
   const party = `/campaign/${campaign.id}/party`
   const back = (
@@ -198,9 +202,7 @@ export function CharacterSheetPage() {
       <Stack>
         {back}
         <Title order={1}>{t('sheet.title')}</Title>
-        <Paper p="xl">
-          <Text>{t('sheet.notFound')}</Text>
-        </Paper>
+        <EmptyPage painting="empty-pages/party" title={t('sheet.notFound')} />
       </Stack>
     )
   const { character, sheet, vitals } = query.data
@@ -213,11 +215,18 @@ export function CharacterSheetPage() {
     return (
       <Stack gap="lg">
         {back}
-        <Title order={1} className="user-copy">
-          {character.name}
-        </Title>
-        <Paper p="xl" className="sheet-draft">
-          <Stack align="flex-start">
+        <section className="page-card sheet-draft" aria-labelledby="sheet-name">
+          <PartyFace
+            campaignId={campaign.id}
+            characterId={character.id}
+            name={character.name}
+            path={portraits.get(character.id)}
+            size={112}
+          />
+          <div className="sheet-draft-words">
+            <Title order={1} id="sheet-name" className="user-copy">
+              {character.name}
+            </Title>
             <Text>
               {canEdit ? t('sheet.draftHint', { name: character.name }) : t('sheet.draftWaiting')}
             </Text>
@@ -229,8 +238,8 @@ export function CharacterSheetPage() {
               ) : (
                 <Button onClick={() => setChooser(true)}>{t('sheet.createForCharacter')}</Button>
               ))}
-          </Stack>
-        </Paper>
+          </div>
+        </section>
         <CreationChooser
           opened={chooser}
           onClose={() => setChooser(false)}
@@ -1301,38 +1310,40 @@ function SheetPanel({
                 )}
               </>
             )}
+          </div>
+          <div className="panel-side">
             {canEdit && !editing && <DiceModeChoice campaignId={campaign.id} />}
             <AbilityStrip {...props} />
             {open === null && <RollResultSlot where="page" />}
             <RecentRolls campaignId={campaign.id} names={rollerNames} />
+            <section className="panel-tiles-wrap page-card" aria-labelledby="panel-tiles-title">
+              <h2 id="panel-tiles-title" className="visually-hidden">
+                {t('panel.blocks')}
+              </h2>
+              <ul className="panel-tiles rows">
+                {tiles.map((key) => {
+                  const Icon = tileGlyphs[key]
+                  return (
+                    <li key={key} className="rows-line">
+                      <button
+                        type="button"
+                        className="rows-press panel-tile"
+                        aria-haspopup="dialog"
+                        onClick={() => setOpen(key)}
+                      >
+                        <Icon size={24} className="panel-tile-glyph" aria-hidden="true" />
+                        <span className="panel-tile-words">
+                          <span className="panel-tile-title">{tileTitle(key)}</span>
+                          <span className="panel-tile-glance">{glance[key]}</span>
+                        </span>
+                        <ChevronRight size={18} className="panel-tile-go" aria-hidden="true" />
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
           </div>
-          <section className="panel-tiles-wrap page-card" aria-labelledby="panel-tiles-title">
-            <h2 id="panel-tiles-title" className="visually-hidden">
-              {t('panel.blocks')}
-            </h2>
-            <ul className="panel-tiles rows">
-              {tiles.map((key) => {
-                const Icon = tileGlyphs[key]
-                return (
-                  <li key={key} className="rows-line">
-                    <button
-                      type="button"
-                      className="rows-press panel-tile"
-                      aria-haspopup="dialog"
-                      onClick={() => setOpen(key)}
-                    >
-                      <Icon size={24} className="panel-tile-glyph" aria-hidden="true" />
-                      <span className="panel-tile-words">
-                        <span className="panel-tile-title">{tileTitle(key)}</span>
-                        <span className="panel-tile-glance">{glance[key]}</span>
-                      </span>
-                      <ChevronRight size={18} className="panel-tile-go" aria-hidden="true" />
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-          </section>
         </div>
         {canEdit && !editing && (
           <div className="panel-dock" role="group" aria-label={t('sheet.rest')}>

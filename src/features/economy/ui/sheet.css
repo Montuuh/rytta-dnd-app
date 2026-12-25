@@ -93,6 +93,9 @@
   overflow-wrap: anywhere;
   cursor: pointer;
 }
+.eco-person + .eco-person {
+  border-top: 1px solid var(--hairline);
+}
 .eco-person-line {
   display: flex;
   align-items: center;
@@ -100,8 +103,21 @@
   width: 100%;
   min-width: 0;
 }
-.eco-person-name {
+.eco-person-face {
+  flex: none;
+}
+/* Side by side while both fit; with large text the purse goes under the name, which is never cut for it. */
+.eco-person-words {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
   min-width: 0;
+  padding-block: 4px;
+}
+.eco-person-name {
+  max-width: 100%;
   overflow: hidden;
   font-weight: 600;
   text-overflow: ellipsis;

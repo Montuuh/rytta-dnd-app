@@ -66,7 +66,7 @@ import { RarityMark } from '@/shared/ui/rarity-mark'
 import { Thing } from '@/shared/ui/thing'
 import '@/shared/ui/page-card.css'
 import '@/shared/ui/wood.css'
-import './choice-key.css'
+import '@/shared/ui/choice-key.css'
 import './forge.css'
 
 export type ForgeTarget = { id: string; name: string; portrait: React.ReactNode }

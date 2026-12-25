@@ -76,13 +76,13 @@ async function audit(page: Page, label: string) {
   expect(results.violations, label).toEqual([])
   await expectTouchTargets(
     page,
-    'main button:visible, [role="dialog"] button:visible, [role="dialog"] .cast-option:visible, [role="dialog"] input[type="text"]:visible',
+    'main button:visible, [role="dialog"] button:visible, [role="dialog"] .pick-line:visible, [role="dialog"] input[type="text"]:visible',
   )
   // Every box of the casting UI stays inside the viewport.
   const outside = await page.evaluate(() =>
     Array.from(
       document.querySelectorAll(
-        '.cast-option, .cast-trigger, .cast-why, .cast-alert, .cast-note, .sheet-concentration, .cast-manual, [role="dialog"] .mantine-Modal-content',
+        '.pick-line, .cast-trigger, .cast-why, .cast-alert, .cast-note, .sheet-concentration, .cast-manual, [role="dialog"] .mantine-Modal-content',
       ),
     )
       .filter((element) => element.getClientRects().length > 0)

@@ -127,7 +127,7 @@ export function FontOfMagic({
                 return (
                   <label
                     key={row.level}
-                    className="cast-option pick-line"
+                    className="pick-line"
                     data-checked={choice === row.level || undefined}
                     data-disabled={disabled || undefined}
                   >

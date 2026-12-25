@@ -10,10 +10,6 @@ const tokenFiles = new Set([
   'src/shared/theme/class-themes.ts',
 ])
 
-/** Features that still draw with their old colours and shadows (RYT-270). Each leaves the list when it is
- * converted; a feature that is not here is held to every rule, as src/app, src/shared and src/pages are. */
-const pending = new Set([])
-
 /** What is shown to the table is paper, with its own ink and shade in every theme (RYT-266). */
 const papers = new Set([
   'src/features/showing/ui/paper.css',
@@ -25,8 +21,7 @@ for (const entry of await readdir('src', { recursive: true, withFileTypes: true 
   if (!entry.isFile()) continue
   const file = path.join(entry.parentPath, entry.name).replaceAll('\\', '/')
   if (tokenFiles.has(file) || !/\.(css|tsx?)$/.test(file) || /\.test\.tsx?$/.test(file)) continue
-  const feature = /^src\/features\/([^/]+)\//.exec(file)?.[1]
-  const strict = !papers.has(file) && (!feature || !pending.has(feature))
+  const strict = !papers.has(file)
   const text = await readFile(file, 'utf8')
   if (file.endsWith('.css'))
     failures.push(...styleFailures(text, strict).map((failure) => `${file}:${failure}`))

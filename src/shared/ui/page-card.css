@@ -7,16 +7,6 @@
   background: var(--page-body);
   box-shadow: var(--page-lift);
 }
-.page-card-title {
-  margin: 0;
-  font-family: var(--font-title);
-  font-size: var(--fs-h3);
-  font-weight: 600;
-  line-height: 1.25;
-}
-.page-card-title:has(+ *) {
-  margin-bottom: 0.75rem;
-}
 .page-card-part {
   min-width: 0;
   padding-block: 0.875rem;

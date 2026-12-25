@@ -14,12 +14,6 @@
   --app-hero: #281d14;
   --app-focus: #f6c478;
   --app-on-accent: #181009;
-  --gold-accent: #f6c478;
-  --gold-soft: rgba(246, 196, 120, 0.14);
-  --water-accent: #7ec8e8;
-  --water-soft: rgba(126, 200, 232, 0.14);
-  --rations-accent: #eda145;
-  --rations-soft: rgba(237, 161, 69, 0.14);
   --exhaustion-accent: #eb7b6e;
   --exhaustion-soft: rgba(235, 123, 110, 0.14);
   --danger: #eb7b6e;
@@ -64,8 +58,6 @@
   --rarity-legendary: #f6c478;
   --rarity-artifact: #eb7b6e;
   --wax: #8f2d1d;
-  --wax-text: #fbe9d0;
-  --stitch: rgba(237, 161, 69, 0.28);
 }
 html[data-mantine-color-scheme='light'] {
   --app-bg: #f7efe2;
@@ -80,12 +72,6 @@ html[data-mantine-color-scheme='light'] {
   --app-hero: #ecdec6;
   --app-focus: #844112;
   --app-on-accent: #ffffff;
-  --gold-accent: #7a4b06;
-  --gold-soft: rgba(180, 120, 20, 0.12);
-  --water-accent: #18577a;
-  --water-soft: rgba(24, 87, 122, 0.1);
-  --rations-accent: #6e3410;
-  --rations-soft: rgba(140, 75, 20, 0.11);
   --exhaustion-accent: #8f241c;
   --exhaustion-soft: rgba(143, 36, 28, 0.1);
   --danger: #8f241c;
@@ -103,8 +89,6 @@ html[data-mantine-color-scheme='light'] {
   --rarity-legendary: #7a4b06;
   --rarity-artifact: #8f241c;
   --wax: #8f241c;
-  --wax-text: #fff8ee;
-  --stitch: rgba(110, 52, 16, 0.3);
 }
 
 /* Literata for titles: the same files as the book's, with a line box as tall as its letters. By its own

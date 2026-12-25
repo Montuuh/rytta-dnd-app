@@ -1037,7 +1037,7 @@ test('RYT-110 Sorcerer: known Metamagic spends points and Font of Magic converts
   // Font of Magic: the sample has a spent level 1 slot, so the first slot refills it and the
   // second is an extra one; each costs 2 points.
   const font = page.getByRole('dialog', { name: 'Fuente de Magia' })
-  const level = (n: number) => font.locator('label.cast-option', { hasText: `Nivel ${n}` })
+  const level = (n: number) => font.locator('label.pick-line', { hasText: `Nivel ${n}` })
   for (const left of ['3/5', '1/5']) {
     await points.getByRole('button', { name: 'Convertir' }).click()
     // Level 4 needs Sorcerer level 7, and an unaffordable level says why.
@@ -1074,7 +1074,7 @@ test('RYT-110 Sorcerer: known Metamagic spends points and Font of Magic converts
   expect(cut).toBe(0)
   await page.evaluate(() => (document.documentElement.style.fontSize = ''))
   // Only the slot levels the sheet has (1st to 3rd at level 5).
-  await expect(font.locator('label.cast-option')).toHaveCount(3)
+  await expect(font.locator('label.pick-line')).toHaveCount(3)
   await level(1).click()
   await font.getByRole('button', { name: 'Convertir un espacio de nivel 1 en puntos' }).click()
   await expect(font).toBeHidden()

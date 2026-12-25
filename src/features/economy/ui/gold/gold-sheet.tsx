@@ -302,6 +302,7 @@ export function GoldSheet({
           />
         )}
         <GoldPeople
+          campaignId={campaignId}
           direction={direction}
           people={people}
           rows={plan.rows}

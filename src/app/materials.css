@@ -6,8 +6,7 @@
 .dark-ground,
 .image-viewer,
 .wood,
-.chr-viewer-main,
-.stash-wood {
+.chr-viewer-main {
   /* Metal: the main action, and the mark of where one is. */
   --metal-1: #f9d999;
   --metal-2: #e6a94f;

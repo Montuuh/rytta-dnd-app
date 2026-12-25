@@ -22,9 +22,6 @@
   color: var(--app-muted);
 }
 
-.gd-person + .gd-person {
-  border-top: 1px solid var(--hairline);
-}
 .gd-person[data-on] .eco-person-purse {
   color: var(--app-text);
 }

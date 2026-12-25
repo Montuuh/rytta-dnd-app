@@ -9,6 +9,7 @@ import type { AdminShop, ShopVisibility } from '../domain/shops'
 import { stockLanguage, typeItems } from '../domain/stocking'
 import { ShopTypePicker, StockReview } from './shop-type-picker'
 import { useShopStocking, type StockOutcome, type StockStep } from './use-stocking'
+import '@/shared/ui/pick-dock.css'
 import './admin.css'
 
 const stepKey = (step: StockStep) => `admin.type.step.${step}` as const

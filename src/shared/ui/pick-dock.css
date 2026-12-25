@@ -1,0 +1,7 @@
+/* The foot of a drawer where one chooses: its action stays in sight. */
+.pick-dock {
+  position: sticky;
+  bottom: 0;
+  padding: 10px 0 4px;
+  background: var(--mantine-color-body);
+}

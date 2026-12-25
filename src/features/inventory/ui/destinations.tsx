@@ -11,6 +11,7 @@ import { usePicture } from '@/shared/ui/use-picture'
 import { toggled, type LootPerson } from '../domain/loot-lines'
 import { CharacterPortrait } from './portrait'
 import { SackGlyph } from '@/shared/ui/glyphs/drawings/sack'
+import '@/shared/ui/quiet-link.css'
 import './destinations.css'
 
 const face = 52

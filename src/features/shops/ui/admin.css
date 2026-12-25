@@ -202,7 +202,7 @@
   gap: 8px;
   padding-bottom: 4px;
 }
-.pick-search {
+.stock-search {
   flex: 1 1 12rem;
   min-width: min(12rem, 100%);
 }

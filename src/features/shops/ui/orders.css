@@ -27,9 +27,6 @@
 .order-status[data-open] {
   color: var(--app-text);
 }
-.order-status[data-open] > svg {
-  color: var(--mark);
-}
 .order-status.status-completed > svg {
   color: var(--success);
 }

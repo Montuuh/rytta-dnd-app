@@ -59,6 +59,8 @@ import { localizedName } from '@/shared/lib/translations'
 import { AccessChips } from './shop-controls'
 import { useGp } from './use-gp'
 import { EmptyNote, GoldAmount } from './visuals'
+import '@/shared/ui/amount-stepper.css'
+import '@/shared/ui/pick-dock.css'
 import '@/shared/ui/rows.css'
 import './admin.css'
 
@@ -609,7 +611,7 @@ export function AddItemsDrawer({
           <div className="pick-toolbar">
             {available.length > 0 && (
               <TextInput
-                className="pick-search"
+                className="stock-search"
                 aria-label={t('admin.listing.pickSearch')}
                 placeholder={t('admin.listing.pickSearch')}
                 leftSection={<Search size={16} aria-hidden="true" />}

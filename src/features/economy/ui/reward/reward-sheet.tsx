@@ -28,6 +28,7 @@ import { useRewardPlan } from './use-reward-plan'
 import { openerOf } from '@/shared/ui/opener'
 import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
 import { GiftGlyph } from '@/shared/ui/glyphs/drawings/gift'
+import '@/shared/ui/choice-key.css'
 import '@/shared/ui/rows.css'
 import '../sheet.css'
 import './reward.css'
@@ -274,7 +275,13 @@ export function RewardSheet({
           />
         )}
         {ready && !coin && <OverTheCurve level={ready.level} ideas={ready.ideas} />}
-        <Recipients characters={active} selected={selected} purses={purses} onToggle={toggle} />
+        <Recipients
+          campaignId={campaignId}
+          characters={active}
+          selected={selected}
+          purses={purses}
+          onToggle={toggle}
+        />
         {plan.status === 'nobody' && <p className="rw-note">{t('reward.nobody')}</p>}
         {ready && coin && <RewardBasis plan={ready} />}
         {ready && <MagicLine magic={ready.magic} plan={ready} />}

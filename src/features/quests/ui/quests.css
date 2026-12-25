@@ -11,7 +11,7 @@
   .quests-layout[data-empty] {
     grid-template-columns: minmax(0, 1fr);
   }
-  .quests-layout .quest-panel:not(.quest-placeholder) {
+  .quests-layout .quest-panel {
     position: sticky;
     top: max(80px, var(--notices-h) + 16px);
   }

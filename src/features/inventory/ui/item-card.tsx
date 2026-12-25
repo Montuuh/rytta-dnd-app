@@ -1,4 +1,12 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { GlossaryTerm, GlossaryText, glossaryIds } from '@/features/glossary'
 import { ActionIcon, Alert, Button, Drawer, Group, Menu, Text, UnstyledButton } from '@mantine/core'
 import { signedChange, signedWith } from '@/shared/lib/signed'
@@ -206,10 +214,15 @@ export function ItemCard({
     facts.push([
       t('glossary.weaponProperties'),
       properties.map(([key, label], index) => (
-        <span key={key}>
-          {index > 0 && ', '}
-          <GlossaryTerm id={glossaryIds.property(key)}>{label}</GlossaryTerm>
-        </span>
+        <Fragment key={key}>
+          {index > 0 && ' '}
+          <GlossaryTerm
+            id={glossaryIds.property(key)}
+            after={index < properties.length - 1 ? ',' : undefined}
+          >
+            {label}
+          </GlossaryTerm>
+        </Fragment>
       )),
     ])
   if (props.range) facts.push([t('inventory.card.range'), distance.range(props.range)])

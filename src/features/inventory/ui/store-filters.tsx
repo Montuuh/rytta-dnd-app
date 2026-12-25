@@ -5,7 +5,7 @@ import { usePhone } from '@/shared/ui/use-viewport'
 import { rarities } from '../domain/item'
 import { filterCount, noFilter, type StoreFilter, type StorePrice } from '../domain/store-order'
 import { RarityMark } from '@/shared/ui/rarity-mark'
-import './choice-key.css'
+import '@/shared/ui/choice-key.css'
 import './store-filters.css'
 
 /**

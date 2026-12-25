@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { sayRefusal } from '@/shared/ui/refusal'
 import { useLongPress } from '@/shared/ui/use-long-press'
 import { clampAmount, formatAmount, readAmount, separatorOf } from '../domain/amount'
-import './amount-stepper.css'
+import '@/shared/ui/amount-stepper.css'
 
 type Edge = 'min' | 'max' | 'digits' | 'refused'
 

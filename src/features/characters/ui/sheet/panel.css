@@ -6,7 +6,8 @@
   padding-bottom: 8px;
 }
 .panel-layout,
-.panel-main {
+.panel-main,
+.panel-side {
   display: grid;
   gap: 24px;
   min-width: 0;
@@ -16,6 +17,23 @@
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
     align-items: start;
   }
+}
+/* A sheet that is not finished: whose it is, and what is missing. */
+.sheet-draft {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+}
+.sheet-draft-words {
+  display: grid;
+  flex: 1 1 14rem;
+  justify-items: start;
+  gap: 8px;
+  min-width: 0;
+}
+.sheet-draft-words > h1 {
+  margin: 0;
 }
 .panel-section-title {
   margin: 0 0 8px;

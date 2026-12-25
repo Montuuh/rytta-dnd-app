@@ -135,18 +135,31 @@ function securityHeaders(
  * crawlers that never run JavaScript or read the hash route, such as Google's brand verification,
  * find them. Same texts as the in-app page.
  */
-type StaticLegalOptions = { base: string; owner?: string; contact?: string; siteUrl?: string }
+type StaticLegalOptions = {
+  base: string
+  owner?: string
+  contact?: string
+  siteUrl?: string
+  titleFont?: string
+}
 type StaticLegalModule = {
   staticLegalPages: (options: StaticLegalOptions) => { path: string; html: string }[]
 }
 
 function staticLegal(options: StaticLegalOptions): Plugin {
   let outDir = 'dist'
+  let titleFont: string | undefined
   return {
     name: 'rytta-static-legal',
     apply: 'build',
     configResolved(config) {
       outDir = resolve(config.root, config.build.outDir)
+    },
+    writeBundle(_, bundle) {
+      const file = Object.keys(bundle).find((name) =>
+        /literata-latin-wght-normal[^/]*\.woff2$/.test(name),
+      )
+      titleFont = file && options.base + file
     },
     async closeBundle() {
       // Loaded through Vite so the app's '@/' imports resolve; the texts are the app's own.
@@ -155,7 +168,7 @@ function staticLegal(options: StaticLegalOptions): Plugin {
         logLevel: 'silent',
         resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
       })
-      for (const page of module.staticLegalPages(options)) {
+      for (const page of module.staticLegalPages({ ...options, titleFont })) {
         const file = resolve(outDir, page.path)
         mkdirSync(dirname(file), { recursive: true })
         writeFileSync(file, page.html)

@@ -21,6 +21,7 @@ import { itemCategories, type ItemCategory } from '../domain/item'
 import { PickList } from './pick-list'
 import { Stepper } from './stepper'
 import { useWeightFormat } from './use-weight'
+import '@/shared/ui/pick-dock.css'
 import './pick-list.css'
 
 const isCategory = (value: string): value is ItemCategory =>

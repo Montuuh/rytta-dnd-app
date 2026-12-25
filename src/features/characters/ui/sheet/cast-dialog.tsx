@@ -216,7 +216,7 @@ export function CastDialog({
               {slots.map((slot, index) => (
                 <label
                   key={slot.level}
-                  className="cast-option pick-line"
+                  className="pick-line"
                   data-checked={choice === String(slot.level) || undefined}
                 >
                   <input
@@ -239,10 +239,7 @@ export function CastDialog({
                 </label>
               ))}
               {ritual && (
-                <label
-                  className="cast-option pick-line"
-                  data-checked={choice === ritualValue || undefined}
-                >
+                <label className="pick-line" data-checked={choice === ritualValue || undefined}>
                   <input
                     type="radio"
                     name="cast-slot"

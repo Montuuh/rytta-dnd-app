@@ -1,0 +1,17 @@
+/* A word that does something beside a list or a line, quieter than a button. */
+.quiet-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--app-muted);
+  text-decoration: underline;
+  text-decoration-color: var(--quiet-line);
+  text-underline-offset: 4px;
+}
+.quiet-link:disabled,
+.quiet-link[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: progress;
+}

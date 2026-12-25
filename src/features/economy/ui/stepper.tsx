@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Minus, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import '@/shared/ui/amount-stepper.css'
 import './sheet.css'
 
 /**

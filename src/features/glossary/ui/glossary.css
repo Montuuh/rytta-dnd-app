@@ -28,6 +28,14 @@
   inset-block: -15px;
   inset-inline: min(-3px, calc(50% - 22.5px));
 }
+/* A term and the punctuation that touches it. The term itself may still take two lines. */
+.glossary-held {
+  white-space: nowrap;
+}
+.glossary-held > .glossary-term {
+  max-width: calc(100% - 1ch);
+  white-space: normal;
+}
 .glossary-term:hover {
   text-decoration-color: currentColor;
   text-decoration-style: solid;

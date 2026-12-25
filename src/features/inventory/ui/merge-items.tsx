@@ -13,6 +13,7 @@ import { definitionImpactQuery, useMergeItems } from '../api'
 import type { ItemDefinition } from '../domain/item'
 import { ItemThing } from './item-thing'
 import { PickList } from './pick-list'
+import '@/shared/ui/pick-dock.css'
 import './catalogue.css'
 
 const mergeErrors: Record<string, string> = {

@@ -30,6 +30,15 @@ export function buttonRole({ variant = 'filled', color }: Pressed) {
   return variant === 'filled' ? 'btn-metal' : 'btn-leather'
 }
 
+/** What a notice says by its colour, in the theme's own inks: Mantine's yellow and red are not ours. */
+const tones: Record<string, string> = {
+  red: 'danger',
+  yellow: 'warn',
+  orange: 'warn',
+  blue: 'info',
+  green: 'success',
+}
+
 /** Mantine writes a button's colours on the element, where no stylesheet reaches: they are taken away. */
 const unset = (part: 'button' | 'ai') =>
   Object.fromEntries(
@@ -62,6 +71,9 @@ export function createAppTheme(classTheme: ClassThemeId = 'default', closeLabel 
     // is not pressed, so in the primary colour it is ink, never the metal of an action.
     variantColorResolver: (input) => {
       const colors = defaultVariantColorsResolver(input)
+      const tone = tones[input.color ?? '']
+      if (tone && input.variant === 'light')
+        return { ...colors, background: `var(--${tone}-soft)`, color: `var(--${tone})` }
       if ((input.color ?? input.theme.primaryColor) !== input.theme.primaryColor) return colors
       const [ground, ink] = ['var(--app-bg)', 'var(--app-text)']
       if (input.variant === 'filled')

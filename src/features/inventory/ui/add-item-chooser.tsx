@@ -16,6 +16,7 @@ import { newRequestId } from '@/shared/lib/request-id'
 import { localizedName } from '@/shared/lib/translations'
 import { AnvilGlyph } from '@/shared/ui/glyphs/drawings/anvil'
 import { ChestGlyph } from '@/shared/ui/glyphs/drawings/chest'
+import '@/shared/ui/pick-dock.css'
 
 type Step = 'choose' | 'existing' | 'create'
 

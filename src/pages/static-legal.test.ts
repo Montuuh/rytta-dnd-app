@@ -47,6 +47,13 @@ describe('static legal pages', () => {
     expect(html).not.toContain('mailto:')
   })
 
+  it('draws its titles with the face of the application when the build gives its address', () => {
+    const html = renderStaticLegal('privacy', 'es', { base: '/', titleFont: '/assets/title.woff2' })
+    expect(html).toContain('src:url("/assets/title.woff2")')
+    expect(html).toMatch(/h1\{[^}]*"Literata Title"/)
+    expect(renderStaticLegal('privacy', 'es', options)).not.toContain('@font-face')
+  })
+
   it('escapes text and adds canonical and alternate links with a site URL', () => {
     const html = renderStaticLegal('terms', 'en', {
       ...options,

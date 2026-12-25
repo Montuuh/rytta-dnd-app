@@ -15,6 +15,7 @@ import { PromiseEditor } from './promise-editor'
 import { PromiseRows } from './promise-rows'
 import { openerOf } from '@/shared/ui/opener'
 import { ScrollGlyph } from '@/shared/ui/glyphs/drawings/scroll'
+import '@/shared/ui/quiet-link.css'
 import '../sheet.css'
 import './promises.css'
 

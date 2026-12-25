@@ -1913,7 +1913,6 @@ button.combat-row-main:focus-visible {
 }
 .combat-saves-outcome-icon {
   flex: none;
-  color: var(--mark);
 }
 @media (prefers-reduced-motion: no-preference) {
   .combat-saves .combat-mark.is-filled.is-new {

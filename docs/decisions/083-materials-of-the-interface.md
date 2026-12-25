@@ -40,8 +40,10 @@ stays as it was.
    screen, written as small modules by `scripts/glyphs`; their authors are credited in the application and in
    [glyph credits](../glyph-credits.md). The verbs of the interface (search, add, close) stay Lucide.
 7. **Measures are few and checked**: three corners and a round one, three heights of shadow, one scale of letters.
-   `scripts/check-style.mjs`, in `npm run check:fast`, refuses literals. Colours, shadows and the accent are checked
-   where an area has been converted; the features still to do are listed in the script and leave the list one by one.
+   `scripts/check-style.mjs`, in `npm run check:fast`, refuses literals, literal colours and shadows, and the accent as
+   an ink. The papers shown to the table are the exception: they have their own ink in every theme.
+8. **What a notice says by its colour is in the theme's inks**: `theme.ts` gives Mantine's red, yellow, blue and green
+   the application's `--danger`, `--warn`, `--info` and `--success`.
 
 ## Alternatives rejected
 

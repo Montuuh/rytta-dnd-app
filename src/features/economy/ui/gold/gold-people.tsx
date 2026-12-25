@@ -5,6 +5,7 @@ import { GpInput } from '@/features/inventory'
 import { MINUS } from '@/shared/lib/signed'
 import type { GoldRow, Person } from '../../domain/gold'
 import { formatGold } from '../format'
+import { PersonLine } from '../person-line'
 
 /**
  * "Who receives it" / "Who pays": a ruled list where each row is the character, the purse before
@@ -12,6 +13,7 @@ import { formatGold } from '../format'
  * the whole point: the DM sees where each purse lands before anything moves.
  */
 export function GoldPeople({
+  campaignId,
   direction,
   people,
   rows,
@@ -22,6 +24,7 @@ export function GoldPeople({
   onEach,
   locked,
 }: {
+  campaignId: string
   direction: 'give' | 'charge'
   people: readonly Person[]
   rows: readonly GoldRow[]
@@ -47,24 +50,21 @@ export function GoldPeople({
           const moved = row && row.delta !== 0
           const short = direction === 'charge' && moved && row.after < 0
           return (
-            <li key={person.id} className="gd-person" data-on={on || undefined}>
+            <li key={person.id} className="eco-person gd-person" data-on={on || undefined}>
               <Checkbox
                 className="eco-check"
                 checked={on}
                 disabled={locked}
                 onChange={() => onToggle(person.id)}
                 label={
-                  <span className="eco-person-line">
-                    <span className="eco-person-name user-copy">{person.name}</span>
-                    <span className="eco-person-purse tabular" data-short={short || undefined}>
-                      {moved
-                        ? t('gold.purse.after', {
-                            delta: `${row.delta > 0 ? '+' : MINUS}${formatGold(Math.abs(row.delta), i18n.language)}`,
-                            after: formatGold(row.after, i18n.language),
-                          })
-                        : gp(person.gold)}
-                    </span>
-                  </span>
+                  <PersonLine campaignId={campaignId} person={person} short={short}>
+                    {moved
+                      ? t('gold.purse.after', {
+                          delta: `${row.delta > 0 ? '+' : MINUS}${formatGold(Math.abs(row.delta), i18n.language)}`,
+                          after: formatGold(row.after, i18n.language),
+                        })
+                      : gp(person.gold)}
+                  </PersonLine>
                 }
               />
               {on && split === 'each' && (

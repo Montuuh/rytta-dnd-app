@@ -7,6 +7,8 @@
 .image-viewer,
 .wood,
 .chr-viewer-main {
+  /* Every body ends in a plain colour: forced colours take a gradient away, and what floats over a page
+     must never let it through. It is the last layer of a `background`, with no colour after it. */
   /* Metal: the main action, and the mark of where one is. */
   --metal-1: #f9d999;
   --metal-2: #e6a94f;
@@ -17,7 +19,8 @@
   --metal-hi: rgb(255 248 226 / 0.85);
   --metal-letter: 0 1px 0 rgb(255 240 205 / 0.45);
   --metal-knob: #e6a94f;
-  --metal-body: linear-gradient(180deg, var(--metal-1), var(--metal-2) 34%, var(--metal-3));
+  --metal-body: linear-gradient(180deg, var(--metal-1), var(--metal-2) 34%, var(--metal-3))
+    var(--app-accent);
   --metal-shadow:
     inset 0 1px 0 var(--metal-hi),
     inset 0 -1px 0 color-mix(in srgb, var(--metal-lip) 45%, transparent), 0 3px 0 var(--metal-lip),
@@ -31,16 +34,18 @@
   --leather-ink: var(--app-text);
   --leather-hi: rgb(255 228 188 / 0.2);
   --leather-cut: #140c07;
-  --leather-body: linear-gradient(180deg, var(--leather-1), var(--leather-2));
+  --leather-body: linear-gradient(180deg, var(--leather-1), var(--leather-2)) var(--leather-2);
   --leather-shadow:
     inset 0 1px 0 var(--leather-hi), 0 3px 0 var(--leather-lip),
     0 8px 14px -8px color-mix(in srgb, var(--cast) 60%, transparent);
   --leather-shadow-pressed: inset 0 1px 0 var(--leather-hi), 0 1px 0 var(--leather-lip);
+  /* The faint edge of what cannot be pressed. */
+  --off-edge: color-mix(in srgb, var(--leather-edge) 45%, transparent);
   /* A key of a strip that stays pressed. */
   --sunk-1: #0d0805;
   --sunk-2: #1d130b;
   --sunk-ink: #f5ebd6;
-  --sunk-body: linear-gradient(180deg, var(--sunk-1), var(--sunk-2));
+  --sunk-body: linear-gradient(180deg, var(--sunk-1), var(--sunk-2)) var(--sunk-2);
   --sunk-shadow: inset 0 3px 6px rgb(0 0 0 / 0.85), inset 0 -3px 0 var(--mark);
   /* Wax: what cannot be undone. */
   --wax-1: #a33a29;
@@ -48,7 +53,7 @@
   --wax-edge: #c9695a;
   --wax-lip: #3d0f08;
   --wax-ink: #fff1e2;
-  --wax-body: linear-gradient(180deg, var(--wax-1), var(--wax-2));
+  --wax-body: linear-gradient(180deg, var(--wax-1), var(--wax-2)) var(--wax-2);
   --wax-shadow:
     inset 0 1px 0 rgb(255 228 188 / 0.25), 0 3px 0 var(--wax-lip),
     0 8px 14px -8px color-mix(in srgb, var(--cast) 60%, transparent);
@@ -60,7 +65,7 @@
   /* Page: what is read, one level only. Rules part it. */
   --page-1: #241a12;
   --page-2: #1d150f;
-  --page-body: linear-gradient(180deg, var(--page-1), var(--page-2));
+  --page-body: linear-gradient(180deg, var(--page-1), var(--page-2)) var(--page-2);
   --page-lift:
     inset 0 1px 0 color-mix(in srgb, var(--leather-hi) 75%, transparent), 0 1px 0 rgb(0 0 0 / 0.6),
     0 14px 26px -16px #000;

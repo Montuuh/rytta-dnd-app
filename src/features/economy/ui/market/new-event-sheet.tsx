@@ -38,6 +38,7 @@ import { Stepper } from '../stepper'
 import { PriceRows } from './price-rows'
 import { useMarketText } from './use-market-text'
 import { ShopGlyph } from '@/shared/ui/glyphs/drawings/shop'
+import { tabRow } from '@/shared/ui/tab-row'
 import '@/shared/ui/rows.css'
 import '../sheet.css'
 import './market.css'
@@ -342,6 +343,7 @@ export function NewEventSheet({
           onChange={(value) => change({ percent: Number(value) })}
         >
           <div
+            ref={tabRow}
             className="key-strip mk-presets"
             data-grow
             role="group"

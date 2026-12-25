@@ -785,11 +785,20 @@ main h3 {
 .pull-indicator[data-ready] {
   color: var(--app-text);
 }
+/* What takes the focus never stays under a foot that floats over its page (`footRoom`). */
+html:has([data-page-foot]) {
+  scroll-padding-bottom: calc(var(--foot-room, 5rem) + 8px);
+}
 /* Phones only: 47.99em so a 768px tablet keeps the top row (min-width: 48em rules). */
 @media (max-width: 47.99em) {
   /* Focused or scrolled-to controls must not hide behind the fixed bottom bar (WCAG 2.4.11). */
   html:has(.has-bottom-nav) {
     scroll-padding-bottom: calc(var(--bottom-nav-h) + 16px + env(safe-area-inset-bottom));
+  }
+  html:has(.has-bottom-nav):has([data-page-foot]) {
+    scroll-padding-bottom: calc(
+      var(--bottom-nav-h) + var(--foot-room, 5rem) + 8px + env(safe-area-inset-bottom)
+    );
   }
   .nav-tabs-row {
     display: none;
@@ -874,7 +883,7 @@ main h3 {
   min-height: 52px;
   border: 1px solid var(--leather-edge);
   border-radius: var(--r-2);
-  background: var(--leather-body) var(--leather-2);
+  background: var(--leather-body);
   box-shadow: var(--leather-shadow);
   color: var(--leather-ink);
   font-family: var(--font-title);
@@ -890,6 +899,42 @@ main h3 {
 .keypad-key:active {
   box-shadow: var(--leather-shadow-pressed);
   translate: 0 2px;
+}
+/* A phone lying down: the number and its keypad side by side, and the key that applies it in sight. */
+@media (max-height: 30em) and (min-width: 40em) {
+  .hp-dialog .mantine-Modal-inner {
+    --modal-size: 46rem;
+    --modal-y-offset: 8px;
+  }
+  .hp-dialog form > .mantine-Stack-root {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 8px 20px;
+  }
+  .hp-dialog form > .mantine-Stack-root > .hp-mode {
+    grid-area: 1 / 1;
+  }
+  .hp-dialog form > .mantine-Stack-root > .hp-amount {
+    grid-area: 2 / 1;
+  }
+  .hp-dialog form > .mantine-Stack-root > .hp-chips {
+    grid-area: 3 / 1;
+  }
+  .hp-dialog form > .mantine-Stack-root > .keypad {
+    grid-area: 1 / 2 / span 3;
+    gap: 6px;
+  }
+  .hp-dialog form > .mantine-Stack-root > :last-child {
+    grid-area: 4 / 2;
+    align-self: end;
+  }
+  .hp-dialog .keypad-key {
+    min-height: 46px;
+  }
+  .hp-dialog .hp-amount input {
+    min-height: 48px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .keypad-key:active {

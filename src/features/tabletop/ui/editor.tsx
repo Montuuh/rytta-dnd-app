@@ -85,6 +85,7 @@ import {
 } from './tools'
 import { noticesOverBoard } from './notices-over-board'
 import { useBoardView } from './viewport'
+import { tabRow } from '@/shared/ui/tab-row'
 
 /** The words for a failed write (see tabletopErrorCode). */
 const failureKey = (code: string) =>
@@ -1828,7 +1829,12 @@ function EditorBody({
                 </button>
               </div>
             )}
-            <div className="tt-zoom key-strip" role="group" aria-label={t('tabletop.zoom.label')}>
+            <div
+              ref={tabRow}
+              className="tt-zoom key-strip"
+              role="group"
+              aria-label={t('tabletop.zoom.label')}
+            >
               <button
                 type="button"
                 className="tt-icon-button"
@@ -1865,6 +1871,7 @@ function EditorBody({
         {!phone && (
           <aside className="tt-dock" aria-label={t('tabletop.dock')}>
             <div
+              ref={tabRow}
               className="tt-tabs key-strip"
               data-grow={compact || undefined}
               role="group"

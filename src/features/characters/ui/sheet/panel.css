@@ -300,11 +300,15 @@ span.sheet-inspiration {
   justify-content: flex-end;
   gap: 2px;
   min-width: 0;
-  padding: 6px 4px 10px;
+  padding: 6px 4px 14px;
   text-align: center;
 }
 .sheet-statcell dt {
   overflow-wrap: anywhere;
+}
+/* The figure over the word has its own reach: the word's goes down. */
+.sheet-figures .sheet-statcell dt .glossary-term::after {
+  inset-block: -2px -27px;
 }
 .sheet-statcell dd {
   display: flex;

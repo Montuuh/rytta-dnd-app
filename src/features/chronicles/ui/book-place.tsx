@@ -59,6 +59,7 @@ import { authorName } from './words'
 import './book.css'
 import { useMissingLink } from './missing-link'
 import { PartBoundary } from '@/shared/ui/part-boundary'
+import { footRoom } from '@/shared/ui/foot-room'
 
 const BookEditor = lazyPart(() => import('./book-editor'))
 
@@ -1046,7 +1047,7 @@ function CompareBar({
   const { t } = useTranslation()
   const restore = useRestore(page)
   return (
-    <div className="chr-book-comparebar">
+    <div className="chr-book-comparebar" data-page-foot="" ref={footRoom}>
       {busy ? (
         <Text size="sm" c="dimmed" mr="auto">
           {t('book.versionBusy', { name: busy })}

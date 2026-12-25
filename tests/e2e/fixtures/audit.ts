@@ -221,3 +221,35 @@ export async function worstContrast(page: Page, words: Locator, veiled: string) 
   const brightest = Math.max(...pixels.map((p) => light([p >> 16, (p >> 8) & 255, p & 255])))
   return (light(ink) + 0.05) / (brightest + 0.05)
 }
+
+/**
+ * Walks the page with Tab and lists every control that takes the focus under something else: less than
+ * three quarters of it answer where they are drawn (WCAG 2.4.11, with room to spare).
+ */
+export async function expectFocusInSight(page: Page, steps: number) {
+  const hidden: string[] = []
+  for (let step = 0; step < steps; step += 1) {
+    await page.keyboard.press('Tab')
+    // The scroll that brings it, painted.
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => done(null))))
+    const covered = await page.evaluate(() => {
+      const focused = document.activeElement as HTMLElement | null
+      if (!focused || focused === document.body) return null
+      const box = focused.getBoundingClientRect()
+      if (box.width < 4 || box.height < 4 || getComputedStyle(focused).opacity === '0') return null
+      const heights = Array.from({ length: 8 }, (_, at) => box.top + ((at + 0.5) * box.height) / 8)
+      const across = [0.25, 0.5, 0.75].map((part) => box.left + part * box.width)
+      const seen = heights.filter((y) =>
+        across.some((x) => {
+          const over = document.elementFromPoint(x, y)
+          return over && (focused.contains(over) || over.contains(focused))
+        }),
+      )
+      if (seen.length >= 6) return null
+      const name = focused.getAttribute('aria-label') ?? focused.textContent ?? ''
+      return `${name.trim().slice(0, 50)} at ${Math.round(box.top)}-${Math.round(box.bottom)}`
+    })
+    if (covered) hidden.push(covered)
+  }
+  expect(hidden, 'controls with the focus under something else').toEqual([])
+}

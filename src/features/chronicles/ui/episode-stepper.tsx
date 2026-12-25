@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { hasSelector } from '../domain/shelf'
 import { useOpenEpisodes } from './episodes-context'
+import { tabRow } from '@/shared/ui/tab-row'
 
 /**
  * The moment of the story that Cast and Threads share (RYT-214 H2), from the second episode on: with
@@ -31,7 +32,7 @@ export function EpisodeStepper({
       role="group"
       aria-label={t('chronicles.episode.label')}
     >
-      <div className="key-strip">
+      <div ref={tabRow} className="key-strip">
         <ActionIcon
           variant="subtle"
           size={44}

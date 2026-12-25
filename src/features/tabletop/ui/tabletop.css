@@ -109,8 +109,8 @@
   gap: 0.5rem;
   flex-wrap: wrap;
 }
-/* A phone's title takes a second line before it is cut. */
-.tt-editor.is-phone .tt-title {
+/* A phone's title takes a second line before it is cut, also lying down. */
+.tt-editor:is(.is-phone, .is-compact) .tt-title {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -3120,7 +3120,7 @@ html.tt-pm-mode {
   color: var(--app-text);
 }
 .tt-pm-strip.is-yours {
-  background: var(--metal-body) var(--metal-2);
+  background: var(--metal-body);
   border-bottom-color: var(--metal-edge);
   color: var(--metal-ink);
 }
@@ -3317,7 +3317,7 @@ html.tt-pm-mode {
   border-radius: 50%;
 }
 .tt-pm-fab.btn[aria-expanded='true'] {
-  background: var(--sunk-body) var(--sunk-2);
+  background: var(--sunk-body);
   box-shadow: var(--sunk-shadow);
   color: var(--sunk-ink);
 }

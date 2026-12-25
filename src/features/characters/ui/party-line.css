@@ -31,9 +31,9 @@
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr) auto auto 18px 44px;
   grid-template-areas:
-    'face name hp ac chevron more'
+    'face name name ac chevron more'
     'face role role ac chevron more'
-    'face bar bar ac chevron more'
+    'face bar hp ac chevron more'
     'face marks marks marks marks marks';
   align-items: center;
   column-gap: 10px;
@@ -46,7 +46,9 @@
   grid-area: name;
   min-width: 0;
   margin: 0;
-  font-size: var(--fs-18);
+  /* A name in a row, not a title, and the line to itself on a phone: ten letters are never cut. */
+  font-family: var(--mantine-font-family);
+  font-size: var(--fs-body);
   font-weight: 600;
   line-height: 1.2;
 }
@@ -55,14 +57,14 @@
   display: block;
   min-width: 44px;
   max-width: 100%;
-  margin-block: -12px;
-  padding: 12px 0;
+  margin-block: -13px;
+  padding: 13px 0;
   border: 0;
   background: none;
   color: inherit;
   font: inherit;
   text-align: start;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -161,7 +163,7 @@
   overflow-wrap: anywhere;
 }
 
-/* The life: the number beside the name and the bar under both. */
+/* The life: the bar and its number, under the name and the class. */
 .party-line-life {
   display: contents;
 }

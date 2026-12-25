@@ -11,6 +11,7 @@ import { OrderCard } from './orders'
 import { EmptyNote } from './visuals'
 import { ShopLoad } from './shop-load'
 import { ScrollGlyph } from '@/shared/ui/glyphs/drawings/scroll'
+import { tabRow } from '@/shared/ui/tab-row'
 
 type View = 'needs' | 'awaiting' | 'history'
 
@@ -92,6 +93,7 @@ export function Ledger({
         <Chip.Group value={character} onChange={(v) => setCharacter(v as string)}>
           <Group
             gap="xs"
+            ref={tabRow}
             className="key-strip"
             role="group"
             aria-label={t('admin.ledger.character')}
@@ -107,7 +109,13 @@ export function Ledger({
       )}
       {(initialShop || shopsWithOrders.length > 1) && (
         <Chip.Group value={shop} onChange={(v) => setShop(v as string)}>
-          <Group gap="xs" className="key-strip" role="group" aria-label={t('admin.ledger.shop')}>
+          <Group
+            gap="xs"
+            ref={tabRow}
+            className="key-strip"
+            role="group"
+            aria-label={t('admin.ledger.shop')}
+          >
             <Chip value="all">{t('admin.ledger.allShops')}</Chip>
             {shopsWithOrders.map((s) => (
               <Chip key={s.id} value={s.id}>

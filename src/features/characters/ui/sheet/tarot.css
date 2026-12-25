@@ -304,7 +304,7 @@ html[data-mantine-color-scheme='light'] .tarot-block {
   font-variant-numeric: lining-nums;
 }
 .tarot-rank[data-held]:not([aria-pressed='true']) {
-  border-style: dashed;
+  border-color: var(--off-edge);
   background: none;
   box-shadow: none;
   color: var(--app-muted);

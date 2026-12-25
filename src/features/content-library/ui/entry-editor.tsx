@@ -60,6 +60,7 @@ import { ItemFields } from './item-fields'
 import { originLabel } from './labels'
 import type { Guard } from './library-page'
 import { keepEdits, keptEdits } from './unsaved'
+import { footRoom } from '@/shared/ui/foot-room'
 
 const languages: ContentLanguage[] = ['es', 'en']
 
@@ -615,7 +616,7 @@ function EntryForm({
           />
         </Tabs.Panel>
       </Tabs>
-      <div className="lib-savebar" hidden={deleted && !status}>
+      <div className="lib-savebar" data-page-foot="" ref={footRoom} hidden={deleted && !status}>
         <Text
           size="sm"
           role="status"

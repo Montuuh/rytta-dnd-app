@@ -86,6 +86,8 @@ import { ShopKind } from './shop-type-picker'
 import { ShopLoad } from './shop-load'
 import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
 import { ScrollGlyph } from '@/shared/ui/glyphs/drawings/scroll'
+import { tabRow } from '@/shared/ui/tab-row'
+import { footRoom } from '@/shared/ui/foot-room'
 import '@/shared/ui/rows.css'
 import './storefront.css'
 
@@ -441,6 +443,7 @@ export function Storefront() {
                   >
                     <Group
                       gap="xs"
+                      ref={tabRow}
                       className="key-strip"
                       role="group"
                       aria-label={t('shop.filterKind')}
@@ -587,7 +590,7 @@ export function Storefront() {
             </Tabs.Panel>
           </Tabs>
           {!playerPreview && units > 0 && tab === 'buy' && phone && (
-            <div className="cart-dock">
+            <div className="cart-dock" data-page-foot="" ref={footRoom}>
               <Button
                 fullWidth
                 size="lg"

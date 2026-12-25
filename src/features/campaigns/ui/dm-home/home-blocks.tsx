@@ -9,6 +9,7 @@ import { dmPanelIcons } from '../dm-panel-meta'
 import { GiftGlyph } from '@/shared/ui/glyphs/drawings/gift'
 import { MapGlyph } from '@/shared/ui/glyphs/drawings/map'
 import { OpenBookGlyph } from '@/shared/ui/glyphs/drawings/open-book'
+import { tabRow } from '@/shared/ui/tab-row'
 import '@/shared/ui/rows.css'
 import './dm-home.css'
 
@@ -100,7 +101,7 @@ export function HomeShortcuts({
       <h2 id="dm-home-table" className="dm-home-title" tabIndex={-1}>
         {t('centre.shortcuts.title')}
       </h2>
-      <div className="key-strip dm-keys" data-grow="">
+      <div ref={tabRow} className="key-strip dm-keys" data-grow="">
         {keys.map(({ to, icon: Icon, label, detail }) => (
           <Link key={label} to={to}>
             <Icon size={28} aria-hidden="true" />

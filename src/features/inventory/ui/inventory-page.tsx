@@ -365,7 +365,7 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
         <NoteSlot place="head" />
       </header>
       {dm && !nobodys && visibleRoster.length > 1 && (
-        <div className="key-strip" role="group" aria-label={t('inventory.roster')}>
+        <div ref={tabRow} className="key-strip" role="group" aria-label={t('inventory.roster')}>
           {visibleRoster.map((c) => (
             <UnstyledButton
               key={c.id}

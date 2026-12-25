@@ -30,6 +30,7 @@ import { packWhenShared } from '../../domain/pack-label'
 import { StartingKitRows } from './starting-kit-step'
 import { useKitReview } from './use-kit-review'
 import { KitEquipmentSheet, KitSpellSheet } from './kit-sheets'
+import { footRoom } from '@/shared/ui/foot-room'
 
 const steps = ['class', 'species', 'portrait', 'kit'] as const
 
@@ -285,7 +286,13 @@ export function QuickBuild({
         </Alert>
       )}
       {last && <LibraryWait ready={library !== null} onReady={() => finishRef.current?.focus()} />}
-      <Group justify="space-between" wrap="nowrap" className="wizard-actions">
+      <Group
+        justify="space-between"
+        wrap="nowrap"
+        className="wizard-actions"
+        data-page-foot=""
+        ref={footRoom}
+      >
         <Button
           variant="default"
           disabled={step === 0 || action.isPending || claim.isPending}

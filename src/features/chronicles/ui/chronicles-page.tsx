@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Alert, Button, Paper, Stack, Text } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router'
@@ -27,6 +27,7 @@ import { EpisodesSheet } from './episodes-sheet'
 import { MonogramContext } from './monogram-context'
 import { ThreadsPlace } from './threads-place'
 import { useSeenChronicle } from './use-seen-chronicle'
+import { tabRow } from '@/shared/ui/tab-row'
 import './chronicles.css'
 import './cover.css'
 
@@ -121,7 +122,7 @@ function Chronicles() {
           }
         />
       )}
-      {at !== 'episode' && <Places tabs={tabs} at={at} waiting={shelf === 'loading'} />}
+      {at !== 'episode' && <Places tabs={tabs} waiting={shelf === 'loading'} />}
       <StaleLine queries={[query]} />
       {query.isPending ? (
         reading ? (
@@ -211,25 +212,15 @@ function Chronicles() {
 }
 
 /** The places in use, as `chronicleShelf` lists them; while that is unknown their row keeps its room. */
-function Places({ tabs, at, waiting }: { tabs: CoverTab[]; at: CoverTab; waiting: boolean }) {
+function Places({ tabs, waiting }: { tabs: CoverTab[]; waiting: boolean }) {
   const { t } = useTranslation()
   const campaign = useCampaign()
-  const row = useRef<HTMLElement>(null)
-  // With larger text the row scrolls inside itself: the current place is brought into view.
-  useEffect(() => {
-    const nav = row.current
-    const current = nav?.querySelector<HTMLElement>('[aria-current]')
-    if (!nav || !current) return
-    const [box, tab] = [nav.getBoundingClientRect(), current.getBoundingClientRect()]
-    if (tab.right > box.right) nav.scrollLeft += tab.right - box.right
-    else if (tab.left < box.left) nav.scrollLeft -= box.left - tab.left
-  }, [at, tabs.length])
   if (tabs.length === 0)
     return waiting ? (
       <div className="ink-segments chr-places is-waiting" aria-hidden="true" />
     ) : null
   return (
-    <nav ref={row} className="ink-segments chr-places" aria-label={t('chronicles.places')}>
+    <nav ref={tabRow} className="ink-segments chr-places" aria-label={t('chronicles.places')}>
       {tabs.map((place) => (
         <NavLink
           key={place}

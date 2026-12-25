@@ -118,7 +118,7 @@ export function ListingCard({
       )}
       {canBuy && inCart === 0 && (
         <ActionIcon
-          variant="default"
+          variant="filled"
           size={44}
           disabled={soldOut || remaining <= 0}
           onClick={onAdd}

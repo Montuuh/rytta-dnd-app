@@ -57,6 +57,8 @@ import { CombatantToken } from './token'
 import { CrossedSwordsGlyph } from '@/shared/ui/glyphs/drawings/crossed-swords'
 import { DiceGlyph } from '@/shared/ui/glyphs/drawings/dice'
 import { HeartGlyph } from '@/shared/ui/glyphs/drawings/heart'
+import { tabRow } from '@/shared/ui/tab-row'
+import { footRoom } from '@/shared/ui/foot-room'
 
 type Panel = 'detail' | 'log' | 'add'
 
@@ -351,7 +353,7 @@ function DmConsoleBody({
           !multi &&
           selected?.id === combatant.id &&
           (!wide || (combatant.can_act && combatant.kind !== 'lair')) ? (
-            <div className="key-strip combat-keys" data-grow>
+            <div ref={tabRow} className="key-strip combat-keys" data-grow>
               {combatant.can_act && combatant.kind !== 'lair' && (
                 <>
                   <Button
@@ -448,14 +450,19 @@ function DmConsoleBody({
         }
       />
       {multi && multi.size > 0 && (
-        <div className="combat-multi-bar" role="region" aria-label={t('combat.amount.targets')}>
+        <div
+          className="combat-multi-bar"
+          role="region"
+          aria-label={t('combat.amount.targets')}
+          ref={footRoom}
+        >
           <Text size="sm" fw={600}>
             {t('combat.select.count', { count: multi.size })}
           </Text>
           <Button variant="subtle" onClick={() => setMulti(new Set())}>
             {t('combat.select.clear')}
           </Button>
-          <div className="key-strip combat-keys" data-grow={!wide || undefined}>
+          <div ref={tabRow} className="key-strip combat-keys" data-grow={!wide || undefined}>
             <Button
               variant="default"
               leftSection={<CrossedSwordsGlyph size={18} className="combat-glyph-damage" />}

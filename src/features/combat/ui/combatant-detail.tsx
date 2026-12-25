@@ -58,6 +58,7 @@ import { HeartGlyph } from '@/shared/ui/glyphs/drawings/heart'
 import { TargetGlyph } from '@/shared/ui/glyphs/drawings/target'
 import { conditionGlyphs } from '@/shared/ui/glyphs/conditions'
 import { WordGlyph } from '@/shared/ui/glyphs/word-glyph'
+import { tabRow } from '@/shared/ui/tab-row'
 
 type Props = {
   encounterId: string
@@ -142,7 +143,7 @@ export function CombatantDetail(props: Props) {
           <HpMeter combatant={combatant} />
           <VisuallyHidden aria-live="polite">{applied}</VisuallyHidden>
           {canAct && (
-            <div className="key-strip combat-keys" data-grow>
+            <div ref={tabRow} className="key-strip combat-keys" data-grow>
               <Button
                 variant="default"
                 leftSection={<CrossedSwordsGlyph size={18} className="combat-glyph-damage" />}

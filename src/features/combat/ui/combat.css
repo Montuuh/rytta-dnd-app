@@ -539,15 +539,31 @@ button.combat-row-main:focus-visible {
   }
 }
 .combat-turn-name {
-  font-family: var(--font-title);
-  font-size: var(--fs-h3);
+  /* Of the interface and not of the titles, which is wider: a name of ten letters stays whole. */
+  font-size: var(--fs-body);
   font-weight: 700;
   line-height: 1.25;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+}
+@media (max-width: 30em) {
+  .combat-turn-name {
+    /* Eleven letters between its keys at 390. */
+    font-size: clamp(var(--fs-13), 4.1cqi, var(--fs-15));
+  }
+  .combat-turn-bar:has(.live-quill) .combat-turn-now {
+    padding-inline: 0;
+  }
 }
 /* Keyboard focus never hides under the floating turn bar. */
 :root:has(.combat-turn-bar) {
   scroll-padding-bottom: calc(var(--bottom-nav-h) + 9rem);
+}
+/* With several chosen their bar stands over the turn's. */
+:root:has(.combat-multi-bar) {
+  scroll-padding-bottom: calc(
+    var(--bottom-nav-h) + 28px + var(--combat-turn-bar-h, 0px) + var(--foot-room, 7rem) +
+      env(safe-area-inset-bottom)
+  );
 }
 
 .combat-switch .mantine-Switch-body {

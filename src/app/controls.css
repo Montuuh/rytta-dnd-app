@@ -22,7 +22,7 @@
 }
 .btn-metal {
   /* The theme's plain colour lies under the metal. */
-  --btn-bg: var(--metal-body) var(--app-accent); /* style-ok: under the metal */
+  --btn-bg: var(--metal-body);
   --btn-under: var(--app-accent); /* style-ok: under the metal */
   --btn-ink: var(--metal-ink);
   --btn-edge: 1px solid var(--metal-edge);
@@ -34,7 +34,7 @@
   text-shadow: var(--metal-letter);
 }
 .btn-leather {
-  --btn-bg: var(--leather-body) var(--leather-2);
+  --btn-bg: var(--leather-body);
   --btn-under: var(--leather-2);
   --btn-ink: var(--leather-ink);
   --btn-edge: 1px solid var(--leather-edge);
@@ -43,7 +43,7 @@
   --btn-cut: inset 1px 0 0 var(--leather-cut), inset 2px 0 0 var(--leather-hi);
 }
 .btn-wax {
-  --btn-bg: var(--wax-body) var(--wax-2);
+  --btn-bg: var(--wax-body);
   --btn-under: var(--wax-2);
   --btn-ink: var(--wax-ink);
   --btn-edge: 1px solid var(--wax-edge);
@@ -113,7 +113,7 @@
   --btn-under: var(--sunk-2);
   --btn-ink: var(--sunk-ink);
   border-color: var(--leather-edge);
-  background: var(--sunk-body) var(--sunk-2);
+  background: var(--sunk-body);
   box-shadow: var(--sunk-shadow);
   text-shadow: none;
 }
@@ -148,7 +148,8 @@
     box-shadow: var(--btn-part), var(--btn-light), var(--btn-shadow);
   }
 }
-/* What cannot be pressed has no body. A busy one keeps it: it is only waiting. */
+/* What cannot be pressed has no body, only a faint edge: a dashed one is a place to put something
+   ("Añadir un objeto"). A busy one keeps it: it is only waiting. */
 :where(.btn-metal, .btn-leather, .btn-wax, .btn-quiet, .btn-red):is(
     :disabled,
     [data-disabled],
@@ -157,7 +158,7 @@
   --btn-under: transparent;
   --btn-ink: color-mix(in srgb, var(--app-muted) 80%, var(--app-bg));
   --btn-line: transparent;
-  border: 1px dashed color-mix(in srgb, var(--leather-edge) 75%, transparent);
+  border: 1px solid var(--off-edge);
   background: none;
   box-shadow: none;
   color: var(--btn-ink);
@@ -212,7 +213,7 @@
   padding: 0;
   border: 1px solid var(--leather-edge);
   border-radius: var(--r-2);
-  background: var(--leather-body) var(--leather-2);
+  background: var(--leather-body);
   box-shadow: var(--leather-shadow);
   color: var(--leather-ink);
 }
@@ -308,7 +309,7 @@
 .mantine-SegmentedControl-indicator,
 .mantine-SegmentedControl-label[data-active]::before {
   border-radius: 0;
-  background: var(--sunk-body) var(--sunk-2);
+  background: var(--sunk-body);
   box-shadow: var(--sunk-shadow);
 }
 .mantine-SegmentedControl-control {
@@ -349,19 +350,19 @@ fieldset:disabled .mantine-SegmentedControl-label {
   padding-inline: var(--chip-padding);
   border: 1px solid var(--leather-edge);
   border-radius: var(--r-2);
-  background: var(--leather-body) var(--leather-2);
+  background: var(--leather-body);
   box-shadow: var(--leather-shadow);
   color: var(--leather-ink);
   font-weight: 600;
 }
 .mantine-Chip-label[data-checked]:not([data-disabled]) {
-  background: var(--sunk-body) var(--sunk-2);
+  background: var(--sunk-body);
   box-shadow: var(--sunk-shadow);
   color: var(--sunk-ink);
 }
 .mantine-Chip-label[data-disabled] {
   min-height: 44px;
-  border: 1px dashed color-mix(in srgb, var(--leather-edge) 75%, transparent);
+  border: 1px solid var(--off-edge);
   border-radius: var(--r-2);
   background: none;
   color: color-mix(in srgb, var(--app-muted) 80%, var(--app-bg));
@@ -398,7 +399,8 @@ fieldset:disabled .mantine-SegmentedControl-label {
   content: none;
 }
 /* Tabs that do not fit never go to a second row: theirs slides, and fades where more of it waits
-   (`tabRow` in shared/ui says where). */
+   (`tabRow` in shared/ui says where). A strip of keys does the same. */
+.key-strip,
 .mantine-Tabs-list:not([data-orientation='vertical']),
 .ink-segments,
 .view-switch.mantine-SegmentedControl-root {
@@ -413,7 +415,9 @@ fieldset:disabled .mantine-SegmentedControl-label {
 :is(.mantine-Tabs-list, .ink-segments, .view-switch)::-webkit-scrollbar {
   display: none;
 }
-:is(.mantine-Tabs-list, .ink-segments, .view-switch)[data-slides] {
+:is(.key-strip, .mantine-Tabs-list, .ink-segments, .view-switch)[data-slides] {
+  /* The lip under a strip lies outside its box. */
+  mask-clip: no-clip;
   mask-image: linear-gradient(
     90deg,
     transparent,
@@ -422,10 +426,10 @@ fieldset:disabled .mantine-SegmentedControl-label {
     transparent
   );
 }
-:is(.mantine-Tabs-list, .ink-segments, .view-switch)[data-moved] {
+:is(.key-strip, .mantine-Tabs-list, .ink-segments, .view-switch)[data-moved] {
   --fade-start: 2.5rem;
 }
-:is(.mantine-Tabs-list, .ink-segments, .view-switch)[data-more] {
+:is(.key-strip, .mantine-Tabs-list, .ink-segments, .view-switch)[data-more] {
   --fade-end: 2.5rem;
 }
 .mantine-Tabs-tab,
@@ -569,7 +573,7 @@ html[data-mantine-color-scheme] .mantine-Input-wrapper[data-variant='default'] {
 .mantine-CheckboxIndicator-indicator:is([data-checked], [data-indeterminate]):not([data-disabled]),
 .mantine-RadioIndicator-indicator[data-checked]:not([data-disabled]) {
   border-color: var(--metal-edge);
-  background: var(--metal-body) var(--app-accent); /* style-ok: under the metal */
+  background: var(--metal-body);
   box-shadow: inset 0 1px 0 var(--metal-hi);
 }
 .mantine-Checkbox-icon,
@@ -646,7 +650,7 @@ html[data-mantine-color-scheme] .mantine-Input-wrapper[data-variant='default'] {
   content: none;
 }
 .mantine-Switch-input:disabled + .mantine-Switch-track {
-  border-style: dashed;
+  border-color: var(--off-edge);
   background-color: transparent;
   box-shadow: none;
   opacity: 0.65;
@@ -758,7 +762,7 @@ html[data-mantine-color-scheme] .mantine-Input-wrapper[data-variant='default'] {
     background: Highlight;
     color: HighlightText;
   }
-  .key-strip > * + *,
+  .key-strip.key-strip > * + *,
   .mantine-SegmentedControl-control:not(:first-of-type) {
     border-inline-start: 1px solid CanvasText;
   }
@@ -770,6 +774,10 @@ html[data-mantine-color-scheme] .mantine-Input-wrapper[data-variant='default'] {
   }
   .mantine-Switch-thumb {
     border: 1px solid CanvasText;
+  }
+  /* A colour of its own on a drawing would stay: it takes the ink of the words beside it. */
+  :is(.glyph, .lucide):is(.glyph, .lucide):is(.glyph, .lucide):is(.glyph, .lucide) {
+    color: inherit;
   }
   .mantine-Switch-input:checked + .mantine-Switch-track .mantine-Switch-thumb {
     forced-color-adjust: none;

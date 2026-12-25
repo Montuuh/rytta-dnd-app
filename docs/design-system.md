@@ -43,7 +43,8 @@ A Mantine `Button` or `ActionIcon` takes one of four roles from its variant and 
 - A button or a link drawn by hand is `className="btn btn-leather"` (`btn` is its box, 44px).
 - Pressed, it sinks 2px in `--press` (80ms); with reduced motion it only darkens. A toggle with
   `aria-pressed="true"` stays sunk, whatever its role.
-- Disabled (`disabled`, `data-disabled` or `aria-disabled`) it has no body, only a dashed edge. Busy
+- Disabled (`disabled`, `data-disabled` or `aria-disabled`) it has no body, only a plain faint edge
+  (`--off-edge`): a dashed edge is a place to put something ("Añadir un objeto", "Dejar algo"), never a key. Busy
   (`loading` or `aria-busy`) it keeps the body and shows the spinner in its own ink.
 - Several actions in one plate with a cut: `Button.Group`, or `.btn-split` around buttons of one role.
 - The lip under a button takes 3px: leave at least 4px of padding under a row of buttons inside anything
@@ -140,7 +141,7 @@ A link in a text is ink over a fine line: Mantine `Anchor`, or `.quiet-word` by 
 - **The fight**: the actions on a combatant are one `.key-strip.combat-keys`, with the glyph of damage and healing in its
   colour. Whoever acts is lit with `--metal-2` and a rail of `--mark`; the tube of the defeated is grey.
 - **Commerce**: a product is one ruled line with its painting, name, rarity and weight, price, what one owns and how many
-  are left. Its key is leather; metal is for the cart and for buying. An order is a receipt whose foot is the gold. A
+  are left. Its key is metal, as the cart's and the one that buys: adding is what the Player comes to do. An order is a receipt whose foot is the gold. A
   trade lies on `.wood` and is closed with wax. The Treasury's sheets share `economy/ui/sheet.css`; the tone of a slip is
   in its torn edge and always comes with words.
 - **Titles** h1 to h3 take the title face by themselves; names in rows stay in Inter. The title of a DM's panel is a

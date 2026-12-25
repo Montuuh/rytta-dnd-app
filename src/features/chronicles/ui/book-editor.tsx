@@ -88,6 +88,7 @@ import { PicturePicker } from './book-pictures'
 import { Figure } from './book-render'
 import { useBookFailed, useSaveFailed } from './feedback'
 import { PictureImage } from './picture-thumb'
+import { tabRow } from '@/shared/ui/tab-row'
 
 /** RYT-216: writing a chapter (L2 A). Loaded on demand, so reading never pays for the editor. */
 
@@ -1009,6 +1010,7 @@ function Bubble({ editor }: { editor: Editor }) {
   return (
     <BubbleMenu
       editor={editor}
+      ref={tabRow}
       className="chr-book-bubble key-strip"
       role="toolbar"
       aria-label={t('book.formatting')}
@@ -1089,6 +1091,7 @@ function KeyboardBar({
   const keep = (event: { preventDefault: () => void }) => event.preventDefault()
   return (
     <div
+      ref={tabRow}
       className="chr-book-kb key-strip"
       role="toolbar"
       aria-label={t('book.editorTools')}

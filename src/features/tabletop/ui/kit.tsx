@@ -17,6 +17,7 @@ import {
   type Tool,
 } from './tools'
 import { damageColors } from './palette'
+import { tabRow } from '@/shared/ui/tab-row'
 
 /**
  * The cartographer's kit: one radio group of square keys (glyph, word and the key letter engraved
@@ -60,6 +61,7 @@ export function ToolKit({
   }
   return (
     <div
+      ref={tabRow}
       className={`tt-kit key-strip is-${variant}`}
       role="radiogroup"
       aria-label={t('tabletop.kit.label')}

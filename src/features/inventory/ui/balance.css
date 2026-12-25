@@ -90,6 +90,20 @@
 .balance-relief + .balance-relief {
   margin-top: 6px;
 }
+@media (forced-colors: active) {
+  .balance-track {
+    border: 1px solid CanvasText;
+  }
+  .balance-notch,
+  .balance-token {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .balance-token {
+    background: Highlight;
+    box-shadow: 0 0 0 2px Canvas;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .balance-token {
     transition: none;

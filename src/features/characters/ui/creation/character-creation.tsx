@@ -61,6 +61,8 @@ import { useLeaveGuard } from '@/shared/ui/use-leave-guard'
 import { useResourceNames } from '../resource-names'
 import { useSubmitGuard } from '../use-submit-guard'
 import { LibraryWait } from './library-wait'
+import { tabRow } from '@/shared/ui/tab-row'
+import { footRoom } from '@/shared/ui/foot-room'
 
 const fromRow = (sheet: SheetRow): SheetDraft =>
   sheet.build
@@ -516,7 +518,7 @@ function Wizard({
       )}
       {editing && (
         <nav aria-label={t('wizard.progress', { current: index + 1, total: steps.length })}>
-          <div className="key-strip">
+          <div ref={tabRow} className="key-strip">
             {steps.map((step, position) => (
               <UnstyledButton
                 key={step}
@@ -600,7 +602,13 @@ function Wizard({
           </Text>
         )}
       </div>
-      <Group justify="space-between" wrap="nowrap" className="wizard-actions">
+      <Group
+        justify="space-between"
+        wrap="nowrap"
+        className="wizard-actions"
+        data-page-foot=""
+        ref={footRoom}
+      >
         <Button
           variant="default"
           disabled={index === 0 || action.isPending}

@@ -58,6 +58,7 @@ import { localizedName } from '@/shared/lib/translations'
 import { AccessChips } from './shop-controls'
 import { useGp } from './use-gp'
 import { EmptyNote, GoldAmount } from './visuals'
+import { tabRow } from '@/shared/ui/tab-row'
 import '@/shared/ui/pick-dock.css'
 import '@/shared/ui/rows.css'
 import './admin.css'
@@ -657,7 +658,12 @@ export function AddItemsDrawer({
               <EmptyNote icon={PackageOpen}>{t('admin.listing.noItems')}</EmptyNote>
             ) : (
               <>
-                <div className="key-strip" role="group" aria-label={t('shop.filterKind')}>
+                <div
+                  ref={tabRow}
+                  className="key-strip"
+                  role="group"
+                  aria-label={t('shop.filterKind')}
+                >
                   {(['all', ...itemCategories] as const)
                     .filter((c) => c === 'all' || available.some((i) => i.category === c))
                     .map((c) => (

@@ -375,7 +375,7 @@
   font-variant-numeric: lining-nums tabular-nums;
   font-weight: 700;
 }
-/* Unavailable reads in shape too: a dashed key with a lighter cost, not only another colour. */
+/* Unavailable reads in shape too: a key without a body and a lighter cost, not only another colour. */
 .resource-spend[aria-disabled] {
   font-weight: 500;
 }

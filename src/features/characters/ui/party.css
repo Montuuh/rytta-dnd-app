@@ -132,8 +132,8 @@
 .party-conditions {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 14px;
-  margin: 0;
+  gap: 0 14px;
+  margin: -6px 0;
   padding: 0;
   font-size: var(--fs-meta);
   font-weight: 600;
@@ -142,6 +142,8 @@
 .party-conditions li {
   display: inline-flex;
   align-items: center;
+  /* The reach of a finger, with a row of them over another. */
+  min-height: 44px;
   gap: 6px;
 }
 .party-conditions svg {

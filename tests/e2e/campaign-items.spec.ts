@@ -42,6 +42,8 @@ test('RYT-181 the loot view picks alphabetically, toggles recipients, delivers i
   const dialog = page.getByRole('dialog', { name: 'Repartir botín' })
   // With no line yet the view opens on the picker, its search focused.
   await expect(dialog.getByRole('searchbox', { name: 'Buscar objeto para añadir' })).toBeFocused()
+  // Back stands on a phone where the key that opened the view was.
+  await handOff(page)
   // Back leaves a view with nothing to deliver: the fixed action says so and waits.
   await dialog.getByRole('button', { name: 'Volver', exact: true }).click()
   await expect(dialog.getByRole('button', { name: /^Entregar/ })).toBeDisabled()

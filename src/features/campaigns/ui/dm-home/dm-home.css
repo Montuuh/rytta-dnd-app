@@ -109,8 +109,9 @@
 }
 
 /* The calm states keep one height with their thin line (RYT-263: "sin fecha" goes when a session
-   opens), so opening a session moves nothing under the thumb. The card takes what the line leaves. */
-.dm-now-stack:has(> :is([data-state='thread'], [data-state='session'], [data-state='first'])) {
+   opens), so opening a session moves nothing under the thumb. The card takes what the line leaves.
+   Before the first session there is only a key: a hole kept under it would say nothing. */
+.dm-now-stack:has(> :is([data-state='thread'], [data-state='session'])) {
   grid-template-rows: 1fr;
   min-block-size: 19rem;
 }

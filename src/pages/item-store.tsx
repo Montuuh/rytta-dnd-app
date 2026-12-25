@@ -90,6 +90,8 @@ import { localizedName } from '@/shared/lib/translations'
 import { StoreCards, StoreList, StoreTable } from './item-store-views'
 import { GiftGlyph } from '@/shared/ui/glyphs/drawings/gift'
 import { LoadError } from '@/shared/ui/load-error'
+import { tabRow } from '@/shared/ui/tab-row'
+import { footRoom } from '@/shared/ui/foot-room'
 import './item-store.css'
 
 const viewKey = 'rytta-store-view'
@@ -602,7 +604,7 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
     />
   )
   const viewToggle = all.length > 0 && (
-    <div className="key-strip" role="group" aria-label={t('store.view')}>
+    <div ref={tabRow} className="key-strip" role="group" aria-label={t('store.view')}>
       {(['list', 'table', 'cards'] as const).map((key) => {
         const Icon = viewIcons[key]
         return (
@@ -899,6 +901,7 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
             )}
             {presentCategories.length > 1 && (
               <div
+                ref={tabRow}
                 className="key-strip store-categories"
                 role="group"
                 aria-label={t('store.categories')}
@@ -1062,7 +1065,11 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
             </div>
             {sheetItem && pane && renderSheet(sheetItem, 'pane')}
           </div>
-          {phone && lootButton && <div className="store-loot-dock">{lootButton}</div>}
+          {phone && lootButton && (
+            <div className="store-loot-dock" data-page-foot="" ref={footRoom}>
+              {lootButton}
+            </div>
+          )}
         </Tabs.Panel>
       </Tabs>
 

@@ -66,7 +66,7 @@ export function EditLine({
           {t('panel.editingShort')}
         </Text>
         <Button
-          variant="default"
+          variant="subtle"
           className="edit-line-action"
           aria-disabled={pending || undefined}
           onClick={() => !pending && onCancel()}

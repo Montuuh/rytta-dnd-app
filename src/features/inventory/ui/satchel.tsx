@@ -28,6 +28,7 @@ import { ItemThing } from './item-thing'
 import { categoryGlyphs } from './item-visuals'
 import { LyingThing } from './lying-thing'
 import { useWeightFormat } from './use-weight'
+import { tabRow } from '@/shared/ui/tab-row'
 import '@/shared/ui/rows.css'
 import '@/shared/ui/wood.css'
 import './satchel.css'
@@ -111,7 +112,7 @@ export function Satchel({
         definitions={definitions}
       />
       <div className="satchel-tools">
-        <div className="key-strip" role="group" aria-label={t('inventory.filter')}>
+        <div ref={tabRow} className="key-strip" role="group" aria-label={t('inventory.filter')}>
           {(['all', ...itemCategories] as const)
             .filter((category) => category === 'all' || present.has(category))
             .map((category) => {

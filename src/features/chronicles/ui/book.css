@@ -342,7 +342,7 @@ html[data-mantine-color-scheme='light'] .chr-book-drawer {
   cursor: default;
 }
 .chr-book-tool[aria-pressed='true'] {
-  background: var(--sunk-body) var(--sunk-2);
+  background: var(--sunk-body);
   box-shadow: var(--sunk-shadow);
   color: var(--sunk-ink);
 }

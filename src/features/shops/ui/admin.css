@@ -327,7 +327,7 @@
   cursor: default;
 }
 .type-tile:has(:disabled):not(:has(:checked)) {
-  border-style: dashed;
+  border-color: var(--off-edge);
   background: none;
   box-shadow: none;
   color: var(--app-muted);

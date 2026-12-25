@@ -469,7 +469,7 @@ html:has(.trade-dock) body {
   color: var(--metal-ink);
 }
 .trade-icon[aria-disabled='true'] {
-  border-style: dashed;
+  border-color: var(--off-edge);
   background: var(--app-surface);
   box-shadow: none;
   color: var(--app-muted);

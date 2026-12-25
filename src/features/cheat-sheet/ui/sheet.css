@@ -243,6 +243,6 @@ html .chs-content.chs-whole {
 .chs-trigger[aria-expanded='true'] {
   --btn-under: var(--sunk-2);
   --btn-ink: var(--sunk-ink);
-  background: var(--sunk-body) var(--sunk-2);
+  background: var(--sunk-body);
   box-shadow: var(--sunk-shadow);
 }

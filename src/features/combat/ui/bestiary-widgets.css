@@ -32,7 +32,7 @@
   min-height: 44px;
   border: 1px solid var(--leather-edge);
   border-radius: var(--r-2);
-  background: var(--leather-body) var(--leather-2);
+  background: var(--leather-body);
   box-shadow: var(--leather-shadow);
   color: var(--leather-ink);
   font: inherit;
@@ -57,7 +57,7 @@
 }
 :is(.bst-tile, .bst-seal):has(input:checked),
 .bst-tier[aria-pressed='true'] {
-  background: var(--sunk-body) var(--sunk-2);
+  background: var(--sunk-body);
   box-shadow: var(--sunk-shadow);
   color: var(--sunk-ink);
 }
@@ -67,7 +67,7 @@
   outline-offset: 2px;
 }
 .bst-tile[data-disabled] {
-  border: 1px dashed color-mix(in srgb, var(--leather-edge) 75%, transparent);
+  border: 1px solid var(--off-edge);
   background: none;
   box-shadow: none;
   color: var(--app-muted);
@@ -127,7 +127,7 @@
   color: var(--app-text);
 }
 .bst-type-tiles .bst-tile:has(input:checked) {
-  background: var(--leather-body) var(--leather-2);
+  background: var(--leather-body);
   box-shadow: var(--select-underline);
   color: var(--leather-ink);
 }

@@ -11,7 +11,7 @@ import {
   TextInput,
   UnstyledButton,
 } from '@mantine/core'
-import { useElementSize } from '@mantine/hooks'
+import { useElementSize, useMergedRef } from '@mantine/hooks'
 import {
   Ban,
   Check,
@@ -72,6 +72,8 @@ import { ChestGlyph } from '@/shared/ui/glyphs/drawings/chest'
 import { CrossedSwordsGlyph } from '@/shared/ui/glyphs/drawings/crossed-swords'
 import { RarityMark } from '@/shared/ui/rarity-mark'
 import { LoadError } from '@/shared/ui/load-error'
+import { tabRow } from '@/shared/ui/tab-row'
+import { footRoom } from '@/shared/ui/foot-room'
 import '@/shared/ui/rows.css'
 import './pack-choice.css'
 
@@ -139,6 +141,7 @@ export function PackChoice({
   const lastTicked = useRef<string | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const barRef = useRef<HTMLDivElement>(null)
+  const barFoot = useMergedRef(barRef, footRoom)
   /** When the control that had focus is gone (a row hidden away), focus lands on `fallback`, else
    *  on the bar's first button, else on the search field. After a write it always moves there:
    *  the button that started it (Apply, Undo, Remove in the dialog) is gone. */
@@ -497,7 +500,13 @@ export function PackChoice({
           : null
   const bar =
     barMode || failed ? (
-      <div className="pick-bar" role="region" aria-label={t('pick.barLabel')} ref={barRef}>
+      <div
+        className="pick-bar"
+        role="region"
+        aria-label={t('pick.barLabel')}
+        data-page-foot=""
+        ref={barFoot}
+      >
         {failed && (
           <Text size="sm" c="red" role="alert" className="pick-bar-error">
             {t(
@@ -598,7 +607,12 @@ export function PackChoice({
           )}
         </div>
         {!wide && presetsBlock}
-        <div className="pick-shows key-strip" role="group" aria-label={t('pick.showLabel')}>
+        <div
+          ref={tabRow}
+          className="pick-shows key-strip"
+          role="group"
+          aria-label={t('pick.showLabel')}
+        >
           {(['all', 'held', 'changed', 'hidden'] as const)
             .filter(
               (show) =>

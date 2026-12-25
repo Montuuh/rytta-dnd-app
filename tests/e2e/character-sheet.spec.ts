@@ -1177,7 +1177,8 @@ test('RYT-102 resources: add the missing ones, refused options, once-per-turn ma
     .first()
   await expect(flurry).toHaveAttribute('aria-disabled', 'true')
   await expect(flurry).toHaveCSS('font-weight', '500')
-  await expect(flurry).toHaveCSS('border-top-style', 'dashed')
+  // No body: a dashed edge would be a place to put something.
+  await expect(flurry).toHaveCSS('background-image', 'none')
   // aria-disabled keeps it focusable; a press names the reason and outlines the resource.
   await flurry.focus()
   await page.keyboard.press('Enter')

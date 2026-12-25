@@ -360,6 +360,12 @@ html:has(.item-store) {
 .store-loot-dock .store-loot {
   height: 48px;
 }
+/* Forced colours take the fade away: the list would be read through it. */
+@media (forced-colors: active) {
+  .store-loot-dock {
+    background: Canvas;
+  }
+}
 /* With large text it would hide a row of the few that fit: it ends the list instead. */
 @container item-store (max-width: 16rem) {
   .store-loot-dock {

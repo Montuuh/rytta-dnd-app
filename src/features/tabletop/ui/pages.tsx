@@ -45,6 +45,7 @@ import { PhoneChip, PhoneStrip, PhoneTools } from './phone-map'
 import { TableScreen } from './table-screen'
 import { useTurnAnnouncement } from './use-turn-announcement'
 import { useBoardView } from './viewport'
+import { tabRow } from '@/shared/ui/tab-row'
 import './tabletop.css'
 
 /** How far one arrow key moves the map, in screen pixels. */
@@ -507,7 +508,12 @@ function PlayerTabletop({ campaignId }: { campaignId: string }) {
           </div>
           <div className="tt-board-frame tt-player-board" ref={noticesOverBoard}>
             {world}
-            <div className="tt-zoom key-strip" role="group" aria-label={t('tabletop.zoom.label')}>
+            <div
+              ref={tabRow}
+              className="tt-zoom key-strip"
+              role="group"
+              aria-label={t('tabletop.zoom.label')}
+            >
               <button
                 type="button"
                 className="tt-icon-button"

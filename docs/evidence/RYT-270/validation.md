@@ -31,7 +31,8 @@ The phone's bottom bar keeps its look: the UI review compared it with the build 
     that opened the loot was, and the guard of the second tap ignored the immediate press of the spec: the specs wait as a hand does.
 - After it, the last three rules of style (`95d725db`) and the specs (`e773ab71`) were tested with the specs they touch, not with the whole
   suite: gold, reward, loot, roster, characters, combat, materials. What failed there with the machine at its limit passes repeated
-  with two workers.
+  with two workers. One, the DM's history of a
+  character, pressed a switch by force in the tenth of a second in which its line is still opening: it waits for it now.
 - New: `materials.spec.ts` (forced colours, floating bars, the keyboard's walk over docked keys), `material-pieces.test.ts`,
   `materials.test.ts`, `key-strips.test.ts`, `glyphs.test.ts`, `style-rules.test.ts` and the contrast of the materials in the fourteen
   themes.

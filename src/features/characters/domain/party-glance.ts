@@ -10,7 +10,7 @@ export type GlanceFace = {
   name: string
   classKey: string | null
   /** Null for a draft sheet or a sheet whose hit points are not known. */
-  life: { current: number; max: number; ratio: number; tempRatio: number; tone: HpTone } | null
+  life: { current: number; max: number; temp: number; tone: HpTone } | null
   draft: boolean
   /** The first conditions, drawn as icons. */
   conditions: Condition[]
@@ -21,12 +21,6 @@ export type GlanceFace = {
   turn: boolean
   /** The link's accessible name: "Sael, 9 de 27 puntos de golpe, envenenado". */
   label: string
-}
-
-function lifeOf(current: number, max: number, temp: number) {
-  const { ratio, tone } = hpTone(current, max)
-  const tempRatio = Math.min(100 - ratio, Math.round((temp / Math.max(1, max)) * 100))
-  return { current, max, ratio, tempRatio, tone }
 }
 
 /**
@@ -46,7 +40,7 @@ export function glanceFaces(
       const { current_hp: current, max_hp: max } = member
       const life =
         member.sheet_status === 'complete' && current !== null && max !== null
-          ? lifeOf(current, max, temp)
+          ? { current, max, temp, tone: hpTone(current, max).tone }
           : null
       const conditions = member.conditions ?? []
       const concentration = member.concentration?.trim() ? member.concentration.trim() : null

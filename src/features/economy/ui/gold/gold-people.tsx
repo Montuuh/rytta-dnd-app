@@ -36,11 +36,11 @@ export function GoldPeople({
   const gp = (value: number) => t('economy.gp', { value: formatGold(value, i18n.language) })
   const byId = new Map(rows.map((row) => [row.id, row]))
   return (
-    <fieldset className="gd-field">
-      <legend className="gd-legend">
+    <fieldset className="eco-field">
+      <legend className="eco-legend">
         {t(direction === 'give' ? 'gold.who.give' : 'gold.who.charge')}
       </legend>
-      <ul className="gd-people">
+      <ul className="rows">
         {people.map((person) => {
           const row = byId.get(person.id)
           const on = selected.includes(person.id)
@@ -49,14 +49,14 @@ export function GoldPeople({
           return (
             <li key={person.id} className="gd-person" data-on={on || undefined}>
               <Checkbox
-                className="gd-check"
+                className="eco-check"
                 checked={on}
                 disabled={locked}
                 onChange={() => onToggle(person.id)}
                 label={
-                  <span className="gd-person-line">
-                    <span className="gd-person-name user-copy">{person.name}</span>
-                    <span className="gd-person-purse tabular" data-short={short || undefined}>
+                  <span className="eco-person-line">
+                    <span className="eco-person-name user-copy">{person.name}</span>
+                    <span className="eco-person-purse tabular" data-short={short || undefined}>
                       {moved
                         ? t('gold.purse.after', {
                             delta: `${row.delta > 0 ? '+' : MINUS}${formatGold(Math.abs(row.delta), i18n.language)}`,

@@ -27,13 +27,13 @@ export function EventRow({
         <p className="mk-event-name user-copy">{event.name}</p>
         <p className="mk-event-percent tabular">{text.percent(event.percent)}</p>
       </div>
-      <p className="mk-quiet">{text.scope(event, snapshot)}</p>
-      <p className="mk-quiet user-copy">
+      <p className="eco-quiet">{text.scope(event, snapshot)}</p>
+      <p className="eco-quiet user-copy">
         {event.player_line
           ? t('market.row.players', { line: event.player_line })
           : t('market.row.silent')}
       </p>
-      <p className="mk-quiet">
+      <p className="eco-quiet">
         {active || !event.ended_at
           ? t('market.row.since', { date: text.date(event.started_at) })
           : t('market.row.until', {
@@ -44,7 +44,6 @@ export function EventRow({
       {active && onEnd && (
         <Button
           variant="subtle"
-          color="gray"
           className="mk-event-end"
           aria-label={t('market.row.endNamed', { name: event.name })}
           onClick={() => onEnd(event)}

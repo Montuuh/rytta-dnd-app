@@ -14,8 +14,7 @@
   --chs-dim: color-mix(in srgb, var(--app-bg) 35%, var(--app-surface));
   --chs-lit: var(--app-hero);
   --chs-bar: color-mix(in srgb, var(--app-bg) 88%, black);
-  --chs-picked: color-mix(in srgb, var(--app-accent) 12%, var(--app-surface));
-  --chs-rule: color-mix(in srgb, var(--app-accent) 28%, var(--app-border));
+  --chs-rule: color-mix(in srgb, var(--rule) 60%, transparent);
   --chs-ink: color-mix(in srgb, var(--app-text) 76%, var(--app-muted));
   --chs-fold: linear-gradient(90deg, #0a0604, #2f2218 48%, #0a0604);
   --chs-brass: linear-gradient(90deg, #5d421f, #e3bd7b 38%, #b98a45 60%, #543a1a);
@@ -37,8 +36,6 @@ html[data-mantine-color-scheme='light'] .chs-content {
   --chs-dim: color-mix(in srgb, var(--app-hero) 55%, var(--app-surface));
   --chs-lit: var(--app-surface);
   --chs-bar: var(--app-raised);
-  --chs-picked: var(--app-surface);
-  --chs-rule: color-mix(in srgb, var(--app-accent-secondary) 45%, var(--app-border));
   --chs-fold: linear-gradient(90deg, #8f744f, #d9c39c 46%, #a58a62);
   --chs-brass: linear-gradient(90deg, #7a551f, #f3d795 36%, #c4974c 62%, #6b4a1c);
   --chs-brass-edge: #5a3d15;
@@ -46,10 +43,10 @@ html[data-mantine-color-scheme='light'] .chs-content {
 }
 .chs-content[data-phone] {
   border-radius: var(--r-3) var(--r-3) 0 0;
-  border-top: 1px solid color-mix(in srgb, var(--app-accent) 40%, var(--app-border));
+  border-top: 1px solid var(--rule);
 }
 .chs-content:not([data-phone], .chs-whole) {
-  border-left: 1px solid color-mix(in srgb, var(--app-accent) 40%, var(--app-border));
+  border-left: 1px solid var(--rule);
 }
 .chs-body {
   height: 100%;
@@ -94,54 +91,36 @@ html[data-mantine-color-scheme='light'] .chs-content {
   display: flex;
   flex-wrap: wrap;
   background: var(--chs-bar);
-  border-top: 1px solid var(--app-border);
 }
 .chs-tab {
   flex: 1 1 auto;
   min-height: 48px;
   padding: 4px;
-  border: 0;
-  background: none;
-  color: var(--app-muted);
-  font: inherit;
+  font-family: inherit;
   font-size: var(--fs-15);
-  font-weight: 700;
   line-height: 1.2;
   text-align: center;
-  white-space: nowrap;
   cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
+  white-space: nowrap;
 }
-.chs-tab[aria-selected='true'] {
-  background: var(--chs-picked);
-  box-shadow: inset 0 3px 0 var(--app-accent);
-  color: var(--app-accent);
-}
-.chs-tab:focus-visible {
-  outline: 3px solid var(--app-focus);
-  outline-offset: -4px;
-}
-@media (hover: hover) {
-  .chs-tab:hover {
-    color: var(--app-text);
-  }
-  .chs-tab[aria-selected='true']:hover {
-    color: var(--app-accent);
-  }
-}
+/* Under the leaves, the rule and its marker are on the side of the leaf. */
 [data-phone] .chs-tabs {
   order: 2;
   padding-bottom: env(safe-area-inset-bottom);
+  box-shadow: inset 0 1px 0 var(--rule);
 }
 [data-phone] .chs-tab {
   min-height: 54px;
+}
+[data-phone] .chs-tab[data-active]::after {
+  inset: 0 8px auto;
+  border-radius: 0 0 var(--r-1) var(--r-1);
 }
 
 .chs-in {
   position: relative;
   flex: 1;
   min-height: 0;
-  border-top: 1px solid var(--app-border);
 }
 .chs-in > .chs-leaf {
   position: absolute;
@@ -183,9 +162,10 @@ html[data-mantine-color-scheme='light'] .chs-content {
   inset-inline: 1.5px;
   height: 50px;
   border-radius: var(--r-1);
+  /* style-ok: the brass is the same in every theme */
   background:
-    repeating-linear-gradient(180deg, transparent 0 9px, rgba(40, 22, 6, 0.8) 9px 10px),
-    var(--chs-brass);
+    repeating-linear-gradient(180deg, transparent 0 9px, #281606cc 9px 10px), var(--chs-brass);
+  /* style-ok: the brass is the same in every theme */
   box-shadow:
     0 0 0 0.5px var(--chs-brass-edge),
     0 1px 3px var(--chs-brass-edge);
@@ -223,7 +203,6 @@ html[data-mantine-color-scheme='light'] .chs-content {
 .chs-failure .mantine-Button-root {
   margin-left: -10px;
   padding-inline: 10px;
-  color: var(--app-accent);
 }
 
 /* At the side of the fight or the map: a column of the page, under the header and its notices, and
@@ -248,10 +227,7 @@ html[data-mantine-color-scheme='light'] .chs-content {
 }
 
 /* Whole: the screen stands open, four leaves hinged one to another. */
-.chs-whole {
-  background: var(--chs-bar);
-}
-html[data-mantine-color-scheme='light'] .chs-whole {
+html .chs-content.chs-whole {
   background: var(--chs-bar);
 }
 .chs-whole .chs-body {
@@ -262,20 +238,11 @@ html[data-mantine-color-scheme='light'] .chs-whole {
   min-height: 46px;
   padding-inline: 19px 9px;
 }
-.chs-whole .chs-in {
-  border-top: 0;
-}
-.chs-tool .mantine-Button-section {
-  color: var(--app-accent);
-}
-.chs-tool[aria-expanded='true'] {
-  border-color: var(--app-accent);
-  box-shadow: var(--select-underline);
-}
-
-/* The button in the header, while its sheet is open. */
+/* What opened something stays down while it is open: the header's button, and the two of the head. */
+.chs-tool[aria-expanded='true'],
 .chs-trigger[aria-expanded='true'] {
-  border-color: var(--app-accent);
-  background: color-mix(in srgb, var(--app-accent) 16%, var(--app-raised));
-  box-shadow: var(--select-underline);
+  --btn-under: var(--sunk-2);
+  --btn-ink: var(--sunk-ink);
+  background: var(--sunk-body) var(--sunk-2);
+  box-shadow: var(--sunk-shadow);
 }

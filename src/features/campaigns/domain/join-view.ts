@@ -95,10 +95,3 @@ export function joinPeople(
   const names = [...dmNames, ...memberNames]
   return { names, more: Math.max(0, count - names.length) }
 }
-
-/** One or two letters for a round face: the first letters of the first two words. */
-export function initialsOf(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean)
-  const letters = words.slice(0, 2).map((word) => [...word][0] ?? '')
-  return letters.join('').toLocaleUpperCase() || '?'
-}

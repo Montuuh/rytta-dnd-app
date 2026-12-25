@@ -70,20 +70,8 @@
   font-size: var(--fs-meta);
 }
 
-.join-sheet {
-  border-radius: var(--r-3) var(--r-3) 0 0;
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-}
-
-.join-sheet-title {
-  font-family: var(--font-title);
-  font-size: var(--fs-h3);
-  font-weight: 700;
-}
-
 /* I3 A: the cover on top, then who invites, the table's name and who is already in. */
-/* Beats the phone rule that pads every Paper in main: the cover runs to the card's edges. */
-.join-page .join-card {
+.join-card {
   overflow: hidden;
   padding: 0;
 }
@@ -122,18 +110,13 @@
   min-width: 0;
 }
 
-.join-face {
-  --avatar-bg: var(--app-raised);
-  --avatar-color: var(--app-text);
-  --avatar-bd: 1px solid var(--app-border);
+.join-faces {
+  display: flex;
   flex: none;
-  font-weight: 650;
-  box-shadow: 0 0 0 2px var(--app-surface);
 }
 
-.join-face .mantine-Avatar-placeholder {
-  background: var(--app-raised);
-  color: var(--app-text);
+.join-faces > * + * {
+  margin-inline-start: -8px;
 }
 
 .join-role {
@@ -141,7 +124,7 @@
   align-items: flex-start;
   gap: 12px;
   padding-block: 12px;
-  border-block: 1px solid var(--app-border);
+  border-block: 1px solid var(--hairline);
 }
 
 .join-role p {
@@ -153,14 +136,7 @@
   display: grid;
   place-items: center;
   flex: none;
-  color: var(--app-accent);
-}
-
-.join-role-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--r-2);
-  background: var(--app-raised);
+  color: var(--app-muted);
 }
 
 .join-actions {
@@ -176,7 +152,7 @@
 }
 
 /* Waiting and every outcome: an icon, one sentence, at most one line of detail and one action. */
-.join-page .join-state {
+.join-state {
   display: grid;
   justify-items: center;
   gap: 10px;
@@ -187,13 +163,6 @@
 .join-state p {
   margin: 0;
   max-width: 26rem;
-}
-
-.join-state-icon {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: var(--app-raised);
 }
 
 .join-state-title {
@@ -212,12 +181,8 @@
 
 .join-entry {
   max-width: 30rem;
-}
-
-@media (max-width: 47.99em) {
-  .join-page .join-entry {
-    padding: 16px;
-  }
+  /* In px: at large text the room goes to the boxes. */
+  padding: 16px;
 }
 
 .join-alert p {

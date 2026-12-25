@@ -564,6 +564,59 @@ test('RYT-206 categories are tabs, Sort and the view sit beside Filters, and Fil
   await expect(page.locator('.store-card').first()).toContainText('Poción de curación')
 })
 
+test('RYT-271 the storeroom table is on every screen: it sorts, its head stays under the toolbar and a phone keeps the name', async ({
+  page,
+}, info) => {
+  const fixture = await identityFixture(page, { inventory: true, sheet: 'complete' })
+  const source = fixture.inventory.definitions[0]!
+  for (let at = 0; at < 30; at++)
+    fixture.inventory.definitions.push({
+      ...source,
+      id: `80000000-0000-4000-8000-${String(700 + at).padStart(12, '0')}`,
+      name: `Copia ${String(at).padStart(2, '0')}`,
+      value_gp: 1000 + at,
+      weight_lb: 1234.5,
+      weight_tenths: 12345,
+      rarity: 'legendary',
+    })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(url)
+  await page.getByRole('group', { name: 'Vista' }).getByRole('button', { name: 'Tabla' }).click()
+  const table = page.getByRole('table', { name: 'Almacén de objetos' })
+  await expect(table.locator('tbody tr')).toHaveCount(36)
+  await expect(table.getByRole('row', { name: /Escudo/ }).locator('img')).toHaveAttribute(
+    'src',
+    /items\//,
+  )
+  await audit(page, info.outputPath('storeroom-table.png'))
+  const price = table.getByRole('columnheader', { name: 'Precio' })
+  await price.getByRole('button').click()
+  await expect(price).toHaveAttribute('aria-sort', 'ascending')
+  await price.getByRole('button').click()
+  await expect(price).toHaveAttribute('aria-sort', 'descending')
+  await expect(table.locator('tbody tr').first()).toContainText('Copia 29')
+  // Far down the page the head is right under the toolbar, with no row between them.
+  await page.evaluate(() => window.scrollBy(0, 1100))
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const box = (name: string) => document.querySelector(name)!.getBoundingClientRect()
+        return Math.abs(box('.ledger thead th').top - box('.store-sticky').bottom)
+      }),
+    )
+    .toBeLessThan(2)
+  if (page.viewportSize()!.width > 500) return
+  // The rest slides; the name does not move. Pressing "Precio" had already brought it in.
+  const slide = page.locator('.ledger-slide')
+  await slide.evaluate((el) => (el.scrollLeft = 0))
+  const name = table.locator('tbody tr').nth(20).locator('td').first()
+  const last = table.locator('tbody tr').nth(20).locator('td').last()
+  const before = [(await name.boundingBox())!.x, (await last.boundingBox())!.x]
+  await slide.evaluate((el) => (el.scrollLeft = 200))
+  expect((await name.boundingBox())!.x).toBe(before[0])
+  expect((await last.boundingBox())!.x).toBeLessThan(before[1]! - 40)
+})
+
 test('RYT-181 search ranks starts before word starts, ignores accents, Enter opens the first and / focuses it', async ({
   page,
 }) => {

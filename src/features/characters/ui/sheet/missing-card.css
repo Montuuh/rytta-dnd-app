@@ -1,23 +1,16 @@
 /* RYT-247: "Te falta" under the hero, the quiet line after creating and the kit claim sheet. */
 
-.missing-card {
-  border: 1px solid color-mix(in srgb, var(--app-accent) 50%, transparent);
-  background: color-mix(in srgb, var(--app-accent) 9%, var(--app-surface));
-  border-radius: var(--r-3);
-  padding: 10px 12px 2px;
-  margin-top: 12px;
+.missing-card.page-card {
+  padding-block: 14px 4px;
 }
 .missing-card-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 6px;
+  padding-bottom: 10px;
 }
 .missing-card-title {
   margin: 0;
-  font-family: var(--mantine-font-family-headings);
+  font-family: var(--font-title);
   font-size: var(--fs-h3);
+  font-weight: 600;
   line-height: 1.2;
 }
 .missing-lines.missing-lines {
@@ -26,7 +19,7 @@
 .missing-line-item.missing-line-item {
   padding: 0;
   border: 0;
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--hairline);
   border-radius: 0;
 }
 .missing-line {
@@ -34,8 +27,8 @@
   align-items: center;
   gap: 10px;
   width: 100%;
-  min-height: 44px;
-  padding: 8px 2px;
+  min-height: 48px;
+  padding: 10px 2px;
   border: 0;
   background: none;
   color: var(--app-text);
@@ -45,11 +38,13 @@
   text-decoration: none;
   cursor: pointer;
 }
-.missing-line:hover {
-  background: var(--app-hover);
+@media (hover: hover) {
+  .missing-line:not([data-waiting], [aria-disabled='true']):hover {
+    background: color-mix(in srgb, var(--rule) 12%, transparent);
+  }
 }
 .missing-line:focus-visible {
-  outline: 2px solid var(--app-focus);
+  outline: 3px solid var(--app-focus);
   outline-offset: 2px;
   border-radius: var(--r-2);
 }
@@ -69,7 +64,7 @@
 }
 .missing-line-go {
   flex: none;
-  color: var(--app-accent);
+  color: var(--app-muted);
 }
 .missing-card-note {
   margin: 0;
@@ -126,7 +121,6 @@
 }
 .quiet-line-icon {
   flex: none;
-  color: var(--app-accent);
 }
 .quiet-line[data-tone='ok'] .quiet-line-icon {
   color: var(--success);
@@ -151,7 +145,7 @@
   color: var(--app-text);
   font: inherit;
   font-weight: 700;
-  text-decoration: underline;
+  text-decoration: underline 1px var(--quiet-line);
   text-underline-offset: 3px;
   cursor: pointer;
 }
@@ -163,13 +157,13 @@ a.quiet-line-burden {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  text-decoration: underline;
+  text-decoration: underline 1px var(--quiet-line);
   text-underline-offset: 3px;
 }
 .quiet-line:focus-visible,
 .quiet-line-link:focus-visible,
 a.quiet-line-burden:focus-visible {
-  outline: 2px solid var(--app-focus);
+  outline: 3px solid var(--app-focus);
   outline-offset: 2px;
   border-radius: var(--r-2);
 }

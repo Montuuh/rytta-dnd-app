@@ -40,7 +40,8 @@ import {
   type LootWhere,
 } from '../domain/loot-lines'
 import { Destinations } from './destinations'
-import { ItemIcon } from './item-icon'
+import { ItemNote } from './item-note'
+import { ItemThing } from './item-thing'
 import { useAiTools } from '@/shared/ui/ai-tools-context'
 import { RewardEntry } from '@/shared/ui/reward-entry'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
@@ -50,6 +51,8 @@ import { LootLineFrame } from './loot-line'
 import { NoCharacters } from './no-characters'
 import { Stepper } from './stepper'
 import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
+import { ChestGlyph } from '@/shared/ui/glyphs/drawings/chest'
+import '@/shared/ui/rows.css'
 import './loot-drawer.css'
 
 function BatchPicker({
@@ -78,7 +81,7 @@ function BatchPicker({
             {t('common.cancel')}
           </Button>
           <Button
-            color="var(--danger)"
+            color="red"
             loading={remove.isPending}
             onClick={() =>
               remove.mutate(deleting, {
@@ -107,28 +110,28 @@ function BatchPicker({
         </Alert>
       )}
       {batches.data?.length === 0 && <Text>{t('loot.noBatches')}</Text>}
-      {batches.data?.map((batch) => (
-        <Group key={batch.id} wrap="nowrap" gap="xs">
-          <Button
-            variant="default"
-            className="loot-batch-name"
-            onClick={() => onPick(batch.allocations)}
-          >
-            {batch.name}
-          </Button>
-          <ActionIcon
-            variant="subtle"
-            size={44}
-            aria-label={t('loot.delete', { name: batch.name })}
-            onClick={() => {
-              remove.reset()
-              setDeleting({ id: batch.id, name: batch.name, requestId: newRequestId() })
-            }}
-          >
-            <Trash2 size={18} />
-          </ActionIcon>
-        </Group>
-      ))}
+      {batches.data && batches.data.length > 0 && (
+        <div className="rows">
+          {batches.data.map((batch) => (
+            <div key={batch.id} className="rows-line">
+              <UnstyledButton className="rows-press" onClick={() => onPick(batch.allocations)}>
+                <span className="rows-name user-copy">{batch.name}</span>
+              </UnstyledButton>
+              <ActionIcon
+                variant="subtle"
+                size={44}
+                aria-label={t('loot.delete', { name: batch.name })}
+                onClick={() => {
+                  remove.reset()
+                  setDeleting({ id: batch.id, name: batch.name, requestId: newRequestId() })
+                }}
+              >
+                <Trash2 size={18} />
+              </ActionIcon>
+            </div>
+          ))}
+        </div>
+      )}
       <Group>
         {cursors.length > 1 && (
           <Button variant="subtle" onClick={() => setCursors(cursors.slice(0, -1))}>
@@ -194,24 +197,30 @@ function ItemPicker({
           {t('store.noMatch')}
         </Text>
       ) : (
-        <ul className="loot-pick-list" aria-label={t('loot.pickList')}>
+        <ul className="rows" aria-label={t('loot.pickList')}>
           {found.map((item) => (
-            <li key={item.id}>
-              <UnstyledButton className="loot-pick-row" onClick={() => onPick(item)}>
-                <span className={`store-glyph rarity-${item.rarity}`} aria-hidden="true">
-                  <ItemIcon icon={item.icon} imagePath={item.image_path} size={20} />
+            <li key={item.id} className="rows-line">
+              <UnstyledButton className="rows-press loot-pick-row" onClick={() => onPick(item)}>
+                <span className="rows-face" aria-hidden="true">
+                  <ItemThing item={item} size={44} />
                 </span>
-                <span className="loot-pick-name user-copy">{nameOf(item)}</span>
-                <span className="loot-pick-kind">{t(`inventory.category.${item.category}`)}</span>
+                <span className="rows-words">
+                  <span className="rows-name loot-pick-name user-copy">{nameOf(item)}</span>
+                  <ItemNote
+                    rarity={item.rarity}
+                    parts={[t(`inventory.category.${item.category}`)]}
+                  />
+                </span>
+                <Plus size={20} aria-hidden="true" className="loot-pick-add" />
               </UnstyledButton>
             </li>
           ))}
         </ul>
       )}
       {onBatch && (
-        <UnstyledButton className="quiet-link loot-load" onClick={onBatch}>
+        <Button variant="subtle" className="loot-load" onClick={onBatch}>
           {t('loot.load')}
-        </UnstyledButton>
+        </Button>
       )}
       <Button variant="subtle" onClick={onBack}>
         {t('common.back')}
@@ -504,16 +513,18 @@ export function LootDrawer({
                 key={line.key}
                 disabled={locked}
                 picture={
-                  <ItemIcon
-                    icon={item?.icon ?? 'package'}
-                    imagePath={item?.image_path}
-                    category={item?.category}
-                    basicKey={item?.basic_key}
-                    viewable
-                    name={name}
-                    size={46}
-                    frame={`store-glyph loot-line-picture rarity-${item?.rarity ?? 'common'}`}
-                  />
+                  item ? (
+                    <ItemThing
+                      item={item}
+                      size={46}
+                      viewable={name}
+                      className="loot-line-picture"
+                    />
+                  ) : (
+                    <span className="loot-line-picture" aria-hidden="true">
+                      <ChestGlyph size={28} />
+                    </span>
+                  )
                 }
                 name={name}
                 each={recipients.length > 1 ? t('loot.each', { what: line.quantity }) : null}
@@ -596,13 +607,14 @@ export function LootDrawer({
             {!locked && <RewardEntry source="loot" />}
           </div>
           {lines.length === 0 && (
-            <UnstyledButton
-              className="quiet-link loot-load"
+            <Button
+              variant="subtle"
+              className="loot-load"
               disabled={locked}
               onClick={() => setLoadingBatch(true)}
             >
               {t('loot.load')}
-            </UnstyledButton>
+            </Button>
           )}
           {lines.length > 0 && (
             <Checkbox

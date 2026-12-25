@@ -81,7 +81,7 @@ describe('RYT-255 party glance: the accessible names', () => {
     const maren = glanceFaces(seven(), { t: i18n.t })[5]!
     expect(maren.conditions).toHaveLength(glanceConditionCap)
     expect(maren.moreConditions).toBe(2)
-    expect(maren.life).toMatchObject({ ratio: 14, tone: 'critical' })
+    expect(maren.life).toMatchObject({ temp: 0, tone: 'critical' })
   })
 })
 
@@ -138,7 +138,7 @@ describe('RYT-255 party glance: the row with seven characters', () => {
 
   it('draws a draft without a life line and the overflow as +n', () => {
     const html = render(null)
-    expect(html.match(/class="party-meter party-glance-bar"/g)).toHaveLength(6)
+    expect(html.match(/class="health-tube party-glance-bar"/g)).toHaveLength(6)
     expect(html).toContain('Sin ficha')
     expect(html).toContain('>+2<')
     expect(html).toContain('data-kind="concentration"')

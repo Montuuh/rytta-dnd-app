@@ -132,7 +132,7 @@ export function DmCenterShell({
       {panel && PanelIcon && (
         <div className="dm-phone-bar">
           <div className="dm-phone-bar-row">
-            <Link to={dmPlaceHref(campaign.id, 'home')} className="dm-back-link">
+            <Link to={dmPlaceHref(campaign.id, 'home')} className="quiet-word dm-back-link">
               <ChevronLeft size={18} aria-hidden="true" />
               {t('dm.backHome')}
             </Link>
@@ -148,9 +148,9 @@ export function DmCenterShell({
               aria-label={`${t(dmPanelLabels[panel])}, ${t('dm.switchPanel')}`}
               onClick={openSheet}
             >
-              <PanelIcon size={20} aria-hidden="true" className="dm-switcher-icon" />
+              <PanelIcon size={24} aria-hidden="true" />
               <span className="dm-switcher-name">{t(dmPanelLabels[panel])}</span>
-              <ChevronDown size={20} aria-hidden="true" className="dm-switcher-chevron" />
+              <ChevronDown size={20} aria-hidden="true" />
             </UnstyledButton>
             {panelMenu}
           </div>
@@ -171,7 +171,7 @@ export function DmCenterShell({
           position="bottom"
           size="auto"
           title={t('dm.commandCenter')}
-          className="dm-sheet"
+          className="bottom-sheet"
           returnFocus={false}
           closeButtonProps={{ 'aria-label': t('panel.close'), size: 44 }}
         >
@@ -215,7 +215,7 @@ function DmNavList({
   return (
     <>
       <Link to={dmPlaceHref(campaign.id, 'home')} className="dm-nav-link" {...mark('home')}>
-        <HouseGlyph size={20} aria-hidden="true" />
+        <HouseGlyph size={22} aria-hidden="true" />
         <span className="dm-nav-label">{t('dm.home')}</span>
       </Link>
       {dmPanelGroups.map((group) => (
@@ -245,7 +245,7 @@ function DmNavList({
                     aria-describedby={pending ? `${id}-${panel}-pending` : undefined}
                     {...mark(panel)}
                   >
-                    <Icon size={20} aria-hidden="true" />
+                    <Icon size={22} aria-hidden="true" />
                     <span className="dm-nav-label">{t(dmPanelLabels[panel])}</span>
                     {pending && (
                       <span className="dm-nav-count tabular" aria-hidden="true">

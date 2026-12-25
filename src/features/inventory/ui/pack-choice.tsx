@@ -64,12 +64,15 @@ import {
   type Ticks,
 } from '../domain/pack-choice'
 import { itemPackTitle } from '../domain/pack-items'
-import { ItemIcon } from './item-icon'
+import { ItemNote } from './item-note'
+import { ItemThing } from './item-thing'
 import { PackItemSheet } from './pack-item-sheet'
 import { RemovalConfirm } from './removal-confirm'
 import { BookshelfGlyph } from '@/shared/ui/glyphs/drawings/bookshelf'
 import { ChestGlyph } from '@/shared/ui/glyphs/drawings/chest'
 import { CrossedSwordsGlyph } from '@/shared/ui/glyphs/drawings/crossed-swords'
+import { RarityMark } from '@/shared/ui/rarity-mark'
+import '@/shared/ui/rows.css'
 import './pack-choice.css'
 
 /** The rail and the column rows need this much of the panel, in rem so larger text keeps a
@@ -880,7 +883,6 @@ function PickRow({
     row.item.costCp > 0
       ? t('store.value', { value: formatGp(cpToGp(row.item.costCp) ?? 0, i18n.language) })
       : null
-  const rarity = t(`inventory.rarity.${row.item.rarity ?? 'common'}`)
   const state = changing
     ? t('pick.changes', {
         list: row.differences
@@ -893,7 +895,7 @@ function PickRow({
   const fateKind = changing ? 'changed' : row.hidden && !row.held ? 'hidden' : fate
   const fateTag =
     wide || (fateKind !== 'stays' && fateKind !== 'none') ? (
-      <span className="pick-fate store-meta-part" data-fate={fateKind}>
+      <span className="pick-fate" data-fate={fateKind}>
         {state}
       </span>
     ) : null
@@ -934,28 +936,32 @@ function PickRow({
         aria-expanded={open}
         onClick={() => onOpen(row.key)}
       >
-        <ItemIcon
-          icon={row.item.icon}
-          size={40}
-          basicKey={row.key}
-          category={row.item.category}
-          frame={`store-glyph rarity-${row.item.rarity ?? 'common'}`}
-        />
+        <span className="rows-face" aria-hidden="true">
+          <ItemThing
+            item={{
+              icon: row.item.icon,
+              category: row.item.category,
+              basic_key: row.key,
+              image_path: null,
+            }}
+            size={44}
+          />
+        </span>
         <span className="pick-row-body">
           <span className="pick-row-name user-copy">{name}</span>
           {wide ? null : (
             <span className="pick-row-meta">
               {/* On phones a pending change leads the second line, so the name keeps its room. */}
               {fateTag}
-              {[row.item.rarity ? rarity : null, price, pack].filter(Boolean).map((part) => (
-                <span key={part} className="store-meta-part user-copy">
-                  {part}
-                </span>
-              ))}
+              <ItemNote rarity={row.item.rarity ?? 'common'} parts={[price, pack]} />
             </span>
           )}
         </span>
-        {wide && !compact && <span className="pick-cell">{rarity}</span>}
+        {wide && !compact && (
+          <span className="pick-cell">
+            <RarityMark rarity={row.item.rarity ?? 'common'} />
+          </span>
+        )}
         {wide && !compact && <span className="pick-cell pick-num">{price ?? '—'}</span>}
         {wide && !compact && pack !== null && <span className="pick-cell user-copy">{pack}</span>}
         {wide && fateTag}
@@ -1014,8 +1020,12 @@ function Presets({
   return (
     <div className="pick-presets" data-wide={wide || undefined}>
       {tiles.map(({ preset, icon: Icon }) => (
-        <UnstyledButton key={preset} className="pick-preset" onClick={() => onPreset(preset)}>
-          <Icon size={18} aria-hidden="true" />
+        <UnstyledButton
+          key={preset}
+          className="btn btn-leather pick-preset"
+          onClick={() => onPreset(preset)}
+        >
+          <Icon size={22} aria-hidden="true" />
           <span>
             <span className="pick-preset-name">{t(`pick.preset.${preset}`)}</span>
             <span className="pick-preset-hint">{t(`pick.preset.${preset}Hint`)}</span>
@@ -1024,7 +1034,7 @@ function Presets({
       ))}
       <Menu position="bottom-start" withinPortal>
         <Menu.Target>
-          <UnstyledButton className="pick-preset" aria-haspopup="menu">
+          <UnstyledButton className="btn btn-leather pick-preset" aria-haspopup="menu">
             <PackageCheck size={18} aria-hidden="true" />
             <span>
               <span className="pick-preset-name">{t('pick.preset.pack')}</span>

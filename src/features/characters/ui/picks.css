@@ -1,0 +1,171 @@
+/* RYT-272: one of several, or some of them, once for creating, levelling up, casting and the kit.
+   `.pick-lines` holds ruled lines with a ring that fills with metal; `.pick-keys` a grid of keys that stay
+   down. Both work on a <label> around a native radio (`.pick-input`) and on a button with aria-pressed. */
+.pick-input {
+  /* As large as its choice, so what scrolls to the focus shows the whole of it. */
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.pick-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.375rem;
+  height: 1.375rem;
+  box-sizing: border-box;
+  border: 1px solid var(--hollow-edge);
+  border-radius: 50%;
+  background: var(--hollow);
+  box-shadow: var(--hollow-shadow);
+}
+.pick-mark::after {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+}
+:is([data-checked], [data-on], [aria-pressed='true']) > .pick-mark {
+  border-color: var(--metal-edge);
+  background: var(--metal-body);
+  box-shadow: inset 0 1px 0 var(--metal-hi);
+}
+:is([data-checked], [data-on], [aria-pressed='true']) > .pick-mark::after {
+  background: var(--metal-ink);
+}
+
+/* Lines. */
+.pick-lines {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-block: 1px solid var(--rule);
+}
+:where(.pick-line) {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 10px 12px 10px 10px;
+  cursor: pointer;
+}
+.pick-line + .pick-line {
+  border-top: 1px solid var(--hairline);
+}
+.pick-line[data-checked] {
+  background: var(--app-select-tint);
+  box-shadow: var(--select-rail);
+}
+.pick-line[data-disabled] {
+  cursor: not-allowed;
+}
+.pick-line[data-disabled] .pick-name {
+  color: var(--app-muted);
+}
+.pick-line[data-disabled] > .pick-mark {
+  border-style: dashed;
+  background: none;
+  box-shadow: none;
+}
+.pick-words {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 2px;
+  min-width: 0;
+}
+.pick-name {
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.pick-note {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  line-height: 1.4;
+}
+
+/* Keys. */
+:where(.pick-keys) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px 10px;
+}
+/* The shape gives way to the owner's own; the body does not. */
+:where(.pick-key) {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+  min-height: 56px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  font: inherit;
+  text-align: start;
+}
+.pick-key {
+  --app-muted: color-mix(in srgb, var(--leather-ink) 80%, var(--leather-2));
+  border: 1px solid var(--leather-edge);
+  border-radius: var(--r-2);
+  background: var(--leather-body) var(--leather-2);
+  box-shadow: var(--leather-shadow);
+  color: var(--leather-ink);
+  cursor: pointer;
+}
+.pick-key:is([data-checked], [data-on], [aria-pressed='true']) {
+  --app-text: var(--sunk-ink);
+  --app-muted: color-mix(in srgb, var(--sunk-ink) 84%, var(--sunk-2));
+  background: var(--sunk-body) var(--sunk-2);
+  box-shadow: var(--sunk-shadow);
+  color: var(--sunk-ink);
+}
+.pick-key[aria-disabled='true']:not([data-on]) {
+  border-style: dashed;
+  background: none;
+  box-shadow: none;
+  color: var(--app-muted);
+  cursor: not-allowed;
+}
+/* The mark sits in the corner of a key: what is chosen is told by its shape too. */
+.pick-key > .pick-mark {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 8px;
+}
+.pick-key:not([data-checked], [data-on], [aria-pressed='true']) > .pick-mark {
+  display: none;
+}
+
+:is(.pick-line, .pick-key):has(> .pick-input:focus-visible),
+.pick-key:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+}
+.pick-line:has(> .pick-input:focus-visible) {
+  outline-offset: -3px;
+}
+.pick-key:active:not([aria-disabled='true']) {
+  translate: 0 2px;
+}
+@media (hover: hover) {
+  .pick-line:not([data-disabled], [data-checked]):hover {
+    background: color-mix(in srgb, var(--rule) 12%, transparent);
+  }
+  .pick-key:not([data-checked], [data-on], [aria-pressed='true'], [aria-disabled='true']):hover {
+    box-shadow:
+      inset 0 0 0 99rem var(--lit),
+      var(--leather-shadow);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pick-key:active:not([aria-disabled='true']) {
+    translate: none;
+  }
+}

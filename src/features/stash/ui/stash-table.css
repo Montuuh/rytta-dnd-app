@@ -17,32 +17,24 @@
   font-size: var(--fs-h2);
   font-weight: 600;
   line-height: 1.2;
-  text-shadow: 0 1px 4px #000;
+  text-shadow: var(--wood-letter);
 }
 .stash-title:focus {
   outline: none;
-}
-.stash-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(6.5rem, 100%), 1fr));
-  gap: 6px 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 .stash-place {
   display: grid;
   justify-items: center;
   align-content: start;
   gap: 14px;
-  min-height: calc(104px + 4rem);
+  min-height: calc(var(--thing-size) + 4.25rem);
   padding-top: 14px;
 }
 .stash-place > span {
   width: 76px;
   height: 76px;
   border-radius: 40%;
-  background: rgba(255, 205, 150, 0.08);
+  background: var(--wood-light);
 }
 .stash-place > span + span {
   width: 64px;
@@ -56,12 +48,6 @@
   .stash-head {
     min-height: 80px;
     padding: 0 10px 0 14px;
-  }
-  .stash-grid {
-    grid-template-columns: repeat(auto-fill, minmax(min(7.5rem, 100%), 1fr));
-  }
-  .stash-place {
-    min-height: calc(116px + 4.2rem);
   }
 }
 @media (prefers-reduced-motion: no-preference) {

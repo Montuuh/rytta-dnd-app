@@ -1,7 +1,6 @@
-import { Package } from 'lucide-react'
 import { Thing } from '@/shared/ui/thing'
 import type { ItemDefinition } from '../domain/item'
-import { itemIcons } from './icons'
+import { ItemGlyph } from './item-glyph'
 import { useItemPainting } from './use-item-painting'
 
 type Pictured = Pick<ItemDefinition, 'icon' | 'category' | 'basic_key' | 'image_path'>
@@ -37,7 +36,6 @@ export function ItemThing({
     category: item.category,
     size: size ?? 104,
   })
-  const Icon = itemIcons[item.icon] ?? Package
   return (
     <Thing
       image={
@@ -47,7 +45,7 @@ export function ItemThing({
             ? { kind, src, onError }
             : { kind, src, standIn, onError }
       }
-      glyph={waiting ? undefined : <Icon aria-hidden="true" strokeWidth={1.6} />}
+      glyph={waiting ? undefined : <ItemGlyph icon={item.icon} category={item.category} />}
       size={size}
       glow={glow ? item.rarity : undefined}
       print={print}

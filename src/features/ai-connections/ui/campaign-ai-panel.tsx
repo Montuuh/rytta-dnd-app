@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Button, Switch, Text, UnstyledButton } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { useQuery } from '@tanstack/react-query'
-import { Eye, Lock, Users } from 'lucide-react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
@@ -12,6 +11,8 @@ import type { CampaignAiSettings } from '../domain/connection'
 import { connectGuidePath } from './connections-section'
 import { useAgo } from './use-ago'
 import { CrownGlyph } from '@/shared/ui/glyphs/drawings/crown'
+import { PartyGlyph } from '@/shared/ui/glyphs/drawings/party'
+import '@/shared/ui/rows.css'
 import './ai-connections.css'
 
 type Member = CampaignAiSettings['connections'][number]
@@ -45,7 +46,7 @@ export function CampaignAiPanel({ campaignId }: { campaignId: string }) {
   const accessError = access.error instanceof Error ? access.error.message : null
 
   return (
-    <section aria-labelledby="dm-ai-title" className="dm-settings-panel ai-campaign">
+    <section aria-labelledby="dm-ai-title" className="dm-settings-panel ai-panel">
       <h2 id="dm-ai-title" className="dm-subheading dm-panel-title">
         {t('dm.panelAi')}
       </h2>
@@ -54,13 +55,16 @@ export function CampaignAiPanel({ campaignId }: { campaignId: string }) {
       ) : settings.isError ? (
         <Text role="alert" className="ai-consent-help">
           {t('aiCampaign.loadError')}{' '}
-          <UnstyledButton className="ai-inline-retry" onClick={() => void settings.refetch()}>
+          <UnstyledButton
+            className="quiet-word ai-inline-retry"
+            onClick={() => void settings.refetch()}
+          >
             {t('common.retry')}
           </UnstyledButton>
         </Text>
       ) : (
         <>
-          <ul className="module-switch-list">
+          <ul className="rows">
             {(
               [
                 [
@@ -72,29 +76,27 @@ export function CampaignAiPanel({ campaignId }: { campaignId: string }) {
                 ],
                 [
                   'players',
-                  Users,
+                  PartyGlyph,
                   settings.data.players_enabled,
                   'aiCampaign.players',
                   'aiCampaign.playersHelp',
                 ],
               ] as const
             ).map(([which, Icon, on, label, help]) => (
-              <li key={which} className="module-switch-row" data-active={on || undefined}>
-                <Icon size={20} className="feature-icon" aria-hidden="true" />
-                <span className="ai-switch-text">
-                  <span className="module-switch-name">{t(label)}</span>
-                  <span id={`dm-ai-${which}-help`} className="ai-switch-help">
+              <li key={which} className="rows-line module-switch-row" data-active={on || undefined}>
+                <Icon size={24} aria-hidden="true" />
+                <span className="rows-words">
+                  <span className="rows-name module-switch-name">{t(label)}</span>
+                  <span id={`dm-ai-${which}-help`} className="rows-note">
                     {t(help)}
                   </span>
                 </span>
                 <Switch
-                  size="lg"
+                  size="md"
                   checked={on}
                   aria-disabled={access.isPending || undefined}
                   aria-label={t(label)}
                   aria-describedby={`dm-ai-${which}-help`}
-                  onLabel={<Eye size={14} aria-hidden="true" />}
-                  offLabel={<Lock size={14} aria-hidden="true" />}
                   onChange={() => toggle(which)}
                 />
               </li>
@@ -111,12 +113,12 @@ export function CampaignAiPanel({ campaignId }: { campaignId: string }) {
             {settings.data.connections.length === 0 ? (
               <Text className="ai-consent-help">{t('aiCampaign.noConnections')}</Text>
             ) : (
-              <ul className="ai-connection-list">
+              <ul className="rows">
                 {settings.data.connections.map((member) => (
-                  <li key={member.id} className="ai-member-row">
-                    <span className="ai-connection-text">
-                      <span className="ai-connection-name user-copy">{name(member)}</span>
-                      <span className="ai-connection-meta">
+                  <li key={member.id} className="rows-line">
+                    <span className="rows-words">
+                      <span className="rows-name user-copy">{name(member)}</span>
+                      <span className="rows-note">
                         {member.last_used_at
                           ? t('aiCampaign.used', {
                               app: member.client_name,
@@ -138,7 +140,7 @@ export function CampaignAiPanel({ campaignId }: { campaignId: string }) {
               </ul>
             )}
           </div>
-          <Link to={connectGuidePath} className="ai-connect-link">
+          <Link to={connectGuidePath} className="quiet-word ai-connect-link">
             {t('aiCampaign.guide')}
           </Link>
         </>

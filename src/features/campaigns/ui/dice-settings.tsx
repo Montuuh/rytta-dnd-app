@@ -13,6 +13,7 @@ import {
   type DiceSettings,
   type RollVisibility,
 } from '../domain/settings'
+import '@/shared/ui/rows.css'
 import './dice-settings.css'
 
 /** Default first, then wider, then narrower. */
@@ -76,9 +77,9 @@ function OptionList({
             onClick={() => onChoose(option.value)}
           >
             <span className="dice-option-mark" aria-hidden="true" />
-            <span className="dice-option-text">
-              <span className="dice-option-title">{option.title}</span>
-              <span className="dice-option-hint">{option.hint}</span>
+            <span className="rows-words">
+              <span className="rows-name">{option.title}</span>
+              <span className="rows-note">{option.hint}</span>
             </span>
           </button>
         )
@@ -225,30 +226,30 @@ export function DiceSettingsControl({
     // Back on the row that opened the sheet.
     onExitTransitionEnd: () => (rows.current[lastSheet] ?? heading.current)?.focus(),
     closeButtonProps: { 'aria-label': t('panel.close'), size: 44 },
-    className: 'dice-sheet',
+    className: 'bottom-sheet',
   }
   return (
     <section aria-labelledby={titleId} className="dice-panel">
       <h2 id={titleId} className="dm-subheading dm-panel-title" ref={heading} tabIndex={-1}>
         {t('dm.panelDice')}
       </h2>
-      <ul className="dice-rows">
+      <ul className="rows">
         {settings.map((setting) => (
-          <li key={setting.key}>
+          <li key={setting.key} className="rows-line">
             <button
               type="button"
               ref={(node) => {
                 rows.current[setting.key] = node
               }}
-              className="dice-row"
+              className="rows-press dice-row"
               aria-haspopup="dialog"
               onClick={() => openSheet(setting.key)}
             >
-              <span className="dice-row-text">
-                <span className="dice-row-label">{setting.label}</span>
-                <span className="dice-row-value">{setting.value}</span>
+              <span className="rows-words">
+                <span className="rows-note">{setting.label}</span>
+                <span className="rows-name">{setting.value}</span>
               </span>
-              <ChevronRight size={20} aria-hidden="true" className="dice-row-chevron" />
+              <ChevronRight size={18} aria-hidden="true" />
             </button>
           </li>
         ))}

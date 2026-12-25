@@ -9,7 +9,8 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { definitionImpactQuery, useItemLifecycle } from '../api'
 import type { ItemDefinition } from '../domain/item'
-import { ItemIcon } from './item-icon'
+import { ItemThing } from './item-thing'
+import './catalogue.css'
 import { newRequestId } from '@/shared/lib/request-id'
 import { BackpackGlyph } from '@/shared/ui/glyphs/drawings/backpack'
 import { ShopGlyph } from '@/shared/ui/glyphs/drawings/shop'
@@ -60,10 +61,8 @@ export function DeleteItemDialog({
       closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
     >
       <Stack gap="md">
-        <Group gap="sm" wrap="nowrap" align="flex-start">
-          <span className={`store-glyph rarity-${item.rarity}`} aria-hidden="true">
-            <ItemIcon icon={item.icon} imagePath={item.image_path} size={22} />
-          </span>
+        <Group gap="md" wrap="nowrap" align="center">
+          <ItemThing item={item} size={72} />
           <Text>{t('lifecycle.deleteBody')}</Text>
         </Group>
         {impact.isPending && (
@@ -80,7 +79,7 @@ export function DeleteItemDialog({
           </Alert>
         )}
         {data && (
-          <ul className="impact-list">
+          <ul className="item-impact">
             {data.listings.length > 0 && (
               <li>
                 <ShopGlyph size={20} aria-hidden="true" />

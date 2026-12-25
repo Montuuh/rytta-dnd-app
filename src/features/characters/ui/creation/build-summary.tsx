@@ -13,7 +13,9 @@ import type { SheetDraft } from '../../domain/sheet'
 import { abilityKeys } from '../../domain/srd'
 import { useCharacterLabels } from '../labels'
 import { useTrackerLabel } from '../resource-names'
-import '../sheet/panel.css'
+import '@/shared/ui/page-card.css'
+import '../sheet/abilities.css'
+import './creation.css'
 
 /** The abilities strip and the facts a new sheet starts with: the quick path's "what Rytta
  * prepared" and the full wizard's review read from the same widget. */
@@ -37,16 +39,19 @@ export function BuildSummary({
   const { build, level } = draft
   const scores = finalAbilities(build)
   return (
-    <section className="quick-summary" aria-labelledby="quick-summary-title">
+    <section className="quick-summary page-card" aria-labelledby="quick-summary-title">
       <Title order={2} size="h4" id="quick-summary-title">
         {title}
       </Title>
-      <ul className="ability-strip is-compact">
+      <ul className="ability-strip">
         {abilityKeys.map((key) => {
           const proficient = build.saves.includes(key)
           return (
             <li key={key} className="ability-medal" data-proficient={proficient || undefined}>
-              <span className="ability-name">{t(`srd.abilityShort.${key}`)}</span>
+              <span className="ability-name">
+                {t(`srd.abilityShort.${key}`)}
+                {proficient && <span className="ability-save-dot" aria-hidden="true" />}
+              </span>
               <span className="ability-mod">{signed(modifier(scores[key]))}</span>
               <span className="ability-score">{scores[key]}</span>
               {proficient && (

@@ -94,7 +94,7 @@ html[data-mantine-color-scheme='light'] .portrait-plate-backdrop {
   background:
     radial-gradient(
       circle at 50% 38%,
-      color-mix(in srgb, var(--app-accent) 26%, var(--app-raised)),
+      color-mix(in srgb, var(--mark) 20%, var(--app-raised)),
       transparent 62%
     ),
     var(--app-raised);
@@ -112,7 +112,7 @@ html[data-mantine-color-scheme='light'] .portrait-plate-backdrop {
   font-family: var(--font-title);
   font-size: clamp(3.5rem, 2.6rem + 4vw, 5.5rem); /* style-ok: grows with the window */
   line-height: 1;
-  color: var(--app-accent);
+  color: var(--app-text);
 }
 .portrait-plate-face {
   position: relative;
@@ -122,7 +122,7 @@ html[data-mantine-color-scheme='light'] .portrait-plate-backdrop {
 /* RYT-269: without a portrait the class emblem fills the plate. It is painted on near-black umber,
    so in the light themes the plate keeps the dark inks: what lies on it reads as on a dark one. */
 .portrait-plate[data-emblem] .portrait-plate-art {
-  background: #140f0b;
+  background: #140f0b; /* style-ok: the ground the emblems are painted on */
 }
 html[data-mantine-color-scheme='light'] .portrait-plate[data-emblem] {
   --app-bg: #140f0b;
@@ -189,7 +189,7 @@ html[data-mantine-color-scheme='light'] .portrait-plate[data-emblem] {
   height: 44px;
   border-radius: 50%;
   background: transparent;
-  color: var(--app-on-accent);
+  color: var(--leather-ink);
   cursor: pointer;
 }
 .portrait-plate-camera::before {
@@ -197,9 +197,9 @@ html[data-mantine-color-scheme='light'] .portrait-plate[data-emblem] {
   position: absolute;
   inset: 6px;
   border-radius: 50%;
-  background: var(--app-accent);
-  border: 2px solid var(--app-surface);
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+  border: 1px solid var(--leather-edge);
+  background: var(--leather-body);
+  box-shadow: var(--lift-1);
 }
 .portrait-plate-camera svg {
   position: relative;
@@ -208,8 +208,10 @@ html[data-mantine-color-scheme='light'] .portrait-plate[data-emblem] {
 .portrait-plate[data-emblem] .portrait-plate-camera {
   inset: 12px 12px auto auto;
 }
-.portrait-plate-camera:hover::before {
-  background: color-mix(in srgb, var(--app-accent) 85%, var(--app-text));
+@media (hover: hover) {
+  .portrait-plate-camera:hover::before {
+    border-color: var(--app-text);
+  }
 }
 .portrait-plate-camera[data-pending] {
   opacity: 0.6;
@@ -248,7 +250,7 @@ html[data-mantine-color-scheme='light'] .portrait-plate[data-emblem] {
   font-family: var(--font-title);
   font-size: 4.5rem; /* style-ok: a figure of its own size */
   line-height: 1;
-  color: var(--app-accent);
+  color: var(--app-text);
 }
 .portrait-window-emblem {
   width: min(100%, 20rem);

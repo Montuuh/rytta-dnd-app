@@ -25,7 +25,14 @@ import { StoryPlate } from './overlays'
 import { U } from './palette'
 import { hrefOf } from '@/shared/lib/app-path'
 
-export function TableProjectionButton({ campaignId }: { campaignId: string }) {
+export function TableProjectionButton({
+  campaignId,
+  short,
+}: {
+  campaignId: string
+  /** The word it shows where its whole name does not fit; the owner's styles choose. */
+  short?: string
+}) {
   const { t } = useTranslation()
   const [opened, setOpened] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -36,9 +43,11 @@ export function TableProjectionButton({ campaignId }: { campaignId: string }) {
         variant="default"
         leftSection={<Monitor size={18} aria-hidden="true" />}
         className="tt-projection-trigger"
+        aria-label={short ? t('tabletop.projection.open') : undefined}
         onClick={() => setOpened(true)}
       >
-        {t('tabletop.projection.open')}
+        <span className="tt-projection-whole">{t('tabletop.projection.open')}</span>
+        {short && <span className="tt-projection-short">{short}</span>}
       </Button>
       <MantineModal.Stack>
         <Modal

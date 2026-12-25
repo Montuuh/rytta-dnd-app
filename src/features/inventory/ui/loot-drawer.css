@@ -31,7 +31,7 @@
   margin: 0;
   padding: 0 0 8px;
   border: 0;
-  border-bottom: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--hairline);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 4px;
@@ -53,9 +53,12 @@
   min-width: 0;
 }
 .loot-line-picture {
+  display: grid;
   flex: none;
+  place-items: center;
   width: 46px;
   height: 46px;
+  color: var(--app-muted);
 }
 /* Blocks, not a grid: a grid would not count the longest word in its narrowest width. */
 .loot-line-text {
@@ -97,24 +100,13 @@
   flex: none;
   margin-top: 1px;
 }
-.loot-line-remove:disabled,
-.loot-add > .mantine-Button-root:disabled {
-  background: none;
-}
 .loot-add {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 8px;
 }
-.loot-add > .mantine-Button-root {
+.loot-add > .btn-quiet {
   padding-inline: 4px 12px;
-  border-color: transparent;
-  background-color: transparent;
-}
-@media (hover: hover) {
-  .loot-add > .mantine-Button-root:hover:not(:disabled) {
-    background-color: var(--app-hover);
-  }
 }
 .loot-summary {
   display: -webkit-box;
@@ -150,61 +142,15 @@
   font-size: var(--fs-meta);
   overflow-wrap: break-word;
 }
-.loot-batch-name {
-  min-width: 0;
-  flex: 1;
-  height: auto;
-  min-height: 44px;
-}
-.loot-batch-name .mantine-Button-label {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-/* The item picker: alphabetical, 48px rows. */
+/* The item picker, in alphabetical order. */
 .loot-pick-search {
   min-height: 48px;
   font-size: max(1rem, 16px); /* style-ok: under 16px a phone zooms into the field */
 }
-.loot-pick-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border: 1px solid var(--app-border);
-  border-radius: var(--r-2);
-  overflow: hidden;
-}
-.loot-pick-list li + li {
-  border-top: 1px solid var(--app-border);
-}
 .loot-pick-row {
-  width: 100%;
-  min-height: 48px;
-  padding: 4px 12px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  flex-wrap: nowrap;
 }
-@media (hover: hover) {
-  .loot-pick-row:hover {
-    background: var(--app-raised);
-  }
-}
-.loot-pick-row:focus-visible {
-  outline-offset: -3px;
-}
-.loot-pick-row .store-glyph {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--r-2);
-}
-.loot-pick-name {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.loot-pick-kind {
+.loot-pick-add {
   flex: none;
   color: var(--app-muted);
-  font-size: var(--fs-meta);
 }

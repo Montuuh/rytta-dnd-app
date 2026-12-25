@@ -1,9 +1,10 @@
-import { Accordion, Table, Title } from '@mantine/core'
+import { Accordion, Title } from '@mantine/core'
 import type { Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { entryOriginById } from '@/shared/api/pack-origins'
 import { usePackOrigins } from '@/shared/ui/pack-origins-context'
+import { LedgerFrame } from '@/shared/ui/ledger-frame'
 import { PinSlot } from '@/shared/ui/pin-slot'
 import type { GlossaryEntry } from '../domain/catalog'
 import { homebrewParagraphs, type HomebrewEntry } from '../domain/homebrew'
@@ -49,31 +50,38 @@ export function Blocks({ blocks, selfId }: { blocks: Block[]; selfId: string }) 
           )
         return (
           <div key={index} className="gl-table-wrap">
-            <Table className="gl-table" withRowBorders verticalSpacing={6}>
-              {block.caption && <caption>{block.caption}</caption>}
-              {block.head && (
-                <Table.Thead>
-                  <Table.Tr>
-                    {block.head.map((cell, i) => (
-                      <Table.Th key={i} scope="col">
-                        {cell}
-                      </Table.Th>
-                    ))}
-                  </Table.Tr>
-                </Table.Thead>
-              )}
-              <Table.Tbody>
-                {block.rows.map((row, r) => (
-                  <Table.Tr key={r}>
-                    {row.map((cell, c) => (
-                      <Table.Td key={c}>
-                        <RulesText text={cell} selfId={selfId} />
-                      </Table.Td>
-                    ))}
-                  </Table.Tr>
-                ))}
-              </Table.Tbody>
-            </Table>
+            {block.caption && (
+              <p className="gl-table-caption" aria-hidden="true">
+                {block.caption}
+              </p>
+            )}
+            <LedgerFrame label={block.caption ?? (block.head ?? block.rows[0] ?? []).join(', ')}>
+              <table className="ledger gl-table">
+                {block.caption && <caption className="visually-hidden">{block.caption}</caption>}
+                {block.head && (
+                  <thead>
+                    <tr>
+                      {block.head.map((cell, i) => (
+                        <th key={i} scope="col">
+                          {cell}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                )}
+                <tbody>
+                  {block.rows.map((row, r) => (
+                    <tr key={r}>
+                      {row.map((cell, c) => (
+                        <td key={c}>
+                          <RulesText text={cell} selfId={selfId} />
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </LedgerFrame>
           </div>
         )
       })}
@@ -287,7 +295,7 @@ export function EntryArticle({
     <article className="gl-entry" data-compact={compact || undefined} lang={i18n.resolvedLanguage}>
       <header className="gl-entry-head">
         <div className="gl-entry-kind">
-          <EntryIcon entry={entry} size={20} />
+          <EntryIcon entry={entry} size={entry.category === 'condition' ? 36 : 28} />
           <span>{t(`glossary.cat.${entry.category}`)}</span>
           {entry.edition === '2014' && (
             <span className="gl-edition">{t('glossary.edition2014')}</span>

@@ -7,17 +7,19 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { Alert, Badge, Button, Group, Loader, Portal, Text } from '@mantine/core'
-import { Check, Radio, Sparkles, WifiOff, X } from 'lucide-react'
+import { Alert, Button, Group, Loader, Portal, Text } from '@mantine/core'
+import { Check, EyeOff, Radio, Sparkles, WifiOff, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { GlossaryTerm, glossaryIds } from '@/features/glossary'
 import { signed } from '@/shared/lib/signed'
+import { HealthTube } from '@/shared/ui/health-tube'
 import { deathState, healthBand, type Combatant, type CombatErrorCode } from '../domain/combat'
 import { useOnline } from './helpers'
 import { BandMark } from './token'
 import { TurnKey } from './turn-key'
 import { HeartbeatGlyph } from '@/shared/ui/glyphs/drawings/heartbeat'
 import { SkullGlyph } from '@/shared/ui/glyphs/drawings/skull'
+import { TargetGlyph } from '@/shared/ui/glyphs/drawings/target'
 import { conditionGlyphs } from '@/shared/ui/glyphs/conditions'
 import { WordGlyph } from '@/shared/ui/glyphs/word-glyph'
 
@@ -255,7 +257,7 @@ export function NetworkState({
 
 /**
  * Hit points. Exact numbers (the DM, the own character, teammates who share, revealed creatures) get
- * a proportional bar with the numbers and the band word. Everyone else sees only the named band as a
+ * a tube with the numbers and the band word. Everyone else sees only the named band as a
  * seal and a word (RYT-043): no bar, so nothing looks more precise than it is. Never colour alone.
  */
 export function HpMeter({
@@ -287,17 +289,19 @@ export function HpMeter({
     : t(`combat.hp.${band}`)
   const hp = combatant.hp
   if (!hp) return <BandMark band={band} word={word} defeated={combatant.defeated} large={large} />
-  const ratio = Math.round((hp.current / Math.max(1, hp.max)) * 100)
   const label = `${t('combat.hp.value', { current: hp.current, max: hp.max })}${
     hp.temp > 0 ? ` ${t('combat.hp.temp', { temp: hp.temp })}` : ''
   }`
   return (
-    <div
-      className={`combat-hp tone-${combatant.defeated ? 'down' : band}${compact ? ' is-compact' : ''}`}
-    >
-      <div className="combat-hp-bar" aria-hidden="true">
-        <span style={{ width: `${ratio}%` }} />
-      </div>
+    <div className="combat-hp">
+      <HealthTube
+        className="combat-hp-bar"
+        current={hp.current}
+        max={hp.max}
+        temp={hp.temp}
+        tone={combatant.defeated || band === 'unknown' ? 'down' : band}
+        size={compact ? 'row' : 'card'}
+      />
       <Text component="span" className="combat-hp-text">
         {combatant.defeated && (
           <SkullGlyph size={16} aria-hidden="true" className="combat-hp-icon" />
@@ -335,28 +339,27 @@ export function ConditionBadges({
   if (conditions.length === 0 && !combatant.concentration) return null
   const shown = limit ? conditions.slice(0, limit) : conditions
   return (
-    <Group gap={8} className="combat-badges">
+    <div className="combat-badges">
       {combatant.concentration && (
-        <Badge variant="light" color="blue" size="sm" className="combat-badge">
+        <span className="combat-badge">
+          <WordGlyph icon={TargetGlyph} />
           {t('combat.concentration.on', { spell: combatant.concentration })}
-        </Badge>
+        </span>
       )}
       {shown.map((key) => (
-        <Badge key={key} variant="outline" size="sm" className="combat-badge">
+        <span key={key} className="combat-badge">
           <WordGlyph icon={conditionGlyphs[key]} />
           {terms ? (
             <GlossaryTerm id={glossaryIds.condition(key)}>{t(`srd.condition.${key}`)}</GlossaryTerm>
           ) : (
             t(`srd.condition.${key}`)
           )}
-        </Badge>
+        </span>
       ))}
       {limit && conditions.length > limit && (
-        <Badge variant="outline" size="sm" className="combat-badge">
-          +{conditions.length - limit}
-        </Badge>
+        <span className="combat-badge tabular">+{conditions.length - limit}</span>
       )}
-    </Group>
+    </div>
   )
 }
 
@@ -375,9 +378,10 @@ export function StateBadge({
     <>
       <DeathLine combatant={combatant} notches={notches} />
       {combatant.hidden && (
-        <Badge color="gray" variant="outline" size="sm">
+        <span className="combat-badge">
+          <WordGlyph icon={EyeOff} />
           {t('combat.hidden')}
-        </Badge>
+        </span>
       )}
     </>
   )

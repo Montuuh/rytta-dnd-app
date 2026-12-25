@@ -38,7 +38,7 @@ export function SheetMenu({
         <ActionIcon
           ref={trigger}
           size={44}
-          className="sheet-tool"
+          variant="default"
           aria-label={t('characters.moreFor', { name })}
           title={t('common.moreActions')}
         >

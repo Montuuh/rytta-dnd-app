@@ -6,6 +6,8 @@ import { usePhone } from '@/shared/ui/use-viewport'
 import { GoldMovements } from './gold-movements'
 import { GoldRiver } from './gold-river'
 import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
+import '@/shared/ui/rows.css'
+import '../sheet.css'
 import './gold.css'
 
 /**
@@ -35,7 +37,7 @@ export function JournalSheet({
     closeButtonProps: { 'aria-label': t('common.close'), size: 44 },
   }
   const inner = (
-    <div className="gd-scroll">
+    <div className="eco-scroll">
       <div className="gd-journal-actions">
         <Button
           variant="default"
@@ -59,7 +61,7 @@ export function JournalSheet({
   return phone ? (
     <Drawer
       {...shared}
-      classNames={{ content: 'gd-drawer gd-sheet', body: 'gd-drawer-body' }}
+      classNames={{ content: 'eco-drawer', body: 'eco-drawer-body' }}
       position="bottom"
       size="92%"
     >
@@ -68,7 +70,7 @@ export function JournalSheet({
   ) : (
     <Drawer
       {...shared}
-      classNames={{ content: 'gd-drawer', body: 'gd-drawer-body' }}
+      classNames={{ content: 'eco-drawer', body: 'eco-drawer-body' }}
       position="right"
       size="34rem"
     >

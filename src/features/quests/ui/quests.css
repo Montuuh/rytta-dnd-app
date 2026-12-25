@@ -16,151 +16,82 @@
     top: max(80px, var(--notices-h) + 16px);
   }
 }
-.quest-panel {
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
-  border-radius: var(--r-3);
-  padding: 18px;
-}
 .quest-sheet {
   max-height: 92dvh;
 }
 .quest-sheet-body .quest-panel {
-  border: 0;
   padding: 0;
+  border-radius: 0;
   background: none;
-}
-.quest-sheet-title {
-  font-family: var(--mantine-font-family-headings);
-  font-size: var(--fs-20);
+  box-shadow: none;
 }
 .quest-journal {
   display: grid;
-  gap: 18px;
+  gap: 24px;
 }
 .quest-section {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
+  margin: 0 0 6px;
   font-size: var(--fs-17);
   color: var(--app-muted);
-  border-bottom: 1px solid var(--app-border);
-  padding-bottom: 4px;
-  margin: 0;
-}
-.quest-section-count {
-  font-family: var(--mantine-font-family);
-  font-size: var(--fs-meta);
-  font-variant-numeric: tabular-nums;
-}
-.quest-entries {
-  list-style: none;
-  margin: 0;
-  padding: 0;
 }
 .quest-order-error {
   color: var(--danger);
 }
 .quest-row {
-  display: flex;
-  align-items: center;
+  gap: 0;
 }
-.quest-row > .quest-entry {
-  flex: 1;
-  min-width: 0;
-}
-.quest-entry {
-  display: grid;
+.quest-entry .rows-words {
   gap: 3px;
-  width: 100%;
-  min-height: 56px;
-  padding: 10px 12px;
-  text-align: left;
-  font: inherit;
-  color: inherit;
-  background: none;
-  border: 0;
-  border-bottom: 1px solid var(--app-border);
-  cursor: pointer;
 }
-.quest-entry[aria-current] {
-  background: var(--app-select-tint);
-  box-shadow: var(--select-rail);
-}
-.quest-entry[aria-current] .quest-entry-title {
-  color: var(--app-accent);
-}
-.quest-entry[data-new] .quest-entry-title::after {
+.quest-entry[data-new] .rows-name::after {
   content: '';
   display: inline-block;
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   margin-left: 8px;
   vertical-align: middle;
   border-radius: 50%;
-  background: var(--app-accent);
-}
-.quest-entry:hover {
-  background: var(--app-hover);
-}
-.quest-entry:focus-visible,
-.quest-closed-toggle:focus-visible,
-.quest-eye:focus-visible {
-  outline: 2px solid var(--app-focus, var(--app-accent));
-  outline-offset: -2px;
-}
-.quest-entry-title {
-  font-weight: 600;
-  overflow-wrap: anywhere;
+  background: var(--mark);
 }
 .quest-entry-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 10px;
-  font-size: var(--fs-meta);
-  color: var(--app-muted);
 }
-.quest-entry[data-draft] .quest-entry-title {
+.quest-entry[data-draft] .rows-name {
   color: var(--app-muted);
 }
 .quest-draft {
   font-style: italic;
 }
 .quest-new {
-  color: var(--app-accent);
+  color: var(--app-text);
   font-weight: 700;
   font-size: var(--fs-13);
 }
 .quest-ticks {
   display: inline-flex;
-  gap: 3px;
+  gap: 4px;
 }
 .quest-ticks i {
-  width: 9px;
-  height: 9px;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
   border-radius: var(--r-1);
   border: 1.5px solid var(--app-muted);
 }
 .quest-ticks i[data-done] {
-  background: var(--mantine-color-green-filled);
-  border-color: var(--mantine-color-green-filled);
+  background: var(--success);
+  border-color: var(--success);
 }
-.quest-closed-toggle {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-  min-height: 44px;
-  padding: 0;
-  font: inherit;
-  font-family: var(--mantine-font-family-headings);
-  font-size: var(--fs-17);
+.quest-closed-toggle > .rows-words {
   color: var(--app-muted);
-  background: none;
-  border: 0;
-  border-bottom: 1px solid var(--app-border);
-  cursor: pointer;
+  font-family: var(--font-title);
+  font-size: var(--fs-17);
 }
 .quest-closed-toggle svg {
   transition: transform 160ms ease;
@@ -172,6 +103,9 @@
   .quest-closed-toggle svg {
     transition: none;
   }
+}
+#quests-closed .rows {
+  border-top: 0;
 }
 .quest-title {
   overflow-wrap: anywhere;
@@ -216,7 +150,7 @@
   color: var(--app-muted);
 }
 li[data-done] > .quest-mark {
-  color: var(--mantine-color-green-text);
+  color: var(--success);
 }
 .quest-objective-body {
   flex: 1;
@@ -235,21 +169,21 @@ li[data-done] > .quest-mark {
   border-radius: var(--r-2);
   cursor: pointer;
 }
-.quest-check:focus-visible {
-  outline: 2px solid var(--app-focus, var(--app-accent));
-}
 .quest-check-box {
   display: grid;
   place-items: center;
   width: 22px;
   height: 22px;
   border-radius: var(--r-1);
-  border: 1.5px solid var(--app-muted);
+  border: 1px solid var(--hollow-edge);
+  background: var(--hollow);
+  box-shadow: var(--hollow-shadow);
 }
 .quest-check[aria-checked='true'] .quest-check-box {
-  background: var(--mantine-color-green-filled);
-  border-color: var(--mantine-color-green-filled);
-  color: var(--mantine-color-white);
+  border-color: var(--metal-edge);
+  background: var(--metal-body);
+  box-shadow: inset 0 1px 0 var(--metal-hi);
+  color: var(--metal-ink);
 }
 .quest-editor:focus {
   outline: none;
@@ -270,23 +204,25 @@ li[data-done] > .quest-mark {
   font-size: var(--fs-13);
   color: var(--app-muted);
   background: none;
-  border: 1px solid transparent;
+  border: 0;
   border-radius: var(--r-2);
   cursor: pointer;
 }
 .quest-eye[aria-pressed='true'] {
-  color: var(--app-accent);
+  color: var(--app-text);
+}
+.quest-eye:focus-visible {
+  outline-offset: -3px;
 }
 @media (max-width: 30em) {
   .quest-eye span {
     display: none;
   }
 }
+/* What only the DM reads: apart, under a broken line. */
 .quest-secret {
-  border: 1px dashed var(--warn);
-  background: var(--warn-soft);
-  border-radius: var(--r-2);
-  padding: 10px 12px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--warn);
 }
 .quest-secret-label {
   display: inline-flex;
@@ -296,16 +232,8 @@ li[data-done] > .quest-mark {
 .quest-notice:empty {
   display: none;
 }
-.quest-actions .mantine-Button-root {
-  min-height: 44px;
-}
 .quest-delete {
   margin-left: auto;
-}
-.quest-status .mantine-SegmentedControl-label {
-  min-height: 40px;
-  display: grid;
-  place-items: center;
 }
 /* RYT-193: "Propose a hook" and "Propose an NPC" above a new quest's form. */
 .quest-propose {

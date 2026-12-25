@@ -40,7 +40,6 @@ import {
 import { fromPounds, toPounds } from '@/shared/lib/weight'
 import { refusalJustSaid } from '@/shared/ui/refusal'
 import { usePhone } from '@/shared/ui/use-viewport'
-import { ViewerButton } from '@/shared/ui/picture-window'
 import { catalogueSearchQuery } from '../api'
 import { draftFrom, rankStartingPoints, type CatalogueItem } from '../domain/catalogue'
 import {
@@ -57,10 +56,18 @@ import {
 import { GpInput, WeightFields } from './amount-fields'
 import { iconKeys } from './icons'
 import { ItemIcon } from './item-icon'
-import { categoryIcons, rarityPips } from './item-visuals'
+import { ItemNote } from './item-note'
+import { ItemThing } from './item-thing'
+import { categoryGlyphs, categoryIcons } from './item-visuals'
 import { Stepper } from './stepper'
 import { useWeightFormat } from './use-weight'
-import './catalogue.css'
+import { WayRow, WayRows } from './way-rows'
+import { RarityMark } from '@/shared/ui/rarity-mark'
+import { Thing } from '@/shared/ui/thing'
+import '@/shared/ui/page-card.css'
+import '@/shared/ui/wood.css'
+import './choice-key.css'
+import './forge.css'
 
 export type ForgeTarget = { id: string; name: string; portrait: React.ReactNode }
 /** What the forge hands back besides the draft: recipients and amount, or the proposal extras. */
@@ -113,14 +120,16 @@ function joinTexts(texts: Texts, language: Language): Translations {
   }
 }
 
-/** Live card of the item being forged: the one place the editor shows off (RYT-032). */
+type StoredPicture = { image_path: string | null; basic_key: string | null }
+
+/** Live card of the item being made, on its piece of wood (RYT-032). */
 function ForgePreview({
   draft,
   name,
   description,
   priced,
   image,
-  imagePath,
+  stored,
   large = false,
 }: {
   draft: DefinitionDraft
@@ -128,7 +137,8 @@ function ForgePreview({
   description: string
   priced: number | null | undefined
   image?: string | null
-  imagePath?: string | null
+  /** What the item already has to show, under a freshly chosen picture. */
+  stored: StoredPicture
   /** RYT-206: the column beside the form on wide screens shows the card upright and large. */
   large?: boolean
 }) {
@@ -167,41 +177,21 @@ function ForgePreview({
   ].filter(Boolean)
   return (
     <section
-      className={`forge-preview rarity-${draft.rarity}`}
+      className="forge-preview page-card"
       data-large={large || undefined}
       aria-label={t('forge.preview')}
     >
       {/* RYT-098: the chosen picture opens the viewer, so it can be checked before saving. */}
-      {image ? (
-        <ViewerButton
-          src={image}
-          title={shown}
-          alt={t('viewer.alt', { name: shown })}
-          label={t('viewer.open', { name: shown })}
-          className="item-image-open forge-preview-glyph"
-        >
-          <img src={image} alt="" />
-        </ViewerButton>
-      ) : (
-        <ItemIcon
-          icon={draft.icon}
-          imagePath={imagePath}
-          category={draft.category}
-          size={large ? 168 : 44}
-          viewable
-          name={shown}
-          frame="forge-preview-glyph"
-        />
-      )}
+      <span className="forge-preview-art wood">
+        {image ? (
+          <Thing image={{ kind: 'photo', src: image }} viewable={shown} />
+        ) : (
+          <ItemThing item={{ ...draft, ...stored }} viewable={shown} glow />
+        )}
+      </span>
       <span className="forge-preview-body">
         <span className="forge-preview-name user-copy">{shown}</span>
-        <span className="forge-preview-kind">
-          <span className="forge-preview-rarity">{t(`inventory.rarity.${draft.rarity}`)}</span>{' '}
-          {t(`inventory.category.${draft.category}`)}
-          <span className="item-rarity-pips" aria-hidden="true">
-            {'◆'.repeat(rarityPips[draft.rarity])}
-          </span>
-        </span>
+        <ItemNote rarity={draft.rarity} parts={[t(`inventory.category.${draft.category}`)]} />
         <span className="forge-preview-facts">
           {facts.map((fact) => (
             <span key={fact}>{fact}</span>
@@ -211,6 +201,11 @@ function ForgePreview({
       </span>
     </section>
   )
+}
+
+function CategoryGlyph({ category }: { category: ItemCategory }) {
+  const Glyph = categoryGlyphs[category]
+  return <Glyph size={24} aria-hidden="true" />
 }
 
 /**
@@ -292,7 +287,7 @@ function StartingPoint({
             )}
             {matches.map((item) => (
               <Combobox.Option key={item.id} value={item.id} className="start-option">
-                <ItemIcon icon={item.icon} size={18} />
+                <ItemThing item={item} size={40} />
                 <span className="start-option-name user-copy">
                   {localizedName(item, i18n.language)}
                 </span>
@@ -330,7 +325,7 @@ export function Forge({
   media,
   note,
   image,
-  storedImage,
+  storedPicture,
   mode,
   targets,
   initialGive,
@@ -360,8 +355,8 @@ export function Forge({
   note?: React.ReactNode
   /** Freshly chosen image (object URL) or null when removed; shown in the live preview. */
   image?: string | null
-  /** Without a definition: the stored picture the item keeps (a Player's proposal under review). */
-  storedImage?: string | null
+  /** Without a definition: what the item shows today (a Player's proposal under review). */
+  storedPicture?: StoredPicture
   /** RYT-224 'change': a Player proposes the whole item as it should be; no amount. */
   mode: 'dm' | 'proposal' | 'change'
   targets: ForgeTarget[]
@@ -452,7 +447,11 @@ export function Forge({
   const issue = draftIssue({ name: texts.name, properties: p })
   const diceInvalid = issue === 'dice'
   const valid = issue === null
-  const imagePath = image === null ? null : (definition?.image_path ?? storedImage)
+  const shows = definition ?? storedPicture
+  const stored: StoredPicture = {
+    image_path: image === null ? null : (shows?.image_path ?? null),
+    basic_key: shows?.basic_key ?? null,
+  }
   const otherLabel = t(other === 'en' ? 'items.language.en' : 'items.language.es')
   const giveBlock = dm && targets.length > 0 && (
     <fieldset className="plain-fieldset">
@@ -472,7 +471,7 @@ export function Forge({
             key={target.id}
             type="button"
             aria-pressed={give.includes(target.id)}
-            className="give-target"
+            className="choice-key give-target"
             onClick={() =>
               setGive((current) =>
                 current.includes(target.id)
@@ -539,7 +538,7 @@ export function Forge({
       const root = document.querySelector('.forge-modal')
       const target =
         phase === 'choose'
-          ? root?.querySelector('.forge-way')
+          ? root?.querySelector('.way-row')
           : phase === 'form'
             ? root?.querySelector('[data-forge-step] :is(input:not([type="hidden"]), textarea)')
             : phase === 'existing'
@@ -672,7 +671,7 @@ export function Forge({
         </legend>
         <div className="forge-category-grid">
           {itemCategories.map((category) => (
-            <label key={category} className="forge-tile">
+            <label key={category} className="choice-key">
               <input
                 type="radio"
                 className="forge-radio"
@@ -691,7 +690,7 @@ export function Forge({
                   })
                 }
               />
-              <ItemIcon icon={categoryIcons[category]} category={category} size={22} />
+              <CategoryGlyph category={category} />
               <span>{t(`inventory.category.${category}`)}</span>
             </label>
           ))}
@@ -705,7 +704,7 @@ export function Forge({
         </legend>
         <div className="forge-rarity-row">
           {rarities.map((rarity) => (
-            <label key={rarity} className={`forge-swatch rarity-${rarity}`}>
+            <label key={rarity} className="choice-key">
               <input
                 type="radio"
                 className="forge-radio"
@@ -714,8 +713,7 @@ export function Forge({
                 checked={draft.rarity === rarity}
                 onChange={() => set({ rarity })}
               />
-              <span className="forge-gem" aria-hidden="true" />
-              <span className="forge-swatch-label">{t(`inventory.rarity.${rarity}`)}</span>
+              <RarityMark rarity={rarity} />
             </label>
           ))}
         </div>
@@ -726,7 +724,7 @@ export function Forge({
             {t('inventory.forge.icon')}
           </Text>
         </legend>
-        <div className="icon-picker" role="group">
+        <div className="forge-icons" role="group">
           {iconKeys.map((icon) => (
             <UnstyledButton
               key={icon}
@@ -735,10 +733,10 @@ export function Forge({
               aria-label={t('inventory.forge.iconLabel', {
                 icon: t(`inventory.icon.${icon}` as 'inventory.icon.package'),
               })}
-              className="icon-choice"
+              className="choice-key"
               onClick={() => set({ icon })}
             >
-              <ItemIcon icon={icon} size={22} />
+              <ItemIcon icon={icon} size={24} />
             </UnstyledButton>
           ))}
         </div>
@@ -1037,7 +1035,7 @@ export function Forge({
       description={texts.description}
       priced={dm ? draft.value_gp : suggested === null ? undefined : suggested}
       image={image}
-      imagePath={imagePath}
+      stored={stored}
       large
     />
   )
@@ -1049,40 +1047,35 @@ export function Forge({
       description={texts.description}
       priced={dm ? draft.value_gp : suggested === null ? undefined : suggested}
       image={image}
-      imagePath={imagePath}
+      stored={stored}
     />
   )
   const ways = (
-    <Stack gap="sm" className="forge-ways">
+    <Stack gap="sm">
       <Text fw={600}>{t('forge.start.title')}</Text>
-      <UnstyledButton
-        type="button"
-        className="forge-way"
-        data-autofocus
-        onClick={() => setPhase('form')}
-      >
-        <Plus size={20} aria-hidden="true" />
-        <span className="forge-way-copy">
-          <span className="forge-way-title">{t('store.create.blank')}</span>
-          <span className="forge-way-hint">{t('forge.start.blankHint')}</span>
-        </span>
-      </UnstyledButton>
-      <UnstyledButton type="button" className="forge-way" onClick={() => setPhase('existing')}>
-        <Copy size={20} aria-hidden="true" />
-        <span className="forge-way-copy">
-          <span className="forge-way-title">{t('store.create.existing')}</span>
-          <span className="forge-way-hint">{t('forge.start.existingHint')}</span>
-        </span>
-      </UnstyledButton>
-      {lead && (
-        <UnstyledButton type="button" className="forge-way" onClick={() => setPhase('describe')}>
-          <Sparkles size={20} aria-hidden="true" />
-          <span className="forge-way-copy">
-            <span className="forge-way-title">{t('store.create.describe')}</span>
-            <span className="forge-way-hint">{t('forge.start.describeHint')}</span>
-          </span>
-        </UnstyledButton>
-      )}
+      <WayRows>
+        <WayRow
+          autoFocus
+          icon={<Plus size={24} aria-hidden="true" />}
+          title={t('store.create.blank')}
+          hint={t('forge.start.blankHint')}
+          onClick={() => setPhase('form')}
+        />
+        <WayRow
+          icon={<Copy size={22} aria-hidden="true" />}
+          title={t('store.create.existing')}
+          hint={t('forge.start.existingHint')}
+          onClick={() => setPhase('existing')}
+        />
+        {lead && (
+          <WayRow
+            icon={<Sparkles size={22} aria-hidden="true" />}
+            title={t('store.create.describe')}
+            hint={t('forge.start.describeHint')}
+            onClick={() => setPhase('describe')}
+          />
+        )}
+      </WayRows>
     </Stack>
   )
   const backToWays = (

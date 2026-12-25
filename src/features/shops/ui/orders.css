@@ -1,0 +1,122 @@
+/* An order is a receipt: what it is and how it stands, who asked, its lines and, at the foot, the gold. */
+.order-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22.5rem), 1fr));
+  align-items: start;
+  gap: 16px;
+}
+.order-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.order-kind,
+.order-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+}
+.order-status > svg {
+  flex: none;
+}
+.order-status[data-open] {
+  color: var(--app-text);
+}
+.order-status[data-open] > svg {
+  color: var(--mark);
+}
+.order-status.status-completed > svg {
+  color: var(--success);
+}
+.order-status.status-rejected > svg {
+  color: var(--danger);
+}
+.order-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.order-lines > .rows-line {
+  min-height: 3.25rem;
+  padding: 0.25rem 0;
+  flex-wrap: wrap;
+}
+.page-card .order-lines {
+  border-top: 1px solid var(--hairline);
+}
+.order-line-art {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  color: var(--app-muted);
+}
+.order-line-price {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+.order-line-price > del {
+  color: var(--app-muted);
+  font-family: var(--font-title);
+  font-size: var(--fs-15);
+  font-variant-numeric: lining-nums tabular-nums;
+  white-space: nowrap;
+}
+.order-line-note {
+  flex-basis: 100%;
+}
+.order-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  padding-block: 0.5rem;
+  border-block: 3px double var(--rule);
+  font-weight: 600;
+}
+.order-flow > svg {
+  flex: none;
+  color: var(--app-muted);
+}
+.order-flow > .gold-amount {
+  margin-inline-start: auto;
+}
+.order-flow.is-void {
+  color: var(--app-muted);
+}
+.order-flow.is-void > .gold-amount {
+  text-decoration: line-through;
+}
+.order-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.counter-line + .counter-line {
+  padding-top: 10px;
+  border-top: 1px solid var(--hairline);
+}
+.order-error {
+  scroll-margin-block: 80px;
+}
+.order-short {
+  color: var(--danger);
+}
+.order-views .mantine-SegmentedControl-label {
+  padding-inline: 4px;
+  hyphens: auto;
+}
+.ledger-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: -8px;
+}

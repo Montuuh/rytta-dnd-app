@@ -1,8 +1,9 @@
-/* Campaign covers sit above the full name and personal visit details. */
+/* My campaigns: each one a page under its cover, which reaches the edges. */
 .hub-card {
   position: relative;
   display: flex;
   flex-direction: column;
+  height: 100%;
   overflow: hidden;
   padding: 0;
 }
@@ -93,6 +94,11 @@
   gap: 16px;
 }
 
+.invitation-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .invitations-heading {
   min-width: 0;
   flex: 1 1 auto;
@@ -133,13 +139,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: var(--app-muted);
   font-size: var(--fs-meta);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.hub-contact:hover {
-  color: var(--app-text);
 }
 
 .hub-email-address {
@@ -153,4 +153,11 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
+}
+
+/* The two answers share the line on a phone too. */
+@media (max-width: 47.99em) {
+  .invite-actions > .mantine-Button-root {
+    flex: 1 1 10rem;
+  }
 }

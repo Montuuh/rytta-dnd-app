@@ -12,7 +12,13 @@ async function audit(page: Page, scope = '#main-content') {
     .locator(scope)
     .first()
     .evaluate((node) =>
-      Promise.all(node.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => null))),
+      Promise.all(
+        node
+          .getAnimations({ subtree: true })
+          // The head of a table that slides follows the page's scroll: it has no end to wait for.
+          .filter((a) => a.timeline === document.timeline)
+          .map((a) => a.finished.catch(() => null)),
+      ),
     )
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await expectTouchTargets(page.locator(scope).first(), 'button:visible, a:visible')

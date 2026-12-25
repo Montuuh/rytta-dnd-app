@@ -22,6 +22,8 @@ import { EncounterGroup, EncounterList } from './encounter-list'
 import { useFreshness } from './helpers'
 import { rememberEncounter } from './last-encounter'
 import { TableDisplay } from './table-display'
+import '@/shared/ui/page-card.css'
+import '@/shared/ui/rows.css'
 import './combat.css'
 
 /** The viewer as the screens see it: DM (not previewing), or a Player (real or previewed). */
@@ -163,7 +165,8 @@ function NotFound() {
   )
 }
 
-type ProjectionAction = ComponentType<{ campaignId: string }>
+/** `short` is what its button shows where there is no room for its whole name. */
+type ProjectionAction = ComponentType<{ campaignId: string; short?: string }>
 
 export function CombatEncounterPage({ projection }: { projection: ProjectionAction }) {
   const { dm, enabled } = useCombatViewer()
@@ -290,7 +293,7 @@ function DmViews({
         >
           {t('combat.back')}
         </Button>
-        {isLive(status) && <Projection campaignId={campaignId} />}
+        {isLive(status) && <Projection campaignId={campaignId} short={t('combat.view.screen')} />}
         {status !== 'draft' && (
           <SegmentedControl
             value={view}

@@ -9,10 +9,11 @@ import { dmPanelIcons } from '../dm-panel-meta'
 import { GiftGlyph } from '@/shared/ui/glyphs/drawings/gift'
 import { MapGlyph } from '@/shared/ui/glyphs/drawings/map'
 import { OpenBookGlyph } from '@/shared/ui/glyphs/drawings/open-book'
+import '@/shared/ui/rows.css'
 import './dm-home.css'
 
-/** A ruled row: where to go, and at the end its count (accent) or current value (muted). A count
- * is read as its sentence through `description`, never as a bare number. */
+/** A ruled row: where to go, and at the end its count or current value. A count is read as its
+ * sentence through `description`, never as a bare number. */
 export function HomeRow({
   to,
   onClick,
@@ -33,24 +34,24 @@ export function HomeRow({
   const id = useId()
   const shown = count ?? value
   return (
-    <li>
+    <li className="rows-line">
       <Link
         to={to}
         onClick={onClick}
-        className="dm-row"
+        className="rows-press"
         aria-describedby={description ? id : undefined}
       >
-        <Icon size={20} aria-hidden="true" className="dm-row-icon" />
-        <span className="dm-row-label">{label}</span>
+        <Icon size={24} aria-hidden="true" className="dm-row-icon" />
+        <span className="rows-words rows-name">{label}</span>
         {shown !== undefined && shown !== null && (
           <span
-            className={`dm-row-value tabular${count !== undefined ? ' is-count' : ''}`}
+            className={count === undefined ? 'rows-note tabular' : 'rows-value'}
             aria-hidden={description ? true : undefined}
           >
             {shown}
           </span>
         )}
-        <ChevronRight size={18} aria-hidden="true" className="dm-row-chevron" />
+        <ChevronRight size={18} aria-hidden="true" />
       </Link>
       {description && (
         <span id={id} className="visually-hidden">
@@ -62,8 +63,8 @@ export function HomeRow({
 }
 
 /**
- * RYT-255 (M7): what the DM uses with the players in front of them, large, then a short list for
- * the rest. Ensayar en solitario opens a dialog; focus comes back to it through `onRehearse`.
+ * RYT-255 (M7): what the DM uses with the players in front of them, as one strip of keys, then a
+ * short list for the rest. Ensayar en solitario opens a dialog; focus comes back to it through `onRehearse`.
  */
 export function HomeShortcuts({
   campaignId,
@@ -71,14 +72,14 @@ export function HomeShortcuts({
   onRehearse,
 }: {
   campaignId: string
-  /** What the last session record names (its encounter), shown on the journal tile. */
+  /** What the last session record names (its encounter), told by the journal's key. */
   lastSession: string | null
   onRehearse: (from: HTMLElement) => void
 }) {
   const { t } = useTranslation()
   const show = useShow()
   const base = `/campaign/${campaignId}`
-  const big: { to: string; icon: LucideIcon; label: string; detail?: string }[] = [
+  const keys: { to: string; icon: LucideIcon; label: string; detail?: string }[] = [
     { to: `${base}/tabletop`, icon: MapGlyph, label: t('centre.shortcuts.table') },
     {
       to: dmPlaceHref(campaignId, 'items', 'loot'),
@@ -99,53 +100,44 @@ export function HomeShortcuts({
       <h2 id="dm-home-table" className="dm-home-title" tabIndex={-1}>
         {t('centre.shortcuts.title')}
       </h2>
-      <ul className="dm-big">
-        {big.map(({ to, icon: Icon, label, detail }) => (
-          <li key={label}>
-            <Link to={to} className="dm-big-tile">
-              <Icon size={22} aria-hidden="true" className="dm-big-icon" />
-              <span className="dm-big-label">{label}</span>
-              {detail && <span className="dm-big-detail user-copy">{detail}</span>}
-            </Link>
-          </li>
+      <div className="key-strip dm-keys" data-grow="">
+        {keys.map(({ to, icon: Icon, label, detail }) => (
+          <Link key={label} to={to} title={detail}>
+            <Icon size={28} aria-hidden="true" />
+            {label}
+          </Link>
         ))}
         {show && (
-          <li>
-            <UnstyledButton
-              className="dm-big-tile"
-              aria-haspopup="dialog"
-              onClick={() => show.choose()}
-            >
-              <SmartphoneNfc size={22} aria-hidden="true" className="dm-big-icon" />
-              <span className="dm-big-label">{t('showing.show')}</span>
-            </UnstyledButton>
-          </li>
+          <UnstyledButton aria-haspopup="dialog" onClick={() => show.choose()}>
+            <SmartphoneNfc size={28} strokeWidth={1.6} aria-hidden="true" />
+            {t('showing.show')}
+          </UnstyledButton>
         )}
-      </ul>
-      <ul className="dm-small">
+      </div>
+      <ul className="rows">
         {/* From 75em the side list of panels is the one home of Bestiario and the storeroom. */}
-        <li className="dm-in-side-nav">
-          <Link to={dmPlaceHref(campaignId, 'bestiary')} className="dm-small-row">
-            <Bestiary size={18} aria-hidden="true" className="dm-small-icon" />
-            <span className="dm-small-label">{t('centre.shortcuts.bestiary')}</span>
-            <ChevronRight size={16} aria-hidden="true" className="dm-small-chevron" />
+        <li className="rows-line dm-in-side-nav">
+          <Link to={dmPlaceHref(campaignId, 'bestiary')} className="rows-press">
+            <Bestiary size={24} aria-hidden="true" className="dm-row-icon" />
+            <span className="rows-words rows-name">{t('centre.shortcuts.bestiary')}</span>
+            <ChevronRight size={18} aria-hidden="true" />
           </Link>
         </li>
-        <li className="dm-in-side-nav">
-          <Link to={dmPlaceHref(campaignId, 'items')} className="dm-small-row">
-            <Items size={18} aria-hidden="true" className="dm-small-icon" />
-            <span className="dm-small-label">{t('centre.shortcuts.storeroom')}</span>
-            <ChevronRight size={16} aria-hidden="true" className="dm-small-chevron" />
+        <li className="rows-line dm-in-side-nav">
+          <Link to={dmPlaceHref(campaignId, 'items')} className="rows-press">
+            <Items size={24} aria-hidden="true" className="dm-row-icon" />
+            <span className="rows-words rows-name">{t('centre.shortcuts.storeroom')}</span>
+            <ChevronRight size={18} aria-hidden="true" />
           </Link>
         </li>
-        <li>
+        <li className="rows-line">
           <UnstyledButton
-            className="dm-small-row"
+            className="rows-press"
             aria-haspopup="dialog"
             onClick={(event) => onRehearse(event.currentTarget)}
           >
-            <Play size={18} aria-hidden="true" className="dm-small-icon" />
-            <span className="dm-small-label">{t('centre.shortcuts.rehearse')}</span>
+            <Play size={20} aria-hidden="true" className="dm-row-icon" />
+            <span className="rows-words rows-name">{t('centre.shortcuts.rehearse')}</span>
           </UnstyledButton>
         </li>
       </ul>

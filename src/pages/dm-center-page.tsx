@@ -16,9 +16,11 @@ import {
   hasActiveCharacter,
   MemberCharacterLine,
   MemberCharacterSheet,
+  PartyFace,
+  rosterOf,
 } from '@/features/characters'
 import { TreasuryPanel, TreasuryRefresh } from '@/features/economy'
-import { usePendingProposalCount } from '@/features/inventory'
+import { useCampaignPortraits, usePendingProposalCount } from '@/features/inventory'
 import { useAuth } from '@/features/auth'
 import { useAiTools } from '@/shared/ui/ai-tools-context'
 import { ItemStore } from './item-store'
@@ -54,6 +56,16 @@ function DmCenter() {
   const focusedBestiary = dm && Boolean(encounter)
   const manage = dm && !focusedBestiary
   const roster = useQuery({ ...characterRosterQuery(state.user!.id, campaign.id), enabled: manage })
+  const portraits = useCampaignPortraits(campaign.id)
+  const face = (id: string, name: string) => (
+    <PartyFace
+      campaignId={campaign.id}
+      characterId={id}
+      name={name}
+      path={portraits.get(id)}
+      size={44}
+    />
+  )
   const proposals = usePendingProposalCount(campaign.id, manage)
   // RYT-195 (P21 A): adventures and long imports in preparation, beside the campaign's content.
   const JobsPanel = useAiTools()?.JobsPanel
@@ -111,6 +123,11 @@ function DmCenter() {
           />
         ) : null
       }
+      memberFace={(member) => {
+        const active = rosterOf(roster.data ?? [], member.user_id).active
+        return active ? face(active.id, active.name) : null
+      }}
+      characterFace={face}
       memberCharacterSheet={(member, sheet) =>
         roster.isSuccess ? (
           <MemberCharacterSheet

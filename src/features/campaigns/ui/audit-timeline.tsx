@@ -1,4 +1,4 @@
-import { Group, Stack, Text, Timeline } from '@mantine/core'
+import type { ReactNode } from 'react'
 import { Radio, UserRound, UsersRound } from 'lucide-react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -16,6 +16,8 @@ import {
 import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
 import { HeartGlyph } from '@/shared/ui/glyphs/drawings/heart'
 import { ScrollGlyph } from '@/shared/ui/glyphs/drawings/scroll'
+import { LetterFace } from './letter-face'
+import '@/shared/ui/rows.css'
 import './audit.css'
 
 type Numeric = { key: string; label: string }
@@ -59,16 +61,15 @@ function conditionDiffs(event: AuditEvent, t: TFunction) {
 }
 
 /**
- * Shared DM audit timeline (Command Center and per-character sheet drawer, RYT-031). RYT-180: the
- * events sit under their calendar day, each with its time; a character's name is a link to its
- * sheet when `characterHref` says where the sheet is.
+ * The DM's audit (RYT-031). RYT-180: the events sit under their calendar day, each with its time and
+ * the face of the character it names, whose name leads to its sheet.
  */
 export function AuditTimeline({
   events,
   memberNames,
   now,
-  showCharacter = true,
   context,
+  face,
   characterHref,
 }: {
   events: AuditEvent[]
@@ -76,8 +77,9 @@ export function AuditTimeline({
   context?: AuditEvent[]
   memberNames: ReadonlyMap<string, string>
   now: number
-  showCharacter?: boolean
-  characterHref?: (characterId: string) => string
+  /** The face of a character, which the page draws. */
+  face?: (characterId: string, name: string) => ReactNode
+  characterHref: (characterId: string) => string
 }) {
   const { t, i18n } = useTranslation()
   const characterNames = auditCharacterNames(context ?? events)
@@ -103,7 +105,7 @@ export function AuditTimeline({
       {groupAuditByDay(events).map((day) => (
         <div key={day.key} className="audit-day">
           <h3 className="audit-day-heading">{dayLabel(day.date)}</h3>
-          <Timeline bulletSize={30} lineWidth={2} className="audit-timeline">
+          <ul className="rows">
             {day.events.map((event) => {
               const family = auditFamily(event)
               const sharing = sharingChanged(event)
@@ -113,11 +115,10 @@ export function AuditTimeline({
                 : switched
                   ? 'audit.activeChanged'
                   : (`dm.auditEvent.${event.kind.replace(':', '_')}` as 'dm.auditEvent.characters_INSERT')
-              const characterName = showCharacter
-                ? ((typeof event.after_value.name === 'string' ? event.after_value.name : null) ??
-                  characterNames.get(event.character_id) ??
-                  null)
-                : null
+              const characterName =
+                (typeof event.after_value.name === 'string' ? event.after_value.name : null) ??
+                characterNames.get(event.character_id) ??
+                null
               const actorName = event.actor_id ? (memberNames.get(event.actor_id) ?? null) : null
               const assignment =
                 !sharing &&
@@ -145,7 +146,7 @@ export function AuditTimeline({
                     : family === 'sheet'
                       ? numericDiffs(event, fields(sheetKeys), i18n.language)
                       : []
-              const Bullet = sharing
+              const Kind = sharing
                 ? Radio
                 : switched
                   ? UsersRound
@@ -158,86 +159,75 @@ export function AuditTimeline({
                         : UserRound
               const created = new Date(event.created_at)
               return (
-                <Timeline.Item
-                  key={event.id}
-                  bullet={<Bullet size={15} aria-hidden="true" />}
-                  className="audit-event"
-                >
-                  <Stack gap={4}>
-                    <Group justify="space-between" align="flex-start" gap="xs">
-                      <Group gap="xs">
-                        <Text fw={700} size="sm">
-                          {t(labelKey)}
-                        </Text>
-                        {characterName &&
-                          (characterHref ? (
-                            <Link
-                              className="audit-character user-copy"
-                              to={characterHref(event.character_id)}
-                            >
-                              {characterName}
-                            </Link>
-                          ) : (
-                            <Text size="sm" className="user-copy">
-                              {characterName}
-                            </Text>
-                          ))}
-                      </Group>
-                      <Text
-                        size="xs"
-                        c="dimmed"
-                        component="time"
-                        dateTime={event.created_at}
-                        title={created.toLocaleString(i18n.language)}
-                      >
-                        {timeFormat.format(created)}
-                      </Text>
-                    </Group>
+                <li key={event.id} className="rows-line audit-event">
+                  <span className="rows-face audit-face">
+                    {(characterName && face?.(event.character_id, characterName)) || (
+                      <LetterFace name={characterName ?? ''} />
+                    )}
+                    <i aria-hidden="true">
+                      <Kind size={15} />
+                    </i>
+                  </span>
+                  <div className="rows-words">
+                    <span className="audit-what">
+                      <b className="rows-name">{t(labelKey)}</b>
+                      {characterName && (
+                        <Link
+                          className="audit-character user-copy"
+                          to={characterHref(event.character_id)}
+                        >
+                          {characterName}
+                        </Link>
+                      )}
+                    </span>
                     {sharing && (
-                      <Text size="sm">
+                      <span>
                         {t(
                           event.after_value.shares_live
                             ? 'audit.liveSharingOn'
                             : 'audit.liveSharingOff',
                         )}
-                      </Text>
+                      </span>
                     )}
                     {switched && (
-                      <Text size="sm">
+                      <span>
                         {t(event.after_value.is_active ? 'audit.activeOn' : 'audit.activeOff')}
-                      </Text>
+                      </span>
                     )}
                     {assignment && (
-                      <Text size="sm" className="user-copy">
+                      <span className="user-copy">
                         {linkedPlayerName
                           ? t('dm.auditLinkedTo', { player: linkedPlayerName })
                           : t('dm.auditUnlinked')}
-                      </Text>
+                      </span>
                     )}
-                    {family !== 'character' &&
-                      (diffs.length > 0 ? (
-                        <ul className="audit-diffs">
-                          {diffs.map((diff) => (
-                            <li key={diff.key}>{diff.text}</li>
-                          ))}
-                        </ul>
-                      ) : (
-                        family === 'resources' && (
-                          <Text size="xs" c="dimmed">
-                            {t('dm.auditNoChanges')}
-                          </Text>
-                        )
-                      ))}
+                    {diffs.length > 0 && (
+                      <ul className="audit-diffs">
+                        {diffs.map((diff) => (
+                          <li key={diff.key}>{diff.text}</li>
+                        ))}
+                      </ul>
+                    )}
+                    {family === 'resources' && diffs.length === 0 && (
+                      <span className="rows-note">{t('dm.auditNoChanges')}</span>
+                    )}
                     {actorName && (
-                      <Text size="xs" c="dimmed" className="user-copy">
+                      <span className="rows-note user-copy">
                         {t('dm.auditBy', { actor: actorName })}
-                      </Text>
+                      </span>
                     )}
-                  </Stack>
-                </Timeline.Item>
+                  </div>
+                  <time
+                    className="audit-time"
+                    dateTime={event.created_at}
+                    title={created.toLocaleString(i18n.language)}
+                  >
+                    {timeFormat.format(created)}
+                  </time>
+                </li>
               )
             })}
-          </Timeline>
+          </ul>
         </div>
       ))}
     </div>

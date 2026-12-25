@@ -10,21 +10,22 @@
   flex-wrap: wrap;
   gap: 8px 12px;
   padding: 8px max(16px, calc((100% - var(--content-max)) / 2 + 24px));
-  background-image: linear-gradient(var(--gold-soft), var(--gold-soft));
-  border-bottom: 1px solid var(--app-border);
+  background-image: linear-gradient(90deg, var(--app-select-tint), transparent 70%);
+  border-bottom: 1px solid var(--rule);
+  box-shadow: inset 4px 0 0 var(--mark);
   color: var(--app-text);
 }
 .rest-banner[data-status='done'] {
   background-image: linear-gradient(var(--success-soft), var(--success-soft));
+  box-shadow: inset 4px 0 0 var(--success);
 }
 .rest-banner[data-status='rejected'],
 .rest-banner[data-status='cancelled'],
 .rest-banner[data-status='expired'] {
   background-image: none;
-  background-color: var(--app-raised);
+  box-shadow: none;
 }
 .rest-banner-icon {
-  color: var(--app-accent);
   flex-shrink: 0;
 }
 .rest-banner-text {
@@ -86,14 +87,11 @@
   gap: 12px;
 }
 .rest-head-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  color: var(--app-accent);
-  background: var(--gold-soft);
+  width: 44px;
+  height: 44px;
 }
 .rest-kind {
   font-family: var(--font-title);
@@ -125,8 +123,8 @@
   height: 250px;
   width: 100%;
   overflow: hidden;
-  border-radius: var(--r-2);
-  border: 1px solid var(--app-border);
+  border-radius: var(--r-3);
+  box-shadow: var(--lift-1);
   color: var(--fire-ink);
   background:
     radial-gradient(
@@ -163,6 +161,11 @@
   background: rgb(var(--fire-scrim) / 0.55);
   transition: border-color 0.2s ease-out;
 }
+/* The ring of the vote takes the place of the face's own. */
+.rest-seat-face .portrait-medallion {
+  border: 0;
+  box-shadow: none;
+}
 .rest-seat[data-mark='yes'] .rest-seat-face {
   border: 2px solid var(--success);
 }
@@ -170,7 +173,7 @@
   border: 2px solid var(--danger);
 }
 .rest-seat[data-mark='cannot'] .rest-seat-face {
-  border: 2px solid var(--app-border);
+  border: 2px solid var(--fire-ink-soft);
   filter: grayscale(1);
   opacity: 0.7;
 }
@@ -185,17 +188,17 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  border: 2px solid var(--app-surface);
-  background: var(--app-raised);
-  color: var(--app-muted);
+  border: 2px solid rgb(var(--fire-scrim));
+  background: rgb(var(--fire-scrim));
+  color: var(--fire-ink-soft);
 }
 .rest-seat[data-mark='yes'] .rest-seat-mark {
   background: var(--success);
-  color: var(--app-bg);
+  color: rgb(var(--fire-scrim));
 }
 .rest-seat[data-mark='no'] .rest-seat-mark {
   background: var(--danger);
-  color: var(--app-bg);
+  color: rgb(var(--fire-scrim));
 }
 .rest-seat-name {
   font-weight: 600;
@@ -238,7 +241,8 @@
   font-family: var(--font-title);
   font-size: var(--fs-stat);
   line-height: 1;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 700;
 }
 .rest-hearth-hint {
   font-size: var(--fs-meta);
@@ -296,18 +300,33 @@
 .rest-people .mantine-Accordion-control {
   min-height: 56px;
 }
-/* Mantine's separated items use its own greys; keep the Hearth/Parchment surfaces (R80-13). */
+/* The people are ruled lines that open in place. */
+.rest-people.mantine-Accordion-root {
+  border-block: 1px solid var(--rule);
+}
 .rest-people .mantine-Accordion-item {
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
 }
-.rest-people .mantine-Accordion-item[data-active] {
-  background: var(--app-surface);
+.rest-people .mantine-Accordion-item + .mantine-Accordion-item {
+  border-top: 1px solid var(--hairline);
 }
-.rest-people .mantine-Accordion-control:hover {
-  background: var(--app-raised);
+.rest-people .mantine-Accordion-control {
+  padding-inline: 4px;
+  background: none;
+}
+.rest-people .mantine-Accordion-content {
+  padding: 4px 4px 16px;
+}
+@media (hover: hover) {
+  .rest-people .mantine-Accordion-control:hover {
+    background: color-mix(in srgb, var(--rule) 12%, transparent);
+  }
 }
 .rest-people .mantine-Accordion-label {
+  padding-inline-end: 10px;
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -347,7 +366,7 @@
 .rest-line dd {
   margin: 0;
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
   white-space: nowrap;
 }
 .rest-from {
@@ -367,17 +386,25 @@
 }
 .rest-bar {
   grid-column: 1 / -1;
-  height: 8px;
-  border-radius: var(--r-round);
-  background: var(--app-raised);
-  overflow: hidden;
+  position: relative;
   display: flex;
+  height: 0.75rem;
+  border-radius: var(--r-round);
+  overflow: hidden;
+  background: var(--hollow);
+}
+.rest-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--hollow-edge);
 }
 .rest-bar-now {
-  background: var(--gold-accent);
+  background: color-mix(in srgb, var(--success) 45%, var(--hollow));
 }
 .rest-bar-gain {
-  background: repeating-linear-gradient(135deg, var(--success) 0 4px, var(--success-soft) 4px 7px);
+  background: repeating-linear-gradient(115deg, var(--success) 0 4px, var(--success-soft) 4px 7px);
   transition: width 0.25s ease-out;
 }
 .rest-none {
@@ -388,22 +415,20 @@
 
 /* Short-rest dice */
 .rest-dice {
-  margin: 12px 0 0;
-  padding: 12px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--r-3);
-  background: var(--app-bg);
+  margin: 14px 0 0;
+  padding: 0;
+  border: 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
   min-width: 0;
 }
 .rest-dice-title {
-  /* A notch in the border: the label sits on its own ground, never struck through by the line. */
-  padding: 0 8px;
-  background: var(--app-bg);
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--hairline);
   font-weight: 600;
-  font-size: var(--fs-meta);
 }
 .rest-dice-row {
   display: flex;
@@ -419,10 +444,11 @@
 }
 .rest-stepper-value {
   min-width: 2ch;
+  font-weight: 700;
   text-align: center;
   font-family: var(--font-title);
   font-size: var(--fs-22);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .rest-roll {
   flex: 1 1 9rem;
@@ -430,7 +456,7 @@
 }
 .rest-roll input {
   min-height: 44px;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .rest-autoroll {
   align-self: flex-start;
@@ -473,9 +499,9 @@
   bottom: 0;
   z-index: 2;
   margin-inline: calc(var(--mantine-spacing-md) * -1);
-  padding: 10px var(--mantine-spacing-md) max(12px, env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid var(--app-border);
-  background: var(--app-surface);
+  padding: 12px var(--mantine-spacing-md) max(14px, env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--rule);
+  background: var(--mantine-color-body);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -500,10 +526,6 @@
   text-align: center;
   line-height: 1.2;
 }
-.rest-vote .mantine-Button-root[aria-disabled='true'] {
-  opacity: 0.6;
-  cursor: progress;
-}
 .rest-dock-note {
   margin: 0;
   font-size: var(--fs-meta);
@@ -513,7 +535,6 @@
 .rest-cancel-link {
   align-self: center;
   min-height: 44px;
-  color: var(--danger);
 }
 /* The roll error uses the theme's danger color for contrast in both themes (R80-5). */
 .rest-roll .mantine-TextInput-error {
@@ -529,18 +550,16 @@
   display: flex;
   gap: 12px;
   align-items: flex-start;
-  padding: 14px;
-  border-radius: var(--r-3);
-  border: 1px solid var(--app-border);
-  background: var(--app-raised);
+  padding: 14px 14px 14px 18px;
+  box-shadow: inset 4px 0 0 var(--app-muted);
 }
 .rest-outcome[data-status='done'] {
-  border-color: var(--success);
   background: var(--success-soft);
+  box-shadow: inset 4px 0 0 var(--success);
 }
 .rest-outcome[data-status='rejected'] {
-  border-color: var(--danger);
   background: var(--danger-soft);
+  box-shadow: inset 4px 0 0 var(--danger);
 }
 .rest-outcome-icon {
   flex-shrink: 0;
@@ -564,7 +583,7 @@
   font-size: var(--fs-meta);
 }
 .rest-outcome:focus-visible {
-  outline: 2px solid var(--app-focus);
+  outline: 3px solid var(--app-focus);
   outline-offset: 2px;
 }
 
@@ -607,7 +626,7 @@
   font-family: var(--font-title);
   font-size: var(--fs-stat);
   line-height: 1.1;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .rest-roll-result-value:not([data-rolled]) {

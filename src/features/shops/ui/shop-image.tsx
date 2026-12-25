@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { Button, Group, Text, UnstyledButton } from '@mantine/core'
+import { Button, Group, Text } from '@mantine/core'
 import { useQueryClient } from '@tanstack/react-query'
 import { ImagePlus, Maximize2, RefreshCw, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -14,14 +14,14 @@ import { attachShopImage, discardShopUpload, uploadShopImage } from '../data/rep
 import { findShopType } from '../domain/shop-types'
 import { ShopError, type AdminShop } from '../domain/shops'
 import { toShopImage } from './shop-image-encode'
-import './shops.css'
+import './shop-image.css'
 
 const DEFAULT_SHOP_ART = 'generalStore'
 
 /**
  * RYT-107: the shop image as a header banner (fixed aspect, cover). The picture is its own
  * button that opens the shared viewer; `overlay` (the shop's name and state) sits on a scrim
- * beside it, never inside it. Without a readable image it renders `fallback` instead.
+ * beside it, never inside it. Without a picture of its own the banner is its type's painted interior.
  */
 export function ShopBanner({
   path,
@@ -29,7 +29,6 @@ export function ShopBanner({
   name,
   overlay,
   after,
-  fallback,
 }: {
   path: string | null | undefined
   /** The shop type: without an uploaded picture its painted interior is the banner. */
@@ -38,7 +37,6 @@ export function ShopBanner({
   overlay: ReactNode
   /** Under the banner, on the card: the description and notes. */
   after?: ReactNode
-  fallback: ReactNode
 }) {
   const { t } = useTranslation()
   const picture = useShopPicture(path)
@@ -46,11 +44,10 @@ export function ShopBanner({
   const src = shown.src
   // A shop without a (known) type gets the neutral general-store interior.
   const painted = kind && findShopType(kind) ? kind : DEFAULT_SHOP_ART
-  if (!src && !picture.pending && !painted) return <>{fallback}</>
   return (
     <div className="shop-banner-card">
       <div className="shop-banner">
-        {!src && !picture.pending && painted ? (
+        {!src && !picture.pending ? (
           <span className="shop-banner-open is-painted" aria-hidden="true">
             <img src={artUrl(`shops/${painted}`)} alt="" decoding="async" />
           </span>
@@ -89,7 +86,11 @@ export function ShopThumb({ path, kind }: { path?: string | null; kind?: string 
     picture.pending ? null : artUrl(`shops/${type?.key ?? DEFAULT_SHOP_ART}`),
   )
   return (
-    <span className="shop-thumb" aria-hidden="true">
+    <span
+      className="shop-thumb"
+      data-painted={(shown.src && shown.src !== picture.src) || undefined}
+      aria-hidden="true"
+    >
       {shown.src && (
         <img
           src={shown.src}
@@ -258,9 +259,9 @@ export function ShopImageField({ campaignId, shop }: { campaignId: string; shop:
         ) : null}
         {hasImage ? (
           <Group gap="xs" wrap="wrap">
-            <label className="shop-drop-change" data-busy={busy || undefined}>
+            <label className="btn btn-leather" aria-busy={busy || undefined}>
               {input}
-              <ImagePlus size={16} aria-hidden="true" />
+              <ImagePlus size={18} aria-hidden="true" />
               <span>{dragging ? t('admin.image.dropActive') : t('admin.image.change')}</span>
             </label>
             {confirming ? (
@@ -293,23 +294,22 @@ export function ShopImageField({ campaignId, shop }: { campaignId: string; shop:
                 </Button>
               </Group>
             ) : (
-              <UnstyledButton
+              <Button
                 ref={removeRef}
-                className="shop-drop-remove"
+                variant="subtle"
+                color="red"
                 disabled={busy}
+                leftSection={<Trash2 size={18} aria-hidden="true" />}
                 onClick={() => setConfirming(true)}
               >
-                <Trash2 size={16} aria-hidden="true" />
-                <span>{t('admin.image.remove')}</span>
-              </UnstyledButton>
+                {t('admin.image.remove')}
+              </Button>
             )}
           </Group>
         ) : (
           <label className="shop-drop-target">
             {input}
-            <span className="shop-drop-icon" aria-hidden="true">
-              <ImagePlus size={26} />
-            </span>
+            <ImagePlus size={28} aria-hidden="true" />
             <span className="shop-drop-copy">
               <span className="shop-drop-title">
                 {dragging ? t('admin.image.dropActive') : t('admin.image.add')}

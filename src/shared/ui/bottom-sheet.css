@@ -1,0 +1,17 @@
+/* RYT-272: a drawer that rises from the foot of a phone, as tall as what it holds and never the whole
+   screen. `className="bottom-sheet"` on the Drawer; from the side (`data-position="right"`) it keeps
+   the height of the window and only its ground is this one. */
+.bottom-sheet .mantine-Drawer-content,
+.bottom-sheet .mantine-Drawer-header {
+  background: var(--app-surface);
+}
+.bottom-sheet:not([data-position='right']) .mantine-Drawer-content {
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  max-height: 86dvh;
+  margin-top: auto;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-radius: var(--r-3) var(--r-3) 0 0;
+}

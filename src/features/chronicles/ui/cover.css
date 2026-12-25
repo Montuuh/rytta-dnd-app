@@ -6,7 +6,7 @@
   --book-font: var(--font-book);
   --ink-soft: var(--app-muted);
   --cov-cap: #cf5b49;
-  --cov-line: color-mix(in srgb, var(--app-accent) 60%, var(--app-bg));
+  --cov-line: var(--rule);
 }
 html[data-mantine-color-scheme='light'] .cov-body,
 html[data-mantine-color-scheme='light'] .cov-episode {
@@ -23,8 +23,14 @@ html[data-mantine-color-scheme='light'] .cov-episode {
   padding: 14px 16px;
   overflow: hidden;
   border-radius: var(--r-3) var(--r-3) 0 0;
-  background: #241a12;
+  background: var(--page-1);
+  color: var(--app-text);
   isolation: isolate;
+  /* The painting is dark in every theme: `.dark-ground` gives its materials, and these its inks. */
+  --app-text: #fff6e2;
+  --app-muted: #ecdcc0;
+  --app-focus: #f6c478;
+  --cov-scrim: 20 15 11;
 }
 .cov-front > img {
   position: absolute;
@@ -35,15 +41,14 @@ html[data-mantine-color-scheme='light'] .cov-episode {
   object-fit: cover;
   object-position: center 42%;
 }
-/* Nothing told and no places: the painting takes the 45px of their row, so what is below stays. */
+/* Nothing told and no places: the painting takes the 46px of their row, so what is below stays. */
 .cov-front.is-tall {
-  min-height: 221px;
+  min-height: 222px;
 }
 .cov-front-words {
   position: relative;
   flex: 1;
   min-width: 0;
-  color: #fff6e2;
 }
 /* The scrim is hung from the words, so it covers them at any size of text. Its strengths hold over
    pure white: 3:1 where the title starts (0.52), 4.5:1 from the line of names down (0.7). */
@@ -54,10 +59,10 @@ html[data-mantine-color-scheme='light'] .cov-episode {
   z-index: -1;
   background: linear-gradient(
     to bottom,
-    rgb(20 15 11 / 0),
-    rgb(20 15 11 / 0.52) 1.75rem,
-    rgb(20 15 11 / 0.7) calc(100% - 3.4rem),
-    rgb(20 15 11 / 0.88)
+    rgb(var(--cov-scrim) / 0),
+    rgb(var(--cov-scrim) / 0.52) 1.75rem,
+    rgb(var(--cov-scrim) / 0.7) calc(100% - 3.4rem),
+    rgb(var(--cov-scrim) / 0.88)
   );
 }
 .cov-front-words h1 {
@@ -71,25 +76,14 @@ html[data-mantine-color-scheme='light'] .cov-episode {
   min-height: 1.35em;
   margin: 6px 0 0;
   font: italic 400 var(--fs-15)/1.35 var(--book-font);
-  color: #ecdcc0;
+  color: var(--app-muted);
   /* One line however many wrote, so the names never lift the title when they arrive. */
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.cov-front .live-quill.mantine-Button-root,
-.mantine-ActionIcon-root.cov-add {
+.cov-front :is(.live-quill, .cov-add) {
   flex: none;
-  border-color: rgb(255 246 226 / 0.55);
-  background: rgb(20 15 11 / 0.72);
-  color: #fff6e2;
-}
-.cov-front .live-quill.mantine-Button-root:hover,
-.mantine-ActionIcon-root.cov-add:hover {
-  background: rgb(20 15 11 / 0.9);
-}
-.cov-front :focus-visible {
-  outline-color: #f6c478;
 }
 .cov-front + .chr-places {
   margin-top: calc(var(--mantine-spacing-lg) * -1);
@@ -127,7 +121,7 @@ html[data-mantine-color-scheme='light'] .cov-episode {
 .cov-last-head h2 {
   margin: 0;
   font: italic 400 var(--fs-18)/1.3 var(--book-font);
-  color: var(--app-accent);
+  color: var(--app-muted);
 }
 .cov-last-when {
   display: inline-flex;
@@ -197,14 +191,9 @@ html[data-mantine-color-scheme='light'] .cov-episode {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--app-accent);
   font: inherit;
   font-weight: 600;
-  text-decoration: none;
   cursor: pointer;
-}
-.cov-quiet:hover {
-  text-decoration: underline;
 }
 
 /* A picture's box is there before the picture, and stays when the file is lost. */
@@ -279,10 +268,10 @@ html[data-mantine-color-scheme='light'] .cov-episode {
   width: 32px;
   height: 32px;
   margin-top: 4px;
-  border: 1.5px solid var(--app-accent);
+  border: 2px solid var(--rule);
   border-radius: 50%;
   background: var(--app-bg);
-  color: var(--app-accent);
+  color: var(--app-text);
   font: 600 var(--fs-15)/1 var(--mantine-font-family-headings);
   font-variant-numeric: tabular-nums;
 }
@@ -331,20 +320,18 @@ html[data-mantine-color-scheme='light'] .cov-episode {
 }
 .cov-entry.is-untold a {
   gap: 8px;
-  color: var(--app-accent);
 }
 .cov-entry.is-untold a > svg {
   flex: none;
 }
 .cov-entry.is-untold .cov-knot {
   border-style: dashed;
-  border-color: var(--app-muted);
   color: var(--app-muted);
 }
 .cov-part h3 {
   margin: 0;
   padding: 10px 0 4px;
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--rule);
   font: italic 400 var(--fs-body)/1.3 var(--book-font);
   color: var(--app-muted);
 }
@@ -373,12 +360,11 @@ html[data-mantine-color-scheme='light'] .cov-episode {
 }
 .cov-step .cov-knot {
   margin: 0;
-  border-color: var(--app-muted);
 }
 .cov-step[data-state='done'] .cov-knot {
-  border-color: var(--app-accent);
-  background: var(--app-accent);
-  color: var(--app-on-accent);
+  border-color: var(--metal-edge);
+  background: var(--metal-body);
+  color: var(--metal-ink);
 }
 .cov-step-words {
   flex: 1;
@@ -389,6 +375,8 @@ html[data-mantine-color-scheme='light'] .cov-episode {
   column-gap: 8px;
   min-height: 48px;
   align-content: center;
+}
+.cov-step-words:not(.btn) {
   color: inherit;
   text-decoration: none;
 }
@@ -411,14 +399,10 @@ html[data-mantine-color-scheme='light'] .cov-episode {
 }
 .cov-step[data-lead] .cov-step-words {
   padding: 6px 12px 6px 14px;
-  border-radius: var(--r-2);
-  background: var(--app-accent);
+  text-align: start;
 }
 .cov-step[data-lead] .cov-step-words > * {
-  color: var(--app-on-accent);
-}
-.cov-step[data-lead] .cov-knot {
-  border-color: var(--app-accent);
+  color: inherit;
 }
 
 /* "+" */
@@ -428,7 +412,7 @@ html[data-mantine-color-scheme='light'] .cov-episode {
   padding: 0;
 }
 .cov-add-list li + li {
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--hairline);
 }
 .cov-add-row {
   display: flex;
@@ -449,10 +433,7 @@ html[data-mantine-color-scheme='light'] .cov-episode {
   flex: 1;
   min-width: 0;
 }
-.cov-add-row > svg:first-child {
-  color: var(--app-accent);
-}
-.cov-add-row > svg:last-child {
+.cov-add-row > svg {
   color: var(--app-muted);
 }
 .cov-add-row small,
@@ -490,9 +471,7 @@ html[data-mantine-color-scheme='light'] .cov-episode {
   align-items: center;
   gap: 4px;
   min-height: 44px;
-  color: var(--app-accent);
   font-weight: 600;
-  text-decoration: none;
 }
 .cov-episode-bar .live-quill {
   margin-inline-start: auto;
@@ -559,7 +538,7 @@ html[data-mantine-color-scheme='light'] .cov-episode {
     border-radius: 0;
   }
   .cov-front.is-tall {
-    min-height: 173px;
+    min-height: 174px;
   }
   .cov-body {
     margin-top: -8px;
@@ -579,7 +558,7 @@ html[data-mantine-color-scheme='light'] .cov-episode {
   }
   .cov-spread.is-open > .cov-page + .cov-page {
     padding-left: 28px;
-    border-left: 1px solid var(--app-border);
+    border-left: 1px solid var(--rule);
     background: linear-gradient(
       to right,
       color-mix(in srgb, var(--app-text) 7%, transparent),

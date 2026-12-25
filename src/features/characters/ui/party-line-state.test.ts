@@ -64,7 +64,7 @@ describe('RYT-262 the DM line of a character', () => {
       classKey: 'cleric',
       role: { classKey: 'cleric', classLabel: 'Cleric', level: 3 },
       draft: null,
-      life: { current: 18, max: 24, temp: 0, ratio: 75, tempRatio: 0, tone: 'healthy' },
+      life: { current: 18, max: 24, temp: 0, tone: 'healthy' },
       armorClass: 18,
       conditions: [],
       moreConditions: [],
@@ -75,17 +75,14 @@ describe('RYT-262 the DM line of a character', () => {
     })
   })
 
-  it('keeps temporary points inside the bar, also at full life', () => {
+  it('tells the temporary points and how hurt they are apart', () => {
     expect(state({ summary: summary({ current_hp: 6, temp_hp: 6 }) }).life).toMatchObject({
       temp: 6,
-      ratio: 25,
-      tempRatio: 25,
       tone: 'critical',
     })
     expect(state({ summary: summary({ current_hp: 24, temp_hp: 5 }) }).life).toMatchObject({
       temp: 5,
-      ratio: 100,
-      tempRatio: 0,
+      tone: 'healthy',
     })
   })
 

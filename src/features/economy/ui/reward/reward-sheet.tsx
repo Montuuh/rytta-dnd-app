@@ -28,6 +28,8 @@ import { useRewardPlan } from './use-reward-plan'
 import { openerOf } from '@/shared/ui/opener'
 import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
 import { GiftGlyph } from '@/shared/ui/glyphs/drawings/gift'
+import '@/shared/ui/rows.css'
+import '../sheet.css'
 import './reward.css'
 
 function MagicLine({ magic, plan }: { magic: RewardMagic; plan: RewardReady }) {
@@ -162,7 +164,7 @@ export function RewardSheet({
   let body: ReactNode
   if (query.isPending)
     body = (
-      <div role="status" className="rw-loading">
+      <div role="status" className="eco-loading">
         <span className="visually-hidden">{t('reward.state.loading')}</span>
         <Skeleton className="tw:h-24 tw:w-full" />
         <Skeleton className="tw:h-20 tw:w-full" />
@@ -186,7 +188,7 @@ export function RewardSheet({
     )
   else if (plan.status === 'no-characters')
     body = (
-      <Empty className="rw-empty tw:border tw:border-border">
+      <Empty className="eco-empty">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <CoinsGlyph aria-hidden="true" />
@@ -282,7 +284,7 @@ export function RewardSheet({
   }
 
   const footer = ready && (
-    <div className="rw-actions">
+    <div className="eco-actions">
       <div className="rw-buttons">
         {give}
         {items}
@@ -296,11 +298,11 @@ export function RewardSheet({
     title: t('reward.title'),
     closeOnEscape: false,
     closeButtonProps: { 'aria-label': t('common.close'), size: 44 },
-    classNames: { content: 'rw-drawer', body: 'rw-drawer-body' },
+    classNames: { content: 'eco-drawer', body: 'eco-drawer-body' },
   }
   const inner = (
     <>
-      <div className="rw-scroll">{body}</div>
+      <div className="eco-scroll">{body}</div>
       {footer}
     </>
   )

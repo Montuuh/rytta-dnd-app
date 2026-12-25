@@ -169,7 +169,7 @@ export function QuestEditor({
     <form
       ref={form}
       tabIndex={-1}
-      className="quest-panel quest-editor"
+      className="page-card quest-panel quest-editor"
       aria-label={quest ? quest.title : t('quests.new')}
       onSubmit={(event) => {
         event.preventDefault()

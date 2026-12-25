@@ -6,6 +6,7 @@ import { checkLoot, checkStock } from '../../domain/proposals'
 import type { TableProposal } from '@/shared/ui/ai-tools-context'
 import { useTreasury } from '@/shared/ui/treasury-context'
 import { useFixText } from './use-fix-text'
+import './fix.css'
 
 /**
  * RYT-209: what a Forge stock or loot proposal breaks in the charter, as quiet warn-toned lines

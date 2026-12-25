@@ -13,7 +13,7 @@ import { Modal } from '@/shared/ui/overlays'
 import {
   ArrowLeft,
   BookCopy,
-  Check,
+  ChevronRight,
   ClipboardPaste,
   Shield,
   Zap,
@@ -43,7 +43,7 @@ import {
   metaLine,
   type CreatureDraft,
 } from './creature-draft'
-import { CrDial, SizeScale, TypeTiles } from './bestiary-widgets'
+import { CrDial, SizeScale, TileGroup, TypeTiles } from './bestiary-widgets'
 import { creatureFilter } from './creatures'
 import { BootsGlyph } from '@/shared/ui/glyphs/drawings/boots'
 import { BowGlyph } from '@/shared/ui/glyphs/drawings/bow'
@@ -122,7 +122,7 @@ export function NewCreatureDialog({
       closeButtonProps={{ 'aria-label': t('action.cancel'), size: 44 }}
     >
       {step === 'choose' && (
-        <ul className="bst-start" aria-label={t('bestiary.start.title.choose')}>
+        <ul className="rows" aria-label={t('bestiary.start.title.choose')}>
           {(
             [
               ['quick', Zap],
@@ -132,23 +132,24 @@ export function NewCreatureDialog({
               ...(ForgePanel ? ([['describe', WandGlyph]] as const) : []),
             ] as const
           ).map(([key, Icon], index) => (
-            <li key={key}>
+            <li key={key} className="rows-line">
               <UnstyledButton
-                className="bst-start-card"
+                className="rows-press"
                 data-autofocus={index === 0 || undefined}
                 onClick={() => (key === 'quick' ? onQuick() : go(key))}
               >
-                <span className="bst-start-icon" aria-hidden="true">
-                  <Icon size={22} />
+                <span className="rows-face">
+                  <Icon size={24} aria-hidden="true" />
                 </span>
-                <span>
-                  <span className="bst-start-name">
+                <span className="rows-words">
+                  <span className="rows-name">
                     {key === 'describe' ? t('aiForge.start') : t(`bestiary.start.${key}`)}
                   </span>
-                  <span className="bst-start-help">
+                  <span className="rows-note">
                     {key === 'describe' ? t('aiForge.startHelp') : t(`bestiary.start.${key}Help`)}
                   </span>
                 </span>
+                <ChevronRight size={20} aria-hidden="true" />
               </UnstyledButton>
             </li>
           ))}
@@ -328,31 +329,27 @@ function FromArchetype({
           maxLength={80}
           onChange={(e) => setName(e.currentTarget.value)}
         />
-        <fieldset className="bst-archetypes">
-          <legend>{t('bestiary.start.archetypeLegend')}</legend>
-          {archetypes.map((key) => {
+        <TileGroup
+          legend={t('bestiary.start.archetypeLegend')}
+          className="bst-choice-tiles"
+          value={archetype}
+          onChange={setArchetype}
+          options={archetypes.map((key) => {
             const Icon = archetypeIcons[key]
-            return (
-              <label key={key} className="bst-archetype">
-                <input
-                  type="radio"
-                  name="archetype"
-                  value={key}
-                  checked={archetype === key}
-                  onChange={() => setArchetype(key)}
-                />
-                <Icon size={20} aria-hidden="true" />
-                <span className="bst-tile-seal" aria-hidden="true">
-                  <Check size={12} strokeWidth={3} />
+            return {
+              value: key,
+              content: (
+                <span className="bst-choice">
+                  <Icon size={20} aria-hidden="true" />
+                  <span>
+                    <span className="bst-choice-title">{t(`bestiary.arch.${key}`)}</span>
+                    <span className="bst-choice-help">{t(`bestiary.arch.${key}Help`)}</span>
+                  </span>
                 </span>
-                <span>
-                  <span className="bst-start-name">{t(`bestiary.arch.${key}`)}</span>
-                  <span className="bst-start-help">{t(`bestiary.arch.${key}Help`)}</span>
-                </span>
-              </label>
-            )
+              ),
+            }
           })}
-        </fieldset>
+        />
         <CrDial
           label={t('bestiary.cr')}
           value={cr}
@@ -363,7 +360,7 @@ function FromArchetype({
           })}
         />
         <SizeScale legend={t('bestiary.editor.size')} value={size} onChange={setSize} />
-        <TypeTiles compact legend={t('bestiary.editor.type')} value={type} onChange={setType} />
+        <TypeTiles legend={t('bestiary.editor.type')} value={type} onChange={setType} />
         <Text size="sm" c="dimmed">
           {t('bestiary.start.archetypeNote')}
         </Text>

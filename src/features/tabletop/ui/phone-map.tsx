@@ -242,7 +242,7 @@ export function PhoneTools({
     <div className="tt-pm-tools" ref={toolsRef}>
       <button
         type="button"
-        className="tt-pm-fab"
+        className="tt-pm-fab btn btn-leather"
         onClick={onAction}
         aria-label={t(action === 'centre' ? 'tabletop.zoom.mine' : 'tabletop.zoom.fit')}
         title={t(action === 'centre' ? 'tabletop.zoom.mine' : 'tabletop.zoom.fit')}
@@ -255,7 +255,7 @@ export function PhoneTools({
       </button>
       <button
         type="button"
-        className="tt-pm-fab"
+        className="tt-pm-fab btn btn-leather"
         ref={measureRef}
         aria-pressed={measuring}
         onClick={onMeasure}
@@ -267,7 +267,7 @@ export function PhoneTools({
       {effects && (
         <button
           type="button"
-          className="tt-pm-fab"
+          className="tt-pm-fab btn btn-leather"
           ref={effectsRef}
           aria-haspopup="dialog"
           aria-expanded={effectsOpen}

@@ -6,7 +6,17 @@ import {
   type ReactNode,
   type SetStateAction,
 } from 'react'
-import { Alert, Button, Group, Paper, Progress, Stack, Text, Title } from '@mantine/core'
+import {
+  Alert,
+  Button,
+  Group,
+  Paper,
+  Progress,
+  Stack,
+  Text,
+  Title,
+  UnstyledButton,
+} from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, Save } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -506,20 +516,18 @@ function Wizard({
       )}
       {editing && (
         <nav aria-label={t('wizard.progress', { current: index + 1, total: steps.length })}>
-          <Group gap="xs" className="wizard-steps">
+          <div className="key-strip">
             {steps.map((step, position) => (
-              <Button
+              <UnstyledButton
                 key={step}
-                size="compact-md"
-                variant={position === index ? 'filled' : 'default'}
                 aria-current={position === index ? 'step' : undefined}
                 disabled={action.isPending}
                 onClick={() => goTo(position)}
               >
                 {t(`wizard.step.${step}`)}
-              </Button>
+              </UnstyledButton>
             ))}
-          </Group>
+          </div>
         </nav>
       )}
       {issues.length > 0 && (

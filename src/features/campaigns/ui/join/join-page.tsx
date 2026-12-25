@@ -1,17 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { Alert, Avatar, Button, Loader, Paper, Skeleton, Text, Title } from '@mantine/core'
+import { Alert, Button, Loader, Skeleton, Text, Title } from '@mantine/core'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  Ban,
-  CircleAlert,
-  DoorClosed,
-  SearchX,
-  Timer,
-  Undo2,
-  UserRound,
-  Users,
-  WifiOff,
-} from 'lucide-react'
+import { Ban, CircleAlert, DoorClosed, SearchX, Timer, Undo2, Users, WifiOff } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
@@ -32,10 +22,13 @@ import {
   type JoinReason,
   type JoinRequestResult,
 } from '../../domain/join-status'
-import { initialsOf, joinPeople, joinScreen, type JoinScreenInput } from '../../domain/join-view'
+import { joinPeople, joinScreen, type JoinScreenInput } from '../../domain/join-view'
 import { CampaignCoverArt } from '../campaign-cover'
 import { JoinCodeForm } from './join-code-form'
 import { HourglassGlyph } from '@/shared/ui/glyphs/drawings/hourglass'
+import { LetterFace } from '../letter-face'
+import { PersonGlyph } from '@/shared/ui/glyphs/drawings/person'
+import '@/shared/ui/page-card.css'
 import './join.css'
 
 /** The painted covers of My campaigns; a table seen through its code gets one from its id. */
@@ -68,13 +61,13 @@ function JoinEntry({ malformed }: { malformed?: string }) {
   return (
     <div className="join-page">
       <PageHead title={t('join.title')} />
-      <Paper className="join-entry" p={{ base: 'md', sm: 'lg' }}>
+      <div className="page-card join-entry">
         <JoinCodeForm
           initial={malformed ?? ''}
           error={malformed ? t('join.code.malformed') : undefined}
           onCode={(code) => void navigate(joinRoute(code))}
         />
-      </Paper>
+      </div>
     </div>
   )
 }
@@ -181,14 +174,14 @@ function JoinTable({ code }: { code: string }) {
   if (screen === 'loading')
     return (
       <div className="join-page" aria-busy="true">
-        <Paper className="join-card">
+        <div className="page-card join-card">
           <Skeleton className="join-cover" radius={0} />
           <div className="join-body">
             <Skeleton height={14} width="40%" />
             <Skeleton height={28} width="75%" />
             <Skeleton height={14} width="60%" />
           </div>
-        </Paper>
+        </div>
         <Text role="status" className="visually-hidden">
           {t('common.loading')}
         </Text>
@@ -207,14 +200,14 @@ function JoinTable({ code }: { code: string }) {
     const cover = pickByKey(campaignId ?? code, covers)
     return (
       <div className="join-page">
-        <Paper component="article" className="join-card" aria-labelledby={titleId}>
+        <article className="page-card join-card" aria-labelledby={titleId}>
           <div className="join-cover">
             <CampaignCoverArt cover={cover} />
           </div>
           <div className="join-body">
             {table?.dm_names[0] && (
               <div className="join-by">
-                <Face name={table.dm_names[0]} />
+                <LetterFace name={table.dm_names[0]} size={34} />
                 <Text className="join-muted user-copy">{t('join.invitedBy', { dm })}</Text>
               </div>
             )}
@@ -229,11 +222,11 @@ function JoinTable({ code }: { code: string }) {
             </Title>
             {people.names.length > 0 && (
               <div className="join-by">
-                <Avatar.Group spacing={8} aria-hidden="true">
+                <span className="join-faces">
                   {people.names.slice(0, 3).map((person, index) => (
-                    <Face key={`${person}-${index}`} name={person} />
+                    <LetterFace key={`${person}-${index}`} name={person} size={34} />
                   ))}
-                </Avatar.Group>
+                </span>
                 <Text className="join-muted user-copy">
                   {t('join.people', { names: list, count: people.names.length + people.more })}
                 </Text>
@@ -241,7 +234,7 @@ function JoinTable({ code }: { code: string }) {
             )}
             <div className="join-role">
               <span className="join-role-icon" aria-hidden="true">
-                <UserRound size={18} />
+                <PersonGlyph size={24} />
               </span>
               <div>
                 <Text fw={600}>{t('join.asPlayer')}</Text>
@@ -260,7 +253,7 @@ function JoinTable({ code }: { code: string }) {
               </Button>
             </div>
           </div>
-        </Paper>
+        </article>
       </div>
     )
   }
@@ -360,7 +353,7 @@ function JoinTable({ code }: { code: string }) {
   const shownState = states[screen === 'accepted' ? 'member' : screen] ?? states.error!
   return (
     <div className="join-page">
-      <Paper component="section" className="join-state" aria-labelledby={titleId}>
+      <section className="page-card join-state" aria-labelledby={titleId}>
         <span className="join-state-icon" aria-hidden="true">
           {shownState.icon}
         </span>
@@ -376,19 +369,10 @@ function JoinTable({ code }: { code: string }) {
         {shownState.body && <Text className="join-muted user-copy">{shownState.body}</Text>}
         {failed}
         {shownState.act && <div className="join-state-actions">{shownState.act}</div>}
-      </Paper>
+      </section>
       <Text role="status" className="visually-hidden">
         {screen === 'waiting' || entering ? shownState.title : ''}
       </Text>
     </div>
-  )
-}
-
-/** A round face with the person's initials; the name itself is in the text beside it. */
-function Face({ name }: { name: string }) {
-  return (
-    <Avatar radius="xl" size={30} className="join-face" aria-hidden="true">
-      {initialsOf(name)}
-    </Avatar>
   )
 }

@@ -54,7 +54,7 @@ function Row({
         data-first-result={first || undefined}
       >
         <span className="gl-row-glyph">
-          <EntryIcon entry={entry} size={20} />
+          <EntryIcon entry={entry} size={entry.category === 'condition' ? 36 : 28} />
         </span>
         <span className="gl-row-main">
           <span className="gl-row-name">
@@ -112,7 +112,7 @@ type EntryIndexProps = {
 /** RYT-117: rows per windowed chunk of a ranked (searched) list. */
 const chunkSize = 40
 /** Row height before any section was measured; measured sections refine it. */
-const firstRowEstimate = () => (window.innerWidth < 600 ? 88 : 74)
+const firstRowEstimate = () => (window.innerWidth < 600 ? 95 : 78)
 
 /** The dictionary column: alphabetical groups with a thumb index, or ranked search results. */
 export const EntryIndex = forwardRef<HTMLDivElement, EntryIndexProps>(function EntryIndex(

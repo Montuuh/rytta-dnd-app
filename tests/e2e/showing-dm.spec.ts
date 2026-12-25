@@ -85,8 +85,11 @@ async function fromAlbum(page: Page) {
 async function write(page: Page, paper = 'Carta') {
   await page.goto(home)
   await page.getByRole('button', { name: 'Mostrar', exact: true }).click()
+  // On a phone a paper comes up right under this press: the moment counts from the sheet.
+  const papers = page.getByRole('dialog', { name: 'Mostrar' })
+  await expect(papers).toBeVisible()
   await settled(page)
-  await page.getByRole('dialog', { name: 'Mostrar' }).getByRole('button', { name: paper }).click()
+  await papers.getByRole('button', { name: paper }).click()
   const dialog = page.getByRole('dialog', { name: 'Escribir algo' })
   await expect(dialog).toBeVisible()
   await settled(page)
@@ -266,13 +269,11 @@ test('RYT-266 an item, a portrait and a person of the chronicle offer it too', a
     .first()
     .click()
   const actions = page.locator('.item-sheet-actions')
-  // Giving is still what the sheet is for.
-  const ground = (name: string) =>
-    actions
-      .getByRole('button', { name, exact: true })
-      .evaluate((button) => getComputedStyle(button).backgroundColor)
-  expect(await ground('Mostrar')).toBe('rgba(0, 0, 0, 0)')
-  expect(await ground('Dar')).not.toBe('rgba(0, 0, 0, 0)')
+  // Giving is still what the sheet is for: the metal is on it, and showing is leather.
+  await expect(actions.locator('.btn-metal')).toHaveText(['Dar'])
+  await expect(actions.getByRole('button', { name: 'Mostrar', exact: true })).toHaveClass(
+    /btn-leather/,
+  )
   await shot(page, 'item')
   await actions.getByRole('button', { name: 'Mostrar', exact: true }).click()
   await show('Cuerda de cáñamo')

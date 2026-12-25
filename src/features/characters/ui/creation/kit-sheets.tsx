@@ -153,7 +153,7 @@ function SideOptions({
       {!kit ? (
         <Text c="dimmed">{empty}</Text>
       ) : (
-        <div className="kit-cards" role="radiogroup" aria-labelledby={`${group}-title`}>
+        <div className="kit-cards pick-lines" role="radiogroup" aria-labelledby={`${group}-title`}>
           {kit.options.map((item) => (
             <KitCard
               key={item.id}
@@ -228,23 +228,23 @@ function KitCard({
   const missing = items.filter((item) => !item.available)
   const id = useId()
   return (
-    <label className="kit-card" data-checked={checked || undefined}>
+    <label className="kit-card pick-line" data-checked={checked || undefined}>
       <input
         type="radio"
         name={name}
-        className="creation-door-input"
+        className="pick-input"
         checked={checked}
         onChange={onSelect}
         aria-labelledby={`${id}-title`}
         aria-describedby={missing.length ? `${id}-meta ${id}-missing` : `${id}-meta`}
       />
-      <span className="kit-radio" aria-hidden="true" />
-      <span className="kit-card-text">
-        <span id={`${id}-title`} className="kit-card-title">
+      <span className="pick-mark" aria-hidden="true" />
+      <span className="pick-words">
+        <span id={`${id}-title`} className="pick-name">
           {title}
           {mark && <span className="kit-card-mark"> {mark}</span>}
         </span>
-        <span id={`${id}-meta`} className="kit-card-meta">
+        <span id={`${id}-meta`} className="pick-note">
           {items.length === 0 ? t('creation.kit.goldToSpend') : items.map(itemLine).join(', ')}
         </span>
         {items.length > 0 && (
@@ -253,7 +253,7 @@ function KitCard({
           </span>
         )}
         {missing.length > 0 && (
-          <span id={`${id}-missing`} className="kit-card-meta">
+          <span id={`${id}-missing`} className="pick-note">
             {t('creation.kit.missing', {
               count: missing.length,
               list: shortList(missing.map((item) => names.name(item.ref))),

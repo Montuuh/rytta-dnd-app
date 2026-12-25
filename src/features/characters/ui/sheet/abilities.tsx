@@ -6,6 +6,7 @@ import { finalAbilities, modifier, saveBonus, signed } from '../../domain/rules'
 import { abilityKeys, type Ability } from '../../domain/srd'
 import type { PanelProps } from './panel-types'
 import { Stepper } from './widgets'
+import './abilities.css'
 
 /** RYT-073 abilities with their saving throws, always visible (never behind a tile). Edit mode
  * changes the final score in place (the background bonus stays) and the save proficiency. */
@@ -53,6 +54,7 @@ export function AbilityStrip({ build, level, editing, change }: PanelProps) {
                   </abbr>
                   <span className="visually-hidden">{name}</span>
                 </GlossaryTerm>
+                {!editing && <span className="ability-score">{scores[key]}</span>}
               </span>
               <span className="ability-mod">
                 <RollPoint
@@ -89,7 +91,6 @@ export function AbilityStrip({ build, level, editing, change }: PanelProps) {
                 </>
               ) : (
                 <>
-                  <span className="ability-score">{scores[key]}</span>
                   <span className="ability-save">
                     <RollPoint
                       spec={checkSpec('save', key, saveValue)}
@@ -101,6 +102,7 @@ export function AbilityStrip({ build, level, editing, change }: PanelProps) {
                       }`}
                       prefix={
                         <span className="ability-save-word" aria-hidden="true">
+                          {proficient && <span className="ability-save-dot" />}
                           {t('sheet.saveShort')}{' '}
                         </span>
                       }
@@ -111,7 +113,6 @@ export function AbilityStrip({ build, level, editing, change }: PanelProps) {
                       </span>
                       <span aria-hidden="true">{save}</span>
                     </RollPoint>
-                    {proficient && <span className="ability-save-dot" aria-hidden="true" />}
                   </span>
                 </>
               )}
@@ -119,6 +120,13 @@ export function AbilityStrip({ build, level, editing, change }: PanelProps) {
           )
         })}
       </ul>
+      {!editing && build.saves.length > 0 && (
+        // Each save already says it; this line tells what the mark is to whoever sees it.
+        <p className="ability-key" aria-hidden="true">
+          <span className="ability-save-dot" />
+          {t('sheet.proficient')}
+        </p>
+      )}
     </section>
   )
 }

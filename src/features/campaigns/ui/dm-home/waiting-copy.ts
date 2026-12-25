@@ -1,4 +1,4 @@
-import { Link2, PackageCheck, TrendingUp, UserPlus, type LucideIcon } from 'lucide-react'
+import { TrendingUp, type LucideIcon } from 'lucide-react'
 import type { TFunction } from 'i18next'
 import { formatGp } from '@/shared/lib/money'
 import { relativeTime } from '@/shared/lib/relative-time'
@@ -7,6 +7,8 @@ import { CampfireGlyph } from '@/shared/ui/glyphs/drawings/campfire'
 import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
 import { HourglassGlyph } from '@/shared/ui/glyphs/drawings/hourglass'
 import { BedGlyph } from '@/shared/ui/glyphs/drawings/bed'
+import { ChestGlyph } from '@/shared/ui/glyphs/drawings/chest'
+import { PersonGlyph } from '@/shared/ui/glyphs/drawings/person'
 import { ShopGlyph } from '@/shared/ui/glyphs/drawings/shop'
 
 export type WaitingHrefs = {
@@ -75,7 +77,7 @@ export function waitingCopy(
     case 'join': {
       const ago = relativeTime(Date.parse(row.at), now, language)
       return {
-        icon: UserPlus,
+        icon: PersonGlyph,
         title: t('centre.waiting.join', { name: row.name }),
         meta: ago ? t('centre.waiting.joinMeta', { ago }) : undefined,
         settle: {
@@ -152,7 +154,7 @@ export function waitingCopy(
       }
     case 'proposals':
       return {
-        icon: PackageCheck,
+        icon: ChestGlyph,
         title: t('centre.waiting.proposals', { count: row.count }),
         href: hrefs.items,
       }
@@ -176,7 +178,7 @@ export function waitingCopy(
       }
     case 'unlinked':
       return {
-        icon: Link2,
+        icon: PersonGlyph,
         title: t('centre.waiting.unlinked', { count: row.count }),
         href: hrefs.members,
       }

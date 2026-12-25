@@ -1,57 +1,38 @@
 .store-filter-label {
-  margin: 0 0 6px;
+  margin: 0 0 8px;
   font-weight: 600;
 }
 .store-filter-options {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr));
+  gap: 10px;
 }
+/* A key (choice-key.css) laid along its row: the stone and its word, then how many. */
 .store-filter-option {
-  border: 0;
-  background: none;
-  font: inherit;
-  cursor: pointer;
-  min-height: 44px;
-  padding: 0 10px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  border-radius: var(--r-2) var(--r-2) 0 0;
-  color: var(--app-muted);
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 46px;
+  padding: 4px 14px;
   text-align: start;
-  overflow-wrap: anywhere;
 }
-.store-filter-option:hover {
-  color: var(--app-text);
-}
-.store-filter-option[aria-pressed='true'] {
-  background: var(--app-select-tint);
-  box-shadow: var(--select-underline);
-  color: var(--app-accent);
-  font-weight: 600;
-}
-.store-filter-name {
-  flex: 1;
-  min-width: 0;
+.store-filter-option > .rarity-mark {
+  flex-direction: row;
 }
 .store-filter-count {
-  font-variant-numeric: tabular-nums;
+  color: var(--app-muted);
+  font-variant-numeric: lining-nums tabular-nums;
 }
-/* RYT-206: a rarity reads by its own gem colour, as on the forge's rarity row. */
-.store-filter-gem {
-  width: 10px;
-  height: 10px;
-  flex: none;
-  rotate: 45deg;
-  border-radius: var(--r-1);
-  background: var(--rarity, var(--app-muted));
+[aria-pressed='true'] > .store-filter-count {
+  color: inherit;
 }
 .store-filter-actions {
   display: flex;
-  justify-content: space-between;
-  gap: 8px;
   flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 4px;
 }
 .store-filter-actions > :last-child {
   flex: 1 1 12rem;

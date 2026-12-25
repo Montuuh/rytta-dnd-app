@@ -16,6 +16,7 @@ import { newsTray, useNewsTray } from './tray-store'
 import { groupHeading, trayEnd } from '../domain/text'
 import { NewsRowLink } from './news-row'
 import { useNewsText } from './use-news-text'
+import '@/shared/ui/rows.css'
 import './news.css'
 
 /**
@@ -52,7 +53,6 @@ export function NewsTray({
       classNames={{
         content: phone ? 'nw-tray nw-tray-sheet' : 'nw-tray',
         header: 'nw-tray-head',
-        title: 'nw-tray-title',
         body: 'nw-tray-body',
       }}
     >
@@ -144,7 +144,7 @@ function TrayList({ campaignId, onLeave }: { campaignId: string; onLeave: () => 
               <h3 id={headingId} className="nw-day">
                 {say(groupHeading(group, now, language))}
               </h3>
-              <ul className="nw-list">
+              <ul className="rows nw-list">
                 {group.rows.map((row) => (
                   <NewsRowLink
                     key={row.id}

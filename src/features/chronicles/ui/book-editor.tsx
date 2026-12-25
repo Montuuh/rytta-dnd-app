@@ -1009,7 +1009,7 @@ function Bubble({ editor }: { editor: Editor }) {
   return (
     <BubbleMenu
       editor={editor}
-      className="chr-book-bubble"
+      className="chr-book-bubble key-strip"
       role="toolbar"
       aria-label={t('book.formatting')}
       shouldShow={({ state: s }) => !s.selection.empty && !(s.selection instanceof NodeSelection)}
@@ -1089,7 +1089,7 @@ function KeyboardBar({
   const keep = (event: { preventDefault: () => void }) => event.preventDefault()
   return (
     <div
-      className="chr-book-kb"
+      className="chr-book-kb key-strip"
       role="toolbar"
       aria-label={t('book.editorTools')}
       style={{ bottom: lift > 0 ? lift : phone ? 'var(--bottom-nav-h, 0px)' : 0 }}

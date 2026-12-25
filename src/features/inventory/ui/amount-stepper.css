@@ -1,26 +1,20 @@
-/* RYT-125 amount stepper: −/value/+ at 44px with a line that says why a value was changed.
-   Semantic tokens only, so Hearth, Parchment and the class themes all read. */
+/* RYT-125: one number, the only way to write one in inventory, shops and trades: a hollow between two
+   keys of leather, 44px each, and a line that says why a value was changed. */
 .amount-stepper {
   min-width: 0;
 }
 .amount-row {
-  --stepper-line: var(--hollow-edge);
   display: flex;
   align-items: stretch;
   width: 100%;
   max-width: 14rem;
-  border: 1px solid var(--stepper-line);
-  border-radius: var(--r-3);
-  background: var(--app-surface);
-  transition: border-color 120ms ease;
+  border: 1px solid var(--hollow-edge);
+  border-radius: var(--r-2);
+  background: var(--hollow);
 }
-.amount-row:focus-within {
-  border-color: var(--app-accent);
-}
-.amount-row[data-edge='min'],
-.amount-row[data-edge='max'],
-.amount-row[data-edge='refused'] {
-  border-color: var(--app-accent);
+.amount-row:focus-within,
+.amount-row:is([data-edge='min'], [data-edge='max'], [data-edge='refused']) {
+  border-color: var(--app-focus);
 }
 .amount-row[data-edge='digits'] {
   border-color: var(--danger);
@@ -30,37 +24,49 @@
 }
 .amount-step {
   display: grid;
-  place-items: center;
   flex: 0 0 auto;
+  place-items: center;
   min-width: 44px;
   min-height: 44px;
   padding: 0;
   border: 0;
-  color: var(--app-accent);
-  background: transparent;
+  background: var(--leather-body);
+  box-shadow: inset 0 1px 0 var(--leather-hi);
+  color: var(--leather-ink);
   cursor: pointer;
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
 }
 .amount-step:first-child {
-  border-radius: var(--r-2) 0 0 var(--r-2);
+  border-inline-end: 1px solid var(--hollow-edge);
+  border-radius: calc(var(--r-2) - 1px) 0 0 calc(var(--r-2) - 1px);
 }
 .amount-step:last-child {
-  border-radius: 0 var(--r-2) var(--r-2) 0;
+  border-inline-start: 1px solid var(--hollow-edge);
+  border-radius: 0 calc(var(--r-2) - 1px) calc(var(--r-2) - 1px) 0;
 }
-.amount-step:hover:not(:disabled) {
-  background: var(--app-hover);
+@media (hover: hover) {
+  .amount-step:hover:not(:disabled, :active) {
+    box-shadow:
+      inset 0 0 0 99rem var(--lit),
+      inset 0 1px 0 var(--leather-hi);
+  }
 }
-.amount-step:focus-visible {
+.amount-step:active:not(:disabled) {
+  background: var(--sunk-body);
+  box-shadow: none;
+  color: var(--sunk-ink);
+}
+.amount-step:focus-visible,
+.amount-input:focus-visible {
   outline: 3px solid var(--app-focus);
   outline-offset: -3px;
 }
-.amount-step:active:not(:disabled) svg {
-  transform: scale(0.85);
-}
 .amount-step:disabled {
-  color: color-mix(in srgb, var(--app-muted) 55%, transparent);
+  background: none;
+  box-shadow: none;
+  color: color-mix(in srgb, var(--app-muted) 60%, transparent);
   cursor: not-allowed;
 }
 .amount-input {
@@ -70,18 +76,14 @@
   min-height: 44px;
   padding: 0 4px;
   border: 0;
-  border-inline: 1px solid var(--stepper-line);
   border-radius: 0;
   background: transparent;
+  box-shadow: var(--hollow-shadow);
   color: var(--app-text);
   font: inherit;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
   text-align: center;
-}
-.amount-input:focus-visible {
-  outline: 3px solid var(--app-focus);
-  outline-offset: -3px;
 }
 .amount-input::placeholder {
   color: var(--app-muted);
@@ -114,12 +116,4 @@
 /* Brought into sight, it stands clear of the bar under it. */
 .amount-reason[data-edge='refused'] {
   scroll-margin-bottom: 8px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .amount-row {
-    transition: none;
-  }
-  .amount-step:active:not(:disabled) svg {
-    transform: none;
-  }
 }

@@ -214,7 +214,7 @@ function OpenSheet({
         'aria-disabled': phase === 'sent' || undefined,
         size: 44,
       }}
-      classNames={{ content: 'show-sheet', title: 'show-sheet-title', body: 'show-sheet-body' }}
+      classNames={{ content: 'show-sheet', body: 'show-sheet-body' }}
     >
       {phase === 'sent' && <HoldBack />}
       <div className="show-what">
@@ -266,6 +266,7 @@ function OpenSheet({
               {(['all', 'none'] as const).map((which) => (
                 <UnstyledButton
                   key={which}
+                  className="quiet-word"
                   aria-disabled={locked || undefined}
                   onClick={() => choose(which === 'all' ? takeAll : takeNone)}
                 >

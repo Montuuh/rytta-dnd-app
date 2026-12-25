@@ -54,9 +54,13 @@ html:not([lang='en']) .page-shape-title > [lang='en'] {
   height: 44px;
 }
 .page-shape-row {
-  height: calc(3.5rem + 2px);
-  border: 1px solid var(--app-border);
-  background: var(--app-surface);
+  height: 3.75rem;
+  margin-block: 1px;
+  border-radius: 0;
+  background: none;
+  box-shadow:
+    0 -1px 0 var(--rule),
+    0 1px 0 var(--rule);
 }
 
 .page-shape-cards {
@@ -65,9 +69,9 @@ html:not([lang='en']) .page-shape-title > [lang='en'] {
 }
 .page-shape-card {
   overflow: hidden;
-  border: 1px solid var(--app-border);
-  border-radius: var(--r-2);
-  background: var(--app-surface);
+  border-radius: var(--r-3);
+  background: var(--page-body);
+  box-shadow: var(--page-lift);
 }
 .page-shape-cover {
   display: block;

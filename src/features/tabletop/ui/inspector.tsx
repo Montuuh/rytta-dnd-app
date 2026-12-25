@@ -214,7 +214,6 @@ function TokenFields({ item, combatant, onPatch }: InspectorProps & { item: Item
         <TileGroup
           legend={t('tabletop.token.color')}
           className="tt-tiles-compact"
-          seal={false}
           value={item.data.color ?? 'amber'}
           onChange={(color) => onPatch({ id: item.id, data: { ...item.data, color } })}
           options={tokenColors.map((color) => ({
@@ -276,7 +275,6 @@ function PropFields({ item, scene, onPatch }: InspectorProps & { item: ItemOf<'p
       <TileGroup
         legend={t('tabletop.prop.scale')}
         className="tt-tiles-compact"
-        seal={false}
         value={
           String(
             Math.round(((item.rotation % 180 !== 0 ? item.h : item.w) / (definition?.w ?? 1)) * 2) /

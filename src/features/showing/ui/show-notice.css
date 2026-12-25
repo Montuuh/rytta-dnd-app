@@ -23,10 +23,10 @@
   width: max-content;
   max-width: min(30rem, calc(100vw - var(--aside-w) - 32px));
   padding: 8px 16px;
-  border: 1px solid color-mix(in srgb, var(--app-accent) 55%, var(--app-border));
+  border: 1px solid var(--leather-edge);
   border-radius: var(--r-2);
   background: var(--app-raised);
-  box-shadow: 0 10px 30px rgb(0 0 0 / 35%);
+  box-shadow: var(--lift-2);
   color: var(--app-text);
   translate: -50% 0;
 }
@@ -47,7 +47,6 @@
 .show-notice-undo {
   min-width: 44px;
   min-height: 44px;
-  color: var(--app-accent);
   font-weight: 700;
   touch-action: manipulation;
 }

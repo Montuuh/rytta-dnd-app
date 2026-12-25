@@ -270,7 +270,6 @@ function OpenCompose({
         classNames={{
           content: 'show-compose',
           header: 'show-compose-head',
-          title: 'show-sheet-title',
           body: `show-compose-body${roomy ? ' is-roomy' : ''}`,
         }}
       >

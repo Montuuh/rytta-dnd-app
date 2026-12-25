@@ -4,6 +4,7 @@ import { listingMarks, type MarkKind } from '../../domain/marks'
 import { listingMarkId, useTreasury } from '@/shared/ui/treasury-context'
 import { FixAction } from './fix-action'
 import { useFixText } from './use-fix-text'
+import './fix.css'
 
 const money = (kind: MarkKind) => kind === 'M1' || kind === 'M2' || kind === 'M3'
 

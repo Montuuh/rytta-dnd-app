@@ -1,172 +1,52 @@
-/* RYT-246 "Prepara tu mesa": a list card with a count. The next line is the card's filled
-   action; done lines stay, muted and struck through, with a check mark (never colour alone). */
+/* RYT-246 "Prepara tu mesa": a ruled list with its count. Done lines stay, muted and struck through,
+   with a check mark (never colour alone); the next one carries the mark. */
 .table-prep {
   display: grid;
   gap: 4px;
   min-width: 0;
-  padding: 10px 12px 8px 14px;
-  border: 1px solid color-mix(in srgb, var(--app-accent) 45%, var(--app-border));
-  border-radius: var(--r-2);
-  background: var(--app-surface);
 }
-
 .table-prep-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0 10px;
 }
-
 .table-prep-title {
   flex: 1 1 auto;
   min-width: 0;
 }
-
 .table-prep-count {
   flex: none;
-  font-size: var(--fs-meta);
-  font-weight: 700;
   color: var(--app-muted);
 }
-
 .table-prep-hide {
   flex: none;
   /* At large text it wraps under the title and still ends the row. */
   margin-inline-start: auto;
-  min-height: 44px;
-  padding-inline: 10px;
-  margin-inline-end: -6px;
+  padding-inline: 8px;
 }
-
-.table-prep-error {
-  margin: 0 0 4px;
-}
-
-.table-prep-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-}
-
-.table-prep-list li + li {
-  border-top: 1px solid var(--app-border);
-}
-
-/* The filled line has its own shape: no rule above or below it. */
-.table-prep-list li[data-state='next'],
-.table-prep-list li[data-state='next'] + li {
-  border-top-color: transparent;
-}
-
-.table-prep-line {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 48px;
-  padding: 6px 4px;
-  color: var(--app-text);
-  text-decoration: none;
-  border-radius: var(--r-1);
-}
-
-@media (pointer: coarse) {
-  .table-prep-line {
-    min-height: 52px;
-  }
-}
-
-.table-prep-line:hover {
-  background: var(--app-hover);
-}
-
-.table-prep-line:focus-visible {
-  outline-offset: -3px;
-}
-
 .table-prep-mark {
   flex: none;
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
   border: 1.5px solid var(--app-muted);
+  border-radius: 50%;
 }
-
-.table-prep-text {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: grid;
-  gap: 1px;
+.table-prep-line[data-state='next'] .table-prep-mark {
+  border-color: var(--mark);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mark) 24%, transparent);
 }
-
-.table-prep-name {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.table-prep-value {
-  font-size: var(--fs-meta);
-  color: var(--app-muted);
-  overflow-wrap: anywhere;
-}
-
-.table-prep-chevron {
-  flex: none;
-  color: var(--app-muted);
-}
-
 .table-prep-line[data-state='done'] .table-prep-mark {
   border-color: transparent;
-  background: var(--app-accent);
-  color: var(--app-on-accent);
 }
-
-.table-prep-line[data-state='done'] .table-prep-name {
-  font-weight: 500;
+.table-prep-line[data-state='done'] :is(.table-prep-mark, .rows-name) {
   color: var(--app-muted);
+}
+.table-prep-line[data-state='done'] .rows-name {
+  font-weight: 400;
   text-decoration: line-through;
   text-decoration-color: color-mix(in srgb, var(--app-muted) 70%, transparent);
-}
-
-.table-prep-line[data-state='next'] .table-prep-mark {
-  border-color: var(--app-accent);
-  color: var(--app-accent);
-}
-
-.table-prep-line[data-state='next'] .table-prep-name {
-  font-weight: 700;
-}
-
-/* The one filled action of the card. */
-.table-prep-line[data-filled] {
-  margin: 2px -6px;
-  padding-inline: 10px;
-  background: var(--app-accent);
-  color: var(--app-on-accent);
-}
-
-.table-prep-line[data-filled]:hover {
-  background: color-mix(in srgb, var(--app-accent) 88%, var(--app-text));
-}
-
-.table-prep-line[data-filled] .table-prep-mark {
-  border-color: transparent;
-  color: var(--app-on-accent);
-}
-
-.table-prep-line[data-filled] .table-prep-chevron {
-  color: var(--app-on-accent);
-}
-
-.table-prep-line[data-filled]:focus-visible {
-  outline-offset: 2px;
-}
-
-/* Ocultar is a quiet word beside the count, not a second action of the card's weight. */
-.table-prep-hide.mantine-Button-root {
-  color: var(--app-muted);
-  font-size: var(--fs-meta);
-  font-weight: 600;
 }

@@ -410,9 +410,13 @@ test('RYT-264 the line comes under everything else of the turn, and moves nothin
     (await page.locator('.combat-table-now').boundingBox())!,
     (await line(page).boundingBox())!,
   ]
-  expect(Math.abs(panel.x + 2 - ledge.x)).toBeLessThanOrEqual(1)
-  expect(Math.abs(panel.width - 4 - ledge.width)).toBeLessThanOrEqual(1)
-  expect(Math.abs(panel.y + panel.height - 2 - (ledge.y + ledge.height))).toBeLessThanOrEqual(1)
+  // Inside the panel's own edge, whatever its width.
+  const edge = await page
+    .locator('.combat-table-now')
+    .evaluate((el) => parseFloat(getComputedStyle(el).borderLeftWidth))
+  expect(Math.abs(panel.x + edge - ledge.x)).toBeLessThanOrEqual(1)
+  expect(Math.abs(panel.width - edge * 2 - ledge.width)).toBeLessThanOrEqual(1)
+  expect(Math.abs(panel.y + panel.height - edge - (ledge.y + ledge.height))).toBeLessThanOrEqual(1)
   // Never a filled button.
   expect(await line(page).locator('.mantine-Button-root, [data-variant="filled"]').count()).toBe(0)
 })

@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import {
   Button,
-  Group,
   SegmentedControl,
   Text,
   TextInput,
@@ -11,6 +10,9 @@ import {
 import { LayoutGrid, List, Plus, Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { localizedName } from '@/shared/lib/translations'
+import { SackGlyph } from '@/shared/ui/glyphs/drawings/sack'
+import { QuantityTag } from '@/shared/ui/quantity-tag'
+import { RarityMark } from '@/shared/ui/rarity-mark'
 import { groupKey, stackImage, stackName } from '../domain/copy'
 import { carriedLoad } from '../domain/encumbrance'
 import {
@@ -22,9 +24,13 @@ import {
 } from '../domain/item'
 import { Balance } from './balance'
 import { EmptyPanel } from './empty-panel'
-import { ItemIcon } from './item-icon'
-import { categoryIcons, rarityPips } from './item-visuals'
+import { ItemThing } from './item-thing'
+import { categoryGlyphs } from './item-visuals'
+import { LyingThing } from './lying-thing'
 import { useWeightFormat } from './use-weight'
+import '@/shared/ui/rows.css'
+import '@/shared/ui/wood.css'
+import './satchel.css'
 
 type SatchelView = 'grid' | 'list'
 const viewKey = 'rytta-satchel-view'
@@ -108,20 +114,19 @@ export function Satchel({
         <div className="key-strip" role="group" aria-label={t('inventory.filter')}>
           {(['all', ...itemCategories] as const)
             .filter((category) => category === 'all' || present.has(category))
-            .map((category) => (
-              <UnstyledButton
-                key={category}
-                aria-pressed={filter === category}
-                onClick={() => setFilter(category)}
-              >
-                <ItemIcon
-                  icon={category === 'all' ? 'package' : categoryIcons[category]}
-                  category={category === 'all' ? undefined : category}
-                  size={18}
-                />
-                <span>{t(`inventory.category.${category}`)}</span>
-              </UnstyledButton>
-            ))}
+            .map((category) => {
+              const Icon = category === 'all' ? SackGlyph : categoryGlyphs[category]
+              return (
+                <UnstyledButton
+                  key={category}
+                  aria-pressed={filter === category}
+                  onClick={() => setFilter(category)}
+                >
+                  <Icon size={20} aria-hidden="true" />
+                  <span>{t(`inventory.category.${category}`)}</span>
+                </UnstyledButton>
+              )
+            })}
         </div>
         <TextInput
           className="satchel-search"
@@ -159,111 +164,87 @@ export function Satchel({
         />
       </div>
       {view === 'list' && loose.length > 0 && (
-        <ul className="store-list satchel-list" aria-label={t('inventory.view.satchel')}>
+        <ul className="rows satchel-list" aria-label={t('inventory.view.satchel')}>
           {visible.map(({ stack, total }) => {
             const definition = definitions.get(stack.definition_id)!
+            const name = stackName(stack, definition, i18n.language)
             const kind = [
               t(`inventory.category.${definition.category}`),
               ...(unitPounds(definition) > 0 ? [format(unitPounds(definition) * total)] : []),
             ].join(' · ')
             return (
-              <li key={groupKey(stack)} className="store-row">
+              <li key={groupKey(stack)} className="rows-line store-row">
                 <UnstyledButton
-                  className="store-row-main"
+                  className="rows-press"
                   aria-label={t('inventory.rowLabel', {
-                    name: stackName(stack, definition, i18n.language),
+                    name,
                     kind,
                     quantity: total,
                     rarity: t(`inventory.rarity.${definition.rarity}`),
                   })}
                   onClick={(event) => onOpen(stack, event.currentTarget)}
                 >
-                  <span className={`store-glyph rarity-${definition.rarity}`} aria-hidden="true">
-                    <ItemIcon
-                      icon={definition.icon}
-                      imagePath={stackImage(stack, definition)}
-                      category={definition.category}
-                      basicKey={definition.basic_key}
-                      size={40}
-                    />
+                  <span className="rows-face">
+                    <ItemThing item={definition} image={stackImage(stack, definition)} size={48} />
                   </span>
-                  <span className="store-row-body">
-                    <span className="store-row-name user-copy">
-                      {stackName(stack, definition, i18n.language)}
-                    </span>
-                    <span className="store-row-meta">{kind}</span>
+                  <span className="rows-words">
+                    <span className="rows-name user-copy">{name}</span>
+                    <span className="rows-note">{kind}</span>
                   </span>
-                  <span className="satchel-qty" aria-hidden="true">
-                    ×{total}
-                  </span>
+                  <QuantityTag value={total} />
+                  <RarityMark rarity={definition.rarity} iconOnly className="satchel-rarity" />
                 </UnstyledButton>
               </li>
             )
           })}
           {canAdd && (
-            <li className="store-row">
+            <li className="rows-line">
               <UnstyledButton
-                className="store-row-main satchel-add-row"
+                className="rows-press satchel-add-row"
                 onClick={(event) => onAdd(event.currentTarget)}
               >
-                <span className="store-glyph" aria-hidden="true">
-                  <Plus size={20} />
+                <span className="rows-face" aria-hidden="true">
+                  <Plus size={22} />
                 </span>
-                <span className="store-row-name">{t('inventory.add')}</span>
+                <span className="rows-name">{t('inventory.add')}</span>
               </UnstyledButton>
             </li>
           )}
         </ul>
       )}
       {view === 'grid' && loose.length > 0 && (
-        <ul className="satchel-grid" aria-label={t('inventory.view.satchel')}>
+        <ul className="lying-grid satchel-grid wood" aria-label={t('inventory.view.satchel')}>
           {visible.map(({ stack, total }) => {
             const definition = definitions.get(stack.definition_id)!
+            const name = stackName(stack, definition, i18n.language)
             return (
               <li key={groupKey(stack)}>
                 <UnstyledButton
-                  className={`item-tile rarity-${definition.rarity}`}
+                  className="lying item-tile"
                   aria-label={t('inventory.tileLabel', {
-                    name: stackName(stack, definition, i18n.language),
+                    name,
                     quantity: total,
                     rarity: t(`inventory.rarity.${definition.rarity}`),
                   })}
                   onClick={(event) => onOpen(stack, event.currentTarget)}
                 >
-                  <span className="item-tile-icon">
-                    <ItemIcon
-                      icon={definition.icon}
-                      imagePath={stackImage(stack, definition)}
-                      category={definition.category}
-                      basicKey={definition.basic_key}
-                      size={44}
-                    />
-                  </span>
-                  <span className="item-tile-name">
-                    {stackName(stack, definition, i18n.language)}
-                  </span>
-                  <span className="item-rarity-pips" aria-hidden="true">
-                    {'◆'.repeat(rarityPips[definition.rarity])}
-                  </span>
-                  {total > 1 && (
-                    <span className="item-seal" aria-hidden="true">
-                      {total}
-                    </span>
-                  )}
+                  <LyingThing
+                    item={definition}
+                    image={stackImage(stack, definition)}
+                    name={name}
+                    quantity={total}
+                  />
                 </UnstyledButton>
               </li>
             )
           })}
           {canAdd && (
             <li>
-              <UnstyledButton
-                className="item-tile item-tile-add"
-                onClick={(event) => onAdd(event.currentTarget)}
-              >
-                <span className="item-tile-icon">
-                  <Plus size={26} aria-hidden="true" />
+              <UnstyledButton className="lying" onClick={(event) => onAdd(event.currentTarget)}>
+                <span className="lying-place" aria-hidden="true">
+                  <Plus size={28} />
                 </span>
-                <span className="item-tile-name">{t('inventory.add')}</span>
+                <span className="lying-name">{t('inventory.add')}</span>
               </UnstyledButton>
             </li>
           )}
@@ -292,9 +273,9 @@ export function Satchel({
         </EmptyPanel>
       )}
       {loose.length > 0 && visible.length === 0 && (
-        <Group className="satchel-empty">
-          <Text c="dimmed">{t('inventory.noMatches')}</Text>
-        </Group>
+        <Text c="dimmed" className="satchel-nothing">
+          {t('inventory.noMatches')}
+        </Text>
       )}
     </div>
   )

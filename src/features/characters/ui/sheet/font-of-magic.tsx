@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Button, SegmentedControl, Text } from '@mantine/core'
-import { Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { GlossaryTerm } from '@/features/glossary'
 import { Modal } from '@/shared/ui/overlays'
@@ -122,33 +121,33 @@ export function FontOfMagic({
           </Text>
           <fieldset className="cast-choices">
             <legend className="cast-legend">{t('font.levelHeading')}</legend>
-            {rows.map((row) => {
-              const disabled = !row.next
-              return (
-                <label
-                  key={row.level}
-                  className="cast-option"
-                  data-checked={choice === row.level || undefined}
-                  data-disabled={disabled || undefined}
-                >
-                  <input
-                    type="radio"
-                    name="font-level"
-                    className="cast-option-input"
-                    checked={choice === row.level}
-                    disabled={disabled}
-                    onChange={() => setChoice(row.level)}
-                  />
-                  <span className="cast-option-copy">
-                    <span className="cast-option-label">
-                      {t('cast.slotLevel', { level: row.level })}
+            <div className="pick-lines">
+              {rows.map((row) => {
+                const disabled = !row.next
+                return (
+                  <label
+                    key={row.level}
+                    className="cast-option pick-line"
+                    data-checked={choice === row.level || undefined}
+                    data-disabled={disabled || undefined}
+                  >
+                    <input
+                      type="radio"
+                      name="font-level"
+                      className="pick-input"
+                      checked={choice === row.level}
+                      disabled={disabled}
+                      onChange={() => setChoice(row.level)}
+                    />
+                    <span className="pick-mark" aria-hidden="true" />
+                    <span className="pick-words">
+                      <span className="pick-name">{t('cast.slotLevel', { level: row.level })}</span>
+                      <span className="pick-note">{row.locked ?? row.detail}</span>
                     </span>
-                    <span className="cast-option-detail">{row.locked ?? row.detail}</span>
-                  </span>
-                  <Check size={18} className="cast-option-check" aria-hidden="true" />
-                </label>
-              )
-            })}
+                  </label>
+                )
+              })}
+            </div>
           </fieldset>
           <Button
             size="lg"

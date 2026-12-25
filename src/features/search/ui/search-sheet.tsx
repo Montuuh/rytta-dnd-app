@@ -139,7 +139,6 @@ function SheetBody({
           value={query}
           onChange={(event) => searchStore.send({ type: 'type', query: event.currentTarget.value })}
           onKeyDown={(event) => keys.current?.(event)}
-          variant="unstyled"
           className="sx-field"
         />
         {/* With words in the field the cross takes them away first. */}

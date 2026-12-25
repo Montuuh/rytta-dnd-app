@@ -1,10 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { ViewerButton } from '@/shared/ui/picture-window'
 import type { ItemCategory } from '../domain/item'
-import { itemIcons } from './icons'
-import { categoryGlyphs, categoryIcons } from './item-visuals'
+import { ItemGlyph } from './item-glyph'
 import { useItemPainting } from './use-item-painting'
-import { ChestGlyph } from '@/shared/ui/glyphs/drawings/chest'
 import './item-icon.css'
 
 /**
@@ -35,11 +33,6 @@ export function ItemIcon({
   basicKey?: string | null
 }) {
   const { t } = useTranslation()
-  // An item that kept its category's icon is drawn as the category is.
-  const Icon =
-    category && icon === categoryIcons[category]
-      ? categoryGlyphs[category]
-      : (itemIcons[icon] ?? ChestGlyph)
   const picture = useItemPainting({ imagePath, basicKey, category, size })
   const src = picture.kind === 'photo' ? picture.src : null
   const painting = picture.kind === 'painting' ? picture.src : null
@@ -64,7 +57,7 @@ export function ItemIcon({
       onError={picture.onError}
     />
   ) : (
-    <Icon size={size < 30 ? size + 2 : size} aria-hidden="true" />
+    <ItemGlyph icon={icon} category={category} size={size < 30 ? size + 2 : size} />
   )
   if (viewable && name && src)
     return (

@@ -231,6 +231,7 @@ function Packs({ campaignId, packs }: { campaignId: string; packs: ContentPack[]
               minHeight: 44,
               marginInline: -10,
               width: 'calc(100% + 20px)',
+              maxWidth: 'none',
               paddingInlineStart: 10,
               paddingInlineEnd: 20,
             }}

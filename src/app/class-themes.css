@@ -1,4 +1,4 @@
-/* Generated from src/shared/theme/class-themes.ts (RYT-033, RYT-069, RYT-270). Do not edit by hand. */
+/* Generated from src/shared/theme/class-themes.ts (RYT-033, RYT-069, RYT-270, RYT-272). Do not edit by hand. */
 html[data-rytta-theme='bard']:not([data-mantine-color-scheme='light']) {
   --app-bg: #140d11;
   --app-surface: #1d1419;
@@ -595,4 +595,102 @@ html[data-rytta-theme='wizard'][data-mantine-color-scheme='light'] {
   --quiet-line: #4677d2;
   --mark: #224fa7;
   --cast: #263454;
+}
+[data-theme-tile='default'] {
+  --pv-metal: linear-gradient(180deg, #f9d999, #e6a94f 34%, #c98533);
+  --pv-metal-edge: #966124;
+  --pv-metal-lip: #5a340f;
+  --pv-metal-ink: #1d1006;
+  --pv-mark: #e6a94f;
+}
+[data-theme-tile='bard'] {
+  --pv-metal: linear-gradient(180deg, #fdcfe3, #fc91c6 34%, #d76aa2);
+  --pv-metal-edge: #a05279;
+  --pv-metal-lip: #5c2441;
+  --pv-metal-ink: #1a0b12;
+  --pv-mark: #fc91c6;
+}
+[data-theme-tile='cleric'] {
+  --pv-metal: linear-gradient(180deg, #f3dca8, #dab45d 34%, #bb8d30);
+  --pv-metal-edge: #846927;
+  --pv-metal-lip: #533207;
+  --pv-metal-ink: #160f02;
+  --pv-mark: #dab45d;
+}
+[data-theme-tile='druid'] {
+  --pv-metal: linear-gradient(180deg, #c8eab7, #96cb79 34%, #71a752);
+  --pv-metal-edge: #51773b;
+  --pv-metal-lip: #284316;
+  --pv-metal-ink: #0b1306;
+  --pv-mark: #96cb79;
+}
+[data-theme-tile='fighter'] {
+  --pv-metal: linear-gradient(180deg, #cee1f1, #a0bdd6 34%, #7c99b3);
+  --pv-metal-edge: #5b7082;
+  --pv-metal-lip: #2d3c4a;
+  --pv-metal-ink: #0c1116;
+  --pv-mark: #a0bdd6;
+}
+[data-theme-tile='monk'] {
+  --pv-metal: linear-gradient(180deg, #ffd79a, #ebac3d 34%, #c98504);
+  --pv-metal-edge: #926500;
+  --pv-metal-lip: #592e01;
+  --pv-metal-ink: #180f02;
+  --pv-mark: #ebac3d;
+}
+[data-theme-tile='paladin'] {
+  --pv-metal: linear-gradient(180deg, #ebdfa4, #cfb954 34%, #b2921c);
+  --pv-metal-edge: #7c6d1f;
+  --pv-metal-lip: #4f3500;
+  --pv-metal-ink: #141002;
+  --pv-mark: #cfb954;
+}
+[data-theme-tile='ranger'] {
+  --pv-metal: linear-gradient(180deg, #c1eacb, #8acb9b 34%, #63a777);
+  --pv-metal-edge: #477755;
+  --pv-metal-lip: #20432b;
+  --pv-metal-ink: #08140b;
+  --pv-mark: #8acb9b;
+}
+[data-theme-tile='rogue'] {
+  --pv-metal: linear-gradient(180deg, #cf3a58, #b3213f 34%, #8c1430);
+  --pv-metal-edge: #d9576f;
+  --pv-metal-lip: #4a0a1a;
+  --pv-metal-ink: #ffffff;
+  --pv-mark: #ff748b;
+}
+[data-theme-tile='sorcerer'] {
+  --pv-metal: linear-gradient(180deg, #fed4c1, #fe9d70 34%, #df733e);
+  --pv-metal-edge: #a55834;
+  --pv-metal-lip: #5f280a;
+  --pv-metal-ink: #1b0c06;
+  --pv-mark: #fe9d70;
+}
+[data-theme-tile='parchment'] {
+  --pv-metal: linear-gradient(180deg, #fbe0a2, #e9b154 34%, #cf8f38);
+  --pv-metal-edge: #7d4c18;
+  --pv-metal-lip: #7a4b1a;
+  --pv-metal-ink: #1d1006;
+  --pv-mark: #7d4c18;
+}
+[data-theme-tile='barbarian'] {
+  --pv-metal: linear-gradient(180deg, #be2323, #ac0311 34%, #8a010b);
+  --pv-metal-edge: #650005;
+  --pv-metal-lip: #500002;
+  --pv-metal-ink: #ffffff;
+  --pv-mark: #ac0311;
+}
+[data-theme-tile='warlock'] {
+  --pv-metal: linear-gradient(180deg, #8c5ccf, #7d4dbe 34%, #6937a7);
+  --pv-metal-edge: #512486;
+  --pv-metal-lip: #421b6f;
+  --pv-metal-ink: #ffffff;
+  --pv-mark: #7d4dbe;
+}
+[data-theme-tile='wizard'] {
+  --pv-metal: linear-gradient(180deg, #305eb7, #224fa7 34%, #0e3a90);
+  --pv-metal-edge: #012570;
+  --pv-metal-lip: #00195a;
+  --pv-metal-ink: #ffffff;
+  --pv-mark: #224fa7;
 }

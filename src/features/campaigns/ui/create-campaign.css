@@ -1,6 +1,5 @@
 /* RYT-246: creating a campaign in two steps. Full screen on phones with the footer resting at the
-   foot of the sheet; a centred dialog from 48em. Selection is an accent border with a radio
-   dot, never colour alone. */
+   foot of the sheet; a centred dialog from 48em. */
 .create-body {
   padding-bottom: 0;
 }
@@ -27,11 +26,13 @@
   flex: 1 1 0;
   height: 6px;
   border-radius: var(--r-1);
-  background: var(--app-border);
+  background: var(--hollow);
+  box-shadow: inset 0 0 0 1px var(--hollow-edge);
 }
 
 .create-progress-bars span[data-state='now'] {
-  background: var(--app-accent);
+  background: var(--metal-body);
+  box-shadow: inset 0 0 0 1px var(--metal-edge);
 }
 
 .create-progress-count {
@@ -54,70 +55,43 @@
   gap: 16px;
 }
 
-/* Three radio cards for what Players will see. */
-.create-presets {
-  display: grid;
-  gap: 8px;
-  margin-top: 8px;
+/* What Players will see: three ruled lines with their ring; the chosen one has the rail. */
+.rows.create-presets {
+  margin-top: 6px;
 }
 
-.create-preset {
+.rows > .create-preset {
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 12px;
-  cursor: pointer;
+  width: 100%;
+  border-radius: 0;
+  background: none;
+  color: inherit;
 }
 
-.create-preset[data-checked] {
+.rows > .create-preset[data-checked] {
+  padding-inline-start: 14px;
   background: var(--app-select-tint);
-  box-shadow: inset 0 0 0 1px var(--app-accent);
+  box-shadow: var(--select-rail);
 }
 
 .create-preset:focus-visible {
   outline: 3px solid var(--app-focus);
-  outline-offset: 2px;
+  outline-offset: -3px;
 }
 
-.create-preset .mantine-Radio-indicator,
-.create-preset .mantine-RadioIndicator-indicator {
-  flex: none;
-  margin-top: 2px;
-}
-
-.create-preset-text {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-.create-preset-label {
-  font-weight: 650;
-}
-
-.create-preset-hint {
-  color: var(--app-muted);
-  font-size: var(--fs-meta);
-}
-
-/* "Custom": the eight switches, in place under the cards. */
+/* "Custom": the eight switches, in place under the presets, grouped as in Settings › Módulos activos. */
 .create-modules {
   display: grid;
   margin-top: -8px;
-  padding: 2px 14px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--r-2);
-  background: var(--app-surface);
 }
 
-/* Grouped by the moment a table uses them, as in Settings › Módulos activos. */
 .create-module-group {
   display: grid;
   padding-block: 6px 2px;
 }
 
 .create-module-group + .create-module-group {
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--rule);
 }
 
 .create-module-group-title {
@@ -129,7 +103,7 @@
 }
 
 .create-module + .create-module {
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--hairline);
 }
 
 .create-module .mantine-Switch-body,
@@ -175,17 +149,13 @@
 /* The content packs: one quiet row between two rules. */
 .create-content {
   padding-block: 10px;
-  border-block: 1px solid var(--app-border);
+  border-block: 1px solid var(--hairline);
 }
 
 /* The basic gear: one switch row. */
 .create-basic {
   display: grid;
   gap: 4px;
-  padding: 6px 14px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--r-2);
-  background: var(--app-surface);
 }
 
 .create-basic-switch .mantine-Switch-label {
@@ -204,7 +174,7 @@
 
 .create-quiet svg {
   flex: none;
-  color: var(--app-accent);
+  color: var(--app-muted);
 }
 
 /* The footer sticks to the foot of the scrolling sheet; buttons wrap and grow at large text. */
@@ -215,8 +185,8 @@
   margin-top: auto;
   margin-inline: calc(var(--mb-padding, 16px) * -1);
   padding: 12px var(--mb-padding, 16px);
-  border-top: 1px solid var(--app-border);
-  background: var(--app-surface);
+  border-top: 1px solid var(--rule);
+  background: var(--mantine-color-body);
 }
 
 .create-footer-row {

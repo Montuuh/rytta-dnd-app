@@ -14,9 +14,10 @@
   margin: 0;
 }
 .content-packs {
-  list-style: none;
   margin: 0;
   padding: 0;
+  border-block: 1px solid var(--rule);
+  list-style: none;
 }
 .content-switch {
   flex: none;
@@ -39,13 +40,6 @@
 }
 .content-chevron-open {
   transform: rotate(180deg);
-}
-/* The two views are targets of 44px like every other control. */
-.content-seg .mantine-SegmentedControl-label {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
 }
 @media (prefers-reduced-motion: reduce) {
   .content-chevron {
@@ -77,16 +71,9 @@
   gap: 2px;
 }
 .content-choice-meta {
-  color: var(--mantine-color-dimmed);
-  font-size: var(--mantine-font-size-xs);
+  color: var(--app-muted);
+  font-size: var(--fs-13);
 }
-/* RYT-167: the step heading stays below the dialog title in weight and size. */
-.hub-create-step {
-  margin: 0;
-  font-size: var(--mantine-font-size-md);
-  font-weight: 600;
-}
-
 /* RYT-246: closed, the choice is one quiet line with a quiet toggle beside it. */
 .content-choice-row {
   display: flex;
@@ -101,6 +88,4 @@
 }
 .content-choice-toggle {
   flex: none;
-  min-height: 44px;
-  font-weight: 500;
 }

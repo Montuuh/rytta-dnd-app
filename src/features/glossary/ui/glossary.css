@@ -16,7 +16,7 @@
   text-decoration-line: underline;
   text-decoration-style: dotted;
   text-decoration-thickness: 1.5px;
-  text-decoration-color: var(--app-accent);
+  text-decoration-color: color-mix(in srgb, currentColor 70%, transparent);
   text-underline-offset: 0.22em;
   border-radius: var(--r-1);
 }
@@ -29,7 +29,7 @@
   inset-inline: min(-3px, calc(50% - 22.5px));
 }
 .glossary-term:hover {
-  color: var(--app-accent);
+  text-decoration-color: currentColor;
   text-decoration-style: solid;
 }
 
@@ -39,33 +39,16 @@
   gap: 20px;
   min-width: 0;
 }
-.gl-new-entry,
-.gl-filter-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 4px;
-  border: 0;
-  background: none;
-  color: var(--app-accent);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  text-decoration: underline;
-  text-decoration-color: transparent;
-  text-underline-offset: 0.25em;
-}
 /* RYT-191: the page head keeps its actions in one row (one grid cell on phones). */
 .gl-head-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 16px;
+  margin-inline-start: -6px;
 }
-.gl-new-entry:hover,
-.gl-filter-toggle:hover {
-  text-decoration-color: currentColor;
+.gl-head-actions .mantine-Button-root {
+  padding-inline: 6px;
 }
 
 /* The search field reads like the headword line of a dictionary. */
@@ -75,26 +58,23 @@
   gap: 4px;
 }
 .gl-search-input {
+  min-height: 58px;
   font-family: var(--font-title);
   font-size: clamp(1.15rem, 1.02rem + 0.55vw, 1.5rem); /* style-ok: grows with the window */
-  min-height: 58px;
-  border-width: 0 0 2px;
-  border-color: var(--hollow-edge);
-  border-radius: var(--r-2) var(--r-2) 0 0;
-  background: var(--app-surface);
-}
-.gl-search-input:focus {
-  border-color: var(--app-accent);
 }
 .gl-search-input::placeholder {
-  color: var(--app-muted);
   font-style: italic;
 }
 .gl-kbd {
+  border-color: var(--hollow-edge);
+  background: none;
+  color: var(--app-muted);
   font-size: var(--fs-tag);
 }
 
 .gl-rail .mantine-Tabs-list {
+  /* Widths are fractions of a pixel and scrolling is not: the last one is seen whole. */
+  padding-inline-end: 2px;
   flex-wrap: nowrap;
   overflow-x: auto;
   scrollbar-width: none;
@@ -103,16 +83,18 @@
   display: none;
 }
 .gl-rail .mantine-Tabs-tab {
-  min-height: 44px;
   white-space: nowrap;
-  font-weight: 600;
 }
 .gl-count {
   margin-left: 6px;
   color: var(--app-muted);
   font-weight: 400;
-  font-size: var(--fs-tag);
-  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-meta);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+/* A filter stands clear of the rule over it and of the letters under it. */
+.gl-status:has(> :not(p)) {
+  margin-block: 7px 1px;
 }
 .gl-status {
   display: flex;
@@ -167,14 +149,13 @@
   overflow-x: auto;
   scrollbar-width: thin;
   background: var(--app-bg);
-  border-bottom: 1px solid var(--app-border);
+  box-shadow: inset 0 -1px 0 var(--rule);
 }
 .gl-thumb {
   flex: 0 0 auto;
   min-width: 44px;
   height: 44px;
   border: 0;
-  border-bottom: 2px solid transparent;
   background: none;
   color: var(--app-muted);
   font-family: var(--font-title);
@@ -183,7 +164,6 @@
 }
 .gl-thumb:hover {
   color: var(--app-text);
-  border-bottom-color: var(--app-accent);
 }
 /* The strip scrolls sideways and would clip an outer ring: draw it inside the button. */
 .gl-thumb:focus-visible {
@@ -196,9 +176,9 @@
   padding: 0 8px 4px;
   font-family: var(--font-title);
   font-size: var(--fs-h2);
-  font-weight: 400;
-  color: var(--app-accent);
-  border-bottom: 1px solid var(--app-border);
+  font-weight: 500;
+  color: var(--app-muted);
+  border-bottom: 1px solid var(--rule);
   scroll-margin-top: 52px;
 }
 .gl-rows {
@@ -206,27 +186,33 @@
   margin: 0;
   padding: 0;
 }
+.gl-rows > li + li {
+  border-top: 1px solid var(--hairline);
+}
 .gl-row {
   display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) auto;
-  gap: 12px;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  gap: 16px;
   align-items: start;
-  min-height: 56px;
-  padding: 10px 8px;
-  border-radius: var(--r-2);
+  min-height: 64px;
+  padding: 14px 6px 14px 10px;
   color: inherit;
   text-decoration: none;
 }
-.gl-row:hover {
-  background: var(--app-hover);
-}
 .gl-row[aria-current='true'] {
-  background: var(--app-raised);
-  box-shadow: inset 3px 0 0 var(--app-accent);
+  background: var(--app-select-tint);
+  box-shadow: var(--select-rail);
+}
+@media (hover: hover) {
+  .gl-row:not([aria-current='true']):hover {
+    background: color-mix(in srgb, var(--rule) 12%, transparent);
+  }
 }
 .gl-row-glyph {
+  display: grid;
+  justify-items: center;
   padding-top: 2px;
-  color: var(--app-accent);
+  color: var(--app-muted);
 }
 .gl-row-main {
   display: flex;
@@ -239,14 +225,17 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 2px 8px;
-  font-weight: 600;
+  font-family: var(--font-title);
+  font-size: var(--fs-17);
+  font-weight: 500;
+  line-height: 1.3;
   overflow-wrap: anywhere;
 }
 .gl-row-highlight mark {
-  background: var(--gold-soft);
+  background: none;
   color: inherit;
-  border-radius: var(--r-1);
-  padding: 0 1px;
+  text-decoration: underline 2px var(--mark);
+  text-underline-offset: 3px;
 }
 .gl-row-matched {
   font-family: var(--font-title);
@@ -270,7 +259,7 @@
   height: 0.8em;
   margin-top: 6px;
   border-radius: var(--r-1);
-  background: var(--app-raised);
+  background: var(--hairline);
 }
 .gl-row-meta {
   padding-top: 3px;
@@ -294,10 +283,11 @@
 /* Reader */
 @media (min-width: 62em) {
   .gl-reader {
+    --ledger-ground: var(--page-2);
     padding: clamp(24px, 2.6vw, 40px);
-    background: var(--app-surface);
-    border: 1px solid var(--app-border);
     border-radius: var(--r-3);
+    background: var(--page-body);
+    box-shadow: var(--page-lift);
     min-height: 60dvh;
   }
 }
@@ -364,17 +354,15 @@
   flex-wrap: wrap;
   gap: 8px;
   min-height: 44px;
-  color: var(--app-accent);
+  color: var(--app-muted);
   font-size: var(--fs-meta);
   font-weight: 600;
 }
 .gl-edition {
   padding: 1px 6px;
-  border: 1px solid var(--app-border);
+  border: 1px solid var(--rule);
   border-radius: var(--r-1);
-  color: var(--app-muted);
   font-size: var(--fs-tag);
-  font-weight: 600;
 }
 .gl-entry-actions {
   display: flex;
@@ -415,7 +403,7 @@
 .gl-summary {
   margin: 16px 0;
   padding-left: 14px;
-  border-left: 3px solid var(--app-accent);
+  border-left: 2px solid var(--rule);
   font-size: var(--fs-18);
   line-height: 1.5;
 }
@@ -428,8 +416,7 @@
 .gl-facts dl {
   margin: 20px 0 24px;
   padding: 0;
-  border-top: 2px solid var(--app-accent);
-  border-bottom: 1px solid var(--app-border);
+  border-block: 3px double var(--rule);
 }
 .gl-fact {
   display: grid;
@@ -438,7 +425,7 @@
   padding: 10px 0;
 }
 .gl-fact + .gl-fact {
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--hairline);
 }
 .gl-fact dt {
   display: flex;
@@ -449,7 +436,7 @@
 .gl-fact dt svg {
   flex: 0 0 auto;
   margin-top: 3px;
-  color: var(--app-accent);
+  color: var(--app-muted);
 }
 .gl-fact dd {
   margin: 0;
@@ -483,19 +470,17 @@
 }
 .gl-table-wrap {
   margin: 1em 0;
-  overflow-x: auto;
 }
-.gl-table {
-  font-family: system-ui, sans-serif;
-  font-size: var(--fs-meta);
-}
-.gl-table caption {
-  caption-side: top;
-  text-align: left;
-  padding-bottom: 6px;
-  font-family: var(--font-title);
+.gl-table-caption {
+  margin: 0 0 6px;
   font-weight: 700;
-  font-size: var(--fs-body);
+}
+/* Its cells are sentences, not figures: they start together at the top. */
+.gl-table.ledger > tbody > tr > * {
+  padding-block: 0.5rem;
+  font-family: var(--mantine-font-family);
+  line-height: 1.45;
+  vertical-align: top;
 }
 
 .gl-spell-line {
@@ -509,8 +494,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   margin: 12px 0 8px;
   padding: 0;
-  border-top: 2px solid var(--app-accent);
-  border-bottom: 1px solid var(--app-border);
+  border-block: 3px double var(--rule);
 }
 @media (min-width: 48em) {
   .gl-statline {
@@ -554,12 +538,14 @@
   align-items: center;
 }
 
+/* What the table changed: a part of the entry between double rules, never a box. */
 .gl-house {
   margin: 24px 0;
-  padding: 14px 18px;
-  background: var(--gold-soft);
-  border-left: 3px solid var(--gold-accent);
-  border-radius: 0 var(--r-2) var(--r-2) 0;
+  padding: 10px 0;
+  border-block: 3px double var(--rule);
+}
+.gl-house + .gl-house {
+  margin-top: -27px;
 }
 .gl-house p {
   margin: 0 0 0.6em;
@@ -569,13 +555,12 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
-  /* The 44px actions overhang the callout's padding instead of making it taller. */
-  margin: -6px -10px 0.2em 0;
+  margin-bottom: 0.2em;
 }
 .gl-house-title {
   flex: 1;
   min-width: 0;
-  padding-top: 6px;
+  min-height: 44px;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -584,7 +569,7 @@
 }
 .gl-legacy {
   margin-top: 24px;
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--rule);
 }
 .gl-legacy .mantine-Accordion-control {
   min-height: 56px;
@@ -676,7 +661,7 @@
   min-height: 44px;
   font-family: var(--font-title);
   font-size: var(--fs-18);
-  text-decoration: underline dotted var(--app-accent);
+  text-decoration: underline 1px var(--quiet-line);
   text-underline-offset: 0.22em;
 }
 /* Landing: the contents page of the dictionary, one ruled line per category. */
@@ -684,6 +669,7 @@
   display: grid;
   margin: 0;
   padding: 0;
+  border-top: 1px solid var(--rule);
   list-style: none;
 }
 .gl-cat {
@@ -695,12 +681,17 @@
   height: 100%;
   min-height: 60px;
   padding: 8px 4px;
-  border-bottom: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--hairline);
   color: var(--app-text);
   text-decoration: none;
 }
-.gl-cat:hover {
-  background: var(--app-hover);
+.gl-cats > li:last-child > .gl-cat {
+  border-bottom-color: var(--rule);
+}
+@media (hover: hover) {
+  .gl-cat:hover {
+    background: color-mix(in srgb, var(--rule) 12%, transparent);
+  }
 }
 /* The index column scrolls on wide screens and would clip an outer ring. */
 .gl-cat:focus-visible {
@@ -709,14 +700,15 @@
 }
 .gl-cat-name {
   font-family: var(--font-title);
-  font-size: var(--fs-18);
-  font-weight: 700;
+  font-size: var(--fs-20);
+  font-weight: 600;
   line-height: 1.3;
 }
 .gl-cat-count {
   color: var(--app-muted);
-  font-size: var(--fs-meta);
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-title);
+  font-size: var(--fs-17);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .gl-cat-examples {
   grid-column: 1 / -1;
@@ -758,6 +750,7 @@
 
 /* Reference sheet (bottom sheet on phones, side sheet from 48em). */
 .gl-sheet-content {
+  --ledger-ground: var(--app-surface);
   background: var(--app-surface);
 }
 @media (max-width: 47.99em) {
@@ -776,7 +769,7 @@
     width: 40px;
     height: 4px;
     border-radius: var(--r-1);
-    background: var(--app-border);
+    background: var(--hollow-edge);
   }
   .gl-sheet-header {
     padding-top: 20px;
@@ -837,11 +830,6 @@
   font-weight: 600;
 }
 
-.gl-editor-title {
-  font-family: var(--font-title);
-  font-size: var(--fs-h3);
-  font-weight: 700;
-}
 .mantine-Drawer-content.gl-editor-drawer {
   /* The editor is a full-height sheet on phones, not a content-hugging one. */
   max-height: 100dvh;
@@ -870,7 +858,7 @@
   gap: 12px;
   margin: auto -16px -16px;
   padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--rule);
   background: var(--app-surface);
 }
 /* The footer buttons are flex items of the footer itself, so at large text the row is
@@ -891,7 +879,6 @@
   }
 }
 .gl-add-house {
-  color: var(--app-accent);
   padding-inline: 10px;
 }
 .gl-conflict-text {
@@ -910,7 +897,7 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: var(--danger-soft);
+  box-shadow: inset 0 0 0 1px currentColor;
   color: var(--danger);
 }
 .gl-delete-body {
@@ -983,7 +970,7 @@
 }
 /* RYT-192: "Describe" above a new entry's form; the draft fills the form below it. */
 .gl-forge {
-  border-bottom: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--rule);
   padding-bottom: 16px;
   margin-bottom: 16px;
 }

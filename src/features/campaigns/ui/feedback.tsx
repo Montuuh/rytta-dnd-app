@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { WifiOff } from 'lucide-react'
 import { MembershipError } from '../domain/campaign'
 import { causeOf } from './load-cause'
+import './feedback.css'
 
 /** Loading and failure of one query. `cause` is the query's error object: it picks a specific
  * line (offline, forbidden, not found); every failure keeps a way out. */

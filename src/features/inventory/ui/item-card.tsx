@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { GlossaryTerm, GlossaryText, glossaryIds } from '@/features/glossary'
-import { ActionIcon, Alert, Drawer, Group, Menu, Stack, Text, UnstyledButton } from '@mantine/core'
+import { ActionIcon, Alert, Button, Drawer, Group, Menu, Text, UnstyledButton } from '@mantine/core'
 import { signedChange, signedWith } from '@/shared/lib/signed'
 import { useDistanceFormat } from '@/shared/lib/use-distance'
 import { DrawerRoot } from '@/shared/ui/overlays'
@@ -32,13 +32,17 @@ import {
 } from '../domain/item'
 import { useWeightFormat } from './use-weight'
 import { HoldSeal } from './hold-seal'
-import { ItemIcon } from './item-icon'
+import { ItemPlate } from './item-readout'
+import { ItemGlyph } from './item-glyph'
 import { Stepper } from './stepper'
 import { useFuseLeft } from './use-fuse-left'
 import { GiftGlyph } from '@/shared/ui/glyphs/drawings/gift'
 import { damageGlyphs } from '@/shared/ui/glyphs/damage-types'
 import { WordGlyph } from '@/shared/ui/glyphs/word-glyph'
+import { RarityMark } from '@/shared/ui/rarity-mark'
+import '@/shared/ui/rows.css'
 import './catalogue.css'
+import './item-card.css'
 
 export type CardActions = {
   use: () => void
@@ -52,7 +56,7 @@ export type CardActions = {
   proposeChange?: () => void
 }
 
-/** The parchment "trading card" for one stack. Actions are seals and quiet links, not buttons. */
+/** One stack, read and acted on. What it says is one level deep; its one filled action uses or wears it. */
 export function ItemCard({
   stack,
   total,
@@ -300,13 +304,14 @@ export function ItemCard({
             onChange={setAmount}
           />
           {stack.quantity > 1 && (
-            <UnstyledButton
-              className="quiet-link item-card-all"
+            <Button
+              variant="subtle"
+              className="item-card-all"
               aria-disabled={pending || undefined}
               onClick={() => setAmount(stack.quantity)}
             >
               {t('inventory.card.all', { count: stack.quantity })}
-            </UnstyledButton>
+            </Button>
           )}
         </div>
       )}
@@ -389,50 +394,31 @@ export function ItemCard({
           </Group>
         </Drawer.Header>
         <Drawer.Body>
-          <article
-            className={`item-card rarity-${definition.rarity}`}
-            aria-labelledby="item-card-name"
-          >
-            <header className="item-card-head">
-              <ItemIcon
-                icon={definition.icon}
-                imagePath={image}
-                category={definition.category}
-                basicKey={definition.basic_key}
-                size={40}
-                viewable
-                name={name}
-                frame="item-card-icon"
-              />
-              <div>
-                {/* The drawer's title shows the name; this heading names the article for readers. */}
-                <h3 id="item-card-name" className="item-card-name user-copy visually-hidden">
-                  {name}
-                </h3>
-                <Text size="sm" className="item-card-rarity">
-                  {name !== original && (
-                    <span className="user-copy">{t('items.copy.of', { name: original })} · </span>
-                  )}
-                  {t(`inventory.rarity.${definition.rarity}`)} · ×{stack.quantity}
-                  {total > stack.quantity && ` · ${t('inventory.card.inTotal', { count: total })}`}
-                </Text>
-              </div>
-            </header>
-            <dl className="item-card-facts">
-              {facts.map(([label, value]) => (
-                // A sentence-long value takes the whole row instead of wrapping to six lines in a
-                // half-width tile at large text (RYT-108).
-                <div
-                  key={label}
-                  className={typeof value === 'string' && value.length > 28 ? 'is-wide' : undefined}
-                >
-                  <dt>{label}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ))}
-            </dl>
+          <article className="item-card" aria-labelledby="item-card-name">
+            {/* The drawer's title shows the name; this heading names the article for readers. */}
+            <h3 id="item-card-name" className="visually-hidden user-copy">
+              {name}
+            </h3>
+            <ItemPlate item={definition} image={image} name={name}>
+              <p className="item-card-count">
+                ×{stack.quantity}
+                {total > stack.quantity && (
+                  <small> · {t('inventory.card.inTotal', { count: total })}</small>
+                )}
+              </p>
+              <p className="item-card-rarity">
+                <RarityMark rarity={definition.rarity} />
+              </p>
+              {name !== original && (
+                <p className="item-card-original user-copy">
+                  {t('items.copy.of', { name: original })}
+                </p>
+              )}
+              <FactLines facts={facts.slice(0, 2)} />
+            </ItemPlate>
+            <FactLines facts={facts.slice(2)} />
             {description && (
-              <Text size="sm" className="item-card-description user-copy preserve-lines">
+              <Text className="item-card-description user-copy preserve-lines">
                 <GlossaryText text={description} />
               </Text>
             )}
@@ -452,48 +438,47 @@ export function ItemCard({
               </Alert>
             )}
             {canEdit && (
-              <Stack gap="md" className="item-card-actions">
+              <div className="item-card-actions">
                 {usable && (
                   <p className="item-card-effect">
                     {effect && <span className="user-copy">{effect}</span>}
                     <small>{t('inventory.card.spends', { count: stack.quantity })}</small>
                   </p>
                 )}
-                <Group justify="center" gap="xl">
-                  {usable && (
-                    <HoldSeal
-                      label={t('inventory.card.useLabel', {
-                        name,
-                        left: stack.quantity - 1,
-                      })}
-                      hint={t('inventory.card.holdToUse')}
-                      confirmLabel={t('inventory.card.useNow')}
-                      disabled={pending}
-                      onConfirm={() => {
-                        // A double tap (two activations before the stack reloads) spends one
-                        // unit, not two: the second would only repeat the same revision.
-                        if (pending || usedRevision.current === stack.revision) return
-                        usedRevision.current = stack.revision
-                        actions.use()
-                      }}
-                    >
-                      <ItemIcon icon={definition.icon} imagePath={image} size={26} />
-                      <span>{t('inventory.card.use')}</span>
-                    </HoldSeal>
-                  )}
-                  {equippable && (
-                    <UnstyledButton
-                      className="socket-action"
-                      aria-disabled={pending || undefined}
-                      onClick={() => !pending && actions.equip()}
-                    >
-                      <span className="socket-ring" aria-hidden="true">
-                        <Hand size={22} />
-                      </span>
-                      <span>{t('inventory.card.equip')}</span>
-                    </UnstyledButton>
-                  )}
-                </Group>
+                {usable && (
+                  <HoldSeal
+                    label={t('inventory.card.useLabel', {
+                      name,
+                      left: stack.quantity - 1,
+                    })}
+                    hint={t('inventory.card.holdToUse')}
+                    confirmLabel={t('inventory.card.useNow')}
+                    disabled={pending}
+                    onConfirm={() => {
+                      // A double tap (two activations before the stack reloads) spends one
+                      // unit, not two: the second would only repeat the same revision.
+                      if (pending || usedRevision.current === stack.revision) return
+                      usedRevision.current = stack.revision
+                      actions.use()
+                    }}
+                  >
+                    <ItemGlyph icon={definition.icon} category={definition.category} size={28} />
+                    <span>{t('inventory.card.use')}</span>
+                  </HoldSeal>
+                )}
+                {equippable && (
+                  <Button
+                    size="md"
+                    fullWidth
+                    // One main action: with something to use, wearing it comes second.
+                    variant={usable ? 'default' : 'filled'}
+                    leftSection={<Hand size={20} aria-hidden="true" />}
+                    aria-disabled={pending || undefined}
+                    onClick={() => !pending && actions.equip()}
+                  >
+                    {t('inventory.card.equip')}
+                  </Button>
+                )}
                 <div aria-live="polite" className="item-card-live">
                   {undo && !error && (
                     <CardResult
@@ -546,11 +531,7 @@ export function ItemCard({
                         onChange={setShareAmount}
                       />
                     )}
-                    <div
-                      role="group"
-                      aria-label={t('inventory.share.to')}
-                      className="item-card-partners"
-                    >
+                    <div role="group" aria-label={t('inventory.share.to')} className="rows">
                       {offers.partners.map((partner) => {
                         const reason =
                           offers.waiting?.partnerId === partner.id
@@ -564,35 +545,63 @@ export function ItemCard({
                                   : null
                         const blocked = Boolean(reason) || pending
                         return (
-                          <UnstyledButton
-                            key={partner.id}
-                            className="item-card-partner"
-                            aria-disabled={blocked || undefined}
-                            aria-describedby={reason ? `${discardId}-${partner.id}` : undefined}
-                            onClick={() => {
-                              if (blocked) return
-                              offers.offer({
-                                partnerId: partner.id,
-                                partnerName: partner.name,
-                                itemId: stack.id,
-                                quantity: shareCount,
-                                give: panel === 'give',
-                              })
-                              closeShare()
-                            }}
-                          >
-                            <span className="user-copy">{partner.name}</span>
-                            {reason && <small id={`${discardId}-${partner.id}`}>{reason}</small>}
-                          </UnstyledButton>
+                          <div key={partner.id} className="rows-line">
+                            <UnstyledButton
+                              className="rows-press"
+                              aria-disabled={blocked || undefined}
+                              aria-describedby={reason ? `${discardId}-${partner.id}` : undefined}
+                              onClick={() => {
+                                if (blocked) return
+                                offers.offer({
+                                  partnerId: partner.id,
+                                  partnerName: partner.name,
+                                  itemId: stack.id,
+                                  quantity: shareCount,
+                                  give: panel === 'give',
+                                })
+                                closeShare()
+                              }}
+                            >
+                              <span className="rows-words">
+                                <span className="rows-name user-copy">{partner.name}</span>
+                                {reason && (
+                                  <small className="rows-note" id={`${discardId}-${partner.id}`}>
+                                    {reason}
+                                  </small>
+                                )}
+                              </span>
+                            </UnstyledButton>
+                          </div>
                         )
                       })}
                     </div>
-                    <UnstyledButton className="quiet-link" onClick={closeShare}>
+                    <Button variant="subtle" onClick={closeShare}>
                       {t('common.cancel')}
-                    </UnstyledButton>
+                    </Button>
                   </section>
                 )}
-                {dm && discardControls}
+                {dm && (
+                  <>
+                    {discardControls}
+                    <div className="item-card-pair">
+                      <Button
+                        variant="default"
+                        leftSection={<GiftGlyph size={18} aria-hidden="true" />}
+                        aria-disabled={pending || undefined}
+                        onClick={() => !pending && actions.grant(count)}
+                      >
+                        {t('inventory.card.giveMore', { amount: count })}
+                      </Button>
+                      <Button
+                        variant="default"
+                        leftSection={<Pencil size={16} aria-hidden="true" />}
+                        onClick={actions.edit}
+                      >
+                        {t('inventory.card.edit')}
+                      </Button>
+                    </div>
+                  </>
+                )}
                 {leave?.({
                   open: panel === 'leave',
                   onOpenChange: (opened) => setPanel(opened ? 'leave' : null),
@@ -604,7 +613,10 @@ export function ItemCard({
                     aria-controls={`${discardId}-discard`}
                     onClick={() => (panel === 'discard' ? setPanel(null) : open('discard'))}
                   >
-                    <span>{t('inventory.card.discardOpen')}</span>
+                    <Trash2 size={18} aria-hidden="true" />
+                    <span className="item-card-disclosure-word">
+                      {t('inventory.card.discardOpen')}
+                    </span>
                     <ChevronDown size={18} aria-hidden="true" className="item-card-chevron" />
                   </UnstyledButton>
                   <div
@@ -614,62 +626,67 @@ export function ItemCard({
                     className="item-card-discard-body"
                   >
                     {!dm && discardControls}
-                    <UnstyledButton
+                    <Button
+                      color="red"
+                      variant="light"
                       className="item-card-discard-button"
+                      leftSection={<Trash2 size={18} aria-hidden="true" />}
                       aria-disabled={pending || undefined}
                       onClick={() => !pending && actions.remove(discard)}
                     >
-                      <Trash2 size={18} aria-hidden="true" />
                       {t('inventory.card.discard', { amount: discard })}
-                    </UnstyledButton>
+                    </Button>
                   </div>
                 </div>
                 {!dm && (actions.personalize || actions.proposeChange) && (
-                  <Group justify="space-between" gap="xs" className="item-card-links">
+                  <div className="item-card-pair">
                     {actions.personalize && (
-                      <UnstyledButton
-                        className="quiet-link"
+                      <Button
+                        variant="subtle"
+                        leftSection={<Palette size={16} aria-hidden="true" />}
                         aria-disabled={pending || undefined}
                         onClick={() => !pending && actions.personalize?.()}
                       >
-                        <Palette size={16} aria-hidden="true" />
                         {t('items.copy.open')}
-                      </UnstyledButton>
+                      </Button>
                     )}
                     {actions.proposeChange && (
-                      <UnstyledButton
-                        className="quiet-link"
+                      <Button
+                        variant="subtle"
+                        leftSection={<MessageSquarePlus size={16} aria-hidden="true" />}
                         aria-disabled={pending || undefined}
                         onClick={() => !pending && actions.proposeChange?.()}
                       >
-                        <MessageSquarePlus size={16} aria-hidden="true" />
                         {t('items.change.open')}
-                      </UnstyledButton>
+                      </Button>
                     )}
-                  </Group>
+                  </div>
                 )}
-                {dm && (
-                  <Group justify="space-between" gap="xs" className="item-card-links">
-                    <UnstyledButton
-                      className="quiet-link"
-                      aria-disabled={pending || undefined}
-                      onClick={() => !pending && actions.grant(count)}
-                    >
-                      <GiftGlyph size={18} aria-hidden="true" />
-                      {t('inventory.card.giveMore', { amount: count })}
-                    </UnstyledButton>
-                    <UnstyledButton className="quiet-link" onClick={actions.edit}>
-                      <Pencil size={16} aria-hidden="true" />
-                      {t('inventory.card.edit')}
-                    </UnstyledButton>
-                  </Group>
-                )}
-              </Stack>
+              </div>
             )}
           </article>
         </Drawer.Body>
       </Drawer.Content>
     </DrawerRoot>
+  )
+}
+
+/** The figures of an item, a ruled line each. */
+function FactLines({ facts }: { facts: readonly [string, ReactNode][] }) {
+  if (facts.length === 0) return null
+  return (
+    <dl className="fact-lines item-card-facts">
+      {facts.map(([label, value]) => (
+        // RYT-108: a value as long as a sentence starts under its name instead of at the far side.
+        <div
+          key={label}
+          className={typeof value === 'string' && value.length > 28 ? 'is-wide' : undefined}
+        >
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
   )
 }
 
@@ -696,7 +713,7 @@ function CardResult({
           {text}
         </Text>
         <UnstyledButton
-          className="undo-seal small"
+          className="btn btn-leather undo-button"
           aria-disabled={pending || undefined}
           onClick={() => !pending && onUndo()}
         >

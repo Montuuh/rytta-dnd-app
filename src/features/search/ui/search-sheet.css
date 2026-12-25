@@ -6,10 +6,10 @@
 }
 .sx-content[data-phone] {
   border-radius: var(--r-3) var(--r-3) 0 0;
-  border-top: 1px solid color-mix(in srgb, var(--app-accent) 40%, var(--app-border));
+  border-top: 1px solid var(--rule);
 }
 .sx-content:not([data-phone]) {
-  border-left: 1px solid color-mix(in srgb, var(--app-accent) 40%, var(--app-border));
+  border-left: 1px solid var(--rule);
 }
 .sx-body {
   --sx-pad: 14px;
@@ -27,12 +27,8 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 6px 4px var(--sx-pad);
-  background: var(--app-raised);
-  border-bottom: 1px solid var(--hollow-edge);
-}
-.sx-head:focus-within {
-  box-shadow: inset 0 -2px 0 var(--app-focus);
+  padding: 5px 4px 5px var(--sx-pad);
+  border-bottom: 1px solid var(--rule);
 }
 .sx-field {
   flex: 1;
@@ -40,35 +36,14 @@
 }
 .sx-field input {
   min-height: 48px;
-  padding-left: 32px;
   font-size: max(1rem, 16px); /* style-ok: under 16px a phone zooms into the field */
-  color: var(--app-text);
-  text-overflow: ellipsis;
-}
-/* The bar is the field's own surface; the light themes paint every input white otherwise. */
-.sx-body .sx-head .sx-field input:not(:disabled) {
-  background: transparent;
-}
-.sx-head .mantine-CloseButton-root {
-  color: var(--app-muted);
-}
-.sx-field input::placeholder {
-  color: var(--app-muted);
-  opacity: 1;
-}
-.sx-field [data-position='left'] {
-  justify-content: flex-start;
-  color: var(--app-muted);
 }
 /* On phones the field sits beside the keyboard; it stays first in the page's order. */
 [data-phone] .sx-head {
   order: 3;
-  border-top: 1px solid var(--hollow-edge);
+  border-top: 1px solid var(--rule);
   border-bottom: 0;
-  padding-bottom: max(4px, env(safe-area-inset-bottom));
-}
-[data-phone] .sx-head:focus-within {
-  box-shadow: inset 0 2px 0 var(--app-focus);
+  padding-bottom: max(5px, env(safe-area-inset-bottom));
 }
 
 /* ---- the page ------------------------------------------------------------------------------ */
@@ -118,5 +93,4 @@
 .sx-note .mantine-Button-root {
   margin-right: -10px;
   padding-inline: 10px;
-  color: var(--app-accent);
 }

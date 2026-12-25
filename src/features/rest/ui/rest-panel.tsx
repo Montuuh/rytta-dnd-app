@@ -447,7 +447,7 @@ export function RestPanel({
       <div className="rest-panel">
         <div className="rest-head">
           <span className="rest-head-icon" aria-hidden="true">
-            <KindIcon size={22} />
+            <KindIcon size={34} />
           </span>
           <div className="rest-head-text">
             <h2 className="rest-kind">{t(short ? 'rest.short' : 'rest.long')}</h2>
@@ -496,7 +496,7 @@ export function RestPanel({
         )}
         <Accordion
           multiple
-          variant="separated"
+          variant="default"
           chevronSize={20}
           className="rest-people"
           defaultValue={state.participants
@@ -512,8 +512,8 @@ export function RestPanel({
             <div className="rest-vote">
               {state.can_cancel && (
                 <Button
-                  variant="default"
-                  className="panel-danger-button"
+                  variant="subtle"
+                  color="red"
                   aria-disabled={action.isPending || undefined}
                   onClick={() =>
                     !action.isPending && action.mutate({ kind: 'cancel', requestId: state.id })
@@ -543,6 +543,7 @@ export function RestPanel({
             {state.mine && state.can_cancel && (
               <Button
                 variant="subtle"
+                color="red"
                 className="rest-cancel-link"
                 aria-disabled={action.isPending || undefined}
                 onClick={() =>

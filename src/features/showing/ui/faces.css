@@ -1,18 +1,18 @@
 /* RYT-266 (M3, M7): the faces of who sees it. The ring and the mark are those of the next session, with
-   their own colours here: chosen is the accent, opened is done. */
+   their own colours here: chosen has the mark, opened is done. */
 .show-face {
   display: block;
   flex: none;
 }
 .show-face[data-mark='chosen'] .next-face-ring {
-  border-color: var(--app-accent);
+  border: 2.5px solid var(--mark);
 }
 .show-face[data-mark='chosen'] .next-mark {
-  background: var(--app-accent);
-  color: var(--app-on-accent);
+  background: var(--metal-body);
+  color: var(--metal-ink);
 }
 .show-face:is([data-mark='left'], [data-mark='absent']) .next-face-ring {
-  border: 2px solid var(--app-border);
+  border: 2px solid var(--hollow-edge);
 }
 .show-face[data-mark='absent'] .next-face-ring {
   border-color: transparent;

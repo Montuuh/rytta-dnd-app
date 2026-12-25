@@ -525,31 +525,32 @@ export function GlossaryPage() {
             (glossary.canEdit || openOracle) && (
               <div className="gl-head-actions">
                 {openOracle && (
-                  <button type="button" className="gl-new-entry" onClick={() => openOracle()}>
-                    <MessageCircleQuestion size={18} aria-hidden="true" />
+                  <Button
+                    variant="subtle"
+                    leftSection={<MessageCircleQuestion size={18} aria-hidden="true" />}
+                    onClick={() => openOracle()}
+                  >
                     {t('aiOracle.open')}
-                  </button>
+                  </Button>
                 )}
                 {glossary.canEdit && importer && (
-                  <button
-                    type="button"
-                    className="gl-new-entry"
+                  <Button
+                    variant="subtle"
+                    leftSection={<FileInput size={18} aria-hidden="true" />}
                     aria-label={t('aiImport.open')}
                     onClick={() => importer.open('spell')}
                   >
-                    <FileInput size={18} aria-hidden="true" />
                     {t('aiImport.title')}
-                  </button>
+                  </Button>
                 )}
                 {glossary.canEdit && (
-                  <button
-                    type="button"
-                    className="gl-new-entry"
+                  <Button
+                    variant="subtle"
+                    leftSection={<Plus size={18} aria-hidden="true" />}
                     onClick={() => glossary.manage?.create(null)}
                   >
-                    <Plus size={18} aria-hidden="true" />
                     {t('glossary.hb.new')}
-                  </button>
+                  </Button>
                 )}
               </div>
             )
@@ -659,16 +660,15 @@ export function GlossaryPage() {
                 />
               )}
               {tab === 'spell' && (
-                <button
-                  type="button"
-                  className="gl-filter-toggle"
+                <Button
+                  variant="default"
+                  leftSection={<SlidersHorizontal size={16} aria-hidden="true" />}
                   onClick={() => setFiltersOpen(true)}
                 >
-                  <SlidersHorizontal size={16} aria-hidden="true" />
                   {filterCount
                     ? t('glossary.filterCount', { count: filterCount })
                     : t('glossary.filters')}
-                </button>
+                </Button>
               )}
             </div>
           )}
@@ -893,7 +893,7 @@ function SpellFilterSheet({
       onClose={onClose}
       position={wide ? 'right' : 'bottom'}
       size={wide ? 400 : 'auto'}
-      title={<span className="gl-editor-title">{t('glossary.filters')}</span>}
+      title={t('glossary.filters')}
       closeButtonProps={{ 'aria-label': t('glossary.close'), size: 44 }}
     >
       <Stack gap="lg" pb="md">

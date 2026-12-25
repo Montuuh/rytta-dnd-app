@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Button, Group, Radio, SimpleGrid, Stack, Text } from '@mantine/core'
+import { Button, Radio, SimpleGrid, Stack, Text } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import { useGlossary } from '@/features/glossary'
 import { localName, pickedOption, traitRef, type SpeciesDef } from '../../domain/origin-catalog'
@@ -53,22 +53,16 @@ export function SpeciesOptions({
                     <Radio.Card
                       key={option}
                       value={option}
-                      className="species-option"
+                      className="species-option pick-key"
                       aria-label={label}
                     >
-                      <Group wrap="nowrap" align="flex-start" gap="sm">
-                        <Radio.Indicator mt={2} />
-                        <div>
-                          <Text fw={600} size="sm">
-                            {label}
-                          </Text>
-                          {text && (
-                            <Text size="xs" c="dimmed" lineClamp={3}>
-                              {text}
-                            </Text>
-                          )}
-                        </div>
-                      </Group>
+                      <span className="pick-name">{label}</span>
+                      {text && (
+                        <Text component="span" className="pick-note" lineClamp={3}>
+                          {text}
+                        </Text>
+                      )}
+                      <span className="pick-mark" aria-hidden="true" />
                     </Radio.Card>
                   )
                 })}

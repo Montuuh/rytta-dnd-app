@@ -35,6 +35,7 @@ import { PrayerGlyph } from '@/shared/ui/glyphs/drawings/prayer'
 import { QuillGlyph } from '@/shared/ui/glyphs/drawings/quill'
 import { TemplarShieldGlyph } from '@/shared/ui/glyphs/drawings/templar-shield'
 import { WandGlyph } from '@/shared/ui/glyphs/drawings/wand'
+import '@/shared/ui/rows.css'
 import './settings-panel.css'
 
 // RYT-233: the AI connections load with Settings' own drawer, not with the app shell.
@@ -110,6 +111,7 @@ function ChoiceCard({
   lang,
   className,
   style,
+  tile,
   children,
 }: {
   name: string
@@ -123,11 +125,18 @@ function ChoiceCard({
   lang?: string
   className: string
   style?: CSSProperties
+  /** The theme the tile is painted in. */
+  tile?: ClassThemeId
   children?: ReactNode
 }) {
   const id = useId()
   return (
-    <label className={`choice-card ${className}`} data-checked={checked || undefined} style={style}>
+    <label
+      className={`choice-card ${className}`}
+      data-checked={checked || undefined}
+      data-theme-tile={tile}
+      style={style}
+    >
       <input
         type="radio"
         className="choice-input"
@@ -157,18 +166,14 @@ function ChoiceCard({
   )
 }
 
-/** Paints a theme's own tokens into custom properties, so each tile previews its real look. */
+/** Paints a theme's own tokens into custom properties, so each tile previews its real look. Its metal comes
+ * with `data-theme-tile` (src/app/class-themes.css). */
 function previewStyle(id: ClassThemeId): CSSProperties {
   const tokens = classThemes[id].tokens
   return {
     '--pv-bg': tokens.bg,
-    '--pv-surface': tokens.surface,
     '--pv-border': tokens.border,
     '--pv-text': tokens.text,
-    '--pv-muted': tokens.muted,
-    '--pv-accent': tokens.accent,
-    '--pv-secondary': tokens.accentSecondary,
-    '--pv-on-accent': tokens.onAccent,
   } as CSSProperties
 }
 
@@ -180,7 +185,7 @@ const schemeGroups = [
 /**
  * RYT-069: one radio group for the whole look. Each theme owns its scheme, so a dark and a light
  * subgroup replace the old appearance switch. Each tile is a small swatch of its theme: the
- * theme's background, its accent on a seal with the class glyph and its text color.
+ * theme's background, its metal with the class glyph and its text color.
  */
 function ThemePicker({ labelledBy, describedBy }: { labelledBy: string; describedBy?: string }) {
   const { t } = useTranslation()
@@ -224,9 +229,10 @@ function ThemePicker({ labelledBy, describedBy }: { labelledBy: string; describe
                   hint={t(`theme.${themeId}.tagline`)}
                   className="theme-card"
                   style={previewStyle(themeId)}
+                  tile={themeId}
                 >
                   <span className="theme-seal" aria-hidden="true">
-                    <Glyph size={20} strokeWidth={1.8} />
+                    <Glyph size={26} />
                   </span>
                 </ChoiceCard>
               )
@@ -263,7 +269,7 @@ function LanguagePicker({ labelledBy, describedBy }: { labelledBy: string; descr
         aria-labelledby={labelledBy}
         aria-describedby={describedBy}
         aria-busy={pending !== null || undefined}
-        className="language-picker"
+        className="rows language-picker"
       >
         {options.map(({ value, label }) => (
           <ChoiceCard
@@ -275,7 +281,7 @@ function LanguagePicker({ labelledBy, describedBy }: { labelledBy: string; descr
             onReselect={() => void choose(value)}
             label={label}
             lang={value}
-            className="language-card"
+            className="rows-line language-card"
           >
             <span className="language-monogram" aria-hidden="true">
               {pending === value ? (
@@ -337,7 +343,7 @@ function UnitPicker<Unit extends string>({
       role="radiogroup"
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
-      className="language-picker"
+      className="rows language-picker"
     >
       {options.map(({ value, label, hint, mark }) => (
         <ChoiceCard
@@ -348,7 +354,7 @@ function UnitPicker<Unit extends string>({
           onSelect={() => onChoose(value)}
           label={label}
           hint={hint}
-          className="language-card"
+          className="rows-line language-card"
         >
           <span className="language-monogram" aria-hidden="true">
             {mark}

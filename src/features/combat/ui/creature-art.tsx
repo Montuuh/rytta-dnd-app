@@ -93,10 +93,6 @@ function ArtPlate({
           ) : Glyph ? (
             <Glyph className="bst-plate-glyph" aria-hidden="true" strokeWidth={1.75} />
           ) : null}
-          <span className="bst-art-corner is-tl" aria-hidden="true" />
-          <span className="bst-art-corner is-tr" aria-hidden="true" />
-          <span className="bst-art-corner is-bl" aria-hidden="true" />
-          <span className="bst-art-corner is-br" aria-hidden="true" />
         </span>
       </UnstyledButton>
       {children}

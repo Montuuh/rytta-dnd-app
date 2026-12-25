@@ -485,3 +485,27 @@ test('RYT-262 a loaded satchel names what weighs most and the penalty in the rea
   await page.getByRole('button', { name: /^Espada larga/ }).click()
   await expect(page.getByRole('dialog')).toContainText('45/180 m')
 })
+
+test('RYT-271 what is worn, what happened and what can be worn show the painting of each thing', async ({
+  page,
+}) => {
+  const f = await identityFixture(page, { player: true, sheet: 'complete', inventory: true })
+  const sword = f.inventory.definitions.find((d) => d.name === 'Espada larga')!
+  sword.basic_key = 'longsword'
+  await page.goto(url)
+  await page.getByText('Equipo', { exact: true }).click()
+  await page.getByRole('button', { name: /^Mano principal/ }).click()
+  const picker = page.getByRole('dialog', { name: 'Mano principal' })
+  const own = /items\/basic\/(thumbs\/)?longsword/
+  await expect(
+    picker.getByRole('button', { name: /^Espada larga/ }).locator('img'),
+  ).toHaveAttribute('src', own)
+  await picker.getByRole('button', { name: /^Espada larga/ }).click()
+  await expect(
+    page.getByRole('button', { name: /^Mano principal: Espada larga/ }).locator('img'),
+  ).toHaveAttribute('src', own)
+  await page.getByText('Bitácora', { exact: true }).click()
+  await expect(
+    page.locator('.ledger-entry').filter({ hasText: 'Espada larga' }).first().locator('img'),
+  ).toHaveAttribute('src', own)
+})

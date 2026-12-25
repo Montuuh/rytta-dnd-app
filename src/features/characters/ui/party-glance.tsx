@@ -9,7 +9,7 @@ import { partyOverviewQuery } from '../api'
 import { glanceFaces, type GlanceFace } from '../domain/party-glance'
 import { useFaceEmblemOf } from './class-emblem'
 import { conditionGlyphs } from '@/shared/ui/glyphs/conditions'
-import { HpMeter } from './hp-meter'
+import { HealthTube } from '@/shared/ui/health-tube'
 import { TargetGlyph } from '@/shared/ui/glyphs/drawings/target'
 import './party-glance.css'
 
@@ -131,11 +131,13 @@ export function PartyGlanceRow({
                 <Marks face={face} />
               </span>
               {face.life ? (
-                <HpMeter
+                <HealthTube
                   className="party-glance-bar"
-                  ratio={face.life.ratio}
-                  tempRatio={face.life.tempRatio}
+                  current={face.life.current}
+                  max={face.life.max}
+                  temp={face.life.temp}
                   tone={face.life.tone}
+                  size="line"
                 />
               ) : (
                 <span className="party-glance-bar" data-empty="" aria-hidden="true" />
@@ -162,30 +164,38 @@ export function PartyGlanceRow({
   )
 }
 
-/** Up to two condition icons, then "+n", and concentration as its own mark. */
+/** Beside the face, never over it: up to two conditions at one side; at the other the spell they
+ * concentrate on and how many conditions are left out. */
 function Marks({ face }: { face: GlanceFace }) {
   const { t } = useTranslation()
-  if (face.conditions.length === 0 && !face.concentration) return null
   return (
-    <span className="party-glance-marks">
-      {face.conditions.map((condition) => {
-        const Icon = conditionGlyphs[condition]
-        return (
-          <span key={condition} className="party-glance-mark" data-kind="condition">
-            <Icon size={13} />
-          </span>
-        )
-      })}
-      {face.moreConditions > 0 && (
-        <span className="party-glance-mark" data-kind="more">
-          {t('centre.party.moreConditions', { count: face.moreConditions })}
+    <>
+      {face.conditions.length > 0 && (
+        <span className="party-glance-marks">
+          {face.conditions.map((condition) => {
+            const Icon = conditionGlyphs[condition]
+            return (
+              <span key={condition} className="party-glance-mark" data-kind="condition">
+                <Icon size={15} />
+              </span>
+            )
+          })}
         </span>
       )}
-      {face.concentration && (
-        <span className="party-glance-mark" data-kind="concentration">
-          <TargetGlyph size={13} />
+      {(face.concentration || face.moreConditions > 0) && (
+        <span className="party-glance-marks" data-side="start">
+          {face.concentration && (
+            <span className="party-glance-mark" data-kind="concentration">
+              <TargetGlyph size={15} />
+            </span>
+          )}
+          {face.moreConditions > 0 && (
+            <span className="party-glance-mark" data-kind="more">
+              {t('centre.party.moreConditions', { count: face.moreConditions })}
+            </span>
+          )}
         </span>
       )}
-    </span>
+    </>
   )
 }

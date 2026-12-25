@@ -1,7 +1,8 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { Text, UnstyledButton } from '@mantine/core'
+import { Button, Text } from '@mantine/core'
 import { ImageUp, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import './forge.css'
 
 /**
  * The Picture section of the item forms: drop or pick a file, see it, replace or remove it. The
@@ -92,9 +93,12 @@ export function ItemImageField({
           </span>
         </label>
         {(preview || (showsStored && !keepStored)) && (
-          <UnstyledButton
+          <Button
             type="button"
+            variant="subtle"
+            color="red"
             className="forge-drop-remove"
+            leftSection={<Trash2 size={16} aria-hidden="true" />}
             disabled={busy}
             // The button goes away with the picture: focus moves to the file picker.
             onClick={() => {
@@ -102,9 +106,8 @@ export function ItemImageField({
               requestAnimationFrame(() => input.current?.focus())
             }}
           >
-            <Trash2 size={16} aria-hidden="true" />
-            <span>{t('catalogue.removeImage')}</span>
-          </UnstyledButton>
+            {t('catalogue.removeImage')}
+          </Button>
         )}
       </div>
     </fieldset>

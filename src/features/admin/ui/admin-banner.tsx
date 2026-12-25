@@ -25,7 +25,6 @@ export function AdminBanner({ campaignId }: { campaignId: string }) {
       <Button
         size="compact-md"
         variant="default"
-        className="admin-banner-exit"
         loading={exit.isPending}
         onClick={() =>
           exit.mutate(campaignId, {

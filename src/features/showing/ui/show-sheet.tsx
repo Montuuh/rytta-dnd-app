@@ -46,7 +46,7 @@ function OpenSheet({ onClose, album, onWrite, onPhoto }: Omit<ShowSheetProps, 'o
       zIndex={460}
       title={t('showing.show')}
       closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
-      classNames={{ content: 'show-sheet', title: 'show-sheet-title', body: 'show-sheet-body' }}
+      classNames={{ content: 'show-sheet', body: 'show-sheet-body' }}
     >
       {album}
       <section aria-labelledby="show-write">
@@ -56,11 +56,15 @@ function OpenSheet({ onClose, album, onWrite, onPhoto }: Omit<ShowSheetProps, 'o
         <ul className="show-papers">
           {paperKinds.map((kind) => (
             <li key={kind}>
-              <button type="button" className="show-paper" onClick={() => onWrite(kind)}>
+              <button
+                type="button"
+                className="btn btn-leather show-paper"
+                onClick={() => onWrite(kind)}
+              >
                 <span className="show-paper-art">
                   <Paper content={samples[kind]} size="thumb" />
                 </span>
-                <b>{t(`showing.kind.${kind}`)}</b>
+                {t(`showing.kind.${kind}`)}
               </button>
             </li>
           ))}

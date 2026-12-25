@@ -507,7 +507,7 @@ function PlayerTabletop({ campaignId }: { campaignId: string }) {
           </div>
           <div className="tt-board-frame tt-player-board" ref={noticesOverBoard}>
             {world}
-            <div className="tt-zoom" role="group" aria-label={t('tabletop.zoom.label')}>
+            <div className="tt-zoom key-strip" role="group" aria-label={t('tabletop.zoom.label')}>
               <button
                 type="button"
                 className="tt-icon-button"

@@ -24,7 +24,7 @@
   list-style: none;
 }
 .chs-section + .chs-section {
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--rule);
 }
 .chs-section {
   padding-bottom: 6px;
@@ -32,7 +32,6 @@
 .chs-section-title {
   margin: 0;
   padding: 9px var(--chs-pad) 4px;
-  color: var(--app-accent);
   font-family: var(--font-title);
   font-size: var(--fs-17);
   font-style: italic;
@@ -103,7 +102,7 @@ button.chs-line {
   overflow-wrap: break-word;
 }
 .chs-house {
-  color: var(--app-accent-secondary);
+  color: var(--app-muted);
   font-family: var(--font-title);
   white-space: nowrap;
 }
@@ -152,7 +151,7 @@ button.chs-line:focus-visible,
   font-size: var(--fs-meta);
 }
 .chs-table tbody tr + tr {
-  border-top: 1px solid color-mix(in srgb, var(--app-border) 55%, transparent);
+  border-top: 1px solid var(--hairline);
 }
 .chs-table small,
 .chs-pace small {
@@ -189,7 +188,7 @@ button.chs-line:focus-visible,
   gap: 8px;
   margin-top: -1px;
   padding: 5px 0;
-  border-top: 1px solid color-mix(in srgb, var(--app-border) 55%, transparent);
+  border-top: 1px solid var(--hairline);
 }
 .chs-pairs dd {
   margin: 0;
@@ -205,7 +204,7 @@ button.chs-line:focus-visible,
   line-height: 1.25;
 }
 .chs-pace li + li {
-  border-top: 1px solid color-mix(in srgb, var(--app-border) 55%, transparent);
+  border-top: 1px solid var(--hairline);
 }
 .chs-pace small {
   grid-column: 1 / -1;
@@ -214,7 +213,7 @@ button.chs-line:focus-visible,
 .chs-source {
   margin: 0;
   padding: 12px var(--chs-pad) 4px;
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--hairline);
   color: var(--app-muted);
   font-size: var(--fs-meta);
   line-height: 1.35;
@@ -238,7 +237,7 @@ button.chs-line:focus-visible,
   min-height: 48px;
   padding: 0 var(--chs-pad) 0 10px;
   border: 0;
-  border-bottom: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--rule);
   background: var(--chs-bar);
   color: var(--app-text);
   font: inherit;
@@ -259,7 +258,7 @@ button.chs-line:focus-visible,
 
 /* At the side: a narrower margin, for a column of 21.5rem. */
 .chs-beside .chs-line {
-  --chs-margin: 6.9rem;
+  --chs-margin: 7.1rem;
   column-gap: 17px;
 }
 .chs-beside .chs-line::before {
@@ -312,7 +311,7 @@ button.chs-line:focus-visible,
 .chs-page-name {
   margin: 0;
   padding: 7px 12px 3px;
-  border-bottom: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--rule);
   font-family: var(--font-title);
   font-size: var(--fs-20);
   font-weight: 700;
@@ -469,8 +468,8 @@ button.chs-line:focus-visible,
   position: absolute;
   inset: 0 0 0 auto;
   width: min(27.5rem, 100%);
-  border-left: 1px solid color-mix(in srgb, var(--app-accent) 40%, var(--app-border));
-  box-shadow: -14px 0 40px rgba(0, 0, 0, 0.5);
+  border-left: 1px solid var(--rule);
+  box-shadow: var(--lift-3);
 }
 
 /* Large text, or a narrow leaf: the margin would take half the line, so the names go above. */
@@ -487,7 +486,7 @@ button.chs-line:focus-visible,
   }
   .chs-line + .chs-line,
   .chs-lines > li + li {
-    border-top: 1px solid color-mix(in srgb, var(--app-border) 55%, transparent);
+    border-top: 1px solid var(--hairline);
   }
 }
 @container leaf (max-width: 17rem) {

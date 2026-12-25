@@ -3,7 +3,6 @@ import { flushSync } from 'react-dom'
 import { Alert, Button, Group, Radio, Switch, Text, Textarea, TextInput } from '@mantine/core'
 import { useForm } from '@mantine/form'
 import { useQuery } from '@tanstack/react-query'
-import { Check, Eye, EyeOff, X } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Modal } from '@/shared/ui/overlays'
@@ -37,6 +36,7 @@ import {
 import { CoverPicker } from './cover-picker'
 import { campaignModules, moduleGroups } from './module-catalog'
 import { ChestGlyph } from '@/shared/ui/glyphs/drawings/chest'
+import '@/shared/ui/rows.css'
 import './create-campaign.css'
 
 const presets = ['full', 'essential', 'custom'] as const satisfies readonly ModulePreset[]
@@ -292,19 +292,19 @@ export function CreateCampaignDialog({
         ) : (
           <div className="create-fields">
             <Radio.Group label={t('start.players')} value={shownPreset} onChange={choosePreset}>
-              <div className="create-presets">
+              <div className="rows create-presets">
                 {presets.map((key) => (
                   <Radio.Card
                     key={key}
                     value={key}
-                    className="choice-card create-preset"
-                    radius="md"
+                    className="rows-line create-preset"
+                    withBorder={false}
                     tabIndex={shownPreset === key ? 0 : -1}
                   >
                     <Radio.Indicator aria-hidden="true" />
-                    <span className="create-preset-text">
-                      <span className="create-preset-label">{t(`start.preset.${key}`)}</span>
-                      <span className="create-preset-hint">{presetHint(key)}</span>
+                    <span className="rows-words">
+                      <span className="rows-name">{t(`start.preset.${key}`)}</span>
+                      <span className="rows-note">{presetHint(key)}</span>
                     </span>
                   </Radio.Card>
                 ))}
@@ -329,13 +329,11 @@ export function CreateCampaignDialog({
                       return (
                         <Switch
                           key={key}
-                          size="lg"
-                          className="create-module ink-switch"
+                          size="md"
+                          className="create-module"
                           labelPosition="left"
                           checked={custom.has(key)}
                           onChange={(event) => toggleModule(key, event.currentTarget.checked)}
-                          onLabel={<Eye size={14} aria-hidden="true" />}
-                          offLabel={<EyeOff size={14} aria-hidden="true" />}
                           label={
                             <span className="create-module-name">
                               <Icon size={20} aria-hidden="true" />
@@ -379,10 +377,8 @@ export function CreateCampaignDialog({
               ) : (
                 <div className="create-basic">
                   <Switch
-                    size="lg"
-                    className="create-basic-switch ink-switch"
-                    onLabel={<Check size={14} aria-hidden="true" />}
-                    offLabel={<X size={14} aria-hidden="true" />}
+                    size="md"
+                    className="create-basic-switch"
                     labelPosition="left"
                     checked={basic}
                     onChange={(event) => setBasic(event.currentTarget.checked)}

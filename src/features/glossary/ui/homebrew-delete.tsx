@@ -39,11 +39,7 @@ export function HomebrewDeleteDialog({
       zIndex={410}
       returnFocus={false}
       classNames={{ content: 'gl-delete-modal' }}
-      title={
-        <span className="gl-editor-title">
-          {t('glossary.hb.deleteTitle', { name: entry?.name ?? '' })}
-        </span>
-      }
+      title={t('glossary.hb.deleteTitle', { name: entry?.name ?? '' })}
       closeButtonProps={{ 'aria-label': t('glossary.hb.close'), size: 44 }}
     >
       {entry && live && (

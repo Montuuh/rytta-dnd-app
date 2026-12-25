@@ -1,5 +1,4 @@
-/* RYT-211: promised rewards. Ruled rows, the amount first, the state in words and an icon. */
-
+/* RYT-211: promised rewards, a ruled line each: the amount first, how it stands in words and an icon. */
 .pm {
   display: grid;
   gap: 10px;
@@ -10,39 +9,34 @@
   align-items: center;
   gap: 8px;
   margin: 0;
-  font-family: var(--mantine-font-family-headings);
+  font-family: var(--font-title);
   font-size: var(--fs-22);
+  font-weight: 600;
   line-height: 1.2;
 }
-.pm-title:focus-visible {
-  outline: 2px solid var(--app-focus, var(--app-accent));
+.pm-title:focus-visible,
+.pm-edit:focus-visible {
+  outline: 3px solid var(--app-focus);
   outline-offset: 3px;
 }
-.pm-hint,
-.pm-quiet {
-  margin: 0;
-  color: var(--app-muted);
-  font-size: var(--fs-meta);
-  line-height: 1.45;
-}
-
-.pm-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-top: 1px solid var(--app-border);
+.pm-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
 }
 .pm-row {
   display: grid;
   gap: 8px;
   padding: 12px 0;
-  border-bottom: 1px solid var(--app-border);
 }
-.pm-row[data-status='void'] .pm-what,
-.pm-row[data-status='void'] .pm-amount {
-  text-decoration: line-through;
-  text-decoration-thickness: 1px;
+.pm-row + .pm-row {
+  border-top: 1px solid var(--hairline);
+}
+.pm-row[data-status='void'] :is(.pm-what, .pm-amount) {
   color: var(--app-muted);
+  text-decoration: line-through 1px;
 }
 .pm-main {
   display: grid;
@@ -58,26 +52,11 @@
   color: inherit;
   cursor: pointer;
 }
-.pm-edit:hover .pm-pencil,
-.pm-edit:focus-visible .pm-pencil {
-  color: var(--app-text);
-}
-.pm-edit:focus-visible {
-  outline: 2px solid var(--app-focus, var(--app-accent));
-  outline-offset: 3px;
-}
 .pm-pencil {
   position: absolute;
   inset-block-start: 4px;
   inset-inline-end: 4px;
   color: var(--app-muted);
-}
-.pm-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 12px;
 }
 .pm-line {
   display: flex;
@@ -88,7 +67,7 @@
   margin: 0;
 }
 .pm-amount {
-  font-family: var(--mantine-font-family-headings);
+  font-family: var(--font-title);
   font-size: var(--fs-24);
   font-weight: 700;
   line-height: 1.15;
@@ -123,7 +102,7 @@
   font-size: var(--fs-meta);
   font-weight: 600;
 }
-.pm-due svg {
+.pm-due > svg {
   flex: none;
 }
 .pm-actions {
@@ -131,37 +110,12 @@
   flex-wrap: wrap;
   gap: 4px 8px;
 }
-.pm-actions .mantine-Button-root {
-  min-height: 44px;
-}
-.pm-paid {
-  margin: 0;
-  color: var(--app-muted);
-  font-size: var(--fs-meta);
-}
-
-.pm-settled summary {
+.pm-settled > summary {
   display: flex;
   align-items: center;
   gap: 6px;
   min-height: 44px;
-  cursor: pointer;
   color: var(--app-muted);
   font-weight: 600;
-}
-.pm-settled summary:focus-visible {
-  outline: 2px solid var(--app-focus, var(--app-accent));
-  outline-offset: 2px;
-}
-
-.pm-chev {
-  flex: none;
-}
-details[open] > summary .pm-chev {
-  transform: rotate(180deg);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .pm-chev {
-    transition: transform 0.2s;
-  }
+  cursor: pointer;
 }

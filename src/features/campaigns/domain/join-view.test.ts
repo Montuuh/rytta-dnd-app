@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  codeFromInput,
-  initialsOf,
-  joinPeople,
-  joinScreen,
-  type JoinScreenInput,
-} from './join-view'
+import { codeFromInput, joinPeople, joinScreen, type JoinScreenInput } from './join-view'
 
 const success = (
   status: 'open' | 'pending' | 'invited' | 'member' | 'refused' | 'full' | 'unknown',
@@ -91,14 +85,5 @@ describe('joinPeople', () => {
     })
     expect(joinPeople(['Enric'], ['Marta'], 6)).toEqual({ names: ['Enric', 'Marta'], more: 4 })
     expect(joinPeople([], [], 0)).toEqual({ names: [], more: 0 })
-  })
-})
-
-describe('initialsOf', () => {
-  it('takes the first letters of the first two words', () => {
-    expect(initialsOf('Enric')).toBe('E')
-    expect(initialsOf('  marta   ruiz  soler')).toBe('MR')
-    expect(initialsOf('Ángel')).toBe('Á')
-    expect(initialsOf('')).toBe('?')
   })
 })

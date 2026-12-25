@@ -126,7 +126,7 @@ export function StripRow({
           onClick={() => setOpen(true)}
         >
           {words}
-          <span className="show-strip-see">{t('showing.look')}</span>
+          <span className="quiet-word show-strip-see">{t('showing.look')}</span>
         </button>
       ) : (
         words
@@ -198,7 +198,7 @@ function StripSheet({
       zIndex={460}
       title={t('showing.showing')}
       closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
-      classNames={{ content: 'show-sheet', title: 'show-sheet-title', body: 'show-sheet-body' }}
+      classNames={{ content: 'show-sheet', body: 'show-sheet-body' }}
     >
       <ul className="show-live" ref={list}>
         {items.map((item) => (

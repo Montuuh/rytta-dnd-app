@@ -59,7 +59,11 @@ export function ToolKit({
     refs.current[next]?.focus()
   }
   return (
-    <div className={`tt-kit is-${variant}`} role="radiogroup" aria-label={t('tabletop.kit.label')}>
+    <div
+      className={`tt-kit key-strip is-${variant}`}
+      role="radiogroup"
+      aria-label={t('tabletop.kit.label')}
+    >
       {visible.map((key, index) => {
         const Icon = toolIcons[key]
         const checked = tool === key
@@ -73,7 +77,7 @@ export function ToolKit({
             role="radio"
             aria-checked={checked}
             tabIndex={checked || (!visible.includes(tool) && index === 0) ? 0 : -1}
-            className={`tt-key ${checked ? 'is-active' : ''}`}
+            className="tt-key"
             onClick={() => onChange(key)}
             onKeyDown={(event) => move(event, index)}
             aria-keyshortcuts={toolKeys[key].toUpperCase()}
@@ -91,7 +95,8 @@ export function ToolKit({
           <Menu.Target>
             <button
               type="button"
-              className={`tt-key ${extra.includes(tool) ? 'is-active' : ''}`}
+              className="tt-key"
+              data-chosen={extra.includes(tool) || undefined}
               aria-label={
                 extra.includes(tool)
                   ? t('tabletop.kit.moreActive', { tool: t(`tabletop.tool.${tool}`) })
@@ -227,7 +232,6 @@ export function AreaOptions({
         legend={t('tabletop.area.shape')}
         hideLegend
         className="tt-tiles-compact"
-        seal={false}
         value={value.shape}
         onChange={(shape) => onChange({ ...value, shape })}
         options={areaShapes.map((shape) => ({
@@ -334,7 +338,6 @@ export function FogOptions({
             legend={t('tabletop.fog.mode')}
             hideLegend
             className="tt-tiles-compact"
-            seal={false}
             value={value.mode}
             onChange={(mode) => onChange({ ...value, mode })}
             options={(['reveal', 'hide'] as const).map((mode) => ({
@@ -346,7 +349,6 @@ export function FogOptions({
             legend={t('tabletop.fog.shape')}
             hideLegend
             className="tt-tiles-compact"
-            seal={false}
             value={value.shape}
             onChange={(shape) => onChange({ ...value, shape })}
             options={(['room', 'brush', 'rect'] as const).map((shape) => ({

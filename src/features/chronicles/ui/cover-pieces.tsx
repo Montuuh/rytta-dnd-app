@@ -69,7 +69,7 @@ export function FoldedText({ text, className }: { text: string; className: strin
       {long && (
         <button
           type="button"
-          className="cov-quiet"
+          className="cov-quiet quiet-word"
           aria-expanded={open}
           onClick={() => setOpen((was) => !was)}
         >

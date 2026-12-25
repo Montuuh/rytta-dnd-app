@@ -12,8 +12,9 @@ import { useCampaign } from '../../campaign-context'
 import { joinCodeQuery, joinRequestsQuery, useJoinAction, useJoinSignals } from '../../join-api'
 import { formatJoinCode } from '../../domain/join-code'
 import { joinLink } from '../../domain/join-link'
-import { expiryDate, initialOf, joinAddress } from '../../domain/invite-display'
+import { expiryDate, joinAddress } from '../../domain/invite-display'
 import { JoinError, type CampaignJoinRequest } from '../../domain/join-status'
+import { LetterFace } from '../letter-face'
 import './invite.css'
 
 type Said = { text: string; at: number }
@@ -152,9 +153,7 @@ function TableInvitation({
   const link = code.data ? joinLink(code.data.code) : null
   const person = (row: CampaignJoinRequest, end: ReactNode) => (
     <li key={row.id} className="invite-table-person" data-status={row.status}>
-      <span className="join-request-face" aria-hidden="true">
-        {initialOf(row.display_name)}
-      </span>
+      <LetterFace name={row.display_name} />
       <span className="invite-table-name user-copy">{row.display_name}</span>
       {end}
     </li>

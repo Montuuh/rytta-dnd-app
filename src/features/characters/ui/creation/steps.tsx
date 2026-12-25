@@ -24,7 +24,6 @@ import {
   Group,
   NativeSelect,
   NumberInput,
-  Paper,
   Radio,
   SegmentedControl,
   SimpleGrid,
@@ -222,7 +221,7 @@ function ClassStep(props: StepProps) {
       <ClassesState loaded={catalog !== null} offered={classOptions.length} />
       {loss && <ClassLossNotice loss={loss} maxHp={draft.maxHp} />}
       {build.classKey === 'custom' && (
-        <Paper p="md" className="sheet-block">
+        <div className="wizard-item">
           <Stack gap="sm">
             <TextInput
               required
@@ -279,7 +278,7 @@ function ClassStep(props: StepProps) {
               />
             )}
           </Stack>
-        </Paper>
+        </div>
       )}
       <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm">
         <div>
@@ -782,7 +781,7 @@ function SpellsStep(props: StepProps) {
         )
       )}
       {build.spells.map((spell) => (
-        <Paper key={spell.id} p="sm" className="sheet-block">
+        <div key={spell.id} className="wizard-item">
           <Stack gap="xs">
             <Group align="flex-end" gap="xs" wrap="nowrap">
               <TextInput
@@ -850,7 +849,7 @@ function SpellsStep(props: StepProps) {
               onChange={(event) => patch(spell.id, { notes: event.currentTarget.value })}
             />
           </Stack>
-        </Paper>
+        </div>
       ))}
       <Group gap="xs">
         <Button
@@ -985,7 +984,7 @@ function DetailsStep(props: StepProps) {
         </Title>
         <Stack gap="xs">
           {build.features.map((feature) => (
-            <Paper key={feature.id} p="sm" className="sheet-block">
+            <div key={feature.id} className="wizard-item">
               <Stack gap="xs">
                 <Group align="flex-end" gap="xs" wrap="nowrap">
                   <TextInput
@@ -1053,7 +1052,7 @@ function DetailsStep(props: StepProps) {
                   }}
                 />
               </Stack>
-            </Paper>
+            </div>
           ))}
           <Button
             variant="light"
@@ -1090,7 +1089,7 @@ function DetailsStep(props: StepProps) {
                 ),
               }))
             return (
-              <Paper key={tracker.id} p="sm" className="sheet-block">
+              <div key={tracker.id} className="wizard-item">
                 <Group align="flex-end" gap="xs">
                   <TextInput
                     className="grow-input"
@@ -1142,7 +1141,7 @@ function DetailsStep(props: StepProps) {
                     <Trash2 size={18} aria-hidden="true" />
                   </ActionIcon>
                 </Group>
-              </Paper>
+              </div>
             )
           })}
           <Button

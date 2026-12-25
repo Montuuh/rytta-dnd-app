@@ -3,7 +3,7 @@ import { Button, Text } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
-import { Item } from '@/shared/ui/kit/item'
+import '@/shared/ui/page-card.css'
 import { PackCover } from '@/shared/ui/pack-cover'
 import { Skeleton } from '@/shared/ui/kit/skeleton'
 import { packChangesQuery, useContentAction } from '../api'
@@ -42,11 +42,7 @@ export function UpdateNotice({
   const line = useDigestLine()
   const headingId = `content-news-${pack.id}`
   return (
-    <Item
-      variant="outline"
-      render={<section aria-labelledby={headingId} />}
-      className="tw:flex-col tw:items-stretch tw:gap-2 tw:border-primary/40 tw:bg-primary/10 tw:p-3"
-    >
+    <section aria-labelledby={headingId} className="page-card tw:flex tw:flex-col tw:gap-3">
       <div className="tw:flex tw:items-start tw:gap-3">
         <PackCover path={pack.cover} title={name} userId={userId} size="sm" />
         <div className="tw:min-w-0 tw:flex-1">
@@ -104,7 +100,7 @@ export function UpdateNotice({
           </>
         )}
       </div>
-    </Item>
+    </section>
   )
 }
 

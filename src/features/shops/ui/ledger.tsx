@@ -85,7 +85,7 @@ export function Ledger({
           value: v,
           label: t(`admin.ledger.views.${v}`, { count: groups[v].length }),
         }))}
-        className="ledger-views"
+        className="wrap-segments order-views"
       />
       {data.characters.length > 1 && (
         <Chip.Group value={character} onChange={(v) => setCharacter(v as string)}>
@@ -131,6 +131,7 @@ export function Ledger({
           <OrderCard
             key={order.id}
             order={order}
+            itemOf={(id) => data.items.find((item) => item.id === id)}
             role="dm"
             busy={busy}
             onAction={(next) => {

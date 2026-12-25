@@ -1,8 +1,8 @@
 import { useId, useState, type ComponentProps, type ReactNode } from 'react'
 import { Button, UnstyledButton } from '@mantine/core'
-import { Check, ChevronDown } from 'lucide-react'
+import { Check, ChevronDown, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { ItemThing, Stepper, type InventoryPage } from '@/features/inventory'
+import { Stepper, type InventoryPage } from '@/features/inventory'
 import { localizedName } from '@/shared/lib/translations'
 import type { StashWriter } from '../api'
 import type { Stash, StashPerson } from '../domain/stash'
@@ -93,17 +93,12 @@ export function ThingSheet({
       content={over ? 'over' : removing ? 'removing' : 'thing'}
       onClose={onClose}
     >
-      <div className={`stash-readout rarity-${thing.definition.rarity}`}>
+      <div className="stash-readout">
         <Readout
           item={thing.definition}
-          size={132}
+          image={thing.image_path}
           value={stash.dm}
-          picture={
-            <div className="stash-readout-wood wood">
-              <ItemThing item={thing.definition} image={thing.image_path} viewable={name} />
-            </div>
-          }
-          lead={
+          head={
             <div className="stash-there">
               {/* What is left is said once: here, in place of how many there were. */}
               <p className="stash-there-count" role="status">
@@ -201,10 +196,11 @@ export function ThingSheet({
                   aria-disabled={writer.held || undefined}
                   onClick={() => !writer.held && setRemoving(!removing)}
                 >
-                  <span>{t('stash.remove')}</span>
+                  <Trash2 size={18} aria-hidden="true" />
+                  <span className="item-card-disclosure-word">{t('stash.remove')}</span>
                   <ChevronDown size={18} aria-hidden="true" className="item-card-chevron" />
                 </UnstyledButton>
-                <div id={`${id}-remove`} hidden={!removing} className="stash-remove-body">
+                <div id={`${id}-remove`} hidden={!removing} className="item-card-discard-body">
                   <p className="stash-line">{t('stash.removeAsk', { n: amount })}</p>
                   <ActButton
                     writer={writer}

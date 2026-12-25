@@ -17,8 +17,6 @@
   height: auto;
   min-height: 44px;
   padding-inline: 10px;
-  color: var(--app-accent);
-  font-weight: 700;
 }
 .chs-names-head .mantine-Button-root {
   margin-right: calc(var(--chs-pad) - 10px);
@@ -31,28 +29,14 @@
   display: flex;
   flex-wrap: wrap;
   padding-inline: calc(var(--chs-pad) - 8px);
-  border-bottom: 1px solid var(--app-border);
 }
 .chs-place {
   flex: 1 1 auto;
   min-height: 44px;
   padding: 4px 5px;
-  border: 0;
-  background: none;
-  color: var(--app-muted);
-  font: inherit;
-  font-weight: 700;
+  font-family: inherit;
   line-height: 1.2;
   cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.chs-place[aria-selected='true'] {
-  box-shadow: inset 0 -3px 0 var(--app-accent);
-  color: var(--app-accent);
-}
-.chs-place:focus-visible {
-  outline: 3px solid var(--app-focus);
-  outline-offset: -3px;
 }
 .chs-people,
 .chs-pins ul {
@@ -71,7 +55,7 @@
   min-height: 45px;
 }
 .chs-people li + li {
-  border-top: 1px solid color-mix(in srgb, var(--app-border) 55%, transparent);
+  border-top: 1px solid var(--hairline);
 }
 .chs-person {
   min-width: 0;
@@ -110,7 +94,7 @@
   color: var(--danger);
 }
 .chs-names + .chs-away {
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--rule);
 }
 
 /* ---- the paper ----
@@ -120,10 +104,21 @@
   --chs-slit: linear-gradient(#0b0705, #2b1f15);
   --chs-slit-fall: rgb(0 0 0 / 55%);
   --chs-cast: rgb(0 0 0 / 50%);
+  /* What is written on the paper, and its own shades. */
+  --paper-ink: #2a1a10;
+  --paper-soft: #5c4527;
+  --paper-hint: #6b5334;
+  --paper-red: #8f241c;
+  --paper-link: #6e3410;
+  --paper-caret: #974d13;
+  --paper-line: rgb(110 70 25 / 30%);
+  --paper-shade: rgb(120 80 30 / 20%);
+  --paper-ground: #e9e0c9;
+  --paper-picked: rgb(200 130 40 / 35%);
   position: relative;
   overflow: hidden;
   padding: 0 calc(var(--chs-pad) + 4px);
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--rule);
 }
 html[data-mantine-color-scheme='light'] .chs-slip {
   --chs-slit: linear-gradient(#6d5436, #a88c63);
@@ -138,12 +133,11 @@ html[data-mantine-color-scheme='light'] .chs-slip {
   height: 9px;
   border-radius: 0 0 var(--r-1) var(--r-1);
   background: var(--chs-slit);
-  box-shadow: 0 4px 6px var(--chs-slit-fall);
+  box-shadow: 0 4px 6px var(--chs-slit-fall); /* style-ok: the shade of the slit */
   pointer-events: none;
 }
 .chs-paper {
   --chs-corner: 24px;
-  --paper-ink: #2a1a10;
   position: relative;
   min-height: 116px;
   margin-bottom: 20px;
@@ -152,14 +146,15 @@ html[data-mantine-color-scheme='light'] .chs-slip {
   background:
     linear-gradient(
       90deg,
-      rgb(120 80 30 / 20%),
+      var(--paper-shade),
       transparent 16px calc(100% - 16px),
-      rgb(120 80 30 / 20%)
+      var(--paper-shade)
     ),
-    url('/art/papers/card.webp') #e9e0c9;
+    url('/art/papers/card.webp') var(--paper-ground);
   color: var(--paper-ink);
+  /* style-ok: a slip of paper lies lower than any panel */
   box-shadow:
-    inset 0 0 0 1px rgb(110 70 25 / 30%),
+    inset 0 0 0 1px var(--paper-line),
     0 2px 2px var(--chs-cast),
     0 8px 14px var(--chs-cast);
 }
@@ -170,8 +165,9 @@ html[data-mantine-color-scheme='light'] .chs-slip {
   bottom: 0;
   width: var(--chs-corner);
   height: var(--chs-corner);
+  /* style-ok: the back of the paper */
   background: linear-gradient(135deg, #cdb98d 0 48%, #a58d5f 50%, var(--app-surface) 51%);
-  box-shadow: -2px -2px 5px rgb(70 40 10 / 30%);
+  box-shadow: -2px -2px 5px var(--paper-line); /* style-ok: the fold of the corner */
   pointer-events: none;
 }
 .chs-paper:has(textarea:focus-visible) {
@@ -185,20 +181,20 @@ html[data-mantine-color-scheme='light'] .chs-slip {
   outline: none;
   background: none;
   color: inherit;
-  caret-color: #974d13;
+  caret-color: var(--paper-caret);
   font-family: var(--font-book);
   font-size: var(--fs-18);
   font-weight: 500;
   line-height: 1.4;
   scrollbar-width: thin;
-  scrollbar-color: rgb(110 70 25 / 45%) transparent;
+  scrollbar-color: var(--paper-line) transparent;
 }
 .chs-slip .chs-paper textarea.mantine-Input-input::placeholder {
-  color: #6b5334;
+  color: var(--paper-hint);
   opacity: 1;
 }
 .chs-paper textarea::selection {
-  background: rgb(200 130 40 / 35%);
+  background: var(--paper-picked);
 }
 /* What the paper has to say of itself goes in its lower margin, clear of the corner. */
 .chs-paper-foot {
@@ -214,25 +210,25 @@ html[data-mantine-color-scheme='light'] .chs-slip {
 }
 .chs-unsaved,
 .chs-count[data-over] {
-  color: #8f241c;
+  color: var(--paper-red);
   font-weight: 600;
 }
 .chs-unsaved .mantine-Button-root {
   height: 44px;
   padding-inline: 10px;
-  color: #6e3410;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  --btn-ink: var(--paper-link);
+  --btn-line: currentColor;
+  color: var(--paper-link);
 }
 .chs-count {
   margin-left: auto;
-  color: #5c4527;
+  color: var(--paper-soft);
   font-variant-numeric: tabular-nums;
 }
 .chs-paper [data-slot='skeleton'] {
   height: 0.9em;
   margin-top: 8px;
-  background: rgb(110 70 25 / 18%);
+  background: var(--paper-shade);
 }
 .chs-paper [data-slot='skeleton'] + [data-slot='skeleton'] {
   width: 60%;
@@ -240,14 +236,14 @@ html[data-mantine-color-scheme='light'] .chs-slip {
 
 /* ---- the pins ---- */
 .chs-pins {
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--rule);
 }
 .chs-pin {
   position: relative;
 }
 .chs-pin + .chs-pin,
 .chs-pin + .chs-pin-more {
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--hairline);
 }
 .chs-pin-main.chs-line {
   --chs-margin: 5.2rem;
@@ -308,14 +304,13 @@ a.chs-pin-main:focus-visible {
   height: auto;
   min-height: 44px;
   padding-inline: 8px;
-  color: var(--app-accent);
-  font-weight: 700;
 }
 .chs-pin-set[data-pinned] {
   padding-inline: 0;
 }
-.chs-pin-set svg {
+.chs-pin-set[data-pinned] svg {
   fill: currentColor;
+  color: var(--mark);
 }
 /* On the page side of the ruled line, which goes on down to it. */
 .chs-pin-more {

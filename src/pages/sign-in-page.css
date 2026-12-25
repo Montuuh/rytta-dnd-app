@@ -10,9 +10,9 @@
 .landing-hero {
   display: grid;
   overflow: hidden;
-  border: 1px solid var(--app-border);
   border-radius: var(--r-3);
-  background: var(--app-surface);
+  background: var(--page-body);
+  box-shadow: var(--page-lift);
 }
 
 .landing-art {
@@ -39,7 +39,7 @@
   gap: 12px;
   min-width: 0;
   padding: 20px 20px 12px;
-  border-top: 1px solid color-mix(in srgb, var(--mark) 45%, var(--app-border));
+  border-top: 1px solid var(--rule);
 }
 
 .landing-plate p {
@@ -72,7 +72,14 @@
 
 .landing-join svg {
   flex: none;
-  color: var(--app-text);
+}
+
+/* Large text can wrap the sign-in label: keep its lines centred under each other. */
+.sign-in-google {
+  padding-inline: var(--mantine-spacing-sm);
+}
+.sign-in-google .mantine-Button-label {
+  text-align: center;
 }
 
 /* The one filled action, in the colours Google gives its button: white on dark, black on light. */
@@ -98,10 +105,7 @@ html[data-mantine-color-scheme='light'] .landing-plate .sign-in-google {
   justify-self: center;
   min-height: 44px;
   padding-inline: 8px;
-  color: var(--app-text);
   font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 4px;
 }
 
 .landing-uses {
@@ -111,10 +115,8 @@ html[data-mantine-color-scheme='light'] .landing-plate .sign-in-google {
 }
 
 .landing-use {
-  border: 1px solid var(--app-border);
-  border-radius: var(--r-2);
-  background: var(--app-surface);
-  padding: 16px 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
 }
 
 .landing-use h2 {
@@ -140,7 +142,7 @@ html[data-mantine-color-scheme='light'] .landing-plate .sign-in-google {
 .landing-use li svg {
   flex: none;
   margin-top: 2px;
-  color: var(--app-text);
+  color: var(--app-muted);
 }
 
 @media (min-width: 48em) {
@@ -180,7 +182,7 @@ html[data-mantine-color-scheme='light'] .landing-plate .sign-in-google {
 
   .landing-plate {
     border-top: 0;
-    border-inline-start: 1px solid color-mix(in srgb, var(--mark) 45%, var(--app-border));
+    border-inline-start: 1px solid var(--rule);
   }
 }
 
@@ -206,7 +208,7 @@ html[data-mantine-color-scheme='light'] .landing-plate .sign-in-google {
 @media (max-width: 47.99em) and (min-height: 481px) {
   .landing-hero {
     margin: -16px -16px 0;
-    border-width: 0 0 1px;
     border-radius: 0;
+    box-shadow: 0 1px 0 var(--rule);
   }
 }

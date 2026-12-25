@@ -315,6 +315,7 @@ export const combatEs = {
   'combat.view.label': 'Vista del encuentro',
   'combat.view.table': 'Orden',
   'combat.view.console': 'Consola del DM',
+  'combat.view.screen': 'Pantalla',
   'combat.table.screen': 'Pantalla de mesa',
   'combat.table.rolling': 'Tirad iniciativa',
   'combat.table.ready': '{{ready}} de {{total}} listos',

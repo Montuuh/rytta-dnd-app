@@ -121,13 +121,13 @@ test('RYT-172 an inventory tile shows the pack picture of the item it came from'
   const sword = page.getByRole('button', { name: /Espada larga/ }).first()
   await expect(sword.locator('img')).toHaveAttribute('src', /public-test/)
   expect(signed.length).toBeGreaterThan(0)
-  // Items without a pack picture keep their category painting.
+  // Items without a pack picture keep their category painting, whole: a tile is larger than a thumbnail.
   await expect(
     page
       .getByRole('button', { name: /Poción de curación/ })
       .first()
       .locator('img'),
-  ).toHaveAttribute('src', /items\/thumbs\/consumable/)
+  ).toHaveAttribute('src', /items\/consumable/)
   await capture(page, `test-results/ryt-172-inventory-${info.project.name}.png`)
 })
 
@@ -140,12 +140,12 @@ test('RYT-170 an SRD item without a pack picture shows its own painting', async 
       .getByRole('button', { name: /Espada larga/ })
       .first()
       .locator('img'),
-  ).toHaveAttribute('src', /items\/basic\/thumbs\/longsword/)
+  ).toHaveAttribute('src', /items\/basic\/longsword/)
   // An item that came from no pack keeps its category's painting.
   await expect(
     page
       .getByRole('button', { name: /Poción de curación/ })
       .first()
       .locator('img'),
-  ).toHaveAttribute('src', /items\/thumbs\/consumable/)
+  ).toHaveAttribute('src', /items\/consumable/)
 })

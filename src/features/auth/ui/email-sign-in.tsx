@@ -54,7 +54,7 @@ export function EmailSignIn() {
           position="bottom"
           size="auto"
           title={title}
-          classNames={{ content: 'email-auth-sheet', title: 'email-auth-title' }}
+          className="bottom-sheet"
           closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
         >
           {form}
@@ -65,7 +65,6 @@ export function EmailSignIn() {
           onClose={close}
           centered
           title={title}
-          classNames={{ title: 'email-auth-title' }}
           closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
         >
           {form}
@@ -211,7 +210,6 @@ function EmailForm({
           size="md"
           fullWidth
           loading={busy}
-          className="email-auth-resend"
           aria-disabled={waiting > 0 || undefined}
           onClick={() => waiting <= 0 && void resend()}
         >

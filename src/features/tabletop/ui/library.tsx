@@ -227,7 +227,12 @@ export function TabletopLibrary({ campaignId }: { campaignId: string }) {
               ['blank', Grid3x3],
             ] as const
           ).map(([key, Icon]) => (
-            <button key={key} type="button" className="tt-choice" onClick={() => setFlow(key)}>
+            <button
+              key={key}
+              type="button"
+              className="tt-choice btn btn-leather"
+              onClick={() => setFlow(key)}
+            >
               <Icon size={26} aria-hidden="true" />
               <span className="tt-choice-title">{t(`tabletop.new.${key}`)}</span>
               <span className="tt-choice-help">{t(`tabletop.new.${key}Help`)}</span>

@@ -46,6 +46,7 @@ import {
 } from '../../domain/srd'
 import { Pips } from './pips'
 import type { PanelProps } from './panel-types'
+import '../picks.css'
 import { OpenBookGlyph } from '@/shared/ui/glyphs/drawings/open-book'
 import { WandGlyph } from '@/shared/ui/glyphs/drawings/wand'
 
@@ -432,7 +433,7 @@ export function SpellsBlock(props: PanelProps & { onLibrary: () => void }) {
   return (
     <Stack gap="md">
       {casting ? (
-        <dl className="sheet-stats sheet-stats-3">
+        <dl className="sheet-stats">
           <div className="sheet-stat">
             <dt>
               <GlossaryTerm id="rule.difficulty-class">{t('sheet.spellDc')}</GlossaryTerm>
@@ -476,13 +477,13 @@ export function SpellsBlock(props: PanelProps & { onLibrary: () => void }) {
       )}
       {levels.map((spellLevelKey) => (
         <section key={spellLevelKey} aria-labelledby={`spells-${spellLevelKey}`}>
-          <Text size="sm" c="dimmed" fw={600} id={`spells-${spellLevelKey}`}>
+          <Text className="spell-level-head" id={`spells-${spellLevelKey}`}>
             {spellLevelKey === 0
               ? t('sheet.cantrips')
               : t('sheet.slotLevel', { level: spellLevelKey })}
             {spellLevelKey > 0 && slotMax[spellLevelKey - 1]! > 0 && (
               <span className="spell-level-left">
-                {' · '}
+                <span className="visually-hidden">{' · '}</span>
                 {t('cast.slotLeft', {
                   left: slotLeft(spellLevelKey),
                   max: slotMax[spellLevelKey - 1]!,
@@ -708,7 +709,7 @@ function ConditionToggles({
       <Text size="sm" c="dimmed" mb="xs">
         {t('sheet.conditionsHint')}
       </Text>
-      <div className="condition-grid" role="group" aria-labelledby="panel-conditions">
+      <div className="condition-grid pick-keys" role="group" aria-labelledby="panel-conditions">
         {conditionKeys.map((key) => {
           const on = active.includes(key)
           const Icon = conditionGlyphs[key]
@@ -716,13 +717,13 @@ function ConditionToggles({
             <button
               key={key}
               type="button"
-              className="condition-toggle"
+              className="condition-toggle pick-key"
               data-condition={key}
               data-on={on || undefined}
               aria-pressed={on}
               onClick={() => toggle(key)}
             >
-              <Icon size={22} aria-hidden="true" />
+              <Icon size={26} aria-hidden="true" />
               <span className="condition-toggle-name">{t(`srd.condition.${key}`)}</span>
               {on && <Check size={16} strokeWidth={3} aria-hidden="true" />}
             </button>

@@ -219,7 +219,7 @@ export function PlayerCard({
       {noting === 'offer' && (
         <UnstyledButton
           data-spot="add-note"
-          className="player-card-change is-quiet"
+          className="quiet-word player-card-change is-quiet"
           onClick={() => (editing ? spot('note')?.focus() : open('note'))}
         >
           {t('next.addNote')}
@@ -228,7 +228,7 @@ export function PlayerCard({
       {(controls === 'line' || editing) && (
         <UnstyledButton
           data-spot="change"
-          className="player-card-change"
+          className="quiet-word player-card-change"
           aria-label={t('next.changeAnswer')}
           aria-expanded={editing}
           onClick={(event) => {

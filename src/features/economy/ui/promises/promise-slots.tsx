@@ -15,6 +15,7 @@ import { PromiseEditor } from './promise-editor'
 import { PromiseRows } from './promise-rows'
 import { openerOf } from '@/shared/ui/opener'
 import { ScrollGlyph } from '@/shared/ui/glyphs/drawings/scroll'
+import '../sheet.css'
 import './promises.css'
 
 /** The Pay now button leaves with the open promise: focus moves to the heading that names the list. */
@@ -77,7 +78,7 @@ function Feedback({
   const { t } = useTranslation()
   if (query.isPending)
     return (
-      <p role="status" className="pm-quiet">
+      <p role="status" className="eco-quiet">
         {t('promises.loading')}
       </p>
     )
@@ -143,10 +144,10 @@ export function QuestPromises({
         </h3>
         {list.isSuccess && <AddLink onClick={() => actions.setEditing('new')} />}
       </div>
-      <p className="pm-hint">{t('promises.hint')}</p>
+      <p className="eco-quiet">{t('promises.hint')}</p>
       <Feedback query={list} failed={actions.status.isError} />
       {list.isSuccess && open.length === 0 && (
-        <p className="pm-quiet">{t(settled.length > 0 ? 'promises.noneOpen' : 'promises.none')}</p>
+        <p className="eco-quiet">{t(settled.length > 0 ? 'promises.noneOpen' : 'promises.none')}</p>
       )}
       {open.length > 0 && (
         <PromiseRows
@@ -160,7 +161,7 @@ export function QuestPromises({
       {settled.length > 0 && (
         <details className="pm-settled">
           <summary>
-            <ChevronDown size={18} aria-hidden="true" className="pm-chev" />
+            <ChevronDown size={18} aria-hidden="true" className="eco-chev" />
             {t('promises.settled', { count: settled.length })}
           </summary>
           <PromiseRows
@@ -206,7 +207,7 @@ export function SessionPromises({ campaignId, encounterId, readOnly }: SessionPr
       </div>
       <Feedback query={list} failed={actions.status.isError} />
       {list.isSuccess && open.length === 0 && (
-        <p className="pm-quiet">{t('promises.session.none')}</p>
+        <p className="eco-quiet">{t('promises.session.none')}</p>
       )}
       {open.length > 0 && (
         <PromiseRows

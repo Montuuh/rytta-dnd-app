@@ -346,7 +346,7 @@ export function CharterSheet({
       {...shared}
       position="bottom"
       size="auto"
-      classNames={{ content: 'tr-drawer tr-charter-sheet', body: 'tr-drawer-body' }}
+      classNames={{ content: 'eco-drawer tr-charter-sheet', body: 'tr-drawer-body' }}
     >
       {body}
     </Drawer>

@@ -43,6 +43,8 @@ import { PriceModifiers } from './price-modifiers'
 import { ShopControls } from './shop-controls'
 import { AddItemsDrawer, StockList } from './stock-list'
 import { newRequestId } from '@/shared/lib/request-id'
+import '@/shared/ui/rows.css'
+import './admin.css'
 
 type Dialog =
   | { kind: 'create' }
@@ -168,7 +170,6 @@ export function ShopAdminPanel({ playersSeeShops }: { playersSeeShops: boolean }
       <SavePill status={status} onClose={() => report(null)} />
       {data && (
         <Tabs
-          className="commerce-tabs"
           value={tab}
           onChange={(value) => setParam('tab', value ?? 'shops')}
           keepMounted={false}
@@ -420,50 +421,30 @@ function ShopsTab({
   return (
     <div className="admin-shops">
       <nav className="admin-shop-list" aria-label={t('shop.list')}>
-        {data.shops.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            className={`admin-shop-item ${s.id === shop.id ? 'is-active' : ''}`}
-            aria-current={s.id === shop.id ? 'true' : undefined}
-            onClick={() => {
-              onSelect(s.id)
-              focusWhenReady(() => document.getElementById(`shop-${s.id}`))
-            }}
-          >
-            <span className="admin-shop-head">
-              <ShopThumb path={s.image_path} kind={s.kind} />
-              <span className="admin-shop-title">
-                <span className="user-copy admin-shop-name">{s.name}</span>
-                <ShopKind kind={s.kind} className="admin-shop-kind" />
-              </span>
-            </span>
-            <span className="admin-shop-meta">
-              {s.visibility === 'hidden' ? (
-                <EyeOff size={14} aria-hidden="true" />
-              ) : s.visibility === 'selected' ? (
-                <Users size={14} aria-hidden="true" />
-              ) : null}
-              {s.visibility === 'selected'
-                ? t('admin.visibility.onlyFor', {
-                    names:
-                      s.access
-                        .map((id) => data.characters.find((c) => c.id === id)?.name)
-                        .filter(Boolean)
-                        .join(', ') || '—',
-                  })
-                : t(`admin.visibility.shop.${s.visibility}`)}
-              {!s.is_open && (
-                <>
-                  <Lock size={14} aria-hidden="true" />
-                  {t('shop.closed')}
-                </>
-              )}
-            </span>
-          </button>
-        ))}
+        <ul className="rows">
+          {data.shops.map((s) => (
+            <li key={s.id} className="rows-line">
+              <button
+                type="button"
+                className="rows-press"
+                aria-current={s.id === shop.id ? 'true' : undefined}
+                onClick={() => {
+                  onSelect(s.id)
+                  focusWhenReady(() => document.getElementById(`shop-${s.id}`))
+                }}
+              >
+                <ShopThumb path={s.image_path} kind={s.kind} />
+                <span className="rows-words">
+                  <span className="rows-name user-copy">{s.name}</span>
+                  <ShopKind kind={s.kind} />
+                  <ShopState shop={s} characters={data.characters} />
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
         <Button
-          variant="outline"
+          variant="default"
           leftSection={<Plus size={16} aria-hidden="true" />}
           onClick={onCreate}
         >
@@ -576,6 +557,32 @@ function ShopsTab({
   )
 }
 
+/** Who sees a shop, and whether it is closed. */
+function ShopState({ shop, characters }: { shop: AdminShop; characters: ShopAdmin['characters'] }) {
+  const { t } = useTranslation()
+  const Icon = shop.visibility === 'hidden' ? EyeOff : shop.visibility === 'selected' ? Users : null
+  const names = shop.access
+    .map((id) => characters.find((character) => character.id === id)?.name)
+    .filter(Boolean)
+    .join(', ')
+  return (
+    <span className="rows-note admin-shop-state">
+      {Icon && <Icon size={14} aria-hidden="true" />}
+      <span>
+        {shop.visibility === 'selected'
+          ? t('admin.visibility.onlyFor', { names: names || '—' })
+          : t(`admin.visibility.shop.${shop.visibility}`)}
+      </span>
+      {!shop.is_open && (
+        <>
+          <Lock size={14} aria-hidden="true" />
+          <span>{t('shop.closed')}</span>
+        </>
+      )}
+    </span>
+  )
+}
+
 /** RYT-027: edit the listed item in place. The editor needs the full definition, so it reads
  * the DM catalogue; changes reach every satchel, shop and the storeroom. */
 function ShopItemEditor({
@@ -664,7 +671,8 @@ function SavePill({ status, onClose }: { status: SaveStatus | null; onClose: () 
     <div className="save-pill-region" aria-live="polite">
       {status && (
         <div
-          className={`save-pill save-pill-${status.kind}`}
+          className="save-pill"
+          data-kind={status.kind}
           role={status.kind === 'error' ? 'alert' : 'status'}
         >
           {status.kind === 'saving' ? (

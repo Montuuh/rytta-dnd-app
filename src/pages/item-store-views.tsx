@@ -1,15 +1,21 @@
 import { useMemo, type KeyboardEvent } from 'react'
 import { UnstyledButton } from '@mantine/core'
-import { ArrowDown, ArrowUp, BookmarkCheck } from 'lucide-react'
+import { BookmarkCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
-  ItemIcon,
+  ItemNote,
+  ItemThing,
+  LyingThing,
   useItemText,
   type ItemDefinition,
   type StoreOrder,
   type StoreSort,
 } from '@/features/inventory'
+import { LedgerFrame, LedgerHead } from '@/shared/ui/ledger-frame'
+import { RarityMark } from '@/shared/ui/rarity-mark'
 import { Windowed } from '@/shared/ui/windowed'
+import '@/shared/ui/rows.css'
+import '@/shared/ui/wood.css'
 
 /** Rows mounted together; chunks far from the screen are replaced by a spacer (RYT-117). */
 const chunkSize = 24
@@ -67,13 +73,27 @@ const openProps = (item: ItemDefinition, props: ViewProps) => ({
   onClick: (event: React.MouseEvent<HTMLElement>) => props.onOpen(item, event.currentTarget),
 })
 
-/** List: one 60px row per item, the price at the end (RYT-027). */
+/** An item used as a template says so beside its name. */
+function TemplateMark() {
+  const { t } = useTranslation()
+  return (
+    <span className="store-template-mark" title={t('items.template.mark')}>
+      <BookmarkCheck size={14} aria-hidden="true" />
+      <span className="visually-hidden"> · {t('items.template.mark')}</span>
+    </span>
+  )
+}
+
+/** List: a ruled row of about 60px per item, the price at the end (RYT-027). */
 export function StoreList(props: ViewProps) {
   const { t } = useTranslation()
   const text = useItemText()
   const chunks = useChunks(props.items)
   return (
-    <div className="store-lists" onKeyDown={(event) => arrowKeys(event, props.items, props.onMove)}>
+    <div
+      className="rows store-lists"
+      onKeyDown={(event) => arrowKeys(event, props.items, props.onMove)}
+    >
       {chunks.map((chunk, index) => (
         <Windowed
           key={chunk[0]!.id}
@@ -82,39 +102,25 @@ export function StoreList(props: ViewProps) {
         >
           <ul className="store-list" aria-label={t('catalogue.title')}>
             {chunk.map((item) => (
-              <li key={item.id} className="store-row">
-                <UnstyledButton className="store-row-main" {...openProps(item, props)}>
-                  <ItemIcon
-                    icon={item.icon}
-                    imagePath={item.image_path}
-                    category={item.category}
-                    basicKey={item.basic_key}
-                    size={40}
-                    frame={`store-glyph rarity-${item.rarity}`}
-                  />
-                  <span className="store-row-body">
-                    <span className="store-row-name user-copy">
-                      {text.nameOf(item)}
-                      {item.is_template && (
-                        <span className="store-template-mark" title={t('items.template.mark')}>
-                          <BookmarkCheck size={14} aria-hidden="true" />
-                          <span className="visually-hidden"> · {t('items.template.mark')}</span>
-                        </span>
-                      )}
-                    </span>
-                    <span className="store-row-meta">
-                      <span className="store-meta-part">
-                        {t(`inventory.category.${item.category}`)}
-                      </span>
-                      <span className="store-meta-part">
-                        {t(`inventory.rarity.${item.rarity}`)}
-                      </span>
-                      {text.weight(item) && (
-                        <span className="store-meta-part">{text.weight(item)}</span>
-                      )}
-                    </span>
+              <li key={item.id} className="rows-line store-row">
+                <UnstyledButton className="rows-press store-row-main" {...openProps(item, props)}>
+                  <span className="rows-face">
+                    <ItemThing item={item} size={44} />
                   </span>
-                  <span className="store-value" data-empty={item.value_gp === null || undefined}>
+                  <span className="rows-words">
+                    <span className="rows-name store-row-name user-copy">
+                      {text.nameOf(item)}
+                      {item.is_template && <TemplateMark />}
+                    </span>
+                    <ItemNote
+                      rarity={item.rarity}
+                      parts={[t(`inventory.category.${item.category}`), text.weight(item)]}
+                    />
+                  </span>
+                  <span
+                    className="rows-value store-value"
+                    data-empty={item.value_gp === null || undefined}
+                  >
                     {text.price(item)}
                   </span>
                 </UnstyledButton>
@@ -136,8 +142,9 @@ const columns: { sort: StoreSort; label: string; numeric?: boolean }[] = [
 ]
 
 /**
- * Table (tablet and wider): one row per item in columns that line up, every heading a sort
- * button; pressing the heading in force reverses it. The name cell holds the item's button.
+ * Table: one row per item in columns that line up, every heading a sort button; pressing the heading
+ * in force reverses it. The name cell holds the item's button, and on a phone it stays while the rest
+ * slides.
  */
 export function StoreTable({
   order,
@@ -147,44 +154,32 @@ export function StoreTable({
   const { t } = useTranslation()
   const text = useItemText()
   return (
-    <div
-      className="store-table-wrap"
+    <LedgerFrame
+      label={t('catalogue.title')}
+      className="store-table"
       onKeyDown={(event) => arrowKeys(event, props.items, props.onMove)}
     >
-      <table className="store-table">
+      <table className="ledger">
         <caption className="visually-hidden">{t('catalogue.title')}</caption>
         <thead>
           <tr>
             {columns.map((column) => {
               const current = order.sort === column.sort
-              const Arrow = order.descending ? ArrowUp : ArrowDown
               return (
-                <th
+                <LedgerHead
                   key={column.sort}
-                  scope="col"
-                  className={
-                    column.numeric
-                      ? 'store-num'
-                      : column.sort === 'category'
-                        ? 'store-col-category'
-                        : undefined
+                  numeric={column.numeric}
+                  className={column.sort === 'category' ? 'store-col-category' : undefined}
+                  sorted={current ? (order.descending ? 'descending' : 'ascending') : null}
+                  onSort={() =>
+                    onOrder({
+                      sort: column.sort,
+                      descending: current ? !order.descending : false,
+                    })
                   }
-                  aria-sort={current ? (order.descending ? 'descending' : 'ascending') : undefined}
                 >
-                  <UnstyledButton
-                    className="store-th"
-                    data-current={current || undefined}
-                    onClick={() =>
-                      onOrder({
-                        sort: column.sort,
-                        descending: current ? !order.descending : false,
-                      })
-                    }
-                  >
-                    {t(column.label as 'store.sortName')}
-                    {current && <Arrow size={14} aria-hidden="true" />}
-                  </UnstyledButton>
-                </th>
+                  {t(column.label as 'store.sortName')}
+                </LedgerHead>
               )
             })}
           </tr>
@@ -192,92 +187,60 @@ export function StoreTable({
         <tbody>
           {props.items.map((item) => (
             <tr key={item.id} data-current={props.openId === item.id || undefined}>
-              <td>
+              <td className="ledger-name">
                 <UnstyledButton className="store-cell-name" {...openProps(item, props)}>
-                  <ItemIcon
-                    icon={item.icon}
-                    imagePath={item.image_path}
-                    category={item.category}
-                    basicKey={item.basic_key}
-                    size={28}
-                    frame={`store-glyph store-glyph-small rarity-${item.rarity}`}
-                  />
+                  <ItemThing item={item} size={44} />
                   <span className="store-cell-text user-copy">
                     {text.nameOf(item)}
-                    {item.is_template && (
-                      <span className="store-template-mark" title={t('items.template.mark')}>
-                        <BookmarkCheck size={14} aria-hidden="true" />
-                        <span className="visually-hidden"> · {t('items.template.mark')}</span>
-                      </span>
-                    )}
+                    {item.is_template && <TemplateMark />}
                   </span>
                 </UnstyledButton>
               </td>
               <td className="store-col-category">{t(`inventory.category.${item.category}`)}</td>
-              <td className={`store-rarity rarity-${item.rarity}`}>
-                {t(`inventory.rarity.${item.rarity}`)}
+              <td>
+                <RarityMark rarity={item.rarity} />
               </td>
-              <td className="store-num">{text.weight(item) ?? '—'}</td>
-              <td className="store-num" data-empty={item.value_gp === null || undefined}>
+              <td className="ledger-num">{text.weight(item) ?? '—'}</td>
+              <td className={item.value_gp === null ? 'ledger-num' : 'ledger-num ledger-strong'}>
                 {item.value_gp === null ? '—' : text.price(item)}
               </td>
             </tr>
           ))}
         </tbody>
       </table>
-    </div>
+    </LedgerFrame>
   )
 }
 
-/** Cards: the picture (or its category's painting) large, the rarity as the card's top edge. */
+/** Cards: the things on the shelves of the store, large, each with its price under its name. */
 export function StoreCards(props: ViewProps) {
   const { t } = useTranslation()
   const text = useItemText()
   const chunks = useChunks(props.items)
   return (
     <div
-      className="store-cards"
+      className="store-cards wood"
       onKeyDown={(event) => arrowKeys(event, props.items, props.onMove, true)}
     >
       {chunks.map((chunk, index) => (
         <Windowed
           key={chunk[0]!.id}
-          estimate={Math.ceil(chunk.length / 4) * 260}
+          estimate={Math.ceil(chunk.length / 4) * 230}
           initiallyMounted={index < 2}
         >
-          <ul className="store-card-grid" aria-label={t('catalogue.title')}>
+          <ul className="lying-grid store-card-grid" aria-label={t('catalogue.title')}>
             {chunk.map((item) => (
-              <li key={item.id} className={`store-card rarity-${item.rarity}`}>
-                <UnstyledButton className="store-card-main" {...openProps(item, props)}>
-                  <span className="store-card-art" aria-hidden="true">
-                    <ItemIcon
-                      icon={item.icon}
-                      imagePath={item.image_path}
-                      category={item.category}
-                      basicKey={item.basic_key}
-                      size={112}
-                    />
-                  </span>
-                  <span className="store-card-body">
-                    <span className="store-card-name user-copy">
-                      {text.nameOf(item)}
-                      {item.is_template && (
-                        <span className="visually-hidden"> · {t('items.template.mark')}</span>
-                      )}
+              <li key={item.id} className="store-card">
+                <UnstyledButton className="lying store-card-main" {...openProps(item, props)}>
+                  <LyingThing item={item} name={text.nameOf(item)} />
+                  {item.is_template && (
+                    <span className="visually-hidden"> · {t('items.template.mark')}</span>
+                  )}
+                  <span className="store-card-foot">
+                    <span className="store-value" data-empty={item.value_gp === null || undefined}>
+                      {text.price(item)}
                     </span>
-                    <span className="store-card-kind">
-                      {t(`inventory.category.${item.category}`)} ·{' '}
-                      {t(`inventory.rarity.${item.rarity}`)}
-                    </span>
-                    <span className="store-card-foot">
-                      <span>{text.weight(item) ?? ''}</span>
-                      <span
-                        className="store-value"
-                        data-empty={item.value_gp === null || undefined}
-                      >
-                        {text.price(item)}
-                      </span>
-                    </span>
+                    {text.weight(item) && <span>{text.weight(item)}</span>}
                   </span>
                 </UnstyledButton>
               </li>

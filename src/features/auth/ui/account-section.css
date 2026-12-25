@@ -11,7 +11,7 @@
 }
 .account-block + .account-block {
   padding-top: 20px;
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--hairline);
 }
 .account-block h4,
 .account-list h4 {
@@ -25,9 +25,6 @@
   color: var(--app-muted);
   font-size: var(--fs-meta);
   text-wrap: pretty;
-}
-.account-button {
-  min-height: 44px;
 }
 .account-status {
   min-height: 1.5em;
@@ -51,10 +48,6 @@
   }
 }
 
-.account-dialog-title {
-  font-family: var(--mantine-font-family-headings);
-  font-size: var(--fs-h3);
-}
 .account-dialog-body {
   display: grid;
   gap: 16px;
@@ -100,45 +93,12 @@
   min-height: 44px;
   color: var(--app-muted);
 }
-.account-blockers {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.account-blockers li {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  column-gap: 12px;
-  padding: 8px 12px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--r-3);
-  background: var(--app-surface);
-}
-.account-blocker-name {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.account-blocker-meta {
-  grid-column: 1;
-  color: var(--app-muted);
-  font-size: var(--fs-meta);
-}
-.account-blockers .account-link {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-}
 .account-link {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   padding-inline: 4px;
-  color: var(--app-text);
   font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 .account-link:focus-visible {
   outline: 3px solid var(--app-focus);
@@ -173,7 +133,7 @@
   bottom: 0;
   margin-inline: calc(var(--mantine-spacing-md) * -1);
   padding: 12px var(--mantine-spacing-md) var(--mantine-spacing-md);
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--rule);
   background: var(--mantine-color-body);
 }
 .account-dialog-body:has(.account-sticky) {

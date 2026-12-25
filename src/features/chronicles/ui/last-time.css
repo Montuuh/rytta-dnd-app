@@ -28,18 +28,18 @@
   height: var(--last-time-h);
   padding-right: 14px;
   overflow: hidden;
-  border: 1px solid var(--app-border);
   border-radius: var(--r-2);
-  background: var(--app-surface);
+  background: var(--page-body);
+  box-shadow: var(--page-lift);
   color: var(--app-text);
   text-decoration: none;
 }
 .last-time-card > svg {
-  color: var(--app-accent);
+  color: var(--app-muted);
 }
 @media (hover: hover) {
   .last-time-card:hover {
-    background: var(--app-raised);
+    background: linear-gradient(var(--lit), var(--lit)), var(--page-body);
   }
 }
 .last-time-card:focus-visible {
@@ -78,10 +78,9 @@
 
 /* RYT-263: at the foot of the next session's card, inside its frame. */
 .party-lead[data-date] .last-time-card {
-  border: 0;
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--rule);
   border-radius: 0 0 var(--r-3) var(--r-3);
-  background: var(--app-raised);
+  box-shadow: none;
 }
 .party-lead[data-date] .last-time-card:focus-visible {
   outline-offset: -3px;

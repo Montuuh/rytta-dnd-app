@@ -32,7 +32,7 @@ export function ImpactRows({ plan, amount: given }: { plan: RewardReady; amount:
       : t('reward.impact.moves', { from: word(row.before), to: word(row.after) })
   return (
     <section className="rw-impact" aria-labelledby="rw-impact-title">
-      <h3 id="rw-impact-title" className="rw-h">
+      <h3 id="rw-impact-title" className="eco-h">
         {t(gives ? 'reward.impact.title' : 'reward.impact.titleNone')}
       </h3>
       <ul className="rw-impact-list">
@@ -51,7 +51,7 @@ export function ImpactRows({ plan, amount: given }: { plan: RewardReady; amount:
                 )}
               </div>
               <div
-                className="rw-bed"
+                className="eco-bed"
                 role="img"
                 aria-label={t('reward.impact.bed', {
                   name: row.name,
@@ -62,22 +62,22 @@ export function ImpactRows({ plan, amount: given }: { plan: RewardReady; amount:
                 })}
               >
                 <span
-                  className="rw-bed-band"
+                  className="eco-bed-band"
                   style={{
                     left: `${at(row.lowGp)}%`,
                     width: `${at(row.highGp) - at(row.lowGp)}%`,
                   }}
                 />
-                <span className="rw-bed-target" style={{ left: `${at(row.targetGp)}%` }} />
+                <span className="eco-bed-target" style={{ left: `${at(row.targetGp)}%` }} />
                 {gives &&
                   Math.abs(at(Math.max(1, row.beforeGp)) - at(Math.max(1, row.afterGp))) > 5 && (
                     <span
-                      className="rw-bed-before"
+                      className="eco-bed-before"
                       style={{ left: `${at(Math.max(1, row.beforeGp))}%` }}
                     />
                   )}
                 <span
-                  className="rw-bed-token"
+                  className="eco-bed-token"
                   style={{ left: `${at(Math.max(1, row.afterGp))}%` }}
                 />
               </div>

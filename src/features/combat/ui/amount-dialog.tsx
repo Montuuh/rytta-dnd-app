@@ -161,7 +161,7 @@ export function AmountDialog({
               <legend>{t('combat.amount.targets')}</legend>
               <Stack gap={6}>
                 {targets.map((target) => (
-                  <Group key={target.id} justify="space-between" wrap="nowrap" gap="xs">
+                  <Group key={target.id} justify="space-between" gap="xs">
                     <Text size="sm" fw={600} className="combat-target-name">
                       {valid
                         ? t('combat.amount.result', {

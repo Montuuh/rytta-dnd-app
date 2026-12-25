@@ -105,7 +105,7 @@ async function apart(page: Page) {
     const name = (el: Element) =>
       el.getAttribute('aria-label') ?? el.textContent?.trim().slice(0, 30)
     // What scrolls sideways inside its own strip is reached there.
-    const strips = '.tt-strip, .dm-tabs-list'
+    const strips = '.tt-strip'
     const controls = [
       ...document.querySelectorAll('main :is(button, a[href], [role="radio"], [role="tab"])'),
     ].filter(seen)
@@ -252,9 +252,10 @@ test('a draft, the roll for initiative and the recap fit beside it on a portrait
   await expect(page.locator('.combat-recap:visible')).toBeVisible()
   await expect(side(page)).toBeVisible()
   await apart(page)
-  // The figures go under each name, with their words.
-  await expect(page.locator('.combat-recap-cols').first()).toBeHidden()
-  await expect(page.locator('.combat-recap-stats dt').first()).toBeInViewport()
+  // The whole table fits: nothing of it has to be slid to be read.
+  const recap = page.locator('.combat-recap:visible .ledger-frame')
+  await expect(recap.first()).toBeInViewport()
+  for (const table of await recap.all()) await expect(table).not.toHaveAttribute('data-slides')
 })
 
 test('what floats over the fight keeps to it, and drawers and dialogs go over both', async ({

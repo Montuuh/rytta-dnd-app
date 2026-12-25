@@ -13,6 +13,7 @@ import { CoverRow, CoverSheet } from '../cover-setting'
 import { dmPanelIcons, dmPanelLabels } from '../dm-panel-meta'
 import { useCoverSetting } from '../use-cover-setting'
 import { HomeRow } from './home-blocks'
+import '@/shared/ui/rows.css'
 import './dm-home.css'
 
 export type SettingRow = {
@@ -82,41 +83,45 @@ export function CampaignSettingsBlock({
       <h2 id="dm-home-settings" className="visually-hidden">
         {t('centre.settings.title')}
       </h2>
-      <UnstyledButton
-        ref={opener}
-        className="dm-settings-row"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-describedby="dm-home-settings-summary"
-        onClick={() => {
-          setOpen(true)
-          stopEarlyEscape.current()
-          stopEarlyEscape.current = closeOnEscapeWhileOpening(close)
-        }}
-      >
-        <Settings size={20} aria-hidden="true" className="dm-settings-icon" />
-        <span className="dm-settings-text">
-          <span className="dm-settings-title">{t('centre.settings.title')}</span>
-          <span className="dm-settings-meta" id="dm-home-settings-summary">
-            {summary}
-          </span>
-        </span>
-        <ChevronRight size={18} aria-hidden="true" className="dm-row-chevron" />
-      </UnstyledButton>
+      <div className="rows">
+        <div className="rows-line">
+          <UnstyledButton
+            ref={opener}
+            className="rows-press"
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            aria-describedby="dm-home-settings-summary"
+            onClick={() => {
+              setOpen(true)
+              stopEarlyEscape.current()
+              stopEarlyEscape.current = closeOnEscapeWhileOpening(close)
+            }}
+          >
+            <Settings size={22} aria-hidden="true" className="dm-row-icon" />
+            <span className="rows-words">
+              <span className="rows-name">{t('centre.settings.title')}</span>
+              <span className="rows-note" id="dm-home-settings-summary">
+                {summary}
+              </span>
+            </span>
+            <ChevronRight size={18} aria-hidden="true" />
+          </UnstyledButton>
+        </div>
+      </div>
       <Drawer
         opened={open}
         onClose={close}
         position={wide ? 'right' : 'bottom'}
         size={wide ? '24rem' : 'auto'}
         title={t('centre.settings.title')}
-        className="dm-settings-sheet"
+        className="bottom-sheet"
         data-position={wide ? 'right' : 'bottom'}
         returnFocus={false}
         // One Escape, one sheet.
         closeOnEscape={!coverOpen}
         closeButtonProps={{ 'aria-label': t('panel.close'), size: 44 }}
       >
-        <ul className="dm-rows dm-rows-settings">
+        <ul className="rows dm-settings-rows">
           <CoverRow
             setting={cover}
             buttonRef={coverRow}

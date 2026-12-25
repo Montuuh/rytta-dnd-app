@@ -4,7 +4,6 @@ import {
   Button,
   Group,
   NumberInput,
-  Paper,
   SegmentedControl,
   Select,
   Stack,
@@ -110,8 +109,8 @@ export function AddCombatants({
           {t('combat.add.added', { count: notice })}
         </Alert>
       )}
-      <Paper className="combat-panel" p="sm">
-        <Title order={4} className="combat-panel-title" id="combat-add-characters" tabIndex={-1}>
+      <section className="combat-part">
+        <Title order={4} className="combat-part-title" id="combat-add-characters" tabIndex={-1}>
           {t('combat.add.characters')}
         </Title>
         {missing.length === 0 ? (
@@ -142,12 +141,12 @@ export function AddCombatants({
                 {t('combat.add.party')}
               </Button>
             )}
-            <ul className="combat-bench" aria-labelledby="combat-add-characters">
+            <ul className="rows" aria-labelledby="combat-add-characters">
               {missing.map((character) => (
-                <li key={character.id}>
+                <li key={character.id} className="rows-line">
                   <UnstyledButton
                     id={`bench-${character.id}`}
-                    className="combat-bench-row"
+                    className="rows-press"
                     disabled={pending}
                     aria-label={t('combat.add.character', { name: character.name })}
                     onClick={() =>
@@ -156,8 +155,10 @@ export function AddCombatants({
                         : void addNow(character)
                     }
                   >
-                    <span className="combat-bench-name">{character.name}</span>
-                    <span className="combat-bench-add" aria-hidden="true">
+                    <span className="rows-words">
+                      <span className="rows-name">{character.name}</span>
+                    </span>
+                    <span className="btn btn-leather" aria-hidden="true">
                       <UserPlus size={18} />
                       {t('combat.add.short')}
                     </span>
@@ -167,7 +168,7 @@ export function AddCombatants({
             </ul>
           </Stack>
         )}
-      </Paper>
+      </section>
       {joining && (
         <InitiativeDialog
           name={joining.name}
@@ -271,8 +272,8 @@ function CreatureForm({
   const valid = name.trim().length > 0 && numbers.every((n) => typeof n === 'number')
   const total = typeof count === 'number' ? count : 1
   return (
-    <Paper className="combat-panel" p="sm">
-      <Title order={4} className="combat-panel-title">
+    <section className="combat-part">
+      <Title order={4} className="combat-part-title">
         {t('combat.add.creature')}
       </Title>
       <form
@@ -457,6 +458,6 @@ function CreatureForm({
           </Group>
         </Stack>
       </form>
-    </Paper>
+    </section>
   )
 }

@@ -13,6 +13,7 @@ import { Delete } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { applyHp } from '../../domain/rules'
 import type { Vitals } from '../../domain/sheet'
+import { HealthTube } from '@/shared/ui/health-tube'
 import { toneOf } from './hp-tone'
 import { useBackToClose } from '@/shared/ui/use-back-to-close'
 
@@ -55,7 +56,6 @@ export function HpDialog({
       const text = typeof current === 'number' ? String(current).slice(0, -1) : ''
       return text ? Number(text) : ''
     })
-  const previewRatio = Math.round((preview.current_hp / Math.max(1, max)) * 100)
   useBackToClose(true, close)
   return (
     <Modal
@@ -147,10 +147,14 @@ export function HpDialog({
               <Delete size={20} aria-hidden="true" />
             </UnstyledButton>
           </div>
-          <div className={`hp-preview hp-${toneOf(preview.current_hp, max)}`} aria-live="polite">
-            <div className="hp-preview-bar" aria-hidden="true">
-              <span style={{ width: `${previewRatio}%` }} />
-            </div>
+          <div className="hp-preview" aria-live="polite">
+            <HealthTube
+              current={Math.min(preview.current_hp, max)}
+              max={max}
+              temp={preview.temp_hp}
+              tone={toneOf(preview.current_hp, max)}
+              size="card"
+            />
             <Text size="sm" fw={600}>
               {mode === 'temp'
                 ? t('sheet.tempPreview', { value: preview.temp_hp })

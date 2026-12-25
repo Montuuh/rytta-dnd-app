@@ -192,6 +192,7 @@ function EntriesButton({
     variant: 'subtle',
     fullWidth: true,
     fw: 400,
+    px: 0,
     justify: 'space-between',
     style: { minHeight: 44 },
     rightSection: <ChevronRight size={18} aria-hidden="true" />,

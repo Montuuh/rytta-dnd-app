@@ -6,7 +6,7 @@ import type { LootGoldDraft } from '../domain/loot-gold'
 import type { LootPerson } from '../domain/loot-lines'
 import { GpInput } from './amount-fields'
 import { Destinations } from './destinations'
-import { ItemIcon } from './item-icon'
+import { ItemThing } from './item-thing'
 import { LootLineFrame } from './loot-line'
 import './loot-gold.css'
 
@@ -37,12 +37,10 @@ export function LootGold({
       className="loot-gold"
       disabled={disabled}
       picture={
-        <ItemIcon
-          icon="coins"
-          category="treasure"
-          basicKey="pouch"
+        <ItemThing
+          item={{ icon: 'coins', category: 'treasure', basic_key: 'pouch', image_path: null }}
           size={46}
-          frame="store-glyph loot-line-picture"
+          className="loot-line-picture"
         />
       }
       name={t('gold.loot.title')}

@@ -1,0 +1,47 @@
+/* RYT-161: a refresh that failed with data on screen: one quiet line, not a red card. */
+.stale-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding-block: 6px;
+  border-bottom: 1px dashed color-mix(in srgb, var(--warn) 50%, var(--hairline));
+}
+.stale-line > svg {
+  color: var(--warn);
+  flex-shrink: 0;
+}
+.stale-line-text {
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: 60ch;
+}
+.stale-line-retry {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+}
+/* RYT-128: a screen that could not load because the device is offline. */
+.offline-placeholder {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+  padding: 28px 20px;
+  border-block: 1px solid var(--rule);
+}
+.offline-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.offline-inline > svg {
+  color: var(--warn);
+  flex-shrink: 0;
+}
+.offline-placeholder-icon {
+  color: var(--warn);
+}
+.offline-placeholder-title {
+  font-family: var(--font-title);
+  font-size: var(--fs-20);
+}

@@ -8,7 +8,8 @@ import { ArrowLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useDistanceFormat } from '@/shared/lib/use-distance'
 import { CopyArtPrompt } from '@/shared/ui/copy-art-prompt'
-import '../sheet/panel.css'
+import '../picks.css'
+import './creation.css'
 import { Link } from 'react-router'
 import { useCampaign } from '@/features/campaigns'
 import { useSrdLibrary } from '@/features/glossary'
@@ -170,17 +171,17 @@ export function QuickBuild({
         <ClassesState loaded={catalog !== null} offered={quickClasses.length} quick />
       )}
       {current === 'species' && (
-        <div role="radiogroup" aria-label={t('wizard.species')} className="choice-grid">
+        <div role="radiogroup" aria-label={t('wizard.species')} className="choice-grid pick-keys">
           {speciesList.map((def) => (
             <label
               key={def.key}
-              className="choice-tile"
+              className="choice-tile pick-key"
               data-checked={speciesKey === def.key || undefined}
             >
               <input
                 type="radio"
                 name={`${groupId}-species`}
-                className="creation-door-input"
+                className="pick-input"
                 checked={speciesKey === def.key}
                 onChange={() => setSpeciesKey(def.key)}
               />
@@ -197,6 +198,7 @@ export function QuickBuild({
               {speciesPack(def) && (
                 <span className="choice-tile-pack user-copy">{speciesPack(def)}</span>
               )}
+              <span className="pick-mark" aria-hidden="true" />
             </label>
           ))}
         </div>

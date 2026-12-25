@@ -9,7 +9,7 @@ import type { AdminShop, ShopVisibility } from '../domain/shops'
 import { stockLanguage, typeItems } from '../domain/stocking'
 import { ShopTypePicker, StockReview } from './shop-type-picker'
 import { useShopStocking, type StockOutcome, type StockStep } from './use-stocking'
-import './shops.css'
+import './admin.css'
 
 const stepKey = (step: StockStep) => `admin.type.step.${step}` as const
 
@@ -182,7 +182,7 @@ export function CreateShopDrawer({
             )}
           </div>
           <div>
-            <Text size="sm" fw={500} mb={4} id="new-shop-visibility">
+            <Text size="sm" fw={600} mb={4} id="new-shop-visibility">
               {t('admin.shop.visibility')}
             </Text>
             <SegmentedControl

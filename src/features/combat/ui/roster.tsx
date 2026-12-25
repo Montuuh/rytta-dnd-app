@@ -1,6 +1,6 @@
 import { ActionIcon, Button, Menu, Stack, Text, VisuallyHidden } from '@mantine/core'
-import { withMinus } from '@/shared/lib/signed'
 import { Modal } from '@/shared/ui/overlays'
+import { PlateNumber } from '@/shared/ui/plate-number'
 import { Ellipsis, Eraser, Play, UserMinus, UserPlus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { joinPlacement, type Combatant } from '../domain/combat'
@@ -147,19 +147,27 @@ export function JoinPreview({
   const { t } = useTranslation()
   if (total === null) return null
   const place = joinPlacement(combatants, total)
+  const plate = (value: number | null) => (
+    <PlateNumber
+      className="combat-join-init"
+      size="small"
+      value={value}
+      word={t('combat.initiative.label')}
+    />
+  )
   const neighbour = (combatant: Combatant | null) =>
     combatant && (
-      <li>
-        <span className="combat-join-init">{withMinus(combatant.initiative ?? '–')}</span>
+      <li className="rows-line">
+        {plate(combatant.initiative ?? null)}
         <span className="combat-join-name">{combatant.name}</span>
       </li>
     )
   return (
     <div className="combat-join">
-      <ol className="combat-join-order" aria-label={t('combat.join.preview')}>
+      <ol className="rows" aria-label={t('combat.join.preview')}>
         {neighbour(place.before)}
-        <li className="is-new">
-          <span className="combat-join-init">{total}</span>
+        <li className="rows-line" data-current>
+          {plate(total)}
           <span className="combat-join-name">
             <UserPlus size={16} aria-hidden="true" /> {name}
             <VisuallyHidden>, {t('combat.join.here')}</VisuallyHidden>

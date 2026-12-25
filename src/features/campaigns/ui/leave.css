@@ -33,15 +33,6 @@
   }
 }
 
-/* My campaigns: the card's role and its ⋯ menu share the first row. */
-.campaign-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  /* The 44px menu button sits in the card's corner without growing the row. */
-  margin: -10px -10px -6px 0;
-}
 .campaign-left {
   outline: none;
 }

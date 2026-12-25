@@ -50,9 +50,6 @@
   padding-inline: 8px;
   font-size: var(--fs-meta);
 }
-.party-level-actions .mantine-Button-root:not(.party-level-another) {
-  color: var(--app-accent);
-}
 .party-level-another.mantine-Button-root {
   color: var(--app-muted);
 }
@@ -74,13 +71,11 @@
 .party-level-stepper {
   display: inline-flex;
   align-items: stretch;
-  border: 1px solid color-mix(in srgb, var(--app-muted) 40%, var(--app-border));
+  border: 1px solid var(--leather-edge);
   border-radius: var(--r-2);
-  background: var(--app-surface);
-}
-
-.party-level-stepper:focus-within {
-  border-color: var(--app-accent);
+  background: var(--leather-body) var(--leather-2);
+  box-shadow: var(--leather-shadow);
+  color: var(--leather-ink);
 }
 
 .party-level-step {
@@ -91,7 +86,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--app-accent);
+  color: inherit;
   cursor: pointer;
   touch-action: manipulation;
   user-select: none;
@@ -115,6 +110,9 @@
   display: grid;
   place-items: center;
   min-width: 3rem;
+  box-shadow:
+    inset 1px 0 0 var(--leather-cut),
+    inset -1px 0 0 var(--leather-cut);
   font-size: var(--fs-stat);
   font-family: var(--mantine-font-family-headings);
   line-height: 1;

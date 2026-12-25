@@ -20,6 +20,7 @@ import {
 } from '../domain/preview-text'
 import { useAgo } from './use-ago'
 import { GolemGlyph } from '@/shared/ui/glyphs/drawings/golem'
+import '@/shared/ui/rows.css'
 import './ai-connections.css'
 
 type PendingContextValue = { open: () => void; waiting: Pending[] }
@@ -63,7 +64,7 @@ function PendingHost() {
         <span className="ai-toast">
           <span>{t('aiPending.toast', { count: fresh.length })}</span>
           <UnstyledButton
-            className="ai-toast-action"
+            className="quiet-word ai-toast-action"
             onClick={() => {
               notifications.hide(toastId)
               setOpened(true)
@@ -86,7 +87,7 @@ function PendingHost() {
         position="right"
         size="lg"
         title={t('aiPending.title')}
-        classNames={{ body: 'ai-pending-drawer-body', title: 'ai-pending-drawer-title' }}
+        classNames={{ body: 'ai-pending-drawer-body' }}
       >
         <PendingList
           list={pending.data ?? []}
@@ -110,9 +111,9 @@ export function AiPendingStrip({ above = false }: { above?: boolean } = {}) {
   const count = context?.waiting.filter((p) => p.campaign_id === campaign.id).length ?? 0
   if (!context || count === 0) return null
   return (
-    <section className="ai-strip" data-above={above || undefined} aria-label={t('aiPending.title')}>
-      <GolemGlyph size={22} aria-hidden="true" className="ai-strip-icon" />
-      <p className="ai-strip-text">{t('aiPending.strip', { count })}</p>
+    <section className="ai-waits" data-above={above || undefined} aria-label={t('aiPending.title')}>
+      <GolemGlyph size={22} aria-hidden="true" className="ai-waits-icon" />
+      <p className="ai-waits-text">{t('aiPending.strip', { count })}</p>
       <Button size="sm" variant="light" onClick={context.open}>
         {t('aiPending.review')}
       </Button>
@@ -172,7 +173,7 @@ function PendingList({
     return (
       <Text role="alert" className="ai-consent-help">
         {t('aiPending.loadError')}{' '}
-        <UnstyledButton className="ai-inline-retry" onClick={retry}>
+        <UnstyledButton className="quiet-word ai-inline-retry" onClick={retry}>
           {t('common.retry')}
         </UnstyledButton>
       </Text>
@@ -195,7 +196,7 @@ function PendingList({
         </Text>
       )}
       {here.length > 0 && (
-        <ul className="ai-pending-list">
+        <ul className="rows">
           {here.map((p) => (
             <PendingCard
               key={p.id}
@@ -212,7 +213,7 @@ function PendingList({
           <h3 id="ai-pending-elsewhere" className="ai-campaign-subtitle">
             {t('aiPending.elsewhere')}
           </h3>
-          <ul className="ai-pending-list">
+          <ul className="rows">
             {elsewhere.map((p) => (
               <PendingCard
                 key={p.id}
@@ -259,7 +260,7 @@ function PendingList({
           <h3 id="ai-pending-recent" className="ai-campaign-subtitle">
             {t('aiPending.recent')}
           </h3>
-          <ul className="ai-pending-list">
+          <ul className="rows">
             {decided.map((p) => (
               <PendingCard key={p.id} pending={p} busy={false} onDecide={run} />
             ))}
@@ -415,7 +416,7 @@ function PendingPicture({
       <span role="alert" className="ai-pending-note">
         {t('aiPending.pictureUnavailable')}{' '}
         <UnstyledButton
-          className="ai-inline-retry"
+          className="quiet-word ai-inline-retry"
           onClick={() => {
             retried.current = true
             void url.refetch()

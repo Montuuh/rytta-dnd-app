@@ -1,10 +1,11 @@
 /* RYT-263: the pieces the Player's card, "Ahora", the close and the calendar sheet share: the date
-   plate, the hour beside it and who comes. Semantic tokens; the leaf alone is paper in every theme. */
+   plate, the hour beside it and who comes. The leaf alone is paper in every theme. */
 
 /* ---------- The plate ---------- */
 .next-plate {
+  /* style-ok: the leaf is paper in every theme */
   --plate-leaf: #f0d6a4;
-  --plate-ink: #24150a;
+  --plate-ink: #24150a; /* style-ok: its ink */
   position: relative;
   display: grid;
   flex: none;
@@ -17,6 +18,7 @@
 }
 .next-plate[data-look='plain'],
 .next-plate[data-look='today'] {
+  /* style-ok: light and shade on the paper */
   background:
     radial-gradient(120% 90% at 20% 8%, rgb(255 244 214 / 0.75), transparent 60%),
     linear-gradient(transparent 55%, rgb(120 70 20 / 0.24)), var(--plate-leaf);
@@ -97,7 +99,7 @@
 }
 .next-moved svg {
   flex: none;
-  color: var(--app-accent);
+  color: var(--app-muted);
 }
 
 /* ---------- The hour beside it ---------- */
@@ -160,7 +162,7 @@
 .next-when-place > svg {
   flex: none;
   margin-top: 0.1875rem;
-  color: var(--app-accent);
+  color: var(--app-muted);
 }
 .next-when-aside {
   color: var(--app-muted);
@@ -294,7 +296,7 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: var(--app-surface);
+  background: var(--next-ground, var(--page-2));
 }
 .next-mark[data-answer='yes'] {
   background: var(--success);
@@ -311,5 +313,5 @@
   position: absolute;
   right: -5px;
   bottom: -3px;
-  box-shadow: 0 0 0 2.5px var(--app-surface);
+  box-shadow: 0 0 0 2.5px var(--next-ground, var(--page-2));
 }

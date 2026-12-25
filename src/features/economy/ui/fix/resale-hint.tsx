@@ -5,6 +5,7 @@ import { useTreasuryAnalysis } from '../../api'
 import { readResale } from '../../domain/marks'
 import { useTreasury } from '@/shared/ui/treasury-context'
 import { useFixText } from './use-fix-text'
+import './fix.css'
 
 /**
  * RYT-209: under the resale slider, where buying here and selling back starts to pay (M1), read

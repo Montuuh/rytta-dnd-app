@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import type { HeldEntry, WaitingRow } from '../../domain/dm-home'
 import { accepted, decisionOf, type RowCopy, type SettleHandlers } from './waiting-copy'
+import '@/shared/ui/rows.css'
 import './dm-home.css'
 
 /**
@@ -29,16 +30,16 @@ export function WaitingRowView({
   const rowSelector = `[data-row="${row.key}"]`
   if (copy.href)
     return (
-      <li className="dm-wait" data-row={row.key} data-thin={thin || undefined}>
-        <Link to={copy.href} className="dm-wait-link">
-          <span className="dm-wait-icon" aria-hidden="true">
-            <Icon size={16} />
+      <li className="rows-line dm-wait" data-row={row.key}>
+        <Link to={copy.href} className="rows-press">
+          <span className="rows-face" aria-hidden="true">
+            <Icon size={24} />
           </span>
-          <span className="dm-wait-text">
-            <span className="dm-wait-title user-copy">{copy.title}</span>
-            {copy.meta && <span className="dm-wait-meta user-copy">{copy.meta}</span>}
+          <span className="rows-words">
+            <span className="rows-name user-copy">{copy.title}</span>
+            {copy.meta && <span className="rows-note user-copy">{copy.meta}</span>}
           </span>
-          <ChevronRight size={18} aria-hidden="true" className="dm-wait-chevron" />
+          <ChevronRight size={18} aria-hidden="true" />
         </Link>
       </li>
     )
@@ -56,17 +57,17 @@ export function WaitingRowView({
   if (entry?.phase === 'held') {
     const done = settle.done(accepted(entry.decision))
     return (
-      <li className="dm-wait" data-row={row.key} data-thin={thin || undefined} data-settled="">
-        <span className="dm-wait-icon" data-settled="" aria-hidden="true">
-          {accepted(entry.decision) ? <Check size={16} /> : <X size={16} />}
+      <li className="rows-line dm-wait" data-row={row.key} data-settled="">
+        <span className="rows-face" aria-hidden="true">
+          {accepted(entry.decision) ? <Check size={22} /> : <X size={22} />}
         </span>
-        <span className="dm-wait-text">
-          <span className="dm-wait-title user-copy">{done.title}</span>
-          {done.meta && <span className="dm-wait-meta">{done.meta}</span>}
+        <span className="rows-words">
+          <span className="rows-name user-copy">{done.title}</span>
+          {done.meta && <span className="rows-note">{done.meta}</span>}
         </span>
         <Button
           variant="subtle"
-          className="dm-wait-undo"
+          className="rows-act"
           data-undo=""
           onClick={() => {
             handlers.undo(row.key)
@@ -82,35 +83,34 @@ export function WaitingRowView({
 
   const failure = entry?.phase === 'failed' ? entry.reason : null
   return (
-    <li className="dm-wait" data-row={row.key} data-thin={thin || undefined} tabIndex={-1}>
-      <span className="dm-wait-icon" aria-hidden="true">
-        <Icon size={16} />
+    <li className="rows-line dm-wait" data-row={row.key} tabIndex={-1}>
+      <span className="rows-face" aria-hidden="true">
+        <Icon size={24} />
       </span>
-      <span className="dm-wait-text">
-        <span className="dm-wait-title user-copy">{copy.title}</span>
+      <span className="rows-words">
+        <span className="rows-name user-copy">{copy.title}</span>
         {failure ? (
-          <span className="dm-wait-meta dm-wait-failure" role="alert">
+          <span className="rows-note" role="alert">
             {t('centre.waiting.failed')}
           </span>
         ) : (
-          copy.meta && <span className="dm-wait-meta user-copy">{copy.meta}</span>
+          copy.meta && <span className="rows-note user-copy">{copy.meta}</span>
         )}
       </span>
       {failure ? (
         <Button
           variant="outline"
-          className="dm-wait-accept"
+          className="rows-act"
           data-accept=""
           onClick={() => handlers.retry(row.key)}
         >
           {t('common.retry')}
         </Button>
       ) : (
-        <span className="dm-wait-actions">
+        <span className="rows-act">
           <Button
             // A thin line under Ahora stays quiet: text buttons, the card keeps the weight.
             variant={thin ? 'subtle' : 'outline'}
-            className="dm-wait-accept"
             data-accept=""
             onClick={() => decide(true)}
           >
@@ -119,7 +119,6 @@ export function WaitingRowView({
           <ActionIcon
             variant="subtle"
             size={44}
-            className="dm-wait-refuse"
             aria-label={settle.refuse}
             onClick={() => decide(false)}
           >

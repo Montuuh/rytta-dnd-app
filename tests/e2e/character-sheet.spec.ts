@@ -604,17 +604,17 @@ test('RYT-090 the portrait plate leads the sheet: add, view, remove and inspirat
   await expect(viewer).toHaveCount(0)
   await expect(page.getByText('Añadir retrato')).toBeVisible()
   await expect(page.locator('.portrait-plate-camera')).toBeFocused()
-  // At 150% text the plate grows and the ring stays inside the hero, never clipped.
+  // At 150% text the plate grows and the hit points stay inside the hero, never clipped.
   await page.addStyleTag({ content: 'html { font-size: 150%; }' })
   const hero = await page.locator('.panel-hero').boundingBox()
-  const ring = await page.locator('.sheet-ring').boundingBox()
+  const health = await page.locator('.sheet-health').boundingBox()
   // J2-41: "Add portrait" is a camera badge; it keeps its name and a 44px target.
   await expect(page.getByRole('button', { name: 'Añadir retrato' })).toHaveCount(1)
   const add = await page.locator('.portrait-plate-camera').boundingBox()
   expect(add!.width).toBeGreaterThanOrEqual(44)
   expect(add!.height).toBeGreaterThanOrEqual(44)
   const name = await page.locator('#sheet-name').boundingBox()
-  expect(ring!.x + ring!.width).toBeLessThanOrEqual(hero!.x + hero!.width)
+  expect(health!.x + health!.width).toBeLessThanOrEqual(hero!.x + hero!.width)
   expect(add!.y + add!.height).toBeLessThanOrEqual(name!.y)
   await audit(page, info.outputPath('sheet-plate-150.png'))
 })

@@ -1,4 +1,3 @@
-import { Check } from 'lucide-react'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { moments, type Moment } from '../../domain/reward'
@@ -18,11 +17,11 @@ export function MomentChoice({
   const { t } = useTranslation()
   const name = useId()
   return (
-    <fieldset className="rw-field">
-      <legend className="rw-legend">{t('reward.what')}</legend>
+    <fieldset className="eco-field">
+      <legend className="eco-legend">{t('reward.what')}</legend>
       <div className="rw-moments">
         {moments.map((moment) => (
-          <label key={moment} className="rw-moment">
+          <label key={moment} className="choice-key rw-moment">
             <input
               type="radio"
               name={name}
@@ -30,7 +29,6 @@ export function MomentChoice({
               checked={value === moment}
               onChange={() => onChange(moment)}
             />
-            <Check size={14} aria-hidden="true" />
             <span>{t(`reward.moment.${moment}`)}</span>
           </label>
         ))}

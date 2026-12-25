@@ -11,7 +11,6 @@ import {
   PackagePlus,
   Pencil,
   Radio,
-  Shield,
   Unlink,
   UserRound,
 } from 'lucide-react'
@@ -27,7 +26,7 @@ import type { PartyMember } from '../domain/party'
 import type { SheetSummary } from '../domain/sheet'
 import { useFaceEmblemOf } from './class-emblem'
 import { conditionGlyphs } from '@/shared/ui/glyphs/conditions'
-import { HpMeter } from './hp-meter'
+import { HealthTube } from '@/shared/ui/health-tube'
 import { DmCounters, type ResourceError } from './party-counters'
 import { lineFields, useClassLevel } from './party-ledger'
 import { partyLineState, type PartyLineState } from './party-line-state'
@@ -37,6 +36,7 @@ import { SackGlyph } from '@/shared/ui/glyphs/drawings/sack'
 import { ScrollGlyph } from '@/shared/ui/glyphs/drawings/scroll'
 import { TargetGlyph } from '@/shared/ui/glyphs/drawings/target'
 import { TiredEyeGlyph } from '@/shared/ui/glyphs/drawings/tired-eye'
+import './figure-medal.css'
 import './party-line.css'
 
 /**
@@ -149,11 +149,11 @@ export function DmLine({
         )}
         {state.armorClass !== null && (
           <span
-            className="party-line-ac"
+            className="party-line-ac figure-medal"
+            data-shape="shield"
             role="img"
             aria-label={t('party.liveAc', { value: state.armorClass })}
           >
-            <Shield strokeWidth={1.5} aria-hidden="true" />
             <span aria-hidden="true">{state.armorClass}</span>
           </span>
         )}
@@ -162,7 +162,7 @@ export function DmLine({
           {lineFields.map(({ field, icon: Icon, short }) => (
             <div key={field}>
               <dt>
-                <Icon size={16} aria-hidden="true" />
+                <Icon size={18} aria-hidden="true" />
                 <VisuallyHidden>{t(short)}</VisuallyHidden>
               </dt>
               <dd>
@@ -207,7 +207,7 @@ export function DmLine({
             )}
             <Link
               to={sheetPath}
-              className="party-quiet-link"
+              className="party-quiet-link btn btn-quiet"
               aria-label={t('party.openSheetOf', { name: character.name })}
             >
               {t('party.openSheet')}
@@ -231,7 +231,7 @@ function Life({ life }: { life: PartyLineState['life'] }) {
   if (!life)
     return (
       <div className="party-line-life">
-        <span className="party-line-meter party-meter" aria-hidden="true" />
+        <HealthTube className="party-line-meter" current={0} max={null} size="line" />
       </div>
     )
   const label = [
@@ -246,10 +246,11 @@ function Life({ life }: { life: PartyLineState['life'] }) {
         <span className="party-line-now">{life.current}</span>/{life.max}
         {life.temp > 0 && <span className="party-line-temp">+{life.temp}</span>}
       </span>
-      <HpMeter
+      <HealthTube
         className="party-line-meter"
-        ratio={life.ratio}
-        tempRatio={life.tempRatio}
+        current={life.current}
+        max={life.max}
+        temp={life.temp}
         tone={life.tone}
       />
     </div>
@@ -266,7 +267,7 @@ function Marks({ name, state }: { name: string; state: PartyLineState }) {
     <div className="party-line-marks">
       {levelUp !== null && (
         <p className="party-line-mark" data-kind="levelup">
-          <ArrowUpCircle size={14} aria-hidden="true" />
+          <ArrowUpCircle size={18} aria-hidden="true" />
           <span className="party-line-mark-full">{t('party.levelUpTo', { level: levelUp })}</span>
           <span className="party-line-mark-short" aria-hidden="true">
             {t('party.levelUpShort', { level: levelUp })}
@@ -275,7 +276,7 @@ function Marks({ name, state }: { name: string; state: PartyLineState }) {
       )}
       {concentration && (
         <p className="party-line-mark user-copy" data-kind="concentration">
-          <TargetGlyph size={16} aria-hidden="true" />
+          <TargetGlyph size={20} aria-hidden="true" />
           <span aria-hidden="true">{concentration}</span>
           <VisuallyHidden>{t('party.liveConcentration', { spell: concentration })}</VisuallyHidden>
         </p>
@@ -286,7 +287,7 @@ function Marks({ name, state }: { name: string; state: PartyLineState }) {
             const Icon = conditionGlyphs[condition]
             return (
               <li key={condition} className="party-line-mark" data-kind="condition">
-                <Icon size={16} aria-hidden="true" />
+                <Icon size={20} aria-hidden="true" />
                 {t(`srd.condition.${condition}`)}
               </li>
             )
@@ -305,7 +306,7 @@ function Marks({ name, state }: { name: string; state: PartyLineState }) {
       )}
       {exhaustion !== null && (
         <p className="party-line-mark" data-kind="exhaustion">
-          <TiredEyeGlyph size={16} aria-hidden="true" />
+          <TiredEyeGlyph size={20} aria-hidden="true" />
           {t('characters.exhaustion')} {exhaustion.toLocaleString(i18n.language)}
         </p>
       )}

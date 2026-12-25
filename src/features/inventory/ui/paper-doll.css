@@ -1,20 +1,225 @@
-/* RYT-098: the equipped item's picture sits beside the unequip row as its own button. */
-.picker-current {
-  display: flex;
-  align-items: stretch;
-  gap: 8px;
+/* RYT-271: what is worn sits in rings of metal, and an empty place is a hollow with the outline of what
+   goes there. The paintings are dark, so in a light theme the board is too (`.dark-ground`). */
+.paper-doll.dark-ground {
+  --app-text: #f8eedb;
+  --app-muted: #d2bd9e;
+  --app-focus: #f6c478;
 }
-.picker-current > .picker-row {
+.paper-doll {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas:
+    'neck head cloak'
+    'main portrait off'
+    'hands body ring1'
+    'belt feet ring2';
+  gap: 14px 6px;
+  justify-items: center;
+  padding: 18px 6px;
+  border-radius: var(--r-3);
+  background:
+    radial-gradient(
+      90% 60% at 50% 34%,
+      color-mix(in srgb, var(--mark) 15%, transparent),
+      transparent
+    ),
+    linear-gradient(180deg, var(--leather-2), var(--page-2));
+  box-shadow: var(--page-lift);
+  color: var(--app-text);
+}
+.doll-portrait {
+  grid-area: portrait;
+  align-self: center;
+}
+.doll-portrait .portrait-medallion {
+  border: 4px solid transparent;
+  background:
+    linear-gradient(var(--hollow), var(--hollow)) padding-box,
+    var(--metal-body) border-box;
+  box-shadow:
+    0 0 0 1px var(--metal-lip),
+    var(--lift-2);
+}
+.socket-head {
+  grid-area: head;
+}
+.socket-neck {
+  grid-area: neck;
+}
+.socket-cloak {
+  grid-area: cloak;
+}
+.socket-body {
+  grid-area: body;
+}
+.socket-hands {
+  grid-area: hands;
+}
+.socket-belt {
+  grid-area: belt;
+}
+.socket-feet {
+  grid-area: feet;
+}
+.socket-ring_1 {
+  grid-area: ring1;
+}
+.socket-ring_2 {
+  grid-area: ring2;
+}
+.socket-main_hand {
+  grid-area: main;
+  align-self: center;
+}
+.socket-off_hand {
+  grid-area: off;
+  align-self: center;
+}
+.doll-socket {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.socket {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--hollow);
+  box-shadow:
+    inset 0 0 0 1px var(--hollow-edge),
+    var(--hollow-shadow);
+  color: var(--leather-edge);
+}
+.socket[data-filled] {
+  background: var(--metal-body);
+  box-shadow:
+    inset 0 1px 0 var(--metal-hi),
+    0 0 0 1px var(--metal-lip),
+    var(--lift-2);
+}
+.socket-worn {
+  display: grid;
+  overflow: hidden;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--hollow);
+  box-shadow: 0 0 0 1px var(--metal-lip);
+  color: var(--app-text);
+}
+.socket-worn > img {
+  width: 100%;
+  height: 100%;
+}
+.socket-worn > .item-art {
+  filter: brightness(1.22) contrast(1.05);
+  scale: 1.08;
+}
+.socket[data-blocked] {
+  opacity: 0.5;
+}
+.socket:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 3px;
+}
+.socket-label {
+  max-width: 110px;
+  color: var(--app-muted);
+  font-size: var(--fs-13);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.doll-socket:has([data-filled]) .socket-label {
+  color: var(--app-text);
+  font-weight: 600;
+}
+.picker-quantity {
+  margin-inline-start: auto;
+}
+
+/* Armour and attacks under the board. */
+.doll-stats {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-top: 20px;
+}
+.ac-medallion {
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  color: var(--app-text);
+}
+.ac-medallion svg {
+  fill: var(--page-1);
+  stroke: var(--rule);
+}
+.ac-medallion span {
+  position: absolute;
+  font-family: var(--font-title);
+  font-size: var(--fs-24);
+  font-variant-numeric: lining-nums;
+  font-weight: 600;
+}
+.doll-attacks {
   flex: 1;
   min-width: 0;
 }
-.picker-picture {
-  flex: none;
-  width: 52px;
-  min-height: 52px;
-  border-radius: var(--r-3);
-  background: var(--app-raised);
-  border: 1px solid var(--app-border);
-  box-shadow: inset 0 0 0 2px
-    color-mix(in srgb, var(--rarity, var(--rarity-common)) 55%, transparent);
+.doll-attacks-title {
+  margin: 0;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--font-title);
+  font-size: var(--fs-h3);
+  font-weight: 600;
+}
+
+/* One attack to a ruled line: its name and bonus, the damage, and what the bonus is made of. */
+.attack-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.attack-lines li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 12px;
+  align-items: baseline;
+  padding: 8px 0;
+}
+.attack-lines li + li {
+  border-top: 1px solid var(--hairline);
+}
+.attack-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.attack-bonus {
+  white-space: nowrap;
+}
+.attack-value {
+  font-family: var(--font-title);
+  font-size: var(--fs-20);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 700;
+}
+.attack-label,
+.attack-damage,
+.attack-breakdown {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.attack-damage,
+.attack-breakdown {
+  grid-column: 1 / -1;
 }

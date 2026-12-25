@@ -1,22 +1,15 @@
-/* RYT-254: the Player's news, written as a field journal. A thread runs down the left of the
- * tray; each day or session is a small diamond on it, each arrival a stamped round chip. Unseen
- * rows read in full ink with a gold dot; seen rows settle into the paper. */
+/* RYT-254: the Player's news as ruled lines under their day or session. Unseen lines read in full ink with
+ * a dot of the mark; seen ones go quiet. */
 
 /* ---- bell ---------------------------------------------------------------------------------- */
-.nw-bell {
-  padding-inline: 0;
-}
-.nw-bell[aria-expanded='true'] {
-  border-color: var(--app-accent);
-}
 .nw-bell-count {
   min-width: 18px;
   padding: 0 4px;
+  background: var(--metal-body);
+  color: var(--metal-ink);
   font-size: var(--fs-tag);
   font-weight: 700;
-  background: var(--app-accent);
-  color: var(--app-on-accent);
-  box-shadow: 0 0 0 2px var(--app-bg);
+  box-shadow: 0 0 0 1px var(--metal-edge);
 }
 
 /* ---- tray ---------------------------------------------------------------------------------- */
@@ -35,176 +28,53 @@
   height: 4px;
   margin: 8px auto 0;
   border-radius: var(--r-1);
-  background: var(--app-border);
+  background: var(--rule);
 }
 .nw-tray-sheet .nw-tray-head {
   border-radius: var(--r-3) var(--r-3) 0 0;
 }
 .nw-tray-head {
   background: var(--app-surface);
-  border-bottom: 1px solid var(--app-border);
   padding-block: 4px;
 }
-.nw-tray-title {
-  font-family: var(--font-title);
-  font-size: var(--fs-h3);
-  font-weight: 650;
-  color: var(--app-text);
-}
 .nw-tray-body {
-  padding-top: 4px;
   padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
 }
-.nw-journal {
-  position: relative;
-  display: grid;
-}
 .nw-groups {
-  position: relative;
   display: grid;
-}
-.nw-groups::before {
-  content: '';
-  position: absolute;
-  left: 22px;
-  top: 18px;
-  bottom: 28px;
-  width: 1px;
-  background: linear-gradient(var(--app-border), var(--app-border) 75%, transparent);
-}
-.nw-group {
-  display: grid;
+  gap: 20px;
 }
 .nw-day {
-  position: relative;
-  margin: 12px 0 2px;
-  padding-left: 48px;
-  font-family: var(--font-title);
-  font-style: italic;
-  font-weight: 500;
-  font-size: var(--fs-meta);
-  color: var(--app-text);
-}
-.nw-day::before {
-  content: '';
-  position: absolute;
-  left: 18px;
-  top: 0.45em;
-  width: 8px;
-  height: 8px;
-  transform: rotate(45deg);
-  background: var(--app-surface);
-  border: 1px solid var(--app-muted);
+  margin: 0 0 6px;
+  font: italic 500 var(--fs-17) / 1.3 var(--font-title);
+  color: var(--app-muted);
 }
 .nw-list {
   container-type: inline-size;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
 }
-.nw-entry .nw-row {
-  position: relative;
+.nw-row {
   flex-wrap: nowrap;
-  align-items: center;
-  gap: 12px;
-  min-height: 56px;
-  padding: 6px 8px;
-  border-radius: var(--r-2);
+}
+.nw-face-of {
+  width: 40px;
+  min-height: 40px;
   color: var(--app-muted);
-  text-decoration: none;
 }
-.nw-entry .nw-row:hover {
-  background: var(--app-hover, var(--app-raised));
+/* One semantic tone where the news is good or bad; the glyph, not the colour, says what it is. */
+.nw-face-of[data-family='yes'] {
+  color: var(--success);
 }
-.nw-entry .nw-row:focus-visible {
-  outline: 3px solid var(--app-focus);
-  outline-offset: -3px;
+.nw-face-of[data-family='no'] {
+  color: var(--danger);
 }
-.nw-chip {
-  --tone: var(--app-muted);
-  position: relative;
-  z-index: 1;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  align-self: center;
-  translate: none;
-  /* A stamp on the journal's thread: neutral paper, the tone only in its ring and glyph. */
-  background: var(--app-surface);
-  border: 1px solid currentColor;
-  color: var(--tone);
-  overflow: hidden;
-}
-/* One semantic tone per kind family; the glyph, not the colour, says what it is. */
-.nw-chip[data-family='loot'] {
-  --tone: var(--app-accent);
-}
-.nw-chip[data-family='gold'] {
-  --tone: var(--gold-accent);
-}
-.nw-chip[data-family='yes'] {
-  --tone: var(--success);
-}
-.nw-chip[data-family='no'] {
-  --tone: var(--danger);
-}
-.nw-chip[data-family='world'] {
-  --tone: var(--info);
-}
-.nw-entry:not([data-new]) .nw-chip {
-  border-color: var(--app-border);
-}
-.nw-thumb {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-}
-.nw-thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.nw-text {
-  min-width: 0;
-  gap: 2px;
-}
-.nw-title {
-  display: block;
-  font-size: var(--fs-body);
-  font-weight: 600;
-  line-height: 1.3;
+.nw-entry:not([data-new]) .nw-title {
   color: var(--app-muted);
-  overflow-wrap: anywhere;
-}
-.nw-entry[data-new] .nw-title {
-  color: var(--app-text);
-}
-.nw-title,
-.nw-detail {
-  /* The kit clamps titles to one line and descriptions to two: a gold balance or the DM's note
-   * must read whole, at any text size. */
-  -webkit-line-clamp: none;
-  line-clamp: none;
-  overflow: visible;
-}
-.nw-detail {
-  display: block;
-  margin: 0;
-  font-size: var(--fs-meta);
-  font-style: italic;
-  line-height: 1.35;
-  color: var(--app-muted);
-  overflow-wrap: anywhere;
+  font-weight: 400;
 }
 .nw-entry[data-undone] .nw-title s {
   text-decoration-thickness: 1.5px;
 }
 .nw-undone {
-  font-style: normal;
   font-weight: 600;
   color: var(--app-text);
 }
@@ -215,14 +85,14 @@
   align-items: center;
   gap: 6px;
   padding-top: 4px;
-  font-size: var(--fs-tag);
+  font-size: var(--fs-13);
   color: var(--app-muted);
 }
 .nw-dot {
-  width: 7px;
-  height: 7px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
-  background: var(--app-accent);
+  background: var(--mark);
 }
 .nw-more {
   margin-top: 12px;
@@ -231,7 +101,6 @@
 .nw-end {
   margin: 14px 0 0;
   padding: 10px 8px 0;
-  border-top: 1px solid var(--app-border);
   text-align: center;
   font-family: var(--font-title);
   font-style: italic;
@@ -277,8 +146,8 @@
   padding: 6px 8px;
 }
 .nw-skeleton-chip {
-  width: 30px;
-  height: 30px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   flex: none;
 }
@@ -297,7 +166,7 @@
 
 /* ---- notice -------------------------------------------------------------------------------- */
 .nw-notice {
-  border: 1px solid color-mix(in srgb, var(--app-accent) 55%, var(--app-border));
+  border: 1px solid var(--leather-edge);
   background: var(--app-raised);
 }
 /* At any text size the notice stays whole: two lines of title, two of summary, and "Ver"
@@ -354,7 +223,6 @@
   padding: 0 10px;
   border-radius: var(--r-2);
   font-weight: 600;
-  color: var(--app-accent);
 }
 .nw-notice-action:focus-visible {
   outline: 3px solid var(--app-focus);
@@ -363,68 +231,32 @@
 
 /* ---- loot card ----------------------------------------------------------------------------- */
 .nw-loot {
-  background: var(--app-surface);
-  border: 1px solid color-mix(in srgb, var(--app-accent) 45%, var(--app-border));
   border-radius: var(--r-3);
-  box-shadow:
-    0 20px 50px rgb(0 0 0 / 0.45),
-    0 0 60px color-mix(in srgb, var(--app-accent) 16%, transparent);
+  background: var(--page-body);
+  box-shadow: var(--lift-3);
 }
 .nw-loot-body {
   display: grid;
   gap: 6px;
   padding: 12px;
 }
-/* RYT-265: what arrives lies on the wood of the stash's table, dark in every theme, since the
- * paintings have a dark ground and melt into it. */
+/* RYT-265: what arrives lies on the wood of the stash's table. Three things share a narrow phone's
+ * width: each gives a little, whole. */
 .nw-loot-art {
+  --thing-size: min(100px, 28cqi);
+  container-type: inline-size;
   display: flex;
   align-items: center;
   justify-content: center;
   height: 186px;
   border-radius: var(--r-2);
   overflow: hidden;
-  isolation: isolate;
-  color: #e6d3b1;
-  background:
-    radial-gradient(70% 80% at 50% 45%, rgba(255, 170, 80, 0.22), transparent),
-    repeating-linear-gradient(
-      180deg,
-      rgba(6, 3, 1, 0.85) 0 2px,
-      rgba(255, 196, 130, 0.09) 2px 4px,
-      transparent 4px 60px,
-      rgba(6, 3, 1, 0.22) 93px
-    ),
-    #23160d;
 }
-/* Three of them share a narrow phone's width: each gives a little, whole. */
-.nw-loot-art img.item-art {
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 100%;
-  object-fit: contain;
-  mix-blend-mode: lighten;
-  mask-image: radial-gradient(closest-side, #000 78%, transparent);
+.nw-loot-art[data-count='1'] > .thing {
+  --thing-size: 172px;
 }
-.nw-loot-art[data-count='3'] img.item-art:nth-child(2) {
-  margin-inline: -14px;
-}
-.nw-loot-print {
-  flex: 0 1 auto;
-  min-width: 0;
-  display: grid;
-  grid-template-columns: minmax(0, auto);
-  place-items: center;
-}
-.nw-loot-print img:not(.item-art) {
-  max-width: 100%;
-  max-height: 162px;
-  border-radius: var(--r-2);
-}
-.nw-loot-art[data-count='2'] .nw-loot-print img:not(.item-art),
-.nw-loot-art[data-count='3'] .nw-loot-print img:not(.item-art) {
-  max-height: 96px;
-  max-width: min(96px, 100%);
+.nw-loot-art > .nw-loot-lead {
+  --thing-size: min(138px, 38cqi);
 }
 .nw-loot-title {
   display: grid;
@@ -447,12 +279,15 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--app-raised);
-  border: 1px solid var(--app-accent);
+  border: 1px solid var(--leather-edge);
+  background: var(--hollow);
   color: var(--app-text);
   font-family: var(--font-title);
   font-size: var(--fs-13);
   font-weight: 650;
+}
+.nw-face::before {
+  content: attr(data-letter);
 }
 .nw-loot-name {
   display: block;
@@ -483,7 +318,7 @@
 .nw-loot-stash {
   margin-top: 6px;
   padding-top: 8px;
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--hairline);
 }
 .nw-loot-lines,
 .nw-loot-stash {
@@ -519,35 +354,28 @@
   gap: 6px;
   font-size: var(--fs-meta);
   font-weight: 600;
-  color: var(--app-accent);
 }
 .nw-hub-dot {
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
-  background: var(--app-accent);
+  background: var(--mark);
 }
 
 /* Narrow phones and large text: the time leaves the title its width and sits under it. */
 @container (max-width: 22em) {
-  .nw-entry .nw-row {
+  .nw-row {
     flex-wrap: wrap;
     row-gap: 2px;
   }
-  .nw-entry .nw-chip {
+  .nw-face-of {
     align-self: flex-start;
   }
-  .nw-entry .nw-text {
-    flex: 1 1 calc(100% - 44px);
+  .nw-text {
+    flex: 1 1 calc(100% - 52px);
   }
-  .nw-entry .nw-time {
+  .nw-time {
     flex-basis: 100%;
-    padding: 0 0 0 42px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .nw-entry .nw-row {
-    transition: none;
+    padding: 0 0 0 52px;
   }
 }

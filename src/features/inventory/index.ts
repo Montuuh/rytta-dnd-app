@@ -5,6 +5,8 @@ export { SheetAttacks } from './ui/sheet-attacks'
 export { inventoryQuery, useCampaignPortraits, useCopyPackPictures } from './api'
 export { ItemIcon } from './ui/item-icon'
 export { ItemThing } from './ui/item-thing'
+export { LyingThing } from './ui/lying-thing'
+export { ItemNote } from './ui/item-note'
 export { EmptyPanel } from './ui/empty-panel'
 export { useItemPicture } from './ui/item-picture'
 export {
@@ -71,7 +73,7 @@ export { useWeightFormat } from './ui/use-weight'
 export { DefinitionEditor, type GiveOutcome } from './ui/definition-editor'
 export type { EditorStart } from './ui/forge'
 export { DeleteItemDialog } from './ui/delete-item'
-export { categoryIcons, rarityPips } from './ui/item-visuals'
+export { categoryIcons } from './ui/item-visuals'
 export type { BasicItem } from './domain/basic-items'
 export {
   categoryIconDefaults,

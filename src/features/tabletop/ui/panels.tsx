@@ -285,7 +285,6 @@ export function TokensPanel({
         <TileGroup
           legend={t('tabletop.token.color')}
           className="tt-tiles-compact"
-          seal={false}
           value={color}
           onChange={setColor}
           options={tokenColors.map((c) => ({
@@ -355,7 +354,6 @@ export function PropsPanel({
       <TileGroup
         legend={t('tabletop.props.category')}
         className="tt-tiles-compact"
-        seal={false}
         value={category}
         onChange={setCategory}
         options={(['all', ...propCategories] as const).map((c) => ({
@@ -699,7 +697,7 @@ export function AudioPanel({
             <button
               key={s}
               type="button"
-              className="tt-effect"
+              className="tt-effect btn btn-leather"
               onClick={() => {
                 send({ kind: 'live', patch: { sound: s } })
                 if (listenHere) engine.playEffect(s)
@@ -707,7 +705,7 @@ export function AudioPanel({
             >
               {(() => {
                 const Glyph = effectGlyphs[s]
-                return <Glyph size={16} aria-hidden="true" className="tt-effect-glyph" />
+                return <Glyph size={16} aria-hidden="true" />
               })()}
               {t(`tabletop.effect.${s}`)}
             </button>
@@ -881,7 +879,6 @@ export function ScenePanel({
         <TileGroup
           legend={t('tabletop.scene.ground')}
           className="tt-tiles-compact"
-          seal={false}
           value={scene.ground}
           onChange={(ground) => save({ ground })}
           options={grounds.map((g) => ({

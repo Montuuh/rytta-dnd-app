@@ -47,7 +47,7 @@ test('the gear opens the Settings drawer over the page; toggles live there', asy
   await expect(settings.getByRole('radiogroup')).toHaveCount(4)
   const groups = await settings
     .getByRole('radiogroup')
-    .evaluateAll((list) => list.map((el) => el.getAttribute('class')))
+    .evaluateAll((list) => list.map((el) => [...el.classList].at(-1)))
   expect(groups).toEqual(['language-picker', 'theme-picker', 'language-picker', 'language-picker'])
   for (const group of ['Tema', 'Idioma', 'Peso', 'Distancias'])
     await expect(settings.getByRole('radiogroup', { name: group })).toBeVisible()

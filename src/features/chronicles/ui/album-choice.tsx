@@ -72,7 +72,7 @@ export function AlbumRow({
         {t('showing.fromAlbum')}
       </h3>
       <Link
-        className="chr-choice-whole"
+        className="chr-choice-whole quiet-word"
         to={to}
         onClick={(event) => {
           if (event.ctrlKey || event.metaKey || event.shiftKey) return

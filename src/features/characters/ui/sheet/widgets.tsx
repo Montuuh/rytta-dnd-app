@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { SheetLayer } from './sheet-layer'
 import { ActionIcon, Drawer, Group, Text } from '@mantine/core'
 import { Minus, Plus } from 'lucide-react'
@@ -119,6 +119,29 @@ export function Stepper({
   )
 }
 
+/** What is left of a resource, cut into its uses while they can be told apart. The figures beside it
+ * say it in words. */
+export function UseMeter({
+  left,
+  max,
+  className,
+}: {
+  left: number
+  max: number
+  className?: string
+}) {
+  const style = { '--uses': max <= 12 ? Math.max(1, max) : 1 } as CSSProperties
+  return (
+    <span
+      className={className ? `use-meter ${className}` : 'use-meter'}
+      style={style}
+      aria-hidden="true"
+    >
+      <span style={{ width: `${(left / Math.max(1, max)) * 100}%` }} />
+    </span>
+  )
+}
+
 /** Large pools (Lay on Hands, Sorcery Points): spend and restore with a stepper, not 50 pips. */
 export function Counter({
   name,
@@ -158,9 +181,7 @@ export function Counter({
       >
         <Minus size={18} aria-hidden="true" />
       </ActionIcon>
-      <div className="counter-meter" aria-hidden="true">
-        <span style={{ width: `${(left / Math.max(1, max)) * 100}%` }} />
-      </div>
+      <UseMeter left={left} max={max} className="counter-meter" />
       <ActionIcon
         size={44}
         variant="default"

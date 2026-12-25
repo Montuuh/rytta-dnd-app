@@ -71,7 +71,7 @@ export function HistoryBlock({
           return (
             <li key={item.id} className="history-item">
               <span className="history-glyph" aria-hidden="true">
-                <Icon size={16} />
+                <Icon size={20} />
               </span>
               <div className="history-body">
                 <div className="history-head">

@@ -1,17 +1,14 @@
-/* RYT-073 table panel sheet. The HP ring is the one bold element; everything else stays
-   quiet: plain stat cells, ability medals and tiles that open a sheet. Tokens only. */
+/* The character sheet (RYT-073, RYT-090, RYT-272). One page with the portrait at its head and, under it,
+   the hit points in their tube and the figures parted by hairlines; then ruled lists. No box holds
+   another. The abilities are in abilities.css and what the blocks open in blocks.css. */
 
 .panel-sheet {
   padding-bottom: 8px;
 }
-
-.panel-layout {
-  display: grid;
-  gap: 16px;
-}
+.panel-layout,
 .panel-main {
   display: grid;
-  gap: 16px;
+  gap: 24px;
   min-width: 0;
 }
 @media (min-width: 48em) {
@@ -20,36 +17,39 @@
     align-items: start;
   }
 }
+.panel-section-title {
+  margin: 0 0 8px;
+  font-size: var(--fs-h3);
+}
+.sheet-tabs .mantine-Tabs-tab {
+  min-height: 44px;
+}
+.srd-license {
+  max-width: 70ch;
+}
+.block-sheet-title {
+  font-family: var(--font-title);
+  font-size: var(--fs-h3);
+}
 
-/* RYT-090 hero: the portrait plate leads (full-bleed on phones), the name sits on it and the
-   HP ring rides its lower edge; AC and initiative are featured, the rest is one quiet line. */
+/* --- The head: portrait, health and figures. --- */
 .panel-hero {
-  /* The HP ring's size follows the root text size, like Mantine's rem-based RingProgress. */
-  --sheet-ring: 7.25rem;
   position: relative;
   display: grid;
   gap: 14px;
-  padding-bottom: 16px;
+  padding-bottom: 20px;
   border-radius: var(--r-3);
-  background: var(--app-raised);
-  border: 1px solid var(--app-border);
-  overflow: hidden;
-  --hp-tone: var(--success);
+  background: var(--page-body);
+  box-shadow: var(--page-lift);
 }
 .panel-hero > :not(.sheet-plate) {
+  min-width: 0;
   margin-inline: 16px;
-}
-.panel-hero.hp-wounded {
-  --hp-tone: var(--warn);
-}
-.panel-hero.hp-critical {
-  --hp-tone: var(--danger);
 }
 @media (max-width: 47.99em) {
   .panel-hero {
     margin-inline: -16px;
     border-radius: 0;
-    border-inline: 0;
   }
   .sheet-header .refresh-stamp {
     position: absolute;
@@ -60,12 +60,17 @@
     white-space: nowrap;
   }
 }
-/* The plate grows with long names and 150% text; the top padding keeps its content clear
-   of the inspiration badge. */
+/* The plate grows with long names and 150% text; the top padding keeps its content clear of the
+   inspiration. */
 .sheet-plate {
   --plate-ratio: 80%;
-  --plate-shade: var(--app-raised);
+  --plate-shade: var(--page-1);
   --plate-shade-top: -20px;
+  /* The shade behind the name is wider than the plate. */
+  overflow: clip;
+  border-radius: inherit;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
 }
 .sheet-plate .portrait-plate-content {
   padding-top: 68px;
@@ -75,7 +80,7 @@
     --plate-ratio: 66%;
   }
 }
-/* The plate melts into the card so the name reads on any picture. */
+/* The plate melts into the page so the name reads on any picture. */
 .sheet-plate .portrait-plate-art::after {
   content: '';
   position: absolute;
@@ -83,23 +88,22 @@
   pointer-events: none;
   background: linear-gradient(
     to bottom,
-    transparent 36%,
-    color-mix(in srgb, var(--app-raised) 72%, transparent) 70%,
-    var(--app-raised) 100%
+    transparent 40%,
+    color-mix(in srgb, var(--page-1) 72%, transparent) 74%,
+    var(--page-1) 100%
   );
 }
 .sheet-plate .sheet-plate-identity {
   position: relative;
   z-index: 1;
-  margin-top: auto;
-  /* The name sits above the strip of plate that the ring overlaps, at full width. */
-  padding: 0 16px calc(var(--sheet-ring) * 0.42 + 8px);
   display: grid;
   gap: 2px;
+  margin-top: auto;
+  padding: 0 16px;
   pointer-events: none;
   text-shadow:
-    0 0 12px var(--app-raised),
-    0 0 3px var(--app-raised);
+    0 0 12px var(--page-1),
+    0 0 3px var(--page-1); /* style-ok: the ground of the page behind the letters */
 }
 .sheet-plate-identity h1 {
   margin: 0;
@@ -110,191 +114,216 @@
   text-wrap: balance;
 }
 .sheet-plate-sub {
+  color: var(--app-text);
   font-size: var(--fs-meta);
   line-height: 1.35;
-  color: var(--app-text);
 }
 .sheet-inspiration {
   position: absolute;
   top: 12px;
   inset-inline-start: 12px;
   z-index: 2;
+  padding-inline: 12px 14px;
+  font-size: var(--fs-meta);
+}
+.sheet-inspiration[aria-pressed='true'] svg,
+span.sheet-inspiration svg {
+  fill: currentColor;
+}
+/* Somebody else's: it says it and is not pressed. */
+span.sheet-inspiration {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 44px;
-  padding: 0 14px 0 12px;
-  border-radius: var(--r-3);
+  min-height: 36px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-1);
+  background: var(--page-1);
+  color: var(--app-text);
+  font-weight: 600;
+}
+
+/* Hit points: the figure is the button of the pad, and its press area is the whole line with the tube. */
+.sheet-health {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px 12px;
+}
+.sheet-health-words {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  min-width: 0;
+  font-size: var(--fs-body);
+  line-height: 1.35;
+}
+.sheet-health-words .glossary-term {
+  z-index: 1;
+}
+.hp-temp {
+  color: var(--info);
   font-size: var(--fs-meta);
   font-weight: 600;
-  color: var(--app-text);
-  background: color-mix(in srgb, var(--app-bg) 78%, transparent);
-  border: 2px solid color-mix(in srgb, var(--app-text) 35%, transparent);
-  cursor: pointer;
 }
-span.sheet-inspiration,
-.sheet-inspiration[aria-pressed='true'] {
-  background: var(--app-accent);
-  border-color: var(--app-bg);
-  color: var(--app-on-accent);
+.sheet-exhaustion {
+  color: var(--exhaustion-accent);
+  font-size: var(--fs-meta);
+  font-weight: 600;
 }
-span.sheet-inspiration svg,
-.sheet-inspiration[aria-pressed='true'] svg {
-  fill: currentColor;
-}
-span.sheet-inspiration {
-  cursor: default;
-}
-.sheet-inspiration:focus-visible {
-  outline: 3px solid var(--app-focus);
-  outline-offset: 2px;
-}
-/* Stats and ring share a row while the stats keep 13rem; with larger text they wrap and
-   wrap-reverse keeps the ring on top, riding the plate's edge. */
-.sheet-vitals {
+.sheet-health-open,
+.sheet-health-read {
   display: flex;
-  flex-wrap: wrap-reverse;
-  align-items: flex-end;
-  gap: 12px;
+  align-items: end;
+  justify-content: end;
+  min-width: 44px;
+  min-height: 44px;
 }
-.sheet-ring {
-  order: 2;
-  position: relative;
-  z-index: 2;
-  display: grid;
-  justify-items: center;
-  align-self: flex-end;
-  gap: 4px;
-  flex: 0 0 auto;
-  max-width: 100%;
-  margin-top: calc(var(--sheet-ring) * -0.42);
-  margin-inline-start: auto;
-  text-align: center;
+.sheet-health-open::after {
+  content: '';
+  position: absolute;
+  inset: -6px -8px;
+  border-radius: var(--r-2);
 }
-.sheet-ring-meta {
-  max-width: 10rem;
+.sheet-health-open:focus-visible {
+  outline: none;
 }
-.sheet-ring .hp-ring {
-  border-radius: 50%;
-  background: var(--app-raised);
-  box-shadow: 0 0 0 4px var(--app-raised);
+.sheet-health-open:focus-visible::after {
+  outline: 3px solid var(--app-focus);
 }
-.sheet-ring .hp-current {
-  font-size: var(--fs-32);
-}
-.sheet-ring .hp-ring svg circle {
-  transition: stroke-dasharray 320ms ease-out;
-}
-.sheet-ring-meta {
-  display: grid;
-  gap: 2px;
-  line-height: 1.3;
-}
-.sheet-featured,
-.sheet-edit-stats {
-  order: 1;
-  flex: 1 1 13rem;
-  min-width: 0;
-  align-self: flex-start;
-}
-.panel-sheet[data-editing] .sheet-edit-stats {
-  flex-basis: 100%;
-}
-/* On phones an edit starts with its fields: a low plate, and no ring that only reads, nor its room. */
-@media (max-width: 47.99em) {
-  .panel-sheet[data-editing] .sheet-plate {
-    --plate-ratio: 34%;
-  }
-  .panel-sheet[data-editing] .sheet-plate .sheet-plate-identity {
-    padding-bottom: 0;
-  }
-  .panel-sheet[data-editing] .sheet-ring {
-    display: none;
+@media (hover: hover) {
+  .sheet-health-open:hover::after {
+    background: var(--lit);
   }
 }
-.sheet-edit-stats {
-  display: grid;
-  gap: 12px;
+.sheet-health-figure {
+  font-family: var(--font-title);
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
 }
-.sheet-featured {
+.hp-current {
+  font-size: var(--fs-40);
+  font-weight: 700;
+}
+.hp-max {
+  color: var(--app-muted);
+  font-size: var(--fs-22);
+}
+.sheet-health > .health-tube {
+  grid-column: 1 / -1;
+}
+
+/* The figures: one piece parted by hairlines. */
+.sheet-figures {
+  container-type: inline-size;
+  border-top: 1px solid var(--hairline);
+}
+.sheet-figures dl {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
   margin: 0;
 }
-.sheet-featured-cell {
-  display: flex;
-  flex-direction: column-reverse;
-  justify-content: flex-end;
-  gap: 4px;
+.sheet-figures dt {
   min-width: 0;
-  padding: 10px 10px 8px;
-  border-radius: var(--r-3);
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
-}
-.sheet-featured-cell dt {
+  color: var(--app-muted);
   font-size: var(--fs-13);
   line-height: 1.25;
-  color: var(--app-muted);
   overflow-wrap: break-word;
   hyphens: auto;
 }
-/* Smaller label text: the term's invisible hit area grows to keep 44px (WCAG 2.5.8). */
-.sheet-featured-cell dt .glossary-term::after,
-.panel-stat dt .glossary-term::after {
-  inset-block: -14px;
-}
-/* The statline labels are 0.72rem (about 14px tall): reach 44px from a smaller line box. */
-.sheet-statline dt .glossary-term::after {
-  inset-block: -16px;
-}
-.sheet-featured-cell dd {
-  display: flex;
-  align-items: center;
-  min-height: 52px;
+.sheet-figures dd {
   margin: 0;
   font-family: var(--font-title);
-  font-size: var(--fs-32);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 700;
   line-height: 1;
-  font-variant-numeric: tabular-nums;
 }
-.sheet-shield {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 52px;
-  font-size: var(--fs-24);
-  color: var(--app-accent);
-  background: color-mix(in srgb, var(--app-accent) 16%, var(--app-surface));
-  clip-path: polygon(50% 0, 100% 13%, 93% 62%, 50% 100%, 7% 62%, 0 13%);
+/* Small words: the term's invisible hit area still reaches 44px. */
+.sheet-figures dt .glossary-term::after,
+.panel-stat dt .glossary-term::after {
+  inset-block: -15px;
 }
-.sheet-bolt {
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  font-size: var(--fs-24);
-  color: var(--app-accent);
-  background: color-mix(in srgb, var(--app-accent) 16%, var(--app-surface));
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+.sheet-featured {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-bottom: 1px solid var(--hairline);
+}
+.sheet-featured-cell {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 6px;
+}
+.sheet-featured-cell dt {
+  color: var(--app-text);
+  font-size: var(--fs-meta);
+}
+.sheet-figures dl > div + div {
+  box-shadow: inset 1px 0 0 var(--hairline);
+}
+.sheet-featured-cell + .sheet-featured-cell {
+  padding-inline-start: 16px;
+}
+.sheet-statline {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.sheet-statcell {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px 4px 10px;
+  text-align: center;
+}
+.sheet-statcell dt {
+  overflow-wrap: anywhere;
+}
+.sheet-statcell dd {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  font-size: var(--fs-22);
+}
+/* Large text: two and two. */
+@container (max-width: 18rem) {
+  .sheet-featured-cell {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .sheet-statline {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sheet-figures dl > .sheet-statcell:nth-child(odd) {
+    box-shadow: none;
+  }
+  .sheet-statcell:nth-child(n + 3) {
+    border-top: 1px solid var(--hairline);
+  }
 }
 .stat-breakdown-trigger {
   position: relative;
   z-index: 1;
-  min-width: 44px;
-  min-height: 44px;
   display: inline-flex;
   align-items: center;
-  border-radius: var(--r-2);
+  min-width: 44px;
+  min-height: 44px;
   padding: 2px 6px;
-  margin: -2px -6px;
+  border-radius: var(--r-2);
   text-align: start;
-  transition: background-color 140ms ease-out;
 }
-.stat-breakdown-trigger:hover,
 .stat-breakdown-trigger[aria-expanded='true'] {
-  background: color-mix(in srgb, var(--app-accent) 10%, transparent);
+  background: var(--lit);
+}
+@media (hover: hover) {
+  .stat-breakdown-trigger:hover {
+    background: var(--lit);
+  }
 }
 .stat-breakdown-trigger:focus-visible {
   outline: 3px solid var(--app-focus);
@@ -302,37 +331,29 @@ span.sheet-inspiration {
 }
 .sheet-stat-stack {
   display: inline-flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-}
-.sheet-statline .sheet-stat-stack {
-  flex-direction: row;
-  align-items: baseline;
   flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
   gap: 3px 6px;
+}
+.sheet-featured .sheet-stat-stack {
+  flex-direction: column;
+  align-items: center;
 }
 .sheet-stat-unit {
   font-size: var(--fs-meta);
 }
-.sheet-stat-formula {
-  font-family: var(--mantine-font-family);
-  font-size: var(--fs-13);
-  font-weight: 600;
-  line-height: 1.2;
-  color: var(--app-muted);
-  white-space: nowrap;
-}
-/* A value set by hand: a pencil and a lowercase word, no badge. */
+.sheet-stat-formula,
 .sheet-stat-manual {
   display: inline-flex;
   align-items: center;
   gap: 3px;
+  color: var(--app-muted);
   font-family: var(--mantine-font-family);
   font-size: var(--fs-13);
   font-weight: 600;
   line-height: 1.2;
-  color: var(--app-muted);
+  white-space: nowrap;
 }
 .stat-breakdown {
   display: grid;
@@ -346,12 +367,12 @@ span.sheet-inspiration {
   gap: 4px;
   margin: 0;
   font-size: var(--fs-meta);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .stat-breakdown-row {
   display: flex;
-  justify-content: space-between;
   align-items: baseline;
+  justify-content: space-between;
   gap: 12px;
 }
 .stat-breakdown-row dt {
@@ -360,114 +381,30 @@ span.sheet-inspiration {
 .stat-breakdown-row dd {
   margin: 0;
   font-weight: 600;
-  color: var(--app-text);
   white-space: nowrap;
 }
 .stat-breakdown-total {
   padding-top: 5px;
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--rule);
 }
 .stat-breakdown-total dt {
   color: var(--app-text);
   font-weight: 600;
 }
-.sheet-identity-edit {
-  display: grid;
-  gap: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--app-border);
-}
-.panel-ac-edit {
-  display: grid;
-  gap: 6px;
-  justify-items: end;
-}
-.panel-ac-auto {
-  text-align: end;
-}
-.panel-ac-switch .mantine-Switch-root {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-}
-.sheet-statline {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0;
-}
-.sheet-statcell {
-  display: flex;
-  flex-direction: column-reverse;
-  justify-content: flex-end;
-  gap: 2px;
-  min-width: 0;
-  padding: 8px 3px 6px;
-  border-radius: var(--r-3);
-  text-align: center;
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
-}
-.sheet-statcell dt {
-  font-size: var(--fs-tag);
-  line-height: 1.2;
-  color: var(--app-muted);
-  /* At 150% text a long label breaks inside its own cell instead of running into the next. */
-  overflow-wrap: anywhere;
-  hyphens: auto;
-}
-.sheet-statcell dd {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 44px;
-  margin: 0;
-  font-family: var(--font-title);
-  font-size: var(--fs-22);
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-.sheet-statcell .sheet-stat-stack {
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-}
-.sheet-statline .stat-breakdown-trigger {
-  justify-content: center;
-}
+
+/* Damage, healing and temporary points: one plate of three keys. */
 .sheet-hp-actions {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-radius: var(--r-3);
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
-  overflow: hidden;
+  display: flex;
+  margin-top: 2px;
 }
 .sheet-hp-action {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 48px;
-  padding: 6px 8px;
-  color: var(--app-text);
-  font-weight: 600;
-  text-align: center;
+  flex: 1 1 0;
+  min-height: 50px;
+  padding-inline: 6px;
   line-height: 1.15;
-  transition: background-color 140ms ease-out;
-}
-.sheet-hp-action + .sheet-hp-action {
-  border-inline-start: 1px solid var(--app-border);
-}
-.sheet-hp-action:hover {
-  background: var(--app-hover);
-}
-.sheet-hp-action:focus-visible {
-  outline: 3px solid var(--app-focus);
-  outline-offset: -3px;
 }
 .sheet-hp-action svg {
-  flex-shrink: 0;
+  flex: none;
 }
 .sheet-hp-action[data-kind='damage'] svg {
   color: var(--danger);
@@ -478,12 +415,134 @@ span.sheet-inspiration {
 .sheet-hp-action[data-kind='temp'] svg {
   color: var(--info);
 }
-/* Edit mode keeps the RYT-073 stat rows with their steppers. */
-.panel-stats {
+
+/* What is happening now, between the health and the figures: dying, concentration, the way back. */
+.sheet-dying,
+.sheet-concentration,
+.sheet-undo {
+  padding: 8px 0 8px 14px;
+  box-shadow: inset 4px 0 0 var(--now, var(--mark));
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--now, var(--mark)) 16%, transparent),
+    transparent 75%
+  );
+}
+.sheet-dying {
+  --now: var(--danger);
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
+  gap: 4px;
+}
+.sheet-dying[data-state='stable'] {
+  --now: var(--success);
+}
+.sheet-dying[data-state='dead'] {
+  --now: var(--app-muted);
+}
+.sheet-dying-state {
   margin: 0;
+  font-family: var(--font-title);
+  font-size: var(--fs-18);
+  font-weight: 600;
+}
+.sheet-dying-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sheet-dying-label {
+  flex: 0 0 5rem;
+  font-size: var(--fs-meta);
+}
+.sheet-concentration {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.sheet-concentration-icon {
+  flex: none;
+}
+.sheet-concentration-text {
+  display: grid;
+  flex: 1 1 10rem;
+  gap: 1px;
+  min-width: 0;
+  margin: 0;
+}
+.sheet-concentration-label {
+  color: var(--app-muted);
+  font-size: var(--fs-13);
+}
+.sheet-concentration-name {
+  /* Words break only when one cannot fit; two lines at most, the rest is cut with an ellipsis
+     (the whole name stays in the text for assistive technology). */
+  display: -webkit-box;
+  overflow: hidden;
+  font-weight: 600;
+  overflow-wrap: break-word;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.sheet-concentration-end.mantine-Button-root {
+  flex: none;
+  min-height: 44px;
+  margin-inline-start: auto;
+}
+.sheet-undo {
+  --now: var(--app-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 600;
+}
+.sheet-undo-button.mantine-Button-root {
+  flex: none;
+  min-height: 44px;
+  white-space: nowrap;
+}
+.sheet-undo.sheet-undo-marker {
+  flex-wrap: wrap;
+}
+.sheet-undo-text {
+  flex: 1 1 10rem;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.panel-lock {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--hairline);
+  font-size: var(--fs-meta);
+  line-height: 1.4;
+}
+.panel-lock svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+/* --- Editing: the same page, one ruled line for each value. --- */
+@media (max-width: 47.99em) {
+  /* On phones an edit starts with its fields: a low plate, and no health that only reads. */
+  .panel-sheet[data-editing] .sheet-plate {
+    --plate-ratio: 34%;
+  }
+  .panel-sheet[data-editing] .sheet-vitals {
+    display: none;
+  }
+}
+.sheet-edit-stats {
+  display: grid;
+  gap: 12px;
+}
+.panel-stats {
+  margin: 0;
+  border-block: 1px solid var(--rule);
 }
 .panel-stat {
   display: flex;
@@ -492,18 +551,17 @@ span.sheet-inspiration {
   justify-content: space-between;
   gap: 6px 12px;
   min-width: 0;
-  padding: 8px;
-  border-radius: var(--r-3);
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
+  padding: 8px 0 10px;
+}
+.panel-stat + .panel-stat {
+  border-top: 1px solid var(--hairline);
 }
 .panel-stat dt {
   flex: 1 1 7rem;
-  font-size: var(--fs-13);
-  color: var(--app-muted);
+  font-weight: 600;
+  line-height: 1.25;
   overflow-wrap: break-word;
   hyphens: auto;
-  line-height: 1.25;
 }
 .panel-stat dd {
   margin: 0;
@@ -511,311 +569,188 @@ span.sheet-inspiration {
 .panel-input {
   max-width: 10rem;
 }
-.panel-stat-edit .stepper-value {
-  font-size: var(--fs-20);
+.panel-ac-edit {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
 }
-.panel-lock {
+.panel-ac-auto {
+  text-align: end;
+}
+.panel-ac-bonus {
+  display: grid;
+  gap: 2px;
+}
+.panel-ac-switch .mantine-Switch-root {
   display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: var(--r-3);
-  background: color-mix(in srgb, var(--app-accent) 8%, var(--app-surface));
-  border: 1px solid color-mix(in srgb, var(--app-accent) 55%, var(--app-border));
-  font-size: var(--fs-meta);
-  line-height: 1.4;
+  align-items: center;
+  min-height: 44px;
 }
-.panel-lock svg {
-  flex-shrink: 0;
-  margin-top: 1px;
-  color: var(--app-accent);
+.sheet-identity-edit {
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
 }
-
-/* Steppers and counters */
 .stepper-value {
   min-width: 2.5ch;
-  text-align: center;
   font-family: var(--font-title);
   font-size: var(--fs-22);
-  font-variant-numeric: tabular-nums;
-}
-.counter {
-  min-width: 0;
-}
-.counter-meter {
-  flex: 1 1 80px;
-  min-width: 60px;
-  height: 10px;
-  border-radius: var(--r-round);
-  background: var(--app-bg);
-  border: 1px solid var(--app-border);
-  overflow: hidden;
-}
-.counter-meter span {
-  display: block;
-  height: 100%;
-  background: var(--app-accent);
-  transition: width 200ms ease-out;
-}
-.counter-value {
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-/* Abilities with their saves */
-.panel-section-title {
-  margin: 0 0 8px;
-  font-size: var(--fs-h3);
-}
-.ability-strip {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 6px;
-}
-/* RYT-090: six abilities in one row everywhere; narrow rows drop the "Save" word. */
-.panel-abilities {
-  container-type: inline-size;
-}
-.ability-strip.is-compact {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 6px;
-}
-.ability-medal {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 8px 2px 6px;
-  border-radius: var(--r-3);
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 700;
   text-align: center;
-  min-width: 0;
-}
-.ability-medal[data-proficient] {
-  border-color: var(--app-accent);
-}
-.ability-medal .ability-mod {
-  font-family: var(--font-title);
-  font-size: var(--fs-24);
-  line-height: 1.05;
-  font-variant-numeric: tabular-nums;
-}
-/* Narrow rows put the "Save" word above its value instead of beside it. */
-.ability-save-word {
-  display: block;
-  font-size: var(--fs-tag);
-  line-height: 1.2;
-}
-@container (min-width: 34rem) {
-  .ability-strip {
-    gap: 8px;
-  }
-  .ability-medal {
-    padding: 10px 6px 8px;
-    border-radius: var(--r-3);
-  }
-  .ability-medal .ability-mod {
-    font-size: clamp(1.8rem, 1.6rem + 0.8vw, 2.3rem); /* style-ok: grows with the window */
-  }
-  .ability-save-word {
-    display: inline;
-    font-size: inherit;
-  }
-}
-.ability-strip.is-compact .ability-mod {
-  font-size: var(--fs-22);
-}
-.ability-score {
-  font-size: var(--fs-meta);
-  color: var(--app-muted);
-  font-variant-numeric: tabular-nums;
-}
-.ability-medal .ability-save {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: var(--fs-meta);
-  color: var(--app-muted);
-}
-.ability-medal[data-proficient] .ability-save {
-  color: var(--app-accent);
-}
-.ability-save-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
-}
-.ability-strip[data-editing] {
-  grid-template-columns: minmax(0, 1fr);
-}
-.ability-strip[data-editing] .ability-medal {
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px 12px;
-  padding: 8px 12px;
-  text-align: start;
-}
-.ability-strip[data-editing] .ability-name {
-  min-width: 3.5ch;
-}
-.ability-save-toggle .mantine-Checkbox-body {
-  min-height: 44px;
-  align-items: center;
 }
 
-/* RYT-133: a rollable modifier or save stacks its parts in the narrow medal and sits in a row once
-   the strip is wide, as the plain numbers do. */
-/* The proficiency dot sits on the medal's lower edge, under its save line: a save formula keeps the
-   whole width and the dot never crowds the ability's name ("DES", "CAR"). */
-.ability-medal {
-  position: relative;
-}
-.ability-medal .ability-save-dot {
-  position: absolute;
-  bottom: -4px;
-  left: 50%;
-  translate: -50% 0;
-  box-shadow: 0 0 0 2px var(--app-bg);
-}
-.ability-roll {
-  flex-direction: column;
-  gap: 0;
-  line-height: 1.1;
-}
-.ability-save .ability-roll {
-  line-height: 1.2;
-}
-@container (min-width: 34rem) {
-  .ability-save .ability-roll {
-    flex-direction: row;
-    gap: 0.3em;
-  }
-}
-
-/* At large text six medals no longer hold a formula each: three to a row, so every formula stays in its
-   own medal. */
-@container (max-width: 18rem) {
-  .ability-strip:not([data-editing]) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-/* Tiles */
-.panel-tiles {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-.panel-tile-item[data-wide] {
-  grid-column: 1 / -1;
-}
-.panel-tile-item {
-  display: grid;
-}
-.panel-tile-item > .panel-tile {
-  height: 100%;
+/* --- The blocks: the index of the page. --- */
+.panel-tiles-wrap.page-card {
+  padding-block: 4px;
 }
 .panel-tile {
-  all: unset;
-  box-sizing: border-box;
-  display: grid;
-  gap: 6px;
+  flex-wrap: nowrap;
+  gap: 14px;
   width: 100%;
-  min-height: 88px;
-  padding: 12px 14px;
-  border-radius: var(--r-3);
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
-  color: var(--app-text);
-  cursor: pointer;
-  align-content: start;
-  transition:
-    background-color 140ms ease-out,
-    border-color 140ms ease-out;
+  min-height: 64px;
+  padding: 10px 0;
 }
-.panel-tile:hover {
-  background: var(--app-hover);
+.panel-tile-glyph {
+  flex: none;
+  align-self: start;
+  margin-top: 1px;
+  color: var(--app-muted);
 }
-.panel-tile:focus-visible {
-  outline: 3px solid var(--app-focus);
-  outline-offset: 2px;
-}
-.panel-tile:active {
-  border-color: var(--app-accent);
-}
-.panel-tile {
-  position: relative;
+.panel-tile-words {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 3px;
+  min-width: 0;
 }
 .panel-tile-title {
-  display: block;
-  padding-inline-end: 26px;
-  overflow-wrap: break-word;
-  hyphens: auto;
   font-family: var(--font-title);
   font-size: var(--fs-18);
+  font-weight: 600;
   line-height: 1.2;
-}
-/* The chevron sits in the corner so long titles at 150% text never push it out. */
-.panel-tile-title svg {
-  position: absolute;
-  top: 14px;
-  inset-inline-end: 12px;
-  color: var(--app-muted);
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 .panel-tile-glance {
-  font-size: var(--fs-meta);
   color: var(--app-muted);
+  font-size: var(--fs-meta);
   line-height: 1.35;
   overflow-wrap: break-word;
   hyphens: auto;
 }
+.panel-tile-go {
+  flex: none;
+  color: var(--app-muted);
+}
 .glance-meters {
   display: grid;
   gap: 6px;
+  padding-top: 2px;
 }
 .glance-meter {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(56px, 34%) 4.5ch;
+  grid-template-columns: minmax(0, 1fr) minmax(48px, 26%) 3.5ch;
   align-items: center;
   gap: 8px;
 }
 .glance-meter-label {
   overflow: hidden;
+  color: var(--app-text);
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--app-text);
 }
-.glance-meter-bar {
-  height: 8px;
-  border-radius: var(--r-round);
-  background: var(--app-bg);
-  border: 1px solid var(--app-border);
-  overflow: hidden;
+/* Large text: the name over its groove, never cut. */
+.panel-tiles {
+  container-type: inline-size;
 }
-.glance-meter-bar span {
-  display: block;
-  height: 100%;
-  background: var(--app-accent);
+@container (max-width: 18rem) {
+  .glance-meter {
+    grid-template-columns: minmax(0, 1fr) 3.5ch;
+    row-gap: 2px;
+  }
+  .glance-meter-label {
+    grid-column: 1 / -1;
+    white-space: normal;
+  }
 }
 .glance-meter-value {
+  font-variant-numeric: lining-nums tabular-nums;
   text-align: right;
-  font-variant-numeric: tabular-nums;
+}
+/* What is left of a resource: a plain groove, cut into its uses while they can be told apart. It never
+   shines as health does. */
+.use-meter {
+  --cut: calc(100% / var(--uses, 1));
+  position: relative;
+  display: block;
+  height: 8px;
+  border-radius: var(--r-1);
+  overflow: hidden;
+  background: var(--hollow);
+}
+.use-meter > span {
+  display: block;
+  height: 100%;
+  background: color-mix(in srgb, var(--app-muted) 82%, var(--hollow));
+}
+.use-meter::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, transparent calc(100% - 1.5px), var(--hollow) 0) 0 0 /
+    var(--cut) 100%;
+  box-shadow: inset 0 0 0 1px var(--hollow-edge);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .use-meter > span {
+    transition: width 200ms ease-out;
+  }
 }
 
-/* RYT-262 the sheet's header: "Nota" joins it during a session. Without room for its words the way
-   back keeps its arrow (they stay for assistive technology); with large text the header takes two
+/* The two rests at the foot: one plate. */
+.panel-dock {
+  display: grid;
+  gap: 8px;
+}
+.panel-dock-keys {
+  display: flex;
+}
+.panel-dock-rest.mantine-Button-root {
+  flex: 1 1 0;
+  height: auto;
+  min-width: 0;
+  min-height: 50px;
+  padding: 6px 12px;
+}
+/* Long labels ("Descanso corto" at 150% text) wrap instead of being clipped. */
+.panel-dock-rest .mantine-Button-label {
+  overflow: visible;
+  line-height: 1.15;
+  text-align: start;
+  white-space: normal;
+}
+
+/* --- The page's own header. RYT-262: "Nota" joins it during a session. Without room for its words the
+   way back keeps its arrow (they stay for assistive technology); with large text the header takes two
    rows instead. Sizes in rem, so both follow the reader's text. */
+.sheet-back {
+  flex: 0 1 auto;
+  height: auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 8px;
+}
+/* The back link gives way first: its label wraps to two lines before the actions shrink. */
+.sheet-back .mantine-Button-inner {
+  justify-content: flex-start;
+}
+.sheet-back .mantine-Button-label {
+  overflow: visible;
+  line-height: 1.2;
+  text-align: start;
+  white-space: normal;
+}
 .sheet-header {
   container: sheet-header / inline-size;
 }
@@ -828,6 +763,7 @@ span.sheet-inspiration {
   max-width: max-content;
 }
 .sheet-header .sheet-header-actions {
+  min-width: 0;
   margin-inline-start: auto;
 }
 @container sheet-header (min-width: 17.01rem) and (max-width: 27rem) {
@@ -852,7 +788,7 @@ span.sheet-inspiration {
   }
 }
 
-/* The edit line: one row fixed to the bottom, over the phone's bottom bar or the keyboard. */
+/* --- The edit line: one row fixed to the bottom, over the phone's bottom bar or the keyboard. --- */
 :root:has(.edit-line) {
   --edit-line-bottom: max(var(--edit-line-nav, 0px), var(--edit-line-keyboard, 0px));
   scroll-padding-bottom: calc(var(--edit-line-h, 64px) + var(--edit-line-bottom) + 16px);
@@ -866,9 +802,9 @@ span.sheet-inspiration {
   z-index: 110;
   inset-inline: 0;
   bottom: var(--edit-line-bottom);
-  padding-block: 8px max(8px, env(safe-area-inset-bottom));
-  background: var(--app-raised);
-  border-top: 1px solid var(--app-accent);
+  padding-block: 8px max(12px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--rule);
+  background: var(--page-1);
 }
 .edit-line-inner {
   display: flex;
@@ -887,9 +823,6 @@ span.sheet-inspiration {
   margin-inline-end: auto;
   font-weight: 600;
 }
-.edit-line-title svg {
-  color: var(--app-accent);
-}
 .edit-line-error {
   flex-basis: 100%;
   color: var(--danger);
@@ -904,16 +837,16 @@ span.sheet-inspiration {
 }
 .edit-line-action[aria-busy] .mantine-Button-label {
   color: transparent;
+  text-shadow: none;
 }
 .edit-line-action .mantine-Loader-root {
   position: absolute;
   inset: 0;
   margin: auto;
-  color: var(--app-on-accent);
 }
 @media (max-width: 47.99em) {
   .has-bottom-nav .edit-line {
-    padding-bottom: 8px;
+    padding-bottom: 12px;
   }
   .edit-line-action.mantine-Button-root {
     padding-inline: 14px;
@@ -940,969 +873,4 @@ span.sheet-inspiration {
 /* What else floats at the bottom of the screen waits above the line. */
 html body:has(.edit-line) :is(.update-notice, .trade-dock) {
   bottom: calc(var(--edit-line-h, 64px) + var(--edit-line-bottom) + 10px);
-}
-.panel-dock {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 8px;
-  border-radius: var(--r-3);
-  background: var(--app-raised);
-  border: 1px solid var(--app-border);
-}
-.panel-dock-rest {
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: 44px;
-  height: auto;
-  padding-block: 6px;
-}
-/* Long labels ("Descanso corto" at 150% text) wrap instead of being clipped. */
-.panel-dock-rest .mantine-Button-label {
-  white-space: normal;
-  overflow: visible;
-  line-height: 1.15;
-  text-align: start;
-}
-.panel-dock-rest[aria-disabled='true'] {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-.panel-dock-note {
-  flex-basis: 100%;
-  padding-inline: 4px;
-}
-
-.creation-wizard .wizard-actions .mantine-Button-root {
-  height: auto;
-  min-height: 44px;
-  padding-block: 6px;
-}
-.creation-wizard .wizard-actions .mantine-Button-label {
-  white-space: normal;
-  overflow: visible;
-  line-height: 1.15;
-  text-align: start;
-}
-
-/* Switches, checkboxes and radios keep a 44px row (sheets are portalled out of the page);
-   the label grows to the full row so a tap anywhere on it toggles. */
-.panel-sheet .mantine-Checkbox-label,
-.block-sheet .mantine-Checkbox-label,
-.block-sheet .mantine-Radio-label,
-.block-sheet .mantine-Switch-label {
-  padding-block: 12px;
-  cursor: pointer;
-}
-.panel-danger-button.panel-danger-button {
-  color: var(--danger);
-  border-color: var(--danger);
-}
-.panel-sheet .mantine-Switch-body,
-.panel-sheet .mantine-Checkbox-body,
-.block-sheet .mantine-Switch-body,
-.block-sheet .mantine-Checkbox-body,
-.block-sheet .mantine-Radio-body {
-  min-height: 44px;
-  align-items: center;
-}
-.panel-radios .mantine-Radio-root {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-}
-
-/* Block sheets and their lists */
-.block-sheet-title {
-  font-family: var(--font-title);
-  font-size: var(--fs-h3);
-}
-.resource-row {
-  display: grid;
-  gap: 2px;
-}
-.feature-list,
-.library-list,
-.history-list,
-.history-lines {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.feature-row,
-.library-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: 52px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--app-border);
-}
-.feature-main {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-  flex: 1 1 auto;
-}
-.panel-inline-form {
-  padding: 12px;
-  border-radius: var(--r-3);
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
-}
-.panel-link {
-  align-self: flex-start;
-}
-.skill-cycle {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin: -10px;
-  border-radius: 50%;
-}
-.skill-cycle:focus-visible {
-  outline: 2px solid var(--app-focus);
-}
-.panel-sheet .skill-row {
-  grid-template-columns: 24px minmax(0, 1fr) auto minmax(4ch, auto);
-  min-height: 44px;
-}
-
-/* History */
-.history-list {
-  display: grid;
-  gap: 4px;
-}
-.history-item {
-  display: grid;
-  grid-template-columns: 30px minmax(0, 1fr);
-  gap: 10px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--app-border);
-}
-.history-glyph {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
-  color: var(--app-accent);
-}
-.history-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.history-lines {
-  display: grid;
-  gap: 2px;
-  margin-top: 2px;
-  font-size: var(--fs-meta);
-}
-
-/* Creation: three doors, choice tiles and the quick summary */
-.creation-doors {
-  display: grid;
-  gap: 10px;
-}
-.creation-door {
-  position: relative;
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
-  gap: 12px;
-  align-items: start;
-  padding: 14px;
-  min-height: 56px;
-  border-radius: var(--r-3);
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
-  cursor: pointer;
-}
-.creation-door[data-checked] {
-  border: 2px solid var(--app-accent);
-  padding: 13px;
-  background: var(--app-raised);
-}
-.creation-door:has(.creation-door-input:focus-visible),
-.choice-tile:has(.creation-door-input:focus-visible) {
-  outline: 3px solid var(--app-focus);
-  outline-offset: 2px;
-}
-.creation-door-input {
-  position: absolute;
-  opacity: 0;
-  width: 1px;
-  height: 1px;
-  margin: 0;
-  pointer-events: none;
-}
-.creation-door-glyph {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--r-3);
-  background: var(--app-bg);
-  color: var(--app-accent);
-}
-.creation-door-text {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-}
-.creation-door-title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 10px;
-  font-family: var(--font-title);
-  font-size: var(--fs-20);
-}
-.creation-door-tag {
-  font-family: inherit;
-  font-size: var(--fs-meta);
-  color: var(--app-accent);
-}
-.creation-door-hint {
-  color: var(--app-text);
-  line-height: 1.4;
-}
-.creation-door-time {
-  font-size: var(--fs-meta);
-  color: var(--app-muted);
-}
-.choice-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-@media (min-width: 48em) {
-  .choice-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-@media (min-width: 62em) {
-  .choice-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-.choice-tile {
-  position: relative;
-  display: grid;
-  gap: 2px;
-  min-height: 64px;
-  padding: 10px 12px;
-  border-radius: var(--r-3);
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
-  cursor: pointer;
-}
-.choice-tile[data-checked] {
-  border: 2px solid var(--app-accent);
-  padding: 9px 11px;
-  background: var(--app-raised);
-}
-.choice-tile-name {
-  font-family: var(--font-title);
-  font-size: var(--fs-18);
-}
-.choice-tile-meta {
-  font-size: var(--fs-meta);
-  color: var(--app-muted);
-}
-/* RYT-171: the pack a species comes from, set apart from its traits. */
-.choice-tile-pack {
-  margin-top: 2px;
-  padding-top: 4px;
-  border-top: 1px solid var(--app-border);
-  font-size: var(--fs-meta);
-  font-style: italic;
-  color: var(--app-muted);
-}
-.quick-summary {
-  display: grid;
-  gap: 12px;
-  padding: 16px;
-  border-radius: var(--r-3);
-  background: var(--app-raised);
-  border: 1px solid var(--app-border);
-}
-.quick-facts {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-}
-.quick-facts div {
-  display: grid;
-  grid-template-columns: minmax(6.5rem, 30%) minmax(0, 1fr);
-  gap: 10px;
-}
-.quick-facts dt {
-  color: var(--app-muted);
-}
-.quick-facts dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sheet-ring .hp-ring svg circle,
-  .counter-meter span,
-  .sheet-hp-action,
-  .panel-tile,
-  .stat-breakdown-trigger {
-    transition: none;
-  }
-}
-
-/* RYT-102: options paid from a resource, once-per-turn marks, trait options */
-.resource-missing {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  padding: 10px 12px;
-  border-radius: var(--r-3);
-  border: 1px solid var(--app-border);
-  background: var(--app-surface);
-}
-.resource-missing-add {
-  min-height: 44px;
-}
-.resource-choices {
-  display: grid;
-  gap: 8px;
-}
-.resource-die {
-  font-variant-numeric: tabular-nums;
-}
-.resource-choice {
-  margin-top: -2px;
-}
-.resource-options {
-  list-style: none;
-  margin: 2px 0 0;
-  padding: 0 0 0 12px;
-  border-left: 2px solid var(--app-border);
-}
-.resource-option {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 44px;
-}
-.resource-option + .resource-option {
-  border-top: 1px solid var(--app-border);
-}
-.resource-option-name {
-  min-width: 0;
-}
-.resource-spend {
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  min-width: 44px;
-  height: 44px;
-  padding: 0 8px;
-  border-radius: var(--r-2);
-  border: 1px solid var(--app-border);
-  color: var(--app-accent);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.resource-spend:hover:not([aria-disabled]) {
-  background: var(--app-hover);
-}
-.resource-spend:focus-visible {
-  outline: 2px solid var(--app-focus);
-  outline-offset: 2px;
-}
-/* Unavailable reads in shape too: a dashed key with a lighter cost, not only another colour. */
-.resource-spend[aria-disabled] {
-  border-style: dashed;
-  border-color: color-mix(in srgb, var(--app-muted) 55%, var(--app-border));
-  background: transparent;
-  color: var(--app-muted);
-  font-weight: 500;
-  cursor: not-allowed;
-}
-.resource-name:focus {
-  outline: none;
-}
-.resource-name:focus-visible {
-  outline: 2px solid var(--app-focus);
-  outline-offset: 2px;
-  border-radius: var(--r-1);
-}
-.resource-meter {
-  border-radius: var(--r-3);
-}
-/* A refused option outlines the resource it needs; the reason shows below the options. */
-.resource-meter[data-refused] {
-  outline: 2px dashed var(--app-accent);
-  outline-offset: 2px;
-  animation: resource-refused 600ms ease-out 2;
-}
-@keyframes resource-refused {
-  50% {
-    outline-offset: 6px;
-  }
-}
-.resource-refused {
-  margin: 0;
-  color: var(--app-text);
-}
-.resource-refused:not(:empty) {
-  margin-top: 4px;
-}
-.turn-marks {
-  display: grid;
-  gap: 0;
-}
-.turn-marks-head {
-  min-height: 44px;
-}
-.turn-marks-clear {
-  min-height: 44px;
-}
-.turn-mark-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 16px;
-}
-.turn-mark-row {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  min-height: 44px;
-}
-.turn-mark {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin-left: -10px;
-  border-radius: var(--r-2);
-}
-.turn-mark:focus-visible {
-  outline: 2px solid var(--app-focus);
-  outline-offset: -4px;
-}
-.turn-mark:disabled {
-  cursor: default;
-}
-/* A box to tick: open while the feature is still there this turn, ticked once it is used.
-   Square and smaller than a pip so pools stay primary. */
-.turn-mark-box {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: var(--r-1);
-  border: 2px solid var(--app-accent-secondary);
-  background: transparent;
-}
-.turn-mark[aria-pressed='true'] .turn-mark-box {
-  border-color: var(--app-muted);
-  background: var(--app-muted);
-  color: var(--app-bg);
-}
-.turn-mark-name[data-used] {
-  color: var(--app-muted);
-  text-decoration: line-through;
-  text-decoration-thickness: 1px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .resource-meter[data-refused] {
-    animation: none;
-  }
-}
-
-/* RYT-112 conditions: a grid of toggles; active ones are filled and checked. */
-.condition-grid {
-  display: grid;
-  /* Columns follow the drawer's own width, and a column always fits the longest name. */
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
-  gap: 8px;
-}
-.condition-toggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 6px 10px;
-  border-radius: var(--r-3);
-  text-align: start;
-  color: var(--app-text);
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
-  cursor: pointer;
-}
-.condition-toggle svg {
-  flex: none;
-  color: var(--app-muted);
-}
-.condition-toggle-name {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow-wrap: normal;
-  hyphens: manual;
-  line-height: 1.2;
-}
-.condition-toggle[data-on] {
-  font-weight: 600;
-  background: color-mix(in srgb, var(--app-accent) 18%, var(--app-surface));
-  border: 2px solid var(--app-accent);
-  padding: 5px 9px;
-}
-.condition-toggle[data-on] svg {
-  color: var(--app-accent);
-}
-.condition-toggle:focus-visible {
-  outline: 3px solid var(--app-focus);
-  outline-offset: 2px;
-}
-@media (hover: hover) {
-  .condition-toggle:hover {
-    border-color: var(--app-accent-secondary);
-  }
-}
-
-/* RYT-124 wizard: ability scores as rows, notices for what a choice removes or leaves open. */
-.score-rows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-}
-.score-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 64px;
-  padding: 8px 12px;
-  border-radius: var(--r-3);
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
-}
-.score-row-name {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-  font-weight: 600;
-}
-.score-row-select {
-  flex: none;
-  width: 6rem;
-}
-.wizard-class-loss.mantine-Alert-root,
-.wizard-gap-alert.mantine-Alert-root,
-.quick-build .mantine-Alert-root[data-tone='warn'] {
-  background: var(--warn-soft);
-  border: 1px solid var(--warn);
-  color: var(--app-text);
-}
-.panel-synced.mantine-Alert-root {
-  background: var(--info-soft);
-  border: 1px solid var(--info);
-  color: var(--app-text);
-}
-.wizard-class-loss.mantine-Alert-root,
-.wizard-gap-alert.mantine-Alert-root {
-  /* Scrolled into view clear of the bottom bar. */
-  scroll-margin-block: 16px 96px;
-}
-.wizard-gap-alert.mantine-Alert-root:focus-visible {
-  outline: 2px solid var(--warn);
-  outline-offset: 2px;
-}
-.wizard-loss-list {
-  margin: 4px 0 0;
-  padding-inline-start: 1.1rem;
-  font-size: var(--fs-meta);
-}
-.wizard-warn {
-  color: var(--warn);
-  font-weight: 600;
-}
-.wizard-gaps {
-  display: grid;
-  gap: 4px;
-}
-.wizard-gaps .wizard-loss-list {
-  display: grid;
-  gap: 8px;
-  list-style: none;
-  padding-inline-start: 0;
-}
-.wizard-gaps .wizard-loss-list li {
-  display: grid;
-  justify-items: start;
-  gap: 2px;
-}
-
-/* RYT-124 sheet: the HP ring opens the pad, a dying strip, an undo for the last HP change. */
-.sheet-ring-button {
-  display: block;
-  border-radius: 50%;
-}
-.sheet-ring-button:focus-visible {
-  outline: 3px solid var(--app-focus);
-  outline-offset: 2px;
-}
-.sheet-dying {
-  display: grid;
-  gap: 4px;
-  padding: 10px 12px;
-  border-radius: var(--r-3);
-  background: var(--danger-soft);
-  border: 1px solid var(--danger);
-}
-.sheet-dying[data-state='stable'] {
-  background: var(--success-soft);
-  border-color: var(--success);
-}
-.sheet-dying[data-state='dead'] {
-  background: var(--app-surface);
-  border-color: var(--app-border);
-}
-.sheet-dying-state {
-  margin: 0;
-  font-family: var(--font-title);
-  font-size: var(--fs-18);
-  font-weight: 600;
-}
-.sheet-dying-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.sheet-dying-label {
-  flex: 0 0 5rem;
-  font-size: var(--fs-meta);
-}
-.sheet-undo {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 6px 6px 6px 14px;
-  border-radius: var(--r-3);
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
-  font-weight: 600;
-}
-.sheet-undo-button.mantine-Button-root {
-  flex: none;
-  min-height: 44px;
-  white-space: nowrap;
-}
-.sheet-undo.sheet-undo-marker {
-  flex-wrap: wrap;
-}
-.sheet-undo-text {
-  flex: 1 1 10rem;
-  min-width: 0;
-  overflow-wrap: break-word;
-}
-.panel-ac-bonus {
-  display: grid;
-  gap: 2px;
-}
-.notes-save {
-  display: grid;
-  gap: 6px;
-  justify-items: start;
-}
-.library-empty {
-  display: grid;
-  gap: 8px;
-  justify-items: start;
-}
-
-/* The name plate reserves room for the ring; where AC and initiative share the row with it they
-   rise into that room too, so there is no empty band under the origin line. */
-.sheet-vitals {
-  container-type: inline-size;
-}
-@container (min-width: 21.5rem) {
-  .sheet-featured {
-    position: relative;
-    z-index: 1;
-    margin-top: calc(var(--sheet-ring) * -0.42 + 8px);
-  }
-}
-
-/* RYT-133: a rollable bonus keeps the right edge of the column; a rollable attack number or damage
-   dice sit inline with their label. */
-.skill-bonus.roll-point {
-  justify-content: flex-end;
-  white-space: nowrap;
-}
-.attack-lines .roll-point {
-  min-width: 44px;
-  vertical-align: middle;
-}
-
-/* RYT-134 casting. The marker in the hero, "Lanzar" on a spell row and the cast dialog. */
-.sheet-concentration {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  padding: 6px 6px 6px 12px;
-  border-radius: var(--r-3);
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
-  border-inline-start: 4px solid var(--app-accent);
-}
-.sheet-concentration-icon {
-  flex: none;
-  color: var(--app-accent);
-}
-.sheet-concentration-text {
-  display: grid;
-  gap: 1px;
-  flex: 1 1 10rem;
-  min-width: 0;
-  margin: 0;
-}
-.sheet-concentration-label {
-  font-size: var(--fs-tag);
-  color: var(--app-muted);
-}
-.sheet-concentration-name {
-  font-weight: 600;
-  /* Words break only when one cannot fit; two lines at most, the rest is cut with an ellipsis
-     (the whole name stays in the text for assistive technology). */
-  overflow-wrap: break-word;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-}
-.sheet-concentration-end.mantine-Button-root {
-  flex: none;
-  margin-inline-start: auto;
-  min-height: 44px;
-  color: var(--app-text);
-}
-.feature-row.spell-row {
-  flex-wrap: wrap;
-}
-.spell-row .feature-main {
-  flex: 1 1 11rem;
-}
-.spell-actions {
-  display: grid;
-  justify-items: end;
-  gap: 2px;
-  margin-inline-start: auto;
-  max-width: 100%;
-}
-.cast-trigger.mantine-Button-root {
-  min-height: 44px;
-  padding-inline: 10px;
-  color: var(--app-text);
-  font-weight: 600;
-}
-.cast-trigger svg {
-  color: var(--app-accent);
-}
-.cast-why {
-  max-width: 16rem;
-  text-align: end;
-}
-.cast-note {
-  flex: 1 0 100%;
-  margin-top: 4px;
-  scroll-margin-bottom: 16px;
-  padding: 8px 12px;
-  border-radius: var(--r-3);
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
-  border-inline-start: 4px solid var(--app-accent);
-}
-.cast-note:focus-visible {
-  outline: 3px solid var(--app-focus);
-  outline-offset: 2px;
-}
-.cast-manual {
-  display: grid;
-  gap: 8px;
-  padding-top: 4px;
-}
-.cast-manual-toggle.mantine-Button-root {
-  justify-self: start;
-  min-height: 44px;
-  color: var(--app-text);
-}
-.cast-manual-body {
-  display: grid;
-  gap: 10px;
-  padding: 12px;
-  border-radius: var(--r-3);
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
-}
-.spell-level-left {
-  font-weight: 400;
-}
-.cast-manual-current {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 10px;
-  min-width: 0;
-}
-.cast-manual-end.mantine-Button-root {
-  flex: none;
-  margin-inline-start: auto;
-}
-.cast-manual-name {
-  flex: 1 1 10rem;
-  min-width: 0;
-  overflow-wrap: break-word;
-}
-.cast-manual-form {
-  display: grid;
-  gap: 8px;
-  justify-items: start;
-}
-.cast-manual-form > * {
-  max-width: 100%;
-}
-.cast-manual-form .mantine-TextInput-root {
-  width: 100%;
-}
-.cast-form {
-  display: grid;
-  gap: 14px;
-}
-.cast-choices {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.cast-legend {
-  padding: 0;
-  margin-bottom: 8px;
-  font-weight: 600;
-}
-.cast-option {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  min-height: 56px;
-  padding: 10px 12px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--r-3);
-  background: var(--app-surface);
-  color: var(--app-text);
-  cursor: pointer;
-}
-.cast-option:hover {
-  border-color: color-mix(in srgb, var(--app-accent) 55%, var(--app-border));
-}
-.cast-option[data-checked] {
-  border-color: var(--app-accent);
-  box-shadow: inset 0 0 0 1px var(--app-accent);
-}
-.cast-option:has(.cast-option-input:focus-visible) {
-  outline: 3px solid var(--app-focus);
-  outline-offset: 2px;
-}
-.cast-option-input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: 0;
-  opacity: 0;
-  pointer-events: none;
-}
-.cast-option-copy {
-  display: grid;
-  gap: 2px;
-  flex: 1 1 auto;
-  min-width: 0;
-}
-.cast-option-label {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.cast-option-detail {
-  font-size: var(--fs-meta);
-  color: var(--app-muted);
-}
-.cast-option-check {
-  flex: none;
-  color: var(--app-accent);
-  opacity: 0;
-}
-.cast-option[data-checked] .cast-option-check {
-  opacity: 1;
-}
-/* RYT-110: a level that cannot be paid reads as unavailable and keeps its reason readable. */
-.cast-option[data-disabled] {
-  cursor: not-allowed;
-  border-style: dashed;
-  background: transparent;
-}
-.cast-option[data-disabled] .cast-option-label {
-  color: var(--app-muted);
-}
-.cast-option[data-disabled]:hover {
-  border-color: var(--app-border);
-}
-/* Mantine marks the disabled label itself; it keeps the muted colour of its description. */
-.metamagic-option .mantine-Checkbox-label[data-disabled] {
-  color: var(--app-muted);
-}
-/* RYT-110 F8: at large text the mode labels wrap instead of being cut. */
-.font-of-magic-mode .mantine-SegmentedControl-label {
-  white-space: normal;
-  line-height: 1.25;
-}
-.cast-concentrates {
-  margin: 0;
-}
-/* The alert takes the plain surface: its title keeps the error token and its text the text token. */
-.cast-alert.mantine-Alert-root {
-  --alert-bg: var(--app-surface);
-  --alert-color: var(--danger);
-  background-color: var(--app-surface);
-  border: 1px solid var(--danger);
-}
-.cast-alert .mantine-Alert-title {
-  color: var(--danger);
-}
-.cast-alert .mantine-Alert-message {
-  color: var(--app-text);
-}
-.cast-alert:focus-visible {
-  outline: 3px solid var(--app-focus);
-  outline-offset: 2px;
-}
-.cast-footer .mantine-Button-root {
-  min-height: 44px;
 }

@@ -1,0 +1,36 @@
+.satchel-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px 10px;
+  margin: 16px 0 14px;
+}
+.satchel-tools > .key-strip {
+  grid-column: 1 / -1;
+}
+.satchel-tools .view-option {
+  display: grid;
+  place-items: center;
+  min-width: 40px;
+}
+.satchel-grid {
+  padding: 10px 4px 12px;
+}
+.satchel-list .satchel-rarity {
+  margin-inline-start: 0.25rem;
+}
+.satchel-list .rows-face {
+  width: 48px;
+  min-height: 48px;
+}
+.satchel-add-row {
+  color: var(--app-muted);
+}
+.satchel-nothing {
+  padding: 20px 4px;
+}
+@media (min-width: 62em) {
+  .satchel-grid {
+    --thing-size: 132px;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  }
+}

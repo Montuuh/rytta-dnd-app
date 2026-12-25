@@ -41,7 +41,7 @@ function DatePage({ campaignId }: { campaignId: string }) {
   const heading = useRef<HTMLHeadingElement>(null)
   return (
     <div className="date-page">
-      <Link to={`/campaign/${campaignId}`} className="date-page-back">
+      <Link to={`/campaign/${campaignId}`} className="quiet-word date-page-back">
         <ChevronLeft size={18} aria-hidden="true" />
         {t('dm.backHome')}
       </Link>

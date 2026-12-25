@@ -11,18 +11,20 @@
 .party-dm-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  border-top: 1px solid var(--app-border);
+  border-block: 1px solid var(--rule);
 }
 .party-line {
   min-width: 0;
-  border-bottom: 1px solid var(--app-border);
   scroll-margin-block: 5rem 0.75rem;
+}
+.party-line + .party-line {
+  border-top: 1px solid var(--hairline);
 }
 .party-line[data-open] {
   margin-inline: -12px;
   padding-inline: 12px;
-  background: var(--app-surface);
-  box-shadow: inset 2px 0 0 var(--app-accent);
+  background: var(--page-1);
+  box-shadow: var(--select-rail);
 }
 .party-line-row {
   position: relative;
@@ -35,7 +37,7 @@
     'face marks marks marks marks marks';
   align-items: center;
   column-gap: 10px;
-  padding-block: 9px;
+  padding-block: 8px;
 }
 
 /* The name is the button; its press area and its focus ring are the whole line. The menu, the
@@ -79,7 +81,7 @@
 }
 @media (hover: hover) {
   .party-line-toggle:hover::after {
-    background: color-mix(in srgb, var(--app-text) 4%, transparent);
+    background: color-mix(in srgb, var(--rule) 12%, transparent);
   }
 }
 .party-line-more.mantine-ActionIcon-root,
@@ -99,9 +101,14 @@
 }
 .party-line-face .portrait-plate {
   --plate-ratio: 100%;
-  border-radius: var(--r-2);
+  margin: 3px;
+  border-radius: 50%;
   overflow: hidden;
-  box-shadow: inset 0 0 0 1px var(--app-border);
+  /* The bezel: metal between two edges. */
+  box-shadow:
+    0 0 0 1px var(--leather-lip),
+    0 0 0 2.5px var(--metal-2),
+    0 0 0 3px var(--metal-edge);
 }
 .party-line-face .portrait-plate-content > * {
   pointer-events: none;
@@ -119,9 +126,9 @@
 .party-line-face .portrait-plate-monogram {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
-  font-size: 20px; /* style-ok: in px, as the box around it */
+  width: 100%;
+  height: 100%;
+  font-size: 18px; /* style-ok: in px, as the box around it */
 }
 .party-line-zoom {
   display: none;
@@ -137,10 +144,10 @@
   place-items: center;
   width: 20px;
   height: 20px;
-  border-radius: var(--r-2);
-  border: 1px solid var(--app-border);
-  background: var(--app-surface);
-  color: var(--app-text);
+  border: 1px solid var(--leather-edge);
+  border-radius: 50%;
+  background: var(--leather-2);
+  color: var(--leather-ink);
   pointer-events: none;
 }
 
@@ -166,7 +173,7 @@
   font-variant-numeric: lining-nums tabular-nums;
 }
 .party-line-now {
-  font-family: var(--mantine-font-family-headings);
+  font-family: var(--font-title);
   font-size: var(--fs-20);
   font-weight: 600;
   line-height: 1;
@@ -175,11 +182,11 @@
 .party-line-temp {
   margin-inline-start: 4px;
   font-weight: 600;
-  color: var(--water-accent);
+  color: var(--info);
 }
-.party-line-meter.party-meter {
+.party-line-meter.health-tube {
   grid-area: bar;
-  height: 6px;
+  height: 0.625rem;
   margin-block: 5px 2px;
 }
 .party-line-draft {
@@ -203,26 +210,11 @@
   position: relative;
   /* Positioned, so it paints over the press area: taps go through it. */
   pointer-events: none;
-  display: grid;
-  place-items: center;
+}
+.party-line-ac.figure-medal {
   width: 2.25rem;
-  height: 2.25rem;
-  font-family: var(--mantine-font-family-headings);
-  font-size: var(--fs-15);
-  font-weight: 600;
-  line-height: 1;
-  font-variant-numeric: lining-nums tabular-nums;
-}
-.party-line-ac svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  color: var(--app-accent);
-}
-.party-line-ac > span {
-  position: relative;
-  margin-top: -2px;
+  height: 2.375rem;
+  font-size: var(--fs-body);
 }
 
 .party-line-marks,
@@ -244,7 +236,7 @@
 .party-line-mark {
   display: inline-flex;
   align-items: flex-start;
-  gap: 4px;
+  gap: 5px;
   min-width: 0;
   margin: 0;
   font-size: var(--fs-meta);
@@ -256,20 +248,14 @@
 }
 .party-line-mark svg {
   flex: none;
-  margin-top: 0.18em;
+  /* On the first line of its words, whatever the size of the text. */
+  margin-block: calc((1.35em - 20px) / 2);
 }
 .party-line-mark[data-kind='levelup'] {
   font-weight: 600;
-  color: var(--app-accent);
 }
-.party-line-mark[data-kind='concentration'] {
-  color: var(--water-accent);
-}
-.party-line-mark[data-kind='condition'] {
+.party-line-mark:is([data-kind='condition'], [data-kind='exhaustion']) svg {
   color: var(--danger);
-}
-.party-line-mark[data-kind='exhaustion'] {
-  color: var(--exhaustion-accent);
 }
 
 .party-line-values {
@@ -282,7 +268,7 @@
 }
 .party-line[data-open] .party-line-chevron {
   rotate: 180deg;
-  color: var(--app-accent);
+  color: var(--app-text);
 }
 
 /* --- What unfolds. --- */
@@ -296,7 +282,7 @@
 .party-line-unfolded {
   min-width: 0;
   min-height: 0;
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--hairline);
 }
 .party-counters {
   display: grid;
@@ -311,18 +297,6 @@
   gap: 6px;
   min-width: 0;
 }
-.party-counter[data-kind='gold'] {
-  --kind: var(--gold-accent);
-}
-.party-counter[data-kind='water_units'] {
-  --kind: var(--water-accent);
-}
-.party-counter[data-kind='rations'] {
-  --kind: var(--rations-accent);
-}
-.party-counter[data-kind='exhaustion'] {
-  --kind: var(--exhaustion-accent);
-}
 .party-counter dt {
   display: flex;
   align-items: center;
@@ -332,7 +306,6 @@
 }
 .party-counter dt svg {
   flex: none;
-  color: var(--kind);
 }
 .party-counter dd {
   min-width: 0;
@@ -352,7 +325,7 @@
 }
 .party-counter-value {
   min-width: 0;
-  font-family: var(--mantine-font-family-headings);
+  font-family: var(--font-title);
   font-size: var(--fs-20);
   font-weight: 600;
   line-height: 1.1;
@@ -371,21 +344,11 @@
   text-align: start;
   cursor: pointer;
 }
-.party-counter-key {
+.party-counter-key.btn {
   flex: none;
-  display: grid;
-  place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: var(--r-2);
-  color: var(--gold-accent);
-  background: var(--mantine-color-default);
-  border: 1px solid var(--mantine-color-default-border);
-}
-@media (hover: hover) {
-  .party-counter-gold:hover .party-counter-key {
-    background: var(--mantine-color-default-hover);
-  }
+  padding: 0;
 }
 .exhaustion-pips {
   display: grid;
@@ -398,9 +361,10 @@
   width: 44px;
   height: 44px;
   padding: 0;
-  border-radius: var(--r-3);
-  border: 2px solid var(--app-border);
-  background: var(--app-bg);
+  border: 1px solid var(--hollow-edge);
+  border-radius: 50%;
+  box-shadow: var(--hollow-shadow);
+  background: var(--hollow);
   color: var(--app-muted);
   font: inherit;
   font-weight: 700;
@@ -409,12 +373,19 @@
   cursor: pointer;
 }
 .exhaustion-pip[data-filled] {
+  border: 2px solid var(--exhaustion-accent);
   background: var(--exhaustion-soft);
-  border-color: var(--exhaustion-accent);
+  box-shadow: none;
   color: var(--exhaustion-accent);
 }
-.exhaustion-pip:hover:not([data-filled]) {
-  border-color: color-mix(in srgb, var(--exhaustion-accent) 55%, var(--app-border));
+.exhaustion-pip:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 1px;
+}
+@media (hover: hover) {
+  .exhaustion-pip:hover:not([data-filled]) {
+    border-color: var(--exhaustion-accent);
+  }
 }
 
 .party-line-foot {
@@ -527,10 +498,6 @@
   .party-line-role {
     align-self: start;
   }
-  .party-line-face .portrait-plate-monogram {
-    width: 52px;
-    height: 52px;
-  }
   .party-line-life {
     grid-area: life;
     display: grid;
@@ -563,11 +530,6 @@
     overflow: hidden;
     clip: rect(0 0 0 0);
     white-space: nowrap;
-  }
-  .party-line-marks,
-  .party-line-conditions {
-    flex-direction: column;
-    flex-wrap: nowrap;
   }
   .party-line-values {
     grid-row: 1 / -1;

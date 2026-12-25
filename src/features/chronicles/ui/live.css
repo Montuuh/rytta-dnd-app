@@ -28,7 +28,6 @@ html[data-mantine-color-scheme='light'] {
 }
 .live-quill .mantine-Button-section[data-position='left'] {
   margin-inline-end: 6px;
-  color: var(--app-accent);
 }
 .live-quill .mantine-Button-section[data-position='left'] svg {
   width: 18px;
@@ -173,11 +172,11 @@ html[data-mantine-color-scheme='light'] {
   opacity: 0.8;
   font-size: var(--fs-13);
 }
-/* The picked suggestion keeps its text readable: a raised row with an accent edge. */
+/* The picked suggestion keeps its ink: a tint and a rail. */
 .live-suggest-option[data-combobox-selected] {
-  background: var(--app-raised);
+  background: var(--app-select-tint);
   color: var(--app-text);
-  box-shadow: inset 3px 0 0 var(--app-accent);
+  box-shadow: var(--select-rail);
 }
 .live-tools {
   display: flex;
@@ -230,7 +229,7 @@ html[data-mantine-color-scheme='light'] {
   gap: 0 10px;
   align-items: start;
   padding: 10px 0;
-  border-bottom: 1px solid var(--page-edge, var(--app-border));
+  border-bottom: 1px solid var(--page-edge, var(--hairline));
   font: 400 var(--fs-body)/1.5 var(--book-font, inherit);
 }
 .live-log time {
@@ -307,7 +306,7 @@ html[lang^='en'] .live-pick {
   align-self: center;
   width: 14px;
   height: 14px;
-  color: var(--ribbon, var(--app-accent));
+  color: var(--ink-soft, var(--app-muted));
 }
 .live-photo {
   display: block;
@@ -354,9 +353,6 @@ html[lang^='en'] .live-pick {
   margin-left: -12px;
   min-height: 44px;
 }
-.live-close svg {
-  color: var(--ribbon);
-}
 .live-today-entry {
   width: 100%;
   margin-bottom: 6px;
@@ -365,7 +361,6 @@ html[lang^='en'] .live-pick {
   width: 16px;
   height: 16px;
   justify-self: end;
-  color: var(--ribbon);
 }
 
 /* The Chapter step of the session close */
@@ -380,15 +375,13 @@ html[lang^='en'] .live-pick {
   list-style: none;
   margin: 8px 0 0;
   padding: 0;
-  border: 1px solid var(--app-border);
-  border-radius: var(--r-2);
+  border-block: 1px solid var(--rule);
 }
 .live-picklist li {
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--app-border);
+  padding: 10px 4px;
 }
-.live-picklist li:last-child {
-  border-bottom: 0;
+.live-picklist li + li {
+  border-top: 1px solid var(--hairline);
 }
 .live-pick {
   display: grid;
@@ -464,10 +457,8 @@ body:has(.chr-book-page.is-proposing) .chr-book-kb {
   display: grid;
   gap: 10px;
   margin: 14px 0 18px;
-  padding: 12px 14px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--r-2);
-  background: var(--app-surface);
+  padding: 12px 0;
+  border-block: 1px solid var(--rule);
   font: 400 var(--fs-15)/1.5 var(--mantine-font-family);
 }
 .live-prose-ask p {
@@ -486,10 +477,6 @@ body:has(.chr-book-page.is-proposing) .chr-book-kb {
 .live-prose-acts button,
 .live-proposal-acts button {
   min-height: 44px;
-}
-.live-proposal-use {
-  background: var(--live-ai);
-  color: var(--page, var(--app-surface));
 }
 .live-proposal {
   margin: 14px -44px 18px;

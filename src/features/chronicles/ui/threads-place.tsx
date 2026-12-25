@@ -3452,7 +3452,9 @@ function Legend({
             <button
               type="button"
               id="thr-legend-title"
-              className="thr-legend-toggle"
+              className={
+                column || !open ? 'thr-legend-toggle btn btn-leather' : 'thr-legend-toggle'
+              }
               data-folded={column || undefined}
               data-filtered={hidden.size > 0 || undefined}
               aria-expanded={open}
@@ -3566,7 +3568,7 @@ function Legend({
           >
             <button
               type="button"
-              className="thr-dock-button"
+              className="thr-dock-button btn btn-leather"
               data-folded={column || undefined}
               aria-expanded={plotsOpen}
               onClick={onPlots}
@@ -3578,7 +3580,7 @@ function Legend({
             </button>
           </Tooltip>
           {offMap > 0 && (
-            <button type="button" className="thr-dock-button" onClick={onOffMap}>
+            <button type="button" className="thr-dock-button btn btn-leather" onClick={onOffMap}>
               <Users size={16} aria-hidden="true" />
               {t('threads.offMap', { count: offMap })}
             </button>

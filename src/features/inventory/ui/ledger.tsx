@@ -13,11 +13,15 @@ import {
 } from '../domain/item'
 import { ledgerRows } from '../domain/starting-kit'
 import { formatWhen } from '../domain/when'
-import { ItemIcon } from './item-icon'
+import { ItemThing } from './item-thing'
 import { StartingKitUndo } from './starting-kit-undo'
 import { BackpackGlyph } from '@/shared/ui/glyphs/drawings/backpack'
+import { ChestGlyph } from '@/shared/ui/glyphs/drawings/chest'
+import '@/shared/ui/rows.css'
+import './item-card.css'
+import './log.css'
 
-/** Vertical timeline of inventory events; undoable entries carry a seal with the time left. */
+/** What happened to the things of a character, a ruled line each; what can be undone says for how long. */
 export function Ledger({
   events,
   stacks,
@@ -56,20 +60,20 @@ export function Ledger({
       </Text>
     )
   return (
-    <ol className="ledger" aria-label={t('inventory.view.ledger')}>
+    <ol className="rows log" aria-label={t('inventory.view.ledger')}>
       {ledgerRows(events).map((row) => {
         if (row.type === 'kit') {
           const first = row.events[0]!
           return (
             <li
               key={`kit-${row.kitId}-${row.phase}`}
-              className="ledger-entry kind-kit"
+              className="rows-line ledger-entry kind-kit"
               data-undone={row.undone || undefined}
             >
-              <span className="ledger-icon" aria-hidden="true">
-                <BackpackGlyph size={20} />
+              <span className="rows-face log-face" aria-hidden="true">
+                <BackpackGlyph size={26} />
               </span>
-              <div className="ledger-body">
+              <div className="rows-words log-words">
                 <Text size="sm" className="user-copy">
                   {t(
                     row.phase === 'grant'
@@ -78,7 +82,7 @@ export function Ledger({
                     { count: row.units, actor: actorName(first.actor_id) },
                   )}
                   {row.undone && (
-                    <span className="ledger-undone"> · {t('inventory.ledger.undone')}</span>
+                    <span className="log-undone"> · {t('inventory.ledger.undone')}</span>
                   )}
                 </Text>
                 <Text size="xs" c="dimmed">
@@ -97,9 +101,9 @@ export function Ledger({
           )
         }
         const event = row.event
+        const stack = stacks.get(event.item_id)
         const definitionId =
-          stacks.get(event.item_id)?.definition_id ??
-          (event.after_value.definition_id as string | undefined)
+          stack?.definition_id ?? (event.after_value.definition_id as string | undefined)
         const definition = definitionId ? definitions.get(definitionId) : undefined
         const side = stashSide(event)
         const remaining = undoRemainingMs(event, now, dm, userId)
@@ -109,13 +113,17 @@ export function Ledger({
         return (
           <li
             key={event.id}
-            className={`ledger-entry kind-${event.kind}`}
+            className={`rows-line ledger-entry kind-${event.kind}`}
             data-undone={event.undone_by ? true : undefined}
           >
-            <span className="ledger-icon" aria-hidden="true">
-              <ItemIcon icon={definition?.icon ?? 'package'} size={18} />
+            <span className="rows-face log-face" aria-hidden="true">
+              {definition ? (
+                <ItemThing item={definition} image={stack?.image_path} size={44} />
+              ) : (
+                <ChestGlyph size={26} />
+              )}
             </span>
-            <div className="ledger-body">
+            <div className="rows-words log-words">
               <Text size="sm" className="user-copy">
                 {t(side ? `stash.ledger.${side}` : `inventory.ledger.${event.kind}`, {
                   actor: actorName(event.actor_id),
@@ -123,7 +131,7 @@ export function Ledger({
                   amount: Math.abs(event.quantity_delta),
                 })}
                 {event.undone_by && (
-                  <span className="ledger-undone"> · {t('inventory.ledger.undone')}</span>
+                  <span className="log-undone"> · {t('inventory.ledger.undone')}</span>
                 )}
               </Text>
               <Text size="xs" c="dimmed">
@@ -148,7 +156,7 @@ export function Ledger({
             </div>
             {remaining > 0 && (
               <UnstyledButton
-                className="undo-seal small"
+                className="btn btn-leather undo-button"
                 disabled={pending}
                 onClick={() => onUndo(event)}
                 aria-label={
@@ -161,7 +169,7 @@ export function Ledger({
                 }
               >
                 <Undo2 size={16} aria-hidden="true" />
-                <span aria-hidden="true">
+                <span aria-hidden="true" className="tabular">
                   {Number.isFinite(remaining)
                     ? t('inventory.undo.short', { minutes: Math.ceil(remaining / 60_000) })
                     : t('inventory.undo.action')}

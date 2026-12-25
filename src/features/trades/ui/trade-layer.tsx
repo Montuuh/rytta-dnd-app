@@ -229,6 +229,8 @@ function TradeCenter({ Face, actingUser }: { Face: PartnerFace; actingUser: stri
       </ItemOfferContext.Provider>
       {showInvite && (
         <InvitePopup
+          Face={Face}
+          campaignId={campaign.id}
           trade={trade}
           now={now}
           error={inviteError}
@@ -295,7 +297,7 @@ function TradeCenter({ Face, actingUser }: { Face: PartnerFace; actingUser: stri
           ) : (
             <UnstyledButton
               ref={dock}
-              className="trade-dock-button"
+              className="btn btn-leather"
               aria-label={t(
                 trade.status === 'invited' ? 'trade.dock.inviteLabel' : 'trade.dock.openLabel',
                 {

@@ -1,13 +1,14 @@
 import { useRef, useState } from 'react'
-import { Alert, Button, Loader, Stack, Text, TextInput, UnstyledButton } from '@mantine/core'
+import { Alert, Button, Loader, Stack, Text, TextInput } from '@mantine/core'
 import { Drawer } from '@/shared/ui/overlays'
 import { useDebouncedValue } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
-import { Hammer, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { newRequestId } from '@/shared/lib/request-id'
 import { localizedDescription, localizedName } from '@/shared/lib/translations'
+import { AnvilGlyph } from '@/shared/ui/glyphs/drawings/anvil'
 import { usePhone } from '@/shared/ui/use-viewport'
 import {
   catalogueSearchQuery,
@@ -20,6 +21,7 @@ import { itemCategories, type ItemCategory } from '../domain/item'
 import { PickList } from './pick-list'
 import { Stepper } from './stepper'
 import { useWeightFormat } from './use-weight'
+import './pick-list.css'
 
 const isCategory = (value: string): value is ItemCategory =>
   (itemCategories as readonly string[]).includes(value)
@@ -109,14 +111,15 @@ export function PlayerAddItem({
     }
   }
   const propose = (
-    <UnstyledButton
-      className="quiet-link propose-link"
+    <Button
+      variant="subtle"
+      className="propose-link"
+      leftSection={<AnvilGlyph size={18} aria-hidden="true" />}
       disabled={busy}
       onClick={() => onPropose(search.trim())}
     >
-      <Hammer size={16} aria-hidden="true" />
       {t('items.propose.open')}
-    </UnstyledButton>
+    </Button>
   )
   // Nothing to pick: proposing is the only way forward, so it is the action of the drawer.
   const nothingToPick =
@@ -171,7 +174,7 @@ export function PlayerAddItem({
             <Button
               size="lg"
               fullWidth
-              leftSection={<Hammer size={18} aria-hidden="true" />}
+              leftSection={<AnvilGlyph size={20} aria-hidden="true" />}
               disabled={busy}
               onClick={() => onPropose(search.trim())}
             >
@@ -191,12 +194,8 @@ export function PlayerAddItem({
               meta: [
                 t(`inventory.category.${entry.category}`),
                 entry.weight_lb > 0 ? format(entry.weight_lb) : null,
-              ]
-                .filter(Boolean)
-                .join(' · '),
-              icon: entry.icon,
-              imagePath: entry.image_path,
-              rarity: entry.rarity,
+              ],
+              item: entry,
             }))}
           />
         )}
@@ -219,12 +218,14 @@ export function PlayerAddItem({
                     ? t(`inventory.category.${entry.category}`)
                     : null,
                   entry.weight_lb ? format(entry.weight_lb) : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · '),
-                icon: entry.icon ?? 'package',
-                imagePath: null,
-                rarity: 'common' as const,
+                ],
+                item: {
+                  icon: entry.icon ?? 'package',
+                  category: entry.category && isCategory(entry.category) ? entry.category : 'gear',
+                  basic_key: entry.key,
+                  image_path: null,
+                  rarity: 'common' as const,
+                },
               }))}
             />
           </Stack>

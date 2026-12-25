@@ -21,7 +21,7 @@ export function QuestReader({ quest }: { quest: Quest }) {
   }, [quest.id, quest.changed_at]) // eslint-disable-line react-hooks/exhaustive-deps
   const total = quest.objectives.length
   return (
-    <article className="quest-panel quest-reader" aria-labelledby={`quest-${quest.id}`}>
+    <article className="page-card quest-panel quest-reader" aria-labelledby={`quest-${quest.id}`}>
       <Stack gap="md">
         <div>
           <Title order={2} id={`quest-${quest.id}`} className="quest-title user-copy">

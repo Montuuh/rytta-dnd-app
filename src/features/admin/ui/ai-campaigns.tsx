@@ -283,7 +283,7 @@ function CampaignSheet({
       position={phone ? 'bottom' : 'right'}
       size={phone ? 'auto' : 'md'}
       title={campaign?.name}
-      classNames={{ content: 'ai-sheet', title: 'ai-sheet-title user-copy' }}
+      classNames={{ content: 'ai-sheet', title: 'user-copy' }}
       closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
     >
       {campaign && (

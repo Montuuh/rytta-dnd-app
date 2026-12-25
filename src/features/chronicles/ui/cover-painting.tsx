@@ -19,7 +19,9 @@ export function CoverPainting({ view }: { view: CoverView }) {
   const [lost, setLost] = useState(false)
   const names = view.kind === 'ready' ? view.authors.map((author) => authorName(t, author)) : []
   return (
-    <header className={`cov-front${view.kind === 'ready' && view.tall ? ' is-tall' : ''}`}>
+    <header
+      className={`cov-front dark-ground${view.kind === 'ready' && view.tall ? ' is-tall' : ''}`}
+    >
       {!lost && (
         <img
           src={artUrl(`covers/${campaignPainting(campaign)}`)}

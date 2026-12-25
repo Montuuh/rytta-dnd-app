@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ActionIcon, Alert, Button, Menu, Stack, Text, UnstyledButton } from '@mantine/core'
+import { ActionIcon, Alert, Button, Menu, Stack, Text } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import {
   ArrowLeft,
@@ -158,19 +158,10 @@ export function ItemSheet({
   }
 
   const show = useItemShow(item, name)
-  // In the pane, Give, Edit and ··· lead, so they are in view without scrolling (RYT-206 m3).
+  // In the pane, Give, Edit and ··· lead, so they are in view without scrolling (RYT-206 m3). Give has
+  // a row of its own; the rest share the one under it.
   const actions = (
-    <div className="item-sheet-actions" data-show={show ? '' : undefined}>
-      {show && (
-        <Button
-          size="md"
-          variant="outline"
-          leftSection={<SmartphoneNfc size={18} aria-hidden="true" />}
-          onClick={show}
-        >
-          {t('showing.show')}
-        </Button>
-      )}
+    <div className="item-sheet-actions">
       <Button
         size="md"
         className="item-sheet-give"
@@ -180,9 +171,19 @@ export function ItemSheet({
         {t('store.give')}
       </Button>
       <div className="item-sheet-more">
+        {show && (
+          <Button
+            size="md"
+            variant="default"
+            leftSection={<SmartphoneNfc size={18} aria-hidden="true" />}
+            onClick={show}
+          >
+            {t('showing.show')}
+          </Button>
+        )}
         <Button
           size="md"
-          variant="outline"
+          variant="default"
           leftSection={<Pencil size={18} aria-hidden="true" />}
           onClick={onEdit}
         >
@@ -237,7 +238,7 @@ export function ItemSheet({
   const read = (
     <Stack gap="md">
       {placement === 'pane' && actions}
-      <ItemReadout item={item} size={placement === 'pane' ? 168 : 132} />
+      <ItemReadout item={item} />
       {reference}
       {placement !== 'pane' && actions}
     </Stack>
@@ -308,10 +309,15 @@ export function ItemSheet({
                 ? t('store.giveTo', { name: character.name })
                 : t('store.giveChoose')}
         </Button>
-        <UnstyledButton className="quiet-link item-sheet-share" disabled={locked} onClick={onShare}>
-          <Users size={16} aria-hidden="true" />
+        <Button
+          variant="subtle"
+          className="item-sheet-share"
+          leftSection={<Users size={16} aria-hidden="true" />}
+          disabled={locked}
+          onClick={onShare}
+        >
           {t('store.giveSeveral')}
-        </UnstyledButton>
+        </Button>
       </Stack>
     )
 

@@ -1,12 +1,15 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Button, Loader, UnstyledButton } from '@mantine/core'
-import { ArrowRight, CalendarDays, ChevronDown, ChevronRight, PenLine } from 'lucide-react'
+import { ArrowRight, CalendarDays, ChevronDown, ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Skeleton } from '@/shared/ui/kit/skeleton'
 import type { DmNowAway, DmNowLine, DmNowMain, DmNowView } from '../../domain/dm-now'
 import { QueryFeedback } from '../feedback'
 import { CrossedSwordsGlyph } from '@/shared/ui/glyphs/drawings/crossed-swords'
+import { OpenBookGlyph } from '@/shared/ui/glyphs/drawings/open-book'
+import '@/shared/ui/page-card.css'
+import '@/shared/ui/rows.css'
 import './dm-home.css'
 
 export type Elapsed = { short: string; label: string }
@@ -108,21 +111,21 @@ export function NowCard({
         renderAway={renderAway}
       />
       {view.lines.length > 0 && (
-        <ul className="dm-now-lines">
+        <ul className="rows dm-now-lines">
           {view.lines.map((line) => {
             if (line.kind === 'rest') return renderSettle(line)
             if (line.kind === 'session') {
               const time = elapsed(line.openedAt)
               return (
-                <li key="session" className="dm-line">
-                  <span className="dm-line-icon" aria-hidden="true">
-                    <PenLine size={16} />
+                <li key="session" className="rows-line">
+                  <span className="rows-face" aria-hidden="true">
+                    <OpenBookGlyph size={22} />
                   </span>
-                  <span className="dm-line-text">
-                    <span className="dm-line-title">{t('centre.now.sessionOpen')}</span>
-                    <span className="dm-line-meta tabular">{time.label}</span>
+                  <span className="rows-words">
+                    <span className="rows-name">{t('centre.now.sessionOpen')}</span>
+                    <span className="rows-note tabular">{time.label}</span>
                   </span>
-                  <Button variant="subtle" className="dm-line-action" onClick={onAddNote}>
+                  <Button variant="subtle" className="rows-act" onClick={onAddNote}>
                     {t('centre.now.addNote')}
                   </Button>
                 </li>
@@ -130,46 +133,39 @@ export function NowCard({
             }
             if (line.kind === 'no-date')
               return (
-                <li key="no-date" className="dm-line dm-line-date">
-                  <span className="dm-line-icon" aria-hidden="true">
-                    <CalendarDays size={16} />
+                <li key="no-date" className="rows-line">
+                  <span className="rows-face" aria-hidden="true">
+                    <CalendarDays size={20} />
                   </span>
-                  <span className="dm-line-text" role={line.error ? 'alert' : undefined}>
-                    <span className="dm-line-title">
+                  <span className="rows-words" role={line.error ? 'alert' : undefined}>
+                    <span className="rows-name">
                       {t(line.error ? 'next.error.read' : 'next.noDateLine')}
                     </span>
                   </span>
                   {line.error ? (
-                    <Button variant="subtle" className="dm-line-action" onClick={retry.next}>
+                    <Button variant="subtle" className="rows-act" onClick={retry.next}>
                       {t('common.retry')}
                     </Button>
                   ) : (
-                    <Button
-                      component={Link}
-                      to={setDateHref}
-                      variant="subtle"
-                      className="dm-line-action"
-                    >
+                    <Button component={Link} to={setDateHref} variant="subtle" className="rows-act">
                       {t('next.set')}
                     </Button>
                   )}
                 </li>
               )
             return (
-              <li key="other-fight" className="dm-line">
-                <span className="dm-line-icon" aria-hidden="true">
-                  <CrossedSwordsGlyph size={18} />
+              <li key="other-fight" className="rows-line">
+                <span className="rows-face" aria-hidden="true">
+                  <CrossedSwordsGlyph size={22} />
                 </span>
-                <span className="dm-line-text">
-                  <span className="dm-line-title">
-                    {t('centre.now.otherFight', { count: line.count })}
-                  </span>
+                <span className="rows-words rows-name">
+                  {t('centre.now.otherFight', { count: line.count })}
                 </span>
                 <Button
                   component={Link}
                   to={`${base}/combat`}
                   variant="subtle"
-                  className="dm-line-action"
+                  className="rows-act"
                 >
                   {t('centre.now.openCombat')}
                 </Button>
@@ -218,10 +214,19 @@ function TwoLines({ text, label }: { text: string; label: string }) {
   )
 }
 
-function LiveLabel({ text, right }: { text: string; right?: ReactNode }) {
+/** What the card is about; a light before the words while it is going on. */
+function Label({
+  text,
+  live,
+  right,
+}: {
+  text: string
+  live?: 'fight' | 'session'
+  right?: ReactNode
+}) {
   return (
-    <p className="dm-now-label">
-      <span className="dm-now-dot" aria-hidden="true" />
+    <p className="dm-now-label" data-live={live}>
+      {live && <i aria-hidden="true" />}
       <span className="dm-now-label-text">{text}</span>
       {right}
     </p>
@@ -269,7 +274,7 @@ function MainCard({
 
   if (main.kind === 'loading')
     return (
-      <div className="dm-now-card" data-state="loading" aria-busy="true">
+      <div className="page-card dm-now-card" data-state="loading" aria-busy="true">
         <Skeleton className="dm-now-skeleton-line" />
         <Skeleton className="dm-now-skeleton-title" />
         <Skeleton className="dm-now-skeleton-action" />
@@ -286,10 +291,11 @@ function MainCard({
   if (main.kind === 'fight') {
     const turn = main.turn
     return (
-      <div className="dm-now-card" data-state="fight">
+      <div className="page-card dm-now-card" data-state="fight">
         <div className="dm-now-fight">
           <div className="dm-now-text">
-            <LiveLabel
+            <Label
+              live="fight"
               text={t('centre.now.fight')}
               right={
                 <span className="dm-now-label-value tabular">
@@ -343,8 +349,9 @@ function MainCard({
   if (main.kind === 'session') {
     const time = elapsed(main.openedAt)
     return (
-      <div className="dm-now-card" data-state="session">
-        <LiveLabel
+      <div className="page-card dm-now-card" data-state="session">
+        <Label
+          live="session"
           text={t('centre.now.sessionOpen')}
           right={
             <span className="dm-now-label-value tabular">
@@ -361,22 +368,11 @@ function MainCard({
         )}
         {main.lastNote && (
           <p className="dm-now-note">
-            <PenLine size={14} aria-hidden="true" className="dm-now-note-icon" />
-            <span className="dm-now-note-text">
-              <span className="dm-now-note-label">{t('centre.now.lastNote')}</span>
-              <TwoLines
-                key={main.lastNote}
-                text={main.lastNote}
-                label={t('centre.now.wholeNote')}
-              />
-            </span>
+            <span className="dm-now-note-label">{t('centre.now.lastNote')}</span>
+            <TwoLines key={main.lastNote} text={main.lastNote} label={t('centre.now.wholeNote')} />
           </p>
         )}
-        {main.fightError && (
-          <div className="dm-now-trouble">
-            <QueryFeedback pending={false} error secondary retry={retry.fight} />
-          </div>
-        )}
+        {main.fightError && <QueryFeedback pending={false} error secondary retry={retry.fight} />}
         <div className="dm-now-actions">
           <Button
             variant={filled === 'add-note' ? 'filled' : 'default'}
@@ -413,9 +409,7 @@ function MainCard({
   if (main.kind === 'date') {
     const { thread, today } = main
     const trouble = main.threadError && (
-      <div className="dm-now-trouble">
-        <QueryFeedback pending={false} error secondary retry={retry.thread} />
-      </div>
+      <QueryFeedback pending={false} error secondary retry={retry.thread} />
     )
     const left = thread && [
       thread.nextScene.trim(),
@@ -424,7 +418,7 @@ function MainCard({
     ]
     if (today)
       return (
-        <div className="dm-now-card" data-state="date">
+        <div className="page-card dm-now-card" data-state="date">
           {date}
           {startAction}
           {trouble}
@@ -441,7 +435,7 @@ function MainCard({
       )
     const step = filled === 'prep' ? first.prep : null
     return (
-      <div className="dm-now-card" data-state="date">
+      <div className="page-card dm-now-card" data-state="date">
         {date}
         {trouble}
         {left && (
@@ -476,8 +470,8 @@ function MainCard({
 
   if (main.kind === 'thread')
     return (
-      <div className="dm-now-card" data-state="thread">
-        <LiveLabel text={t('centre.now.lastTime')} />
+      <div className="page-card dm-now-card" data-state="thread">
+        <Label text={t('centre.now.lastTime')} />
         {main.nextScene.trim() !== '' && (
           <p className="dm-now-scene">
             <TwoLines
@@ -497,7 +491,7 @@ function MainCard({
           </p>
         )}
         {main.hasRecap && (
-          <Link to={`${base}/chronicles`} className="dm-now-link">
+          <Link to={`${base}/chronicles`} className="quiet-word dm-now-link">
             {t('centre.now.readRecap')}
             <ChevronRight size={16} aria-hidden="true" />
           </Link>
@@ -507,14 +501,10 @@ function MainCard({
     )
 
   return (
-    <div className="dm-now-card" data-state="first">
-      <LiveLabel text={t('centre.now.first')} />
+    <div className="page-card dm-now-card" data-state="first">
+      <Label text={t('centre.now.first')} />
       {first.fact && <p className="dm-now-fact">{first.fact}</p>}
-      {main.threadError && (
-        <div className="dm-now-trouble">
-          <QueryFeedback pending={false} error secondary retry={retry.thread} />
-        </div>
-      )}
+      {main.threadError && <QueryFeedback pending={false} error secondary retry={retry.thread} />}
       {/* The next preparation step is the page's one filled action: it sits in the strong object. */}
       {filled === 'prep' && first.prep ? (
         <div className="dm-now-actions">
@@ -566,7 +556,7 @@ function StartAction({
       {start === 'retry' && (
         <p className="dm-now-error" role="alert">
           <span>{t('centre.now.sessionError')}</span>
-          <Button variant="subtle" className="dm-now-retry" onClick={retry}>
+          <Button variant="subtle" onClick={retry}>
             {t('common.retry')}
           </Button>
         </p>

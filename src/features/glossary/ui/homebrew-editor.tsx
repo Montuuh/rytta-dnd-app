@@ -99,11 +99,7 @@ export function HomebrewEditor({
         position="right"
         size={wide ? 520 : '100%'}
         classNames={{ content: 'gl-editor-drawer' }}
-        title={
-          <span className="gl-editor-title">
-            {t(target?.entry ? 'glossary.hb.edit' : 'glossary.hb.new')}
-          </span>
-        }
+        title={t(target?.entry ? 'glossary.hb.edit' : 'glossary.hb.new')}
         closeButtonProps={{ 'aria-label': t('glossary.hb.close'), size: 44 }}
       >
         {fresh && ForgePanel && !seed && (
@@ -149,7 +145,7 @@ export function HomebrewEditor({
         zIndex={420}
         returnFocus
         classNames={{ content: 'gl-delete-modal' }}
-        title={<span className="gl-editor-title">{t('glossary.hb.discardTitle')}</span>}
+        title={t('glossary.hb.discardTitle')}
         closeButtonProps={{ 'aria-label': t('glossary.hb.close'), size: 44 }}
       >
         <Text className="gl-delete-body">{t('glossary.hb.discardBody')}</Text>

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type FocusEvent } from 'react'
 import {
-  Badge,
   Button,
   Group,
   Menu,
@@ -315,7 +314,7 @@ function DmConsoleBody({
   )
   const rail = (
     <section className="combat-rail-section" aria-labelledby="combat-order-title">
-      <Group justify="space-between" mb="xs">
+      <div className="combat-order-head">
         <Title order={2} id="combat-order-title" className="combat-section-title" tabIndex={-1}>
           {t('combat.order.title')}
         </Title>
@@ -330,7 +329,7 @@ function DmConsoleBody({
             {t(multi ? 'combat.select.done' : 'combat.select.mode')}
           </Button>
         ) : null}
-      </Group>
+      </div>
       <InitiativeRail
         combatants={combatants}
         mode={
@@ -352,12 +351,12 @@ function DmConsoleBody({
           !multi &&
           selected?.id === combatant.id &&
           (!wide || (combatant.can_act && combatant.kind !== 'lair')) ? (
-            <Group gap={4} className="combat-target-actions">
+            <div className="key-strip combat-keys" data-grow>
               {combatant.can_act && combatant.kind !== 'lair' && (
                 <>
                   <Button
-                    variant="subtle"
-                    className="combat-btn-damage"
+                    variant="default"
+                    leftSection={<CrossedSwordsGlyph size={18} className="combat-glyph-damage" />}
                     disabled={pending}
                     aria-label={t('combat.target.damage', { name: combatant.name })}
                     onClick={() => setAmount({ mode: 'damage', targets: [combatant] })}
@@ -365,8 +364,8 @@ function DmConsoleBody({
                     {t('sheet.damage')}
                   </Button>
                   <Button
-                    variant="subtle"
-                    className="combat-btn-heal"
+                    variant="default"
+                    leftSection={<HeartGlyph size={18} className="combat-glyph-heal" />}
                     disabled={pending}
                     aria-label={t('combat.target.heal', { name: combatant.name })}
                     onClick={() => setAmount({ mode: 'heal', targets: [combatant] })}
@@ -375,7 +374,7 @@ function DmConsoleBody({
                   </Button>
                   {combatant.conditions !== undefined && (
                     <Button
-                      variant="subtle"
+                      variant="default"
                       disabled={pending}
                       aria-label={t('combat.target.condition', { name: combatant.name })}
                       onClick={() => setConditionTarget(combatant)}
@@ -387,7 +386,7 @@ function DmConsoleBody({
               )}
               {!wide && (
                 <Button
-                  variant="subtle"
+                  variant="default"
                   aria-label={t('combat.target.detail', { name: combatant.name })}
                   id={`combatant-detail-${combatant.id}`}
                   onClick={() => {
@@ -399,7 +398,7 @@ function DmConsoleBody({
                   {t('combat.detail.title')}
                 </Button>
               )}
-            </Group>
+            </div>
           ) : null
         }
         rowMenu={
@@ -453,11 +452,13 @@ function DmConsoleBody({
           <Text size="sm" fw={600}>
             {t('combat.select.count', { count: multi.size })}
           </Text>
-          <Group gap="xs">
+          <Button variant="subtle" onClick={() => setMulti(new Set())}>
+            {t('combat.select.clear')}
+          </Button>
+          <div className="key-strip combat-keys" data-grow={!wide || undefined}>
             <Button
               variant="default"
-              className="combat-btn-damage"
-              leftSection={<CrossedSwordsGlyph size={18} aria-hidden="true" />}
+              leftSection={<CrossedSwordsGlyph size={18} className="combat-glyph-damage" />}
               disabled={pending || multiTargets.length !== multi.size}
               onClick={() => setAmount({ mode: 'damage', targets: multiTargets })}
             >
@@ -465,17 +466,13 @@ function DmConsoleBody({
             </Button>
             <Button
               variant="default"
-              className="combat-btn-heal"
-              leftSection={<HeartGlyph size={18} aria-hidden="true" />}
+              leftSection={<HeartGlyph size={18} className="combat-glyph-heal" />}
               disabled={pending || multiTargets.length !== multi.size}
               onClick={() => setAmount({ mode: 'heal', targets: multiTargets })}
             >
               {t('combat.select.heal')}
             </Button>
-            <Button variant="subtle" onClick={() => setMulti(new Set())}>
-              {t('combat.select.clear')}
-            </Button>
-          </Group>
+          </div>
         </div>
       )}
     </section>
@@ -484,21 +481,22 @@ function DmConsoleBody({
     <Tabs
       value={!wide && panel === 'detail' ? 'log' : panel}
       onChange={(value) => setPanel((value as Panel) ?? 'detail')}
-      variant="pills"
       keepMounted={false}
-      className="dm-tabs combat-tabs"
+      className="combat-tabs"
     >
-      <Tabs.List aria-label={t('combat.tabs')} className="dm-tabs-list">
+      <Tabs.List aria-label={t('combat.tabs')}>
         {wide && <Tabs.Tab value="detail">{t('combat.detail.title')}</Tabs.Tab>}
         <Tabs.Tab value="log">{t('combat.log.title')}</Tabs.Tab>
         {status !== 'ended' && <Tabs.Tab value="add">{t('combat.add.title')}</Tabs.Tab>}
       </Tabs.List>
       {wide && (
         <Tabs.Panel value="detail" pt="md">
-          <div {...detailFocus}>{detail ?? <Text c="dimmed">{t('combat.detail.empty')}</Text>}</div>
+          <div className="page-card" {...detailFocus}>
+            {detail ?? <Text c="dimmed">{t('combat.detail.empty')}</Text>}
+          </div>
         </Tabs.Panel>
       )}
-      <Tabs.Panel value="log" pt="md">
+      <Tabs.Panel value="log" pt="md" className={wide ? 'page-card' : undefined}>
         <CombatLog
           events={state.events}
           run={run}
@@ -508,7 +506,7 @@ function DmConsoleBody({
         />
       </Tabs.Panel>
       {status !== 'ended' && (
-        <Tabs.Panel value="add" pt="md">
+        <Tabs.Panel value="add" pt="md" className={wide ? 'page-card' : undefined}>
           <AddCombatants
             campaignId={campaignId}
             encounterId={encounter.id}
@@ -530,15 +528,15 @@ function DmConsoleBody({
     >
       <VisuallyHidden aria-live="polite">{announcement}</VisuallyHidden>
       <header className="combat-header">
-        <Group justify="space-between" align="flex-start" wrap="nowrap">
-          <div>
+        <Group justify="space-between" align="flex-start" gap="xs">
+          <div className="combat-header-words">
             <Title order={1} className="combat-title">
               {encounter.name}
             </Title>
-            <Group gap={8} mt={4}>
-              <Badge variant="light">{t(`combat.status.${status}`)}</Badge>
+            <Group gap={8} className="combat-status">
+              <span className="combat-mark-word">{t(`combat.status.${status}`)}</span>
               {status === 'active' && (
-                <Text fw={700} className="combat-round">
+                <Text fw={700} className="tabular">
                   {t('combat.round', { round: encounter.round })}
                 </Text>
               )}
@@ -898,8 +896,7 @@ function DmConsoleBody({
             {t('action.cancel')}
           </Button>
           <Button
-            variant="default"
-            className="combat-btn-damage"
+            color="red"
             leftSection={<Flag size={16} aria-hidden="true" />}
             loading={pending}
             onClick={async () => {

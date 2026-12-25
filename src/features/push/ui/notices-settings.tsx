@@ -12,6 +12,7 @@ import { noticeSwitches } from '../domain/device'
 import { useDeviceWords } from './use-device-words'
 import { CrossedSwordsGlyph } from '@/shared/ui/glyphs/drawings/crossed-swords'
 import { GiftGlyph } from '@/shared/ui/glyphs/drawings/gift'
+import '@/shared/ui/rows.css'
 import './push.css'
 
 const InstallSheet = lazyPart(() =>
@@ -127,7 +128,7 @@ function Block({
           {words.failed[state.why]}
         </p>
         {last && (
-          <UnstyledButton className="notice-action" onClick={() => change(last)}>
+          <UnstyledButton className="quiet-word notice-action" onClick={() => change(last)}>
             {t('common.retry')}
           </UnstyledButton>
         )}
@@ -150,7 +151,7 @@ function Block({
         </p>
       )}
       {failure(null)}
-      <ul className="notice-kinds">
+      <ul className="rows notice-kinds">
         {kinds.map((kind) => {
           const Icon = icons[kind]
           return (
@@ -191,7 +192,7 @@ function Block({
       </ul>
       {anyOn && (
         <UnstyledButton
-          className="notice-mute"
+          className="btn btn-leather notice-mute"
           data-notice="mute"
           aria-disabled={still || undefined}
           aria-busy={muting || undefined}

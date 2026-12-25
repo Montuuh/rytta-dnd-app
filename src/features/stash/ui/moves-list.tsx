@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Alert, Button, UnstyledButton } from '@mantine/core'
+import { Alert, Button } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import { ItemThing } from '@/features/inventory'
 import { focusLost } from '@/shared/ui/focus-lost'
@@ -10,6 +10,7 @@ import type { Stash, StashMove } from '../domain/stash'
 import { DmFace, Face } from './face'
 import { useGp, withCount } from './format'
 import { useNow } from './use-now'
+import '@/shared/ui/rows.css'
 
 /**
  * RYT-265 (G10): who took and left what, for everybody to read, with "Devolver" on one's own. The
@@ -60,7 +61,7 @@ export function MovesList({
   if (rows.length === 0) return null
   return (
     <>
-      <ul className="stash-moves" ref={list}>
+      <ul className="rows stash-moves" ref={list}>
         {rows.map((move) => {
           const item = move.item
             ? withCount(movedName(move.item, i18n.language), move.quantity ?? 1)
@@ -75,7 +76,7 @@ export function MovesList({
           return (
             <li
               key={`${move.group_id}:${move.kind}:${move.item?.definition_id}:${move.item?.custom_name}:${move.who?.character_id}`}
-              className="stash-move"
+              className="rows-line stash-move"
               tabIndex={-1}
             >
               <span className="stash-move-face">
@@ -146,8 +147,9 @@ export function MovesList({
         </Alert>
       )}
       {hasMore && !(all && older.isError) && (
-        <UnstyledButton
-          className="quiet-link stash-more"
+        <Button
+          variant="subtle"
+          className="stash-more"
           aria-disabled={busy || undefined}
           onClick={() => {
             if (busy) return
@@ -157,7 +159,7 @@ export function MovesList({
           }}
         >
           {busy ? t('common.loading') : t('stash.more')}
-        </UnstyledButton>
+        </Button>
       )}
     </>
   )

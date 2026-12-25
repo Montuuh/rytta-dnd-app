@@ -232,7 +232,7 @@ export function CreatureEditor({
       <Accordion
         multiple
         defaultValue={['identity', 'defence', 'abilities', 'entries']}
-        variant="separated"
+        variant="default"
       >
         <Accordion.Item value="identity">
           <Accordion.Control>{t('bestiary.editor.identity')}</Accordion.Control>
@@ -252,7 +252,6 @@ export function CreatureEditor({
                 onChange={(v) => isCreatureSize(v) && update({ size: v, hitDie: hitDieBySize[v] })}
               />
               <TypeTiles
-                compact
                 legend={t('bestiary.editor.type')}
                 value={draft.type}
                 onChange={(v) => isCreatureType(v) && update({ type: v })}

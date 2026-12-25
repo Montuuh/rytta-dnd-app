@@ -516,7 +516,7 @@ function EntryPane({
   const manages = pack.visibility === 'private' && (pack.mine || admin.data?.super_admin === true)
   return (
     <Stack gap="sm" className="lib-entries-inner">
-      <Link to="/library" onClick={guard.link} className="lib-back">
+      <Link to="/library" onClick={guard.link} className="quiet-word lib-back">
         <ArrowLeft size={18} aria-hidden="true" />
         {t('library.backToPacks')}
       </Link>

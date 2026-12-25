@@ -1,35 +1,30 @@
-/* RYT-191 importer. Each proposal is a slip edged in its destination's colour: the bestiary's
-   stat-block red, the glossary's accent and the storeroom's blue. */
+/* RYT-191 importer. Each proposal is a ruled part with a rail in its destination's colour: the
+   bestiary's stat-block red, the storeroom's blue and the page's own rule for the glossary. */
 .aii-cards {
-  list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  gap: 10px;
+  border-block: 1px solid var(--rule);
+  list-style: none;
 }
-
+.aii-cards > li + li {
+  border-top: 1px solid var(--hairline);
+}
 .aii-card {
-  --aii-rail: var(--app-border);
-  border: 1px solid color-mix(in srgb, var(--aii-rail) 55%, var(--app-border));
-  border-radius: var(--r-2);
-  background: var(--app-surface);
-  padding: 10px 12px 12px;
+  --aii-rail: var(--rule);
   display: grid;
   gap: 8px;
+  padding: 12px 0 14px 14px;
+  box-shadow: inset 3px 0 0 var(--aii-rail);
   animation: aii-arrive 180ms ease-out;
 }
 .aii-card[data-destination='bestiary'] {
-  --aii-rail: color-mix(in srgb, var(--danger) 75%, var(--app-border));
-}
-.aii-card[data-destination='glossary'],
-.aii-card[data-destination='pack'] {
-  --aii-rail: var(--app-accent);
+  --aii-rail: var(--danger);
 }
 .aii-card[data-destination='storeroom'] {
   --aii-rail: var(--info);
 }
 .aii-card-muted {
-  background: color-mix(in srgb, var(--app-surface) 60%, transparent);
+  --aii-rail: var(--hairline);
 }
 
 @keyframes aii-arrive {
@@ -64,7 +59,7 @@
   border-radius: var(--r-2);
 }
 .aii-pick:focus-visible {
-  outline: 2px solid var(--app-focus);
+  outline: 3px solid var(--app-focus);
   outline-offset: 2px;
 }
 .aii-indicator,
@@ -76,7 +71,7 @@
 .aii-name {
   display: block;
   margin: 0;
-  font-family: var(--mantine-font-family-headings);
+  font-family: var(--font-title);
   font-size: var(--fs-17);
   font-weight: 650;
   line-height: 1.25;
@@ -86,11 +81,10 @@
   min-height: 44px;
   padding-inline: 6px;
   margin: -8px -6px -8px 0;
-  color: var(--app-accent);
   font-weight: 600;
 }
 .aii-edit:focus-visible {
-  outline: 2px solid var(--app-focus);
+  outline: 3px solid var(--app-focus);
   outline-offset: 2px;
   border-radius: var(--r-2);
 }
@@ -141,23 +135,21 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--r-2);
-  padding: 0 0 0 12px;
-  background: var(--app-surface);
+  padding-inline-start: 4px;
+  border-block: 1px solid var(--hairline);
 }
 .aii-status {
-  border-bottom: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--hairline);
   padding-bottom: 8px;
 }
 /* The kit skeleton's muted fill equals the sheet's surface in the dark theme. */
 .aii-skeleton {
   height: 72px;
   border-radius: var(--r-2);
-  background: color-mix(in srgb, var(--app-border) 70%, var(--app-surface));
+  background: var(--hairline);
 }
 .aii-cards:focus-visible {
-  outline: 2px solid var(--app-focus);
+  outline: 3px solid var(--app-focus);
   outline-offset: 4px;
   border-radius: var(--r-2);
 }

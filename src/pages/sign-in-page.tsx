@@ -124,7 +124,7 @@ export function SignInPage() {
           <Anchor
             component="button"
             type="button"
-            className="landing-example"
+            className="quiet-word landing-example"
             onClick={() => setExampleOpen(true)}
             aria-haspopup="dialog"
           >

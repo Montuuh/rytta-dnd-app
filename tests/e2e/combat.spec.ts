@@ -467,7 +467,7 @@ test("RYT-039 an effect's condition opens its definition and removing the effect
   await expect(effects).toContainText('Telaraña')
   const term = effects.getByRole('button', { name: 'Apresado: ver definición' })
   await expect(term).toBeVisible()
-  await expect(page.locator('.combat-tag', { hasText: 'Apresado' })).toBeVisible()
+  await expect(page.locator('.combat-detail .combat-badge', { hasText: 'Apresado' })).toBeVisible()
 
   await term.focus()
   await page.keyboard.press('Enter')
@@ -480,7 +480,7 @@ test("RYT-039 an effect's condition opens its definition and removing the effect
   // Removing the effect ends the condition it granted.
   await effects.getByRole('button', { name: 'Quitar Telaraña' }).click()
   await expect(effects).toHaveCount(0)
-  await expect(page.locator('.combat-tag', { hasText: 'Apresado' })).toHaveCount(0)
+  await expect(page.locator('.combat-detail .combat-badge', { hasText: 'Apresado' })).toHaveCount(0)
   expect(errors).toEqual([])
 })
 
@@ -2475,7 +2475,7 @@ test('RYT-126 initiative entry rolls for the Player, warns on odd totals and mar
   await expect(entry.getByRole('button', { name: 'Guardar' })).toBeEnabled()
   await entry.getByRole('button', { name: 'Guardar' }).click()
   // 25 and 25: both rows say so while initiative is being collected.
-  await expect(arin.locator('.combat-tie')).toHaveCount(2, { timeout: 15_000 })
+  await expect(arin.locator('.combat-mark-word[title]')).toHaveCount(2, { timeout: 15_000 })
   expect(errors).toEqual([])
 })
 

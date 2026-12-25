@@ -78,9 +78,7 @@ export function UsernameDialog({
       <Modal.Content>
         {/* A div, not a second banner landmark. */}
         <Modal.Header component="div">
-          <Modal.Title className="username-dialog-title">
-            {saved ? t('username.doneTitle') : t('username.promptTitle')}
-          </Modal.Title>
+          <Modal.Title>{saved ? t('username.doneTitle') : t('username.promptTitle')}</Modal.Title>
         </Modal.Header>
         <div className="username-dialog-body">
           {saved ? (

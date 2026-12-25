@@ -1,19 +1,10 @@
 import { Alert, Button, Text } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemGroup,
-  ItemMedia,
-  ItemTitle,
-} from '@/shared/ui/kit/item'
 import { myJoinRequestsQuery, useJoinAction, useJoinSignals } from '../../join-api'
 import { joinRequestState } from '../../domain/join-status'
 import { HourglassGlyph } from '@/shared/ui/glyphs/drawings/hourglass'
-import './join.css'
+import '@/shared/ui/rows.css'
 
 /**
  * RYT-245 (I6 B): My campaigns shows each of my requests still waiting for a DM, with its cancel.
@@ -31,29 +22,24 @@ export function WaitingRequests({ userId }: { userId: string }) {
       : null
   if (waiting.length === 0) return null
   return (
-    <ItemGroup className="tw:gap-2">
+    <ul className="rows">
       {waiting.map((row) => {
         const cancelling =
           withdraw.isPending &&
           withdraw.variables?.kind === 'withdraw' &&
           withdraw.variables.requestId === row.id
         return (
-          <Item key={row.id} role="listitem" variant="outline" className="tw:gap-3 tw:bg-card">
-            <ItemMedia
-              aria-hidden="true"
-              className="tw:size-9 tw:rounded-md tw:bg-muted tw:text-primary"
-            >
-              <HourglassGlyph size={20} />
-            </ItemMedia>
-            <ItemContent className="tw:min-w-0 tw:basis-48">
-              <ItemTitle className="user-copy tw:text-base tw:font-semibold tw:line-clamp-2">
-                {row.campaign_name}
-              </ItemTitle>
-              <ItemDescription className="user-copy tw:line-clamp-none tw:text-sm">
+          <li key={row.id} className="rows-line">
+            <span className="rows-face" aria-hidden="true">
+              <HourglassGlyph size={24} />
+            </span>
+            <span className="rows-words">
+              <span className="rows-name user-copy">{row.campaign_name}</span>
+              <span className="rows-note user-copy">
                 {t('join.waiting', { dm: row.dm_name ?? t('join.theDm') })}
-              </ItemDescription>
-            </ItemContent>
-            <ItemActions className="tw:ml-auto">
+              </span>
+            </span>
+            <span className="rows-act">
               <Button
                 variant="subtle"
                 color="red"
@@ -64,15 +50,15 @@ export function WaitingRequests({ userId }: { userId: string }) {
               >
                 {t('join.cancel')}
               </Button>
-            </ItemActions>
+            </span>
             {failedId === row.id && (
-              <Alert color="red" role="alert" className="tw:basis-full">
+              <Alert color="red" role="alert" flex="1 0 100%">
                 <Text size="sm">{t('join.cancelFailed')}</Text>
               </Alert>
             )}
-          </Item>
+          </li>
         )
       })}
-    </ItemGroup>
+    </ul>
   )
 }

@@ -3,7 +3,6 @@ import {
   ActionIcon,
   Chip,
   Group,
-  Paper,
   SegmentedControl,
   Slider,
   Stack,
@@ -42,13 +41,13 @@ export function AccessChips({
   const labelId = useId()
   return (
     <div>
-      <Text size="sm" fw={500} mb={6} id={labelId}>
+      <Text size="sm" fw={600} mb={6} id={labelId}>
         {label}
       </Text>
       <Chip.Group multiple value={value} onChange={onChange}>
-        <Group gap="xs" role="group" aria-labelledby={labelId} className="access-chips">
+        <Group gap="xs" role="group" aria-labelledby={labelId}>
           {characters.map((c) => (
-            <Chip key={c.id} value={c.id} className="access-chip">
+            <Chip key={c.id} value={c.id}>
               <span className="user-copy">{c.name}</span>
             </Chip>
           ))}
@@ -92,135 +91,131 @@ export function ShopControls({
     save: saveDraft,
   })
   return (
-    <Paper p="lg" className="shop-header shop-controls">
-      <Stack gap="lg">
-        <Group justify="space-between" align="start" className="shop-controls-head">
-          <div className="shop-controls-title">
-            <ShopKind kind={shop.kind} />
-
-            {shop.description && (
-              <Text size="sm" c="dimmed" className="user-copy">
-                {shop.description}
-              </Text>
-            )}
-          </div>
-          <Group gap={4} wrap="nowrap">
-            <Tooltip label={t('admin.shop.renameTooltip')} openDelay={300}>
-              <ActionIcon
-                variant="subtle"
-                size={44}
-                aria-label={t('admin.shop.renameNamed', { name: shop.name })}
-                onClick={onRename}
-              >
-                <Pencil size={18} aria-hidden="true" />
-              </ActionIcon>
-            </Tooltip>
-            <Tooltip label={t('admin.shop.deleteTooltip')} openDelay={300}>
-              <ActionIcon
-                variant="subtle"
-                color="red"
-                size={44}
-                aria-label={t('admin.shop.deleteNamed', { name: shop.name })}
-                onClick={onArchive}
-              >
-                <Trash2 size={18} aria-hidden="true" />
-              </ActionIcon>
-            </Tooltip>
-          </Group>
-        </Group>
-        <ShopImageField campaignId={campaignId} shop={shop} />
-        <Text size="xs" c="dimmed">
-          {t('admin.shop.autoSaveHint')}
-        </Text>
-
-        <Switch
-          size="md"
-          checked={view.is_open}
-          label={t(view.is_open ? 'admin.shop.isOpen' : 'admin.shop.isClosed')}
-          description={t('admin.shop.openHelp')}
-          onChange={(e) => change({ is_open: e.currentTarget.checked })}
-          className="shop-open-switch"
-        />
-
+    <Stack gap="lg" className="shop-controls">
+      <Group justify="space-between" align="start" wrap="nowrap">
         <div>
-          <Text size="sm" fw={500} mb={6} id={`visibility-${shop.id}`}>
-            {t('admin.shop.visibility')}
-          </Text>
-          <SegmentedControl
-            fullWidth
-            aria-labelledby={`visibility-${shop.id}`}
-            value={view.visibility}
-            onChange={(visibility) => change({ visibility: visibility as ShopVisibility })}
-            data={(['hidden', 'party', 'selected'] as const).map((v) => ({
-              value: v,
-              label: t(`admin.visibility.shop.${v}`),
-            }))}
-            className="wrap-segments"
-          />
-          {view.visibility === 'selected' && (
-            <div className="controls-indent">
-              <AccessChips
-                label={t('admin.shop.access')}
-                characters={characters}
-                value={view.access}
-                onChange={(access) => change({ access })}
-              />
-            </div>
+          <ShopKind kind={shop.kind} />
+          {shop.description && (
+            <Text size="sm" c="dimmed" className="user-copy">
+              {shop.description}
+            </Text>
           )}
         </div>
+        <Group gap={4} wrap="nowrap">
+          <Tooltip label={t('admin.shop.renameTooltip')} openDelay={300}>
+            <ActionIcon
+              variant="subtle"
+              size={44}
+              aria-label={t('admin.shop.renameNamed', { name: shop.name })}
+              onClick={onRename}
+            >
+              <Pencil size={18} aria-hidden="true" />
+            </ActionIcon>
+          </Tooltip>
+          <Tooltip label={t('admin.shop.deleteTooltip')} openDelay={300}>
+            <ActionIcon
+              variant="subtle"
+              color="red"
+              size={44}
+              aria-label={t('admin.shop.deleteNamed', { name: shop.name })}
+              onClick={onArchive}
+            >
+              <Trash2 size={18} aria-hidden="true" />
+            </ActionIcon>
+          </Tooltip>
+        </Group>
+      </Group>
+      <ShopImageField campaignId={campaignId} shop={shop} />
+      <Text size="xs" c="dimmed">
+        {t('admin.shop.autoSaveHint')}
+      </Text>
 
-        <div>
-          <Text size="sm" fw={500} mb={6} id={`mode-${shop.id}`}>
-            {t('admin.shop.mode')}
-          </Text>
-          <SegmentedControl
-            fullWidth
-            aria-labelledby={`mode-${shop.id}`}
-            value={view.mode}
-            onChange={(mode) => change({ mode: mode as ShopMode })}
-            data={[
-              { value: 'auto', label: t('shop.mode.auto') },
-              { value: 'approval', label: t('shop.mode.approval') },
-            ]}
-            className="wrap-segments"
-          />
-          <Text size="xs" c="dimmed" mt={4}>
-            {t(`shop.modeHelp.${view.mode}`)}
-          </Text>
-        </div>
+      <Switch
+        size="md"
+        checked={view.is_open}
+        label={t(view.is_open ? 'admin.shop.isOpen' : 'admin.shop.isClosed')}
+        description={t('admin.shop.openHelp')}
+        onChange={(e) => change({ is_open: e.currentTarget.checked })}
+      />
 
-        <div>
-          <Group justify="space-between" mb={6}>
-            <Text size="sm" fw={500}>
-              {t('admin.shop.resale')}
-            </Text>
-            <Text size="sm" fw={600} aria-hidden="true">
-              {view.resale_percent === 0
-                ? t('admin.shop.notBuying')
-                : t('admin.shop.resaleValue', { value: view.resale_percent })}
-            </Text>
-          </Group>
-          <Slider
-            thumbLabel={t('admin.shop.resale')}
-            thumbValueText={(value) =>
-              value === 0 ? t('admin.shop.notBuying') : t('admin.shop.resaleValue', { value })
-            }
-            min={0}
-            max={100}
-            step={5}
-            value={view.resale_percent}
-            label={(value) => t('admin.modifier.mark', { value })}
-            marks={[0, 25, 50, 75, 100].map((value) => ({ value, label: `${value}` }))}
-            onChange={(value) => change({ resale_percent: value }, 500)}
-            className="touch-slider"
-            thumbSize={32}
-          />
-          <Text size="xs" c="dimmed" mt={28}>
-            {t('admin.shop.resaleHelp')}
+      <div>
+        <Text size="sm" fw={600} mb={6} id={`visibility-${shop.id}`}>
+          {t('admin.shop.visibility')}
+        </Text>
+        <SegmentedControl
+          fullWidth
+          aria-labelledby={`visibility-${shop.id}`}
+          value={view.visibility}
+          onChange={(visibility) => change({ visibility: visibility as ShopVisibility })}
+          data={(['hidden', 'party', 'selected'] as const).map((v) => ({
+            value: v,
+            label: t(`admin.visibility.shop.${v}`),
+          }))}
+          className="wrap-segments"
+        />
+        {view.visibility === 'selected' && (
+          <div className="controls-indent">
+            <AccessChips
+              label={t('admin.shop.access')}
+              characters={characters}
+              value={view.access}
+              onChange={(access) => change({ access })}
+            />
+          </div>
+        )}
+      </div>
+
+      <div>
+        <Text size="sm" fw={600} mb={6} id={`mode-${shop.id}`}>
+          {t('admin.shop.mode')}
+        </Text>
+        <SegmentedControl
+          fullWidth
+          aria-labelledby={`mode-${shop.id}`}
+          value={view.mode}
+          onChange={(mode) => change({ mode: mode as ShopMode })}
+          data={[
+            { value: 'auto', label: t('shop.mode.auto') },
+            { value: 'approval', label: t('shop.mode.approval') },
+          ]}
+          className="wrap-segments"
+        />
+        <Text size="xs" c="dimmed" mt={4}>
+          {t(`shop.modeHelp.${view.mode}`)}
+        </Text>
+      </div>
+
+      <div>
+        <Group justify="space-between" mb={6}>
+          <Text size="sm" fw={600}>
+            {t('admin.shop.resale')}
           </Text>
-          {ResaleHint && <ResaleHint shopId={shop.id} value={view.resale_percent} />}
-        </div>
-      </Stack>
-    </Paper>
+          <Text size="sm" fw={600} aria-hidden="true">
+            {view.resale_percent === 0
+              ? t('admin.shop.notBuying')
+              : t('admin.shop.resaleValue', { value: view.resale_percent })}
+          </Text>
+        </Group>
+        <Slider
+          thumbLabel={t('admin.shop.resale')}
+          thumbValueText={(value) =>
+            value === 0 ? t('admin.shop.notBuying') : t('admin.shop.resaleValue', { value })
+          }
+          min={0}
+          max={100}
+          step={5}
+          value={view.resale_percent}
+          label={(value) => t('admin.modifier.mark', { value })}
+          marks={[0, 25, 50, 75, 100].map((value) => ({ value, label: `${value}` }))}
+          onChange={(value) => change({ resale_percent: value }, 500)}
+          className="shop-slider"
+          thumbSize={32}
+        />
+        <Text size="xs" c="dimmed">
+          {t('admin.shop.resaleHelp')}
+        </Text>
+        {ResaleHint && <ResaleHint shopId={shop.id} value={view.resale_percent} />}
+      </div>
+    </Stack>
   )
 }

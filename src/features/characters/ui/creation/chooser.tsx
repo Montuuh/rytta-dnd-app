@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Button, Drawer, Modal, Stack, Title } from '@mantine/core'
 import { FileText, ListChecks, Zap } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import '../sheet/panel.css'
+import '../picks.css'
+import './creation.css'
 import { useNavigate } from 'react-router'
 import { usePhone } from '@/shared/ui/use-viewport'
 
@@ -22,7 +23,11 @@ export function CreationDoors({
   const { t } = useTranslation()
   const name = useId()
   return (
-    <div role="radiogroup" aria-label={t('creation.doorsLabel')} className="creation-doors">
+    <div
+      role="radiogroup"
+      aria-label={t('creation.doorsLabel')}
+      className="creation-doors pick-lines"
+    >
       {creationModes.map((mode) => {
         const Icon = icons[mode]
         const id = `${name}-${mode}`
@@ -30,7 +35,7 @@ export function CreationDoors({
           <label
             key={mode}
             htmlFor={id}
-            className="creation-door"
+            className="creation-door pick-line"
             data-checked={value === mode || undefined}
           >
             <input
@@ -40,13 +45,11 @@ export function CreationDoors({
               value={mode}
               checked={value === mode}
               onChange={() => onChange(mode)}
-              className="creation-door-input"
+              className="pick-input"
               aria-describedby={`${id}-hint`}
             />
-            <span className="creation-door-glyph" aria-hidden="true">
-              <Icon size={22} />
-            </span>
-            <span className="creation-door-text">
+            <span className="pick-mark" aria-hidden="true" />
+            <span className="pick-words">
               <span className="creation-door-title">
                 {t(`creation.door.${mode}`)}
                 {mode === 'quick' && (
@@ -56,8 +59,9 @@ export function CreationDoors({
               <span id={`${id}-hint`} className="creation-door-hint">
                 {t(`creation.doorHint.${mode}`)}
               </span>
-              <span className="creation-door-time">{t(`creation.doorTime.${mode}`)}</span>
+              <span className="pick-note">{t(`creation.doorTime.${mode}`)}</span>
             </span>
+            <Icon size={24} className="creation-door-glyph" aria-hidden="true" />
           </label>
         )
       })}

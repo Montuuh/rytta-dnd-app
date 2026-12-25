@@ -12,33 +12,12 @@ const tokenFiles = new Set([
 
 /** Features that still draw with their old colours and shadows (RYT-270). Each leaves the list when it is
  * converted; a feature that is not here is held to every rule, as src/app, src/shared and src/pages are. */
-const pending = new Set([
-  'admin',
-  'ai-connections',
-  'ai-import',
-  'ai-oracle',
-  'bestiary',
-  'campaigns',
-  'characters',
-  'cheat-sheet',
-  'chronicles',
-  'combat',
-  'content-library',
-  'dice',
-  'economy',
-  'glossary',
-  'inventory',
-  'news',
-  'next-session',
-  'push',
-  'quests',
-  'rest',
-  'search',
-  'shops',
-  'showing',
-  'stash',
-  'tabletop',
-  'trades',
+const pending = new Set([])
+
+/** What is shown to the table is paper, with its own ink and shade in every theme (RYT-266). */
+const papers = new Set([
+  'src/features/showing/ui/paper.css',
+  'src/features/showing/ui/paper-edges.css',
 ])
 
 const failures = []
@@ -47,7 +26,7 @@ for (const entry of await readdir('src', { recursive: true, withFileTypes: true 
   const file = path.join(entry.parentPath, entry.name).replaceAll('\\', '/')
   if (tokenFiles.has(file) || !/\.(css|tsx?)$/.test(file) || /\.test\.tsx?$/.test(file)) continue
   const feature = /^src\/features\/([^/]+)\//.exec(file)?.[1]
-  const strict = !feature || !pending.has(feature)
+  const strict = !papers.has(file) && (!feature || !pending.has(feature))
   const text = await readFile(file, 'utf8')
   if (file.endsWith('.css'))
     failures.push(...styleFailures(text, strict).map((failure) => `${file}:${failure}`))

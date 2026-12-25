@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { beaId, campaignId, characterId, identityFixture, peerId } from './fixtures/identity.ts'
 import { dmHomeOrder, dmHomeServer } from './fixtures/dm-home.ts'
 import { realtimeFixture } from './fixtures/realtime.ts'
-import { expectTouchTargets } from './fixtures/audit.ts'
+import { clippedLabels, expectTouchTargets } from './fixtures/audit.ts'
 
 /**
  * RYT-255: the DM command centre. "Ahora" in each of its states, the party, "Te esperan" settled
@@ -222,11 +222,7 @@ async function clippedText(page: Page, selector: string) {
     .locator(selector)
     .evaluateAll((items) =>
       items.flatMap((item) =>
-        [
-          ...item.querySelectorAll<HTMLElement>(
-            '.dm-line-title, .dm-line-meta, .dm-wait-title, .dm-wait-meta',
-          ),
-        ]
+        [...item.querySelectorAll<HTMLElement>('.rows-name, .rows-note')]
           .filter(
             (el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1,
           )
@@ -338,12 +334,17 @@ test.describe('Ahora', () => {
     await expect(waiting(page).getByText('Nuria quiere unirse')).toBeVisible()
     await expect(page.getByText('Oriol quiere unirse')).toHaveCount(1)
     await expect(lines.nth(2)).toContainText('Lo pide Bea · 0 de 3 a favor')
-    // The lines are apart from each other and none cuts its text.
+    // RYT-272: ruled lines: a hairline parts each from the one before, and none cuts its text.
     const boxes = await lines.evaluateAll((items) =>
-      items.map((item) => item.getBoundingClientRect()),
+      items.map((item) => {
+        const { top, bottom } = item.getBoundingClientRect()
+        return { top, bottom, rule: getComputedStyle(item).borderTopWidth }
+      }),
     )
-    for (let at = 1; at < boxes.length; at++)
-      expect(boxes[at]!.top - boxes[at - 1]!.bottom).toBeGreaterThanOrEqual(4)
+    for (let at = 1; at < boxes.length; at++) {
+      expect(boxes[at]!.top).toBeGreaterThanOrEqual(boxes[at - 1]!.bottom - 0.5)
+      expect(boxes[at]!.rule).toBe('1px')
+    }
     expect(await clippedText(page, '.dm-now-lines > li')).toEqual([])
     // The banner yields to the row on the landing.
     await expect(page.locator('.rest-banner')).toHaveCount(0)
@@ -630,17 +631,18 @@ test.describe('the landing as a whole', () => {
       await expect(settings).toHaveCount(0)
       await expect(table.getByRole('button', { name: 'Ensayar en solitario' })).toBeVisible()
     }
-    // RYT-266: what the DM shows has its tile beside the other three, whole.
-    const tiles = table.locator('.dm-big-tile')
-    await expect(tiles).toHaveCount(4)
-    await expect(tiles.last()).toHaveAccessibleName('Mostrar')
-    // The tiles stay quieter than Ahora: no fill of their own.
-    const grounds = await page
-      .locator('.dm-big-tile')
-      .evaluateAll((tiles) => tiles.map((tile) => getComputedStyle(tile).backgroundColor))
+    // RYT-266: what the DM shows has its key beside the other three, whole.
+    const keys = table.locator('.dm-keys > *')
+    await expect(keys).toHaveCount(4)
+    await expect(keys.last()).toHaveAccessibleName('Mostrar')
+    expect(await clippedLabels(table, '.dm-keys > *')).toEqual([])
+    // RYT-272: one plate with cuts, quieter than Ahora: no key has a ground of its own.
+    const grounds = await keys.evaluateAll((all) =>
+      all.map((key) => getComputedStyle(key).backgroundColor),
+    )
     expect(new Set(grounds)).toEqual(new Set(['rgba(0, 0, 0, 0)']))
     // The pending count is said once, in Te esperan: no tag on the storeroom row nor the side list.
-    await expect(page.locator('.dm-small-value')).toHaveCount(0)
+    await expect(table.locator('.rows-value')).toHaveCount(0)
     await expect(page.locator('.dm-side-nav .dm-nav-count')).toHaveCount(0)
   })
 
@@ -1123,7 +1125,7 @@ test('the muted meta text reads at 4.5:1 or more on Parchment and Hearth', async
     await page.addInitScript((value) => localStorage.setItem('rytta-theme', value), theme)
     await world(page, { rest: true })
     await page.goto(home)
-    const meta = waiting(page).locator('.dm-wait-meta').first()
+    const meta = waiting(page).locator('.dm-wait .rows-note').first()
     await expect(meta).toContainText('Lo pide')
     const ratio = await meta.evaluate((el) => {
       const rgb = (value: string) =>
@@ -1404,9 +1406,14 @@ test.describe('RYT-260 the shell around every screen', () => {
               .map((el) => {
                 const track = el.nextElementSibling!
                 const thumb = track.querySelector('.mantine-Switch-thumb')!
+                // What stands in the room the thumb leaves: a bar (on) or a ring (off).
+                const mark = getComputedStyle(track, '::before')
                 return {
                   what: `${el.getAttribute('aria-label') ?? el.id} ${el.checked}`,
                   ratio: ratio(paint(...ground(thumb)), paint(...ground(track))),
+                  told:
+                    parseFloat(mark.borderLeftWidth) > 0 &&
+                    parseFloat(mark.borderTopWidth) > 0 !== el.checked,
                 }
               }),
           }
@@ -1431,8 +1438,9 @@ test.describe('RYT-260 the shell around every screen', () => {
           fields.filter((field) => field.ratio < 3),
           path,
         ).toEqual([])
+        // RYT-270: the switch is quieter, and says its state by a shape too, never by its colour alone.
         expect(
-          switches.filter((control) => control.ratio < 6),
+          switches.filter((control) => control.ratio < 3 || !control.told),
           path,
         ).toEqual([])
         seen.fields += fields.length
@@ -1569,7 +1577,9 @@ test.describe('RYT-262 the cover of the campaign', () => {
     expect(await paintingIn(entry(page))).toBe(before)
     if (width(page) < 1200)
       // First of the settings, above Miembros.
-      await expect(settings(page).locator('.dm-rows > li').first()).toContainText('Portada')
+      await expect(settings(page).locator('.dm-settings-rows > li').first()).toContainText(
+        'Portada',
+      )
     else
       await expect(
         page.getByRole('list', { name: 'Ajustes' }).getByRole('listitem').first(),

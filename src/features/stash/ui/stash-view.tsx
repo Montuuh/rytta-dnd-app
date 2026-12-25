@@ -193,11 +193,11 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
   const leaving = acts && !many && (
     <UnstyledButton
       ref={leaveButton}
-      className="stash-thing stash-thing-add"
+      className="lying stash-thing stash-thing-add"
       aria-disabled={loot.waiting || undefined}
       onClick={() => !loot.waiting && leave()}
     >
-      <span className="stash-add-place" aria-hidden="true">
+      <span className="lying-place" aria-hidden="true">
         {loot.waiting ? (
           <Loader size={26} />
         ) : loot.failed ? (
@@ -206,7 +206,7 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
           <Plus size={28} />
         )}
       </span>
-      <span className="stash-thing-name">{leaveWord}</span>
+      <span className="lying-name">{leaveWord}</span>
     </UnstyledButton>
   )
   return (
@@ -265,9 +265,9 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
               </Button>
             )}
             {stash.moves.length > 0 && (
-              <UnstyledButton className="quiet-link" onClick={() => goTo(movesTitle.current)}>
+              <Button variant="subtle" onClick={() => goTo(movesTitle.current)}>
                 {t('stash.moves')}
-              </UnstyledButton>
+              </Button>
             )}
           </div>
         )}
@@ -278,7 +278,7 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
           </p>
         )}
         {(found.length > 0 || leaving) && (
-          <ul className="stash-grid" aria-label={t('stash.title')}>
+          <ul className="lying-grid" aria-label={t('stash.title')}>
             {found.map(({ thing, gone }) => {
               const recent = recentOf(thing)
               return (
@@ -328,9 +328,9 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
               {t('stash.moves')}
             </h2>
             {many && (
-              <UnstyledButton className="quiet-link" onClick={() => goTo(title.current)}>
+              <Button variant="subtle" onClick={() => goTo(title.current)}>
                 {t('stash.toThings')}
-              </UnstyledButton>
+              </Button>
             )}
           </div>
           <MovesList

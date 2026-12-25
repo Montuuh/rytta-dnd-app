@@ -760,7 +760,6 @@ export const tabletopEn = {
   'tabletop.table.announce': '{{name}}’s turn, round {{round}}',
   'tabletop.table.announceHidden': 'A turn out of sight, round {{round}}',
   'tabletop.table.nothingFight': 'The DM puts a scene on the table or starts a fight from Rytta.',
-  'tabletop.table.initiativeValue': 'Initiative {{value}}',
   'tabletop.plate.label': 'Turn plate',
   'tabletop.plate.move': 'Move the turn plate (arrow keys choose a corner)',
   'tabletop.plate.shrink': 'Shrink the turn plate',

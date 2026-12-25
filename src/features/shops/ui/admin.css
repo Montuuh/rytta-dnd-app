@@ -1,0 +1,416 @@
+/* The DM's shops. A line for each shop, whole words, with "New shop" under them; from 48em it stands
+   beside the open one. */
+.admin-shops {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+.admin-shop-list {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+.admin-shop-list > .rows {
+  width: 100%;
+}
+.admin-shop-list .rows-name {
+  overflow-wrap: break-word;
+}
+.admin-shop-state {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
+}
+.admin-shop-detail {
+  min-width: 0;
+}
+.shop-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.shop-kind > svg {
+  flex: none;
+}
+@media (min-width: 48em) {
+  .admin-shops {
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+}
+.shop-admin .mantine-Alert-closeButton {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* A shop's settings open under their line, parted by rules. */
+.merchant-settings {
+  border-bottom: 1px solid var(--hairline);
+}
+.merchant-settings > summary {
+  align-content: center;
+  min-height: 48px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.merchant-settings > summary:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: -3px;
+  border-radius: var(--r-1);
+}
+.shop-controls {
+  min-width: 0;
+  padding-block: 8px 20px;
+}
+.shop-controls .mantine-Switch-body {
+  align-items: center;
+  min-height: 44px;
+}
+.shop-controls .mantine-Switch-label {
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+.controls-indent {
+  margin-top: 12px;
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid var(--rule);
+}
+/* Room for the words of the marks: at the sides, so the last ones stay on the page, and under them. */
+.shop-slider {
+  padding: 10px 18px 34px;
+}
+.shop-slider .mantine-Slider-markLabel {
+  margin-top: 14px;
+  color: var(--app-muted);
+  font-size: var(--fs-tag);
+}
+.shop-slider .mantine-Slider-thumb::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+}
+.modifier-row {
+  padding-block: 12px;
+}
+.modifier-row + .modifier-row {
+  border-top: 1px solid var(--hairline);
+}
+.modifier-value {
+  margin-inline-start: auto;
+}
+.modifier-value[data-tone='discount'] {
+  color: var(--success);
+}
+.modifier-value[data-tone='markup'] {
+  color: var(--danger);
+}
+
+/* What it sells: a line opens its editor under it. */
+.stock-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+}
+.stock-row + .stock-row {
+  border-top: 1px solid var(--hairline);
+}
+.stock-row-main {
+  display: flex;
+  align-items: center;
+  gap: 4px 10px;
+  min-width: 0;
+  min-height: 4.25rem;
+  padding: 0.5rem 0.25rem 0.5rem 0.75rem;
+  color: var(--app-text);
+}
+.stock-row-main:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: -3px;
+  border-radius: var(--r-1);
+}
+.stock-row-seen,
+.stock-row-unsaved {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.stock-row-seen > svg,
+.stock-row-unsaved > svg {
+  flex: none;
+}
+.stock-row-unsaved {
+  color: var(--warn);
+  font-weight: 600;
+}
+.stock-chevron {
+  flex: none;
+  color: var(--app-muted);
+  transition: transform 150ms;
+}
+[aria-expanded='true'] > .stock-chevron {
+  transform: rotate(180deg);
+}
+.stock-row-panel {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.stock-row-editor {
+  min-width: 0;
+  padding: 12px 0 20px;
+  border-top: 1px solid var(--rule);
+}
+.stock-item-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.stock-stepper-field {
+  flex: 1;
+  min-width: 0;
+}
+.stock-stepper-field .amount-input {
+  width: 100%;
+}
+@media (hover: hover) {
+  .stock-row-main:hover .rows-name {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/* Things of the storeroom to pick, lying on the sheet: several at once. */
+.pick-header {
+  flex-wrap: wrap;
+  row-gap: 8px;
+  border-bottom: 1px solid var(--rule);
+}
+.pick-title {
+  flex: 1;
+  min-width: 0;
+}
+/* The search and "New item" share a row while the search keeps 12rem; else one goes under the other. */
+.pick-toolbar {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 4px;
+}
+.pick-search {
+  flex: 1 1 12rem;
+  min-width: min(12rem, 100%);
+}
+.pick-create {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+.pick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 7rem), 1fr));
+  gap: 6px;
+}
+.pick-tile {
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 2px;
+  padding: 10px 6px;
+  border-radius: var(--r-2);
+  color: var(--app-text);
+  font-size: var(--fs-meta);
+  line-height: 1.25;
+  text-align: center;
+}
+.pick-tile[aria-pressed='true'] {
+  background: var(--app-select-tint);
+  box-shadow: inset 0 0 0 2px var(--mark);
+}
+.pick-tile:disabled {
+  color: var(--app-muted);
+  cursor: progress;
+}
+.pick-tile-name {
+  margin-top: 4px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.pick-tile-value {
+  color: var(--app-muted);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.pick-tile-check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--metal-body);
+  box-shadow: var(--marker-shadow);
+  color: var(--metal-ink);
+}
+.pick-hidden {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 8px;
+  margin-top: 4px;
+}
+
+/* RYT-107: the kinds of shop, keys over native radios: one Tab stop, and the arrows move the choice. */
+.type-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 6.5rem), 1fr));
+  gap: 10px 8px;
+}
+.type-tile {
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 4px;
+  min-height: 96px;
+  padding: 12px 6px 10px;
+  border: 1px solid var(--leather-edge);
+  border-radius: var(--r-2);
+  background: var(--leather-body);
+  box-shadow: var(--leather-shadow);
+  color: var(--leather-ink);
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+}
+.type-tile:has(:checked) {
+  background: var(--sunk-body);
+  box-shadow: var(--sunk-shadow);
+  color: var(--sunk-ink);
+}
+.type-tile:has(:focus-visible) {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+}
+.type-tile:has(:disabled) {
+  cursor: default;
+}
+.type-tile:has(:disabled):not(:has(:checked)) {
+  border-style: dashed;
+  background: none;
+  box-shadow: none;
+  color: var(--app-muted);
+}
+.type-radio {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.type-tile-name {
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.type-tile-meta {
+  font-size: var(--fs-tag);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+/* What a kind stocks, to look over before it is saved. */
+.stock-review {
+  border-block: 1px solid var(--rule);
+}
+.stock-review-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  font-weight: 600;
+}
+.stock-review-toggle:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: -3px;
+}
+.stock-review .rows {
+  border-bottom: 0;
+}
+.stock-review .rows-line {
+  min-height: 44px;
+  padding-block: 0;
+}
+.stock-review .mantine-Checkbox-root,
+.stock-review .mantine-Checkbox-labelWrapper {
+  flex: 1;
+}
+.stock-review .mantine-Checkbox-body {
+  align-items: center;
+}
+.stock-review-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+
+/* One line for every change of the DM, over the phone's bar so it is always in sight. */
+.save-pill-region {
+  position: fixed;
+  z-index: 190;
+  bottom: 24px;
+  left: calc(50% - var(--aside-w) / 2);
+  width: min(92vw - var(--aside-w), 480px);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.save-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 4px 6px 4px 16px;
+  border-radius: var(--r-2);
+  background: var(--page-body);
+  box-shadow:
+    0 0 0 1px var(--rule),
+    var(--lift-2);
+  color: var(--app-text);
+  pointer-events: auto;
+}
+/* Two lines fit, so the name of a shop or a thing is whole on a phone. */
+.save-pill > span:not([class]) {
+  display: -webkit-box;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--fs-meta);
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.save-pill[data-kind='saved'] > svg {
+  color: var(--success);
+}
+.save-pill[data-kind='error'] > svg {
+  color: var(--danger);
+}
+@media (max-width: 47.99em) {
+  .save-pill-region {
+    bottom: calc(var(--bottom-nav-h) + 12px + env(safe-area-inset-bottom));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stock-chevron {
+    transition: none;
+  }
+}

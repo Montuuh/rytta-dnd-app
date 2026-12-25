@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { classThemeIds, classThemes } from '@/shared/theme/class-themes'
+import { materialsOf } from '@/shared/theme/materials'
 
 // The leaves are painted with gradients, which axe leaves unmeasured. class-themes.test.ts already
 // holds the inks against the pure tokens; these are the mixes sheet.css makes of them.
@@ -29,10 +30,10 @@ describe.each(classThemeIds)('the cheat sheet in %s', (id) => {
     ? [mix(t.bg, 0.4, t.surface), mix(t.hero, 0.55, t.surface), read(t.hero)]
     : [read(t.hero), read(t.bg), read(t.surface), mix(t.hero, 0.6, t.bg)]
   const bar = dark ? mix(t.bg, 0.88, '#000000') : read(t.raised)
-  const picked = dark ? mix(t.accent, 0.12, t.surface) : read(t.surface)
+  const { mark } = materialsOf(id, classThemes[id])
 
   it('reads at 4.5:1 or more on every part of a leaf', () => {
-    const inks = [t.text, t.muted, t.accent, t.accentSecondary].map(read)
+    const inks = [t.text, t.muted].map(read)
     inks.push(mix(t.text, 0.76, t.muted))
     for (const ink of inks)
       for (const ground of leaf) expect(ratio(ink, ground)).toBeGreaterThanOrEqual(4.5)
@@ -40,11 +41,11 @@ describe.each(classThemeIds)('the cheat sheet in %s', (id) => {
   it('names its leaves at 4.5:1 or more', () => {
     expect(ratio(read(t.muted), bar)).toBeGreaterThanOrEqual(4.5)
     expect(ratio(read(t.text), bar)).toBeGreaterThanOrEqual(4.5)
-    expect(ratio(read(t.accent), picked)).toBeGreaterThanOrEqual(4.5)
   })
-  it('marks the open leaf and the focus at 3:1 or more', () => {
-    expect(ratio(read(t.accent), bar)).toBeGreaterThanOrEqual(3)
-    for (const ground of [...leaf, bar, picked])
+  it('marks the open leaf, what is pinned and the focus at 3:1 or more', () => {
+    for (const ground of [...leaf, bar]) {
+      expect(ratio(read(mark), ground)).toBeGreaterThanOrEqual(3)
       expect(ratio(read(t.focus), ground)).toBeGreaterThanOrEqual(3)
+    }
   })
 })

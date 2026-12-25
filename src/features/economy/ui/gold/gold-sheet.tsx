@@ -37,6 +37,8 @@ import { formatGold } from '../format'
 import { GoldPeople } from './gold-people'
 import { useUndoNotice } from './use-undo-notice'
 import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
+import '@/shared/ui/rows.css'
+import '../sheet.css'
 import './gold.css'
 import { ReasonAudience } from '@/shared/ui/reason-audience'
 
@@ -137,7 +139,7 @@ export function GoldSheet({
     if (!fields) return
     const frame = requestAnimationFrame(() =>
       scroll.current
-        ?.querySelector<HTMLElement>('[data-autofocus], .gd-check input')
+        ?.querySelector<HTMLElement>('[data-autofocus], .eco-check input')
         ?.focus({ preventScroll: true }),
     )
     return () => cancelAnimationFrame(frame)
@@ -195,7 +197,7 @@ export function GoldSheet({
   let body
   if (snapshot.isPending)
     body = (
-      <div role="status" className="gd-loading">
+      <div role="status" className="eco-loading">
         <span className="visually-hidden">{t('gold.state.loading')}</span>
         <Skeleton className="tw:h-12 tw:w-full" />
         <Skeleton className="tw:h-40 tw:w-full" />
@@ -217,7 +219,7 @@ export function GoldSheet({
     )
   else if (people.length === 0)
     body = (
-      <Empty className="gd-empty tw:border tw:border-border">
+      <Empty className="eco-empty">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <CoinsGlyph aria-hidden="true" />
@@ -261,8 +263,8 @@ export function GoldSheet({
             </span>
           </p>
         )}
-        <div className="gd-field">
-          <span className="gd-legend" id="gd-split-label">
+        <div className="eco-field">
+          <span className="eco-legend" id="gd-split-label">
             {t('gold.split.label')}
           </span>
           <SegmentedControl
@@ -367,8 +369,8 @@ export function GoldSheet({
 
   const ready = snapshot.data && people.length > 0
   const footer = ready && (
-    <div className="gd-actions">
-      <p className="gd-wait" role="status">
+    <div className="eco-actions">
+      <p className="eco-wait" role="status">
         {plan.issue ? wait(plan.issue) : ''}
       </p>
       <Button
@@ -409,7 +411,7 @@ export function GoldSheet({
         void submit()
       }}
     >
-      <div className="gd-scroll" ref={scroll}>
+      <div className="eco-scroll" ref={scroll}>
         {body}
       </div>
       {footer}
@@ -418,7 +420,7 @@ export function GoldSheet({
   return phone ? (
     <Drawer
       {...shared}
-      classNames={{ content: 'gd-drawer gd-sheet', body: 'gd-drawer-body' }}
+      classNames={{ content: 'eco-drawer', body: 'eco-drawer-body' }}
       position="bottom"
       size="auto"
     >
@@ -427,7 +429,7 @@ export function GoldSheet({
   ) : (
     <Drawer
       {...shared}
-      classNames={{ content: 'gd-drawer', body: 'gd-drawer-body' }}
+      classNames={{ content: 'eco-drawer', body: 'eco-drawer-body' }}
       position="right"
       size="30rem"
     >

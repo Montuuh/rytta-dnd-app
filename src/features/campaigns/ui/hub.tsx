@@ -7,7 +7,6 @@ import {
   Group,
   Menu,
   Modal,
-  Paper,
   SimpleGrid,
   Stack,
   Text,
@@ -48,6 +47,7 @@ import { JoinCodeRow } from './join/join-code-sheet'
 import { WaitingRequests } from './join/waiting-card'
 import { CampaignCoverArt } from './campaign-cover'
 import { hubPaintings } from './campaign-painting'
+import '@/shared/ui/page-card.css'
 import './hub.css'
 
 /** How long the cards wait for what may stand above them, once they are here. */
@@ -143,7 +143,7 @@ function SignedInAccount({
         {clipboard.copied ? t('hub.copiedEmail') : ''}
       </span>
       {contact && (
-        <a className="hub-contact" href={`mailto:${contact}`}>
+        <a className="quiet-word hub-contact" href={`mailto:${contact}`}>
           {t('hub.contact')}
         </a>
       )}
@@ -283,7 +283,7 @@ export function CampaignHub({ campaignMark }: { campaignMark?: CampaignMark } = 
   const createVariant = invitesPending ? 'default' : 'filled'
   const paintings = hubPaintings(campaigns.data ?? [])
   const invitationsPanel = (
-    <Paper component="section" aria-labelledby="invitations-heading" p={{ base: 'md', sm: 'xl' }}>
+    <section aria-labelledby="invitations-heading" className="page-card">
       <Stack gap="lg">
         <Group justify="space-between" align="flex-start" wrap="nowrap" gap="sm">
           <div className="invitations-heading">
@@ -329,8 +329,8 @@ export function CampaignHub({ campaignMark }: { campaignMark?: CampaignMark } = 
                 respond.variables?.kind === 'respond' &&
                 respond.variables.invitationId === invite.id
               return (
-                <Paper key={invite.id} p="lg" className="invitation-card">
-                  <Stack>
+                <div key={invite.id} className="page-card-part invitation-card">
+                  <Stack gap="xs">
                     <Title order={3} className="user-copy">
                       {invite.campaign_name}
                     </Title>
@@ -370,7 +370,7 @@ export function CampaignHub({ campaignMark }: { campaignMark?: CampaignMark } = 
                       </Button>
                     </Group>
                   </Stack>
-                </Paper>
+                </div>
               )
             })
           ) : (
@@ -386,7 +386,7 @@ export function CampaignHub({ campaignMark }: { campaignMark?: CampaignMark } = 
             </div>
           ))}
       </Stack>
-    </Paper>
+    </section>
   )
   return (
     <Stack gap="xl">
@@ -453,7 +453,7 @@ export function CampaignHub({ campaignMark }: { campaignMark?: CampaignMark } = 
       )}
       <SupervisedCampaigns />
       {!waiting && showEmpty && (
-        <Paper p={{ base: 'lg', sm: 'xl' }} className="hub-empty">
+        <div className="page-card hub-empty">
           <ArtPlate name="empty/campaigns" size={144} />
           <Stack gap="xs" align="flex-start">
             <Title order={2}>{t('hub.empty')}</Title>
@@ -469,7 +469,7 @@ export function CampaignHub({ campaignMark }: { campaignMark?: CampaignMark } = 
               {t('hub.create')}
             </Button>
           </Stack>
-        </Paper>
+        </div>
       )}
       {!waiting && !invitesPending && !showEmpty && invitationsPanel}
       <CreateCampaignDialog opened={opened} onClose={() => setOpened(false)} />
@@ -588,7 +588,7 @@ function CampaignCard({
       )
     : null
   return (
-    <Paper className="campaign-card hub-card">
+    <div className="page-card campaign-card hub-card">
       <div className="hub-cover">
         <CampaignCoverArt cover={cover} lazy />
       </div>
@@ -663,6 +663,6 @@ function CampaignCard({
           </Menu>
         </Group>
       </Stack>
-    </Paper>
+    </div>
   )
 }

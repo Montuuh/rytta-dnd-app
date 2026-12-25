@@ -1,0 +1,30 @@
+/* The container is a ground of its own, so the paintings melt into it and not into nothing. */
+.pick-one {
+  background: var(--mantine-color-body);
+  container: pick-list / inline-size;
+}
+.pick-one .rows-press {
+  flex-wrap: nowrap;
+}
+/* What the pick is, over the amount; the route to a proposal; what a picked thing will not do. */
+.pick-description {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-bottom: 8px;
+  color: var(--app-muted);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+.pick-caveat {
+  margin-bottom: 6px;
+  color: var(--app-muted);
+}
+.propose-link {
+  align-self: flex-start;
+}
+.pick-one-check {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+}

@@ -1,16 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import {
-  Alert,
-  Button,
-  Collapse,
-  Drawer,
-  Group,
-  Loader,
-  Paper,
-  Stack,
-  Text,
-  Title,
-} from '@mantine/core'
+import { Alert, Button, Collapse, Drawer, Group, Loader, Stack, Text, Title } from '@mantine/core'
 import { ChevronDown, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router'
@@ -41,6 +30,8 @@ import {
 import { keepUnsaved } from '../domain/unsaved'
 import { QuestEditor } from './quest-editor'
 import { QuestReader } from './quest-reader'
+import '@/shared/ui/page-card.css'
+import '@/shared/ui/rows.css'
 import './quests.css'
 
 const NEW = 'new'
@@ -55,9 +46,7 @@ export function QuestsPage() {
     return (
       <Stack>
         <PageHead title={t('module.quests')} />
-        <Paper p="xl">
-          <Text>{t('quests.hiddenModule')}</Text>
-        </Paper>
+        <Text>{t('quests.hiddenModule')}</Text>
       </Stack>
     )
   return <Journal dmView={dmView} />
@@ -217,9 +206,7 @@ function Journal({ dmView }: { dmView: boolean }) {
           {!phone &&
             (detail ??
               (list.quests.length > 0 && (
-                <Paper p="lg" className="quest-panel quest-placeholder">
-                  <Text c="dimmed">{t(dm ? 'quests.pickDm' : 'quests.pick')}</Text>
-                </Paper>
+                <Text c="dimmed">{t(dm ? 'quests.pickDm' : 'quests.pick')}</Text>
               )))}
         </div>
       )}
@@ -235,12 +222,13 @@ function Journal({ dmView }: { dmView: boolean }) {
           closeOnClickOutside={!editor.dialog && leaving === null}
           position="bottom"
           size="auto"
+          className="bottom-sheet"
           // The reader names the quest in its own heading; the editor needs the sheet's title.
           title={editing ? (creating ? t('quests.new') : (quest?.title ?? '')) : undefined}
           aria-label={editing ? undefined : (quest?.title ?? '')}
           closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
           classNames={{
-            title: 'quest-sheet-title user-copy',
+            title: 'user-copy',
             body: 'quest-sheet-body',
             content: 'quest-sheet',
           }}
@@ -312,7 +300,7 @@ function QuestList({
           <section key={status} aria-labelledby={`quests-${status}`}>
             <Title order={2} id={`quests-${status}`} className="quest-section">
               <span>{t(`quests.status.${status}`)}</span>
-              <span className="quest-section-count">{groups[status].length}</span>
+              <span className="tabular">{groups[status].length}</span>
             </Title>
             <QuestGroup quests={groups[status]} dm={dm} selected={selected} onSelect={onSelect} />
           </section>
@@ -320,16 +308,20 @@ function QuestList({
       )}
       {closed.length > 0 && (
         <section>
-          <button
-            type="button"
-            className="quest-closed-toggle"
-            aria-expanded={showClosed}
-            aria-controls="quests-closed"
-            onClick={() => setShowClosed((value) => !value)}
-          >
-            <span>{t('quests.closed', { count: closed.length })}</span>
-            <ChevronDown size={18} aria-hidden="true" data-open={showClosed || undefined} />
-          </button>
+          <div className="rows">
+            <div className="rows-line">
+              <button
+                type="button"
+                className="rows-press quest-closed-toggle"
+                aria-expanded={showClosed}
+                aria-controls="quests-closed"
+                onClick={() => setShowClosed((value) => !value)}
+              >
+                <span className="rows-words">{t('quests.closed', { count: closed.length })}</span>
+                <ChevronDown size={18} aria-hidden="true" data-open={showClosed || undefined} />
+              </button>
+            </div>
+          </div>
           <Collapse expanded={showClosed} id="quests-closed">
             <QuestGroup
               quests={closed}
@@ -385,7 +377,7 @@ function QuestGroup({
   }, [isError, reset])
   return (
     <>
-      <ul className="quest-entries" ref={list}>
+      <ul className="rows" ref={list}>
         {quests.map((quest, index) => (
           <QuestEntry
             key={quest.id}
@@ -446,31 +438,33 @@ function QuestEntry({
   const total = quest.objectives.length
   const done = doneCount(quest)
   return (
-    <li className="quest-row" {...row}>
+    <li className="rows-line quest-row" {...row}>
       {grip}
       <button
         type="button"
-        className="quest-entry"
+        className="rows-press quest-entry"
         data-new={fresh || undefined}
         data-draft={(dm && !quest.published) || undefined}
         aria-current={selected || undefined}
         onClick={onSelect}
       >
-        <span className="quest-entry-title user-copy">{quest.title}</span>
-        <span className="quest-entry-meta">
-          {total > 0 && (
-            <>
-              <span className="quest-ticks" aria-hidden="true">
-                {quest.objectives.map((objective) => (
-                  <i key={objective.id} data-done={objective.done || undefined} />
-                ))}
-              </span>
-              <span>{t('quests.progress', { done, total })}</span>
-            </>
-          )}
-          {showStatus && <span>{t(`quests.statusOne.${quest.status}`)}</span>}
-          {dm && !quest.published && <span className="quest-draft">{t('quests.draft')}</span>}
-          {fresh && <span className="quest-new">{t('quests.changed')}</span>}
+        <span className="rows-words">
+          <span className="rows-name user-copy">{quest.title}</span>
+          <span className="rows-note quest-entry-meta">
+            {total > 0 && (
+              <>
+                <span className="quest-ticks" aria-hidden="true">
+                  {quest.objectives.map((objective) => (
+                    <i key={objective.id} data-done={objective.done || undefined} />
+                  ))}
+                </span>
+                <span>{t('quests.progress', { done, total })}</span>
+              </>
+            )}
+            {showStatus && <span>{t(`quests.statusOne.${quest.status}`)}</span>}
+            {dm && !quest.published && <span className="quest-draft">{t('quests.draft')}</span>}
+            {fresh && <span className="quest-new">{t('quests.changed')}</span>}
+          </span>
         </span>
       </button>
     </li>

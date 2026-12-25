@@ -13,6 +13,8 @@ import { riverOf } from '../../domain/gold'
 import type { RiverLevel } from '../../domain/snapshot'
 import { formatGold } from '../format'
 import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
+import '@/shared/ui/ledger-table.css'
+import '../sheet.css'
 import './gold.css'
 
 const sources = ['award', 'loot', 'sale', 'manual_in'] as const
@@ -61,7 +63,7 @@ function Level({ level, scale, current }: { level: RiverLevel; scale: number; cu
   const empty = incoming.length === 0 && outgoing.length === 0
 
   const table = (
-    <table className="gd-ledger">
+    <table className="ledger gd-ledger">
       <caption className="visually-hidden">{`${heading}, ${when}`}</caption>
       <thead className="visually-hidden">
         <tr>
@@ -80,7 +82,7 @@ function Level({ level, scale, current }: { level: RiverLevel; scale: number; cu
         {incoming.map((line) => (
           <tr key={line.key} className="gd-ledger-line" data-side="in">
             <th scope="row">{t(`gold.river.src.${line.key}` as 'gold.river.src.award')}</th>
-            <td className="tabular">
+            <td className="ledger-num ledger-strong">
               <span
                 className="gd-rule"
                 aria-hidden="true"
@@ -93,7 +95,7 @@ function Level({ level, scale, current }: { level: RiverLevel; scale: number; cu
         {incoming.length > 0 && (
           <tr className="gd-ledger-total">
             <th scope="row">{t('gold.river.in')}</th>
-            <td className="tabular">+{gp(came)}</td>
+            <td className="ledger-num ledger-strong">+{gp(came)}</td>
           </tr>
         )}
         {outgoing.length > 0 && (
@@ -106,7 +108,7 @@ function Level({ level, scale, current }: { level: RiverLevel; scale: number; cu
         {outgoing.map((line) => (
           <tr key={line.key} className="gd-ledger-line" data-side="out">
             <th scope="row">{t(`gold.river.sink.${line.key}` as 'gold.river.sink.purchase')}</th>
-            <td className="tabular">
+            <td className="ledger-num ledger-strong">
               <span
                 className="gd-rule"
                 aria-hidden="true"
@@ -120,12 +122,12 @@ function Level({ level, scale, current }: { level: RiverLevel; scale: number; cu
         {outgoing.length > 0 && (
           <tr className="gd-ledger-total">
             <th scope="row">{t('gold.river.out')}</th>
-            <td className="tabular">{`${MINUS}${gp(went)}`}</td>
+            <td className="ledger-num ledger-strong">{`${MINUS}${gp(went)}`}</td>
           </tr>
         )}
         <tr className="gd-ledger-net">
           <th scope="row">{t('gold.river.net')}</th>
-          <td className="tabular" data-sign={net > 0 ? 'up' : net < 0 ? 'down' : 'flat'}>
+          <td className="ledger-num" data-sign={net > 0 ? 'up' : net < 0 ? 'down' : 'flat'}>
             {net > 0 ? '+' : net < 0 ? MINUS : ''}
             {gp(Math.abs(net))}
           </td>
@@ -138,7 +140,7 @@ function Level({ level, scale, current }: { level: RiverLevel; scale: number; cu
     <details className="gd-level" open={current || undefined}>
       <summary className="gd-level-summary">
         <span className="gd-level-title">
-          <ChevronDown size={18} aria-hidden="true" className="gd-chev" />
+          <ChevronDown size={18} aria-hidden="true" className="eco-chev" />
           {heading}
         </span>
         <span className="gd-level-when">{when}</span>
@@ -151,9 +153,9 @@ function Level({ level, scale, current }: { level: RiverLevel; scale: number; cu
             : `${net > 0 ? '+' : net < 0 ? MINUS : ''}${gp(Math.abs(net))}`}
         </span>
       </summary>
-      {empty ? <p className="gd-quiet">{t('gold.river.empty')}</p> : table}
+      {empty ? <p className="eco-quiet">{t('gold.river.empty')}</p> : table}
       {level.transfers > 0 && (
-        <p className="gd-quiet">{t('gold.river.transfers', { amount: gp(level.transfers) })}</p>
+        <p className="eco-quiet">{t('gold.river.transfers', { amount: gp(level.transfers) })}</p>
       )}
     </details>
   )
@@ -173,7 +175,7 @@ export function GoldRiver({ campaignId, title }: { campaignId: string; title: st
   const river = query.data && riverOf(query.data)
   const section = (content: ReactNode) => (
     <section aria-labelledby="gd-river-title">
-      <h3 id="gd-river-title" className="gd-h">
+      <h3 id="gd-river-title" className="eco-h">
         {title}
       </h3>
       {content}
@@ -181,7 +183,7 @@ export function GoldRiver({ campaignId, title }: { campaignId: string; title: st
   )
   if (query.isPending)
     return section(
-      <div role="status" className="gd-loading">
+      <div role="status" className="eco-loading">
         <span className="visually-hidden">{t('gold.river.loading')}</span>
         <Skeleton className="tw:h-16 tw:w-full" />
         <Skeleton className="tw:h-40 tw:w-full" />
@@ -202,7 +204,7 @@ export function GoldRiver({ campaignId, title }: { campaignId: string; title: st
     )
     if (kitsOnly) return null
     return section(
-      <Empty className="gd-empty tw:border tw:border-border">
+      <Empty className="eco-empty">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <CoinsGlyph aria-hidden="true" />

@@ -1,5 +1,4 @@
-/* RYT-266 (M7): "Mostrando". Opaque, on the raised ground, with the accent as its lower edge: it is of
-   the DM alone and goes with them to every screen. */
+/* RYT-266 (M7): "Mostrando". Opaque, on the raised ground: it is of the DM alone and goes with them to every screen. */
 .show-strip {
   --show-ground: var(--app-raised);
   display: flex;
@@ -10,7 +9,7 @@
   min-height: 64px;
   padding: 7px max(14px, calc((100% - var(--content-max)) / 2 + 24px)) 7px
     max(16px, calc((100% - var(--content-max)) / 2 + 24px));
-  border-bottom: 1.5px solid color-mix(in srgb, var(--app-accent) 60%, var(--app-border));
+  border-bottom: 1px solid var(--rule);
   background: var(--show-ground);
   color: var(--app-text);
 }
@@ -34,7 +33,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: var(--app-accent);
+  color: var(--app-muted);
   font-family: var(--font-title);
   font-size: var(--fs-15);
 }
@@ -74,13 +73,7 @@
 }
 .show-strip-see {
   flex: none;
-  color: var(--app-accent);
   font-weight: 700;
-}
-@media (hover: hover) {
-  .show-strip-look:hover .show-strip-see {
-    text-decoration: underline;
-  }
 }
 .show-strip .show-problem {
   max-width: 11rem;
@@ -102,7 +95,7 @@
 .show-strip-faces {
   --show-ground: var(--app-raised);
   padding: 9px 16px 11px;
-  border-bottom: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--rule);
   background: var(--show-ground);
 }
 .show-strip-faces > .show-seen {
@@ -147,7 +140,7 @@
 }
 .show-live > li + li {
   padding-top: 16px;
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--hairline);
 }
 .show-live-what {
   display: grid;

@@ -122,9 +122,9 @@ const LazyProjectionButton = lazyPart(() =>
   import('@/features/tabletop').then((module) => ({ default: module.TableProjectionButton })),
 )
 /** An extra of the fight: when it cannot load, the fight stays. */
-const TableProjectionButton = ({ campaignId }: { campaignId: string }) => (
+const TableProjectionButton = (props: { campaignId: string; short?: string }) => (
   <PartBoundary look="line">
-    <LazyProjectionButton campaignId={campaignId} />
+    <LazyProjectionButton {...props} />
   </PartBoundary>
 )
 const TabletopScenePage = lazyPart(() =>

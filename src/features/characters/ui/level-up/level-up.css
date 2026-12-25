@@ -2,31 +2,19 @@
    Hearth and Parchment themes and the class themes all read. */
 
 /* ---- Prompt on the sheet ------------------------------------------------------------------ */
-.levelup-prompt {
+.levelup-prompt.page-card {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 12px 16px;
   align-items: center;
-  padding: 14px 16px;
-  border: 1px solid var(--app-accent);
-  border-radius: var(--r-3);
-  background: color-mix(in srgb, var(--app-accent) 9%, var(--app-surface));
+  gap: 12px 16px;
 }
-
-.levelup-prompt-seal {
-  display: grid;
-  grid-template-rows: auto auto auto;
-  justify-items: center;
+/* From one level to the next, on the shield of the sheet. */
+.levelup-prompt-seal.figure-medal {
   align-content: center;
-  gap: 0;
-  width: 56px;
-  height: 64px;
-  font-family: var(--font-title);
-  font-size: var(--fs-18);
-  line-height: 1.1;
-  color: var(--app-accent);
-  background: color-mix(in srgb, var(--app-accent) 16%, var(--app-raised));
-  clip-path: polygon(50% 0, 100% 13%, 93% 62%, 50% 100%, 7% 62%, 0 13%);
+  width: 3.5rem;
+  height: 4rem;
+  font-size: var(--fs-15);
+  font-weight: 500;
 }
 
 .levelup-prompt-seal > span:last-child {
@@ -58,7 +46,7 @@
 }
 
 @media (min-width: 48em) {
-  .levelup-prompt {
+  .levelup-prompt.page-card {
     grid-template-columns: auto minmax(0, 1fr) auto;
   }
   .levelup-prompt-action {
@@ -85,6 +73,8 @@
 
 .levelup-locked-value output {
   color: var(--app-text);
+  font-variant-numeric: lining-nums;
+  font-weight: 700;
 }
 
 /* ---- The guided sheet ---------------------------------------------------------------------- */
@@ -106,7 +96,8 @@
 .levelup-who-levels {
   font-family: var(--font-title);
   font-size: var(--fs-20);
-  color: var(--app-accent);
+  font-variant-numeric: lining-nums;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -124,15 +115,17 @@
   flex: 1 1 0;
   height: 6px;
   border-radius: var(--r-1);
-  background: var(--app-border);
+  background: var(--hollow);
+  box-shadow: inset 0 0 0 1px var(--hollow-edge);
 }
 
 .levelup-progress-bars span[data-state='done'] {
-  background: color-mix(in srgb, var(--app-accent) 55%, var(--app-border));
+  background: var(--quiet-line);
 }
 
 .levelup-progress-bars span[data-state='now'] {
-  background: var(--app-accent);
+  background: var(--metal-body);
+  box-shadow: var(--marker-shadow);
 }
 
 .levelup-heading {
@@ -183,7 +176,7 @@ html[data-mantine-color-scheme='dark'] .levelup-done.painted-words {
 }
 html[data-mantine-color-scheme='light'] .levelup-emblem.page-painting {
   margin-inline: 0;
-  background: #0d0805;
+  background: #0d0805; /* style-ok: the ground the emblem is painted on */
 }
 html[data-mantine-color-scheme='light'] .levelup-done.painted-words {
   margin-top: 0;
@@ -204,11 +197,8 @@ html[data-mantine-color-scheme='light'] .levelup-done.painted-words {
   gap: 8px;
 }
 
-.levelup-card {
-  padding: 14px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--r-3);
-  background: var(--app-surface);
+.levelup-card + .levelup-card {
+  margin-top: 14px;
 }
 
 .levelup-fieldset {
@@ -252,66 +242,11 @@ html[data-mantine-color-scheme='light'] .levelup-done.painted-words {
   color: var(--warn);
 }
 
-/* Radio cards: a native radio kept in the accessibility tree and painted as a card. */
+/* The options are ruled lines (picks.css). */
 .levelup-choices {
-  display: grid;
-  gap: 8px;
   min-width: 0;
   margin: 0;
   padding: 0;
-  border: 0;
-}
-
-@media (min-width: 36em) {
-  .levelup-choices {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .levelup-choices-three {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-.levelup-choice {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  min-height: 56px;
-  padding: 10px 12px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--r-3);
-  background: var(--app-surface);
-  color: var(--app-text);
-  cursor: pointer;
-  transition:
-    border-color 150ms ease,
-    background-color 150ms ease;
-}
-
-.levelup-choice:hover {
-  border-color: color-mix(in srgb, var(--app-accent) 55%, var(--app-border));
-}
-
-.levelup-choice[data-checked] {
-  border-color: var(--app-accent);
-  box-shadow: inset 0 0 0 1px var(--app-accent);
-  background: color-mix(in srgb, var(--app-accent) 8%, var(--app-surface));
-}
-
-.levelup-choice:has(.levelup-choice-input:focus-visible) {
-  outline: 3px solid var(--app-focus);
-  outline-offset: 2px;
-}
-
-.levelup-choice-input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  pointer-events: none;
 }
 
 /* The focused option scrolls clear of the sticky header and footer, whatever the text size. */
@@ -322,39 +257,12 @@ html[data-mantine-color-scheme='light'] .levelup-done.painted-words {
   scroll-margin-bottom: calc(var(--levelup-footer, 6rem) + 8px);
 }
 
-.levelup-choice-copy {
-  display: grid;
-  gap: 2px;
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.levelup-choice-label {
-  font-weight: 600;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
-}
-
-.levelup-choice-detail {
-  font-size: var(--fs-meta);
-  color: var(--app-muted);
-}
-
 .levelup-choice-value {
   flex: none;
   font-family: var(--font-title);
   font-size: var(--fs-stat);
-  color: var(--app-accent);
-}
-
-.levelup-choice-check {
-  flex: none;
-  color: var(--app-accent);
-  opacity: 0;
-}
-
-.levelup-choice[data-checked] .levelup-choice-check {
-  opacity: 1;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 700;
 }
 
 /* Hit points: the new maximum on one line. */
@@ -364,9 +272,7 @@ html[data-mantine-color-scheme='light'] .levelup-done.painted-words {
   align-items: baseline;
   justify-content: space-between;
   gap: 4px 12px;
-  padding: 12px 14px;
-  border-radius: var(--r-3);
-  background: var(--app-raised);
+  padding-block: 4px;
 }
 
 .levelup-hpline-label {
@@ -380,23 +286,21 @@ html[data-mantine-color-scheme='light'] .levelup-done.painted-words {
   gap: 4px 10px;
   font-family: var(--font-title);
   font-size: var(--fs-stat);
-}
-
-.levelup-hpline-value strong {
-  color: var(--app-accent);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .levelup-hpline-gain {
-  font-family: system-ui, sans-serif;
+  font-family: var(--mantine-font-family);
   font-size: var(--fs-meta);
   color: var(--app-muted);
 }
 
 /* Lists of what the level gives or changed */
 .levelup-list {
-  list-style: none;
   margin: 0;
   padding: 0;
+  border-block: 1px solid var(--rule);
+  list-style: none;
 }
 
 .levelup-row {
@@ -409,7 +313,7 @@ html[data-mantine-color-scheme='light'] .levelup-done.painted-words {
 }
 
 .levelup-row + .levelup-row {
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--hairline);
 }
 
 .levelup-row-main {
@@ -430,22 +334,12 @@ html[data-mantine-color-scheme='light'] .levelup-done.painted-words {
   }
 }
 
-.levelup-changes {
-  padding: 4px 14px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--r-3);
-  background: var(--app-surface);
-}
-
 .levelup-inline-button {
   justify-self: start;
 }
 
-/* Ability tiles */
+/* The abilities that can go up: keys that stay down. */
 .levelup-abilities {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
   margin-top: 8px;
 }
 
@@ -456,47 +350,13 @@ html[data-mantine-color-scheme='light'] .levelup-done.painted-words {
 }
 
 .levelup-ability {
-  display: grid;
-  gap: 2px;
-  justify-items: start;
-  min-height: 56px;
-  padding: 8px 12px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--r-3);
-  background: var(--app-surface);
-  color: var(--app-text);
-  text-align: start;
-  cursor: pointer;
   touch-action: manipulation;
 }
 
-.levelup-ability[data-on] {
-  border-color: var(--app-accent);
-  box-shadow: inset 0 0 0 1px var(--app-accent);
-  background: color-mix(in srgb, var(--app-accent) 8%, var(--app-surface));
-}
-
-.levelup-ability[aria-disabled='true'] {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.levelup-ability:focus-visible {
-  outline: 3px solid var(--app-focus);
-  outline-offset: 2px;
-}
-
-.levelup-ability-name {
-  font-weight: 600;
-}
-
 .levelup-ability-score {
-  font-family: var(--font-title);
   color: var(--app-muted);
-}
-
-.levelup-ability[data-on] .levelup-ability-score {
-  color: var(--app-accent);
+  font-family: var(--font-title);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 /* Spells typed by hand */
@@ -516,9 +376,8 @@ html[data-mantine-color-scheme='light'] .levelup-done.painted-words {
   display: grid;
   gap: 6px;
   padding: 12px 14px;
-  border: 1px solid var(--warn);
-  border-radius: var(--r-3);
   background: var(--warn-soft);
+  box-shadow: inset 4px 0 0 var(--warn);
 }
 
 .levelup-error {
@@ -554,20 +413,14 @@ html[data-mantine-color-scheme='light'] .levelup-done.painted-words {
   bottom: 0;
   z-index: 3;
   margin-inline: calc(var(--mb-padding, 16px) * -1);
-  padding: 12px var(--mb-padding, 16px);
-  border-top: 1px solid var(--app-border);
-  background: var(--app-surface);
+  padding: 12px var(--mb-padding, 16px) 16px;
+  border-top: 1px solid var(--rule);
+  background: var(--mantine-color-body);
 }
 
 /* Phones: the sheet fills the screen and the footer rests at its foot. */
 @media (max-width: 47.99em) {
   .levelup-modal-body {
     min-height: calc(100dvh - 5rem);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .levelup-choice {
-    transition: none;
   }
 }

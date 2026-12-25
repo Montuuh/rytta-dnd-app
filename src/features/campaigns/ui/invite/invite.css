@@ -1,5 +1,4 @@
-/* RYT-245: the DM's invitation (I1 A), the requests (I6 B) and the table display (I2 A). Tokens
-   only, so every theme works; the QR plate alone is fixed light, because scanners read dark on light. */
+/* RYT-245: the DM's invitation (I1 A), the requests (I6 B) and the table display (I2 A). The QR plate alone is fixed light, because scanners read dark on light. */
 .invite-screen {
   display: grid;
   gap: 14px;
@@ -23,8 +22,10 @@
   line-height: 0;
   border-radius: var(--r-3);
   overflow: hidden;
-  background: #ffffff;
-  box-shadow: 0 0 0 1px var(--app-border);
+  background: #ffffff; /* style-ok: scanners read dark on white */
+  box-shadow:
+    0 0 0 1px var(--hairline),
+    var(--lift-2);
 }
 
 .invite-qr-plate svg {
@@ -83,16 +84,6 @@
   }
 }
 
-.invite-rows {
-  display: grid;
-  gap: 0;
-  border-block: 1px solid var(--app-border);
-}
-
-.invite-rows > * + * {
-  border-top: 1px solid var(--app-border);
-}
-
 .invite-expiry {
   display: flex;
   flex-wrap: wrap;
@@ -107,10 +98,6 @@
 .invite-renew {
   display: grid;
   gap: 8px;
-  padding: 12px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--r-2);
-  background: var(--app-raised);
 }
 
 .invite-renew p {
@@ -153,26 +140,8 @@
 }
 
 /* Email invitations (I8 A): one field for several addresses, then one line per address. */
-.invite-results {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border: 1px solid var(--app-border);
-  border-radius: var(--r-2);
-  background: var(--app-surface);
-}
-
 .invite-result {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 10px;
-  align-items: center;
   min-height: 52px;
-  padding: 8px 12px;
-}
-
-.invite-result + .invite-result {
-  border-top: 1px solid var(--app-border);
 }
 
 .invite-result-icon {
@@ -217,10 +186,11 @@
   outline: none;
 }
 
-/* Requests (I6 B): a card per person above the member list; Aceptar is the card's filled action. */
+/* Requests (I6 B): a ruled line per person above the member list. */
 .join-requests {
   display: grid;
-  gap: 8px;
+  gap: 6px;
+  margin-bottom: 12px;
 }
 
 .join-requests-title {
@@ -228,50 +198,8 @@
   font-size: var(--fs-h3);
 }
 
-.join-request-card {
-  border-color: var(--app-accent);
-  background: color-mix(in srgb, var(--app-accent) 8%, var(--app-surface));
-}
-
-.join-request-face {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--app-raised);
-  color: var(--app-text);
-  font-family: var(--font-title);
-  font-weight: 650;
-  box-shadow: 0 0 0 1px var(--app-border);
-}
-
 .join-request-actions {
-  display: flex;
-  flex-wrap: wrap;
   gap: 8px;
-  width: 100%;
-}
-
-.join-request-actions > * {
-  flex: 1 1 8rem;
-}
-
-.join-request-actions .join-request-accept {
-  flex-grow: 1.25;
-}
-
-/* From a tablet up the answers sit at the end of the card's row. */
-@media (min-width: 48em) {
-  .join-request-actions {
-    width: auto;
-    margin-inline-start: auto;
-  }
-
-  .join-request-actions > * {
-    flex: 0 0 auto;
-    min-width: 8.5rem;
-  }
 }
 
 .join-request-note {
@@ -417,7 +345,6 @@
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0.06em;
-  color: var(--app-accent);
 }
 
 .invite-table-lists {
@@ -431,7 +358,7 @@
   overflow-y: auto;
   /* Room for the ring of someone asking, which the scroll box would otherwise cut. */
   padding: 12px 6px 4px;
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--rule);
 }
 
 @media (orientation: landscape) and (min-width: 48em) {
@@ -493,13 +420,7 @@
 }
 
 .invite-table-person + .invite-table-person {
-  border-top: 1px solid var(--app-border);
-}
-
-.invite-table-person .join-request-face {
-  width: 44px;
-  height: 44px;
-  font-size: var(--fs-18);
+  border-top: 1px solid var(--hairline);
 }
 
 .invite-table-name {
@@ -515,19 +436,19 @@
 }
 
 /* Someone asking: a soft beat around the initial, still under reduced motion. */
-.invite-table-person[data-status='pending'] .join-request-face {
-  box-shadow: 0 0 0 2px var(--app-accent);
+.invite-table-person[data-status='pending'] .letter-face {
+  border-color: var(--mark);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .invite-table-person[data-status='pending'] .join-request-face {
+  .invite-table-person[data-status='pending'] .letter-face {
     animation: invite-beat 2.4s ease-in-out infinite;
   }
 }
 
 @keyframes invite-beat {
   50% {
-    box-shadow: 0 0 0 5px color-mix(in srgb, var(--app-accent) 35%, transparent);
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--mark) 35%, transparent);
   }
 }
 

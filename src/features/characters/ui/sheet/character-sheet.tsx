@@ -10,7 +10,14 @@ import {
 } from 'react'
 import { ActionIcon, Alert, Button, Group, Paper, Stack, Text, Title, Tooltip } from '@mantine/core'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ChevronRight, MessageCircleQuestion, Pencil } from 'lucide-react'
+import {
+  ArrowLeft,
+  ChevronRight,
+  History as HistoryIcon,
+  MessageCircleQuestion,
+  Pencil,
+  type LucideIcon,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { config } from '@/shared/lib/config'
@@ -95,12 +102,34 @@ import type { PanelNotice, PanelProps } from './panel-types'
 import { PersonaliseDrawer } from './personalise'
 import { ResourcesBlock } from './resources-block'
 import { SheetMenu } from './sheet-menu'
-import { BlockSheet } from './widgets'
+import { BlockSheet, UseMeter } from './widgets'
+import { BookGlyph } from '@/shared/ui/glyphs/drawings/book'
+import { HalfHeartGlyph } from '@/shared/ui/glyphs/drawings/half-heart'
+import { HourglassGlyph } from '@/shared/ui/glyphs/drawings/hourglass'
+import { LaurelsGlyph } from '@/shared/ui/glyphs/drawings/laurels'
+import { QuillGlyph } from '@/shared/ui/glyphs/drawings/quill'
+import { SparklesGlyph } from '@/shared/ui/glyphs/drawings/sparkles'
+import { SwordGlyph } from '@/shared/ui/glyphs/drawings/sword'
+import { WandGlyph } from '@/shared/ui/glyphs/drawings/wand'
 import { CampfireGlyph } from '@/shared/ui/glyphs/drawings/campfire'
 import { BedGlyph } from '@/shared/ui/glyphs/drawings/bed'
+import '@/shared/ui/page-card.css'
+import '@/shared/ui/rows.css'
 import './panel.css'
+import './blocks.css'
 
 type TileKey = 'resources' | 'tarot' | SheetBlock | 'history'
+const tileGlyphs = {
+  resources: HourglassGlyph,
+  tarot: SparklesGlyph,
+  skills: LaurelsGlyph,
+  attacks: SwordGlyph,
+  features: BookGlyph,
+  conditions: HalfHeartGlyph,
+  spells: WandGlyph,
+  notes: QuillGlyph,
+  history: HistoryIcon,
+} satisfies Record<TileKey, LucideIcon>
 /** The speed parts that say the character is slowed by what it carries. */
 const burdenKeys = new Set([
   'panel.mod.encumbered',
@@ -1159,7 +1188,7 @@ function SheetPanel({
                 <ActionIcon
                   ref={pencil}
                   size={44}
-                  className="sheet-tool"
+                  variant="default"
                   aria-label={t('panel.edit')}
                   onClick={() => {
                     if (!action.isPending) startEditing()
@@ -1277,64 +1306,61 @@ function SheetPanel({
             {open === null && <RollResultSlot where="page" />}
             <RecentRolls campaignId={campaign.id} names={rollerNames} />
           </div>
-          <section className="panel-tiles-wrap" aria-labelledby="panel-tiles-title">
+          <section className="panel-tiles-wrap page-card" aria-labelledby="panel-tiles-title">
             <h2 id="panel-tiles-title" className="visually-hidden">
               {t('panel.blocks')}
             </h2>
-            <ul className="panel-tiles">
-              {tiles.map((key, index) => (
-                <li
-                  key={key}
-                  className="panel-tile-item"
-                  // Resources span the row; so does a last tile left alone in its row.
-                  data-wide={
-                    key === 'resources' ||
-                    (index === tiles.length - 1 && (tiles.length - 1) % 2 === 1) ||
-                    undefined
-                  }
-                >
-                  <button
-                    type="button"
-                    className="panel-tile"
-                    aria-haspopup="dialog"
-                    onClick={() => setOpen(key)}
-                  >
-                    <span className="panel-tile-title">
-                      {tileTitle(key)}
-                      <ChevronRight size={18} aria-hidden="true" />
-                    </span>
-                    <span className="panel-tile-glance">{glance[key]}</span>
-                  </button>
-                </li>
-              ))}
+            <ul className="panel-tiles rows">
+              {tiles.map((key) => {
+                const Icon = tileGlyphs[key]
+                return (
+                  <li key={key} className="rows-line">
+                    <button
+                      type="button"
+                      className="rows-press panel-tile"
+                      aria-haspopup="dialog"
+                      onClick={() => setOpen(key)}
+                    >
+                      <Icon size={24} className="panel-tile-glyph" aria-hidden="true" />
+                      <span className="panel-tile-words">
+                        <span className="panel-tile-title">{tileTitle(key)}</span>
+                        <span className="panel-tile-glance">{glance[key]}</span>
+                      </span>
+                      <ChevronRight size={18} className="panel-tile-go" aria-hidden="true" />
+                    </button>
+                  </li>
+                )
+              })}
             </ul>
           </section>
         </div>
         {canEdit && !editing && (
           <div className="panel-dock" role="group" aria-label={t('sheet.rest')}>
-            {(['short', 'long'] as const).map((kind) => (
-              <Button
-                key={kind}
-                variant="default"
-                className="panel-dock-rest"
-                leftSection={
-                  kind === 'short' ? (
-                    <CampfireGlyph size={20} aria-hidden="true" />
-                  ) : (
-                    <BedGlyph size={20} aria-hidden="true" />
-                  )
-                }
-                aria-disabled={action.isPending || locked || editing || undefined}
-                aria-describedby={locked ? 'panel-rest-locked' : undefined}
-                onClick={(event) => {
-                  if (action.isPending || locked || editing) return
-                  restOpener.current = event.currentTarget
-                  setRest(kind)
-                }}
-              >
-                {t(kind === 'short' ? 'sheet.shortRest' : 'sheet.longRest')}
-              </Button>
-            ))}
+            <div className="panel-dock-keys btn-split">
+              {(['short', 'long'] as const).map((kind) => (
+                <Button
+                  key={kind}
+                  variant="default"
+                  className="panel-dock-rest"
+                  leftSection={
+                    kind === 'short' ? (
+                      <CampfireGlyph size={20} aria-hidden="true" />
+                    ) : (
+                      <BedGlyph size={20} aria-hidden="true" />
+                    )
+                  }
+                  aria-disabled={action.isPending || locked || editing || undefined}
+                  aria-describedby={locked ? 'panel-rest-locked' : undefined}
+                  onClick={(event) => {
+                    if (action.isPending || locked || editing) return
+                    restOpener.current = event.currentTarget
+                    setRest(kind)
+                  }}
+                >
+                  {t(kind === 'short' ? 'sheet.shortRest' : 'sheet.longRest')}
+                </Button>
+              ))}
+            </div>
             {locked && (
               <Text size="sm" c="dimmed" id="panel-rest-locked" className="panel-dock-note">
                 {t('panel.restLocked')}
@@ -1472,9 +1498,7 @@ function useGlance(props: PanelProps, exhaustion: number | undefined): Record<Ti
   const meter = (key: string, label: string, left: number, max: number) => (
     <span key={key} className="glance-meter">
       <span className="glance-meter-label user-copy">{label}</span>
-      <span className="glance-meter-bar" aria-hidden="true">
-        <span style={{ width: `${(left / Math.max(1, max)) * 100}%` }} />
-      </span>
+      <UseMeter left={left} max={max} />
       <span className="glance-meter-value">
         {left}/{max}
       </span>

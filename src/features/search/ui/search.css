@@ -25,7 +25,7 @@
   padding-top: 13px;
 }
 .sx-list > * + * {
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--rule);
 }
 /* The ruled line between the margin and the page. */
 .sx-list::before {
@@ -35,7 +35,7 @@
   inset-block: 0;
   left: calc(var(--sx-pad) + var(--sx-margin) + var(--sx-gap));
   width: 1px;
-  background: color-mix(in srgb, var(--danger) 50%, transparent);
+  background: color-mix(in srgb, var(--rule) 60%, transparent);
   pointer-events: none;
 }
 
@@ -54,7 +54,7 @@
   padding-left: var(--sx-gap);
 }
 .sx-page > .sx-option + .sx-option {
-  border-top: 1px solid color-mix(in srgb, var(--app-border) 55%, transparent);
+  border-top: 1px solid var(--hairline);
 }
 .sx-option:active {
   background: var(--app-select-tint);
@@ -126,7 +126,6 @@
   column-gap: calc(var(--sx-gap) * 2);
 }
 .sx-fact .sx-margin {
-  color: var(--app-accent-secondary);
   padding-top: 0.1em;
 }
 .sx-fact > :last-child {
@@ -200,7 +199,7 @@
 }
 .sx-hit {
   text-decoration: underline;
-  text-decoration-color: var(--app-accent);
+  text-decoration-color: var(--mark);
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
 }
@@ -240,12 +239,12 @@
   height: 28px;
   display: grid;
   place-items: center;
-  color: var(--app-accent-secondary);
+  color: var(--app-muted);
 }
 .sx-lead[data-face] {
   border-radius: 50%;
-  border: 1px solid var(--app-border);
-  background: var(--app-raised);
+  border: 1px solid var(--hollow-edge);
+  background: var(--hollow);
   font-family: var(--font-title);
   font-size: var(--fs-meta);
   color: var(--app-text);
@@ -254,10 +253,6 @@
   gap: 4px;
   min-height: 44px;
   font-weight: 600;
-  color: var(--app-accent);
-}
-.sx-option:is([data-type='more'], [data-type='all-actions']) > svg {
-  color: inherit;
 }
 
 /* Short names, two by two: the actions of a turn, the DM's places and actions. */
@@ -275,7 +270,7 @@
 :is([data-part='actions'], [data-part='places']) .sx-page > .sx-option {
   min-height: 44px;
   border-top: 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--app-border) 55%, transparent);
+  border-bottom: 1px solid var(--hairline);
 }
 [data-part='actions'] .sx-page > [data-type='all-actions'] {
   grid-column: 1 / -1;
@@ -291,7 +286,6 @@
   right: 0;
   height: 44px;
   padding-inline: 11px;
-  color: var(--app-accent);
 }
 [data-part='recent'] .sx-option:first-child {
   padding-right: 6.5rem;
@@ -310,7 +304,7 @@
 
 /* ---- what is missing, and the ways out ------------------------------------------------------ */
 .sx-list + .sx-note {
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--rule);
 }
 .sx-none {
   color: var(--app-text);
@@ -324,9 +318,9 @@
   min-height: 44px;
   padding: 6px var(--sx-pad);
   border: 0;
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--rule);
   background: none;
-  color: var(--app-accent);
+  color: var(--app-text);
   font: inherit;
   font-weight: 600;
   text-align: left;
@@ -335,6 +329,7 @@
 }
 .sx-foot-row > svg {
   flex: none;
+  color: var(--app-muted);
 }
 .sx-foot-row > svg:last-child {
   margin-left: auto;

@@ -1,9 +1,10 @@
 import { ArrowLeftRight, ArrowUp, CircleCheck, CircleX, PackageMinus } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { ItemIcon } from '@/features/inventory'
-import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/shared/ui/kit/item'
-import { newsFamily, type NewsRow } from '../domain/news'
+import { useAuth } from '@/features/auth'
+import { inventoryQuery, ItemThing } from '@/features/inventory'
+import { deliveryLeft, newsFamily, type NewsRow } from '../domain/news'
 import { newsRoute } from '../domain/route'
 import { awayWhen, newsLines, rowTime } from '../domain/text'
 import { useNewsText } from './use-news-text'
@@ -15,45 +16,63 @@ import { SackGlyph } from '@/shared/ui/glyphs/drawings/sack'
 import { ScrollGlyph } from '@/shared/ui/glyphs/drawings/scroll'
 import { ShopGlyph } from '@/shared/ui/glyphs/drawings/shop'
 
-const glyph = { size: 16, strokeWidth: 1.8 }
-/** A silhouette is smaller inside its square than a line icon. */
-const thing = { size: 18 }
+const line = { size: 22, strokeWidth: 1.8 }
+const drawn = { size: 24 }
 
 /** The glyph of a row: what kind of thing reached the Player, never its only cue. */
 function KindGlyph({ row }: { row: NewsRow }) {
   switch (row.kind) {
     case 'item_received':
-      return <ChestGlyph {...thing} />
+      return <ChestGlyph {...drawn} />
     case 'stash_left':
-      return <SackGlyph {...thing} />
+      return <SackGlyph {...drawn} />
     case 'item_removed':
     case 'kit_undone':
-      return <PackageMinus {...glyph} />
+      return <PackageMinus {...line} />
     case 'gold_changed':
-      return <CoinsGlyph {...thing} />
+      return <CoinsGlyph {...drawn} />
     case 'trade_invited':
     case 'trade_ended':
-      return <ArrowLeftRight {...glyph} />
+      return <ArrowLeftRight {...line} />
     case 'proposal_decided':
     case 'order_decided':
-      return row.payload.status === 'rejected' ? <CircleX {...glyph} /> : <CircleCheck {...glyph} />
+      return row.payload.status === 'rejected' ? <CircleX {...line} /> : <CircleCheck {...line} />
     case 'quest_revealed':
     case 'quest_changed':
-      return <ScrollGlyph {...thing} />
+      return <ScrollGlyph {...drawn} />
     case 'shop_opened':
-      return <ShopGlyph {...thing} />
+      return <ShopGlyph {...drawn} />
     case 'chronicle_revealed':
-      return <OpenBookGlyph {...thing} />
+      return <OpenBookGlyph {...drawn} />
     case 'level_available':
-      return <ArrowUp {...glyph} />
+      return <ArrowUp {...line} />
     case 'rest_resolved':
-      return <BedGlyph {...thing} />
+      return <BedGlyph {...drawn} />
   }
 }
 
 /**
+ * The thing a row is about, to be painted. What was left in the stash comes with its row; what was given
+ * is in the satchel, when this device has read it already: the tray asks for nothing more.
+ */
+function useRowThing(row: NewsRow, campaignId: string) {
+  const { state } = useAuth()
+  const satchel = useQuery({
+    ...inventoryQuery(state.user?.id ?? '', campaignId, row.character_id ?? ''),
+    enabled: false,
+  })
+  const path = row.subject?.picture_path ?? null
+  if (row.kind === 'stash_left') return row.subject?.things[0] ?? null
+  if (row.kind !== 'item_received' && row.kind !== 'proposal_decided') return null
+  const id = row.kind === 'item_received' ? deliveryLeft(row).items[0]?.definition_id : null
+  const definition = satchel.data?.definitions.find((entry) => entry.id === id)
+  if (path) return { icon: 'package', category: 'gear' as const, basic_key: null, image_path: path }
+  return definition ?? null
+}
+
+/**
  * One line of the tray (N8: touching it opens the thing and closes the tray). Unseen rows keep a
- * quiet gold mark for this opening only; undone rows stay, struck through, with "Deshecho".
+ * dot of the mark for this opening only; undone rows stay, struck through, with "Deshecho".
  */
 export function NewsRowLink({
   row,
@@ -73,13 +92,7 @@ export function NewsRowLink({
   const { t } = useTranslation()
   const { say, options, language } = useNewsText()
   const lines = newsLines(row, options)
-  const picture =
-    (row.kind === 'item_received' ||
-      row.kind === 'stash_left' ||
-      row.kind === 'proposal_decided') &&
-    row.subject?.picture_path
-      ? row.subject.picture_path
-      : null
+  const thing = useRowThing(row, campaignId)
   const title = say(lines.title)
   const detail = say(lines.detail)
   const parts = [
@@ -92,34 +105,30 @@ export function NewsRowLink({
   ].filter((part): part is { text: string; strong?: boolean } => !!part)
   return (
     <li
-      className="nw-entry"
+      className="rows-line nw-entry"
       data-news-row={row.id}
       data-new={unseen || undefined}
       data-undone={lines.undone || undefined}
     >
-      <Item className="nw-row" render={<Link to={newsRoute(campaignId, row)} onClick={onOpen} />}>
-        <ItemMedia className="nw-chip" data-family={newsFamily(row)} aria-hidden="true">
-          {picture ? (
-            <ItemIcon icon="" imagePath={picture} size={28} frame="nw-thumb" />
-          ) : (
-            <KindGlyph row={row} />
-          )}
-        </ItemMedia>
-        <ItemContent className="nw-text">
-          <ItemTitle className="nw-title user-copy">
+      <Link className="rows-press nw-row" to={newsRoute(campaignId, row)} onClick={onOpen}>
+        <span className="rows-face nw-face-of" data-family={newsFamily(row)} aria-hidden="true">
+          {thing ? <ItemThing item={thing} size={40} /> : <KindGlyph row={row} />}
+        </span>
+        <span className="rows-words nw-text">
+          <span className="rows-name nw-title user-copy">
             {lines.undone ? <s>{title}</s> : title}
-          </ItemTitle>
+          </span>
           {parts.length > 0 && (
-            <ItemDescription className="nw-detail user-copy">
+            <span className="rows-note nw-detail user-copy">
               {parts.map((part, index) => (
                 <span key={index} className={part.strong ? 'nw-undone' : undefined}>
                   {index > 0 && ' · '}
                   {part.text}
                 </span>
               ))}
-            </ItemDescription>
+            </span>
           )}
-        </ItemContent>
+        </span>
         <span className="nw-time tabular">
           <time dateTime={row.updated_at}>{rowTime(row.updated_at, now, language)}</time>
           {unseen && (
@@ -129,7 +138,7 @@ export function NewsRowLink({
             </>
           )}
         </span>
-      </Item>
+      </Link>
     </li>
   )
 }

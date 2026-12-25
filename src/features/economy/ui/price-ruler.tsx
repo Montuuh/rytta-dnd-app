@@ -25,7 +25,7 @@ export function PriceRuler({ ruler }: { ruler: Analysis['ruler'] }) {
   const first = ruler.bands[0]!
   return (
     <section className="tr-ruler-section" aria-labelledby="tr-ruler-title">
-      <h3 id="tr-ruler-title" className="tr-h">
+      <h3 id="tr-ruler-title" className="eco-h">
         {t('economy.ruler.title')}
       </h3>
       <div

@@ -3,17 +3,6 @@
   text-align: center;
 }
 
-.email-auth-sheet {
-  border-radius: var(--r-3) var(--r-3) 0 0;
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-}
-
-.email-auth-title {
-  font-family: var(--font-title);
-  font-size: var(--fs-h3);
-  font-weight: 700;
-}
-
 .email-auth {
   display: grid;
   gap: 14px;
@@ -57,12 +46,6 @@
   column-gap: 4px;
   color: var(--app-muted);
   font-size: var(--fs-meta);
-}
-
-/* The resend waits out its cooldown but stays focusable: show it as unavailable. */
-.email-auth-resend[aria-disabled='true'] {
-  opacity: 0.6;
-  cursor: not-allowed;
 }
 
 .email-auth-captcha {

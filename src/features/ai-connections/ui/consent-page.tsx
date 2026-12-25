@@ -19,6 +19,8 @@ import {
   type McpCampaign,
 } from '../domain/connection'
 import { AppSeal } from './app-seal'
+import '@/shared/ui/page-card.css'
+import '@/shared/ui/rows.css'
 import './ai-connections.css'
 
 /**
@@ -135,7 +137,7 @@ function Consent({ id, authorization }: { id: string; authorization: Authorizati
 
   return (
     <section className="ai-consent" aria-labelledby="ai-consent-title">
-      <div className="ai-consent-card">
+      <div className="page-card ai-consent-card">
         <header className="ai-consent-app">
           <AppSeal name={app} />
           <div className="ai-consent-app-text">
@@ -188,13 +190,14 @@ function Consent({ id, authorization }: { id: string; authorization: Authorizati
               {dmChosen && (
                 <div className="ai-consent-sets">
                   <UnstyledButton
-                    className="ai-consent-sets-toggle"
+                    className="rows-press"
+                    w="100%"
                     aria-expanded={setsOpen}
                     aria-controls={setsId}
                     onClick={() => setSetsOpen((value) => !value)}
                   >
-                    <span className="ai-consent-sets-name">{t('aiConsent.dmSets')}</span>
-                    <span className="ai-consent-sets-count tabular">
+                    <span className="rows-words rows-name">{t('aiConsent.dmSets')}</span>
+                    <span className="rows-note tabular">
                       {t('aiConsent.dmSetsChosen', { count: chosenGroups })}
                     </span>
                     <ChevronDown size={18} aria-hidden="true" className="ai-consent-chevron" />
@@ -262,9 +265,13 @@ export function CampaignList({
       : t('aiConsent.asPlayer')
   }
   return (
-    <ul className="ai-choice-list">
+    <ul className="rows">
       {campaigns.map((campaign) => (
-        <li key={campaign.id} className="ai-choice-row" data-off={!campaign.enabled || undefined}>
+        <li
+          key={campaign.id}
+          className="rows-line ai-choice-row"
+          data-off={!campaign.enabled || undefined}
+        >
           <Checkbox
             size="md"
             disabled={!campaign.enabled}
@@ -305,11 +312,11 @@ export function ToolsetPicker({
           {t('aiConsent.approval')}
         </p>
       )}
-      <ul className="ai-choice-list">
+      <ul className="rows">
         {toolsetGroups
           .filter((group) => group.moves === moves)
           .map((group) => (
-            <li key={group.key} className="ai-choice-row">
+            <li key={group.key} className="rows-line ai-choice-row">
               <Checkbox
                 size="md"
                 checked={groupChosen(group, chosen)}
@@ -343,7 +350,7 @@ function Notice({
 }) {
   return (
     <section className="ai-consent" aria-labelledby="ai-consent-notice">
-      <div className="ai-consent-card ai-consent-notice">
+      <div className="page-card ai-consent-card ai-consent-notice">
         <Icon size={28} aria-hidden="true" className="ai-consent-notice-icon" />
         <h1 id="ai-consent-notice" className="ai-consent-title">
           {title}

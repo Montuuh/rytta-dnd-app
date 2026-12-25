@@ -11,6 +11,7 @@ import { Modal } from '@/shared/ui/overlays'
 import { goldError } from '../../data/gold-repository'
 import type { RewardPromise } from '../../domain/gold'
 import { useSavePromise, useSetPromiseStatus } from '../../gold-api'
+import '../sheet.css'
 import './promises.css'
 
 /**

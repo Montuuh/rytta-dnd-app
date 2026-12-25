@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { classThemeIds, classThemes } from '@/shared/theme/class-themes'
+import { materialsOf } from '@/shared/theme/materials'
 
 // The ruler is painted with gradients, which axe leaves unmeasured: its metal and its inks are read
 // from party.css, and measured here on every theme.
@@ -43,15 +44,16 @@ describe('the brass of the ruler', () => {
 })
 
 describe.each(classThemeIds)('the ruler in %s', (id) => {
-  const { scheme, tokens: t } = classThemes[id]
+  const { tokens: t } = classThemes[id]
   const grounds = [t.surface, t.hero].map(read)
   it('tells the grip, the stems and the tick apart at 3:1 or more', () => {
-    const rim = read(scheme === 'dark' ? '#e3bd7b' : '#5a3d15')
+    const { mark, leatherEdge, leather1, leather2 } = materialsOf(id, classThemes[id])
     const stem = mix(t.muted, 0.8, t.surface)
     for (const ground of grounds)
-      for (const drawn of [rim, stem, read(t.accent)])
+      for (const drawn of [read(leatherEdge), stem, read(mark)])
         expect(ratio(drawn, ground)).toBeGreaterThanOrEqual(3)
-    expect(ratio(read(t.bg), read(t.accent))).toBeGreaterThanOrEqual(3)
-    expect(ratio(read(t.text), read(t.raised))).toBeGreaterThanOrEqual(4.5)
+    expect(ratio(read(t.bg), read(mark))).toBeGreaterThanOrEqual(3)
+    for (const leather of [leather1, leather2])
+      expect(ratio(read(t.text), read(leather))).toBeGreaterThanOrEqual(4.5)
   })
 })

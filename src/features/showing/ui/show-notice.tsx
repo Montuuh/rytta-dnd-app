@@ -157,7 +157,7 @@ function Undo({
       )}
       {sender.failure !== 'people' && (
         <UnstyledButton
-          className="show-notice-undo"
+          className="quiet-word show-notice-undo"
           aria-disabled={!live || since || sender.phase !== 'idle' || undefined}
           onClick={() => void press()}
         >

@@ -303,7 +303,7 @@ export function BookIndex({
       </ol>
       <button
         type="button"
-        className="chr-book-add"
+        className="chr-book-add btn btn-leather"
         onClick={onCreate}
         disabled={creating}
         aria-label={t('book.newChapterLabel', { number: chapters + 1 })}

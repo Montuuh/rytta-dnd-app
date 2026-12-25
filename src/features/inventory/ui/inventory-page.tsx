@@ -7,16 +7,7 @@ import {
   type ComponentType,
   type ReactNode,
 } from 'react'
-import {
-  Alert,
-  Button,
-  Paper,
-  SegmentedControl,
-  Stack,
-  Text,
-  Title,
-  UnstyledButton,
-} from '@mantine/core'
+import { Alert, Button, SegmentedControl, Stack, Text, Title, UnstyledButton } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -52,7 +43,7 @@ import { PurseBar } from './purse-bar'
 import { BackpackGlyph } from '@/shared/ui/glyphs/drawings/backpack'
 import { LeatherArmorGlyph } from '@/shared/ui/glyphs/drawings/leather-armor'
 import { OpenBookGlyph } from '@/shared/ui/glyphs/drawings/open-book'
-import './inventory-journey.css'
+import './inventory-page.css'
 import { Satchel } from './satchel'
 import { UndoFuse, type FuseEntry } from './undo-fuse'
 
@@ -191,9 +182,7 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
     return (
       <Stack>
         <PageHead title={t('module.inventory')} />
-        <Paper p="xl">
-          <Text>{t('inventory.hidden')}</Text>
-        </Paper>
+        <Text>{t('inventory.hidden')}</Text>
       </Stack>
     )
   if (roster.isPending) return <Text role="status">{t('common.loading')}</Text>
@@ -367,26 +356,26 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
     >
       <header className="inventory-head">
         {!nobodys && portrait(72, canEdit)}
-        <div>
+        <div className="inventory-who">
           <Title order={1} ref={heading} tabIndex={-1}>
             {t('module.inventory')}
           </Title>
           {!nobodys && (
-            <Text c="dimmed" className="user-copy">
-              {character.name}
-            </Text>
+            <div className="inventory-whose">
+              <span className="user-copy">{character.name}</span>
+              {data && <PurseBar name={character.name} gold={data.gold} />}
+            </div>
           )}
         </div>
         <NoteSlot place="head" />
       </header>
-      {data && !nobodys && <PurseBar name={character.name} gold={data.gold} />}
       {dm && !nobodys && visibleRoster.length > 1 && (
-        <div className="camp-roster" role="group" aria-label={t('inventory.roster')}>
+        <div className="key-strip" role="group" aria-label={t('inventory.roster')}>
           {visibleRoster.map((c) => (
             <UnstyledButton
               key={c.id}
               aria-pressed={c.id === character.id}
-              className="roster-chip"
+              className="inventory-roster-key"
               onClick={() => setSelected(c.id)}
             >
               <CharacterPortrait
@@ -394,7 +383,7 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
                 characterId={c.id}
                 name={c.name}
                 path={c.portraitPath}
-                size={40}
+                size={36}
                 emblem={ofFace(c.classKey)}
               />
               <span className="user-copy">{c.name}</span>

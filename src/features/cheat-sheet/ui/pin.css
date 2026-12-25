@@ -5,7 +5,6 @@
   min-width: 44px;
   min-height: 44px;
   padding-inline: 10px;
-  color: var(--app-accent);
   font-weight: 600;
 }
 .pin-button .mantine-Button-label {
@@ -20,6 +19,7 @@
 }
 .pin-button[data-pinned] svg {
   fill: currentColor;
+  color: var(--mark);
 }
 /* On the line of a creature's name, which is no taller for it. */
 .sb-name-row .pin-button {

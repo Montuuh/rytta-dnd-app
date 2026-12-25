@@ -110,6 +110,21 @@ A link in a text is ink over a fine line: Mantine `Anchor`, or `.quiet-word` by 
   light one, from 32px up. No parent of a `Thing` may isolate it (opacity, transform, z-index). Things that lie
   diagonally are masked along themselves: after adding paintings run `scripts/art-gen/lean.py`.
 
+- **An item is read** through `ItemReadout`, or `ItemPlate` with other words: the painting on wood and the figures in
+  `.fact-lines`. On wood use `LyingThing` inside `.lying`. A container with `container-type` needs a ground of its own, or
+  the paintings melt into nothing.
+- **A choice among a few** is a `.choice-key`, a leather key that stays sunk, without a seal: categories and rarities of
+  an item, the groups of tiles in the bestiary (`TileGroup`). In sheets of a character it is `.pick-lines` (ruled
+  lines with a ring) or `.pick-keys`.
+- **The figures of a character**: armour and initiative are a `.figure-medal`; what is left of a resource is a
+  `UseMeter`, never as bright as health.
+- **The fight**: the actions on a combatant are one `.key-strip.combat-keys`, with the glyph of damage and healing in its
+  colour. Whoever acts is lit with `--metal-2` and a rail of `--mark`; the tube of the defeated is grey.
+- **Commerce**: a product is one ruled line with its painting, name, rarity and weight, price, what one owns and how many
+  are left. Its key is leather; metal is for the cart and for buying. An order is a receipt whose foot is the gold. A
+  trade lies on `.wood` and is closed with wax. The Treasury's sheets share `economy/ui/sheet.css`; the tone of a slip is
+  in its torn edge and always comes with words.
+
 ## Appearance and language
 
 Dark is the first-visit default, regardless of the OS preference. The warm hearth palette

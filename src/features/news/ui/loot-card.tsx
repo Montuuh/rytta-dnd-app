@@ -5,16 +5,22 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
-import { inventoryQuery, ItemIcon } from '@/features/inventory'
+import { inventoryQuery, ItemThing } from '@/features/inventory'
 import { formatGp } from '@/shared/lib/money'
 import { ModalRoot } from '@/shared/ui/overlays'
 import type { LootCard, StashLeft } from '../domain/card'
 import { deliveryLeft } from '../domain/news'
 import { newsRoute } from '../domain/route'
 import { awayWhen, newsWhen, signedGold, stashActor, stashLabel } from '../domain/text'
-import { CardPicture, CardPurse } from './card-picture'
 import { useNewsText } from './use-news-text'
+import { ChestGlyph } from '@/shared/ui/glyphs/drawings/chest'
+import '@/shared/ui/wood.css'
 import './news.css'
+
+/** Only its picture is known. */
+const unknown = { icon: 'package', category: 'gear', basic_key: null, image_path: null } as const
+/** The painted pouch that stands for the gold. */
+const purse = { icon: 'coins', category: 'treasure', basic_key: 'pouch', image_path: null } as const
 
 type Of<K extends LootCard['kind']> = Extract<LootCard, { kind: K }>
 
@@ -68,9 +74,7 @@ function CardTitle({ actor, from, name }: { actor: string | null; from: string; 
     <Modal.Title className="nw-loot-title">
       <span className="nw-loot-from">
         {actor && (
-          <span className="nw-face" aria-hidden="true">
-            {[...actor][0]?.toUpperCase()}
-          </span>
+          <span className="nw-face" data-letter={[...actor][0]?.toUpperCase()} aria-hidden="true" />
         )}
         {from}
       </span>{' '}
@@ -109,17 +113,11 @@ function MineCard({
     : t(row.away ? 'news.card.fromSomeoneAway' : 'news.card.fromSomeone')
   return (
     <>
-      <div
-        className="nw-loot-art"
-        data-painted={picture || definition?.image_path ? '' : undefined}
-        aria-hidden="true"
-      >
-        {picture ? (
-          <ItemIcon icon="" imagePath={picture} size={160} frame="nw-loot-print" />
-        ) : definition ? (
-          <CardPicture item={definition} size={172} />
+      <div className="wood nw-loot-art" data-count={1} aria-hidden="true">
+        {picture || definition ? (
+          <ItemThing item={definition ?? unknown} image={picture} glow />
         ) : satchel.isLoading ? null : (
-          <ItemIcon icon="sword" size={96} frame="nw-loot-print" />
+          <ChestGlyph size={96} />
         )}
       </div>
       <CardTitle
@@ -255,12 +253,20 @@ function StashArt({ stash }: { stash: StashLeft }) {
   const pictures: ReactNode[] = stash.things
     .flatMap(({ thing }) => (thing ? [thing] : []))
     .slice(0, 3)
-    .map((thing, at) => <CardPicture key={at} item={thing} size={at === 0 ? 138 : 100} />)
+    .map((thing, at) => (
+      <ItemThing key={at} item={thing} className={at === 0 ? 'nw-loot-lead' : undefined} />
+    ))
   if (stash.gold > 0 && pictures.length < 3)
-    pictures.push(<CardPurse key="purse" size={pictures.length === 0 ? 138 : 100} />)
+    pictures.push(
+      <ItemThing
+        key="purse"
+        item={purse}
+        className={pictures.length === 0 ? 'nw-loot-lead' : undefined}
+      />,
+    )
   const [lead, second, third] = pictures
   return (
-    <div className="nw-loot-art" data-count={pictures.length} aria-hidden="true">
+    <div className="wood nw-loot-art" data-count={pictures.length} aria-hidden="true">
       {third ? [second, lead, third] : [lead, second]}
     </div>
   )

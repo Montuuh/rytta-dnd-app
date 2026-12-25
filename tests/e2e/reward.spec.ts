@@ -38,10 +38,10 @@ async function audit(page: Page, name: string) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   expect(
     await dialog.evaluate(
-      (node) => node.querySelector('.rw-scroll')!.scrollWidth <= node.clientWidth,
+      (node) => node.querySelector('.eco-scroll')!.scrollWidth <= node.clientWidth,
     ),
   ).toBe(true)
-  await expectTouchTargets(dialog, 'button:visible, a:visible, label.rw-moment, .rw-person label')
+  await expectTouchTargets(dialog, 'button:visible, a:visible, label.rw-moment, .eco-check label')
   const axe = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
     .include('[role="dialog"]')
@@ -142,11 +142,11 @@ for (const [language, theme] of [
         .locator('.rw-buttons > *')
         .evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().top)))
       expect(new Set(tops).size).toBe(1)
-      const footer = (await dialog.locator('.rw-actions').boundingBox())!
+      const footer = (await dialog.locator('.eco-actions').boundingBox())!
       expect(footer.height).toBeLessThanOrEqual(104)
       // At least half of the first recipient, its name included, shows above the footer; the
       // list scrolls for the rest.
-      const person = (await dialog.locator('.rw-person').first().boundingBox())!
+      const person = (await dialog.locator('.eco-check').first().boundingBox())!
       expect(person.y + person.height / 2).toBeLessThanOrEqual(footer.y + 1)
     }
     await dialog.getByRole('button', { name: es ? /^Copiar/ : /^Copy/ }).click()

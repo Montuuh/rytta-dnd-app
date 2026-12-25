@@ -220,7 +220,7 @@ function Line({
     <div ref={line} className="notice-line" data-notice-line={kind} data-look={look}>
       {(look === 'offer' || look === 'working') && (
         <UnstyledButton
-          className="notice-offer"
+          className="quiet-word notice-offer"
           aria-disabled={look === 'working' || undefined}
           aria-busy={look === 'working' || undefined}
           aria-haspopup={state.at === 'install' ? 'dialog' : undefined}
@@ -252,14 +252,14 @@ function Line({
           <p className="notice-said is-error" role="alert">
             {words.failed[state.why]}
           </p>
-          <UnstyledButton className="notice-action" onClick={start}>
+          <UnstyledButton className="quiet-word notice-action" onClick={start}>
             {t('common.retry')}
           </UnstyledButton>
         </>
       )}
       {look === 'on' && (
         <UnstyledButton
-          className="notice-action"
+          className="quiet-word notice-action"
           aria-label={t('notices.changeLabel')}
           aria-haspopup="dialog"
           onClick={onSettings}
@@ -268,7 +268,11 @@ function Line({
         </UnstyledButton>
       )}
       {look === 'refused' && (
-        <UnstyledButton className="notice-action" aria-haspopup="dialog" onClick={onSettings}>
+        <UnstyledButton
+          className="quiet-word notice-action"
+          aria-haspopup="dialog"
+          onClick={onSettings}
+        >
           {t('notices.refused.how')}
         </UnstyledButton>
       )}

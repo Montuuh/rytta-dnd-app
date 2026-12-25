@@ -89,7 +89,7 @@ export function EntryEditor({
   const isNew = entryId === 'new'
   const draft = useQuery({ ...draftQuery(userId, entryId), enabled: !isNew })
   const back = (
-    <Link to={`/library/${pack.id}/${kind}`} onClick={guard.link} className="lib-back">
+    <Link to={`/library/${pack.id}/${kind}`} onClick={guard.link} className="quiet-word lib-back">
       <ArrowLeft size={18} aria-hidden="true" />
       {packTitle(pack, language)}
     </Link>

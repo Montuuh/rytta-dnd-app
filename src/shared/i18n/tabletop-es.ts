@@ -771,7 +771,6 @@ export const tabletopEs = {
   'tabletop.table.announceHidden': 'Un turno fuera de vista, ronda {{round}}',
   'tabletop.table.nothingFight':
     'El DM pone una escena en la mesa o empieza un combate desde Rytta.',
-  'tabletop.table.initiativeValue': 'Iniciativa {{value}}',
   'tabletop.plate.label': 'Placa de turno',
   'tabletop.plate.move': 'Mover la placa de turno (las flechas eligen una esquina)',
   'tabletop.plate.shrink': 'Reducir la placa de turno',

@@ -1,23 +1,49 @@
-/* RYT-180 audit: events under their calendar day. The character's name is a link in accent ink,
-   never a badge; the Timeline keeps its line and bullets. */
+/* RYT-180 audit: ruled events under their calendar day, each with the face of the character it names. */
 .audit-days {
   display: grid;
-  gap: 18px;
+  gap: 24px;
 }
 .audit-day-heading {
-  margin: 0 0 8px;
-  font-family: inherit;
-  font-size: var(--fs-meta);
-  font-weight: 600;
+  margin: 0 0 6px;
+  font-family: var(--font-title);
+  font-size: var(--fs-17);
+  font-weight: 500;
   color: var(--app-muted);
 }
-.audit-timeline .mantine-Timeline-itemBullet {
-  background: var(--app-raised);
-  border-color: var(--app-accent);
-  color: var(--app-accent);
+.audit-event.audit-event {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  padding-block: 10px;
 }
-.audit-event {
+/* What kind of change it is, on the edge of the face. */
+.audit-face {
+  position: relative;
+}
+.audit-face .portrait-medallion {
+  border-color: var(--leather-edge);
+  box-shadow: none;
+}
+.audit-face > i {
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--app-bg);
+  color: var(--app-text);
+}
+.audit-event > .rows-words {
+  gap: 2px;
   overflow-wrap: anywhere;
+}
+.audit-what {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
 }
 /* A 44px target that does not make the event taller: it overlaps its own line's margins. */
 .audit-character {
@@ -26,26 +52,33 @@
   min-width: 44px;
   min-height: 44px;
   margin-block: -12px;
-  color: var(--app-accent);
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  text-decoration: underline 1px var(--quiet-line);
+  text-underline-offset: 4px;
+}
+.audit-diffs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.audit-time {
+  flex: none;
+  color: var(--app-muted);
+  font-family: var(--font-title);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .audit-filters {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: 10px 12px;
 }
-.audit-filters .mantine-NativeSelect-input {
-  min-height: 44px;
-}
-.audit-filter {
-  max-width: 100%;
-}
-.audit-filter .mantine-SegmentedControl-label {
-  min-height: 44px;
-  display: grid;
-  place-items: center;
+/* Each key as wide as its word. */
+.audit-filter .mantine-SegmentedControl-control {
+  flex: 1 0 auto;
 }
 .audit-empty {
   display: flex;

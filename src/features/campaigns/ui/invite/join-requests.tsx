@@ -14,22 +14,14 @@ import type { TFunction } from 'i18next'
 import { useAuth } from '@/features/auth'
 import { config } from '@/shared/lib/config'
 import { relativeTime } from '@/shared/lib/relative-time'
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemGroup,
-  ItemMedia,
-  ItemTitle,
-} from '@/shared/ui/kit/item'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { headerEdge, headerRows } from '@/shared/ui/header-edge'
 import { joinRequestsQuery, useJoinAction, useJoinSignals } from '../../join-api'
-import { initialOf } from '../../domain/invite-display'
 import { JoinError, type CampaignJoinRequest } from '../../domain/join-status'
 import { useCampaignView } from '../../view-context'
 import type { Campaign } from '../../domain/campaign'
+import { LetterFace } from '../letter-face'
+import '@/shared/ui/rows.css'
 import './invite.css'
 
 /** What a decision ended in, for the card and the polite announcement. */
@@ -66,7 +58,7 @@ function sinceText(t: TFunction, createdAt: string, language: string, now = Date
 }
 
 /**
- * The cards above the member list: name, since when, Aceptar (the card's filled action) and
+ * The lines above the member list: name, since when, Aceptar (the filled action of the first) and
  * Rechazar. A full table keeps the request and says so; every outcome is announced politely, and
  * focus moves to the next card or to `fallbackFocus` when the last one leaves.
  */
@@ -132,7 +124,7 @@ export function JoinRequestCards({
           <h3 id="join-requests-title" className="join-requests-title">
             {t('invite.requests.title')}
           </h3>
-          <ItemGroup className="tw:gap-2">
+          <ul className="rows">
             {requests.map((request, position) => {
               const name = request.display_name
               const note = notes[request.id]
@@ -140,25 +132,21 @@ export function JoinRequestCards({
               const full = note === 'full'
               const noteId = `join-request-note-${request.id}`
               return (
-                <Item
+                <li
                   key={request.id}
-                  role="listitem"
-                  variant="outline"
                   data-join-request={request.id}
-                  className="join-request-card tw:flex-wrap tw:gap-3"
+                  className="rows-line join-request"
                 >
-                  <ItemMedia aria-hidden="true">
-                    <span className="join-request-face">{initialOf(name)}</span>
-                  </ItemMedia>
-                  <ItemContent className="tw:min-w-0 tw:basis-40">
-                    <ItemTitle className="user-copy tw:text-base tw:font-semibold">
+                  <LetterFace name={name} />
+                  <span className="rows-words">
+                    <span className="rows-name user-copy">
                       {t('invite.request.wants', { name })}
-                    </ItemTitle>
-                    <ItemDescription className="tw:line-clamp-none tw:text-sm">
+                    </span>
+                    <span className="rows-note">
                       {sinceText(t, request.created_at, i18n.language)}
-                    </ItemDescription>
-                  </ItemContent>
-                  <ItemActions className="join-request-actions">
+                    </span>
+                  </span>
+                  <span className="rows-act join-request-actions">
                     <Button
                       variant="subtle"
                       color="red"
@@ -169,8 +157,7 @@ export function JoinRequestCards({
                       {t('invite.request.refuse')}
                     </Button>
                     <Button
-                      className="join-request-accept"
-                      // One filled action per view: the first card's; the others are outlined.
+                      // One filled action per view: the first line's; the others are leather.
                       variant={full ? 'default' : position === 0 ? 'filled' : 'outline'}
                       data-join-accept
                       loading={deciding === request.id && decide.variables?.kind === 'decide'}
@@ -181,16 +168,16 @@ export function JoinRequestCards({
                     >
                       {t('invite.request.accept')}
                     </Button>
-                  </ItemActions>
+                  </span>
                   {note && (
                     <p id={noteId} className="join-request-note" data-outcome={note}>
                       {outcomeText(t, note, name)}
                     </p>
                   )}
-                </Item>
+                </li>
               )
             })}
-          </ItemGroup>
+          </ul>
         </section>
       )}
     </>

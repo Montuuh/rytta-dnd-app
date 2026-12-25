@@ -68,6 +68,11 @@ test('a Player buys a cart in an auto shop and finds it in the RYT-004 inventory
   await expect(page.locator('.listing-card', { hasText: 'Anillo de la marea' })).toContainText(
     'Solo para ti',
   )
+  // RYT-271: a product is one short line (about 90px on a phone), and what is seen as "Tienes 4" keeps
+  // the reach of a finger.
+  expect((await potion.boundingBox())!.height).toBeLessThanOrEqual(100)
+  const owned = potion.getByRole('link', { name: /^Tienes 4/ })
+  expect((await owned.boundingBox())!.height).toBeGreaterThanOrEqual(44)
   await audit(page, info.outputPath('storefront.png'))
 
   await page.getByRole('button', { name: 'Añadir Poción de curación al carrito' }).click()
@@ -221,10 +226,13 @@ test('RYT-098 a listing picture opens the viewer; the rest of the card keeps ope
   await expect(page.locator('.art-window')).toHaveCount(0)
   await expect(detail).toBeVisible()
   await expect(inside).toBeFocused()
-  // Items without a picture keep their glyph inside the card's button.
+  // A painting is not a picture to open: a tap on it opens the item, as anywhere else on the line.
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.mantine-Drawer-content')).toHaveCount(0)
   const potion = page.locator('.listing-card', { hasText: 'Poción de curación' })
-  await expect(potion.locator('.listing-main .shop-glyph')).toHaveCount(1)
   await expect(potion.getByRole('button', { name: /Ver la imagen/ })).toHaveCount(0)
+  await potion.locator('.thing').click({ force: true })
+  await expect(page.getByRole('dialog', { name: 'Poción de curación' })).toBeVisible()
 })
 
 test('RYT-098 the DM stock row keeps its picture beside the button that opens the editor', async ({
@@ -292,6 +300,21 @@ test('the DM runs shops inline: create, visibility, stock, prices, ledger and re
     'Oculta',
   )
   await expect(page.getByRole('button', { name: /Anillo de la marea/ })).toContainText('Solo Arin')
+  // RYT-271: no shop's name breaks inside a word to make room for "New shop".
+  const broken = await list.locator('.rows-name').evaluateAll((names) =>
+    names.flatMap((name) => {
+      const text = name.firstChild as Text
+      return [...text.data.matchAll(/\S+/g)]
+        .filter((word) => {
+          const range = document.createRange()
+          range.setStart(text, word.index)
+          range.setEnd(text, word.index + word[0].length)
+          return range.getClientRects().length > 1
+        })
+        .map((word) => word[0])
+    }),
+  )
+  expect(broken).toEqual([])
   await audit(page, info.outputPath('admin-shops.png'))
 
   await page.getByText('Ajustes de tienda', { exact: true }).click()
@@ -306,7 +329,7 @@ test('the DM runs shops inline: create, visibility, stock, prices, ledger and re
   await page.locator('.shop-controls').getByText('Oculta', { exact: true }).click()
   await page.locator('.shop-controls').getByText('Con aprobación del DM', { exact: true }).click()
   await expect(saved).toBeVisible()
-  await expect(page.locator('.admin-shop-item.is-active')).toContainText('Oculta')
+  await expect(list.locator('[aria-current="true"]')).toContainText('Oculta')
   await page.getByRole('tab', { name: /Bitácora/ }).click()
   await page.getByRole('tab', { name: 'Tiendas' }).click()
   await page.getByText('Ajustes de tienda', { exact: true }).click()
@@ -730,9 +753,9 @@ test('RYT-106 the cart shows each item picture, which opens the viewer over the 
   const line = page.locator('.cart-line', { hasText: 'Flecha' })
   const picture = line.getByRole('button', { name: 'Ver la imagen de Flecha' })
   await expect(picture).toBeVisible()
-  // The picture sits inside the rarity frame; without one, the category painting stands in.
+  // Without a picture of its own, a painting stands in.
   const potion = page.locator('.cart-line', { hasText: 'Poción de curación' })
-  await expect(potion.locator('.shop-glyph')).toHaveCount(1)
+  await expect(potion.locator('.thing img')).toHaveCount(1)
   await expect(potion.getByRole('button', { name: /Ver la imagen/ })).toHaveCount(0)
   await audit(page, info.outputPath('cart-pictures.png'))
   await picture.click()

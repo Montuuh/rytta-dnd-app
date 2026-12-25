@@ -565,5 +565,16 @@ export function renderClassThemeCss(): string {
       const darkSlots = mantineDarkSlots.map(([name, key]): [string, string] => [name, tokens[key]])
       return `html[data-rytta-theme='${id}']:not([data-mantine-color-scheme='light']) {\n${declarations(tokens, [...darkSlots, ...materials])}\n}`
     })
-  return `/* Generated from src/shared/theme/class-themes.ts (RYT-033, RYT-069, RYT-270). Do not edit by hand. */\n${blocks.join('\n')}\n`
+  // RYT-272: each tile of Settings wears the metal of the theme it stands for, whatever theme is on.
+  const tiles = classThemeIds.map((id) => {
+    const metal = materialsOf(id, classThemes[id])
+    return `[data-theme-tile='${id}'] {
+  --pv-metal: linear-gradient(180deg, ${metal.metal1}, ${metal.metal2} 34%, ${metal.metal3});
+  --pv-metal-edge: ${metal.metalEdge};
+  --pv-metal-lip: ${metal.metalLip};
+  --pv-metal-ink: ${metal.metalInk};
+  --pv-mark: ${metal.mark};
+}`
+  })
+  return `/* Generated from src/shared/theme/class-themes.ts (RYT-033, RYT-069, RYT-270, RYT-272). Do not edit by hand. */\n${[...blocks, ...tiles].join('\n')}\n`
 }

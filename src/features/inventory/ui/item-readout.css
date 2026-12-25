@@ -1,0 +1,115 @@
+/* RYT-271: one item, read. The painting on a piece of the stash's wood and the words beside it, with
+   nothing in a box: what follows is parted by hairlines. */
+.item-readout {
+  container: item-readout / inline-size;
+  display: grid;
+  gap: 14px;
+}
+.item-plate {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: 12px 16px;
+  align-items: start;
+}
+.item-plate-art {
+  --thing-size: 8.75rem;
+  display: grid;
+  place-items: center;
+  height: 9rem;
+}
+.item-plate-words {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
+}
+/* At large text the painting stands over the words instead of squeezing them. */
+@container (max-width: 17rem) {
+  .item-plate {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.item-sheet-names {
+  display: grid;
+  gap: 4px;
+}
+.item-sheet-second {
+  margin: 0;
+  color: var(--app-muted);
+  font-family: var(--font-title);
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+.item-sheet-line {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  line-height: 1.5;
+}
+.item-sheet-line > .rarity-mark {
+  align-items: baseline;
+  gap: 0.3em;
+  vertical-align: baseline;
+}
+.item-sheet-line > .rarity-mark > svg {
+  align-self: center;
+  width: 1rem;
+  height: 1rem;
+}
+.item-sheet-description {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.item-sheet-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0;
+  padding: 10px 0;
+  border-block: 1px solid var(--hairline);
+  list-style: none;
+  font-size: var(--fs-15);
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.item-sheet-facts:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+/* A figure and its name on a ruled line. */
+.fact-lines {
+  margin: 0;
+}
+.fact-lines > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+  min-width: 0;
+  padding: 6px 0;
+  border-top: 1px solid var(--hairline);
+}
+.fact-lines dt {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.fact-lines dd {
+  min-width: 0;
+  margin: 0 0 0 auto;
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+  overflow-wrap: anywhere;
+  text-align: end;
+}
+.fact-lines dd[data-empty] {
+  color: var(--app-muted);
+  font-weight: 400;
+}
+/* A value that is a sentence starts where the lines start. */
+.fact-lines .is-wide dd {
+  margin-inline-start: 0;
+  text-align: start;
+}

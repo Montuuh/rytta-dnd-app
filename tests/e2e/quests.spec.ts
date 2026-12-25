@@ -177,7 +177,7 @@ test('RYT-243 the DM reorders quests and objectives with the grip, by menu or by
   await server.install(page)
   await page.goto(journal)
   const active = page.locator('section', { has: page.getByRole('heading', { name: /Activas/ }) })
-  const titles = () => active.locator('.quest-entry-title').allTextContents()
+  const titles = () => active.locator('.quest-entry .rows-name').allTextContents()
   await expect.poll(titles).toEqual(['The dark lighthouse', 'Brannoc’s debt'])
   // The menu of the grip: keyboard and screen readers.
   await active.getByRole('button', { name: 'Mover «Brannoc’s debt»' }).click()
@@ -263,7 +263,7 @@ test('RYT-243 a failed reorder says so and shows the saved order again', async (
     'No se pudo guardar el orden. Vuelve a intentarlo.',
   )
   await expect
-    .poll(() => active.locator('.quest-entry-title').allTextContents())
+    .poll(() => active.locator('.quest-entry .rows-name').allTextContents())
     .toEqual(['The dark lighthouse', 'Brannoc’s debt'])
 })
 

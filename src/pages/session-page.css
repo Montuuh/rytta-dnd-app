@@ -7,7 +7,7 @@
   display: grid;
   gap: 8px;
   padding-block: 10px;
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--rule);
   background: var(--app-bg);
 }
 .session-foot p {
@@ -16,7 +16,7 @@
 }
 .session-foot .is-over,
 .session-foot [role='alert'] {
-  color: var(--mantine-color-error);
+  color: var(--danger);
   font-weight: 700;
 }
 .session-actions {
@@ -48,17 +48,16 @@ html:has(.session-closing) {
 }
 .session-back {
   justify-content: space-between;
-  padding: 8px 8px 8px 12px;
-  border-left: 3px solid var(--mark);
-  border-radius: 0 var(--r-2) var(--r-2) 0;
-  background: var(--app-raised);
+  padding: 8px 8px 8px 14px;
+  background: var(--app-select-tint);
+  box-shadow: var(--select-rail);
 }
 
 /* RYT-262: the journal nobody has written yet, filled in faint ink so it is not taken for real. */
 .session-example {
   max-width: 44rem;
   padding-block: 10px;
-  border-block: 1px solid var(--app-border);
+  border-block: 1px solid var(--rule);
 }
 .session-example h2 {
   margin: 0 0 6px;
@@ -90,7 +89,7 @@ html:has(.session-closing) {
 .session-example dd {
   padding-inline-start: 12px;
   border-inline-start: 1px solid color-mix(in srgb, var(--danger) 55%, transparent);
-  font-family: var(--mantine-font-family-headings);
+  font-family: var(--font-title);
   font-style: italic;
   line-height: 1.4;
   color: color-mix(in srgb, var(--app-text) 68%, var(--app-bg));

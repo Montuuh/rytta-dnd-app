@@ -7,7 +7,6 @@ import {
   Chip,
   Combobox,
   Group,
-  Paper,
   Stack,
   Tabs,
   Text,
@@ -46,6 +45,7 @@ import {
 import { useFaceEmblems } from '@/features/characters'
 import {
   EmptyPanel,
+  ItemThing,
   itemCategories,
   PayeeChoice,
   Stepper,
@@ -82,16 +82,17 @@ import { CartDrawer } from './cart-drawer'
 import { ListingCard, ListingDrawer } from './listing-card'
 import { MarketNotes } from './market-notes'
 import { OrderCard } from './orders'
-import { EmptyNote, GoldAmount, ItemGlyph } from './visuals'
+import { EmptyNote, GoldAmount } from './visuals'
 import { newRequestId } from '@/shared/lib/request-id'
 import { localizedName } from '@/shared/lib/translations'
 import { useGp } from './use-gp'
 import { useStoredCart } from './use-stored-cart'
 import { ShopBanner, ShopThumb } from './shop-image'
 import { ShopKind } from './shop-type-picker'
-import { findShopType } from '../domain/shop-types'
+import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
 import { ScrollGlyph } from '@/shared/ui/glyphs/drawings/scroll'
-import { ShopGlyph } from '@/shared/ui/glyphs/drawings/shop'
+import '@/shared/ui/rows.css'
+import './storefront.css'
 
 type Notice = { text: string; inventoryLink?: boolean }
 /** Shelves up to this size are scanned by eye; a search field only adds a step. */
@@ -306,6 +307,10 @@ export function Storefront() {
   const failedOrder =
     failure && action.variables && 'orderId' in action.variables ? action.variables.orderId : null
   const detail = shop?.listings.find((l) => l.id === detailId) ?? null
+  // An order names its things; their pictures are those of what is for sale or already owned.
+  const itemOf = (id: string) =>
+    holdings.definitions.get(id) ??
+    shops.flatMap((merchant) => merchant.listings).find((l) => l.item.id === id)?.item
   const kinds = itemCategories.filter((k) => shop?.listings.some((l) => l.item.category === k))
   const visible = shop ? filterListings(shop.listings, search, kind) : []
 
@@ -354,12 +359,13 @@ export function Storefront() {
             }}
           />
           <div className="purse-bar">
-            <div>
-              <Text size="xs" c="dimmed">
+            <p className="purse-line">
+              <span className="user-copy">
                 {t('shop.purseOf', { name: character?.name ?? '' })}
-              </Text>
+              </span>
+              <CoinsGlyph size={24} aria-hidden="true" />
               <GoldAmount value={gold} size="lg" />
-            </div>
+            </p>
             {/* One cart button: the dock on a phone's buy tab, this one everywhere else. */}
             {!playerPreview && units > 0 && (tab !== 'buy' || !phone) && (
               <Button
@@ -457,7 +463,8 @@ export function Storefront() {
                   <Text
                     size="sm"
                     fw={600}
-                    className={`shop-modifier ${shop.modifier < 0 ? 'modifier-discount' : 'modifier-markup'}`}
+                    className="shop-modifier"
+                    data-tone={shop.modifier < 0 ? 'discount' : 'markup'}
                   >
                     <Tag size={16} aria-hidden="true" />
                     {shop.modifier < 0
@@ -486,8 +493,10 @@ export function Storefront() {
                         ? t('shop.noListingsPreview')
                         : t('shop.noListingsWait')}
                   </EmptyPanel>
+                ) : visible.length === 0 ? (
+                  <EmptyNote icon={Search}>{t('shop.noMatches')}</EmptyNote>
                 ) : (
-                  <div className="listing-grid">
+                  <ul className="listing-grid">
                     {visible.map((listing) => (
                       <ListingCard
                         key={listing.id}
@@ -504,10 +513,7 @@ export function Storefront() {
                         onSet={(quantity) => setQuantity(listing.id, quantity)}
                       />
                     ))}
-                  </div>
-                )}
-                {visible.length === 0 && shop.listings.length > 0 && (
-                  <EmptyNote icon={Search}>{t('shop.noMatches')}</EmptyNote>
+                  </ul>
                 )}
               </Stack>
             </Tabs.Panel>
@@ -560,11 +566,12 @@ export function Storefront() {
               {orders.data?.length === 0 && (
                 <EmptyNote icon={ScrollGlyph}>{t('order.emptyPlayer')}</EmptyNote>
               )}
-              <Stack gap="sm">
+              <div className="order-grid">
                 {orders.data?.map((order) => (
                   <OrderCard
                     key={order.id}
                     order={order}
+                    itemOf={itemOf}
                     role={playerPreview ? 'viewer' : 'player'}
                     busy={action.isPending}
                     gold={gold}
@@ -581,7 +588,7 @@ export function Storefront() {
                     }
                   />
                 ))}
-              </Stack>
+              </div>
             </Tabs.Panel>
           </Tabs>
           {!playerPreview && units > 0 && tab === 'buy' && phone && (
@@ -640,22 +647,6 @@ export function Storefront() {
         </>
       )}
     </Stack>
-  )
-}
-
-/** The merchant's wax seal: their initial, dimmed when the shop is closed. */
-function ShopSeal({ shop, size = 'md' }: { shop: StorefrontShop; size?: 'sm' | 'md' }) {
-  return (
-    <span
-      className={`shop-seal shop-seal-${size}${shop.is_open ? '' : ' is-closed'}`}
-      aria-hidden="true"
-    >
-      {shop.is_open ? (
-        Array.from(shop.name.trim())[0]?.toLocaleUpperCase() || <ShopGlyph size={20} />
-      ) : (
-        <Lock size={size === 'sm' ? 14 : 18} />
-      )}
-    </span>
   )
 }
 
@@ -737,11 +728,7 @@ function ShopPicker({
               aria-selected={s.id === shop.id}
               className="shop-picker-option"
             >
-              {s.image_path || (s.kind && findShopType(s.kind)) ? (
-                <ShopThumb path={s.image_path} kind={s.kind} />
-              ) : (
-                <ShopSeal shop={s} size="sm" />
-              )}
+              <ShopThumb path={s.image_path} kind={s.kind} />
               <span className="shop-picker-option-body">
                 <span className="shop-picker-option-name user-copy">{s.name}</span>
                 <span className="shop-picker-option-meta">
@@ -769,7 +756,7 @@ function ShopHeader({
   const { t } = useTranslation()
   const title = (
     <>
-      <ShopKind kind={shop.kind} className="shop-sign-kind" />
+      <ShopKind kind={shop.kind} />
       {/* Name first, mode badge beside it while it fits; flex-wrap moves it below. */}
       <div className="shop-title-row">
         <Title order={2} className="shop-title">
@@ -808,22 +795,12 @@ function ShopHeader({
       )}
     </>
   )
-  const closed = shop.is_open ? '' : ' is-closed'
   return (
     <ShopBanner
       path={shop.image_path}
       kind={shop.kind}
       name={shop.name}
-      fallback={
-        <Paper p="lg" className={`shop-header shop-sign${closed}`}>
-          <ShopSeal shop={shop} />
-          <div className="shop-sign-body">
-            {title}
-            {details}
-          </div>
-        </Paper>
-      }
-      overlay={<div className={`shop-banner-title${closed}`}>{title}</div>}
+      overlay={<div className="shop-banner-title">{title}</div>}
       after={details}
     />
   )
@@ -849,26 +826,25 @@ function UnansweredSale({
   const { t, i18n } = useTranslation()
   return (
     <Stack gap="md">
-      <Stack gap="xs">
+      <ul className="rows">
         {sale.lines.map(({ definitionId, quantity }) => {
           const item = definitions.get(definitionId)
           if (!item) return null
           return (
-            <div className="sell-row" key={definitionId}>
-              <ItemGlyph
-                imagePath={item.image_path}
-                icon={item.icon}
-                category={item.category}
-                basicKey={item.basic_key}
-                rarity={item.rarity}
-              />
-              <Text fw={600} className="user-copy sell-row-body">
-                {t('order.lineItem', { name: localizedName(item, i18n.language), count: quantity })}
-              </Text>
-            </div>
+            <li className="rows-line" key={definitionId}>
+              <ItemThing item={item} size={48} />
+              <span className="rows-words">
+                <span className="rows-name user-copy">
+                  {t('order.lineItem', {
+                    name: localizedName(item, i18n.language),
+                    count: quantity,
+                  })}
+                </span>
+              </span>
+            </li>
           )
         })}
-      </Stack>
+      </ul>
       {sale.toStash && <Text>{t('order.flow.stash')}</Text>}
       <FocusedAlert message={`${shop} · ${t('commerce.error.lost')}`} />
       <Button size="lg" loading={busy} onClick={onRetry}>
@@ -973,28 +949,18 @@ function SellPanel({
           {t('shop.closedHelp')}
         </Text>
       )}
-      <Stack gap="xs">
+      <ul className="rows">
         {rows.map(({ definition, available }) => (
-          <div className="sell-row" key={definition.id}>
-            <ItemGlyph
-              imagePath={definition.image_path}
-              icon={definition.icon}
-              category={definition.category}
-              basicKey={definition.basic_key}
-              rarity={definition.rarity}
-              viewable
-              name={nameOf(definition)}
-            />
-            <div className="sell-row-body">
-              <Text fw={600} className="user-copy">
-                {nameOf(definition)}
-              </Text>
-              <Text size="xs" c="dimmed">
+          <li className="rows-line sell-row" key={definition.id}>
+            <ItemThing item={definition} size={52} viewable={nameOf(definition)} />
+            <div className="rows-words">
+              <span className="rows-name user-copy">{nameOf(definition)}</span>
+              <span className="rows-note">
                 {t('sell.offerEach', {
                   value: gp(shop.buyback[definition.id] ?? 0),
                   count: available,
                 })}
-              </Text>
+              </span>
             </div>
             <div className="sell-row-amount">
               <Stepper
@@ -1010,18 +976,19 @@ function SellPanel({
                 onChange={(value) => setAmount(definition.id, value ?? 0)}
               />
               {available > 1 && (
-                <UnstyledButton
-                  className="quiet-link sell-all"
+                <Button
+                  variant="subtle"
+                  px="xs"
                   disabled={readOnly || busy || !shop.is_open}
                   onClick={() => setAmount(definition.id, available)}
                 >
                   {t('sell.all', { count: available })}
-                </UnstyledButton>
+                </Button>
               )}
             </div>
-          </div>
+          </li>
         ))}
-      </Stack>
+      </ul>
       {worthless.length > 0 && (
         <Text size="sm" c="dimmed" className="user-copy">
           {t('sell.notBought', {
@@ -1038,10 +1005,10 @@ function SellPanel({
           disabled={readOnly || busy}
         />
       )}
-      <Group justify="space-between" aria-live="polite">
-        <Text fw={600}>{t(toStash ? 'sell.stashReceives' : 'sell.youReceive')}</Text>
+      <p className="ledger-sum" aria-live="polite">
+        <span>{t(toStash ? 'sell.stashReceives' : 'sell.youReceive')}</span>
         <GoldAmount value={total} size="lg" />
-      </Group>
+      </p>
       {seller && chosen.length > 0 && !readOnly && (
         <Payee seller={seller} toStash={toStash} disabled={busy} onChange={setToStash} />
       )}

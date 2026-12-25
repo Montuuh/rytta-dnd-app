@@ -1,21 +1,41 @@
 import { GlossaryText } from '@/features/glossary'
-import { Anchor, Badge, Button, Group, Stack, Text } from '@mantine/core'
+import { ActionIcon, Anchor, Button, Stack, Text } from '@mantine/core'
 import { Drawer } from '@/shared/ui/overlays'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { Link } from 'react-router'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Stepper, useItemPicture, useWeightFormat } from '@/features/inventory'
+import { ItemNote, ItemThing, Stepper, useWeightFormat } from '@/features/inventory'
 import { localizedDescription, localizedName } from '@/shared/lib/translations'
+import { RarityMark } from '@/shared/ui/rarity-mark'
 import { itemPounds, maxPurchasable, type Listing } from '../domain/shops'
 import { useGp } from './use-gp'
-import { GoldAmount, ItemGlyph } from './visuals'
-import './pictures.css'
+import { GoldAmount } from './visuals'
+import './listing.css'
 
 type Ownership = { owned: number; equipped: number }
 
-/** The merchant's tag: price first, then what the Player already carries. */
+/** "Tienes 4", the way to it in the satchel; whoever listens hears the whole sentence. */
+function Owned({ ownership, href }: { ownership: Ownership; href: string }) {
+  const { t } = useTranslation()
+  const equipped = ownership.equipped > 0
+  const values = { count: ownership.owned }
+  return (
+    <Link
+      to={href}
+      className="quiet-word listing-owned"
+      aria-label={t(equipped ? 'shop.ownedEquipped' : 'shop.owned', values)}
+    >
+      {t(equipped ? 'shop.ownedEquippedShort' : 'shop.ownedShort', values)}
+    </Link>
+  )
+}
+
+/**
+ * A product as one ruled line: its painting, its name over what it is, the price, one quiet line of
+ * what the Player has and how many are left, and the key that adds it. The whole line opens the item.
+ */
 export function ListingCard({
   listing,
   ownership,
@@ -40,107 +60,75 @@ export function ListingCard({
   const gp = useGp()
   const { format: weight } = useWeightFormat()
   const name = localizedName(listing.item, i18n.language)
+  const pounds = itemPounds(listing.item)
   const soldOut = listing.stock === 0
   const discounted = listing.unit_price !== listing.price
   const remaining = maxPurchasable(listing) - inCart
-  const pictured = useItemPicture(listing.item.image_path)
   return (
-    <article className={`listing-card ${soldOut ? 'is-sold-out' : ''}`}>
-      {/* RYT-098: a picture is its own button beside the one that opens the item. */}
-      <div className="listing-lead">
-        {pictured && (
-          <ItemGlyph
-            imagePath={listing.item.image_path}
-            icon={listing.item.icon}
-            rarity={listing.item.rarity}
-            viewable
-            name={name}
-          />
-        )}
-        <button
-          type="button"
-          className="listing-main"
-          onClick={(event) => onOpen(event.currentTarget)}
-        >
-          {!pictured && (
-            <ItemGlyph
-              imagePath={listing.item.image_path}
-              icon={listing.item.icon}
-              category={listing.item.category}
-              basicKey={listing.item.basic_key}
-              rarity={listing.item.rarity}
-            />
-          )}
-          <span className="listing-body">
-            <span className="listing-name user-copy">{name}</span>
-            <span className="listing-meta">
-              {itemPounds(listing.item) > 0
-                ? t('shop.itemMeta', {
-                    rarity: t(`inventory.rarity.${listing.item.rarity}`),
-                    weight: weight(itemPounds(listing.item)),
-                  })
-                : t(`inventory.rarity.${listing.item.rarity}`)}
-            </span>
-          </span>
-        </button>
-      </div>
-      <div
-        className="price-tag"
-        aria-label={t('shop.priceLabel', { value: gp(listing.unit_price) })}
+    <li className="listing-card" data-sold-out={soldOut || undefined}>
+      <ItemThing item={listing.item} size={56} viewable={name} className="listing-art" />
+      <button
+        type="button"
+        className="listing-main"
+        onClick={(event) => onOpen(event.currentTarget)}
       >
-        {discounted && (
-          <span className="price-was" aria-hidden="true">
-            {gp(listing.price)}
+        <span className="listing-name user-copy">{name}</span>
+        <ItemNote rarity={listing.item.rarity} parts={[pounds > 0 && weight(pounds)]} />
+      </button>
+      <p className="listing-price">
+        <span className="visually-hidden">
+          {t('shop.priceLabel', { value: gp(listing.unit_price) })}
+          {discounted && `. ${t('shop.listPrice', { value: gp(listing.price) })}`}
+        </span>
+        <span aria-hidden="true">
+          <GoldAmount value={listing.unit_price} />
+        </span>
+        {discounted && <del aria-hidden="true">{gp(listing.price)}</del>}
+      </p>
+      <div className="listing-flags">
+        {listing.exclusive && <strong>{t('shop.onlyForYou')}</strong>}
+        {ownership.owned > 0 && (
+          <span>
+            <Owned ownership={ownership} href={inventoryHref} />
           </span>
         )}
-        <GoldAmount value={listing.unit_price} />
-      </div>
-      <div className="listing-flags">
-        {listing.exclusive && <Badge variant="outline">{t('shop.onlyForYou')}</Badge>}
-        {ownership.owned > 0 && (
-          <Anchor component={Link} to={inventoryHref} className="owned-link">
-            {ownership.equipped > 0
-              ? t('shop.ownedEquipped', { count: ownership.owned })
-              : t('shop.owned', { count: ownership.owned })}
-          </Anchor>
-        )}
-        <Text size="xs" c="dimmed" className="stock-text">
+        <span className="stock-text">
           {listing.stock === null
             ? t('shop.stockUnlimited')
             : soldOut
               ? t('shop.soldOut')
               : t('shop.stockLeft', { count: listing.stock })}
-        </Text>
+        </span>
       </div>
       {canBuy && inCart > 0 && (
-        <div className="listing-add listing-stepper">
-          <Stepper
-            hideLabel
-            label={t('shop.quantityNamed', { name })}
-            min={0}
-            max={maxPurchasable(listing)}
-            required
-            longPress
-            value={inCart}
-            maxMessage={
-              listing.stock === null ? undefined : t('shop.onlyLeft', { count: listing.stock })
-            }
-            onChange={(value) => onSet(value ?? 0)}
-          />
-        </div>
+        <Stepper
+          className="listing-stepper"
+          hideLabel
+          label={t('shop.quantityNamed', { name })}
+          min={0}
+          max={maxPurchasable(listing)}
+          required
+          longPress
+          value={inCart}
+          maxMessage={
+            listing.stock === null ? undefined : t('shop.onlyLeft', { count: listing.stock })
+          }
+          onChange={(value) => onSet(value ?? 0)}
+        />
       )}
       {canBuy && inCart === 0 && (
-        <Button
-          variant="light"
+        <ActionIcon
+          variant="default"
+          size={44}
           disabled={soldOut || remaining <= 0}
           onClick={onAdd}
           aria-label={t('shop.addNamed', { name })}
           className="listing-add"
         >
           <Plus size={20} aria-hidden="true" />
-        </Button>
+        </ActionIcon>
       )}
-    </article>
+    </li>
   )
 }
 
@@ -183,24 +171,14 @@ export function ListingDrawer({
     >
       {listing && (
         <Stack>
-          <Group gap="sm" wrap="nowrap">
-            <ItemGlyph
-              imagePath={listing.item.image_path}
-              icon={listing.item.icon}
-              category={listing.item.category}
-              basicKey={listing.item.basic_key}
-              rarity={listing.item.rarity}
-              size={44}
-              viewable
-              name={name}
-            />
-            <Stack gap={0}>
+          <div className="listing-hero">
+            <ItemThing item={listing.item} size={104} glow viewable={name} />
+            <div>
               <Text fw={600}>{t(`inventory.category.${listing.item.category}`)}</Text>
-              <Text size="sm" c="dimmed">
-                {t(`inventory.rarity.${listing.item.rarity}`)}
-              </Text>
-            </Stack>
-          </Group>
+              <RarityMark rarity={listing.item.rarity} />
+              {listing.exclusive && <Text fw={600}>{t('shop.onlyForYou')}</Text>}
+            </div>
+          </div>
           {description && (
             <Text className="user-copy item-description preserve-lines">
               <GlossaryText text={description} />
@@ -211,7 +189,7 @@ export function ListingDrawer({
             <dd>
               <GoldAmount value={listing.unit_price} />
               {listing.unit_price !== listing.price && (
-                <Text span size="sm" c="dimmed" ml={8}>
+                <Text size="sm" c="dimmed">
                   {t('shop.listPrice', { value: gp(listing.price) })}
                 </Text>
               )}
@@ -230,19 +208,14 @@ export function ListingDrawer({
             <dd>
               {ownership.owned}{' '}
               {ownership.owned > 0 && (
-                <Anchor component={Link} to={inventoryHref} className="owned-link">
+                <Anchor component={Link} to={inventoryHref} className="listing-owned">
                   {t('shop.seeInInventory')}
                 </Anchor>
               )}
             </dd>
           </dl>
-          {listing.exclusive && (
-            <Group gap="xs">
-              <Badge variant="outline">{t('shop.onlyForYou')}</Badge>
-            </Group>
-          )}
           {canBuy && max > 0 && (
-            <Group align="start" wrap="wrap">
+            <div className="listing-buy">
               <Stepper
                 label={t('shop.quantity')}
                 min={1}
@@ -258,7 +231,6 @@ export function ListingDrawer({
                 onChange={(value) => setQuantity(value ?? 1)}
               />
               <Button
-                mt={28}
                 onClick={() => {
                   onAdd(Math.min(quantity, max))
                   setQuantity(1)
@@ -266,7 +238,7 @@ export function ListingDrawer({
               >
                 {t('shop.addToCart', { count: Math.min(quantity, max) })}
               </Button>
-            </Group>
+            </div>
           )}
           {canBuy && max <= 0 && (
             <Text size="sm" c="dimmed">

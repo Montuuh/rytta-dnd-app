@@ -16,7 +16,7 @@
   width: 1px;
   height: 52px;
   margin: 4px 4px 0;
-  background: var(--app-border);
+  background: var(--hairline);
 }
 .dest-faces {
   flex: 1;
@@ -73,10 +73,10 @@
   display: grid;
   overflow: hidden;
   place-items: center;
-  border: 2px solid var(--app-border);
+  border: 2px solid var(--leather-edge);
   border-radius: var(--r-3);
-  color: var(--app-accent);
-  background: var(--app-raised);
+  color: var(--app-text);
+  background: var(--page-1);
 }
 .dest-sack img {
   width: 100%;
@@ -84,7 +84,7 @@
   object-fit: cover;
 }
 .dest .portrait-medallion {
-  border: 2px solid var(--app-border);
+  border: 2px solid var(--leather-edge);
   box-shadow: none;
 }
 /* What is not chosen steps back; the tick and the ring say it too. */
@@ -96,7 +96,7 @@
   border: 2px dashed var(--app-muted);
 }
 .dest:is([aria-pressed='true'], [data-on]) :is(.dest-sack, .portrait-medallion) {
-  border: 3px solid var(--app-accent);
+  border: 3px solid var(--mark);
 }
 @media (hover: hover) {
   .dest:not([aria-pressed='true'], [data-on]):hover {
@@ -116,9 +116,11 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  color: var(--app-on-accent);
-  background: var(--app-accent);
-  box-shadow: 0 0 0 2.5px var(--mantine-color-body);
+  color: var(--metal-ink);
+  background: var(--metal-body);
+  box-shadow:
+    0 0 0 1px var(--metal-edge),
+    0 0 0 3px var(--mantine-color-body);
 }
 .dest-name {
   display: -webkit-box;
@@ -180,7 +182,7 @@
   align-items: center;
   gap: 4px 16px;
   padding-top: 12px;
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--hairline);
 }
 /* A floated legend is laid out as any other child, so the faces stand beside it. */
 .dest-payee > legend {

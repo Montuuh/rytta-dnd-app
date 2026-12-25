@@ -31,41 +31,43 @@ export function EpisodeStepper({
       role="group"
       aria-label={t('chronicles.episode.label')}
     >
-      <ActionIcon
-        variant="subtle"
-        size={44}
-        aria-label={t('chronicles.episode.previous')}
-        disabled={episode <= 1}
-        onClick={() => onChange(Math.max(1, episode - 1))}
-      >
-        <ChevronLeft size={20} aria-hidden="true" />
-      </ActionIcon>
-      {openEpisodes ? (
-        // E1 A: the moment of the story opens the episodes sheet.
-        <UnstyledButton
-          className="chr-stepper-value chr-stepper-open"
-          aria-label={t('chronicles.episodes.open', { number: episode })}
-          onClick={() => openEpisodes()}
+      <div className="key-strip">
+        <ActionIcon
+          variant="subtle"
+          size={44}
+          aria-label={t('chronicles.episode.previous')}
+          disabled={episode <= 1}
+          onClick={() => onChange(Math.max(1, episode - 1))}
         >
-          {value}
-        </UnstyledButton>
-      ) : (
-        <span className="chr-stepper-value" aria-hidden="true">
-          {value}
-        </span>
-      )}
+          <ChevronLeft size={20} aria-hidden="true" />
+        </ActionIcon>
+        {openEpisodes ? (
+          // E1 A: the moment of the story opens the episodes sheet.
+          <UnstyledButton
+            className="chr-stepper-value"
+            aria-label={t('chronicles.episodes.open', { number: episode })}
+            onClick={() => openEpisodes()}
+          >
+            {value}
+          </UnstyledButton>
+        ) : (
+          <span className="chr-stepper-value" aria-hidden="true">
+            {value}
+          </span>
+        )}
+        <ActionIcon
+          variant="subtle"
+          size={44}
+          aria-label={t('chronicles.episode.next')}
+          disabled={episode >= latest}
+          onClick={() => onChange(Math.min(latest, episode + 1))}
+        >
+          <ChevronRight size={20} aria-hidden="true" />
+        </ActionIcon>
+      </div>
       <VisuallyHidden>
         <output aria-live="polite">{sentence}</output>
       </VisuallyHidden>
-      <ActionIcon
-        variant="subtle"
-        size={44}
-        aria-label={t('chronicles.episode.next')}
-        disabled={episode >= latest}
-        onClick={() => onChange(Math.min(latest, episode + 1))}
-      >
-        <ChevronRight size={20} aria-hidden="true" />
-      </ActionIcon>
     </div>
   )
 }

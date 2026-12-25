@@ -146,11 +146,15 @@ export function EmailInvite({
             <h3 id="invite-results-title" className="invite-results-title" tabIndex={-1}>
               {t('invite.email.results')}
             </h3>
-            <ul className="invite-results">
+            <ul className="rows invite-results">
               {results.map((result) => {
                 const Icon = outcomeIcon(result.outcome)
                 return (
-                  <li key={result.email} className="invite-result" data-outcome={result.outcome}>
+                  <li
+                    key={result.email}
+                    className="rows-line invite-result"
+                    data-outcome={result.outcome}
+                  >
                     <span className="invite-result-icon" aria-hidden="true">
                       <Icon size={16} />
                     </span>

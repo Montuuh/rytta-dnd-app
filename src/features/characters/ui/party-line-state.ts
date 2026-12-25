@@ -17,8 +17,6 @@ export type PartyLineState = {
     current: number
     max: number
     temp: number
-    ratio: number
-    tempRatio: number
     tone: HpTone
   } | null
   armorClass: number | null
@@ -67,11 +65,8 @@ export function partyLineState({
   const conditions = live?.conditions ?? []
   const shown = open ? conditions.length : lineConditionCap
   let life: PartyLineState['life'] = null
-  if (current !== null && max !== null) {
-    const { ratio, tone } = hpTone(current, max)
-    const tempRatio = Math.min(100 - ratio, Math.round((temp / Math.max(1, max)) * 100))
-    life = { current, max, temp, ratio, tempRatio, tone }
-  }
+  if (current !== null && max !== null)
+    life = { current, max, temp, tone: hpTone(current, max).tone }
   return {
     classKey: knownClass(summary, live),
     role:

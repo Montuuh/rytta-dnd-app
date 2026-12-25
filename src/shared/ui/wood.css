@@ -11,6 +11,7 @@
   --wood-lamp: rgb(255 170 80 / 0.17); /* style-ok: the lamp over it */
   --wood-shade: rgb(12 7 4 / 0.24); /* style-ok: the shade at its foot */
   --wood-light: rgb(255 205 140 / 0.13); /* style-ok: the light on its edge */
+  --wood-letter: 0 1px 3px #000, 0 0 2px #000; /* style-ok: words over the planks */
   --wood-edge: #5a412c; /* style-ok: the wood is the same in every theme */
 
   --app-text: var(--wood-ink);

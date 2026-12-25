@@ -11,7 +11,7 @@ import { usePhone } from '@/shared/ui/use-viewport'
 import { useBasePackLabel } from '@/shared/ui/pack-origins-context'
 import { definitionImpactQuery, useMergeItems } from '../api'
 import type { ItemDefinition } from '../domain/item'
-import { ItemIcon } from './item-icon'
+import { ItemThing } from './item-thing'
 import { PickList } from './pick-list'
 import './catalogue.css'
 
@@ -123,10 +123,11 @@ export function MergeItems({
               entries={candidates.map((item) => ({
                 id: item.id,
                 name: name(item),
-                meta: `${t(`inventory.category.${item.category}`)} · ${item.origin === 'srd' ? baseLabel : t(`store.origin.${item.origin}`)}`,
-                icon: item.icon,
-                imagePath: item.image_path,
-                rarity: item.rarity,
+                meta: [
+                  t(`inventory.category.${item.category}`),
+                  item.origin === 'srd' ? baseLabel : t(`store.origin.${item.origin}`),
+                ],
+                item,
               }))}
             />
           )}
@@ -158,16 +159,16 @@ export function MergeItems({
           </Button>
           <div className="merge-pair">
             <div className="merge-side" data-role="source">
-              <ItemIcon icon={source.icon} imagePath={source.image_path} size={28} />
+              <ItemThing item={source} size={88} />
               <span>
                 <span className="merge-side-label">{t('items.merge.removed')}</span>
                 <span className="merge-side-name user-copy">{name(source)}</span>
               </span>
             </div>
-            <ArrowRight size={20} aria-hidden="true" className="merge-arrow" />
+            <ArrowRight size={24} aria-hidden="true" className="merge-arrow" />
             {kept && (
               <div className="merge-side" data-role="target">
-                <ItemIcon icon={kept.icon} imagePath={kept.image_path} size={28} />
+                <ItemThing item={kept} size={88} />
                 <span>
                   <span className="merge-side-label">{t('items.merge.kept')}</span>
                   <span className="merge-side-name user-copy">{name(kept)}</span>
@@ -185,7 +186,7 @@ export function MergeItems({
             </Alert>
           )}
           {impact.data && (
-            <ul className="merge-impact">
+            <ul className="item-impact is-plain">
               <li>
                 {impact.data.holders
                   ? t('items.merge.holders', {

@@ -54,7 +54,7 @@ import {
   DeleteItemDialog,
   filterCount,
   filterItems,
-  ItemIcon,
+  ItemThing,
   ItemSheet,
   itemCategories,
   MergeItems,
@@ -267,8 +267,6 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
   const twoRows = phone || (width > 0 && width < oneRowFrom)
   // Narrow two-row toolbars (tablets, phones) show Sort as its glyph and New item as "New".
   const compact = phone || (width > 0 && width < compactBelow)
-  // The table needs a tablet or a wider screen; a phone shows the list instead.
-  const shownView: StoreView = phone && view === 'table' ? 'list' : view
   // Overlays opened from a menu would otherwise "restore" focus to a menu item that no longer
   // exists. Remember the visible trigger and return focus there (RYT-027 F1).
   const trigger = useRef<HTMLElement | null>(null)
@@ -605,24 +603,22 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
   )
   const viewToggle = all.length > 0 && (
     <div className="key-strip" role="group" aria-label={t('store.view')}>
-      {(['list', 'table', 'cards'] as const)
-        .filter((key) => !(phone && key === 'table'))
-        .map((key) => {
-          const Icon = viewIcons[key]
-          return (
-            <ActionIcon
-              key={key}
-              variant="subtle"
-              size={44}
-              aria-pressed={shownView === key}
-              aria-label={t(viewLabels[key])}
-              title={t(viewLabels[key])}
-              onClick={() => setView(key)}
-            >
-              <Icon size={18} aria-hidden="true" />
-            </ActionIcon>
-          )
-        })}
+      {(['list', 'table', 'cards'] as const).map((key) => {
+        const Icon = viewIcons[key]
+        return (
+          <ActionIcon
+            key={key}
+            variant="subtle"
+            size={44}
+            aria-pressed={view === key}
+            aria-label={t(viewLabels[key])}
+            title={t(viewLabels[key])}
+            onClick={() => setView(key)}
+          >
+            <Icon size={18} aria-hidden="true" />
+          </ActionIcon>
+        )
+      })}
     </div>
   )
   const sortMenu = all.length > 0 && (
@@ -992,7 +988,17 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
             <div className="store-results">
               {query.data && items.length === 0 && !(packSearch && packsShown) && (
                 <Stack align="center" gap="xs" py="xl" className="store-empty">
-                  <ItemIcon icon="package" size={36} />
+                  {all.length === 0 && (
+                    <ItemThing
+                      item={{
+                        icon: 'package',
+                        category: 'gear',
+                        basic_key: 'chest',
+                        image_path: null,
+                      }}
+                      size={128}
+                    />
+                  )}
                   <Text>
                     {t(
                       all.length
@@ -1024,11 +1030,11 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
                   )}
                 </Stack>
               )}
-              {items.length > 0 && shownView === 'list' && <StoreList {...viewProps} />}
-              {items.length > 0 && shownView === 'table' && (
+              {items.length > 0 && view === 'list' && <StoreList {...viewProps} />}
+              {items.length > 0 && view === 'table' && (
                 <StoreTable {...viewProps} order={order} onOrder={setOrder} />
               )}
-              {items.length > 0 && shownView === 'cards' && <StoreCards {...viewProps} />}
+              {items.length > 0 && view === 'cards' && <StoreCards {...viewProps} />}
               {packSearch && query.data && (
                 <PackFinds
                   campaignId={campaignId}

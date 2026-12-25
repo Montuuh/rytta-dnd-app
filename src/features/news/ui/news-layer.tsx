@@ -151,7 +151,7 @@ function PlayerNews({ campaignId }: { campaignId: string }) {
         <span className="nw-notice-body">
           {message && <span className="nw-notice-text user-copy">{message}</span>}
           <UnstyledButton
-            className="nw-notice-action"
+            className="quiet-word nw-notice-action"
             onClick={() => {
               notifications.hide(id)
               newsTray.open(null)

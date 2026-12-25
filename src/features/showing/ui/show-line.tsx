@@ -110,7 +110,7 @@ export function ShowLine({ by, campaign, onOpen }: ShowLineProps): ReactNode {
         <b>{by === null ? t('showing.arrivesDm') : t('showing.arrives', { name: by })}</b>
         {campaign && <span>{campaign}</span>}
       </span>
-      <span className="show-line-look">{t('showing.look')}</span>
+      <span className="quiet-word show-line-look">{t('showing.look')}</span>
     </button>
   )
   const notices = over ? null : document.querySelector('.top-notices')

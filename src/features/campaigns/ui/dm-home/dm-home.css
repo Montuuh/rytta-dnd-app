@@ -1,6 +1,5 @@
-/* RYT-255 DM command centre. "Ahora" is the one strong object: an accent edge and a faint wash
-   while something is live, the plain surface when calm. Rows are ruled lines on one surface;
-   the only filled control is the one dmNow names. Tokens only, both schemes. */
+/* RYT-255 DM command centre. "Ahora" is the one page of the landing, with its one metal action; what
+   waits, the preparation and the ways on are ruled lines, and the table's keys are one strip. */
 
 /* ---- Ahora ---------------------------------------------------------------------------- */
 .dm-now-stack {
@@ -8,167 +7,99 @@
   gap: 8px;
   min-width: 0;
 }
-
 .dm-now-card {
   container-type: inline-size;
   display: grid;
-  gap: 10px;
-  min-width: 0;
-  padding: 14px 16px 16px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--r-3);
-  background: var(--app-surface);
-  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--app-accent) 55%, var(--app-border));
+  gap: 12px;
 }
-
-/* The date is what the card is for between games: the edge of a live one, on the plain surface. */
 .dm-now-card[data-state='date'] {
-  gap: 14px;
-  border-color: color-mix(in srgb, var(--app-accent) 55%, var(--app-border));
-  box-shadow: inset 3px 0 0 var(--app-accent);
+  gap: 16px;
 }
-
-.dm-now-pending {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-  padding-top: 12px;
-  border-top: 1px solid var(--app-border);
-}
-
-.dm-now-pending-title {
-  display: block;
-  margin: 0;
-  color: var(--app-muted);
-  font: italic 400 var(--fs-body)/1.25 var(--font-title);
-}
-
-.dm-now-pending-reward {
-  color: var(--app-muted);
-}
-
-.dm-now-pending-row {
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  min-height: 56px;
-  margin-bottom: -8px;
-  color: var(--app-text);
-  text-decoration: none;
-}
-
-.dm-now-pending-row > svg {
-  color: var(--app-accent);
-}
-
-.dm-now-pending-one {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-}
-
-.dm-now-card[data-state='fight'],
-.dm-now-card[data-state='session'] {
-  border-color: color-mix(in srgb, var(--app-accent) 55%, var(--app-border));
-  background: radial-gradient(
-    120% 90% at 0% 0%,
-    color-mix(in srgb, var(--app-accent) 12%, var(--app-surface)),
-    var(--app-surface) 70%
-  );
-  box-shadow: inset 3px 0 0 var(--app-accent);
-}
-
 /* Fixed height while it loads: what follows never moves when the card arrives. */
 .dm-now-card[data-state='loading'] {
   min-height: 9.5rem;
   align-content: start;
 }
-
 .dm-now-skeleton-line {
   width: 8rem;
   height: 0.875rem;
 }
-
 .dm-now-skeleton-title {
   width: 70%;
   height: 1.5rem;
 }
-
 .dm-now-skeleton-action {
   height: 44px;
   margin-top: 8px;
 }
 
+/* What the card is about: words for what is live, the voice of the titles for what is not. */
 .dm-now-label {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   margin: 0;
-  font-size: var(--fs-meta);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-weight: 600;
+}
+.dm-now-label:not([data-live]),
+.dm-now-pending-title {
+  margin: 0;
   color: var(--app-muted);
+  font: italic 400 var(--fs-body) / 1.25 var(--font-title);
 }
-
-.dm-now-card[data-state='fight'] .dm-now-label,
-.dm-now-card[data-state='session'] .dm-now-label {
-  color: var(--app-accent);
-}
-
-.dm-now-dot {
+.dm-now-label > i {
   flex: none;
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
+  margin-inline-start: 3px;
   border-radius: 50%;
-  background: currentColor;
-  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 25%, transparent);
+  background: var(--mark);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mark) 28%, transparent);
 }
-
+.dm-now-label[data-live='fight'] > i {
+  background: var(--danger);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 28%, transparent);
+}
 .dm-now-label-text {
   flex: 1 1 auto;
   min-width: 0;
 }
-
 .dm-now-label-value {
   flex: none;
-  color: var(--app-text);
-  font-size: var(--fs-body);
-  font-weight: 600;
-  letter-spacing: 0;
-  text-transform: none;
+  font-family: var(--font-title);
+  font-size: var(--fs-17);
+  font-weight: 700;
 }
-
 .dm-now-name {
   margin: 0;
-  font-family: var(--mantine-font-family-headings);
+  font-family: var(--font-title);
   font-size: var(--fs-h2);
-  line-height: 1.15;
+  line-height: 1.2;
   overflow-wrap: anywhere;
 }
-
 /* One line kept for the turn while the encounter's state is read, so the party does not move. */
 .dm-now-turn {
   min-height: 1.5em;
   margin: 0;
   line-height: 1.5;
 }
-
 .dm-now-turn-now {
   font-weight: 700;
-  color: var(--app-accent);
 }
-
-.dm-now-turn-after {
+.dm-now-turn-after,
+.dm-now-pending-reward,
+.dm-now-fact,
+.dm-now-sub {
   color: var(--app-muted);
 }
-
+.dm-now-fact,
+.dm-now-sub {
+  margin: 0;
+}
 .dm-now-fight {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
 }
 
@@ -181,7 +112,7 @@
    opens), so opening a session moves nothing under the thumb. The card takes what the line leaves. */
 .dm-now-stack:has(> :is([data-state='thread'], [data-state='session'], [data-state='first'])) {
   grid-template-rows: 1fr;
-  min-block-size: 18rem;
+  min-block-size: 19rem;
 }
 
 /* On the day of the game it takes the place of the date, taller than any of them. */
@@ -195,7 +126,7 @@
 
 /* A text on its two lines (RYT-256): room for a last note as long, in every calm state alike. */
 .dm-now-stack:has(> :is([data-state='thread'], [data-state='session']) .dm-now-lines-of[data-cut]) {
-  min-block-size: 21.25rem;
+  min-block-size: 22rem;
 }
 
 .dm-now-text {
@@ -229,9 +160,9 @@
 
 .dm-now-scene {
   margin: 0;
-  font-family: var(--mantine-font-family-headings);
+  font-family: var(--font-title);
   font-size: var(--fs-h3);
-  line-height: 1.25;
+  line-height: 1.3;
   overflow-wrap: anywhere;
 }
 
@@ -273,51 +204,49 @@
   rotate: 180deg;
 }
 
-.dm-now-sub {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-  margin: 0;
-  color: var(--app-muted);
-}
-
 .dm-now-link {
   display: flex;
   align-items: center;
   gap: 4px;
   width: fit-content;
   min-height: 44px;
-  color: var(--app-accent);
   font-weight: 600;
 }
 
-.dm-now-fact {
-  margin: 0;
-  color: var(--app-muted);
-}
-
+/* Parts of the page, each under a hairline. */
+.dm-now-pending,
 .dm-now-note {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-  margin: 0;
-  padding-top: 8px;
-  border-top: 1px solid var(--app-border);
-}
-
-/* The text takes the row, so its arrow stands at the card's edge. */
-.dm-now-note-text {
-  flex: 1 1 auto;
   min-width: 0;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--hairline);
 }
-
-.dm-now-note-icon {
-  flex: none;
-  margin-top: 4px;
+.dm-now-pending {
+  display: grid;
+  gap: 4px;
+}
+.dm-now-pending-title {
+  display: block;
+}
+.dm-now-pending-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: 56px;
+  margin-bottom: -8px;
+  color: var(--app-text);
+  text-decoration: none;
+}
+.dm-now-pending-row > svg {
   color: var(--app-muted);
 }
-
+.dm-now-pending-one {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
 .dm-now-note-label {
   display: block;
   font-size: var(--fs-meta);
@@ -327,277 +256,30 @@
 .dm-now-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
 }
-
 .dm-now-actions > * {
   flex: 1 1 9rem;
 }
-
 /* A narrow card stacks its two actions full width: no label breaks in half a button. */
 @container (max-width: 24rem) {
   .dm-now-actions {
     flex-direction: column;
   }
-
   .dm-now-actions > * {
     flex: none;
     width: 100%;
   }
 }
-
-.dm-now-action {
-  min-height: 44px;
-}
 /* A long label at large text folds in the middle, as the button beside it is centred. */
 .dm-now-action .mantine-Button-label {
   text-align: center;
 }
-
 /* Why the button beside it does not start: a line of its own above both. */
 .dm-now-actions > .dm-now-error {
   flex-basis: 100%;
 }
-
-.dm-now-error {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  margin: 0;
-  color: var(--app-muted);
-}
-
-.dm-now-retry {
-  min-height: 44px;
-}
-
-/* Thin lines under the card: what else is live, each with its action. */
-.dm-now-lines {
-  display: grid;
-  gap: 6px;
-  margin: 0 0 0 14px;
-  padding: 0 0 0 8px;
-  list-style: none;
-  border-left: 2px solid var(--app-border);
-}
-
-/* A thin line wraps rather than cut what the DM needs (the time, the votes): the title, then its
-   detail; the action moves under the text when they do not fit beside it. */
-.dm-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 10px;
-  min-height: 44px;
-}
-
-.dm-line-icon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--app-raised);
-  color: var(--app-accent);
-}
-
-.dm-line-text {
-  flex: 1 1 9rem;
-  min-width: 0;
-  display: grid;
-}
-
-/* Two short lines beside its action on a phone, rather than the action on a row of its own. */
-.dm-line-date > .dm-line-text {
-  flex-basis: 8rem;
-}
-.dm-line-date > .dm-line-action {
-  color: var(--app-accent);
-}
-
-.dm-line-title {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.dm-line-meta {
-  font-size: var(--fs-meta);
-  color: var(--app-muted);
-}
-
-.dm-line-action {
-  flex: none;
-  min-height: 44px;
-  margin-inline-start: auto;
-  padding-inline: 8px;
-}
-
-/* ---- Te esperan ----------------------------------------------------------------------- */
-.dm-waits {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border: 1px solid var(--app-border);
-  border-radius: var(--r-2);
-  background: var(--app-surface);
-  overflow: hidden;
-}
-
-.dm-waits > .dm-wait + .dm-wait {
-  border-top: 1px solid var(--app-border);
-}
-
-.dm-wait {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  min-height: 56px;
-  padding: 6px 6px 6px 12px;
-}
-
-.dm-wait[data-thin] {
-  min-height: 44px;
-  padding: 0;
-  row-gap: 2px;
-}
-
-.dm-wait[data-thin] .dm-wait-text {
-  flex-basis: 9rem;
-}
-
-.dm-wait[data-thin] .dm-wait-accept {
-  padding-inline: 8px;
-}
-
-.dm-wait:has(> .dm-wait-link) {
-  padding: 0;
-}
-
-.dm-wait[data-settled] {
-  background: color-mix(in srgb, var(--app-accent) 7%, transparent);
-}
-
-.dm-wait[data-thin][data-settled] {
-  background: none;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .dm-wait[data-settled] {
-    animation: dm-wait-settle 180ms ease-out;
-  }
-}
-
-@keyframes dm-wait-settle {
-  from {
-    opacity: 0.4;
-  }
-}
-
-.dm-wait[tabindex='-1']:focus {
-  outline: none;
-}
-
-.dm-wait[tabindex='-1']:focus-visible {
-  outline: 3px solid var(--app-focus);
-  outline-offset: -3px;
-}
-
-.dm-wait-link {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  gap: 10px;
-  min-height: 56px;
-  padding: 6px 12px;
-  color: var(--app-text);
-  text-decoration: none;
-}
-
-.dm-wait-link:hover {
-  background: var(--app-hover);
-}
-
-.dm-wait-link:focus-visible {
-  outline-offset: -3px;
-}
-
-.dm-wait-icon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--app-raised);
-  color: var(--app-accent);
-}
-
-.dm-wait[data-thin] .dm-wait-icon {
-  width: 28px;
-  height: 28px;
-}
-
-.dm-wait-icon[data-settled] {
-  background: color-mix(in srgb, var(--app-accent) 22%, var(--app-surface));
-}
-
-.dm-wait-text {
-  flex: 1 1 5.5rem;
-  min-width: 0;
-  display: grid;
-  gap: 1px;
-}
-
-.dm-wait-title {
-  font-weight: 600;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-}
-
-.dm-wait[data-settled] .dm-wait-title {
-  font-weight: 500;
-}
-
-.dm-wait-meta {
-  font-size: var(--fs-meta);
-  color: var(--app-muted);
-  overflow-wrap: anywhere;
-}
-
-.dm-wait-failure {
-  color: var(--app-text);
-}
-
-.dm-wait-chevron {
-  flex: none;
-  color: var(--app-muted);
-}
-
-.dm-wait-actions {
-  display: flex;
-  align-items: center;
-  flex: none;
-  margin-inline-start: auto;
-}
-
-.dm-wait-accept,
-.dm-wait-undo {
-  min-height: 44px;
-  flex: none;
-  margin-inline-start: auto;
-}
-
-.dm-wait-actions .dm-wait-accept {
-  margin-inline-start: 0;
-}
-
-.dm-wait-refuse {
-  color: var(--app-muted);
-}
-
+.dm-now-error,
 .dm-wait-error {
   display: flex;
   flex-wrap: wrap;
@@ -607,81 +289,75 @@
   color: var(--app-muted);
 }
 
-.dm-wait-retry {
-  min-height: 44px;
+/* ---- Lines: what else is live, under the card, and what waits ------------------------- */
+.rows.dm-now-lines {
+  border-block: 0;
 }
-
-/* ---- Shortcuts ------------------------------------------------------------------------ */
-.dm-big {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.dm-now-lines > .rows-line {
+  min-height: 48px;
+  padding-block: 2px;
 }
-
-/* Large text or a narrow column: two by two, and one per row rather than words broken mid-tile. */
-@container dm-side (max-width: 22rem) {
-  .dm-big {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+/* Two short lines beside its action on a phone, rather than the action on a row of its own. */
+.dm-now-lines > .dm-wait > .rows-words {
+  flex-basis: 9rem;
 }
-@container dm-side (max-width: 13rem) {
-  .dm-big {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.dm-now-lines .mantine-Button-root {
+  padding-inline: 8px;
 }
-
-.dm-big li {
-  display: grid;
-}
-
-.dm-big-tile {
-  display: grid;
-  align-content: start;
-  gap: 6px;
-  min-height: 92px;
-  padding: 12px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--r-2);
-  /* Quieter than "Ahora": no fill, no accent ground. */
-  background: transparent;
-  color: var(--app-text);
-  text-decoration: none;
-}
-
-.dm-big-tile:hover {
-  background: var(--app-hover);
-}
-
-.dm-big-icon {
-  color: var(--app-accent);
-}
-
-.dm-big-label {
-  font-family: var(--mantine-font-family-headings);
-  font-weight: 650;
-  line-height: 1.2;
-  overflow-wrap: break-word;
-  hyphens: auto;
-}
-
-.dm-big-detail {
-  font-size: var(--fs-meta);
+.dm-home .rows-face {
+  min-width: 26px;
   color: var(--app-muted);
-  overflow-wrap: anywhere;
+}
+/* On a phone the name and since when keep their line beside the answer. */
+.rows-line.dm-wait {
+  column-gap: 8px;
+}
+.dm-wait > .rows-act {
+  margin-inline-end: -6px;
+}
+.dm-wait .mantine-Button-root {
+  padding-inline: 13px;
+}
+.dm-wait[data-settled] {
+  background: color-mix(in srgb, var(--success) 9%, transparent);
+}
+.dm-wait[data-settled] > .rows-face {
+  color: var(--success);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dm-wait[data-settled] {
+    animation: dm-wait-settle 180ms ease-out;
+  }
+}
+@keyframes dm-wait-settle {
+  from {
+    opacity: 0.4;
+  }
+}
+.dm-wait[tabindex='-1']:focus {
+  outline: none;
+}
+.dm-wait[tabindex='-1']:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: -3px;
 }
 
-/* Four across on a phone: each word whole. */
-@container dm-side (min-width: 22.01rem) and (max-width: 27rem) {
-  .dm-big-tile {
-    padding: 12px 8px;
-  }
-  .dm-big-label {
-    font-size: var(--fs-15);
-    hyphens: manual;
-  }
+/* ---- En la mesa: one strip of keys, the silhouette over its word ----------------------- */
+.key-strip.dm-keys.dm-keys > * {
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 6px;
+  min-width: min-content;
+  min-height: 84px;
+  padding: 14px 8px 10px;
+  font-size: var(--fs-meta);
+  line-height: 1.2;
+  text-align: center;
+  white-space: normal;
+}
+.dm-keys svg {
+  flex: none;
 }
 
 /* From 75em the side list of panels is the one home of these destinations on the landing. */
@@ -690,186 +366,8 @@
     display: none;
   }
 }
-
-.dm-small {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-top: 1px solid var(--app-border);
-}
-
-.dm-small li {
-  border-bottom: 1px solid var(--app-border);
-}
-
-.dm-small-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 48px;
-  padding: 4px 4px;
-  color: var(--app-text);
-  text-decoration: none;
-  text-align: start;
-}
-
-.dm-small-row:hover {
-  background: var(--app-hover);
-}
-
-.dm-small-row:focus-visible {
-  outline-offset: -3px;
-}
-
-.dm-small-icon {
-  flex: none;
-  color: var(--app-muted);
-}
-
-.dm-small-label {
-  flex: 1 1 auto;
-  min-width: 0;
-  font-weight: 600;
-}
-
-.dm-small-value {
-  flex: none;
-  font-size: var(--fs-meta);
-  font-weight: 600;
-  color: var(--app-accent);
-}
-
-.dm-small-chevron {
-  flex: none;
-  color: var(--app-muted);
-}
-
-/* ---- Ajustes de la campaña ------------------------------------------------------------ */
-.dm-settings-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 56px;
-  padding: 8px 12px 8px 14px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--r-2);
-  background: var(--app-surface);
-  color: var(--app-text);
-  text-align: start;
-}
-
-.dm-settings-row:hover {
-  background: var(--app-hover);
-}
-
-.dm-settings-icon {
-  flex: none;
-  color: var(--app-muted);
-}
-
-.dm-settings-text {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: grid;
-}
-
-.dm-settings-title {
-  font-weight: 600;
-}
-
-.dm-settings-meta {
-  font-size: var(--fs-meta);
-  color: var(--app-muted);
-}
-
-.dm-settings-sheet[data-position='bottom'] .mantine-Drawer-content {
-  flex: 0 0 auto;
-  width: 100%;
-  max-width: 100%;
-  height: auto;
-  max-height: 86dvh;
-  margin-top: auto;
-  border-radius: var(--r-3) var(--r-3) 0 0;
-  padding-bottom: env(safe-area-inset-bottom);
-}
-
-.dm-settings-sheet .mantine-Drawer-content,
-.dm-settings-sheet .mantine-Drawer-header {
-  background: var(--app-surface);
-}
-
-.dm-settings-sheet .mantine-Drawer-title {
-  font-family: var(--mantine-font-family-headings);
-  font-size: var(--fs-h3);
-}
-
-.dm-settings-sheet .dm-rows {
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-
-/* ---- Ruled rows (the settings in the sheet) ------------------------------------------- */
-.dm-rows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border: 1px solid var(--app-border);
-  border-radius: var(--r-2);
-  background: var(--app-surface);
-  overflow: hidden;
-}
-
-.dm-rows li + li {
-  border-top: 1px solid var(--app-border);
-}
-
-.dm-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 52px;
-  padding: 8px 12px 8px 14px;
-  color: var(--app-text);
-  text-decoration: none;
-}
-
-.dm-row:hover {
-  background: var(--app-hover);
-}
-
-.dm-row:focus-visible {
-  outline-offset: -3px;
-}
-
 .dm-row-icon {
   flex: none;
-  color: var(--app-muted);
-}
-
-.dm-row-label {
-  flex: 1 1 auto;
-  min-width: 0;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.dm-row-value {
-  flex: none;
-  max-width: 45%;
-  text-align: end;
-  color: var(--app-muted);
-}
-
-.dm-row-value.is-count {
-  font-weight: 700;
-  font-size: var(--fs-h3);
-  color: var(--app-accent);
-}
-
-.dm-row-chevron {
-  flex: none;
+  width: 24px;
   color: var(--app-muted);
 }

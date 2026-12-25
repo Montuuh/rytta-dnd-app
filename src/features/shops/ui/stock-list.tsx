@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   Alert,
-  ActionIcon,
-  Badge,
   Button,
   Loader,
   Collapse,
@@ -41,8 +39,9 @@ import {
   DefinitionEditor,
   EmptyPanel,
   GpInput,
+  ItemNote,
+  ItemThing,
   itemCategories,
-  useItemPicture,
   type ItemCategory,
 } from '@/features/inventory'
 import {
@@ -59,12 +58,12 @@ import { roundGp } from '@/shared/lib/money'
 import { localizedName } from '@/shared/lib/translations'
 import { AccessChips } from './shop-controls'
 import { useGp } from './use-gp'
-import { EmptyNote, GoldAmount, ItemGlyph } from './visuals'
-import './pictures.css'
-import './shops.css'
+import { EmptyNote, GoldAmount } from './visuals'
+import '@/shared/ui/rows.css'
+import './admin.css'
 
-/** − / + with a hold for ×10, the same stepper feel as Party resources (ADR 015). */
-function Stepper({
+/** The shared stepper's look, with its own hold: ten by ten, the same feel as Party resources (ADR 015). */
+function StockStepper({
   label,
   value,
   min,
@@ -92,55 +91,51 @@ function Stepper({
     () => onChange(clamp(value + 1)),
     () => onChange(clamp(value + 10)),
   )
+  const field = {
+    'aria-label': label,
+    max,
+    value,
+    suffix,
+    variant: 'unstyled',
+    className: 'stock-stepper-field',
+    classNames: { input: 'amount-input' },
+  } as const
   return (
-    <div className="stock-stepper">
-      <Text size="sm" fw={500} mb={4}>
+    <div className="amount-stepper">
+      <Text size="sm" fw={600} mb={4}>
         {label}
       </Text>
-      <Group gap={6} wrap="nowrap">
-        <ActionIcon
-          variant="light"
-          size={44}
+      <div className="amount-row">
+        <button
+          type="button"
+          className="amount-step"
           aria-label={t('admin.stepper.down', { label })}
           disabled={value <= min}
           {...down}
         >
-          <Minus size={18} />
-        </ActionIcon>
+          <Minus size={18} aria-hidden="true" />
+        </button>
         {money ? (
-          <GpInput
-            aria-label={label}
-            max={max}
-            value={value}
-            suffix={suffix}
-            onChange={(next) => onChange(clamp(next ?? 0))}
-            w={120}
-            classNames={{ input: 'stepper-input' }}
-          />
+          <GpInput {...field} onChange={(next) => onChange(clamp(next ?? 0))} />
         ) : (
           <NumberInput
+            {...field}
             hideControls
-            aria-label={label}
             min={min}
-            max={max}
             allowDecimal={false}
-            value={value}
-            suffix={suffix}
             onChange={(next) => onChange(clamp(Number(next) || 0))}
-            w={110}
-            classNames={{ input: 'stepper-input' }}
           />
         )}
-        <ActionIcon
-          variant="light"
-          size={44}
+        <button
+          type="button"
+          className="amount-step"
           aria-label={t('admin.stepper.up', { label })}
           disabled={value >= max}
           {...up}
         >
-          <Plus size={18} />
-        </ActionIcon>
-      </Group>
+          <Plus size={18} aria-hidden="true" />
+        </button>
+      </div>
       <Text size="xs" c="dimmed" mt={4}>
         {t('admin.stepper.hint')}
       </Text>
@@ -200,79 +195,63 @@ function ListingRow({
     } else setMoved(true)
   }
   const panelId = `listing-panel-${listing.id}`
-  const pictured = useItemPicture(item.image_path)
   const names = listing.access
     .map((id) => characters.find((c) => c.id === id)?.name)
     .filter(Boolean)
     .join(', ')
   return (
-    <li className={`stock-row ${expanded ? 'is-expanded' : ''}`}>
-      {/* RYT-098: a picture is its own button beside the one that opens the editor. */}
-      <div className={pictured ? 'stock-row-lead is-pictured' : 'stock-row-lead'}>
-        {pictured && (
-          <ItemGlyph
-            imagePath={item.image_path}
-            icon={item.icon}
+    <li className="stock-row" data-open={expanded || undefined}>
+      <ItemThing item={item} size={48} viewable={name} className="stock-row-art" />
+      <UnstyledButton
+        id={`listing-main-${listing.id}`}
+        className="stock-row-main"
+        aria-expanded={expanded}
+        aria-controls={panelId}
+        aria-describedby={ListingMark && !expanded ? listingMarkId(listing.id) : undefined}
+        onClick={() => {
+          // Unsaved edits survive collapsing (the row says so); a clean editor reopens
+          // from the server row so it never shows stale values.
+          if (!expanded && !dirty) setDraft(initial)
+          onToggle()
+        }}
+      >
+        <span className="rows-words">
+          <span className="rows-name user-copy">{name}</span>
+          <ItemNote
             rarity={item.rarity}
-            viewable
-            name={name}
-          />
-        )}
-        <UnstyledButton
-          id={`listing-main-${listing.id}`}
-          className="stock-row-main"
-          aria-expanded={expanded}
-          aria-controls={panelId}
-          aria-describedby={ListingMark && !expanded ? listingMarkId(listing.id) : undefined}
-          onClick={() => {
-            // Unsaved edits survive collapsing (the row says so); a clean editor reopens
-            // from the server row so it never shows stale values.
-            if (!expanded && !dirty) setDraft(initial)
-            onToggle()
-          }}
-        >
-          {!pictured && (
-            <ItemGlyph imagePath={item.image_path} icon={item.icon} rarity={item.rarity} />
-          )}
-          <span className="stock-row-body">
-            <span className="stock-row-name user-copy">{name}</span>
-            <span className="stock-row-meta">
-              {listing.stock === null
+            parts={[
+              listing.stock === null
                 ? t('shop.stockUnlimited')
                 : listing.stock === 0
                   ? t('shop.soldOut')
-                  : t('admin.listing.stockCount', { count: listing.stock })}
+                  : t('admin.listing.stockCount', { count: listing.stock }),
+            ]}
+          />
+          {listing.visibility !== 'shop' && (
+            <span className="rows-note stock-row-seen">
+              {listing.visibility === 'hidden' ? (
+                <EyeOff size={14} aria-hidden="true" />
+              ) : (
+                <Users size={14} aria-hidden="true" />
+              )}
+              {listing.visibility === 'hidden'
+                ? t('admin.visibility.listing.hidden')
+                : t('admin.visibility.onlyFor', { names: names || '—' })}
             </span>
-            {/* The open editor carries the note with its fix: one statement of the mark, not two. */}
-            {ListingMark && !expanded && <ListingMark listingId={listing.id} />}
-            {dirty && !expanded && (
-              <Badge variant="filled" size="sm" className="unsaved-badge">
-                {t('admin.listing.unsaved')}
-              </Badge>
-            )}
-            {listing.visibility !== 'shop' && (
-              <Badge
-                variant="outline"
-                size="sm"
-                leftSection={
-                  listing.visibility === 'hidden' ? (
-                    <EyeOff size={12} aria-hidden="true" />
-                  ) : (
-                    <Users size={12} aria-hidden="true" />
-                  )
-                }
-              >
-                {listing.visibility === 'hidden'
-                  ? t('admin.visibility.listing.hidden')
-                  : t('admin.visibility.onlyFor', { names: names || '—' })}
-              </Badge>
-            )}
-          </span>
-          <GoldAmount value={listing.price} size="sm" />
-          <ChevronDown size={18} aria-hidden="true" className="stock-row-chevron" />
-        </UnstyledButton>
-      </div>
-      <Collapse expanded={expanded} id={panelId}>
+          )}
+          {/* The open editor carries the note with its fix: one statement of the mark, not two. */}
+          {ListingMark && !expanded && <ListingMark listingId={listing.id} />}
+          {dirty && !expanded && (
+            <span className="rows-note stock-row-unsaved">
+              <Pencil size={14} aria-hidden="true" />
+              {t('admin.listing.unsaved')}
+            </span>
+          )}
+        </span>
+        <GoldAmount value={listing.price} />
+        <ChevronDown size={18} aria-hidden="true" className="stock-chevron" />
+      </UnstyledButton>
+      <Collapse expanded={expanded} id={panelId} className="stock-row-panel">
         {expanded && (
           <Stack gap="md" className="stock-row-editor">
             {moved && dirty && (
@@ -304,7 +283,7 @@ function ListingRow({
             {onEditItem && (
               <div className="stock-item-link">
                 <Button
-                  variant="light"
+                  variant="default"
                   leftSection={<Pencil size={16} aria-hidden="true" />}
                   onClick={onEditItem}
                   aria-label={`${t('shop.editItem')}: ${name}`}
@@ -317,7 +296,7 @@ function ListingRow({
               </div>
             )}
             <Group align="start" gap="xl" wrap="wrap">
-              <Stepper
+              <StockStepper
                 label={t('shop.price')}
                 value={draft.price}
                 min={0}
@@ -326,11 +305,11 @@ function ListingRow({
                 money
                 onChange={(price) => setDraft({ ...draft, price })}
               />
-              <div className="price-quick">
-                <Text size="sm" fw={500} mb={4}>
+              <div>
+                <Text size="sm" fw={600} mb={4}>
                   {t('admin.listing.quickPrice')}
                 </Text>
-                <Group gap={6}>
+                <Group gap={10}>
                   {item.value_gp !== null && (
                     <Button
                       variant="default"
@@ -339,25 +318,28 @@ function ListingRow({
                       {t('admin.listing.useValue', { value: gp(item.value_gp) })}
                     </Button>
                   )}
-                  {[-10, 10, 25].map((pct) => (
-                    <Button
-                      key={pct}
-                      variant="default"
-                      onClick={() =>
-                        setDraft({
-                          ...draft,
-                          price: modifiedPrice(draft.price, pct),
-                        })
-                      }
-                    >
-                      {`${signed(pct)}%`}
-                    </Button>
-                  ))}
+                  <Button.Group>
+                    {[-10, 10, 25].map((pct) => (
+                      <Button
+                        key={pct}
+                        variant="default"
+                        px="md"
+                        onClick={() =>
+                          setDraft({
+                            ...draft,
+                            price: modifiedPrice(draft.price, pct),
+                          })
+                        }
+                      >
+                        {`${signed(pct)}%`}
+                      </Button>
+                    ))}
+                  </Button.Group>
                 </Group>
               </div>
             </Group>
             <div>
-              <Text size="sm" fw={500} mb={6} id={`stock-mode-${listing.id}`}>
+              <Text size="sm" fw={600} mb={6} id={`stock-mode-${listing.id}`}>
                 {t('admin.listing.stockMode')}
               </Text>
               <SegmentedControl
@@ -373,7 +355,7 @@ function ListingRow({
               />
               {draft.stock !== null && (
                 <div className="controls-indent">
-                  <Stepper
+                  <StockStepper
                     label={t('admin.listing.stock')}
                     value={draft.stock}
                     min={0}
@@ -384,7 +366,7 @@ function ListingRow({
               )}
             </div>
             <div>
-              <Text size="sm" fw={500} mb={6} id={`listing-vis-${listing.id}`}>
+              <Text size="sm" fw={600} mb={6} id={`listing-vis-${listing.id}`}>
                 {t('admin.listing.visibility')}
               </Text>
               <SegmentedControl
@@ -477,7 +459,7 @@ export function StockList({
           {t('admin.listing.title')}
         </Title>
         <Button
-          variant={empty ? 'light' : 'filled'}
+          variant={empty || open ? 'default' : 'filled'}
           leftSection={<Plus size={16} aria-hidden="true" />}
           onClick={onAdd}
         >
@@ -500,7 +482,7 @@ export function StockList({
           {t('admin.type.emptyShelves')}
         </EmptyPanel>
       ) : (
-        <ul className="stock-list">
+        <ul className="rows stock-list">
           {shop.listings.map((listing) => {
             const item = data.items.find((i) => i.id === listing.definition_id)
             if (!item) return null
@@ -637,7 +619,7 @@ export function AddItemsDrawer({
               />
             )}
             <Button
-              variant="light"
+              variant="default"
               disabled={busy}
               onClick={() => setCreating(missing ?? '')}
               leftSection={<Hammer size={16} aria-hidden="true" />}
@@ -722,12 +704,7 @@ export function AddItemsDrawer({
                             )
                           }
                         >
-                          <ItemGlyph
-                            imagePath={item.image_path}
-                            icon={item.icon}
-                            rarity={item.rarity}
-                            size={24}
-                          />
+                          <ItemThing item={item} size={72} />
                           <span className="pick-tile-name user-copy">
                             {localizedName(item, i18n.language)}
                           </span>
@@ -746,13 +723,11 @@ export function AddItemsDrawer({
                     })}
                   </div>
                 ) : (
-                  <div className="pick-none">
-                    <EmptyNote icon={Search}>
-                      {missing
-                        ? t('admin.listing.noMatch', { search: missing })
-                        : t('shop.noMatches')}
-                    </EmptyNote>
-                  </div>
+                  <EmptyNote icon={Search}>
+                    {missing
+                      ? t('admin.listing.noMatch', { search: missing })
+                      : t('shop.noMatches')}
+                  </EmptyNote>
                 )}
               </>
             )}

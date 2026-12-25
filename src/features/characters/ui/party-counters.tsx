@@ -74,7 +74,7 @@ export function DmCounters({
         {lineFields.map(({ field, icon: Icon, short }) => (
           <div key={field} className="party-counter" data-kind={field}>
             <dt>
-              <Icon size={16} aria-hidden="true" />
+              <Icon size={18} aria-hidden="true" />
               {t(short)}
             </dt>
             <dd>
@@ -88,7 +88,7 @@ export function DmCounters({
                   onClick={() => setGoldOpen(true)}
                 >
                   <span className="party-counter-value">{gold}</span>
-                  <span className="party-counter-key" aria-hidden="true">
+                  <span className="party-counter-key btn btn-leather" aria-hidden="true">
                     <Pencil size={16} />
                   </span>
                 </button>
@@ -185,7 +185,6 @@ function StepButton({
       aria-label={label}
       title={t('characters.holdHint')}
       aria-disabled={disabled || undefined}
-      data-inert={disabled || undefined}
       {...press}
     >
       {delta < 0 ? <Minus size={18} aria-hidden="true" /> : <Plus size={18} aria-hidden="true" />}

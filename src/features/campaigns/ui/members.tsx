@@ -6,7 +6,6 @@ import {
   Group,
   Modal,
   NativeSelect,
-  Paper,
   SegmentedControl,
   Stack,
   Text,
@@ -28,6 +27,7 @@ import { parseDmPanel, type DmPanel } from '../domain/dm-panels'
 import { useCampaignView } from '../view-context'
 import { ActionFeedback, QueryFeedback } from './feedback'
 import { AuditTimeline } from './audit-timeline'
+import { LetterFace } from './letter-face'
 import { auditCharacterNames, filterAudit, type AuditFilter } from '../domain/audit'
 import { RefreshControl } from '@/shared/ui/refresh-control'
 import { PageHead } from '@/shared/ui/page-head'
@@ -51,6 +51,7 @@ import {
 import { PartBoundary } from '@/shared/ui/part-boundary'
 import { useStashTools } from '@/shared/ui/stash-context'
 import { SackGlyph } from '@/shared/ui/glyphs/drawings/sack'
+import '@/shared/ui/rows.css'
 import './dm-center.css'
 import './members.css'
 import './settings-panels.css'
@@ -75,6 +76,8 @@ export function CampaignMembers({
   rosterFeedback,
   memberCharacters,
   memberCharacterSheet,
+  memberFace,
+  characterFace,
   pendingProposals,
 }: {
   itemsPanel?: ReactNode
@@ -97,6 +100,10 @@ export function CampaignMembers({
     member: Member,
     sheet: { view: MemberSheetView; setView: (view: MemberSheetView) => void; close: () => void },
   ) => ReactNode
+  /** RYT-272: the face of a member's active character, or null for the first letter of the member. */
+  memberFace?: (member: Member) => ReactNode
+  /** RYT-272: the face of a character the audit names. */
+  characterFace?: (characterId: string, name: string) => ReactNode
   pendingProposals?: number
 } = {}) {
   const { t, i18n } = useTranslation()
@@ -279,9 +286,9 @@ export function CampaignMembers({
 
   // The Player's Members page keeps its own leave box; the DM leaves from the sheet of their row.
   const leaveBox = (
-    <Paper p="lg" className="leave-box">
-      <Group justify="space-between" align="center" gap="sm">
-        <Text size="sm" c="dimmed" className="leave-box-text">
+    <div className="rows">
+      <div className="rows-line">
+        <Text size="sm" c="dimmed" className="rows-words">
           {t('members.leaveHint')}
         </Text>
         <Button
@@ -297,8 +304,8 @@ export function CampaignMembers({
         >
           {t('members.leave')}
         </Button>
-      </Group>
-    </Paper>
+      </div>
+    </div>
   )
 
   const roleConfirmation = (member: Member): Confirmation => {
@@ -385,7 +392,7 @@ export function CampaignMembers({
           fallbackFocus={() => inviteButton.current}
         />
         {!members.isError && !!members.data?.length && (
-          <ul className="member-list">
+          <ul className="rows member-list">
             <li className="member-list-head" aria-hidden="true">
               <span>{t('members.colMember')}</span>
               <span>{t('members.colCharacter')}</span>
@@ -397,13 +404,16 @@ export function CampaignMembers({
               const line = memberCharacters?.(member)
               const more = t('members.more', { name: member.display_name })
               return (
-                <li key={member.user_id} className="member-row">
+                <li key={member.user_id} className="rows-line member-row">
+                  <div className="member-face">
+                    {memberFace?.(member) ?? <LetterFace name={member.display_name} />}
+                  </div>
                   <div className="member-identity">
-                    <span className="member-name user-copy">
+                    <span className="rows-name user-copy">
                       {member.display_name}
                       {you ? ` · ${t('members.you')}` : ''}
                     </span>
-                    <span className="member-email user-copy">{member.email}</span>
+                    <span className="rows-note member-email user-copy">{member.email}</span>
                   </div>
                   <div className="member-second">
                     <span className="member-role" data-role={member.role}>
@@ -436,10 +446,13 @@ export function CampaignMembers({
               invitations.data?.map((item, index) => {
                 const more = t('activation.invite.options', { email: item.email })
                 return (
-                  <li key={item.id} className="member-row" data-invitation>
+                  <li key={item.id} className="rows-line member-row" data-invitation>
+                    <div className="member-face">
+                      <LetterFace name={item.email} />
+                    </div>
                     <div className="member-identity">
                       <span
-                        className="member-name user-copy"
+                        className="rows-name member-name user-copy"
                         tabIndex={index === 0 ? -1 : undefined}
                         data-sent-first={index === 0 || undefined}
                       >
@@ -556,6 +569,7 @@ export function CampaignMembers({
                       context={events}
                       memberNames={memberNames}
                       now={auditEvents.dataUpdatedAt}
+                      face={characterFace}
                       characterHref={(id) => `/campaign/${campaign.id}/party/${id}`}
                     />
                   )

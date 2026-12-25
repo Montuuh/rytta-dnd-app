@@ -54,20 +54,20 @@ function ChoiceCard({
   detail?: ReactNode
 }) {
   return (
-    <label className="levelup-choice" data-checked={checked || undefined}>
+    <label className="levelup-choice pick-line" data-checked={checked || undefined}>
       <input
         type="radio"
         name={name}
-        className="levelup-choice-input"
+        className="pick-input"
         checked={checked}
         onChange={onChange}
       />
-      <span className="levelup-choice-copy">
-        <span className="levelup-choice-label">{label}</span>
-        {detail && <span className="levelup-choice-detail">{detail}</span>}
+      <span className="pick-mark" aria-hidden="true" />
+      <span className="pick-words">
+        <span className="pick-name">{label}</span>
+        {detail && <span className="pick-note">{detail}</span>}
       </span>
       {value !== undefined && <span className="levelup-choice-value">{value}</span>}
-      <Check size={18} className="levelup-choice-check" aria-hidden="true" />
     </label>
   )
 }
@@ -118,7 +118,7 @@ export function HitPointsStep({
   }, [rolling])
   return (
     <div className="levelup-step">
-      <fieldset className="levelup-choices">
+      <fieldset className="levelup-choices pick-lines">
         <legend className="visually-hidden">{t('levelUp.hp.heading', { level: toLevel })}</legend>
         <ChoiceCard
           name="levelup-hp"
@@ -452,7 +452,7 @@ function SubclassChoice({
           <span>{t('levelUp.subclass.title')}</span>
           <ChoiceStatus missing={missing} />
         </legend>
-        <div className="levelup-choices">
+        <div className="levelup-choices pick-lines">
           {options.map((option) => {
             const name = nameOf(option, 'subclass')
             const detail = subclassPack(option) ?? undefined
@@ -569,7 +569,7 @@ function ImprovementChoice({
           <span>{t('levelUp.improvement.title')}</span>
           <ChoiceStatus missing={missing} />
         </legend>
-        <div className="levelup-choices levelup-choices-three">
+        <div className="levelup-choices pick-lines">
           <ChoiceCard
             name="levelup-improvement"
             checked={mode === 'double'}
@@ -599,7 +599,7 @@ function ImprovementChoice({
                 total: abilities.split ? 2 : 1,
               })}
             </Text>
-            <div className="levelup-abilities">
+            <div className="levelup-abilities pick-keys">
               {abilityKeys.map((ability) => {
                 const on = abilities.picks.includes(ability)
                 const capped = !on && !canRaise(build, ability, amount as 1 | 2)
@@ -608,13 +608,13 @@ function ImprovementChoice({
                   <button
                     key={ability}
                     type="button"
-                    className="levelup-ability"
+                    className="levelup-ability pick-key"
                     aria-pressed={on}
                     aria-disabled={capped || undefined}
                     data-on={on || undefined}
                     onClick={() => !capped && toggle(ability)}
                   >
-                    <span className="levelup-ability-name">{t(`srd.ability.${ability}`)}</span>
+                    <span className="pick-name">{t(`srd.ability.${ability}`)}</span>
                     <span className="levelup-ability-score">
                       {on
                         ? `${from} → ${from + amount}`
@@ -626,6 +626,7 @@ function ImprovementChoice({
                             )
                           : from}
                     </span>
+                    <span className="pick-mark" aria-hidden="true" />
                   </button>
                 )
               })}
@@ -915,7 +916,7 @@ function ChangeList({ summary }: { summary: LevelUpSummary }) {
   const { t } = useTranslation()
   const lines = useGrantLines(summary.grants)
   return (
-    <ul className="levelup-list levelup-changes">
+    <ul className="levelup-list">
       <li className="levelup-row">
         <Text fw={600}>
           {t('levelUp.review.level', { from: summary.fromLevel, to: summary.toLevel })}

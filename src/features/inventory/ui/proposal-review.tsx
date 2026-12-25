@@ -16,12 +16,14 @@ import {
 import { Drawer } from '@/shared/ui/overlays'
 import { useWindowEvent } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, ChevronRight, GitMerge, Hammer, Search, X } from 'lucide-react'
+import { ArrowLeft, ChevronRight, GitMerge, Search, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { formatGp } from '@/shared/lib/money'
 import { newRequestId } from '@/shared/lib/request-id'
+import { AnvilGlyph } from '@/shared/ui/glyphs/drawings/anvil'
 import { StatusRail } from '@/shared/ui/rail-line'
+import { RarityMark } from '@/shared/ui/rarity-mark'
 import { localizedDescription, localizedName } from '@/shared/lib/translations'
 import { usePhone } from '@/shared/ui/use-viewport'
 import {
@@ -35,12 +37,16 @@ import { proposalToDraft, sortProposals, type ItemProposal } from '../domain/cat
 import { draftIssue, type DefinitionDraft, type ItemDefinition } from '../domain/item'
 import { ChangeDiff } from './change-diff'
 import { Forge } from './forge'
-import { ItemIcon } from './item-icon'
+import { ItemPlate } from './item-readout'
+import { ItemThing } from './item-thing'
 import { statusGlyphs } from './item-visuals'
 import { PickList } from './pick-list'
+import { proposalItem } from './proposal-item'
 import { Stepper } from './stepper'
 import { useWeightFormat } from './use-weight'
+import '@/shared/ui/rows.css'
 import './catalogue.css'
+import './item-card.css'
 
 type Step = 'detail' | 'merge' | 'reject'
 const resolveErrors: Record<string, string> = {
@@ -54,8 +60,6 @@ const resolveErrors: Record<string, string> = {
 /** RYT-224: a change no one else carries applies to the whole campaign; otherwise to the copy. */
 const scopeFor = (p: ItemProposal) =>
   p.kind === 'change' && !p.other_holders ? ('campaign' as const) : ('copy' as const)
-/** The picture a proposal shows: its own, else the item a change starts from. */
-const pictureOf = (p: ItemProposal) => p.image_path ?? p.current?.image_path ?? null
 
 /** The draft sent to `resolve_item_proposal`: definition fields and the DM's price. */
 const acceptDraft = (draft: DefinitionDraft) => ({
@@ -300,7 +304,7 @@ export function ProposalReview({
         campaignId={campaignId}
         definition={null}
         initial={changeDraft(proposal)}
-        storedImage={pictureOf(proposal)}
+        storedPicture={proposalItem(proposal)}
         mode="dm"
         targets={[]}
         title={t('items.review.changeTitle', { name: nameOf(proposal) })}
@@ -323,7 +327,7 @@ export function ProposalReview({
         campaignId={campaignId}
         definition={null}
         initial={proposalToDraft(proposal.draft, true)}
-        storedImage={proposal.image_path}
+        storedPicture={proposalItem(proposal)}
         mode="dm"
         targets={[]}
         initialAmount={proposal.quantity}
@@ -353,13 +357,13 @@ export function ProposalReview({
   const row = (p: ItemProposal) => {
     const Glyph = statusGlyphs[p.status]
     return (
-      <li key={p.id}>
-        <UnstyledButton className="review-row" onClick={() => open(p)}>
-          <span className={`store-glyph rarity-${p.draft.rarity}`} aria-hidden="true">
-            <ItemIcon icon={p.draft.icon} size={22} imagePath={pictureOf(p)} />
+      <li key={p.id} className="rows-line">
+        <UnstyledButton className="rows-press review-row" onClick={() => open(p)}>
+          <span className="rows-face" aria-hidden="true">
+            <ItemThing item={proposalItem(p)} size={48} />
           </span>
-          <span className="store-row-body">
-            <span className="store-row-name user-copy">
+          <span className="rows-words">
+            <span className="rows-name user-copy">
               {nameOf(p)}{' '}
               {p.kind === 'change' ? (
                 <span className="proposal-qty">{t('items.review.changeBadge')}</span>
@@ -367,7 +371,7 @@ export function ProposalReview({
                 <span className="proposal-qty">×{p.quantity}</span>
               )}
             </span>
-            <span className="store-row-meta">
+            <span className="rows-note">
               {p.status === 'pending' ? proposedFor(p) : t(`items.proposals.status.${p.status}`)}
             </span>
           </span>
@@ -410,13 +414,13 @@ export function ProposalReview({
               <Title order={3} ref={listHeading} tabIndex={-1} className="shelf-title">
                 {t('items.review.pending', { count: pending.length })}
               </Title>
-              {pending.length > 0 && <ul className="review-list">{pending.map(row)}</ul>}
+              {pending.length > 0 && <ul className="rows">{pending.map(row)}</ul>}
               {closed.length > 0 && (
                 <>
                   <Title order={3} className="shelf-title">
                     {t('items.review.recent')}
                   </Title>
-                  <ul className="review-list">{closed.slice(0, 10).map(row)}</ul>
+                  <ul className="rows">{closed.slice(0, 10).map(row)}</ul>
                 </>
               )}
             </>
@@ -434,65 +438,49 @@ export function ProposalReview({
           >
             {step === 'detail' ? t('items.review.back') : t('common.back')}
           </Button>
-          <article className={`item-card rarity-${proposal.draft.rarity}`}>
-            <header className="item-card-head">
-              <ItemIcon
-                icon={proposal.draft.icon}
-                size={pictureOf(proposal) || proposal.current?.basic_key ? 64 : 40}
-                frame="item-card-icon"
-                imagePath={pictureOf(proposal)}
-                basicKey={proposal.current?.basic_key}
-                viewable={Boolean(pictureOf(proposal))}
-                name={nameOf(proposal)}
-              />
-              <div>
-                <h3
-                  ref={headword}
-                  className="item-card-name user-copy"
-                  data-autofocus
-                  tabIndex={-1}
-                >
-                  {nameOf(proposal)}
-                </h3>
-                <Text size="sm" className="item-card-rarity">
-                  {t(`inventory.rarity.${proposal.draft.rarity}`)} ·{' '}
-                  {t(`inventory.category.${proposal.draft.category}`)}
-                  {proposal.kind === 'change'
-                    ? ` · ${t('items.review.changeBadge')}`
-                    : ` · ×${proposal.quantity}`}
-                </Text>
-              </div>
-            </header>
-            <dl className="item-card-facts">
-              <div>
-                <dt>{t('items.review.for')}</dt>
-                <dd className="user-copy">
-                  {[proposal.character_name, proposal.proposer_name]
-                    .filter(
-                      (name, at, all) =>
-                        name &&
-                        all.findIndex((x) => x?.toLowerCase() === name.toLowerCase()) === at,
-                    )
-                    .join(' · ')}
-                </dd>
-              </div>
-              <div>
-                <dt>{t('inventory.card.weight')}</dt>
-                <dd>{format(proposal.draft.weight_lb, 3)}</dd>
-              </div>
-              <div>
-                <dt>{t('items.review.suggested')}</dt>
-                <dd>
-                  {proposal.draft.suggested_value_gp === undefined
-                    ? t('items.review.noSuggestion')
-                    : t('store.value', {
-                        value: formatGp(proposal.draft.suggested_value_gp, i18n.language),
-                      })}
-                </dd>
-              </div>
-            </dl>
+          <article className="item-card">
+            <h3 ref={headword} className="review-name user-copy" data-autofocus tabIndex={-1}>
+              {nameOf(proposal)}
+            </h3>
+            <ItemPlate item={proposalItem(proposal)} name={nameOf(proposal)}>
+              <p className="item-sheet-line item-card-rarity">
+                <RarityMark rarity={proposal.draft.rarity} /> ·{' '}
+                {t(`inventory.category.${proposal.draft.category}`)}
+                {proposal.kind === 'change'
+                  ? ` · ${t('items.review.changeBadge')}`
+                  : ` · ×${proposal.quantity}`}
+              </p>
+              <dl className="fact-lines">
+                <div>
+                  <dt>{t('items.review.for')}</dt>
+                  <dd className="user-copy">
+                    {[proposal.character_name, proposal.proposer_name]
+                      .filter(
+                        (name, at, all) =>
+                          name &&
+                          all.findIndex((x) => x?.toLowerCase() === name.toLowerCase()) === at,
+                      )
+                      .join(' · ')}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{t('inventory.card.weight')}</dt>
+                  <dd>{format(proposal.draft.weight_lb, 3)}</dd>
+                </div>
+                <div>
+                  <dt>{t('items.review.suggested')}</dt>
+                  <dd>
+                    {proposal.draft.suggested_value_gp === undefined
+                      ? t('items.review.noSuggestion')
+                      : t('store.value', {
+                          value: formatGp(proposal.draft.suggested_value_gp, i18n.language),
+                        })}
+                  </dd>
+                </div>
+              </dl>
+            </ItemPlate>
             {proposal.kind !== 'change' && localizedDescription(proposal.draft, i18n.language) && (
-              <Text size="sm" className="item-card-description user-copy preserve-lines">
+              <Text className="item-card-description user-copy preserve-lines">
                 {localizedDescription(proposal.draft, i18n.language)}
               </Text>
             )}
@@ -568,8 +556,8 @@ export function ProposalReview({
               )}
               <Button
                 size="md"
-                variant={issue ? 'filled' : 'outline'}
-                leftSection={<Hammer size={18} aria-hidden="true" />}
+                variant={issue ? 'filled' : 'default'}
+                leftSection={<AnvilGlyph size={20} aria-hidden="true" />}
                 onClick={() => {
                   resolve.reset()
                   setForging(true)
@@ -577,16 +565,15 @@ export function ProposalReview({
               >
                 {t('items.review.edit')}
               </Button>
-              <Group gap="xs" justify="flex-end">
-                <UnstyledButton
-                  ref={rejectLink}
-                  className="quiet-link danger"
-                  onClick={() => goTo('reject')}
-                >
-                  <X size={16} aria-hidden="true" />
-                  {t('items.review.rejectOpen')}
-                </UnstyledButton>
-              </Group>
+              <Button
+                ref={rejectLink}
+                variant="subtle"
+                color="red"
+                leftSection={<X size={16} aria-hidden="true" />}
+                onClick={() => goTo('reject')}
+              >
+                {t('items.review.rejectOpen')}
+              </Button>
             </Stack>
           )}
           {proposal.kind !== 'change' && proposal.status === 'pending' && step === 'detail' && (
@@ -608,8 +595,8 @@ export function ProposalReview({
               )}
               <Button
                 size="md"
-                variant={issue ? 'filled' : 'outline'}
-                leftSection={<Hammer size={18} aria-hidden="true" />}
+                variant={issue ? 'filled' : 'default'}
+                leftSection={<AnvilGlyph size={20} aria-hidden="true" />}
                 onClick={() => {
                   resolve.reset()
                   setForging(true)
@@ -617,24 +604,25 @@ export function ProposalReview({
               >
                 {t('items.review.edit')}
               </Button>
-              <Group gap="xs" justify="space-between">
-                <UnstyledButton
+              <div className="item-card-pair">
+                <Button
                   ref={mergeLink}
-                  className="quiet-link"
+                  variant="subtle"
+                  leftSection={<GitMerge size={16} aria-hidden="true" />}
                   onClick={() => goTo('merge')}
                 >
-                  <GitMerge size={16} aria-hidden="true" />
                   {t('items.review.mergeOpen')}
-                </UnstyledButton>
-                <UnstyledButton
+                </Button>
+                <Button
                   ref={rejectLink}
-                  className="quiet-link danger"
+                  variant="subtle"
+                  color="red"
+                  leftSection={<X size={16} aria-hidden="true" />}
                   onClick={() => goTo('reject')}
                 >
-                  <X size={16} aria-hidden="true" />
                   {t('items.review.rejectOpen')}
-                </UnstyledButton>
-              </Group>
+                </Button>
+              </div>
             </Stack>
           )}
           {proposal.status === 'pending' && step === 'merge' && (
@@ -658,10 +646,8 @@ export function ProposalReview({
                   entries={candidates.map((item) => ({
                     id: item.id,
                     name: localizedName(item, i18n.language),
-                    meta: t(`inventory.category.${item.category}`),
-                    icon: item.icon,
-                    imagePath: item.image_path,
-                    rarity: item.rarity,
+                    meta: [t(`inventory.category.${item.category}`)],
+                    item,
                   }))}
                 />
               )}
@@ -681,7 +667,7 @@ export function ProposalReview({
                   disabled={resolve.isPending || picture.isPending}
                 >
                   <Checkbox.Indicator />
-                  <ItemIcon icon={proposal.draft.icon} size={40} imagePath={proposal.image_path} />
+                  <ItemThing item={proposalItem(proposal)} size={56} print />
                   <span className="apply-choice-text">
                     <span className="apply-choice-label">{t('items.review.mergePicture')}</span>
                     <span className="apply-choice-hint user-copy">

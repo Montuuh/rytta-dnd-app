@@ -11,7 +11,7 @@ import {
   type ItemStack,
 } from '../domain/item'
 import { Forge, type ForgeExtra } from './forge'
-import { ItemIcon } from './item-icon'
+import { ItemThing } from './item-thing'
 import { useItemImage } from './item-image'
 import { ItemImageField } from './item-image-field'
 
@@ -137,21 +137,19 @@ export function ProposalForm({
   }
 
   // The item's own picture, its pack picture or its painting: what it shows now (RYT-224).
-  const stored = change ? (
-    <ItemIcon
-      icon={change.definition.icon}
-      size={56}
-      imagePath={change.definition.image_path}
-      basicKey={change.definition.basic_key}
-      category={change.definition.category}
-    />
-  ) : null
+  const stored = change ? <ItemThing item={change.definition} size={64} print /> : null
 
   return (
     <Forge
       key={seed?.serial ?? 0}
       campaignId={campaignId}
       definition={null}
+      storedPicture={
+        change && {
+          image_path: change.definition.image_path ?? null,
+          basic_key: change.definition.basic_key ?? null,
+        }
+      }
       initial={seed?.draft ?? (change ? fromItem(change.definition) : blank(initialName))}
       mode={change ? 'change' : 'proposal'}
       title={

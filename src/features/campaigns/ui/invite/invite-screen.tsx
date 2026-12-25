@@ -6,7 +6,6 @@ import { ArrowLeft, ChevronRight, Copy, Mail, MonitorUp, Share2 } from 'lucide-r
 import { Link, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
-import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from '@/shared/ui/kit/item'
 import { Skeleton } from '@/shared/ui/kit/skeleton'
 import { QrCode } from '@/shared/ui/qr-code'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
@@ -19,6 +18,7 @@ import { expiryDate, tableDisplayPath } from '../../domain/invite-display'
 import { joinLink } from '../../domain/join-link'
 import { JoinError } from '../../domain/join-status'
 import { EmailInvite, type InviteResult } from './email-invite'
+import '@/shared/ui/rows.css'
 import './invite.css'
 
 type Status =
@@ -60,7 +60,6 @@ export function InviteScreen({
       centered
       size="30rem"
       returnFocus={false}
-      classNames={{ title: 'join-sheet-title' }}
       closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
     >
       {opened && (
@@ -209,30 +208,22 @@ function InviteBody({
     )
 
   const emailRowItem = (
-    <Item
-      variant="default"
-      size="sm"
-      className="tw:min-h-14 tw:flex-nowrap tw:gap-3 tw:rounded-none tw:px-1 tw:text-left tw:hover:bg-accent"
-      render={
-        <button
-          ref={emailRow}
-          type="button"
-          onClick={() => {
-            setView('email')
-          }}
-        />
-      }
-    >
-      <ItemMedia aria-hidden="true" className="tw:size-9 tw:rounded-md tw:bg-muted tw:text-primary">
-        <Mail size={18} />
-      </ItemMedia>
-      <ItemContent className="tw:min-w-0">
-        <ItemTitle className="tw:text-base tw:font-semibold">{t('invite.byEmail')}</ItemTitle>
-      </ItemContent>
-      <ItemActions aria-hidden="true" className="tw:text-muted-foreground">
-        <ChevronRight size={18} />
-      </ItemActions>
-    </Item>
+    <div className="rows-line">
+      <button
+        ref={emailRow}
+        type="button"
+        className="rows-press"
+        onClick={() => {
+          setView('email')
+        }}
+      >
+        <span className="rows-face" aria-hidden="true">
+          <Mail size={22} />
+        </span>
+        <span className="rows-words rows-name">{t('invite.byEmail')}</span>
+        <ChevronRight size={18} aria-hidden="true" />
+      </button>
+    </div>
   )
 
   const qrSize = phone ? 196 : 216
@@ -276,28 +267,16 @@ function InviteBody({
           <p className="invite-status" role="status">
             {statusText}
           </p>
-          <div className="invite-rows">
-            <Item
-              variant="default"
-              size="sm"
-              className="tw:min-h-14 tw:flex-nowrap tw:gap-3 tw:rounded-none tw:px-1 tw:hover:bg-accent"
-              render={<Link to={tableDisplayPath(campaign.id)} onClick={openTable} />}
-            >
-              <ItemMedia
-                aria-hidden="true"
-                className="tw:size-9 tw:rounded-md tw:bg-muted tw:text-primary"
-              >
-                <MonitorUp size={18} />
-              </ItemMedia>
-              <ItemContent className="tw:min-w-0">
-                <ItemTitle className="tw:text-base tw:font-semibold">
-                  {t('invite.showTable')}
-                </ItemTitle>
-              </ItemContent>
-              <ItemActions aria-hidden="true" className="tw:text-muted-foreground">
-                <ChevronRight size={18} />
-              </ItemActions>
-            </Item>
+          <div className="rows invite-rows">
+            <div className="rows-line">
+              <Link to={tableDisplayPath(campaign.id)} className="rows-press" onClick={openTable}>
+                <span className="rows-face" aria-hidden="true">
+                  <MonitorUp size={22} />
+                </span>
+                <span className="rows-words rows-name">{t('invite.showTable')}</span>
+                <ChevronRight size={18} aria-hidden="true" />
+              </Link>
+            </div>
             {emailRowItem}
           </div>
           {asking ? (
@@ -354,7 +333,7 @@ function InviteBody({
           <p className="invite-status" role="status">
             {t('invite.loading')}
           </p>
-          <div className="invite-rows">{emailRowItem}</div>
+          <div className="rows invite-rows">{emailRowItem}</div>
         </>
       ) : (
         <>
@@ -366,7 +345,7 @@ function InviteBody({
               {t('common.retry')}
             </Button>
           </Alert>
-          <div className="invite-rows">{emailRowItem}</div>
+          <div className="rows invite-rows">{emailRowItem}</div>
         </>
       )}
     </div>

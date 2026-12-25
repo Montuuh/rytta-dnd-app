@@ -371,7 +371,9 @@ test('RYT-269 who has no portrait wears their emblem where an initial was drawn'
   await page.goto(`./campaign/${campaignId}/inventory`)
   const main = page.locator('#main-content')
   await expect(main.locator('.inventory-head img[src*="/classes/bard"]')).toHaveCount(1)
-  await expect(main.locator('.roster-chip img[src*="/classes/thumbs/bard"]')).toHaveCount(3)
+  await expect(main.locator('.inventory-roster-key img[src*="/classes/thumbs/bard"]')).toHaveCount(
+    3,
+  )
   await expect(main.locator('.portrait-initials')).toHaveCount(0)
   // Who placed an order.
   await page.goto(`./campaign/${campaignId}/shops`)

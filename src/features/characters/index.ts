@@ -31,7 +31,7 @@ export {
   MemberCharacterSheet,
   type MemberCharacterView,
 } from './ui/member-characters'
-export { hasActiveCharacter } from './domain/roster'
+export { hasActiveCharacter, rosterOf } from './domain/roster'
 // RYT-268: the DM's cheat sheet works out the party's passive values as the sheet does.
 export { skillBonus, spellcasting } from './domain/rules'
 export { buildSchema } from './domain/sheet'

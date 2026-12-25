@@ -243,7 +243,9 @@ test('RYT-218 a milestone joins the life line at once, with Undo', async ({ page
   const { live } = await open(page, { dm: true })
   await page.goto(bookUrl)
   const slip = page.locator('.live-slip')
-  await slip.getByRole('switch', { name: 'Hito' }).check()
+  // A finger touches the track, which lies over the control itself.
+  await slip.locator('.live-switch', { hasText: 'Hito' }).locator('.mantine-Switch-track').click()
+  await expect(slip.getByRole('switch', { name: 'Hito' })).toBeChecked()
   const line = slip.getByRole('textbox', { name: 'Nota' })
   await line.fill('@And')
   await page.getByRole('option', { name: /Andy/ }).click()

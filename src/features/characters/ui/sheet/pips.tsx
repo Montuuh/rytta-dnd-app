@@ -1,4 +1,5 @@
 import { Group, Text, UnstyledButton } from '@mantine/core'
+import './pips.css'
 
 /** Tappable use markers: an available pip spends one use, a spent pip restores one.
  * Every pip is a 44px button with an explicit label; the count is also shown as text. */

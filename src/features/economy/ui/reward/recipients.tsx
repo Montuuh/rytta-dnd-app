@@ -18,19 +18,19 @@ export function Recipients({
 }) {
   const { t, i18n } = useTranslation()
   return (
-    <fieldset className="rw-field">
-      <legend className="rw-legend">{t('reward.who')}</legend>
-      <ul className="rw-people">
+    <fieldset className="eco-field">
+      <legend className="eco-legend">{t('reward.who')}</legend>
+      <ul className="rows">
         {characters.map((character) => (
           <li key={character.id}>
             <Checkbox
-              className="rw-person"
+              className="eco-check"
               checked={selected.includes(character.id)}
               onChange={() => onToggle(character.id)}
               label={
-                <span className="rw-person-line">
-                  <span className="rw-person-name user-copy">{character.name}</span>
-                  <span className="rw-person-purse tabular">
+                <span className="eco-person-line">
+                  <span className="eco-person-name user-copy">{character.name}</span>
+                  <span className="eco-person-purse tabular">
                     {t('reward.whoPurse', {
                       gold: formatNumber(
                         Math.round(purses.get(character.id) ?? 0),

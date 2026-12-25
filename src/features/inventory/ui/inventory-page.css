@@ -1,0 +1,82 @@
+.inventory-page {
+  padding-bottom: 96px;
+}
+/* J3-21: while the undo ribbon is up, the page keeps room under its last row and the add button. */
+.inventory-page[data-undo] {
+  padding-bottom: calc(var(--bottom-nav-h, 64px) + 96px + env(safe-area-inset-bottom));
+}
+.inventory-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.inventory-head .live-quill {
+  margin-inline-start: auto;
+}
+.inventory-who {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.inventory-whose {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 16px;
+  margin-top: 2px;
+  color: var(--app-muted);
+  font-weight: 600;
+}
+.inventory-purse {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--app-text);
+  font-family: var(--font-title);
+  font-size: var(--fs-18);
+  font-variant-numeric: lining-nums tabular-nums;
+  white-space: nowrap;
+}
+.inventory-purse > svg {
+  align-self: center;
+}
+.key-strip > .inventory-roster-key {
+  gap: 10px;
+  min-height: 52px;
+  padding-inline: 10px 16px;
+}
+.view-switch .view-switch-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+}
+.view-switch .mantine-SegmentedControl-label:has(.view-switch-label) {
+  padding: 4px 4px 9px;
+  white-space: normal;
+}
+@media (max-width: 47.99em) {
+  .view-switch .view-switch-label {
+    flex-direction: column;
+    gap: 2px;
+    font-size: var(--fs-meta);
+    line-height: 1.15;
+  }
+}
+
+/* RYT-269: nobody to carry anything, over the things of the group. */
+.inventory-nobody {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.inventory-nobody h2 {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: 1.4;
+}
+.inventory-nobody p {
+  margin: 0;
+  color: var(--app-muted);
+}

@@ -9,7 +9,8 @@ import { stackName } from '../domain/copy'
 import { heaviestItems } from '../domain/heaviest'
 import type { ItemDefinition, ItemStack } from '../domain/item'
 import { useWeightFormat } from './use-weight'
-import './catalogue.css'
+import '@/shared/ui/page-card.css'
+import './balance.css'
 
 /**
  * The "Balanza": carried weight on a track notched at STR×5, ×10 and ×15, in the reader's unit.
@@ -46,7 +47,11 @@ export function Balance({
     stackName(stack, definitions.get(stack.definition_id)!, i18n.language),
   )
   return (
-    <section className={`balance balance-${state.status}`} aria-labelledby="balance-title">
+    <section
+      className="balance page-card"
+      data-status={state.status}
+      aria-labelledby="balance-title"
+    >
       <div className="balance-head">
         <Text fw={600} id="balance-title">
           {t('inventory.load.title')}

@@ -1,0 +1,222 @@
+/* RYT-107: the shop's interior as a banner. Its words stand on a scrim that is dark in every theme and
+   strong enough (0.78 where they begin) for cream letters over any picture. */
+.shop-banner-card {
+  overflow: hidden;
+  border-radius: var(--r-3);
+  background: var(--page-body);
+  box-shadow: var(--page-lift);
+}
+.shop-banner {
+  --banner-ink: #f5ebd6;
+  --banner-ink-soft: #e2d3b8;
+  --banner-scrim: 20 15 11;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  aspect-ratio: 4 / 3;
+  /* The width keeps the cap, which large text must not raise, from narrowing the banner. */
+  width: 100%;
+  max-height: min(16.25rem, 33vh);
+  background: var(--app-raised);
+  color: var(--banner-ink);
+}
+.shop-banner-open {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: var(--app-raised);
+  cursor: zoom-in;
+}
+.shop-banner-open:is(.is-loading, .is-painted) {
+  cursor: default;
+}
+.shop-banner-open img,
+.shop-drop-preview img,
+.shop-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.shop-banner-open.is-painted img {
+  object-position: center 40%;
+}
+.shop-banner-open:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: -3px;
+}
+.shop-banner-overlay {
+  position: relative;
+  width: 100%;
+  padding: 32px 16px 12px;
+  background: linear-gradient(
+    to bottom,
+    rgb(var(--banner-scrim) / 0) 0,
+    rgb(var(--banner-scrim) / 0.78) 32px,
+    rgb(var(--banner-scrim) / 0.92) 100%
+  );
+  /* A tap beside the name and the badges reaches the picture under them. */
+  pointer-events: none;
+}
+.shop-banner-overlay :is(button, [tabindex], a) {
+  pointer-events: auto;
+}
+.shop-banner-title {
+  display: grid;
+  gap: 2px;
+}
+.shop-banner .shop-title {
+  color: inherit;
+}
+.shop-banner .shop-picker-trigger[data-expanded] {
+  background: rgb(var(--banner-scrim) / 0.6);
+}
+.shop-banner .shop-kind {
+  color: var(--banner-ink-soft);
+}
+.shop-banner .mantine-Badge-root {
+  border: 1px solid var(--banner-ink-soft);
+  background: rgb(var(--banner-scrim) / 0.72);
+  color: var(--banner-ink);
+}
+.shop-banner-view {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--banner-ink-soft);
+  border-radius: var(--r-2);
+  background: rgb(var(--banner-scrim) / 0.72);
+  color: var(--banner-ink);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  pointer-events: none;
+}
+.shop-banner-after {
+  display: grid;
+  gap: 6px;
+  padding: 12px 16px 14px;
+}
+@media (min-width: 48em) {
+  .shop-banner {
+    aspect-ratio: 3 / 1;
+  }
+  .shop-banner-overlay {
+    padding: 56px 22px 16px;
+  }
+  .shop-banner-after {
+    padding-inline: 22px;
+  }
+}
+/* RYT-108: on a phone lying down the cap would cut large text, so the banner grows with it. */
+@media (max-height: 30em) {
+  .shop-banner {
+    aspect-ratio: auto;
+    min-height: 8rem;
+    max-height: none;
+  }
+  .shop-banner-overlay {
+    padding-top: 24px;
+  }
+}
+
+/* A shop in a list. */
+.shop-thumb {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: var(--r-1);
+  background: var(--app-raised);
+}
+/* The foot of a painted interior is the dark ground of its banner's words. */
+.shop-thumb[data-painted] img {
+  height: 155%;
+}
+
+/* The DM's picture field: a place for a picture around the native input, then the picture. */
+.shop-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.shop-drop {
+  display: grid;
+  gap: 12px;
+}
+.shop-drop-target {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 88px;
+  padding: 12px 14px;
+  border: 2px dashed var(--hollow-edge);
+  border-radius: var(--r-2);
+  cursor: pointer;
+}
+.shop-drop-target > svg {
+  flex: none;
+  color: var(--app-muted);
+}
+.shop-drop[data-dragging] .shop-drop-target {
+  border-color: var(--mark);
+  background: var(--app-select-tint);
+}
+.shop-drop :is(.shop-drop-target, .btn):has(.shop-file:focus-visible) {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+}
+.shop-drop-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.shop-drop-title {
+  font-weight: 600;
+}
+.shop-drop-help {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.shop-drop-preview {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 1;
+  max-height: min(16.25rem, 33vh);
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--r-2);
+  background: var(--app-raised);
+  box-shadow: 0 0 0 1px var(--hairline);
+  cursor: zoom-in;
+}
+.shop-drop-preview:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+}
+.shop-drop[data-dragging] .shop-drop-preview {
+  box-shadow: 0 0 0 3px var(--mark);
+}
+.shop-drop-status:empty {
+  margin: 0;
+}
+.shop-drop-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  color: var(--danger);
+}

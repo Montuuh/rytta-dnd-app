@@ -22,7 +22,7 @@ function Group({
   const id = `tr-group-${kind}`
   return (
     <section aria-labelledby={id} className="tr-group" data-class={kind}>
-      <h3 id={id} tabIndex={-1} className="tr-h">
+      <h3 id={id} tabIndex={-1} className="eco-h">
         <Icon size={16} aria-hidden="true" />
         {t(`economy.class.${kind}`)}
         <span className="tr-h-count tabular">{findings.length}</span>
@@ -81,10 +81,10 @@ export function FindingsList({
         <div className="tr-more">
           <Button
             variant="subtle"
-            className="tr-more-toggle"
+            className="eco-more tr-more-toggle"
             aria-expanded={open}
             aria-controls={regionId}
-            rightSection={<ChevronDown size={16} aria-hidden="true" className="tr-chevron" />}
+            rightSection={<ChevronDown size={16} aria-hidden="true" className="eco-chev" />}
             onClick={() => setOpen((value) => !value)}
           >
             {t('economy.more.line', { list })}

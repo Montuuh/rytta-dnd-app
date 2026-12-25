@@ -38,6 +38,8 @@ import { Stepper } from '../stepper'
 import { PriceRows } from './price-rows'
 import { useMarketText } from './use-market-text'
 import { ShopGlyph } from '@/shared/ui/glyphs/drawings/shop'
+import '@/shared/ui/rows.css'
+import '../sheet.css'
 import './market.css'
 
 type Choice = TemplateKey | 'blank'
@@ -171,16 +173,16 @@ export function NewEventSheet({
   const body = (
     <>
       <Radio.Group
-        className="mk-field"
+        className="eco-field"
         value={choice}
         onChange={(value) => {
           edited()
           pick(value as Choice)
         }}
         label={t('market.template.label')}
-        classNames={{ label: 'mk-legend' }}
+        classNames={{ label: 'eco-legend' }}
       >
-        <div className="mk-templates">
+        <div className="rows">
           {[...templates.map((entry) => entry.key), 'blank' as const].map((key) => {
             const template = templates.find((entry) => entry.key === key)
             return (
@@ -211,7 +213,7 @@ export function NewEventSheet({
       />
 
       <Checkbox.Group
-        className="mk-field"
+        className="eco-field"
         label={t('market.categories.legend')}
         description={
           <Button
@@ -221,7 +223,6 @@ export function NewEventSheet({
                 : t('market.categories.allName')
             }
             variant="subtle"
-            color="gray"
             className="mk-toggle"
             disabled={blocked}
             onClick={() =>
@@ -236,16 +237,16 @@ export function NewEventSheet({
               : t('market.categories.all')}
           </Button>
         }
-        classNames={{ label: 'mk-legend', description: 'mk-group-toggle' }}
+        classNames={{ label: 'eco-legend', description: 'mk-group-toggle' }}
         value={draft.categories}
         onChange={(value) => change({ categories: value as MarketCategory[] })}
       >
-        <div className="mk-checks mk-checks-two">
+        <div className="rows mk-checks-two">
           {categoryList.map((key) => (
             <Checkbox
               key={key}
               value={key}
-              className="mk-check"
+              className="eco-check"
               disabled={blocked}
               label={text.capitalize(text.category(key))}
             />
@@ -254,7 +255,7 @@ export function NewEventSheet({
       </Checkbox.Group>
 
       {shops.length === 0 ? (
-        <Empty className="mk-empty tw:border tw:border-border">
+        <Empty className="eco-empty">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <ShopGlyph aria-hidden="true" />
@@ -270,7 +271,7 @@ export function NewEventSheet({
         </Empty>
       ) : (
         <Checkbox.Group
-          className="mk-field"
+          className="eco-field"
           label={t('market.shops.legend')}
           description={
             shops.length > 1 ? (
@@ -281,7 +282,6 @@ export function NewEventSheet({
                     : t('market.shops.allName')
                 }
                 variant="subtle"
-                color="gray"
                 className="mk-toggle"
                 disabled={blocked}
                 onClick={() =>
@@ -297,16 +297,16 @@ export function NewEventSheet({
               </Button>
             ) : undefined
           }
-          classNames={{ label: 'mk-legend', description: 'mk-group-toggle' }}
+          classNames={{ label: 'eco-legend', description: 'mk-group-toggle' }}
           value={draft.shopIds}
           onChange={(value) => change({ shopIds: value })}
         >
-          <div className="mk-checks">
+          <div className="rows">
             {shops.map((shop) => (
               <Checkbox
                 key={shop.id}
                 value={shop.id}
-                className="mk-check"
+                className="eco-check"
                 disabled={blocked}
                 label={<span className="user-copy">{shop.name}</span>}
               />
@@ -315,8 +315,8 @@ export function NewEventSheet({
         </Checkbox.Group>
       )}
 
-      <div className="mk-field">
-        <span className="mk-legend" id="mk-percent-label">
+      <div className="eco-field">
+        <span className="eco-legend" id="mk-percent-label">
           {t('market.percent.label')}
         </span>
         <div className="mk-percent">
@@ -341,9 +341,14 @@ export function NewEventSheet({
           value={percentPresets.some((p) => p === draft.percent) ? String(draft.percent) : ''}
           onChange={(value) => change({ percent: Number(value) })}
         >
-          <div className="mk-presets" role="group" aria-label={t('market.percent.presets')}>
+          <div
+            className="key-strip mk-presets"
+            data-grow
+            role="group"
+            aria-label={t('market.percent.presets')}
+          >
             {percentPresets.map((value) => (
-              <Chip key={value} value={String(value)} variant="outline" disabled={blocked}>
+              <Chip key={value} value={String(value)} disabled={blocked}>
                 {text.percent(value)}
               </Chip>
             ))}
@@ -351,9 +356,9 @@ export function NewEventSheet({
         </Chip.Group>
       </div>
 
-      <div className="mk-field">
+      <div className="eco-field">
         <Switch
-          className="mk-switch"
+          className="eco-switch"
           label={t('market.line.switch')}
           checked={lineOn}
           disabled={blocked}
@@ -381,7 +386,7 @@ export function NewEventSheet({
       </div>
 
       <section className="mk-preview" aria-labelledby="mk-preview-title">
-        <h3 id="mk-preview-title" className="mk-h">
+        <h3 id="mk-preview-title" className="eco-h">
           {t('market.preview.title')}
         </h3>
         <p className="mk-count tabular" role="status">
@@ -401,9 +406,9 @@ export function NewEventSheet({
   )
 
   const footer = (
-    <div className="mk-actions">
+    <div className="eco-actions">
       {issue && (
-        <p className="mk-wait" role="status">
+        <p className="eco-wait" role="status">
           {t(`market.wait.${issue}` as 'market.wait.name', { limit: ACTIVE_LIMIT })}
         </p>
       )}
@@ -427,13 +432,13 @@ export function NewEventSheet({
     closeOnClickOutside: !start.isPending,
     closeButtonProps: { 'aria-label': t('common.close'), size: 44 },
     classNames: {
-      content: phone ? 'mk-drawer mk-drawer-bottom' : 'mk-drawer',
-      body: 'mk-drawer-body',
+      content: 'eco-drawer',
+      body: 'eco-drawer-body',
     },
   }
   const inner = (
     <>
-      <div className="mk-scroll">{body}</div>
+      <div className="eco-scroll">{body}</div>
       {footer}
     </>
   )

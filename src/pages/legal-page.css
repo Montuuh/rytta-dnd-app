@@ -10,8 +10,8 @@
 
 .legal a {
   color: var(--app-text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration: underline 1px var(--quiet-line);
+  text-underline-offset: 4px;
 }
 
 .legal-back {
@@ -39,10 +39,8 @@
   gap: 2px;
   margin-bottom: 20px;
   padding: 12px 14px;
-  border: 1px solid var(--mark);
-  border-left-width: 4px;
-  border-radius: var(--r-2);
-  background: var(--app-surface);
+  background: var(--app-select-tint);
+  box-shadow: var(--select-rail);
   font-size: var(--fs-meta);
   line-height: 1.45;
 }
@@ -78,16 +76,14 @@
 .legal blockquote {
   margin: 0 0 12px;
   padding: 10px 14px;
-  border-left: 3px solid var(--app-border);
-  background: var(--app-surface);
-  border-radius: 0 var(--r-2) var(--r-2) 0;
+  border-left: 3px solid var(--rule);
   font-size: var(--fs-meta);
 }
 
 .legal-foot {
   margin-top: 36px;
   padding-top: 16px;
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--rule);
 }
 
 .legal-foot a {
@@ -115,8 +111,8 @@
   min-height: 44px;
   color: var(--app-muted);
   font-size: var(--fs-meta);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration: underline 1px var(--quiet-line);
+  text-underline-offset: 4px;
 }
 
 .legal-links a:hover {

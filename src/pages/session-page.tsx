@@ -1,17 +1,7 @@
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { notifications } from '@mantine/notifications'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  Alert,
-  Button,
-  Group,
-  NativeSelect,
-  Paper,
-  Stack,
-  Text,
-  Textarea,
-  Title,
-} from '@mantine/core'
+import { Alert, Button, Group, NativeSelect, Stack, Text, Textarea, Title } from '@mantine/core'
 import { Link, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
@@ -58,6 +48,7 @@ import { usePromiseTools } from '@/shared/ui/promise-context'
 import { UnsavedDialog } from '@/shared/ui/unsaved-dialog'
 import { useKeptNotice, useWaysOut, type WayOut } from '@/shared/ui/use-ways-out'
 import { PartBoundary } from '@/shared/ui/part-boundary'
+import '@/shared/ui/page-card.css'
 import './session-page.css'
 
 function useContinuity() {
@@ -249,7 +240,7 @@ function DmJournal() {
       {saved.data && (
         <>
           {saved.data.revision > 0 ? (
-            <Paper p="lg">
+            <div className="page-card">
               <Stack>
                 {saved.data.lastEncounter && (
                   <div>
@@ -277,7 +268,7 @@ function DmJournal() {
                 <JournalField label={t('session.note')} value={saved.data.privateNote} />
                 <OldRecap saved={saved.data} />
               </Stack>
-            </Paper>
+            </div>
           ) : (
             <JournalExample />
           )}
@@ -665,93 +656,91 @@ function CloseSession({
         </Group>
       )}
       {!last && (
-        <Paper p="md">
-          <Stack>
-            {step === 0 && (
-              <>
+        <Stack>
+          {step === 0 && (
+            <>
+              <QueryFeedback
+                pending={list.isPending}
+                error={list.isError}
+                cause={list.error}
+                retry={() => void list.refetch()}
+              />
+              <NativeSelect
+                label={t('session.encounter')}
+                value={encounterId}
+                onChange={(e) => setEncounter(e.currentTarget.value)}
+                data={[
+                  { value: '', label: t('session.none') },
+                  ...(list.data ?? []).map((e) => ({ value: e.id, label: e.name })),
+                ]}
+              />
+              {encounterId && <EncounterReview id={encounterId} />}
+            </>
+          )}
+          {step === 1 && (
+            <>
+              {encounterId && (
+                <PlannedReward id={encounterId} pending={pendingReward} onAdd={setReward} />
+              )}
+              {promises ? (
+                <promises.SessionPromises
+                  campaignId={campaign.id}
+                  encounterId={encounterId || null}
+                />
+              ) : (
+                <Textarea
+                  label={t('session.pending')}
+                  maxLength={2000}
+                  value={pendingReward}
+                  onChange={(e) => setReward(e.currentTarget.value)}
+                  autosize
+                  minRows={2}
+                />
+              )}
+              <Button variant="light" w="fit-content" onClick={() => setGiving(true)}>
+                {t('session.distribute')}
+              </Button>
+              {delivered && <Text role="status">{t('session.delivered')}</Text>}
+              {giving && (
                 <QueryFeedback
-                  pending={list.isPending}
-                  error={list.isError}
-                  cause={list.error}
-                  retry={() => void list.refetch()}
+                  pending={catalogue.isPending}
+                  error={catalogue.isError}
+                  cause={catalogue.error}
+                  retry={() => void catalogue.refetch()}
                 />
-                <NativeSelect
-                  label={t('session.encounter')}
-                  value={encounterId}
-                  onChange={(e) => setEncounter(e.currentTarget.value)}
-                  data={[
-                    { value: '', label: t('session.none') },
-                    ...(list.data ?? []).map((e) => ({ value: e.id, label: e.name })),
-                  ]}
+              )}
+              {giving && catalogue.data && (
+                <LootDrawer
+                  campaignId={campaign.id}
+                  items={catalogue.data.filter((item) => !item.archived)}
+                  onClose={() => setGiving(false)}
+                  onDelivered={() => setDelivered(true)}
                 />
-                {encounterId && <EncounterReview id={encounterId} />}
-              </>
-            )}
-            {step === 1 && (
-              <>
-                {encounterId && (
-                  <PlannedReward id={encounterId} pending={pendingReward} onAdd={setReward} />
-                )}
-                {promises ? (
-                  <promises.SessionPromises
-                    campaignId={campaign.id}
-                    encounterId={encounterId || null}
-                  />
-                ) : (
-                  <Textarea
-                    label={t('session.pending')}
-                    maxLength={2000}
-                    value={pendingReward}
-                    onChange={(e) => setReward(e.currentTarget.value)}
-                    autosize
-                    minRows={2}
-                  />
-                )}
-                <Button variant="light" w="fit-content" onClick={() => setGiving(true)}>
-                  {t('session.distribute')}
-                </Button>
-                {delivered && <Text role="status">{t('session.delivered')}</Text>}
-                {giving && (
-                  <QueryFeedback
-                    pending={catalogue.isPending}
-                    error={catalogue.isError}
-                    cause={catalogue.error}
-                    retry={() => void catalogue.refetch()}
-                  />
-                )}
-                {giving && catalogue.data && (
-                  <LootDrawer
-                    campaignId={campaign.id}
-                    items={catalogue.data.filter((item) => !item.archived)}
-                    onClose={() => setGiving(false)}
-                    onDelivered={() => setDelivered(true)}
-                  />
-                )}
-              </>
-            )}
-            {step === 2 && (
-              <>
-                <Textarea
-                  label={t('session.note')}
-                  description={t('session.private')}
-                  maxLength={2000}
-                  autosize
-                  minRows={3}
-                  value={privateNote}
-                  onChange={(e) => setNote(e.currentTarget.value)}
-                />
-                <Textarea
-                  label={t('session.scene')}
-                  maxLength={2000}
-                  value={nextScene}
-                  onChange={(e) => setScene(e.currentTarget.value)}
-                  autosize
-                  minRows={1}
-                />
-              </>
-            )}
-          </Stack>
-        </Paper>
+              )}
+            </>
+          )}
+          {step === 2 && (
+            <>
+              <Textarea
+                label={t('session.note')}
+                description={t('session.private')}
+                maxLength={2000}
+                autosize
+                minRows={3}
+                value={privateNote}
+                onChange={(e) => setNote(e.currentTarget.value)}
+              />
+              <Textarea
+                label={t('session.scene')}
+                maxLength={2000}
+                value={nextScene}
+                onChange={(e) => setScene(e.currentTarget.value)}
+                autosize
+                minRows={1}
+              />
+            </>
+          )}
+        </Stack>
       )}
       {last && (
         <PartBoundary look="panel">

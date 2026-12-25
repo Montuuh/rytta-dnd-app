@@ -1,13 +1,13 @@
 import type { ReactNode, Ref } from 'react'
 import { UnstyledButton } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
-import { ItemThing } from '@/features/inventory'
+import { LyingThing } from '@/features/inventory'
 import { thingName, type Thing } from '../domain/things'
 
 /** From this many things on, looking for one needs a field. */
 export const searchFrom = 25
 
-/** One thing on the wood: its painting, how many, its name and, for a while, who took from it. */
+/** One thing on the wood: its painting, its name, how many and, for a while, who took from it. */
 export function ThingTile({
   thing,
   recent,
@@ -24,15 +24,17 @@ export function ThingTile({
 }) {
   const { t, i18n } = useTranslation()
   const name = thingName(thing, i18n.language)
+  const line = recent && <span className="stash-thing-recent user-copy">{recent}</span>
   if (!onOpen)
     return (
-      <span className="stash-thing stash-thing-gone" aria-hidden="true">
-        <span className="stash-thing-art">
-          <ItemThing item={thing.definition} image={thing.image_path} />
-          {face}
-        </span>
-        <span className="stash-thing-name user-copy">{name}</span>
-        {recent && <span className="stash-thing-recent user-copy">{recent}</span>}
+      <span className="lying stash-thing stash-thing-gone" aria-hidden="true">
+        <LyingThing
+          item={thing.definition}
+          image={thing.image_path}
+          name={name}
+          corner={face}
+          line={line}
+        />
       </span>
     )
   const label = t('inventory.tileLabel', {
@@ -43,18 +45,19 @@ export function ThingTile({
   return (
     <UnstyledButton
       ref={ref}
-      className="stash-thing"
+      className="lying stash-thing"
       data-thing={thing.key}
       aria-label={recent ? `${label}. ${recent}` : label}
       onClick={onOpen}
     >
-      <span className="stash-thing-art">
-        <ItemThing item={thing.definition} image={thing.image_path} />
-        {face}
-      </span>
-      <span className="stash-thing-name user-copy">{name}</span>
-      {thing.quantity > 1 && <span className="stash-seal">{thing.quantity}</span>}
-      {recent && <span className="stash-thing-recent user-copy">{recent}</span>}
+      <LyingThing
+        item={thing.definition}
+        image={thing.image_path}
+        name={name}
+        quantity={thing.quantity}
+        corner={face}
+        line={line}
+      />
     </UnstyledButton>
   )
 }

@@ -1620,7 +1620,10 @@ function EditorBody({
               </Menu.Dropdown>
             </Menu>
           ) : null}
-          <TableProjectionButton campaignId={campaignId} />
+          <TableProjectionButton
+            campaignId={campaignId}
+            short={phone ? t('combat.view.screen') : undefined}
+          />
         </div>
       </header>
       {stale && (
@@ -1823,7 +1826,7 @@ function EditorBody({
                 </button>
               </div>
             )}
-            <div className="tt-zoom" role="group" aria-label={t('tabletop.zoom.label')}>
+            <div className="tt-zoom key-strip" role="group" aria-label={t('tabletop.zoom.label')}>
               <button
                 type="button"
                 className="tt-icon-button"
@@ -1859,14 +1862,19 @@ function EditorBody({
         </div>
         {!phone && (
           <aside className="tt-dock" aria-label={t('tabletop.dock')}>
-            <div className="tt-tabs" role="group" aria-label={t('tabletop.panels')}>
+            <div
+              className="tt-tabs key-strip"
+              data-grow={compact || undefined}
+              role="group"
+              aria-label={t('tabletop.panels')}
+            >
               {panels.map(({ key, icon: Icon }) => (
                 <button
                   key={key}
                   type="button"
                   aria-expanded={!selected && panel === key}
                   aria-controls="tt-sheet"
-                  className={`tt-tab ${!selected && panel === key ? 'is-active' : ''}`}
+                  className="tt-tab"
                   onClick={() => {
                     setSelectedId(null)
                     setPanel(panel === key && !selected ? null : key)

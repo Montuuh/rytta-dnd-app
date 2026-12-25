@@ -127,7 +127,7 @@ export function ConnectGuidePage() {
           {t('aiGuide.address')}
         </h2>
         <div className="ai-guide-url-row">
-          <code className="ai-guide-url">{address.data ?? 'https://mcp.rytta.app'}</code>
+          <code className="hollow ai-guide-url">{address.data ?? 'https://mcp.rytta.app'}</code>
           <CopyButton value={address.data ?? 'https://mcp.rytta.app'}>
             {({ copied, copy }) => (
               <Button

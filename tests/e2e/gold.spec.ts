@@ -41,7 +41,7 @@ async function audit(page: Page, name: string | RegExp) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   expect(
     await dialog.evaluate((node) => {
-      const scroll = node.querySelector('.gd-scroll')
+      const scroll = node.querySelector('.eco-scroll')
       return !scroll || scroll.scrollWidth <= node.clientWidth
     }),
   ).toBe(true)
@@ -890,7 +890,7 @@ test('RYT-211 the side drawer fills the height at 820 and the sheet stops short 
   await dialog.evaluate((node) =>
     Promise.all(node.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => null))),
   )
-  const box = (await page.locator('.gd-drawer').boundingBox())!
+  const box = (await page.locator('.eco-drawer').boundingBox())!
   const viewport = page.viewportSize()!
   if (info.project.name === 'identity-tablet') {
     expect(Math.round(box.y + box.height)).toBeGreaterThanOrEqual(viewport.height - 1)

@@ -1,34 +1,16 @@
 /* RYT-262 (B11): the campaign's cover among its settings: the row with the painting it has now, the
    sheet with the eight and the line that says what changed. */
-.cover-sheet .mantine-Drawer-content,
-.cover-sheet .mantine-Drawer-header {
-  background: var(--app-surface);
-}
-
-.cover-sheet[data-position='bottom'] .mantine-Drawer-content {
-  flex: 0 0 auto;
-  width: 100%;
-  max-width: 100%;
-  height: auto;
-  max-height: 86dvh;
-  margin-top: auto;
-  border-radius: var(--r-3) var(--r-3) 0 0;
-}
-
 .cover-sheet .mantine-Drawer-header {
   gap: 4px;
 }
 
 .cover-sheet .mantine-Drawer-title {
   flex: 1 1 auto;
-  font-family: var(--mantine-font-family-headings);
-  font-size: var(--fs-h3);
 }
 
 .cover-sheet-back {
   flex: none;
   margin-inline-start: -10px;
-  color: var(--app-text);
 }
 
 .cover-sheet-close {
@@ -109,12 +91,6 @@
   overflow: visible;
 }
 
-.cover-row {
-  width: 100%;
-  min-height: 76px;
-  text-align: start;
-}
-
 .cover-row-art {
   position: relative;
   flex: none;
@@ -123,22 +99,6 @@
   overflow: hidden;
   border-radius: var(--r-1);
   background: var(--app-raised);
-}
-
-.cover-row-text {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: grid;
-}
-
-.cover-row-label {
-  font-weight: 600;
-}
-
-.cover-row-name {
-  font-size: var(--fs-meta);
-  color: var(--app-muted);
-  overflow-wrap: anywhere;
 }
 
 /* A link of the side list with the painting at its end. */

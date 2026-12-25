@@ -1,6 +1,6 @@
 import { useId, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react'
 import { ActionIcon, NumberInput } from '@mantine/core'
-import { Bookmark, Check, Minus, Plus, type LucideIcon } from 'lucide-react'
+import { Bookmark, Minus, Plus, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   challengeRatings,
@@ -17,7 +17,7 @@ import './bestiary-widgets.css'
 /**
  * Bestiary instruments (RYT-051): the tabletop vocabulary the bestiary uses instead of generic
  * pills, segmented controls and selects. Every choice is a native radio or checkbox inside a
- * painted label (keyboard, forms and screen readers work as usual); numbers are dials with
+ * key that stays down (keyboard, forms and screen readers work as usual); numbers are dials with
  * 44px steppers (hold for ±5) around a typed field.
  */
 
@@ -48,8 +48,8 @@ export function FavouriteMark({ size = 18 }: { size?: number }) {
 type TileOption<T extends string> = { value: T; content: ReactNode; disabled?: boolean }
 
 /**
- * A fieldset of painted tiles. `multiple` uses checkboxes, otherwise radios (arrow keys move the
- * choice). The checked tile has an accent border and a check seal, never colour alone.
+ * A fieldset of keys. `multiple` uses checkboxes, otherwise radios (arrow keys move the choice).
+ * What is chosen stays down with a line under it, never colour alone.
  */
 export function TileGroup<T extends string>(
   props: {
@@ -57,14 +57,13 @@ export function TileGroup<T extends string>(
     options: TileOption<T>[]
     className?: string
     hideLegend?: boolean
-    seal?: boolean
   } & (
     | { multiple: true; value: readonly T[]; onChange: (value: T[]) => void }
     | { multiple?: false; value: T; onChange: (value: T) => void }
   ),
 ) {
   const name = useId()
-  const { legend, options, className, hideLegend, seal = true } = props
+  const { legend, options, className, hideLegend } = props
   const checked = (value: T) =>
     props.multiple ? props.value.includes(value) : props.value === value
   return (
@@ -95,11 +94,6 @@ export function TileGroup<T extends string>(
               }}
             />
             {option.content}
-            {seal && (
-              <span className="bst-tile-seal" aria-hidden="true">
-                <Check size={12} strokeWidth={3} />
-              </span>
-            )}
           </label>
         ))}
       </div>
@@ -109,7 +103,7 @@ export function TileGroup<T extends string>(
 
 /** Creature types as glyph tiles. */
 export function TypeTiles(
-  props: { legend: ReactNode; compact?: boolean } & (
+  props: { legend: ReactNode } & (
     | { multiple: true; value: readonly CreatureType[]; onChange: (value: CreatureType[]) => void }
     | { multiple?: false; value: CreatureType; onChange: (value: CreatureType) => void }
   ),
@@ -121,19 +115,16 @@ export function TypeTiles(
       value: type,
       content: (
         <span className="bst-type">
-          <span className="bst-type-glyph" aria-hidden="true">
-            <Icon size={18} />
-          </span>
+          <Icon size={22} aria-hidden="true" />
           <span className="bst-type-name">{t(`bestiary.type.${type}`)}</span>
         </span>
       ),
     }
   })
-  const className = `bst-type-tiles${props.compact ? ' is-compact' : ''}`
   return props.multiple ? (
     <TileGroup
       legend={props.legend}
-      className={className}
+      className="bst-type-tiles"
       options={options}
       multiple
       value={props.value}
@@ -142,7 +133,7 @@ export function TypeTiles(
   ) : (
     <TileGroup
       legend={props.legend}
-      className={className}
+      className="bst-type-tiles"
       options={options}
       value={props.value}
       onChange={props.onChange}
@@ -432,7 +423,7 @@ export function CrDial({
       <span className="bst-tiles-legend" id={labelId}>
         {label}
       </span>
-      <div className="bst-cr-dial-row">
+      <div className="bst-cr-dial-row hollow">
         <StepButton
           label={t('bestiary.dial.less', { label })}
           disabled={at === 0}

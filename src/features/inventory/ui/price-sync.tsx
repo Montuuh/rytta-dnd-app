@@ -1,13 +1,14 @@
 import { formatGp } from '@/shared/lib/money'
 import { useRef, useState } from 'react'
-import { Alert, Button, Checkbox, Group, Loader, Stack, Text } from '@mantine/core'
+import { Alert, Button, Checkbox, Loader, Stack, Text } from '@mantine/core'
 import { Modal } from '@/shared/ui/overlays'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { useTranslation } from 'react-i18next'
 import { useItemLifecycle } from '../api'
 import type { DefinitionImpact } from '../data/repository'
 import { newRequestId } from '@/shared/lib/request-id'
-import { ShopGlyph } from '@/shared/ui/glyphs/drawings/shop'
+import '@/shared/ui/rows.css'
+import './way-rows.css'
 
 /** After a value change, offer to carry the new price to the shops that still sell the item. */
 export function PriceSyncDialog({
@@ -61,36 +62,29 @@ export function PriceSyncDialog({
         <Text className="user-copy">
           {t('lifecycle.syncBody', { name, value: formatGp(price, i18n.language) })}
         </Text>
-        <Checkbox.Group
-          label={t('lifecycle.syncShops')}
-          value={chosen}
-          onChange={setChosen}
-          className="sync-list"
-        >
-          <Stack gap={6} mt={6}>
+        <Checkbox.Group label={t('lifecycle.syncShops')} value={chosen} onChange={setChosen}>
+          <div className="rows price-sync">
             {listings.map((listing) => (
-              <Checkbox.Card
-                key={listing.id}
-                value={listing.id}
-                className="sync-row"
-                disabled={syncPrices.isPending}
-              >
-                <Group wrap="nowrap" gap="sm" align="center">
+              <div key={listing.id} className="rows-line">
+                <Checkbox.Card
+                  value={listing.id}
+                  className="rows-press"
+                  disabled={syncPrices.isPending}
+                >
                   <Checkbox.Indicator />
-                  <ShopGlyph size={20} aria-hidden="true" className="sync-row-icon" />
-                  <span className="sync-row-body">
-                    <span className="sync-row-name user-copy">{listing.shop_name}</span>
-                    <span className="sync-row-price">
+                  <span className="rows-words">
+                    <span className="rows-name user-copy">{listing.shop_name}</span>
+                    <span className="rows-note tabular">
                       <span>{t('lifecycle.syncCurrent')} </span>
                       <s>{t('store.value', { value: formatGp(listing.price, i18n.language) })}</s>
                       <span aria-hidden="true"> → </span>
                       <strong>{t('store.value', { value: formatGp(price, i18n.language) })}</strong>
                     </span>
                   </span>
-                </Group>
-              </Checkbox.Card>
+                </Checkbox.Card>
+              </div>
             ))}
-          </Stack>
+          </div>
         </Checkbox.Group>
         {syncPrices.isError && (
           <Alert color="red" role="alert">

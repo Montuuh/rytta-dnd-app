@@ -1,0 +1,315 @@
+/* RYT-271: the card of one stack, one level deep: read (item-readout.css), then acted on. */
+.item-card-drawer {
+  background: var(--app-bg);
+}
+.item-card-drawer .mantine-Drawer-header {
+  gap: 8px;
+}
+.item-card-tools {
+  margin-inline-start: auto;
+}
+.item-card {
+  container: item-card / inline-size;
+  display: grid;
+  gap: 14px;
+}
+.item-card-count {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: var(--fs-h2);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.item-card-count small {
+  color: var(--app-muted);
+  font-family: var(--mantine-font-family);
+  font-size: var(--fs-meta);
+  font-weight: 400;
+}
+.item-card-rarity,
+.item-card-original {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.item-card-original {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+.item-card > .fact-lines {
+  border-bottom: 1px solid var(--hairline);
+}
+.item-card-notes {
+  display: grid;
+  gap: 2px;
+  padding-top: 12px;
+  border-top: 1px solid var(--hairline);
+}
+.item-card-actions {
+  display: grid;
+  gap: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+.item-card-live:empty {
+  position: absolute;
+}
+.item-card-effect {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  margin: 0;
+  font-weight: 600;
+  text-align: center;
+}
+.item-card-effect small {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+  font-weight: 500;
+}
+/* Two actions that weigh the same, side by side while their words fit. */
+.item-card-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 6px;
+}
+.item-card-pair > .mantine-Button-root {
+  flex: 1 0 auto;
+  min-height: 44px;
+  padding-inline: 8px;
+}
+.item-card-amount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 4px 8px;
+}
+.item-card-amount .amount-row {
+  max-width: 11rem;
+}
+/* Level with the amount, over the line that says why it changed. */
+.item-card-all {
+  min-height: 44px;
+  margin-bottom: 4px;
+}
+
+/* A part that opens under its own line: leave in the stash, discard. */
+.item-card-discard {
+  border-top: 1px solid var(--hairline);
+}
+.item-card-actions > .item-card-discard + .item-card-discard {
+  margin-top: -14px;
+}
+.item-card-disclosure {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  font-weight: 600;
+}
+.item-card-disclosure > svg {
+  flex: none;
+  color: var(--app-muted);
+}
+.item-card-disclosure-word {
+  flex: 1;
+  min-width: 0;
+}
+.item-card-disclosure:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: -3px;
+}
+.item-card-disclosure[aria-expanded='true'] .item-card-chevron {
+  transform: rotate(180deg);
+}
+.item-card-discard-body {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 4px 0 12px;
+}
+.item-card-discard-body[hidden] {
+  display: none;
+}
+.item-card-share {
+  display: grid;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--hairline);
+}
+.item-card-share > .mantine-Button-root {
+  justify-self: start;
+}
+.item-card-share-title {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: var(--fs-h3);
+  font-weight: 600;
+}
+.item-card-share-title:focus {
+  outline: none;
+}
+.item-card-waiting {
+  color: var(--app-muted);
+  text-align: center;
+}
+/* The menu surface is too dark for the danger red as text; the icon carries it. */
+.item-card-menu .item-card-menu-danger .mantine-Menu-itemSection {
+  color: var(--danger);
+}
+
+/* What the last change did, with the way back while its fuse burns. */
+.card-result {
+  overflow: hidden;
+  padding: 8px 8px 0 12px;
+  border-radius: var(--r-2);
+  background: var(--page-body);
+  box-shadow: var(--page-lift);
+}
+.card-result-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 5px;
+}
+.card-result-text {
+  flex: 1;
+  min-width: 0;
+}
+.card-result-fuse {
+  display: block;
+  height: 3px;
+  margin: 4px -8px 0 -12px;
+  background: var(--hollow);
+}
+.card-result-fuse > span {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  background: var(--success);
+  transition: transform 1s linear;
+}
+.undo-button {
+  flex: none;
+  padding-inline: 14px;
+}
+.undo-button svg {
+  flex: none;
+}
+
+/* The undo of the page, over its foot. */
+.undo-fuse {
+  position: fixed;
+  z-index: 150;
+  left: calc(50% - var(--aside-w) / 2);
+  bottom: max(12px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(560px, calc(100vw - var(--aside-w) - 24px));
+  overflow: hidden;
+  padding: 10px 6px 10px 16px;
+  border: 1px solid var(--leather-edge);
+  border-radius: var(--r-3);
+  background: var(--app-raised);
+  box-shadow: var(--lift-2);
+}
+@media (max-width: 47.99em) {
+  .has-bottom-nav .undo-fuse {
+    bottom: calc(var(--bottom-nav-h) + 10px + env(safe-area-inset-bottom));
+  }
+}
+.undo-fuse-line {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  transform-origin: left;
+  background: var(--mark);
+  transition: transform 1s linear;
+}
+.undo-fuse-message {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Hold to use: a disc of the main metal in a groove that fills while it is held. */
+.hold-seal-wrap {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.hold-seal {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.hold-seal-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(var(--mark) var(--seal-progress, 0deg), var(--hollow) 0);
+  box-shadow:
+    inset 0 0 0 1px var(--hollow-edge),
+    var(--hollow-shadow);
+}
+.hold-seal-face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 1px;
+  width: 80px;
+  height: 80px;
+  margin-top: -3px;
+  border: 1px solid var(--metal-edge);
+  border-radius: 50%;
+  background: var(--metal-body);
+  box-shadow: var(--metal-shadow);
+  color: var(--metal-ink);
+  font-size: var(--fs-meta);
+  font-weight: 700;
+  text-shadow: var(--metal-letter);
+  transition:
+    transform var(--press),
+    box-shadow var(--press);
+}
+.hold-seal:active:not([aria-disabled='true']) .hold-seal-face {
+  transform: translateY(2px);
+  box-shadow: var(--metal-shadow-pressed);
+}
+.hold-seal:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 3px;
+}
+.hold-seal[aria-disabled='true'] {
+  cursor: progress;
+  opacity: 0.6;
+}
+.hold-seal-hint {
+  color: var(--app-muted);
+  font-size: var(--fs-meta);
+}
+@media (prefers-reduced-motion: reduce) {
+  .undo-fuse-line,
+  .card-result-fuse > span {
+    transition: none;
+  }
+  .hold-seal:active:not([aria-disabled='true']) .hold-seal-face {
+    transform: none;
+    filter: brightness(0.88);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .item-card-chevron {
+    transition: transform 0.2s;
+  }
+}

@@ -58,7 +58,10 @@ export function FirstSteps({
                 </small>
               </span>
             ) : (
-              <Link to={to[name]} className="cov-step-words">
+              <Link
+                to={to[name]}
+                className={name === lead ? 'btn btn-metal cov-step-words' : 'cov-step-words'}
+              >
                 <span>{label}</span>
                 {name === 'told' && <small>{t('cover.step.toldHint')}</small>}
                 <ChevronRight size={18} aria-hidden="true" />

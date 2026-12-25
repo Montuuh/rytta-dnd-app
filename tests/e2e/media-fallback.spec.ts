@@ -162,7 +162,7 @@ test('RYT-200 shop shelves show the category painting when the item painting can
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await reachable(page)
   await page.goto(`./campaign/${campaignId}/shops?shop=${shopIds.market}`)
-  const tile = page.getByRole('button', { name: /^Poción de curación/ }).locator('.shop-glyph')
+  const tile = page.locator('.listing-card', { hasText: 'Poción de curación' }).locator('.thing')
   await expect(tile.locator('img')).toHaveAttribute(
     'src',
     /media\.rytta\.app\/paintings\/items\/basic\/thumbs\/potionOfHealing/,

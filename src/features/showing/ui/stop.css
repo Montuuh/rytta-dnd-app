@@ -35,17 +35,7 @@
   display: none;
 }
 .show-stop .mantine-Button-root {
-  height: auto;
-  min-height: 44px;
-  padding: 6px 12px;
-}
-.show-stop .mantine-Button-label {
-  white-space: normal;
-  line-height: 1.2;
-}
-.show-stop .mantine-Button-root[aria-disabled] {
-  cursor: default;
-  opacity: 0.62;
+  padding-inline: 12px;
 }
 
 /* In the place of "Mostrar", while that very picture is being shown. */
@@ -63,5 +53,5 @@
   gap: 10px;
 }
 .show-here > p > em {
-  color: var(--app-accent);
+  color: var(--app-muted);
 }

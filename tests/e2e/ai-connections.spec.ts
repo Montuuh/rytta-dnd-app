@@ -268,9 +268,9 @@ test('RYT-234 the DM reviews what their AI asked for, with Rytta’s numbers, an
   const settings = page.getByRole('button', { name: 'Ajustes de la campaña' })
   await settings.click()
   await expect(
-    page.getByRole('dialog', { name: 'Ajustes de la campaña' }).locator('.dm-row').filter({
-      hasText: 'IA externa',
-    }),
+    page
+      .getByRole('dialog', { name: 'Ajustes de la campaña' })
+      .getByRole('link', { name: /^IA externa/ }),
   ).toContainText('Solo DM')
   await page.keyboard.press('Escape')
   await expect(settings).toBeFocused()

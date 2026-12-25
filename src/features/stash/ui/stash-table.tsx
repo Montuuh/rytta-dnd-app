@@ -41,7 +41,7 @@ export function TableWaiting() {
       <span className="visually-hidden" role="status">
         {t('common.loading')}
       </span>
-      <div className="stash-grid" aria-hidden="true">
+      <div className="lying-grid" aria-hidden="true">
         {Array.from({ length: 6 }, (_, place) => (
           <span key={place} className="stash-place">
             <span />

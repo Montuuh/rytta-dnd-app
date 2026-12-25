@@ -30,7 +30,7 @@ export function EpisodePage({
   return (
     <div className="cov-episode">
       <div className="cov-episode-bar">
-        <Link to={chroniclesPath(campaign.id)}>
+        <Link to={chroniclesPath(campaign.id)} className="quiet-word">
           <ChevronLeft size={18} aria-hidden="true" />
           {t('chronicles.place.cover')}
         </Link>
@@ -112,7 +112,7 @@ function EpisodeSheet({
       ) : (
         <p className="cov-by">{t('cover.notTold')}</p>
       )}
-      <Link className="cov-quiet" to={`${placePath(campaign.id, 'book')}?c=${entry.id}`}>
+      <Link className="cov-quiet quiet-word" to={`${placePath(campaign.id, 'book')}?c=${entry.id}`}>
         {entry.written ? t('cover.readChapter') : t('cover.wholeChapter')}
       </Link>
     </article>

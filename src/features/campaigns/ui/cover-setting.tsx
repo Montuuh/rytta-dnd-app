@@ -11,6 +11,7 @@ import { CampaignCoverArt } from './campaign-cover'
 import { CoverLineAction } from './cover-line-action'
 import { CoverPicker } from './cover-picker'
 import { useCoverSetting, type CoverAsk, type CoverSetting } from './use-cover-setting'
+import '@/shared/ui/rows.css'
 import './cover-setting.css'
 
 /**
@@ -51,7 +52,7 @@ export function CoverSheet({
       onClose={onBack ?? onClose}
       position={wide ? 'right' : 'bottom'}
       size={wide ? '24rem' : 'auto'}
-      className="cover-sheet"
+      className="bottom-sheet cover-sheet"
       data-position={wide ? 'right' : 'bottom'}
       returnFocus={false}
     >
@@ -122,10 +123,10 @@ export function CoverRow({
 }) {
   const { t } = useTranslation()
   return (
-    <li>
+    <li className="rows-line">
       <UnstyledButton
         ref={buttonRef}
-        className="dm-row cover-row"
+        className="rows-press"
         aria-haspopup="dialog"
         aria-expanded={expanded}
         onClick={onOpen}
@@ -133,11 +134,11 @@ export function CoverRow({
         <span className="cover-row-art">
           <CampaignCoverArt cover={setting.shown} />
         </span>
-        <span className="cover-row-text">
-          <span className="cover-row-label">{t('start.create.cover')}</span>{' '}
-          <span className="cover-row-name">{setting.name}</span>
+        <span className="rows-words">
+          <span className="rows-name">{t('start.create.cover')}</span>{' '}
+          <span className="rows-note">{setting.name}</span>
         </span>
-        <ChevronRight size={18} aria-hidden="true" className="dm-row-chevron" />
+        <ChevronRight size={18} aria-hidden="true" />
       </UnstyledButton>
     </li>
   )
@@ -171,7 +172,7 @@ export function CoverNavEntry() {
           stopEarlyEscape.current = closeOnEscapeWhileOpening(close)
         }}
       >
-        <Image size={18} aria-hidden="true" />
+        <Image size={22} aria-hidden="true" />
         <span className="dm-nav-label">{t('start.create.cover')}</span>
         <span className="cover-nav-art">
           <CampaignCoverArt cover={setting.shown} />

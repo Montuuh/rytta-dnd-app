@@ -1,8 +1,8 @@
 /* RYT-268 (D7): what is going on, over the actions: a face and a name in the margin, a ruled line,
  * and what they have on them. */
 .chs-now {
-  border-bottom: 2px solid color-mix(in srgb, var(--app-accent) 55%, var(--app-border));
-  background: color-mix(in srgb, var(--app-accent) 5%, transparent);
+  border-bottom: 2px solid var(--rule);
+  background: color-mix(in srgb, var(--mark) 5%, transparent);
   padding-bottom: 6px;
 }
 .chs-now ul {
@@ -82,12 +82,10 @@
   min-height: 44px;
   margin-left: calc(var(--chs-pad) - 10px);
   padding-inline: 10px;
-  color: var(--app-accent);
-  font-weight: 700;
 }
 
 .chs-beside .chs-one {
-  --chs-who: 6.9rem;
+  --chs-who: 7.1rem;
   --chs-face: 32px;
   padding-left: 6px;
 }
@@ -140,7 +138,7 @@
     padding-inline: var(--chs-pad) 12px;
   }
   .chs-one + .chs-one {
-    border-top: 1px solid color-mix(in srgb, var(--app-border) 55%, transparent);
+    border-top: 1px solid var(--hairline);
   }
   .chs-on {
     grid-column: 1 / -1;

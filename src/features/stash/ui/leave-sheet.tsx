@@ -206,7 +206,7 @@ export function LeaveSheet({
           aria-label={t('stash.loose')}
         >
           {found.length > 0 ? (
-            <ul className="stash-grid">
+            <ul className="lying-grid">
               {found.map((entry) => (
                 <li key={entry.key}>
                   <ThingTile

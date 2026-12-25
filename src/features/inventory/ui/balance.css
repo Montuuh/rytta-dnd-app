@@ -1,0 +1,100 @@
+/* The load: a groove notched at STR times 5, 10 and 15, and a stud where the character is. */
+.balance {
+  padding-bottom: calc(1rem + 1.5em);
+}
+/* The reason of the load already leaves the room of the scale's numbers. */
+.balance:has(.balance-relief) {
+  padding-bottom: 0.875rem;
+}
+.balance-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+}
+.balance[data-status='encumbered'] .balance-summary {
+  color: var(--warn);
+}
+.balance:is([data-status='heavy'], [data-status='over']) .balance-summary {
+  color: var(--danger);
+}
+.balance-track {
+  position: relative;
+  height: 14px;
+  border-radius: var(--r-round);
+  background: var(--hollow);
+  box-shadow:
+    inset 0 0 0 1px var(--hollow-edge),
+    var(--hollow-shadow);
+}
+.balance-zone {
+  position: absolute;
+  inset-block: 1px;
+}
+.zone-light {
+  left: 0;
+  border-radius: var(--r-round) 0 0 var(--r-round);
+  background: var(--success-soft);
+}
+.zone-encumbered {
+  background: var(--warn-soft);
+}
+.zone-heavy {
+  background: var(--danger-soft);
+}
+.balance-notch {
+  position: absolute;
+  inset-block: -4px;
+  width: 1.5px;
+  background: var(--rule);
+}
+.balance-token {
+  position: absolute;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--metal-edge);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--metal-body);
+  box-shadow:
+    inset 0 1px 0 var(--metal-hi),
+    var(--lift-1);
+  transition: left 250ms ease;
+}
+.balance-legend {
+  position: relative;
+  height: 0;
+}
+.balance-legend span {
+  position: absolute;
+  top: 6px;
+  transform: translateX(-50%);
+  color: var(--app-muted);
+  font-size: var(--fs-tag);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.balance-relief {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 1.6em;
+  color: var(--app-muted);
+}
+.balance-relief svg {
+  flex-shrink: 0;
+}
+.balance-relief.is-cause {
+  color: var(--app-text);
+}
+/* Only the first line has to clear the numbers under the track. */
+.balance-relief + .balance-relief {
+  margin-top: 6px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .balance-token {
+    transition: none;
+  }
+}

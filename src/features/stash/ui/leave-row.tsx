@@ -100,7 +100,7 @@ export function LeaveRow({
         }}
       >
         <SackGlyph size={22} aria-hidden="true" />
-        <span className="stash-leave-word">
+        <span className="item-card-disclosure-word">
           {!asks && writer.pending
             ? t('stash.leaving')
             : !asks && lost
@@ -130,7 +130,7 @@ export function LeaveRow({
             kind="leave"
             busy={t('stash.leaving')}
             blocked={disabled}
-            variant="light"
+            variant="default"
             onAct={() => leave(amount)}
           >
             {stack.quantity > 1 ? t('stash.leaveSome', { n: amount }) : t('stash.leave')}

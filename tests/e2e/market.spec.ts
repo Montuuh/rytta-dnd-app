@@ -364,9 +364,9 @@ test('RYT-212 at 150 % text the sheet does not overflow and no key sits on a leg
   await page.addStyleTag({ content: 'html { font-size: 150% !important }' })
   await choose(sheet, /^Asedio/)
   const measured = await page.evaluate(() => {
-    const scroll = document.querySelector('.mk-scroll')!
-    const overlaps = [...document.querySelectorAll('.mk-field')].flatMap((group) => {
-      const legend = group.querySelector('.mk-legend')?.getBoundingClientRect()
+    const scroll = document.querySelector('.eco-scroll')!
+    const overlaps = [...document.querySelectorAll('.eco-field')].flatMap((group) => {
+      const legend = group.querySelector('.eco-legend')?.getBoundingClientRect()
       const key = group.querySelector('.mk-group-toggle')?.getBoundingClientRect()
       if (!legend || !key) return []
       const apart =
@@ -379,25 +379,21 @@ test('RYT-212 at 150 % text the sheet does not overflow and no key sits on a leg
     const chips = [...document.querySelectorAll('.mk-presets .mantine-Chip-label')].map((c) =>
       c.getBoundingClientRect(),
     )
-    const touching = chips.some((a, i) =>
-      chips.some(
-        (b, j) =>
-          j > i &&
-          a.top < b.bottom &&
-          b.top < a.bottom &&
-          Math.abs(a.right - b.left) < 3 &&
-          a.right <= b.left + 3,
-      ),
-    )
+    // One strip of keys: side by side, none over another and none narrower than its words.
+    const crowded =
+      chips.some((key, i) => i > 0 && key.left < chips[i - 1]!.right - 1) ||
+      [...document.querySelectorAll('.mk-presets .mantine-Chip-label')].some(
+        (key) => key.scrollWidth > key.clientWidth + 1,
+      )
     return {
       scrollOverflow: scroll.scrollWidth - scroll.clientWidth,
       overlaps,
-      touching,
+      crowded,
       page: document.documentElement.scrollWidth - innerWidth,
     }
   })
   expect(measured.scrollOverflow).toBeLessThanOrEqual(0)
   expect(measured.page).toBeLessThanOrEqual(0)
   expect(measured.overlaps).toEqual([])
-  expect(measured.touching).toBe(false)
+  expect(measured.crowded).toBe(false)
 })

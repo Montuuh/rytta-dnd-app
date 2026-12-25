@@ -6,7 +6,6 @@
   --thr-ink: var(--app-muted);
   --thr-dot: color-mix(in srgb, var(--app-text) 16%, transparent);
   --thr-mask: rgb(10 7 4 / 0.45);
-  --thr-shadow: 0 6px 18px rgb(0 0 0 / 0.28);
   position: relative;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
@@ -17,22 +16,20 @@
 }
 html[data-mantine-color-scheme='light'] .thr-board {
   --thr-mask: rgb(250 244 232 / 0.6);
-  --thr-shadow: 0 6px 18px rgb(60 40 20 / 0.16);
 }
 .thr-board[data-view='list'] {
   height: auto;
 }
 
-/* The toolbar: one raised bar over the map on wide screens, above it on smaller ones. */
+/* The toolbar: a page over the map on wide screens, bare keys above it on smaller ones. */
 .thr-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 6px;
-  border: 1px solid var(--app-border);
+  border: 1px solid transparent;
   border-radius: var(--r-3);
-  background: var(--app-raised);
 }
 .thr-search {
   /* R27-S2: narrow enough that a laptop's toolbar keeps one row, leaving the map its height;
@@ -44,29 +41,14 @@ html[data-mantine-color-scheme='light'] .thr-board {
   min-height: 44px;
 }
 /* Room for two-digit episodes, and for the search's words beside it on a laptop's one row. */
-.thr-toolbar .chr-stepper-value {
+.thr-toolbar .chr-stepper .chr-stepper-value {
   min-width: 6.75em;
-}
-.thr-toolbar .mantine-SegmentedControl-root {
-  min-height: 44px;
-}
-.thr-toolbar .mantine-SegmentedControl-label {
-  min-height: 36px;
-  display: grid;
-  place-items: center;
 }
 .thr-tools {
   display: flex;
   align-items: center;
   gap: 6px;
   margin-inline-start: auto;
-}
-.thr-tools .mantine-Button-root {
-  min-height: 44px;
-}
-.thr-tools .mantine-ActionIcon-root:disabled,
-.thr-tools .mantine-ActionIcon-root[data-disabled] {
-  opacity: 0.45;
 }
 @media (min-width: 62em) {
   .thr-board[data-view='map'] {
@@ -81,7 +63,9 @@ html[data-mantine-color-scheme='light'] .thr-board {
     top: 12px;
     left: 12px;
     right: 12px;
-    box-shadow: var(--thr-shadow);
+    border-color: var(--rule);
+    background: var(--app-surface);
+    box-shadow: var(--lift-2);
   }
   /* What floats over the map starts below the toolbar, measured as --thr-bar (it grows with the
      text size). */
@@ -114,9 +98,8 @@ html[data-mantine-color-scheme='light'] .thr-board {
   }
   .thr-toolbar .chr-stepper {
     flex: 1 1 11rem;
-    justify-content: space-between;
   }
-  .thr-toolbar .chr-stepper-value {
+  .thr-toolbar .chr-stepper .chr-stepper-value {
     min-width: 0;
   }
   .thr-search {
@@ -155,11 +138,9 @@ html[data-mantine-color-scheme='light'] .thr-board {
   flex: 1 1 0;
   min-width: min-content;
 }
-.thr-toolbar.is-phone .chr-stepper-open {
-  padding-inline: 0;
-}
-.thr-toolbar.is-phone .chr-stepper-value {
+.thr-toolbar.is-phone .chr-stepper .chr-stepper-value {
   min-width: 4.75em;
+  padding-inline: 0;
 }
 .thr-phone-search .thr-search {
   flex: none;
@@ -197,15 +178,6 @@ html[data-mantine-color-scheme='light'] .thr-board {
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
-.thr-more-row .mantine-Button-root,
-.thr-more .mantine-SegmentedControl-root {
-  min-height: 44px;
-}
-.thr-more .mantine-SegmentedControl-label {
-  min-height: 36px;
-  display: grid;
-  place-items: center;
-}
 .thr-more-option {
   height: auto;
   min-height: 44px;
@@ -224,7 +196,7 @@ html[data-mantine-color-scheme='light'] .thr-board {
   flex-direction: column;
   min-height: 0;
   height: 100%;
-  border: 1px solid var(--app-border);
+  border: 1px solid var(--rule);
   border-radius: var(--r-3);
   overflow: hidden;
   background: var(--thr-paper);
@@ -235,7 +207,8 @@ html[data-mantine-color-scheme='light'] .thr-board {
   min-height: 0;
   container-type: size;
 }
-.thr-canvas .react-flow {
+.thr-canvas .react-flow,
+.thr-canvas .react-flow__background {
   background: transparent;
 }
 .thr-canvas .react-flow__node:focus-visible {
@@ -296,7 +269,7 @@ html[data-mantine-color-scheme='light'] .thr-board {
   height: 14px;
   border: 2px solid var(--app-surface);
   border-radius: 50%;
-  background: var(--app-accent);
+  background: var(--metal-2);
   opacity: 0;
   cursor: crosshair;
   transition: opacity 120ms ease;
@@ -361,18 +334,18 @@ html[data-mantine-color-scheme='light'] .thr-board {
   opacity: 0.25;
 }
 .thr-person[data-ringed] .thr-person-mark {
-  outline: 3px dashed var(--app-accent-secondary);
+  outline: 3px dashed var(--app-text);
   outline-offset: 5px;
 }
 .thr-person[data-selected] .thr-person-mark {
-  outline: 3px solid var(--app-accent);
+  outline: 3px solid var(--mark);
   outline-offset: 4px;
 }
 .thr-person[data-picking] {
   cursor: crosshair;
 }
 .thr-person[data-picking] .thr-person-mark {
-  outline: 2px dashed var(--app-accent);
+  outline: 2px dashed var(--mark);
   outline-offset: 5px;
 }
 .thr-pennant {
@@ -387,8 +360,8 @@ html[data-mantine-color-scheme='light'] .thr-board {
   max-width: min(128px, calc(200px / var(--thr-lift, 1)));
   padding: 2px 14px 2px 6px;
   overflow: hidden;
-  background: var(--app-accent);
-  color: var(--app-on-accent);
+  background: var(--metal-body);
+  color: var(--metal-ink);
   font-size: var(--fs-tag);
   font-weight: 650;
   white-space: nowrap;
@@ -404,14 +377,14 @@ html[data-mantine-color-scheme='light'] .thr-board {
 .thr-fresh {
   padding: 1px 6px;
   border-radius: var(--r-2);
-  background: var(--app-accent-secondary);
-  color: var(--app-on-accent);
+  background: var(--metal-body);
+  color: var(--metal-ink);
   font-size: var(--fs-tag);
   font-weight: 650;
 }
 @keyframes thr-glow {
   from {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--app-accent) 70%, transparent);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--mark) 70%, transparent);
   }
   to {
     box-shadow: 0 0 0 14px transparent;
@@ -470,11 +443,11 @@ html[data-mantine-color-scheme='light'] .thr-board {
   opacity: 0.32;
 }
 .thr-line.is-selected {
-  filter: drop-shadow(0 0 3px var(--app-accent));
+  filter: drop-shadow(0 0 3px var(--mark));
 }
 @keyframes thr-line-glow {
   50% {
-    filter: drop-shadow(0 0 6px var(--app-accent));
+    filter: drop-shadow(0 0 6px var(--mark));
   }
 }
 .thr-line.is-fresh {
@@ -495,7 +468,7 @@ html[data-mantine-color-scheme='light'] .thr-board {
   max-width: 220px;
   min-height: 28px;
   padding: 2px 10px 2px 6px;
-  border: 1px solid var(--app-border);
+  border: 1px solid var(--hollow-edge);
   border-left: 3px solid var(--thr-kind);
   border-radius: var(--r-2);
   background: var(--app-raised);
@@ -552,14 +525,14 @@ html[data-mantine-color-scheme='light'] .thr-board {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: var(--app-accent);
-  color: var(--app-on-accent);
+  background: var(--app-text);
+  color: var(--app-bg);
   font-weight: 800;
   font-size: var(--fs-tag);
   line-height: 1;
 }
 .thr-label-by {
-  color: var(--app-accent);
+  color: var(--app-muted);
   font-size: var(--fs-tag);
   font-weight: 650;
   white-space: nowrap;
@@ -572,16 +545,24 @@ html[data-mantine-color-scheme='light'] .thr-board {
   flex: none;
 }
 
-/* Sticky notes, zones and plot threads */
+/* Sticky notes, zones and plot threads. The notes are the same paper in every theme. */
+.thr-sticky,
+.thr-sticky-swatch {
+  --note-yellow: #f3dd8a;
+  --note-pink: #f2b8c6;
+  --note-blue: #b9d3f2;
+  --note-green: #bfe0b5;
+  --note-ink: #2a1c11;
+}
 .thr-sticky {
   position: relative;
   width: 168px;
   padding: 10px 12px 12px;
   border-radius: var(--r-1);
-  color: #2a1c11;
+  color: var(--note-ink);
   font-size: var(--fs-meta);
   line-height: 1.35;
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.28);
+  box-shadow: var(--lift-1);
   transform: rotate(-1.2deg);
   cursor: grab;
 }
@@ -602,7 +583,11 @@ html[data-mantine-color-scheme='light'] .thr-board {
   bottom: 0;
   width: 14px;
   height: 14px;
-  background: linear-gradient(135deg, transparent 50%, rgb(0 0 0 / 0.16) 50%);
+  background: linear-gradient(
+    135deg,
+    transparent 50%,
+    color-mix(in srgb, black 16%, transparent) 50%
+  );
 }
 .thr-sticky .thr-lock {
   float: right;
@@ -610,19 +595,19 @@ html[data-mantine-color-scheme='light'] .thr-board {
 }
 .thr-sticky.is-yellow,
 .thr-sticky-swatch.is-yellow {
-  background: #f3dd8a;
+  background: var(--note-yellow);
 }
 .thr-sticky.is-pink,
 .thr-sticky-swatch.is-pink {
-  background: #f2b8c6;
+  background: var(--note-pink);
 }
 .thr-sticky.is-blue,
 .thr-sticky-swatch.is-blue {
-  background: #b9d3f2;
+  background: var(--note-blue);
 }
 .thr-sticky.is-green,
 .thr-sticky-swatch.is-green {
-  background: #bfe0b5;
+  background: var(--note-green);
 }
 .thr-zone {
   position: relative;
@@ -635,10 +620,10 @@ html[data-mantine-color-scheme='light'] .thr-board {
   background: color-mix(in srgb, var(--thr-zone) 9%, transparent);
   pointer-events: none;
 }
-/* H1 D: the party's zone carries a band of the accent around it. */
+/* H1 D: the zone where the party is. */
 .thr-zone[data-party] {
-  border: 3px dashed var(--app-accent);
-  box-shadow: 0 0 0 6px color-mix(in srgb, var(--app-accent) 16%, transparent);
+  border: 3px dashed var(--mark);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--mark) 16%, transparent);
 }
 .thr-frame[data-far] .thr-zone {
   background: color-mix(in srgb, var(--thr-zone) 18%, transparent);
@@ -663,11 +648,11 @@ html[data-mantine-color-scheme='light'] .thr-board {
   /* Never narrower than a name of a few words, even when the zone is small on screen. */
   max-width: max(160px, calc(90% * var(--thr-zoom, 1)));
   padding: 13px 16px 10px;
-  border: 1px solid var(--app-border);
+  border: 1px solid var(--hollow-edge);
   border-radius: var(--r-3);
   /* The zone's colour as a cap the rounded corners clip, not a border that bends with them. */
   background: linear-gradient(var(--thr-zone) 0 4px, var(--app-raised) 4px);
-  box-shadow: var(--thr-shadow);
+  box-shadow: var(--lift-2);
   text-align: center;
   scale: calc(1 / var(--thr-zoom, 1));
 }
@@ -704,7 +689,7 @@ html[data-mantine-color-scheme='light'] .thr-board {
   line-height: 26px;
   min-height: 32px;
   padding: 2px 12px;
-  border: 1px solid var(--app-border);
+  border: 1px solid var(--hollow-edge);
   border-left: 4px solid var(--thr-zone);
   border-radius: var(--r-2);
   background: var(--app-raised);
@@ -722,7 +707,7 @@ html[data-mantine-color-scheme='light'] .thr-board {
   gap: 4px;
   width: 236px;
   padding: 10px 12px;
-  border: 1.5px dashed var(--app-accent-secondary);
+  border: 1.5px dashed var(--rule);
   border-radius: var(--r-2);
   background: var(--app-raised);
   color: var(--app-text);
@@ -735,7 +720,7 @@ html[data-mantine-color-scheme='light'] .thr-board {
 }
 /* An open plot's links read at any zoom. */
 .thr-plot-link.is-open .thr-link {
-  stroke: var(--app-accent);
+  stroke: var(--mark);
   stroke-width: max(1.6px, calc(2.5px / var(--thr-zoom, 1)));
   stroke-dasharray: max(3px, calc(4px / var(--thr-zoom, 1)))
     max(5px, calc(6px / var(--thr-zoom, 1)));
@@ -785,21 +770,18 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
     display: none;
   }
 }
-.thr-zoom .mantine-ActionIcon-root {
-  box-shadow: var(--thr-shadow);
-}
 .thr-legend {
   /* As rem, so a long kind name keeps its line at larger text sizes. */
   width: 14.375rem;
   max-width: 100%;
   max-height: min(380px, calc(100cqh - 24px));
   overflow: auto;
-  border: 1px solid var(--app-border);
+  border: 1px solid var(--rule);
   border-radius: var(--r-3);
   background: var(--app-surface);
-  box-shadow: var(--thr-shadow);
+  box-shadow: var(--lift-2);
 }
-.thr-legend-toggle,
+.thr-legend-toggle:where(:not(.btn)),
 .thr-legend-row,
 .thr-legend-add {
   display: flex;
@@ -815,8 +797,13 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   text-align: left;
   cursor: pointer;
 }
+/* Closed, it is a key like the others. */
 .thr-legend:not([data-open]) {
   width: auto;
+  overflow: visible;
+  border: 0;
+  background: none;
+  box-shadow: none;
 }
 .thr-legend-toggle {
   font-weight: 700;
@@ -859,11 +846,10 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--rule);
 }
 .thr-legend-add {
-  border-top: 1px dashed var(--app-border);
-  color: var(--app-accent);
+  border-top: 1px solid var(--hairline);
   font-weight: 650;
   font-size: var(--fs-meta);
 }
@@ -876,6 +862,13 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   gap: 8px;
   min-width: 0;
   max-height: calc(100cqh - 24px);
+}
+/* On a phone the open kinds stop under the notice at the top of the map. */
+@media (max-width: 47.99em) {
+  .thr-frame:has(> .thr-banner) .thr-dock-stack,
+  .thr-canvas:has(> .thr-banner) .thr-dock-stack {
+    max-height: calc(100cqh - 24px - 4rem);
+  }
 }
 .thr-dock-stack > * {
   flex: none;
@@ -890,27 +883,17 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   flex-wrap: wrap;
   gap: 8px;
 }
-.thr-dock-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
+.thr-dock-button.btn,
+.thr-legend:not([data-open]) > .thr-legend-toggle {
   padding: 6px 12px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--r-3);
-  background: var(--app-surface);
-  box-shadow: var(--thr-shadow);
-  color: var(--app-text);
-  font: inherit;
-  font-weight: 650;
   font-size: var(--fs-meta);
-  cursor: pointer;
 }
-.thr-dock-button:hover {
-  background: var(--app-hover);
-}
-.thr-dock-button[aria-expanded='true'] {
-  border-color: var(--app-accent);
+/* What opened a list stays down while it is open. */
+.thr-legend-toggle.btn[aria-expanded='true'],
+.thr-dock-button.btn[aria-expanded='true'] {
+  background: var(--sunk-body) var(--sunk-2);
+  box-shadow: var(--sunk-shadow);
+  color: var(--sunk-ink);
 }
 /* R26-S1, R27-S1: beside the open column every tool is one strip of icons under the zoom
    buttons, drawn as they are (Mantine's default ActionIcon at 44 px), so the map keeps the room
@@ -947,23 +930,12 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   width: 2.75rem;
   min-height: 2.75rem;
   padding: 0;
-  border: 1px solid var(--mantine-color-default-border);
-  border-radius: var(--r-2);
-  background: var(--mantine-color-default);
-  box-shadow: var(--thr-shadow);
-  color: var(--mantine-color-default-color);
 }
-.thr-legend-toggle[data-folded]:hover,
-.thr-dock-button[data-folded]:hover {
-  background: var(--mantine-color-default-hover);
-}
-.thr-legend-toggle[data-folded][aria-expanded='true'],
-.thr-dock-button[data-folded][aria-expanded='true'] {
-  border-color: var(--app-accent);
-}
-/* R27-N3: some kinds hidden, the folded button shows a filter, in the accent. */
-.thr-legend-toggle[data-folded][data-filtered] svg {
-  color: var(--app-accent);
+/* R28-N1: folded, the kinds and plots buttons ring as the zoom buttons above them do. */
+.thr-legend-toggle[data-folded]:focus-visible,
+.thr-dock-button[data-folded]:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
 }
 /* R27-S2: a long name takes fewer, wider lines at larger text, so the cards stay short enough for
    the map's height: 10rem on a wide screen, 9rem on a smaller one unless the plots column takes
@@ -988,10 +960,10 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   /* Up from the kinds' button, which stands one button (the plots) above the map's foot. */
   max-height: min(380px, calc(100cqh - 2.75rem - 42px));
   overflow: auto;
-  border: 1px solid var(--app-border);
+  border: 1px solid var(--rule);
   border-radius: var(--r-3);
   background: var(--app-surface);
-  box-shadow: var(--thr-shadow);
+  box-shadow: var(--lift-2);
 }
 /* Folded only beside the column; the kinds stop short of an open side panel, each row's menu in
    reach (R24-N3), measured on the map pane. */
@@ -1027,12 +999,6 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
 #thr-legend-list :focus-visible {
   outline-offset: -3px;
 }
-/* R28-N1: folded, the kinds and plots buttons ring as the zoom buttons above them do. */
-.thr-legend-toggle[data-folded]:focus-visible,
-.thr-dock-button[data-folded]:focus-visible {
-  outline: 2px solid var(--mantine-primary-color-filled);
-  outline-offset: 2px;
-}
 /* H2 A, tablet: the open plots as a column at the map's left; the tools step aside for it. */
 .thr-plots-col {
   --thr-col: min(300px, 40%);
@@ -1044,10 +1010,10 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   width: var(--thr-col);
   overflow: auto;
   overscroll-behavior: contain;
-  border: 1px solid var(--app-border);
+  border: 1px solid var(--rule);
   border-radius: var(--r-3);
   background: var(--app-surface);
-  box-shadow: var(--thr-shadow);
+  box-shadow: var(--lift-2);
 }
 .thr-frame[data-plots] .thr-legend-dock {
   left: calc(min(300px, 40%) + 24px);
@@ -1084,7 +1050,7 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   justify-content: space-between;
   gap: 8px;
   padding: 4px 4px 4px 14px;
-  border-bottom: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--rule);
   background: var(--app-surface);
 }
 .thr-plots-title {
@@ -1104,6 +1070,9 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   padding: 0;
   list-style: none;
 }
+.thr-plots > li + li {
+  border-top: 1px solid var(--hairline);
+}
 .thr-plot-row {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -1112,8 +1081,6 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   min-height: 44px;
   padding: 8px 10px;
   border: 0;
-  border-left: 3px solid transparent;
-  border-radius: var(--r-2);
   background: transparent;
   color: var(--app-text);
   font: inherit;
@@ -1124,8 +1091,8 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   background: var(--app-hover);
 }
 .thr-plot-row[aria-current] {
-  border-left-color: var(--app-accent-secondary);
   background: var(--app-select-tint);
+  box-shadow: var(--select-rail);
 }
 .thr-plot-row[data-closed] {
   color: var(--app-muted);
@@ -1165,7 +1132,7 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   visibility: hidden;
 }
 .thr-minimap.react-flow__minimap {
-  border: 1px solid var(--app-border);
+  border: 1px solid var(--rule);
   border-radius: var(--r-2);
   background: var(--app-surface);
   overflow: hidden;
@@ -1182,10 +1149,10 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   width: fit-content;
   margin-inline: auto;
   padding: 4px 4px 4px 14px;
-  border: 1px solid var(--app-border);
+  border: 1px solid var(--rule);
   border-radius: var(--r-3);
   background: var(--app-raised);
-  box-shadow: var(--thr-shadow);
+  box-shadow: var(--lift-2);
   font-size: var(--fs-meta);
   font-weight: 600;
 }
@@ -1202,7 +1169,7 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
 }
 .thr-banner.is-picking {
   flex-wrap: wrap;
-  border-color: var(--app-accent);
+  border-color: var(--mark);
 }
 .thr-pick-search {
   flex: 1 1 10rem;
@@ -1218,7 +1185,7 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   align-items: center;
   gap: 12px;
   padding: 6px 12px;
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--rule);
   background: var(--app-surface);
 }
 .thr-row-title {
@@ -1298,14 +1265,14 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   gap: 2px;
   width: 62px;
   height: 62px;
-  border: 1px solid var(--app-border);
+  border: 1px solid var(--leather-edge);
   border-radius: 50%;
-  background: var(--app-raised);
-  color: var(--app-text);
+  background: var(--leather-body);
+  color: var(--leather-ink);
   font: inherit;
   font-size: var(--fs-tag);
   font-weight: 650;
-  box-shadow: var(--thr-shadow);
+  box-shadow: var(--leather-shadow);
   cursor: pointer;
   animation: thr-radial-in 140ms ease-out both;
 }
@@ -1330,10 +1297,10 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   width: min(420px, 48%);
   overflow: auto;
   overscroll-behavior: contain;
-  border: 1px solid var(--app-border);
+  border: 1px solid var(--rule);
   border-radius: var(--r-3);
   background: var(--app-surface);
-  box-shadow: var(--thr-shadow);
+  box-shadow: var(--lift-2);
 }
 /* m7: the panel takes the focus when it opens; its ring shows only for the keyboard. */
 .thr-panel:focus {
@@ -1346,7 +1313,7 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
 /* H4 A: the phone's sheet, at 42% and stretched by its grip. */
 .thr-sheet {
   border-radius: var(--r-3) var(--r-3) 0 0;
-  box-shadow: 0 -6px 24px rgb(0 0 0 / 0.3);
+  box-shadow: var(--lift-3);
   transition: height 200ms ease;
 }
 .thr-sheet-body {
@@ -1454,18 +1421,19 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   min-width: 44px;
   min-height: 44px;
   padding: 6px 10px;
-  border: 1px solid var(--app-border);
+  border: 1px solid var(--leather-edge);
   border-radius: var(--r-2);
-  background: transparent;
-  color: var(--app-text);
+  background: var(--leather-body);
+  color: var(--leather-ink);
   font: inherit;
   font-size: var(--fs-meta);
   cursor: pointer;
 }
 .thr-icon-choice[aria-checked='true'],
 .thr-kind-choice[aria-checked='true'] {
-  border-color: var(--app-accent);
-  background: var(--app-select-tint);
+  background: var(--sunk-body);
+  box-shadow: var(--sunk-shadow);
+  color: var(--sunk-ink);
 }
 .thr-icon-none {
   font-size: var(--fs-tag);
@@ -1500,7 +1468,7 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   justify-content: space-between;
   gap: 12px;
   padding: 10px 0;
-  border-bottom: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--hairline);
 }
 .thr-history-text {
   display: grid;
@@ -1512,7 +1480,7 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   display: grid;
   gap: 10px;
   padding-bottom: 14px;
-  border-bottom: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--rule);
 }
 .thr-lead-list {
   display: grid;
@@ -1559,7 +1527,7 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   font-weight: 400;
 }
 .thr-lead-arrow {
-  color: var(--app-accent);
+  color: var(--app-muted);
   white-space: pre;
 }
 .thr-lead-motive[data-kind] {
@@ -1573,9 +1541,6 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   white-space: normal;
   line-height: 1.25;
   padding-block: 8px;
-}
-.thr-wrap-choice .mantine-SegmentedControl-root {
-  min-height: 44px;
 }
 /* The × of a person in a plot reaches 44px without making the tag taller. */
 .thr-editor .mantine-Pill-remove {
@@ -1600,14 +1565,6 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.thr-look {
-  display: grid;
-  gap: 10px;
-  justify-items: start;
-}
-.thr-look .mantine-SegmentedControl-root {
-  min-height: 44px;
-}
 .thr-list-layout {
   display: grid;
   gap: 20px;
@@ -1622,9 +1579,9 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
     top: max(80px, var(--notices-h) + 16px);
     max-height: calc(100dvh - max(80px, var(--notices-h) + 16px) - 20px);
     overflow: auto;
-    border: 1px solid var(--app-border);
     border-radius: var(--r-3);
-    background: var(--app-surface);
+    background: var(--page-body);
+    box-shadow: var(--page-lift);
   }
 }
 .thr-list {
@@ -1634,7 +1591,7 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   display: grid;
   gap: 4px;
   padding: 12px 0;
-  border-bottom: 1px solid var(--app-border);
+  border-bottom: 1px solid var(--hairline);
 }
 .thr-list-head {
   display: flex;
@@ -1674,7 +1631,7 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   justify-content: space-between;
   gap: 12px;
   padding-bottom: 6px;
-  border-bottom: 2px solid var(--thr-zone, var(--app-border));
+  border-bottom: 2px solid var(--thr-zone, var(--rule));
 }
 .thr-list-zone-name {
   margin: 0;
@@ -1748,7 +1705,7 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
     transition-duration: 0s !important;
   }
   .thr-person[data-fresh] .thr-person-mark {
-    outline: 3px solid var(--app-accent);
+    outline: 3px solid var(--mark);
     outline-offset: 4px;
   }
 }
@@ -1883,10 +1840,10 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   justify-items: center;
   min-height: 44px;
   padding: 12px 12px 9px;
-  border: 1px solid var(--app-border);
+  border: 1px solid var(--hollow-edge);
   border-radius: var(--r-3);
   background: linear-gradient(var(--thr-zone) 0 4px, var(--app-raised) 4px);
-  box-shadow: var(--thr-shadow);
+  box-shadow: var(--lift-2);
   color: inherit;
   font: inherit;
   text-align: center;
@@ -1910,10 +1867,10 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   overflow-wrap: anywhere;
 }
 .thr-ring-card[data-party] {
-  border-color: var(--app-accent);
+  border-color: var(--mark);
   box-shadow:
-    0 0 0 4px color-mix(in srgb, var(--app-accent) 22%, transparent),
-    var(--thr-shadow);
+    0 0 0 4px color-mix(in srgb, var(--mark) 22%, transparent),
+    var(--lift-2);
 }
 .thr-ring-card:active {
   background: linear-gradient(var(--thr-zone) 0 4px, var(--app-surface) 4px);
@@ -1976,8 +1933,8 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
 }
 /* Selected or focused, a ring follows the pennant's own shape. */
 .thr-faction[data-selected] .thr-faction-pennant {
-  filter: drop-shadow(3px 0 0 var(--app-accent)) drop-shadow(-3px 0 0 var(--app-accent))
-    drop-shadow(0 3px 0 var(--app-accent)) drop-shadow(0 -3px 0 var(--app-accent));
+  filter: drop-shadow(3px 0 0 var(--mark)) drop-shadow(-3px 0 0 var(--mark))
+    drop-shadow(0 3px 0 var(--mark)) drop-shadow(0 -3px 0 var(--mark));
 }
 .react-flow__node:focus-visible .thr-faction-pennant {
   filter: drop-shadow(3px 0 0 var(--app-focus)) drop-shadow(-3px 0 0 var(--app-focus))
@@ -2020,8 +1977,8 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
 }
 /* While a thread looks for its other end, a faction is a target as a person is. */
 .thr-faction[data-picking] .thr-faction-pennant {
-  filter: drop-shadow(2px 0 0 var(--app-accent)) drop-shadow(-2px 0 0 var(--app-accent))
-    drop-shadow(0 2px 0 var(--app-accent)) drop-shadow(0 -2px 0 var(--app-accent));
+  filter: drop-shadow(2px 0 0 var(--mark)) drop-shadow(-2px 0 0 var(--mark))
+    drop-shadow(0 2px 0 var(--mark)) drop-shadow(0 -2px 0 var(--mark));
 }
 /* Folded: the members' faces overlap in a row above the pennant. */
 .thr-faction-faces {
@@ -2080,7 +2037,7 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   border-radius: 50%;
   background: var(--app-raised);
   color: var(--app-text);
-  box-shadow: 0 0 0 1px var(--app-border);
+  box-shadow: 0 0 0 1px var(--hollow-edge);
 }
 .thr-person-away {
   padding: 0 6px;
@@ -2156,12 +2113,12 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   align-items: center;
   gap: 8px 12px;
   padding: 6px 12px;
-  border-left: 3px solid var(--app-accent);
-  background: color-mix(in srgb, var(--app-accent) 7%, transparent);
+  border-left: 3px solid var(--mark);
+  background: var(--app-select-tint);
   color: var(--app-text);
 }
 .thr-convert-notice > svg {
-  color: var(--app-accent);
+  color: var(--app-muted);
 }
 .thr-convert-text {
   flex: 1 1 16rem;
@@ -2208,7 +2165,7 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
 }
 /* A rule between entries: a button that wraps under its name stays with it. */
 .thr-convert-group + .thr-convert-group {
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--hairline);
 }
 .thr-convert-group-name {
   flex: 1 1 6rem;
@@ -2230,7 +2187,7 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   bottom: 0;
   margin: 0 calc(-1 * var(--mb-padding, 16px)) calc(-1 * var(--mb-padding, 16px));
   padding: 12px var(--mb-padding, 16px);
-  border-top: 1px solid var(--app-border);
+  border-top: 1px solid var(--rule);
   background: var(--mantine-color-body);
 }
 .thr-convert-actions[data-phone] {

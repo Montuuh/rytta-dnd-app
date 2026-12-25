@@ -24,7 +24,6 @@ import {
   Plus,
   UserCheck,
   UserX,
-  UsersRound,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
@@ -61,9 +60,12 @@ import {
 import type { SheetSummary } from '../domain/sheet'
 import { useFaceEmblemOf } from './class-emblem'
 import { HourglassGlyph } from '@/shared/ui/glyphs/drawings/hourglass'
+import { PartyGlyph } from '@/shared/ui/glyphs/drawings/party'
 import { BedGlyph } from '@/shared/ui/glyphs/drawings/bed'
 import { SackGlyph } from '@/shared/ui/glyphs/drawings/sack'
 import { ScrollGlyph } from '@/shared/ui/glyphs/drawings/scroll'
+import '@/shared/ui/page-card.css'
+import '@/shared/ui/rows.css'
 import './roster.css'
 import { useStashTools, type StashTools } from '@/shared/ui/stash-context'
 import { useBackToClose } from '@/shared/ui/use-back-to-close'
@@ -444,7 +446,7 @@ function DmRosters({
             {own.length === 0 ? (
               <Text c="dimmed">{t('roster.noCharacters')}</Text>
             ) : (
-              <ul className="roster-rows">
+              <ul className="roster-rows rows">
                 {own.map((entry) => (
                   <RosterRow
                     key={entry.id}
@@ -468,7 +470,7 @@ function DmRosters({
               {t('roster.unassigned')}
             </Title>
           </div>
-          <ul className="roster-rows">
+          <ul className="roster-rows rows">
             {unassigned.map((entry) => (
               <RosterRow
                 key={entry.id}
@@ -590,7 +592,7 @@ function SheetLink({
   return (
     <Link
       to={path}
-      className="roster-foot-link"
+      className="roster-foot-link btn btn-quiet"
       data-draft={!complete || undefined}
       aria-label={label}
     >
@@ -675,7 +677,7 @@ function RosterCard({
       data-absent={entry.absent || undefined}
     >
       <div
-        className="roster-card"
+        className="roster-card page-card"
         role={radio ? undefined : 'group'}
         aria-labelledby={radio ? undefined : `${id}-name`}
       >
@@ -745,7 +747,11 @@ function RosterRow({
   const id = useId()
   const { complete, meta } = useMeta(summary)
   return (
-    <li className="roster-row" data-state={state}>
+    <li
+      className="roster-row rows-line"
+
+      data-state={state}
+    >
       <div className="roster-row-main" role="group" aria-labelledby={`${id}-name`}>
         <CharacterPortrait
           campaignId={campaign.id}
@@ -1119,7 +1125,7 @@ function ArchivedSection({
           <span className="roster-archived-count">{archived.length}</span>
         </Accordion.Control>
         <Accordion.Panel>
-          <ul className="roster-rows">
+          <ul className="roster-rows rows">
             {archived.map((entry) => {
               const free = canRestore(entry, entries)
               const pending =
@@ -1372,7 +1378,7 @@ function ClaimCards({
           data-full={full || undefined}
         >
           {characters.map((character) => (
-            <li key={character.id} className="claim-card">
+            <li key={character.id} className="claim-card page-card">
               <PortraitPlate
                 campaignId={campaign.id}
                 characterId={character.id}
@@ -1683,12 +1689,15 @@ export function CreateCharacterDialog({ onClose }: { onClose: () => void }) {
 export function RosterLink({ entries, dm }: { entries: Entry[]; dm: boolean }) {
   const { t } = useTranslation()
   const campaign = useCampaign()
+  const { state } = useAuth()
+  const faceEmblem = useFaceEmblemOf()
+  const summaries = useQuery(sheetSummariesQuery(state.user!.id, campaign.id))
   const label = t(dm ? 'roster.manageDm' : 'roster.manage')
   const count = entries.length
   return (
     <Link
       to={`/campaign/${campaign.id}/party/roster`}
-      className="roster-link"
+      className={`roster-link btn ${dm ? 'btn-quiet' : 'btn-leather'}`}
       data-quiet={dm || undefined}
       aria-label={
         count === 0
@@ -1698,20 +1707,27 @@ export function RosterLink({ entries, dm }: { entries: Entry[]; dm: boolean }) {
     >
       <span className="roster-link-faces" aria-hidden="true">
         {dm || count === 0 ? (
-          <span className="roster-link-face is-icon">
-            <UsersRound size={16} />
-          </span>
+          <PartyGlyph size={22} />
         ) : (
-          entries
-            .slice(0, rosterLimit)
-            .map((entry) => (
-              <span
-                key={entry.id}
-                className="roster-link-face"
-                data-active={entry.is_active || undefined}
-                data-letter={initial(entry.name)}
+          entries.slice(0, rosterLimit).map((entry) => (
+            <span
+              key={entry.id}
+              className="roster-link-face"
+              data-active={entry.is_active || undefined}
+            >
+              <CharacterPortrait
+                campaignId={campaign.id}
+                characterId={entry.id}
+                name={entry.name}
+                path={entry.portraitPath}
+                size={36}
+                emblem={faceEmblem(
+                  summaries.data?.find((item) => item.character_id === entry.id)?.class_key,
+                  firstRead(summaries),
+                )}
               />
-            ))
+            </span>
+          ))
         )}
       </span>
       <span className="roster-link-label">{label}</span>
@@ -1723,5 +1739,3 @@ export function RosterLink({ entries, dm }: { entries: Entry[]; dm: boolean }) {
     </Link>
   )
 }
-
-const initial = (name: string) => name.trim().charAt(0).toUpperCase()

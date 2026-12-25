@@ -631,7 +631,6 @@ function DmHome() {
                     <span>{t('centre.waiting.error')}</span>
                     <Button
                       variant="subtle"
-                      className="dm-wait-retry"
                       onClick={() => {
                         if (home.isError) void home.refetch()
                         if (joinRequests.isError) void joinRequests.refetch()
@@ -642,7 +641,7 @@ function DmHome() {
                   </p>
                 )}
                 {drawn.length > 0 && (
-                  <ul className="dm-waits">{drawn.map((row) => settleRow(row, false))}</ul>
+                  <ul className="rows">{drawn.map((row) => settleRow(row, false))}</ul>
                 )}
               </section>
             )}
@@ -654,8 +653,6 @@ function DmHome() {
                 lines={prep}
                 hrefOf={(key) => prepHref[key]}
                 pendingInvitations={facts?.invitations_pending ?? 0}
-                // Its next step is the card's filled action; the list never fills a second one.
-                quiet
                 onHidden={() =>
                   focusWhenReady(() =>
                     document.getElementById('dm-home-prep')

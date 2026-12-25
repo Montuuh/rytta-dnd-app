@@ -6,7 +6,6 @@ import {
   Group,
   Menu,
   NumberInput,
-  Paper,
   SegmentedControl,
   Select,
   Stack,
@@ -19,7 +18,18 @@ import {
 } from '@mantine/core'
 import { withMinus } from '@/shared/lib/signed'
 import { Modal } from '@/shared/ui/overlays'
-import { Ellipsis, Eraser, Minus, Pencil, Plus, Sparkles, UserMinus, Trash2 } from 'lucide-react'
+import {
+  Check,
+  Ellipsis,
+  Eraser,
+  Minus,
+  Pencil,
+  Plus,
+  Sparkles,
+  UserMinus,
+  Trash2,
+  X,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useCampaign } from '@/features/campaigns'
 import { GlossaryTerm, glossaryIds } from '@/features/glossary'
@@ -132,19 +142,17 @@ export function CombatantDetail(props: Props) {
           <HpMeter combatant={combatant} />
           <VisuallyHidden aria-live="polite">{applied}</VisuallyHidden>
           {canAct && (
-            <Group gap="xs" mt="sm" grow>
+            <div className="key-strip combat-keys" data-grow>
               <Button
                 variant="default"
-                className="combat-btn-damage"
-                leftSection={<CrossedSwordsGlyph size={18} aria-hidden="true" />}
+                leftSection={<CrossedSwordsGlyph size={18} className="combat-glyph-damage" />}
                 onClick={() => openAmount('damage')}
               >
                 {t('sheet.damage')}
               </Button>
               <Button
                 variant="default"
-                className="combat-btn-heal"
-                leftSection={<HeartGlyph size={18} aria-hidden="true" />}
+                leftSection={<HeartGlyph size={18} className="combat-glyph-heal" />}
                 onClick={() => openAmount('heal')}
               >
                 {t('sheet.heal')}
@@ -152,7 +160,7 @@ export function CombatantDetail(props: Props) {
               <Button variant="default" onClick={() => openAmount('temp')}>
                 {t('sheet.setTemp')}
               </Button>
-            </Group>
+            </div>
           )}
         </section>
       )}
@@ -214,8 +222,8 @@ function DeathSaves({ combatant, run, pending, canAct }: Props & { canAct: boole
   const { t } = useTranslation()
   const saves = combatant.death_saves!
   return (
-    <Paper className="combat-panel" p="sm">
-      <Title order={4} className="combat-panel-title">
+    <section className="combat-part">
+      <Title order={4} className="combat-part-title">
         {t('combat.death.title')}
       </Title>
       <Group gap="lg" my="xs">
@@ -245,10 +253,12 @@ function DeathSaves({ combatant, run, pending, canAct }: Props & { canAct: boole
               <Button
                 key={outcome}
                 variant="default"
-                className={
-                  outcome === 'success' || outcome === 'nat20'
-                    ? 'combat-btn-heal'
-                    : 'combat-btn-damage'
+                leftSection={
+                  outcome === 'success' || outcome === 'nat20' ? (
+                    <Check size={18} className="combat-glyph-heal" aria-hidden="true" />
+                  ) : (
+                    <X size={18} className="combat-glyph-damage" aria-hidden="true" />
+                  )
                 }
                 disabled={pending}
                 onClick={() => void run({ kind: 'deathSave', combatantId: combatant.id, outcome })}
@@ -262,7 +272,7 @@ function DeathSaves({ combatant, run, pending, canAct }: Props & { canAct: boole
           </Text>
         </>
       )}
-    </Paper>
+    </section>
   )
 }
 
@@ -273,9 +283,9 @@ function Conditions({ combatant, run, pending, canAct }: Props & { canAct: boole
   const [editing, setEditing] = useState(false)
   const titleId = `conditions-${combatant.id}`
   return (
-    <section className="combat-panel-plain" aria-labelledby={titleId}>
+    <section className="combat-part" aria-labelledby={titleId}>
       <Group justify="space-between">
-        <Title order={4} className="combat-panel-title" id={titleId}>
+        <Title order={4} className="combat-part-title" id={titleId}>
           <GlossaryTerm id="rule.condition">{t('combat.conditions')}</GlossaryTerm>
         </Title>
         {canAct && (
@@ -295,15 +305,16 @@ function Conditions({ combatant, run, pending, canAct }: Props & { canAct: boole
           <ConditionPicker combatant={combatant} run={run} pending={pending} />
         </div>
       ) : active.length ? (
-        <Group gap={6} mt={6}>
+        <div className="combat-badges is-large">
           {active.map((key) => (
-            <Text key={key} component="span" className="combat-tag">
+            <span key={key} className="combat-badge">
+              <WordGlyph icon={conditionGlyphs[key]} size={18} />
               <GlossaryTerm id={glossaryIds.condition(key)}>
                 {t(`srd.condition.${key}`)}
               </GlossaryTerm>
-            </Text>
+            </span>
           ))}
-        </Group>
+        </div>
       ) : (
         <Text size="sm" c="dimmed">
           {t('combat.conditionsNone')}
@@ -345,8 +356,8 @@ function Concentration({ combatant, run, pending, canAct }: Props & { canAct: bo
   const [spell, setSpell] = useState('')
   if (!canAct && !combatant.concentration) return null
   return (
-    <section className="combat-panel-plain" aria-labelledby={`conc-${combatant.id}`}>
-      <Title order={4} className="combat-panel-title" id={`conc-${combatant.id}`}>
+    <section className="combat-part" aria-labelledby={`conc-${combatant.id}`}>
+      <Title order={4} className="combat-part-title" id={`conc-${combatant.id}`}>
         <TargetGlyph size={18} aria-hidden="true" />{' '}
         <GlossaryTerm id="rule.concentration">{t('combat.concentration.label')}</GlossaryTerm>
       </Title>
@@ -408,9 +419,9 @@ function Effects({
   const [adding, setAdding] = useState(false)
   if (!canAct && mine.length === 0) return null
   return (
-    <section className="combat-panel-plain" aria-labelledby={`fx-${combatant.id}`}>
+    <section className="combat-part" aria-labelledby={`fx-${combatant.id}`}>
       <Group justify="space-between">
-        <Title order={4} className="combat-panel-title" id={`fx-${combatant.id}`}>
+        <Title order={4} className="combat-part-title" id={`fx-${combatant.id}`}>
           <Sparkles size={16} aria-hidden="true" /> {t('combat.effects.title')}
         </Title>
         {canAct && (
@@ -654,9 +665,9 @@ function DmControls({
   const draft = status === 'draft'
   const legendary = combatant.legendary
   return (
-    <Paper className="combat-panel combat-dm" p="sm">
+    <section className="combat-part">
       <Group justify="space-between">
-        <Title order={4} className="combat-panel-title">
+        <Title order={4} className="combat-part-title">
           {t('combat.dm.title')}
         </Title>
         {draft && canAdjust && (
@@ -853,7 +864,7 @@ function DmControls({
       {canAdjust && editing && (
         <StatsDialog combatant={combatant} pending={pending} close={() => setEditing(false)} />
       )}
-    </Paper>
+    </section>
   )
 }
 

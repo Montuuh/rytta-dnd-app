@@ -57,14 +57,6 @@ export const slotGlyphs: Record<EquipmentSlot, GlyphIcon> = {
   main_hand: SwordGlyph,
   off_hand: ShieldGlyph,
 }
-export const rarityPips = {
-  common: 1,
-  uncommon: 2,
-  rare: 3,
-  very_rare: 4,
-  legendary: 5,
-  artifact: 6,
-}
 
 /** RYT-105 proposal states; the word always travels with the glyph. */
 export const statusGlyphs: Record<ProposalStatus, LucideIcon> = {

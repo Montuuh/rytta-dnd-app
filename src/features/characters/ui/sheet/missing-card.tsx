@@ -15,6 +15,7 @@ import { useGold, useKitReview } from '../creation/use-kit-review'
 import type { SheetKit } from './use-sheet-kit'
 import type { KitLine } from '../../domain/kit-line'
 import { BackpackGlyph } from '@/shared/ui/glyphs/drawings/backpack'
+import '@/shared/ui/page-card.css'
 import './missing-card.css'
 
 type Actions = {
@@ -37,7 +38,7 @@ export function MissingCard({ items, actions }: { items: MissingItem[]; actions:
   const { t } = useTranslation()
   if (items.length === 0) return null
   return (
-    <section className="missing-card" aria-labelledby="missing-card-title">
+    <section className="missing-card page-card" aria-labelledby="missing-card-title">
       <div className="missing-card-head">
         <h2 id="missing-card-title" className="missing-card-title" tabIndex={-1}>
           {t('sheet.missing.title')}

@@ -1,6 +1,5 @@
-import type { CSSProperties } from 'react'
 import { Button, Title } from '@mantine/core'
-import { Lock, Shield, Sparkles } from 'lucide-react'
+import { Lock } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { useCampaign } from '@/features/campaigns'
@@ -14,15 +13,18 @@ import { hpTone, teammateLive, type PartyMember } from '../domain/party'
 import type { Condition } from '../domain/srd'
 import type { SheetSummary } from '../domain/sheet'
 import { useFaceEmblemOf } from './class-emblem'
-import { HpMeter } from './hp-meter'
+import { HealthTube } from '@/shared/ui/health-tube'
+import { conditionGlyphs } from '@/shared/ui/glyphs/conditions'
 import { exhaustionLevels, ledgerFields, useClassLevel } from './party-ledger'
 import { knownClass } from './party-line-state'
 import { SheetDraft } from './sheet-draft'
 import { BackpackGlyph } from '@/shared/ui/glyphs/drawings/backpack'
-import { HeartGlyph } from '@/shared/ui/glyphs/drawings/heart'
 import { ScrollGlyph } from '@/shared/ui/glyphs/drawings/scroll'
 import { TiredEyeGlyph } from '@/shared/ui/glyphs/drawings/tired-eye'
-import { ArmorGlyph } from '@/shared/ui/glyphs/drawings/armor'
+import { TargetGlyph } from '@/shared/ui/glyphs/drawings/target'
+import '@/shared/ui/page-card.css'
+import './figure-medal.css'
+import './plate-ground.css'
 import './party.css'
 
 /** RYT-097: the own character, led by its portrait: name on the art, then HP, AC, exhaustion,
@@ -54,7 +56,7 @@ export function HeroPlate({
   const exhaustion = character.character_resources.exhaustion
   const claimed = useMainActionClaimed()
   return (
-    <article className="party-hero" aria-labelledby={nameId}>
+    <article className="party-hero page-card" aria-labelledby={nameId}>
       <div className="party-hero-inner">
         <PortraitPlate
           className="party-plate-art party-hero-art"
@@ -113,7 +115,7 @@ export function HeroPlate({
                 {t('sheet.view')}
               </Button>
               {inventoryPath && (
-                <Link to={inventoryPath} className="party-quiet-link">
+                <Link to={inventoryPath} className="party-quiet-link btn btn-quiet">
                   <BackpackGlyph size={20} aria-hidden="true" />
                   {t('party.openInventory')}
                 </Link>
@@ -162,9 +164,8 @@ export function TeammateCard({
     : ''
   return (
     <article
-      className="party-mate"
+      className="party-mate page-card"
       data-hidden={hidden || undefined}
-      data-tone={live?.tone}
       aria-labelledby={headingId}
     >
       <PortraitPlate
@@ -175,11 +176,6 @@ export function TeammateCard({
         path={portrait}
         emblem={faceEmblem(member.class_key)}
       >
-        {live && (
-          <span className="party-mate-band" aria-hidden="true">
-            <span style={{ '--hp': `${live.ratio}%` } as CSSProperties} />
-          </span>
-        )}
         {hidden && (
           <span className="party-mate-lock" aria-hidden="true">
             <Lock size={16} />
@@ -196,7 +192,6 @@ export function TeammateCard({
           <>
             <div className="party-mate-vitals">
               <span className="party-mate-hp" role="img" aria-label={hp}>
-                <HeartGlyph size={17} aria-hidden="true" />
                 <span aria-hidden="true">
                   {live.current}
                   <span className="party-mate-max">/{live.max}</span>
@@ -209,15 +204,23 @@ export function TeammateCard({
               </span>
               {live.armorClass !== null && (
                 <span
-                  className="party-mate-ac"
+                  className="figure-medal"
+                  data-shape="shield"
                   role="img"
                   aria-label={t('party.liveAc', { value: live.armorClass })}
                 >
-                  <ArmorGlyph size={17} aria-hidden="true" />
                   <span aria-hidden="true">{live.armorClass}</span>
                 </span>
               )}
             </div>
+            <HealthTube
+              className="party-mate-band"
+              current={live.current}
+              max={live.max}
+              temp={live.temp}
+              tone={live.tone}
+              size="line"
+            />
             {live.exhaustion > 0 && <ExhaustionDots level={live.exhaustion} />}
             <ConditionList name={member.name} conditions={live.conditions} />
             <ConcentrationLine spell={live.concentration} />
@@ -230,7 +233,7 @@ export function TeammateCard({
   )
 }
 
-/** HP as a large serif number with the maximum and temporary HP, an 8px meter and the AC seal. */
+/** HP as a large figure with the maximum and the temporary ones, over their tube, and the armour. */
 function Vitals({
   current,
   max,
@@ -243,8 +246,6 @@ function Vitals({
   armorClass: number
 }) {
   const { t } = useTranslation()
-  const { ratio, tone } = hpTone(current, max)
-  const tempRatio = Math.min(100 - ratio, Math.round((temp / Math.max(1, max)) * 100))
   const label = [
     t('sheet.hpValue', { current, max }),
     temp > 0 ? t('party.liveTemp', { value: temp }) : null,
@@ -252,14 +253,9 @@ function Vitals({
     .filter(Boolean)
     .join(', ')
   return (
-    <div className="party-vitals" data-tone={tone}>
+    <div className="party-vitals">
       <div className="party-vitals-hp">
         <div className="party-hp" role="img" aria-label={label}>
-          <HeartGlyph
-            className="party-hp-heart"
-            style={{ fill: 'currentColor' }}
-            aria-hidden="true"
-          />
           <span className="party-hp-now" aria-hidden="true">
             {current}
           </span>
@@ -272,21 +268,26 @@ function Vitals({
             </span>
           )}
         </div>
-        <HpMeter ratio={ratio} tempRatio={tempRatio} tone={tone} />
+        <HealthTube
+          current={current}
+          max={max}
+          temp={temp}
+          tone={hpTone(current, max).tone}
+          size="card"
+        />
       </div>
       <AcSeal value={armorClass} />
     </div>
   )
 }
 
-/** Armor class as a shield seal with the number inside and the abbreviation under it. */
+/** Armor class stamped on its shield, with the abbreviation under it. */
 function AcSeal({ value }: { value: number }) {
   const { t } = useTranslation()
   return (
     <span className="party-seal" role="img" aria-label={t('party.liveAc', { value })}>
-      <span className="party-seal-shield" aria-hidden="true">
-        <Shield strokeWidth={1.5} />
-        <span className="party-seal-value">{value}</span>
+      <span className="figure-medal" data-shape="shield" aria-hidden="true">
+        {value}
       </span>
       <span className="party-seal-label" aria-hidden="true">
         {t('party.acShort')}
@@ -295,7 +296,7 @@ function AcSeal({ value }: { value: number }) {
   )
 }
 
-/** Read-only exhaustion: a flame and six dots, filled up to the level. */
+/** Read-only exhaustion: its eye and six dots, filled up to the level. */
 function ExhaustionDots({ level, labelled = false }: { level: number; labelled?: boolean }) {
   const { t } = useTranslation()
   return (
@@ -331,7 +332,7 @@ function ConcentrationLine({ spell }: { spell: string | null }) {
   if (!spell) return null
   return (
     <p className="party-concentration">
-      <Sparkles size={14} aria-hidden="true" />
+      <TargetGlyph size={18} aria-hidden="true" />
       <span className="user-copy">{t('party.liveConcentration', { spell })}</span>
     </p>
   )
@@ -342,13 +343,17 @@ function ConditionList({ name, conditions }: { name: string; conditions: Conditi
   if (conditions.length === 0) return null
   return (
     <ul className="party-conditions" aria-label={t('party.liveConditions', { name })}>
-      {conditions.map((condition) => (
-        <li key={condition}>
-          <GlossaryTerm id={glossaryIds.condition(condition)}>
-            {t(`srd.condition.${condition}`)}
-          </GlossaryTerm>
-        </li>
-      ))}
+      {conditions.map((condition) => {
+        const Icon = conditionGlyphs[condition]
+        return (
+          <li key={condition}>
+            <Icon size={20} aria-hidden="true" />
+            <GlossaryTerm id={glossaryIds.condition(condition)}>
+              {t(`srd.condition.${condition}`)}
+            </GlossaryTerm>
+          </li>
+        )
+      })}
     </ul>
   )
 }
@@ -361,7 +366,7 @@ function Ledger({ character }: { character: Character }) {
       {ledgerFields.map(({ field, icon: Icon, short }) => (
         <div key={field} className="party-ledger-cell" data-kind={field}>
           <dt>
-            <Icon size={16} aria-hidden="true" />
+            <Icon size={18} aria-hidden="true" />
             {t(short)}
           </dt>
           <dd className="party-ledger-value">

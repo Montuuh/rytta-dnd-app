@@ -67,6 +67,8 @@ import { BestiaryMenu, OfficialDialog, PacksMissing, type OfficialAsk } from './
 import { RunnerError } from './parts'
 import { QuickDialog } from './quick-creature'
 import { DragonGlyph } from '@/shared/ui/glyphs/drawings/dragon'
+import '@/shared/ui/page-card.css'
+import '@/shared/ui/rows.css'
 import './bestiary.css'
 
 function useFavorites(campaignId: string) {

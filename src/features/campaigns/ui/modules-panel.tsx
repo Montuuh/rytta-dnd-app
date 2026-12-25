@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { SegmentedControl, Stack, Switch, Text, UnstyledButton } from '@mantine/core'
-import { ChevronRight, Eye, EyeOff } from 'lucide-react'
+import { ChevronRight, Eye } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { useCampaignAction } from '../api'
 import { useCampaign } from '../campaign-context'
 import { presetModules, presetOf, type ModulePreset } from '../domain/module-presets'
 import { useCampaignView } from '../view-context'
+import '@/shared/ui/rows.css'
 import { campaignModules, implementedModuleKeys, moduleGroups } from './module-catalog'
 
 const presets = ['full', 'essential', 'custom'] as const satisfies readonly ModulePreset[]
@@ -62,24 +63,25 @@ export function ModulesPanel({ action }: { action: ReturnType<typeof useCampaign
             <h3 id={`dm-modules-${group.key}`} className="module-group-title">
               {t(group.label)}
             </h3>
-            <ul className="module-switch-list" aria-labelledby={`dm-modules-${group.key}`}>
+            <ul className="rows" aria-labelledby={`dm-modules-${group.key}`}>
               {group.modules.map((key) => {
                 const module = byKey.get(key)
                 if (!module) return null
                 const { label, glyph: Icon } = module
                 const active = enabledModules.has(key)
                 return (
-                  <li key={key} className="module-switch-row" data-active={active || undefined}>
-                    <Icon size={22} className="feature-icon" aria-hidden="true" />
+                  <li
+                    key={key}
+                    className="rows-line module-switch-row"
+                    data-active={active || undefined}
+                  >
+                    <Icon size={24} aria-hidden="true" />
                     <span className="module-switch-name">{t(label)}</span>
                     <Switch
-                      size="lg"
-                      className="ink-switch"
+                      size="md"
                       checked={active}
                       aria-disabled={action.isPending || undefined}
                       aria-label={t('dm.moduleSwitch', { module: t(label) })}
-                      onLabel={<Eye size={14} aria-hidden="true" />}
-                      offLabel={<EyeOff size={14} aria-hidden="true" />}
                       onChange={() => {
                         if (action.isPending) return
                         const next = new Set(enabledModules)
@@ -96,11 +98,15 @@ export function ModulesPanel({ action }: { action: ReturnType<typeof useCampaign
           </div>
         ))}
         {requestPlayerPreview && (
-          <UnstyledButton className="module-preview-row" onClick={requestPlayerPreview}>
-            <Eye size={20} className="feature-icon" aria-hidden="true" />
-            <span className="module-preview-label">{t('start.preview')}</span>
-            <ChevronRight size={18} aria-hidden="true" className="module-preview-chevron" />
-          </UnstyledButton>
+          <div className="rows module-preview">
+            <div className="rows-line">
+              <UnstyledButton className="rows-press" onClick={requestPlayerPreview}>
+                <Eye size={20} aria-hidden="true" />
+                <span className="rows-words rows-name">{t('start.preview')}</span>
+                <ChevronRight size={18} aria-hidden="true" />
+              </UnstyledButton>
+            </div>
+          </div>
         )}
       </Stack>
     </section>

@@ -8,7 +8,13 @@ import { openInApp } from './fixtures/navigate.ts'
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { identityFixture, campaignId, characterId } from './fixtures/identity.ts'
-import { clippedLabels, expectTouchTargets, capture, limitMatrix } from './fixtures/audit.ts'
+import {
+  clippedLabels,
+  expectTouchTargets,
+  capture,
+  limitMatrix,
+  handOff,
+} from './fixtures/audit.ts'
 import { shopsFixture } from './fixtures/shops.ts'
 import {
   editItem,
@@ -23,9 +29,6 @@ import {
 import { enterPlayerView } from './fixtures/player-view.ts'
 // RYT-027: /items redirects into the DM Command Center storeroom tab.
 const url = `./campaign/${campaignId}/items`
-
-/** RYT-265: a press on the spot of the last one, as the step changes, is a second tap. */
-const handOff = (page: Page) => page.waitForTimeout(450)
 
 test('RYT-181 the loot view picks alphabetically, toggles recipients, delivers in one action and reopens a saved batch', async ({
   page,

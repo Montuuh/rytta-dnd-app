@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { campaignId, identityFixture } from './fixtures/identity.ts'
-import { expectTouchTargets, limitMatrix } from './fixtures/audit.ts'
+import { expectTouchTargets, limitMatrix, handOff } from './fixtures/audit.ts'
 import { arinId } from './fixtures/economy.ts'
 import { goldServer } from './fixtures/gold.ts'
 import { questServer, lighthouseId } from './fixtures/quests.ts'
@@ -382,6 +382,8 @@ test('RYT-211 the gold line of the loot drawer delivers gold with or without ite
   const loot = page.getByRole('dialog', { name: 'Repartir botín' })
   await expect(loot).toBeVisible()
   // Leave the item picker for the lines view, and add gold alone.
+  // Back stands on a phone where the key that opened the view was.
+  await handOff(page)
   await loot.getByRole('button', { name: 'Volver' }).click()
   await loot.getByRole('button', { name: 'Añadir oro' }).click()
   const deliver = loot.getByRole('button', { name: /^Entregar/ })
@@ -852,6 +854,8 @@ test('RYT-211 the loot gold line keeps focus: the amount on add, "Añadir oro" o
   await page.goto(`${home}/items`)
   await page.getByRole('button', { name: 'Repartir botín', exact: true }).click()
   const loot = page.getByRole('dialog', { name: 'Repartir botín' })
+  // Back stands on a phone where the key that opened the view was.
+  await handOff(page)
   await loot.getByRole('button', { name: 'Volver' }).click()
   await loot.getByRole('button', { name: 'Añadir oro' }).click()
   await expect(loot.getByRole('textbox', { name: 'Cuánto oro (po)' })).toBeFocused()
@@ -910,6 +914,8 @@ for (const language of ['es', 'en'] as const)
     await page.goto(`${home}/items`)
     await page.getByRole('button', { name: /^(Repartir botín|Distribute loot)$/ }).click()
     const loot = page.getByRole('dialog')
+    // Back stands on a phone where the key that opened the view was.
+    await handOff(page)
     await loot.getByRole('button', { name: /^(Volver|Back)$/ }).click()
     await loot.getByRole('button', { name: /^(Añadir oro|Add gold)$/ }).click()
     await page.evaluate(() => (document.documentElement.style.fontSize = '150%'))

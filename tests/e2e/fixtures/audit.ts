@@ -1,6 +1,10 @@
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test'
 import axe from 'axe-core'
 
+/** A key that lies where the last one was does nothing for a moment (`ignoreSecondTap`): a person takes longer
+ * than that to press it, a spec does not. */
+export const handOff = (page: Page) => page.waitForTimeout(450)
+
 /** Every control matched by `selector` inside `scope` (use `:visible`) meets the touch target.
  * One round trip instead of one per control; failures list every offending element's markup.
  * An inline glossary term keeps the text flow, so its effective hit area is measured instead: its

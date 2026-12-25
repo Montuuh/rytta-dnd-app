@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { campaignId, identityFixture } from './fixtures/identity.ts'
-import { expectTouchTargets, limitMatrix } from './fixtures/audit.ts'
+import { expectTouchTargets, limitMatrix, handOff } from './fixtures/audit.ts'
 import { combatServer } from './fixtures/combat.ts'
 import { economyServer } from './fixtures/economy.ts'
 
@@ -209,6 +209,8 @@ test('RYT-210 the loot drawer opens the sheet over itself; Escape closes only th
   await page.getByRole('button', { name: 'Repartir botín', exact: true }).click()
   const loot = page.getByRole('dialog', { name: 'Repartir botín' })
   // It is beside "Añadir oro", past the picker the view opens with.
+  // Back stands on a phone where the key that opened the view was.
+  await handOff(page)
   await loot.getByRole('button', { name: 'Volver', exact: true }).click()
   await loot.getByRole('button', { name: '¿Cuánto oro doy?' }).click()
   const dialog = sheet(page)

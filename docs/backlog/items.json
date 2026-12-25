@@ -8116,7 +8116,7 @@
       "title": "Materials of the interface: one family of buttons, fields, tabs, icons, titles and measures",
       "priority": "P2",
       "owner": "frontend",
-      "status": "in_progress",
+      "status": "review",
       "dependsOn": ["RYT-244", "RYT-249"],
       "sources": [
         "UX audit of December 2026 (docs/evidence/RYT-244/validation.md), decision P10, and the owner's widening of it to the interface itself on 25 December 2026.",
@@ -8142,7 +8142,7 @@
       "title": "Things, tables and the shop: paintings everywhere, tables like a ledger, products in a compact row",
       "priority": "P2",
       "owner": "frontend",
-      "status": "in_progress",
+      "status": "review",
       "dependsOn": ["RYT-270", "RYT-265"],
       "sources": [
         "UX audit of December 2026 (docs/evidence/RYT-244/validation.md), decision P10, and the owner's widening of it to the interface itself on 25 December 2026.",
@@ -8165,7 +8165,7 @@
       "title": "The fight, the sheet and the DM's pages with the new materials",
       "priority": "P2",
       "owner": "frontend",
-      "status": "in_progress",
+      "status": "review",
       "dependsOn": ["RYT-270"],
       "sources": [
         "UX audit of December 2026 (docs/evidence/RYT-244/validation.md), decision P10, and the owner's widening of it to the interface itself on 25 December 2026.",

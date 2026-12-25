@@ -9,7 +9,13 @@ import {
   identityFixture,
   playerId,
 } from './fixtures/identity.ts'
-import { capture, expectNamesHoldText, expectTouchTargets, limitMatrix } from './fixtures/audit.ts'
+import {
+  capture,
+  expectNamesHoldText,
+  expectTouchTargets,
+  limitMatrix,
+  handOff,
+} from './fixtures/audit.ts'
 import { shopIds, shopsFixture } from './fixtures/shops.ts'
 import { localPaintings } from './fixtures/stash.ts'
 
@@ -138,8 +144,6 @@ const pressed = (where: Locator) =>
   where.locator('.dest-row').getByRole('button', { pressed: true })
 const summary = (page: Page) => loot(page).locator('.loot-summary')
 const deliver = (page: Page) => loot(page).locator('.loot-dock').getByRole('button')
-/** A press on the spot of the last one is a second tap until the hand has left it. */
-const handOff = (page: Page) => page.waitForTimeout(450)
 async function add(page: Page, name: string, es = true) {
   const picker = loot(page).getByRole('searchbox')
   const more = loot(page).getByRole('button', {

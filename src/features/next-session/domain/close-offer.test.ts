@@ -7,7 +7,7 @@ const last = (day: string): LastDate => ({
   day,
   time: '19:30',
   time_zone: 'Europe/Madrid',
-  place: 'Casa de Koka',
+  place: 'Casa de Olga',
 })
 const over = (day: string) => dmState({ next: null, people: [], last: last(day) })
 
@@ -27,7 +27,7 @@ describe('closeOffer', () => {
       day: '2027-01-14',
       time: '19:00',
       zone: 'Europe/Madrid',
-      place: 'Casa de Koka',
+      place: 'Casa de Olga',
       note: '',
     }
     const state = dmState({ next: nextDate({ note: 'Traed dados' }) })

@@ -5,7 +5,7 @@ import { draftOf, erasesAnswers, isStale, sameDraft, seenOf, startDraft } from '
 const before = Date.parse('2026-12-22T09:00:00Z')
 const after = Date.parse('2027-01-08T09:00:00Z')
 const seen = seenOf(nextDate())
-const last = { day: '2027-01-07', time: '20:30', time_zone: 'Europe/Madrid', place: 'Casa de Koka' }
+const last = { day: '2027-01-07', time: '20:30', time_zone: 'Europe/Madrid', place: 'Casa de Olga' }
 
 describe('RYT-263 where the form starts', () => {
   it('from the date there is, in its own zone', () => {
@@ -14,7 +14,7 @@ describe('RYT-263 where the form starts', () => {
       day: '2027-01-07',
       time: '19:00',
       zone: 'America/Mexico_City',
-      place: 'Casa de Koka',
+      place: 'Casa de Olga',
       note: 'Traed dados',
     })
   })
@@ -23,7 +23,7 @@ describe('RYT-263 where the form starts', () => {
     expect(startDraft(dmState({ next: null, last }), null, 'Europe/Madrid')).toEqual({
       ...none,
       time: '20:30',
-      place: 'Casa de Koka',
+      place: 'Casa de Olga',
     })
     expect(startDraft(dmState({ next: null }), null, 'Europe/Madrid')).toEqual({
       ...none,
@@ -33,7 +33,7 @@ describe('RYT-263 where the form starts', () => {
   })
   it('spaces around a text are not a change', () => {
     const draft = draftOf(nextDate())
-    expect(sameDraft(draft, { ...draft, place: ' Casa de Koka ' })).toBe(true)
+    expect(sameDraft(draft, { ...draft, place: ' Casa de Olga ' })).toBe(true)
     expect(sameDraft(draft, { ...draft, time: '19:30' })).toBe(false)
   })
 })

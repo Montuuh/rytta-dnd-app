@@ -234,7 +234,7 @@ beforeAll(async () => {
     await db.exec(readFileSync(`supabase/migrations/${file}`, 'utf8'))
 
   admin = await user('admin', 'Overseer', ['public'])
-  dm = await user('dm', 'Koka', ['public'])
+  dm = await user('dm', 'Olga', ['public'])
   coDm = await user('codm')
   player = await user('player', 'Ana', ['public'])
   outsider = await user('outsider')
@@ -501,7 +501,7 @@ describe.each(schemas)('%s: who invites', (s) => {
     expect(Object.keys(list[0]!).sort()).toEqual(
       [...Object.keys(publishedInvitation.shape), 'inviter_username'].sort(),
     )
-    expect(list[0]).toMatchObject({ campaign_name: 'Eryndor', inviter_username: 'Koka' })
+    expect(list[0]).toMatchObject({ campaign_name: 'Eryndor', inviter_username: 'Olga' })
     const published = without(list[0]!, 'inviter_username')
     expect(publishedInvitation.parse(list[0])).toEqual(published)
     expect((await currentSchemas()).invitationSchema.parse(list[0])).toMatchObject(published)
@@ -585,8 +585,8 @@ describe.each(schemas)('%s: the DM of a table one waits for', (s) => {
     expect(Object.keys(list[0]!).sort()).toEqual(
       [...Object.keys(publishedRequest.shape), 'dm_name'].sort(),
     )
-    expect(await previewNames(t.code)).toEqual(['Koka', `Bram_${s}`])
-    expect(list[0]).toMatchObject({ status: 'pending', campaign_name: 'Table', dm_name: 'Koka' })
+    expect(await previewNames(t.code)).toEqual(['Olga', `Bram_${s}`])
+    expect(list[0]).toMatchObject({ status: 'pending', campaign_name: 'Table', dm_name: 'Olga' })
     const published = without(list[0]!, 'dm_name')
     expect(publishedRequest.parse(list[0])).toEqual(published)
     expect((await currentSchemas()).myJoinRequestSchema.parse(list[0])).toMatchObject(published)
@@ -617,7 +617,7 @@ describe.each(schemas)('%s: the DM of a table one waits for', (s) => {
       const guest = await user('guest')
       await ask(guest, t.code)
       const [request] = await answers(s, 'my_join_requests')
-      expect(request!.dm_name).toBe('Koka')
+      expect(request!.dm_name).toBe('Olga')
       if (state === 'past its time' || state === 'lapsed') {
         await asSystem()
         await db.query(
@@ -637,7 +637,7 @@ describe.each(schemas)('%s: the DM of a table one waits for', (s) => {
       await asUser(guest)
       const status = { 'past its time': 'lapsed', removed: 'accepted' }[state] ?? state
       expect(await answers(s, 'my_join_requests')).toEqual([
-        expect.objectContaining({ status, dm_name: state === 'pending' ? 'Koka' : null }),
+        expect.objectContaining({ status, dm_name: state === 'pending' ? 'Olga' : null }),
       ])
     },
   )

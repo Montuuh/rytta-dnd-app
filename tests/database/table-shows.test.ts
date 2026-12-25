@@ -553,7 +553,7 @@ describe.each(schemas)('%s: to whom', (s) => {
   })
 
   it('everybody, without anybody: a table without accounts has a screen', async () => {
-    const dm = await db.user('koka')
+    const dm = await db.user('olga')
     await db.asUser(dm)
     const c = await db.scalar(`select ${s}.create_campaign('Sin nadie') result`)
     const shown = await db.rpc.show(s, c, note('Para la pantalla'))

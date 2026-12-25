@@ -37,7 +37,7 @@ const before = '2026-12-22T09:00:00Z'
 const theDay = '2027-01-07T16:00:00Z'
 const lateThatNight = '2027-01-07T22:30:00Z'
 const pastMidnight = '2027-01-08T00:00:00Z'
-const thursday: NextSessionDate = { day: '2027-01-07', place: 'Casa de Koka' }
+const thursday: NextSessionDate = { day: '2027-01-07', place: 'Casa de Olga' }
 
 const person = (
   user_id: string,
@@ -175,7 +175,7 @@ test('RYT-263 a date ahead leads Ahora: who comes, what is pending and one fille
   await expect(card(page)).toHaveAttribute('data-state', 'date')
   await expect(now.getByRole('img', { name: 'jueves 7 de enero' })).toBeVisible()
   await expect(now.getByRole('heading', { name: 'Próxima sesión' })).toBeVisible()
-  for (const words of ['19:00', 'Casa de Koka', 'Faltan 16 días', 'Pendiente de la última vez'])
+  for (const words of ['19:00', 'Casa de Olga', 'Faltan 16 días', 'Pendiente de la última vez'])
     await expect(now).toContainText(words)
   for (const said of ['Bruna: viene', 'Sael: no viene', 'Ilse: viene', 'Tomás: sin contestar'])
     await expect(now.getByText(said, { exact: true })).toHaveCount(1)
@@ -402,14 +402,14 @@ test('RYT-263 setting the date: no day is chosen for the DM, and the landing say
   page,
 }, info) => {
   const { next } = await world(page, {
-    date: { day: '2026-12-17', time: '19:30', place: 'Casa de Koka' },
+    date: { day: '2026-12-17', time: '19:30', place: 'Casa de Olga' },
   })
   await page.goto(home)
   await page.getByRole('link', { name: 'Poner la fecha' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Próxima sesión' })).toBeVisible()
   // The hour and the place of the last one.
   await expect(page.getByLabel('Hora')).toHaveValue('19:30')
-  await expect(page.getByLabel('Lugar')).toHaveValue('Casa de Koka')
+  await expect(page.getByLabel('Lugar')).toHaveValue('Casa de Olga')
   await expect(page.locator('[aria-selected="true"]')).toHaveCount(0)
   await submit(page).click({ force: true })
   await expect(page.getByRole('alert')).toHaveText('Elige un día.')
@@ -449,7 +449,7 @@ test('RYT-263 setting the date: no day is chosen for the DM, and the landing say
       session_day: '2027-01-07',
       session_time: '19:30',
       session_zone: 'Europe/Madrid',
-      session_place: 'Casa de Koka',
+      session_place: 'Casa de Olga',
       session_note: 'Traed dados',
       seen_session: null,
       seen_revision: null,
@@ -550,7 +550,7 @@ test('RYT-263 two DMs: what was typed stays, the new date is one press away, not
   await shot(page, 'fecha-otro-dm')
   await alert.getByRole('button', { name: 'Ver la fecha nueva' }).click()
   await expect(day(page, 'martes 12 de enero de 2027')).toHaveAttribute('aria-selected', 'true')
-  await expect(page.getByLabel('Lugar')).toHaveValue('Casa de Koka')
+  await expect(page.getByLabel('Lugar')).toHaveValue('Casa de Olga')
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
   await expect(alert).toHaveCount(0)
   await expect(submit(page)).toHaveAttribute('aria-disabled', 'true')
@@ -937,7 +937,7 @@ test('RYT-263 the date chosen in the close goes last and once, after the game is
 
   await block(page).getByRole('button', { name: 'Otro día' }).click()
   const form = page.getByRole('dialog', { name: 'Próxima sesión' })
-  await expect(form.getByLabel('Lugar')).toHaveValue('Casa de Koka')
+  await expect(form.getByLabel('Lugar')).toHaveValue('Casa de Olga')
   const saturday = form.getByRole('gridcell', { name: 'sábado 16 de enero de 2027' })
   await saturday.click()
   await audit(page, '[role="dialog"]')

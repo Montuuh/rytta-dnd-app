@@ -14,7 +14,7 @@ export const nextDate = (patch: Partial<NextDate> = {}): NextDate => ({
   time_zone: 'Europe/Madrid',
   day: '2027-01-07',
   time: '19:00',
-  place: 'Casa de Koka',
+  place: 'Casa de Olga',
   note: '',
   moved_from: null,
   answers_open: true,

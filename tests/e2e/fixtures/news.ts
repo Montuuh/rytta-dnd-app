@@ -356,7 +356,7 @@ export function newsServer(options: NewsServerOptions) {
         module: modules[kind],
         character_id: options.characterId ?? null,
         character_name: options.characterName ?? null,
-        actor_name: options.actorName ?? 'Koka',
+        actor_name: options.actorName ?? 'Olga',
         actor_role: 'dm',
         ...subject,
         payload: full,

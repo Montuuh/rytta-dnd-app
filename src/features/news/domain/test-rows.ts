@@ -81,7 +81,7 @@ export function rawRow(kind: NewsKind, overrides: Record<string, unknown> = {}) 
     module: modules[kind],
     character_id: kind === 'stash_left' ? null : characterId,
     character_name: kind === 'stash_left' ? null : 'Bruna',
-    actor_name: 'Koka',
+    actor_name: 'Olga',
     subject_id: kind === 'stash_left' ? null : id(400),
     subject: { title: 'El pozo seco', picture_path: null },
     payload: payloads[kind],

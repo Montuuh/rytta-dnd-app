@@ -91,7 +91,7 @@ const marks = (shows: ShowServer) =>
 
 async function onlyALine(page: Page) {
   await expect(line(page)).toBeVisible()
-  await expect(line(page)).toContainText('Koka te enseña algo')
+  await expect(line(page)).toContainText('Olga te enseña algo')
   // Long enough for anything that was going to open.
   await page.waitForTimeout(700)
   await expect(viewer(page)).toHaveCount(0)
@@ -149,7 +149,7 @@ for (const [language, theme] of [
     await focusOn(before)
     await table.arrive({ kind: 'picture', label: 'Ahogado', picture: { width: 768, height: 1024 } })
     const dialog = page.getByRole('dialog', {
-      name: es ? 'Koka te lo enseña' : 'Koka is showing you this',
+      name: es ? 'Olga te lo enseña' : 'Olga is showing you this',
     })
     await expect(dialog).toBeVisible()
     const picture = dialog.getByRole('img', { name: 'Un faro apagado entre la niebla' })
@@ -193,10 +193,10 @@ test('RYT-266 the bar says who shows it and who else sees it', async ({ page }) 
   await ready(page)
   const title = (name: string) => page.getByRole('dialog', { name, exact: true })
   await table.arrive({ kind: 'note', people: [playerId] })
-  await expect(title('Koka te lo enseña solo a ti')).toBeVisible()
+  await expect(title('Olga te lo enseña solo a ti')).toBeVisible()
   await shot(page, 'note-only-you')
   await table.arrive({ kind: 'note', people: [playerId, peerId] })
-  await expect(title('Koka te lo enseña solo a ti y a Bea')).toBeVisible()
+  await expect(title('Olga te lo enseña solo a ti y a Bea')).toBeVisible()
   await table.arrive({ kind: 'note', by: null, people: [playerId] })
   await expect(title('El DM te lo enseña solo a ti')).toBeVisible()
   await table.arrive({ kind: 'note', by: null })
@@ -245,7 +245,7 @@ for (const theme of ['default', 'parchment', 'barbarian'])
     // The keys that follow go where they were going.
     await page.keyboard.type('ada')
     await expect(field).toHaveValue('emboscada')
-    await expect(page.getByRole('status').filter({ hasText: 'Koka te enseña algo' })).toHaveCount(1)
+    await expect(page.getByRole('status').filter({ hasText: 'Olga te enseña algo' })).toHaveCount(1)
     await audit(page, '.top-notices')
     await shot(page, `line-writing-${theme}`)
     // It stays a line when the writing ends.
@@ -564,7 +564,7 @@ test('RYT-266 a sheet that closes with a press outside does not close with the l
   await nextSessionServer({
     dmIds: [dmId],
     now: '2027-01-05T18:00:00+00:00',
-    date: { day: '2027-01-07', time: '19:00', place: 'Casa de Koka' },
+    date: { day: '2027-01-07', time: '19:00', place: 'Casa de Olga' },
     people: [
       {
         user_id: playerId,
@@ -622,7 +622,7 @@ test('RYT-266 one over another takes its place, and is said', async ({ page }) =
   await table.arrive({ kind: 'poster' })
   await expect(viewer(page).getByRole('heading', { name: 'Se busca' })).toBeVisible()
   await expect(viewer(page)).toHaveCount(1)
-  await expect(viewer(page).getByRole('status')).toHaveText('Koka te lo enseña. Se busca')
+  await expect(viewer(page).getByRole('status')).toHaveText('Olga te lo enseña. Se busca')
   // From the top and at its own size.
   await expect(zoomKey(page)).toHaveAttribute('aria-pressed', 'false')
   expect(await page.locator('.shown-body').evaluate((node) => node.scrollTop)).toBe(0)
@@ -703,7 +703,7 @@ test('RYT-266 when the DM stops showing it, it closes and says so', async ({ pag
   await table.stop(id)
   await expect(viewer(page)).toHaveCount(0)
   await expect(
-    page.getByRole('status').filter({ hasText: 'Koka ha dejado de mostrarlo' }),
+    page.getByRole('status').filter({ hasText: 'Olga ha dejado de mostrarlo' }),
   ).toHaveCount(1)
   const notice = page.locator('.show-stopped')
   await expect(notice).toBeVisible()
@@ -775,7 +775,7 @@ test('RYT-266 the same thing shown again while it is open is opened again for th
   const second = await table.arrive()
   await expect.poll(() => marks(table.shows)).toEqual(['opened', 'opened'])
   expect(table.shows.sent('mark_show').map(({ body }) => body.target_show)).toEqual([first, second])
-  await expect(viewer(page).getByRole('status')).toHaveText('Koka te lo enseña. Nota')
+  await expect(viewer(page).getByRole('status')).toHaveText('Olga te lo enseña. Nota')
 })
 
 test('RYT-266 an opening that was not saved is told again with the next answer', async ({
@@ -907,7 +907,7 @@ test('RYT-266 of another campaign it is always a line with its name', async ({ p
 
 test('RYT-266 a loot card and the question about the username wait for it', async ({ page }) => {
   const table = await player(page, { username: null })
-  const news = newsServer({ campaignId, playerId, dmId, characterId, actorName: 'Koka' })
+  const news = newsServer({ campaignId, playerId, dmId, characterId, actorName: 'Olga' })
   news.install(page, table.realtime)
   table.shows.put({ kind: 'note' })
   await ready(page)

@@ -67,7 +67,7 @@ describe.each(['pre', 'public'] as const)('%s: account data', (s) => {
   it('exports my own paper and the names of my pins, and nobody else’s', async () => {
     const t = await db.table(s)
     await db.role(s, t.c, t.dm, t.sael, 'dm')
-    await write(s, t.c, t.dm, 'De Koka')
+    await write(s, t.c, t.dm, 'De Olga')
     await write(s, t.c, t.sael, 'De Sael')
     const mine = (name: string | null, note: string) => [
       {
@@ -78,7 +78,7 @@ describe.each(['pre', 'public'] as const)('%s: account data', (s) => {
         updated_at: expect.any(String) as unknown,
       },
     ]
-    expect((await exported(s, t.dm)).cheat_sheets).toEqual(mine('La Puerta de Sal', 'De Koka'))
+    expect((await exported(s, t.dm)).cheat_sheets).toEqual(mine('La Puerta de Sal', 'De Olga'))
     expect((await exported(s, t.bruna)).cheat_sheets).toEqual([])
     // Their own words stay theirs once they are out; the campaign's name does not.
     await db.role(s, t.c, t.dm, t.sael, null)
@@ -87,7 +87,7 @@ describe.each(['pre', 'public'] as const)('%s: account data', (s) => {
 
   it('an AI app would not find it in the export either', async () => {
     const t = await db.table(s)
-    await write(s, t.c, t.dm, 'De Koka')
+    await write(s, t.c, t.dm, 'De Olga')
     await db.asUser(t.dm, { client_id: randomUUID() })
     const out = await db.scalar<{ cheat_sheets: Row[] }>(`select ${s}.export_my_data() result`)
     expect(out.cheat_sheets).toEqual([])
@@ -110,7 +110,7 @@ describe.each(['pre', 'public'] as const)('%s: account data', (s) => {
     const t = await db.table(s)
     const mine = await db.table(s)
     await db.role(s, t.c, t.dm, t.sael, 'dm')
-    await write(s, t.c, t.dm, 'De Koka')
+    await write(s, t.c, t.dm, 'De Olga')
     await write(s, t.c, t.sael, 'De Sael')
     // Also where they are no longer a DM.
     await db.join(s, mine.c, mine.dm, t.dm)
@@ -123,7 +123,7 @@ describe.each(['pre', 'public'] as const)('%s: account data', (s) => {
   })
 
   it('a campaign that goes takes its sheets', async () => {
-    const dm = await db.user('koka')
+    const dm = await db.user('olga')
     await db.asUser(dm)
     const c = await db.scalar(`select ${s}.create_campaign('Sin nadie') result`)
     await write(s, c, dm, 'Sola')

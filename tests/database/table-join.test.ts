@@ -143,7 +143,7 @@ function api(s: Schema) {
 /** A table with its DM and one Player, a second table with another DM, and an outsider. */
 async function table(s: Schema) {
   const a = api(s)
-  const dm = await user('dm', 'Enric Koka', 'Koka')
+  const dm = await user('dm', 'Enric Olga', 'Olga')
   const player = await user('player', 'Ana Vale', 'Ana')
   const dmB = await user('dmb', 'Other DM')
   const outsider = await user('outsider', 'Bo')
@@ -296,7 +296,7 @@ describe.each(schemas)('%s: preview', (s) => {
       request_id: null,
       invitation_id: null,
     })
-    for (const hidden of ['@', 'Enric Koka', 'Ana Vale', 'Real Person'])
+    for (const hidden of ['@', 'Enric Olga', 'Ana Vale', 'Real Person'])
       expect(JSON.stringify(preview)).not.toContain(hidden)
     for (const who of [t.player, t.dm]) {
       await asUser(who)

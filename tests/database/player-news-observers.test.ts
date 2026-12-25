@@ -164,7 +164,7 @@ beforeAll(async () => {
   pa = await user('pa')
   pb = await user('pb')
   await asUser(dm)
-  await db.query("select public.set_my_username('Koka')")
+  await db.query("select public.set_my_username('Olga')")
   c = await scalar<string>("select public.create_campaign('News town') result")
   await db.query('select public.set_campaign_modules($1, $2)', [
     c,
@@ -325,7 +325,7 @@ describe('items', () => {
       subject_id: items[0]!.item_id,
       subject: { title: 'Potion' },
       card_pending: true,
-      actor_name: 'Koka',
+      actor_name: 'Olga',
       actor_role: 'dm',
       character_name: 'Arin',
     })
@@ -1081,7 +1081,7 @@ describe('review follow-ups', () => {
     // The campaign's own DM is named.
     await asUser(dm)
     await db.query('select public.grant_item($1,$2,$3,1,$4)', [c, arin, potion, randomUUID()])
-    expect((await tray(pa))[0]).toMatchObject({ actor_name: 'Koka', actor_role: 'dm' })
+    expect((await tray(pa))[0]).toMatchObject({ actor_name: 'Olga', actor_role: 'dm' })
   })
 
   it('over twenty items: an unlisted undo is counted, the row is struck only when all are undone', async () => {

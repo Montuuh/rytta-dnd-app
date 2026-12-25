@@ -101,7 +101,7 @@ const draft = (over: Partial<Draft> = {}): Draft => ({
   day: plus(16),
   time: '19:00',
   zone,
-  place: 'Casa de Koka',
+  place: 'Casa de Olga',
   note: '',
   ...over,
 })
@@ -185,7 +185,7 @@ const absent = async (s: Schema, c: string, dm: string, character: string) => {
 /** A campaign with a DM and two Players (one with a character), another DM's campaign and an outsider. */
 async function table(s: Schema) {
   const [dm, bruna, sael, outsider, otherDm] = [
-    await user('koka'),
+    await user('olga'),
     await user('bruna'),
     await user('sael'),
     await user('outsider'),
@@ -480,7 +480,7 @@ describe.each(schemas)('what each person reads in %s', (s) => {
     await asUser(sael)
     const after = await get(s, c)
     expect(after).toMatchObject({ next: null, people: [], last: null, can_answer: false })
-    expect(JSON.stringify(after)).not.toContain('Koka')
+    expect(JSON.stringify(after)).not.toContain('Olga')
   })
 
   it('the DM gets every id, who is absent, whether it started and the last date', async () => {
@@ -504,7 +504,7 @@ describe.each(schemas)('what each person reads in %s', (s) => {
         day: plus(16),
         time: '19:00',
         time_zone: zone,
-        place: 'Casa de Koka',
+        place: 'Casa de Olga',
       },
     })
   })
@@ -605,7 +605,7 @@ describe.each(schemas)('setting, correcting and moving the date in %s', (s) => {
   it('stores what was written and says it back', async () => {
     const { c, dm } = await table(s)
     await asUser(dm)
-    const made = await set(s, c, draft({ place: '  Casa de Koka ', note: ' Traed dados ' }), null)
+    const made = await set(s, c, draft({ place: '  Casa de Olga ', note: ' Traed dados ' }), null)
     expect(made).toMatchObject({ change: 'new', last: null })
     expect(made.next).toEqual({
       id: expect.any(String),
@@ -618,7 +618,7 @@ describe.each(schemas)('setting, correcting and moving the date in %s', (s) => {
       day: plus(16),
       time: '19:00',
       over_at: expect.any(String),
-      place: 'Casa de Koka',
+      place: 'Casa de Olga',
       note: 'Traed dados',
       moved_from: null,
       answers_open: true,
@@ -713,7 +713,7 @@ describe.each(schemas)('setting, correcting and moving the date in %s', (s) => {
       ).rows
     const before = await row()
     await asUser(dm)
-    const same = await set(s, c, draft({ place: ' Casa de Koka' }), next)
+    const same = await set(s, c, draft({ place: ' Casa de Olga' }), next)
     expect(same.change).toBe('same')
     expect(same.next).toMatchObject({ revision: 1, updated_at: next.updated_at })
     expect(await row()).toEqual(before)
@@ -943,7 +943,7 @@ describe.each(schemas)('repeated and late requests in %s', (s) => {
     const { c, dm, bruna, sael, other, otherDm } = await table(s)
     await asUser(dm)
     const id = randomUUID()
-    const { next } = await set(s, c, draft({ place: 'Casa de Koka' }), null, id)
+    const { next } = await set(s, c, draft({ place: 'Casa de Olga' }), null, id)
     for (const over of [{ place: 'El local' }, { note: 'x' }, { day: plus(3) }, { time: '20:00' }])
       await expect(set(s, c, draft(over), null, id)).rejects.toThrow(mismatch)
     await expect(set(s, c, draft(), next, id)).rejects.toThrow(mismatch)

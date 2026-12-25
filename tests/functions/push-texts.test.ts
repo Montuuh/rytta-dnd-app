@@ -149,15 +149,15 @@ describe('turn, loot and requests', () => {
 })
 
 describe('something the DM shows (RYT-266)', () => {
-  const shown: Facts = { kind: 'shown', by: 'Koka' }
+  const shown: Facts = { kind: 'shown', by: 'Olga' }
   const nameless: Facts = { kind: 'shown', by: null }
   it('names who shows it and the campaign, never what it is nor that it is for one', () => {
     expect(text(shown, 'es', eve)).toEqual({
-      title: 'Koka te enseña algo',
+      title: 'Olga te enseña algo',
       body: 'La Puerta de Sal',
     })
     expect(text(shown, 'en', eve)).toEqual({
-      title: 'Koka is showing you something',
+      title: 'Olga is showing you something',
       body: 'La Puerta de Sal',
     })
   })
@@ -171,7 +171,7 @@ describe('something the DM shows (RYT-266)', () => {
 
   it('has the campaign as its body already, and cleans the name it prints', () => {
     expect(text(shown, 'es', eve, { several: true }).body).toBe('La Puerta de Sal')
-    expect(text({ kind: 'shown', by: 'Ko\u202Eka\n' }, 'es', eve).title).toBe('Koka te enseña algo')
+    expect(text({ kind: 'shown', by: 'Ol\u202Ega\n' }, 'es', eve).title).toBe('Olga te enseña algo')
   })
 
   it('opens the group and leaves whoever is already in the campaign where they are', () => {

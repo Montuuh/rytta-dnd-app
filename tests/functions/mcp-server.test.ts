@@ -50,7 +50,7 @@ function fakeDb(calls: string[]): Db {
             day: '2027-01-07',
             time: '19:00',
             time_zone: 'Europe/Madrid',
-            place: 'Casa de Koka',
+            place: 'Casa de Olga',
             note: 'x',
           },
           people: [
@@ -217,7 +217,7 @@ describe('MCP server in process (RYT-233)', () => {
       time_zone: 'Europe/Madrid',
       people: [{ name: null, answer: 'yes' }],
     })
-    expect(textOf(overview)).not.toMatch(/Casa de Koka|ilse_m/)
+    expect(textOf(overview)).not.toMatch(/Casa de Olga|ilse_m/)
     await client.close()
   })
 

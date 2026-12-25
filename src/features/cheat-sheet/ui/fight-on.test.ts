@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { combatStateQuery, encountersQuery } from '@/features/combat'
 import { fightOn } from './fight-on'
 
-const [user, campaign] = ['koka', 'puerta']
+const [user, campaign] = ['olga', 'puerta']
 function withState(status: string, id: string | null = null) {
   const cache = new QueryClient()
   cache.setQueryData(combatStateQuery(user, campaign, id).queryKey, {

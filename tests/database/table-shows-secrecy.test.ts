@@ -234,7 +234,7 @@ describe.each(schemas)('%s: no name the DM did not write for them', (s) => {
   const shape = new RegExp(`^${s}/[0-9a-f-]{36}/[0-9a-f-]{36}/(full|thumb)[.]webp$`)
   it('neither the label, nor an account, nor who has opened it', async () => {
     const t = await db.table(s)
-    await db.named(s, t.dm, `koka_${s}`)
+    await db.named(s, t.dm, `olga_${s}`)
     const file = await db.upload(s, t.c, t.dm)
     const hidden = { label: 'Ahogado' }
     const things = [
@@ -258,7 +258,7 @@ describe.each(schemas)('%s: no name the DM did not write for them', (s) => {
         for (const word of ['label', 'shown_by', 'user_id', 'people', 'opened_at'])
           expect(text).not.toContain(`"${word}"`)
         expect(mine).toMatchObject({
-          by: `koka_${s}`,
+          by: `olga_${s}`,
           for_all: people === null,
           others: people ? ['Ilse'] : [],
           more: 0,

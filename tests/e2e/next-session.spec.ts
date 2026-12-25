@@ -50,7 +50,7 @@ const table = (me: Partial<NextSessionPerson> = {}) => [
   ilse(me),
   person(4, 'Tomás', 'fighter'),
 ]
-const thursday: NextSessionDate = { day: '2027-01-07', time: '19:00', place: 'Casa de Koka' }
+const thursday: NextSessionDate = { day: '2027-01-07', time: '19:00', place: 'Casa de Olga' }
 
 type Options = {
   me?: Partial<NextSessionPerson>
@@ -147,7 +147,7 @@ test('RYT-263 a date with no answer asks, and one touch answers', async ({ page 
   await expect(card(page)).toHaveAccessibleName('Próxima sesión')
   await expect(card(page).getByRole('img', { name: 'jueves 7 de enero' })).toBeVisible()
   await expect(card(page).getByText('19:00')).toBeVisible()
-  await expect(card(page).getByText('Casa de Koka')).toBeVisible()
+  await expect(card(page).getByText('Casa de Olga')).toBeVisible()
   await expect(card(page).getByText('Faltan 16 días')).toBeVisible()
   await expect(card(page).getByRole('listitem')).toHaveCount(4)
   await expect(card(page).getByText('Tú: sin contestar')).toBeAttached()
@@ -695,7 +695,7 @@ test('RYT-263 the session goes to a calendar: the file read back, and Google’s
   await toCalendar(page).click()
   const sheet = page.getByRole('dialog', { name: 'Añadir a mi calendario' })
   await expect(sheet).toContainText('La Puerta de Sal')
-  await expect(sheet).toContainText('19:00, Casa de Koka')
+  await expect(sheet).toContainText('19:00, Casa de Olga')
   await audit(page, '[role="dialog"]')
   await shot(page, 'calendar', info)
 
@@ -707,7 +707,7 @@ test('RYT-263 the session goes to a calendar: the file read back, and Google’s
   const text = await readFile(await file.path(), 'utf8')
   expect(text).toMatch(/^BEGIN:VCALENDAR\r\n/)
   expect(text).toContain('\r\nDTSTART:20270107T180000Z\r\nDTEND:20270107T220000Z\r\n')
-  expect(text).toContain('\r\nSUMMARY:La Puerta de Sal\r\nLOCATION:Casa de Koka\r\n')
+  expect(text).toContain('\r\nSUMMARY:La Puerta de Sal\r\nLOCATION:Casa de Olga\r\n')
   expect(text).not.toMatch(/Bruna|Sael|ATTENDEE/)
 
   const google = sheet.getByRole('link', { name: /^Google Calendar/ })
@@ -720,7 +720,7 @@ test('RYT-263 the session goes to a calendar: the file read back, and Google’s
     text: 'La Puerta de Sal',
     dates: '20270107T180000Z/20270107T220000Z',
     ctz: 'Europe/Madrid',
-    location: 'Casa de Koka',
+    location: 'Casa de Olga',
   })
   await page.keyboard.press('Escape')
   await expect(sheet).toHaveCount(0)

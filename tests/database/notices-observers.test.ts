@@ -408,7 +408,7 @@ type Draft = { day: string; time: string; place: string; note: string }
 const draft = (over: Partial<Draft> = {}): Draft => ({
   day: day(16),
   time: '19:00',
-  place: 'Casa de Koka',
+  place: 'Casa de Olga',
   note: '',
   ...over,
 })
@@ -468,7 +468,7 @@ describe.each(schemas)('a new date and its changes in %s', (s) => {
       told,
       await n.system(`select * from ${priv(s)}.push_outbox where campaign_id = $1`, [t.c]),
     ])
-    expect(everything).not.toMatch(/Casa de Koka/)
+    expect(everything).not.toMatch(/Casa de Olga/)
   })
 
   it('a typo corrected within the 90 seconds is one notice, with what is true at the end', async () => {

@@ -485,7 +485,7 @@ for (const [language, theme, text] of [
     // The viewer says when, not who; the arrows go on; closing comes back to what was open.
     await tile(page, shown.letter).click()
     await expect(curtain(page)).toBeVisible()
-    await expect(curtain(page)).not.toHaveAccessibleName(/Koka/)
+    await expect(curtain(page)).not.toHaveAccessibleName(/Olga/)
     await expect(
       curtain(page).getByRole('button', { name: /^(Quitar|Remove|Mostrar otra vez|Show again)$/ }),
     ).toHaveCount(0)

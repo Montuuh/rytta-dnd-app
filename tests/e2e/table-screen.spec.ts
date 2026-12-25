@@ -1096,7 +1096,7 @@ for (const role of ['dm', 'player'] as const)
       await expect(frame).toContainText('El faro, desde la barca')
       await fits(page, frame)
       // Neither who shows it, nor who has seen it, nor a way to close it.
-      await expect(onTable(page)).not.toContainText('Koka')
+      await expect(onTable(page)).not.toContainText('Olga')
       await expect(onTable(page).getByRole('button')).toHaveCount(0)
       await expect(page.getByRole('button', { name: 'Salir' })).toBeVisible()
       await audit(page)

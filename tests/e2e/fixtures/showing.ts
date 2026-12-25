@@ -130,7 +130,7 @@ const samples: Record<ShowKind, Record<string, string>> = {
 
 export function showServer() {
   let shows: Show[] = []
-  let dmName: string | null = 'Koka'
+  let dmName: string | null = 'Olga'
   let revision = 0
   const names = new Map<string, string>()
   const classes = new Map<string, string>()

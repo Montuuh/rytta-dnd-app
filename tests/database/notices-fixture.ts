@@ -247,9 +247,9 @@ export async function openNotices() {
     await asUser(dm)
     await db.query(`select ${s}.set_campaign_modules($1,$2)`, [c, list])
   }
-  /** Koka's table with Bruna, Sael and Ilse (each with a character) and an outsider; nobody has a device. */
+  /** Olga's table with Bruna, Sael and Ilse (each with a character) and an outsider; nobody has a device. */
   async function table(s: Schema) {
-    const dm = await user('koka')
+    const dm = await user('olga')
     const bruna = await user('bruna')
     const sael = await user('sael')
     const ilse = await user('ilse')

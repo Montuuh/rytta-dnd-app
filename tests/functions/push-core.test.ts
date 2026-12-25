@@ -274,7 +274,7 @@ describe('what the push service answers', () => {
 describe('the request', () => {
   it('sends what the DM shows with nothing of it but who and where (RYT-266)', async () => {
     const h = harness({
-      batches: [[row(1, { kind: 'shown', facts: { kind: 'shown', by: 'Koka' } })]],
+      batches: [[row(1, { kind: 'shown', facts: { kind: 'shown', by: 'Olga' } })]],
     })
     await runSender(h.deps)
     expect(outcomes(h.settled)).toEqual(['sent'])
@@ -282,7 +282,7 @@ describe('the request', () => {
       new TextDecoder().decode(await decrypt(h.calls[0]!.init.body as Uint8Array, ua)),
     ) as PushMessage
     expect(message).toMatchObject({
-      title: 'Koka te enseña algo',
+      title: 'Olga te enseña algo',
       body: 'La Puerta de Sal',
       path: `/campaign/${campaignId}/party`,
       tag: `shown:${campaignId}`,

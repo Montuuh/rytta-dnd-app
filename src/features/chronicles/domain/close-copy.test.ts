@@ -58,7 +58,7 @@ const chosen: ChosenDate = {
     day: '2027-01-14',
     time: '19:00',
     zone: 'Europe/Madrid',
-    place: 'Casa de Koka',
+    place: 'Casa de Olga',
     note: '',
   },
   requestId: id(7),

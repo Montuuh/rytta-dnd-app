@@ -86,7 +86,7 @@ describe('the showing fixture', () => {
     const t = table()
     t.server.put({ label: 'Ahogado' })
     expect(t.show([ilse]).status).toBeUndefined()
-    expect(t.mine(ilse)).toMatchObject([{ for_all: false, others: [], by: 'Koka' }])
+    expect(t.mine(ilse)).toMatchObject([{ for_all: false, others: [], by: 'Olga' }])
     expect(t.mine(bruna)).toMatchObject([{ for_all: true }])
     expect(JSON.stringify(t.ask(bruna, 'get_my_shows'))).not.toContain('Ahogado')
     expect(t.screen()?.content).toMatchObject({ kind: 'note' })

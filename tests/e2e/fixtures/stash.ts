@@ -95,7 +95,7 @@ export function stashServer() {
   let moves: Move[] = []
   let gold = 0
   let revision = 0
-  let dmName: string | null = 'Koka'
+  let dmName: string | null = 'Olga'
   let world: StashWorld | null = null
   const classes = new Map<string, string>()
   const calls: { method: string; body: Row; actor: string }[] = []

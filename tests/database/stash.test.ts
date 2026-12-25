@@ -30,7 +30,7 @@ const kinds = (stash: Stash) => stash.moves.map((m) => m.kind)
 const lot = (stash: Stash, name: string) => stash.lots.find((l) => l.definition.name === name)!
 
 describe.each(schemas)('%s stash', (s) => {
-  /** Koka's table with a potion, a rope and a stash that already has something. */
+  /** Olga's table with a potion, a rope and a stash that already has something. */
   async function scene() {
     const t = await db.table(s)
     await db.asUser(t.dm)
@@ -48,7 +48,7 @@ describe.each(schemas)('%s stash', (s) => {
   it('lets every member read it and gives nothing to anybody else', async () => {
     const t = await scene()
     const other = await scene()
-    await db.named(s, t.dm, `koka_${s}`)
+    await db.named(s, t.dm, `olga_${s}`)
     await db.stack(s, t.c, t.Bruna, t.potion, 3)
     const held = (await db.satchel(s, t.Bruna))[0]!
     await db.asUser(t.bruna)
@@ -167,7 +167,7 @@ describe.each(schemas)('%s stash', (s) => {
   it('tells a Player neither the value nor whose account anything is', async () => {
     const t = await scene()
     await db.named(s, t.bruna, `bruna_${s}`)
-    await db.named(s, t.dm, `koka2_${s}`)
+    await db.named(s, t.dm, `olga2_${s}`)
     await db.asUser(t.dm)
     const pool = await db.scalar(`select ${s}.create_character($1,'Tomas') result`, [t.c])
     await db.rpc.loot(
@@ -243,7 +243,7 @@ describe.each(schemas)('%s stash', (s) => {
           kind: 'loot',
           at: expect.any(String),
           who: null,
-          by_dm: `koka2_${s}`,
+          by_dm: `olga2_${s}`,
           item: {
             definition_id: t.potion,
             name: 'Potion',

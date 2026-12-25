@@ -76,7 +76,7 @@ async function world(page: Page, size: { width: number; height: number }) {
       ground: 'grass',
       cols: 20,
       rows: 12,
-      items: [{ kind: 'token', x: 4, y: 4, w: 1, h: 1, label: 'Koka', data: { color: 'crimson' } }],
+      items: [{ kind: 'token', x: 4, y: 4, w: 1, h: 1, label: 'Olga', data: { color: 'crimson' } }],
     },
   }) as { id: string }
   return {

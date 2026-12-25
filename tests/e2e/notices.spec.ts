@@ -127,7 +127,7 @@ async function card(page: Page, options: Options = {}) {
         answer: options.going === undefined ? 'yes' : options.going,
       },
     ],
-    date: { day: '2027-01-07', time: '19:00', place: 'Casa de Koka' },
+    date: { day: '2027-01-07', time: '19:00', place: 'Casa de Olga' },
     now: options.setAt ?? now,
   }).install(page)
   await page.goto(`./campaign/${campaignId}/party`)

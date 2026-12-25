@@ -103,7 +103,7 @@ async function asPlayer(
     dmId,
     characterId,
     characterName: 'Arin',
-    actorName: 'Koka',
+    actorName: 'Olga',
   })
   news.install(page, realtime)
   before(news)
@@ -170,7 +170,7 @@ for (const [language, theme] of [
     await back.focus()
     const row = news.arrive('stash_left', left())
     const dialog = page.getByRole('dialog', {
-      name: es ? 'Koka deja en el alijo Farol de niebla' : 'Koka leaves in the stash Mist lantern',
+      name: es ? 'Olga deja en el alijo Farol de niebla' : 'Olga leaves in the stash Mist lantern',
     })
     await expect(dialog).toBeVisible()
     await expect(dialog.getByRole('listitem')).toHaveText(
@@ -196,8 +196,8 @@ for (const [language, theme] of [
     await bell(page).click()
     const line = page.getByRole('dialog').getByRole('link', {
       name: es
-        ? /Koka ha dejado en el alijo Farol de niebla y 1 cosa más/
-        : /Koka left Mist lantern/,
+        ? /Olga ha dejado en el alijo Farol de niebla y 1 cosa más/
+        : /Olga left Mist lantern/,
     })
     await expect(line).toHaveAttribute('href', /inventory\?view=stash$/)
     await shot(page, `tray-stash-${language}-${theme}`)
@@ -220,7 +220,7 @@ test('RYT-265 while somebody writes the notice tells it, and no card comes after
   await field.fill('ven')
   news.arrive('stash_left', left())
   await expect(notice(page)).toContainText(
-    'Koka ha dejado en el alijo Farol de niebla y 1 cosa más',
+    'Olga ha dejado en el alijo Farol de niebla y 1 cosa más',
   )
   await expect(field).toBeFocused()
   await expect(card(page)).toHaveCount(0)
@@ -234,7 +234,7 @@ test('RYT-265 while somebody writes the notice tells it, and no card comes after
 test('RYT-265 a fight is never covered: the notice tells it', async ({ page }) => {
   const news = await asPlayer(page, { path: 'combat' })
   news.arrive('stash_left', left())
-  await expect(notice(page)).toContainText('Koka ha dejado en el alijo')
+  await expect(notice(page)).toContainText('Olga ha dejado en el alijo')
   await expect(card(page)).toHaveCount(0)
 })
 
@@ -284,7 +284,7 @@ test('RYT-265 what the same batch gives this person comes first, in the one card
   const same = { created_at: at, updated_at: at }
   news.arrive('stash_left', left(same), true)
   news.arrive('item_received', bow(same))
-  const dialog = page.getByRole('dialog', { name: 'Koka te da Arco largo' })
+  const dialog = page.getByRole('dialog', { name: 'Olga te da Arco largo' })
   await expect(dialog).toContainText('En el alijo: Farol de niebla, Poción de curación ×3 y 120 po')
   await expect(notice(page)).toHaveCount(0)
   await audit(page, '.nw-loot')
@@ -310,7 +310,7 @@ test('RYT-265 a gift that waited and gold of a later batch are both said in the 
   const payload = { delta: 50, balance_after: 75, reason: null, movement: 'loot' }
   news.arrive('stash_left', left(same), true)
   news.arrive('gold_changed', { ...same, payload })
-  const dialog = page.getByRole('dialog', { name: 'Koka te da Arco largo' })
+  const dialog = page.getByRole('dialog', { name: 'Olga te da Arco largo' })
   await expect(dialog).toContainText('+50 po')
   await expect(dialog).toContainText('En el alijo: Farol de niebla')
   await shot(page, 'card-mine-gold-and-stash')
@@ -332,7 +332,7 @@ for (const theme of ['default', 'parchment'])
       'item_received',
       bow({ created_at: day.toISOString(), updated_at: back, away: true }),
     )
-    const dialog = page.getByRole('dialog', { name: 'Koka te dio Arco largo' })
+    const dialog = page.getByRole('dialog', { name: 'Olga te dio Arco largo' })
     await expect(dialog).toContainText(`el ${said}, cuando no estabas`)
     await expect(notice(page)).toHaveCount(0)
     await expect(dialog.getByRole('link', { name: 'Ver' })).toBeVisible()
@@ -341,7 +341,7 @@ for (const theme of ['default', 'parchment'])
     await dialog.getByRole('button', { name: 'Guardar en la mochila' }).click()
     await bell(page).click()
     await expect(
-      page.getByRole('dialog').getByRole('link', { name: /Koka te ha dado Arco largo/ }),
+      page.getByRole('dialog').getByRole('link', { name: /Olga te ha dado Arco largo/ }),
     ).toContainText(`el ${said}, cuando no estabas`)
   })
 
@@ -352,7 +352,7 @@ test('RYT-265 only gold, long names and many things read whole at 150% text', as
     payload: { gold: { delta: 1250.5, reason: 'Lo que guardaba el farero' } },
     subject: { title: null, things: [] },
   })
-  const gold = page.getByRole('dialog', { name: /^Koka deja en el alijo 1250,50 po$/ })
+  const gold = page.getByRole('dialog', { name: /^Olga deja en el alijo 1250,50 po$/ })
   await expect(gold).toContainText('Lo que guardaba el farero')
   await audit(page, '.nw-loot')
   await shot(page, 'card-gold-150')

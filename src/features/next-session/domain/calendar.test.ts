@@ -25,7 +25,7 @@ describe('buildIcs', () => {
         'DTSTART:20270107T180000Z',
         'DTEND:20270107T220000Z',
         'SUMMARY:La Puerta de Sal',
-        'LOCATION:Casa de Koka',
+        'LOCATION:Casa de Olga',
         'DESCRIPTION:Traed dados',
         'END:VEVENT',
         'END:VCALENDAR',
@@ -82,7 +82,7 @@ describe('googleCalendarUrl', () => {
       text: 'La Puerta de Sal',
       dates: '20270107T180000Z/20270107T220000Z',
       ctz: 'Europe/Madrid',
-      location: 'Casa de Koka',
+      location: 'Casa de Olga',
       details: 'Pan & vino #2',
     })
   })

@@ -65,7 +65,7 @@ export function aiServer(options: Options = {}) {
       {
         id: '91000000-0000-4000-8000-000000000002',
         user_id: playerId,
-        username: 'Koka',
+        username: 'Olga',
         role: 'player',
         client_name: 'ChatGPT',
         last_used_at: null,

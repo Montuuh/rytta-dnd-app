@@ -68,7 +68,7 @@ describe('news copy', () => {
   it('reads gold as "+50 po · reason" with who and the new balance', () => {
     expect(lines('gold_changed')).toEqual({
       title: '+50 po · Recompensa del alcalde',
-      detail: 'De Koka · ahora tienes 182 po',
+      detail: 'De Olga · ahora tienes 182 po',
       undone: false,
     })
     expect(
@@ -82,7 +82,7 @@ describe('news copy', () => {
 
   it('names loot, its extra items and the gold that came with it', () => {
     expect(lines('item_received')).toMatchObject({
-      title: 'Koka te ha dado Espada larga +1',
+      title: 'Olga te ha dado Espada larga +1',
       detail: 'En Inventario',
     })
     const loot = lines('item_received', {
@@ -96,10 +96,10 @@ describe('news copy', () => {
       },
     })
     expect(loot).toMatchObject({
-      title: 'Koka te ha dado Poción de curación ×3 y 2 cosas más',
+      title: 'Olga te ha dado Poción de curación ×3 y 2 cosas más',
       detail: '+50 po · Botín del ogro',
     })
-    expect(lines('item_removed').title).toBe('Koka te ha quitado Antorcha ×2')
+    expect(lines('item_removed').title).toBe('Olga te ha quitado Antorcha ×2')
   })
 
   it('keeps an undone row with its text, flagged to be struck through', () => {
@@ -208,7 +208,7 @@ describe('news copy', () => {
     const loot = row('item_received')
     const one = noticeLines({ kind: 'one', row: loot }, es)
     expect([say(one.title), say(one.message)]).toEqual([
-      'Koka te ha dado Espada larga +1',
+      'Olga te ha dado Espada larga +1',
       'En Inventario',
     ])
     const many = noticeLines(
@@ -242,7 +242,7 @@ describe('news copy', () => {
       es,
     )
     expect([say(part.title), say(part.detail), say(part.note)]).toEqual([
-      'Koka te ha dado Cuerda y 2 cosas más',
+      'Olga te ha dado Cuerda y 2 cosas más',
       'En Inventario',
       '3 cosas deshechas',
     ])
@@ -258,7 +258,7 @@ describe('news copy', () => {
 
   it('says what the DM left in the stash, in the language of the reader', () => {
     expect(lines('stash_left')).toMatchObject({
-      title: 'Koka ha dejado en el alijo Farol y 1 cosa más',
+      title: 'Olga ha dejado en el alijo Farol y 1 cosa más',
       detail: '+120 po',
     })
     const lantern = {
@@ -276,7 +276,7 @@ describe('news copy', () => {
     expect(say(newsLines(one, es).title)).toBe('El DM ha dejado en el alijo Farol ×2')
     expect(newsLines(one, { ...es, language: 'en' }).title.params.item).toBe('Lantern ×2')
     expect(lines('stash_left', { payload: { gold: { delta: 40, reason: 'Del faro' } } })).toEqual({
-      title: 'Koka ha dejado en el alijo 40 po',
+      title: 'Olga ha dejado en el alijo 40 po',
       detail: 'Del faro',
       undone: false,
     })

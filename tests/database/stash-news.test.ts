@@ -118,7 +118,7 @@ const finish = async (s: Schema, t: Scene) => {
 describe.each(schemas)('%s: loot left in the stash', (s) => {
   it('is one row and one card for each Player, with what is needed to paint it', async () => {
     const t = await scene(s)
-    await db.named(s, t.dm, `koka_${t.c.slice(0, 6)}`)
+    await db.named(s, t.dm, `olga_${t.c.slice(0, 6)}`)
     const key = randomUUID()
     await db.asUser(t.dm)
     await db.rpc.loot(
@@ -138,7 +138,7 @@ describe.each(schemas)('%s: loot left in the stash', (s) => {
         subject_id: null,
         character_id: null,
         character_name: null,
-        actor_name: `koka_${t.c.slice(0, 6)}`,
+        actor_name: `olga_${t.c.slice(0, 6)}`,
         actor_role: 'dm',
         seen: false,
         card_pending: true,

@@ -126,7 +126,7 @@ describe.each(['pre', 'public'] as const)('%s: account data', (s) => {
   })
 
   it('a DM alone takes the campaign with everything', async () => {
-    const dm = await db.user('koka')
+    const dm = await db.user('olga')
     await db.asUser(dm)
     const c = await db.scalar(`select ${s}.create_campaign('Sin nadie') result`)
     await db.show(s, { c, dm }, note())

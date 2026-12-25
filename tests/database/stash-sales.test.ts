@@ -20,7 +20,7 @@ afterAll(() => db.db.close())
 describe.each(schemas)('%s sales for the stash', (s) => {
   async function scene(mode: 'auto' | 'approval') {
     const t = await db.table(s)
-    await db.named(s, t.dm, `koka_${mode}_${randomUUID().slice(0, 6)}`)
+    await db.named(s, t.dm, `olga_${mode}_${randomUUID().slice(0, 6)}`)
     const bow = await db.define(s, t.c, {
       name: 'Longbow',
       category: 'weapon',

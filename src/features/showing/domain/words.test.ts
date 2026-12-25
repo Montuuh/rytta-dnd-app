@@ -28,7 +28,7 @@ import {
 const unnamed = 'Jugador'
 
 describe('the line of the viewer', () => {
-  const show = { by: 'Koka', for_all: false, others: [] as string[], more: 0 }
+  const show = { by: 'Olga', for_all: false, others: [] as string[], more: 0 }
   it('for all, for one, for some and without a username', () => {
     expect(viewerLine({ ...show, for_all: true }).key).toBe('shows')
     expect(viewerLine(show).key).toBe('onlyYou')

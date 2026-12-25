@@ -28,7 +28,7 @@ export type ShownViewerProps = {
   onClose: () => void
   /** Which one it is: the same thing shown again is another one. */
   showId?: string
-  /** The dialog's name: "Koka te lo enseña", or its date in "Mostrado". */
+  /** The dialog's name: "Olga te lo enseña", or its date in "Mostrado". */
   title: string
   content: ShowContent
   /** Its file, which the viewer signs; null for words alone. */

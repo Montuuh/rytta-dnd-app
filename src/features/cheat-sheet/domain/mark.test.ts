@@ -20,35 +20,35 @@ describe('the mark of a device where the sheet was opened', () => {
   afterEach(() => vi.unstubAllGlobals())
 
   it('keeps the leaf and whether it stays at the side, and nothing else', () => {
-    expect(readMark('koka')).toBeNull()
-    writeMark('koka', { leaf: 'road' })
-    expect(JSON.parse(localStorage.getItem('rytta-cheat:koka')!)).toEqual({
+    expect(readMark('olga')).toBeNull()
+    writeMark('olga', { leaf: 'road' })
+    expect(JSON.parse(localStorage.getItem('rytta-cheat:olga')!)).toEqual({
       v: 1,
       kept: false,
       leaf: 'road',
     })
-    writeMark('koka', { kept: true })
-    expect(readMark('koka')).toEqual({ v: 1, kept: true, leaf: 'road' })
+    writeMark('olga', { kept: true })
+    expect(readMark('olga')).toEqual({ v: 1, kept: true, leaf: 'road' })
     expect(readMark(null)).toBeNull()
   })
   it('opens at the first leaf when the one it holds is not offered', () => {
-    localStorage.setItem('rytta-cheat:koka', '{"v":1,"leaf":"weather"}')
-    expect(readMark('koka')).toEqual({ v: 1, kept: false, leaf: 'combat' })
+    localStorage.setItem('rytta-cheat:olga', '{"v":1,"leaf":"weather"}')
+    expect(readMark('olga')).toEqual({ v: 1, kept: false, leaf: 'combat' })
   })
   it('counts what cannot be read as no mark', () => {
     for (const value of ['{', 'null', '7', '{"v":2,"leaf":"road"}']) {
-      localStorage.setItem('rytta-cheat:koka', value)
-      expect(readMark('koka')).toBeNull()
+      localStorage.setItem('rytta-cheat:olga', value)
+      expect(readMark('olga')).toBeNull()
       expect(markOwner()).toBeNull()
     }
   })
   it('says whose device it is, and goes with the account', () => {
     localStorage.setItem('rytta-theme', 'parchment')
     writeMark('ilse', {})
-    writeMark('koka', {})
-    forgetMarks('koka')
+    writeMark('olga', {})
+    forgetMarks('olga')
     expect(readMark('ilse')).toBeNull()
-    expect(markOwner()).toBe('koka')
+    expect(markOwner()).toBe('olga')
     forgetMarks()
     expect(markOwner()).toBeNull()
     expect(localStorage.getItem('rytta-theme')).toBe('parchment')
@@ -65,8 +65,8 @@ describe('the mark of a device where the sheet was opened', () => {
         throw new Error('blocked')
       },
     })
-    expect(() => writeMark('koka', { leaf: 'road' })).not.toThrow()
-    expect(readMark('koka')).toBeNull()
+    expect(() => writeMark('olga', { leaf: 'road' })).not.toThrow()
+    expect(readMark('olga')).toBeNull()
     expect(markOwner()).toBeNull()
     expect(() => forgetMarks()).not.toThrow()
   })

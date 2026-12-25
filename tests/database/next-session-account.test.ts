@@ -41,7 +41,7 @@ async function user(label: string) {
   return id
 }
 const day = new Date(Date.now() + 16 * 86_400_000).toISOString().slice(0, 10)
-const setDate = async (s: string, c: string, dm: string, place = 'Casa de Koka') => {
+const setDate = async (s: string, c: string, dm: string, place = 'Casa de Olga') => {
   await asUser(dm)
   return (
     await scalar<{ next: Next }>(
@@ -70,7 +70,7 @@ const answer = async (
 }
 /** A campaign with a DM and two Players who have answered. */
 async function table(s: string) {
-  const dm = await user('koka')
+  const dm = await user('olga')
   const bruna = await user('bruna')
   const sael = await user('sael')
   await asUser(dm)
@@ -152,7 +152,7 @@ describe('account data of the next session', () => {
         },
       ])
       expect(player.next_sessions).toEqual([])
-      expect(JSON.stringify(player)).not.toMatch(/Casa de Koka|Estoy de viaje/)
+      expect(JSON.stringify(player)).not.toMatch(/Casa de Olga|Estoy de viaje/)
 
       const dm = await exported(s, t.dm)
       expect(dm.next_session_answers).toEqual([])
@@ -161,7 +161,7 @@ describe('account data of the next session', () => {
           campaign_id: t.c,
           starts_at: t.next.starts_at,
           time_zone: 'Europe/Madrid',
-          place: 'Casa de Koka',
+          place: 'Casa de Olga',
           note: 'Traed dados',
         },
       ])

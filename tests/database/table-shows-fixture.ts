@@ -196,7 +196,7 @@ export async function openShows() {
     ])
   }
   const everyModule = ['party', 'inventory', 'combat', 'tabletop', 'chronicles', 'shops', 'quests']
-  /** Koka's table, with usernames and every module on for Players. */
+  /** Olga's table, with usernames and every module on for Players. */
   async function table(s: Schema) {
     const t = await n.table(s)
     await n.modules(s, t.c, t.dm, everyModule)

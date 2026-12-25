@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { note, openShows, priv, schemas, type Schema, type ShowsDb } from './table-shows-fixture.ts'
 
-// RYT-266: the notice "Koka te enseña algo". auth.sessions, net and vault are the stand-ins of RYT-264.
+// RYT-266: the notice "Olga te enseña algo". auth.sessions, net and vault are the stand-ins of RYT-264.
 let db: ShowsDb
 beforeAll(async () => {
   db = await openShows()
@@ -20,7 +20,7 @@ const ring = async (s: Schema, who: string, switches: Record<string, boolean> = 
 describe.each(schemas)('%s', (s) => {
   it('one for each show and device, which says who and nothing else', async () => {
     const t = await db.table(s)
-    await db.named(s, t.dm, `koka_push_${s}`)
+    await db.named(s, t.dm, `olga_push_${s}`)
     await ring(s, t.bruna)
     await ring(s, t.bruna)
     await ring(s, t.dm)
@@ -35,8 +35,8 @@ describe.each(schemas)('%s', (s) => {
     expect(expires).toBeLessThanOrEqual(60)
     const sent = await db.sent(s, t.c)
     expect(sent.map((x) => [x.kind, x.facts])).toEqual([
-      ['shown', { kind: 'shown', by: `koka_push_${s}` }],
-      ['shown', { kind: 'shown', by: `koka_push_${s}` }],
+      ['shown', { kind: 'shown', by: `olga_push_${s}` }],
+      ['shown', { kind: 'shown', by: `olga_push_${s}` }],
     ])
     expect(JSON.stringify(sent)).not.toContain('altar')
     expect(await db.sent(s, t.c)).toEqual([])

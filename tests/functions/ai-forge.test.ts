@@ -455,7 +455,7 @@ describe('Oracle campaign tools as the asker sees them (RYT-199)', () => {
             day: '2027-01-07',
             time: '19:00',
             time_zone: 'Europe/Madrid',
-            place: 'Casa de Koka',
+            place: 'Casa de Olga',
             note: 'Traed dados',
           },
           people: [
@@ -564,7 +564,7 @@ describe('Oracle campaign tools as the asker sees them (RYT-199)', () => {
     })
     // Neither where people play nor what they are called outside the game goes to a provider.
     expect(await runTool(scope, 'campaign', {})).not.toMatch(
-      /Casa de Koka|dados|20:00|sael_m|bruna_m/,
+      /Casa de Olga|dados|20:00|sael_m|bruna_m/,
     )
     // Nor the notes of a thing, nor who left it.
     expect(await runTool(scope, 'campaign', {})).not.toMatch(/pozo|Bruna|Cáñamo/)

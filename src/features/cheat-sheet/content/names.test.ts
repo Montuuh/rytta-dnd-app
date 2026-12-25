@@ -44,7 +44,7 @@ describe('RYT-268 names for improvising', () => {
   })
 
   it('leaves out the names the app already uses for its examples', () => {
-    const used = ['koka', 'bruna', 'sael', 'ilse', 'tomas']
+    const used = ['olga', 'bruna', 'sael', 'ilse', 'tomas']
     for (const key of placeKeys)
       for (const { name } of places[key].people)
         expect(used).not.toContain(searchKey(name.es).split(' ')[0])

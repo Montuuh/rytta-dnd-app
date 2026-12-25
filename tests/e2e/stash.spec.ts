@@ -117,7 +117,7 @@ for (const [language, scheme] of [
     const es = language === 'es'
     const { stash, ids } = await table(page)
     stash.past({ kind: 'took', character_id: beaId, definition_id: ids.torch, quantity: 2 }, 3)
-    stash.past({ kind: 'gold_loot', by_dm: 'Koka', gold: 120 }, 70)
+    stash.past({ kind: 'gold_loot', by_dm: 'Olga', gold: 120 }, 70)
     await page.goto(inventory)
     await page
       .locator('.view-switch')
@@ -136,7 +136,7 @@ for (const [language, scheme] of [
     await expect(thing(page, /^Poción roja/)).toBeFocused()
     await thing(page, /146/).click()
     await expect(sheet(page).locator('.stash-move')).toContainText(
-      es ? 'Koka dejó oro' : 'Koka left gold',
+      es ? 'Olga dejó oro' : 'Olga left gold',
     )
     await audit(page, info, `purse-${language}-${scheme}`)
     await sheet(page)
@@ -478,7 +478,7 @@ test('the DM gives to anybody, takes out of the game and hands out', async ({ pa
   await sheet(page).getByRole('button', { name: 'Dar 2 a Arin' }).click()
   await expect(notice(page)).toContainText('Arin tiene Poción roja ×2')
   await expect(notice(page).getByRole('button', { name: 'Devolver' })).toHaveCount(0)
-  await expect(moves(page).first()).toContainText('Koka le dio Poción roja ×2 a Arin')
+  await expect(moves(page).first()).toContainText('Olga le dio Poción roja ×2 a Arin')
   expect(held(ids.potionOfHealing)).toBe(2)
   await thing(page, /^Antorcha/).click()
   await sheet(page).getByRole('button', { name: 'Quitar del alijo' }).click()

@@ -175,7 +175,7 @@ async function asPlayer(
     dmId,
     characterId,
     characterName: 'Arin',
-    actorName: 'Koka',
+    actorName: 'Olga',
   })
   news.install(page, realtime)
   setup(news)
@@ -227,9 +227,9 @@ test('RYT-254 the bell opens the tray, grouped by day and session; opening marks
   await expect(sheet.getByRole('heading', { level: 3, name: 'Hoy' })).toBeVisible()
   await expect(sheet.getByRole('heading', { level: 3, name: /^Sesión del / })).toBeVisible()
   await expect(sheet.getByRole('link', { name: /\+50 po · Recompensa del alcalde/ })).toContainText(
-    'De Koka · ahora tienes 182 po',
+    'De Olga · ahora tienes 182 po',
   )
-  await expect(sheet.getByRole('link', { name: /Koka te ha dado Espada larga \+1/ })).toBeVisible()
+  await expect(sheet.getByRole('link', { name: /Olga te ha dado Espada larga \+1/ })).toBeVisible()
   await expect(sheet.getByRole('link', { name: /Nueva misión: El pozo seco/ })).toBeVisible()
   await expect(sheet.getByRole('link', { name: /El grupo sube a nivel 4/ })).toBeVisible()
   // While open, the rows it shows as new and the bell agree; closing marks them seen.
@@ -267,10 +267,10 @@ test('RYT-254 arrivals during the session fold into one notice; "Ver" opens the 
   await bell(page).focus()
   await arrive(page, () => news.arrive('item_received', shownCard))
   const notice = page.locator('.nw-notice')
-  await expect(notice).toContainText('Koka te ha dado Espada larga +1')
+  await expect(notice).toContainText('Olga te ha dado Espada larga +1')
   await expect(
     page.locator('[aria-live="polite"]').filter({ hasText: 'Novedades:' }),
-  ).toContainText('Koka te ha dado Espada larga +1')
+  ).toContainText('Olga te ha dado Espada larga +1')
   await expect(bell(page)).toHaveAccessibleName('Novedades, 1 sin ver')
   await arrive(page, () => {
     news.arrive('gold_changed')
@@ -296,11 +296,11 @@ test('RYT-254 arrivals during the session fold into one notice; "Ver" opens the 
   await expect(bell(page)).toBeFocused()
   // The same arrival again, once that notice is gone, is announced again.
   await arrive(page, () => news.arrive('item_received', shownCard))
-  await expect(notice).toContainText('Koka te ha dado Espada larga +1')
+  await expect(notice).toContainText('Olga te ha dado Espada larga +1')
   await expect
     .poll(() =>
       page.evaluate(() =>
-        window.newsSpoken.filter((text) => text.includes('Koka te ha dado Espada larga +1')),
+        window.newsSpoken.filter((text) => text.includes('Olga te ha dado Espada larga +1')),
       ),
     )
     .toHaveLength(2)
@@ -345,9 +345,9 @@ for (const theme of ['default', 'parchment'])
       { theme },
     )
     // Named by who gives it and what it is.
-    const card = page.getByRole('dialog', { name: 'Koka te da Espada larga +1' })
+    const card = page.getByRole('dialog', { name: 'Olga te da Espada larga +1' })
     await expect(card).toBeVisible()
-    await expect(card).toContainText('Koka te da')
+    await expect(card).toContainText('Olga te da')
     await expect(card).toContainText('+50 po · Botín del ogro')
     await expect(card).toContainText('y 2 cosas más')
     await expect(card.getByRole('button', { name: 'Guardar en la mochila' })).toBeFocused()
@@ -415,7 +415,7 @@ test('RYT-254 touching a row opens the item in the inventory and closes the tray
   await expect(bell(page)).toHaveAccessibleName('Novedades, 1 sin ver')
   await bell(page).click()
   await tray(page)
-    .getByRole('link', { name: /Koka te ha dado Espada larga/ })
+    .getByRole('link', { name: /Olga te ha dado Espada larga/ })
     .click()
   await expect(tray(page)).toBeHidden()
   await expect(page).toHaveURL(new RegExp(`/inventory\\?character=${characterId}&item=${sword.id}`))
@@ -504,7 +504,7 @@ test('RYT-254 at 150% text in English the rows keep their two lines', async ({ p
   await bell(page).click()
   const sheet = page.getByRole('dialog', { name: 'News' })
   await expect(sheet.getByRole('link', { name: /\+50 gp · Recompensa del alcalde/ })).toContainText(
-    'From Koka · you now have 182 gp',
+    'From Olga · you now have 182 gp',
   )
   await expect(sheet.getByRole('link', { name: /Your proposal «Amuleto»/ })).toContainText(
     'Accepted · «Once per session»',
@@ -633,7 +633,7 @@ for (const theme of ['default', 'parchment'])
 
 test('RYT-254 Escape closes the loot card and focus goes to the bell', async ({ page }) => {
   await asPlayer(page, (news) => news.arrive('item_received', { ago: minutes(5) }, true))
-  const card = page.getByRole('dialog', { name: /Koka te da/ })
+  const card = page.getByRole('dialog', { name: /Olga te da/ })
   await expect(card).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(card).toBeHidden()
@@ -763,7 +763,7 @@ for (const language of ['es', 'en'])
       { language },
     )
     await page.addStyleTag({ content: 'html { font-size: 150% }' })
-    const card = page.getByRole('dialog', { name: es ? /Koka te da/ : /Koka gives you/ })
+    const card = page.getByRole('dialog', { name: es ? /Olga te da/ : /Olga gives you/ })
     await expect(card).toBeVisible()
     await expectWholeLabels(page, '.nw-loot')
     await expect(card.getByRole('link', { name: es ? 'Ver' : 'View' })).toBeVisible()

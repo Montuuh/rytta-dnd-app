@@ -191,11 +191,11 @@ test('RYT-233 the DM switches the Players’ AI on and cuts one connection off',
   await audit(page, '#main-content')
   await capture(page, info.outputPath('dm-ai-panel.png'))
 
-  await panel.getByRole('button', { name: 'Cortar la IA de Koka en esta campaña' }).click()
-  await expect(page.getByRole('dialog', { name: '¿Cortar la IA de Koka aquí?' })).toBeVisible()
+  await panel.getByRole('button', { name: 'Cortar la IA de Olga en esta campaña' }).click()
+  await expect(page.getByRole('dialog', { name: '¿Cortar la IA de Olga aquí?' })).toBeVisible()
   await audit(page, '[role="dialog"]')
   await page.getByRole('dialog').getByRole('button', { name: 'Cortar' }).click()
-  await expect(panel.getByText('Koka')).toHaveCount(0)
+  await expect(panel.getByText('Olga')).toHaveCount(0)
   await expect(panel.getByText('Montu (DM)')).toBeVisible()
 })
 

@@ -5,7 +5,7 @@
   overflow: hidden;
 }
 .sx-content[data-phone] {
-  border-radius: 16px 16px 0 0;
+  border-radius: var(--r-3) var(--r-3) 0 0;
   border-top: 1px solid color-mix(in srgb, var(--app-accent) 40%, var(--app-border));
 }
 .sx-content:not([data-phone]) {
@@ -29,7 +29,7 @@
   gap: 4px;
   padding: 4px 6px 4px var(--sx-pad);
   background: var(--app-raised);
-  border-bottom: 1px solid var(--app-field-border);
+  border-bottom: 1px solid var(--hollow-edge);
 }
 .sx-head:focus-within {
   box-shadow: inset 0 -2px 0 var(--app-focus);
@@ -41,7 +41,7 @@
 .sx-field input {
   min-height: 48px;
   padding-left: 32px;
-  font-size: max(1rem, 16px);
+  font-size: max(1rem, 16px); /* style-ok: under 16px a phone zooms into the field */
   color: var(--app-text);
   text-overflow: ellipsis;
 }
@@ -63,7 +63,7 @@
 /* On phones the field sits beside the keyboard; it stays first in the page's order. */
 [data-phone] .sx-head {
   order: 3;
-  border-top: 1px solid var(--app-field-border);
+  border-top: 1px solid var(--hollow-edge);
   border-bottom: 0;
   padding-bottom: max(4px, env(safe-area-inset-bottom));
 }

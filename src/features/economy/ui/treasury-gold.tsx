@@ -1,8 +1,10 @@
 import { Button } from '@mantine/core'
-import { BookOpen, Coins, HandCoins, Scale } from 'lucide-react'
+import { HandCoins, Scale } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { usePromiseTools } from '@/shared/ui/promise-context'
 import { useRewardTools } from '@/shared/ui/reward-context'
+import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
+import { OpenBookGlyph } from '@/shared/ui/glyphs/drawings/open-book'
 
 /**
  * RYT-210/211: the Treasury's gold desk. Give and charge gold, ask how much to give, and open the
@@ -28,7 +30,7 @@ export function TreasuryGold() {
         </Button>
         <Button
           variant="default"
-          leftSection={<Coins size={18} aria-hidden="true" />}
+          leftSection={<CoinsGlyph size={20} aria-hidden="true" />}
           onClick={() => gold.charge()}
         >
           {t('gold.charge.title')}
@@ -42,7 +44,7 @@ export function TreasuryGold() {
           </button>
         )}
         <button type="button" className="tr-link" onClick={() => gold.journal()}>
-          <BookOpen size={16} aria-hidden="true" />
+          <OpenBookGlyph size={18} aria-hidden="true" />
           {t('gold.journal.title')}
         </button>
       </div>

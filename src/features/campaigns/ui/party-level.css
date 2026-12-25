@@ -75,7 +75,7 @@
   display: inline-flex;
   align-items: stretch;
   border: 1px solid color-mix(in srgb, var(--app-muted) 40%, var(--app-border));
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--r-2);
   background: var(--app-surface);
 }
 
@@ -99,11 +99,11 @@
 }
 
 .party-level-step:first-child {
-  border-radius: calc(var(--mantine-radius-md) - 1px) 0 0 calc(var(--mantine-radius-md) - 1px);
+  border-radius: var(--r-2) 0 0 var(--r-2);
 }
 
 .party-level-step:last-child {
-  border-radius: 0 calc(var(--mantine-radius-md) - 1px) calc(var(--mantine-radius-md) - 1px) 0;
+  border-radius: 0 var(--r-2) var(--r-2) 0;
 }
 
 .party-level-step:disabled {

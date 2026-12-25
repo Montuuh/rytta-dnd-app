@@ -1,5 +1,4 @@
 import type { CSSProperties, ReactNode } from 'react'
-import '@fontsource-variable/literata/wght.css'
 import '@fontsource/marck-script/latin.css'
 import '@fontsource/marck-script/latin-ext.css'
 import { artUrl } from '@/shared/ui/art-url'

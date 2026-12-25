@@ -1,8 +1,9 @@
 import type { RefObject } from 'react'
 import { ActionIcon, Menu } from '@mantine/core'
-import { Ellipsis, SlidersHorizontal, WandSparkles } from 'lucide-react'
+import { Ellipsis, SlidersHorizontal } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
+import { WandGlyph } from '@/shared/ui/glyphs/drawings/wand'
 
 /**
  * RYT-262 (B4): the sheet header's "⋯". The full wizard is a link, so the page's unsaved-changes
@@ -48,7 +49,7 @@ export function SheetMenu({
         <Menu.Item
           component={Link}
           to={wizardPath}
-          leftSection={<WandSparkles size={18} aria-hidden="true" />}
+          leftSection={<WandGlyph size={20} aria-hidden="true" />}
         >
           {t('panel.fullWizard')}
         </Menu.Item>

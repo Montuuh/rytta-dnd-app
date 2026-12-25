@@ -5,7 +5,6 @@ import { PageHead } from '@/shared/ui/page-head'
 import { Skeleton } from '@/shared/ui/kit/skeleton'
 import { useLastSummary } from '../summary-api'
 import { authorName } from './words'
-import '@fontsource-variable/literata/wght.css'
 import './last-time.css'
 
 /** RYT-258 (T3): `/session` for a Player, the last summary whole; Crónicas may be off for them. */

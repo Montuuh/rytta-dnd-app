@@ -12,7 +12,7 @@ import {
   Tooltip,
   UnstyledButton,
 } from '@mantine/core'
-import { Focus, Heart, Pencil, Shield, Sparkles, Swords, X } from 'lucide-react'
+import { Focus, Pencil, Sparkles, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { GlossaryTerm } from '@/features/glossary'
 import { PortraitPlate } from '@/features/inventory'
@@ -61,6 +61,9 @@ import { ClassesState } from '../creation/classes-state'
 import type { PanelProps } from './panel-types'
 import type { Vitals } from '../../domain/sheet'
 import { packWhenShared, withPack } from '../../domain/pack-label'
+import { ArmorGlyph } from '@/shared/ui/glyphs/drawings/armor'
+import { CrossedSwordsGlyph } from '@/shared/ui/glyphs/drawings/crossed-swords'
+import { HeartGlyph } from '@/shared/ui/glyphs/drawings/heart'
 
 type HeroProps = PanelProps & {
   exhaustion: number | undefined
@@ -245,9 +248,9 @@ export function SheetHero(props: HeroProps) {
   const hpText = (values: Vitals) =>
     `${Math.min(values.current_hp, maxHp)}/${maxHp}${values.temp_hp > 0 ? ` +${values.temp_hp}` : ''}`
   const hpActions = [
-    { mode: 'damage' as const, label: t('sheet.damage'), icon: Swords },
-    { mode: 'heal' as const, label: t('sheet.heal'), icon: Heart },
-    { mode: 'temp' as const, label: t('sheet.setTemp'), icon: Shield },
+    { mode: 'damage' as const, label: t('sheet.damage'), icon: CrossedSwordsGlyph },
+    { mode: 'heal' as const, label: t('sheet.heal'), icon: HeartGlyph },
+    { mode: 'temp' as const, label: t('sheet.setTemp'), icon: ArmorGlyph },
   ]
   const ring = (
     <RingProgress
@@ -539,7 +542,7 @@ export function SheetHero(props: HeroProps) {
       )}
       {canEdit && locked && (
         <p className="panel-lock" role="note">
-          <Swords size={18} aria-hidden="true" />
+          <CrossedSwordsGlyph size={20} aria-hidden="true" />
           {t('panel.locked')}
         </p>
       )}

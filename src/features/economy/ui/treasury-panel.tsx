@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Alert, Button } from '@mantine/core'
-import { Coins, TriangleAlert } from 'lucide-react'
+import { TriangleAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { dmPlaceHref, partyLevelHref } from '@/features/campaigns'
@@ -28,6 +28,7 @@ import { PriceRuler } from './price-ruler'
 import { PurseBands } from './purse-bands'
 import { TreasuryGold } from './treasury-gold'
 import { tierLevels } from '../domain/curves'
+import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
 import './treasury.css'
 
 /**
@@ -144,7 +145,7 @@ export function TreasuryPanel({ campaignId }: { campaignId: string }) {
         <Empty className="tr-empty tw:border tw:border-border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <Coins aria-hidden="true" />
+              <CoinsGlyph aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle>{t('economy.emptyTitle')}</EmptyTitle>
             <EmptyDescription>{t('economy.emptyBody')}</EmptyDescription>

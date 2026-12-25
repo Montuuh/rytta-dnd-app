@@ -3,7 +3,7 @@
 .missing-card {
   border: 1px solid color-mix(in srgb, var(--app-accent) 50%, transparent);
   background: color-mix(in srgb, var(--app-accent) 9%, var(--app-surface));
-  border-radius: 12px;
+  border-radius: var(--r-3);
   padding: 10px 12px 2px;
   margin-top: 12px;
 }
@@ -51,7 +51,7 @@
 .missing-line:focus-visible {
   outline: 2px solid var(--app-focus);
   outline-offset: 2px;
-  border-radius: 6px;
+  border-radius: var(--r-2);
 }
 .missing-line[data-waiting],
 .missing-line[aria-disabled='true'] {
@@ -171,7 +171,7 @@ a.quiet-line-burden {
 a.quiet-line-burden:focus-visible {
   outline: 2px solid var(--app-focus);
   outline-offset: 2px;
-  border-radius: 6px;
+  border-radius: var(--r-2);
 }
 
 .kit-claim {

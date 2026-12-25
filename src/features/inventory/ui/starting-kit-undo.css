@@ -13,7 +13,7 @@
   gap: 10px;
   padding: 10px 12px;
   border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--app-border));
-  border-radius: 8px;
+  border-radius: var(--r-2);
   background: var(--app-surface);
 }
 .kit-undo-question {
@@ -50,5 +50,5 @@
 .kit-undo-outcome {
   padding: 4px 6px;
   margin-inline: -6px;
-  border-radius: 6px;
+  border-radius: var(--r-2);
 }

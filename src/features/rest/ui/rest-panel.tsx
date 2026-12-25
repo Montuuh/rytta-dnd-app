@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Accordion, Alert, Button, Modal } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
-import { Ban, Check, Hourglass, Moon, RotateCcw, Sunset, X } from 'lucide-react'
+import { Ban, Check, RotateCcw, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { createAttemptBook, resetSlot, useDiceMode, useRollContext } from '@/features/dice'
@@ -25,6 +25,9 @@ import { madeRoll, madeRollKey, rememberMadeRoll } from './made-rolls'
 import { PersonToken } from './person-token'
 import { RecoveryLines } from './recovery'
 import { isEmptyRecovery, useEffectView, type RecoveryView } from './recovery-view'
+import { CampfireGlyph } from '@/shared/ui/glyphs/drawings/campfire'
+import { HourglassGlyph } from '@/shared/ui/glyphs/drawings/hourglass'
+import { BedGlyph } from '@/shared/ui/glyphs/drawings/bed'
 import './rest.css'
 
 /** Minutes left refresh every 20 s while the panel is open. */
@@ -237,7 +240,7 @@ export function RestPanel({
     i18n.language,
     count.waiting.map((person) => (person.own ? t('rest.youInList') : person.name)),
   )
-  const KindIcon = short ? Sunset : Moon
+  const KindIcon = short ? CampfireGlyph : BedGlyph
   const requested = state.requester_name
     ? t('rest.requestedBy', { name: state.requester_name })
     : t('rest.requestedByDm')
@@ -394,7 +397,7 @@ export function RestPanel({
       ) : state.status === 'rejected' ? (
         <X className="rest-outcome-icon" size={22} aria-hidden="true" />
       ) : state.status === 'expired' ? (
-        <Hourglass className="rest-outcome-icon" size={22} aria-hidden="true" />
+        <HourglassGlyph className="rest-outcome-icon" size={24} aria-hidden="true" />
       ) : (
         <Ban className="rest-outcome-icon" size={22} aria-hidden="true" />
       )}

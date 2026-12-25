@@ -29,7 +29,7 @@
   padding-right: 14px;
   overflow: hidden;
   border: 1px solid var(--app-border);
-  border-radius: 10px;
+  border-radius: var(--r-2);
   background: var(--app-surface);
   color: var(--app-text);
   text-decoration: none;
@@ -64,15 +64,12 @@
 }
 .last-time-words i {
   color: var(--app-muted);
-  font:
-    italic 400 0.875rem/1.3 Georgia,
-    Cambria,
-    serif;
+  font: italic 400 var(--fs-meta)/1.3 var(--font-title);
 }
 .last-time-words span {
   display: -webkit-box;
   overflow: hidden;
-  font-size: 0.9375rem;
+  font-size: var(--fs-15);
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: var(--last-time-lines);
@@ -83,7 +80,7 @@
 .party-lead[data-date] .last-time-card {
   border: 0;
   border-top: 1px solid var(--app-border);
-  border-radius: 0 0 12px 12px;
+  border-radius: 0 0 var(--r-3) var(--r-3);
   background: var(--app-raised);
 }
 .party-lead[data-date] .last-time-card:focus-visible {
@@ -98,11 +95,7 @@
 }
 .last-summary h2 {
   margin: 0;
-  font:
-    600 1.6rem/1.2 'Literata Variable',
-    Georgia,
-    Cambria,
-    serif;
+  font: 600 var(--fs-28)/1.2 var(--font-book);
   overflow-wrap: anywhere;
 }
 .last-summary-where {
@@ -111,11 +104,7 @@
 }
 .last-summary-text {
   margin: 0;
-  font:
-    400 1.0625rem/1.62 'Literata Variable',
-    Georgia,
-    Cambria,
-    serif;
+  font: 400 var(--fs-17)/1.62 var(--font-book);
   white-space: pre-line;
   overflow-wrap: anywhere;
 }

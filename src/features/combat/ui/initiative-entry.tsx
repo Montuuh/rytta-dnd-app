@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } f
 import { Button, NumberInput, Text } from '@mantine/core'
 import { useReducedMotion } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
-import { Check, Dices } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { initiativeBonus, sheetQuery } from '@/features/characters'
@@ -25,6 +25,7 @@ import {
   type Combatant,
 } from '../domain/combat'
 import { InitiativeKeypad } from './amount-dialog'
+import { DiceGlyph } from '@/shared/ui/glyphs/drawings/dice'
 
 /**
  * RYT-042: the Player's own row in the table view opens into this entry while initiative is
@@ -294,7 +295,7 @@ export function InitiativeEntry({
               variant="default"
               size="lg"
               className="combat-entry-roll"
-              leftSection={<Dices size={20} aria-hidden="true" />}
+              leftSection={<DiceGlyph size={22} aria-hidden="true" />}
               aria-disabled={
                 rolling ||
                 needsSheet ||

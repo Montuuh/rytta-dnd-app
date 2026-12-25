@@ -1,8 +1,8 @@
 import type { ReactNode, Ref } from 'react'
 import { UnstyledButton } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
+import { ItemThing } from '@/features/inventory'
 import { thingName, type Thing } from '../domain/things'
-import { ThingPicture } from './thing-picture'
 
 /** From this many things on, looking for one needs a field. */
 export const searchFrom = 25
@@ -28,7 +28,7 @@ export function ThingTile({
     return (
       <span className="stash-thing stash-thing-gone" aria-hidden="true">
         <span className="stash-thing-art">
-          <ThingPicture item={thing.definition} image={thing.image_path} size={112} />
+          <ItemThing item={thing.definition} image={thing.image_path} />
           {face}
         </span>
         <span className="stash-thing-name user-copy">{name}</span>
@@ -49,7 +49,7 @@ export function ThingTile({
       onClick={onOpen}
     >
       <span className="stash-thing-art">
-        <ThingPicture item={thing.definition} image={thing.image_path} size={112} />
+        <ItemThing item={thing.definition} image={thing.image_path} />
         {face}
       </span>
       <span className="stash-thing-name user-copy">{name}</span>

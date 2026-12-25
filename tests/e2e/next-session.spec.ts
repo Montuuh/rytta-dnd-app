@@ -300,7 +300,7 @@ test('RYT-263 without a date, and once it is over, Grupo is as it was', async ({
   expect(await page.locator('.party-lead').evaluate((n) => getComputedStyle(n).display)).toBe(
     'contents',
   )
-  expect(await lastTime(page).evaluate((n) => getComputedStyle(n).borderTopLeftRadius)).toBe('10px')
+  expect(await lastTime(page).evaluate((n) => getComputedStyle(n).borderTopLeftRadius)).toBe('9px')
   const before = await top(page)
   await shot(page, 'no-date', info)
 

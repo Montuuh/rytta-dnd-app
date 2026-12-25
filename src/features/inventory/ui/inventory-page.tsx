@@ -18,7 +18,6 @@ import {
   UnstyledButton,
 } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { Backpack, BookOpen, Shirt } from 'lucide-react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
@@ -50,12 +49,15 @@ import { Ledger } from './ledger'
 import { PaperDoll } from './paper-doll'
 import { CharacterPortrait } from './portrait'
 import { PurseBar } from './purse-bar'
+import { BackpackGlyph } from '@/shared/ui/glyphs/drawings/backpack'
+import { LeatherArmorGlyph } from '@/shared/ui/glyphs/drawings/leather-armor'
+import { OpenBookGlyph } from '@/shared/ui/glyphs/drawings/open-book'
 import './inventory-journey.css'
 import { Satchel } from './satchel'
 import { UndoFuse, type FuseEntry } from './undo-fuse'
 
 type View = 'satchel' | 'equipment' | 'stash' | 'ledger'
-const viewIcons = { satchel: Backpack, equipment: Shirt, ledger: BookOpen }
+const viewIcons = { satchel: BackpackGlyph, equipment: LeatherArmorGlyph, ledger: OpenBookGlyph }
 const viewOf = (asked: string | null, stash: boolean): View | null =>
   asked === 'equipment' ? 'equipment' : asked === 'stash' && stash ? 'stash' : null
 

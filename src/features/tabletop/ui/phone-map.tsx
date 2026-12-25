@@ -1,20 +1,12 @@
 import { useEffect, useRef, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import {
-  ChevronLeft,
-  EyeOff,
-  LocateFixed,
-  Maximize,
-  Ruler,
-  Sparkles,
-  Swords,
-  WifiOff,
-} from 'lucide-react'
+import { ChevronLeft, EyeOff, LocateFixed, Maximize, Ruler, Sparkles, WifiOff } from 'lucide-react'
 import { CombatantToken, useFreshness, type Combatant } from '@/features/combat'
 import type { measurePath } from '../domain/geometry'
 import { NoteSlot } from '@/shared/ui/note-slot'
 import { useRouteText } from './distance'
+import { CrossedSwordsGlyph } from '@/shared/ui/glyphs/drawings/crossed-swords'
 
 type StripProps = {
   campaignId: string
@@ -121,7 +113,7 @@ export function PhoneStrip({
                 <span className="tt-pm-state">
                   {yours ? (
                     <>
-                      <Swords size={16} aria-hidden="true" />
+                      <CrossedSwordsGlyph size={18} aria-hidden="true" />
                       {t('combat.turn.yours')}
                     </>
                   ) : (

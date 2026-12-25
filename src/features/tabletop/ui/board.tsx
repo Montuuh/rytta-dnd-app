@@ -11,7 +11,7 @@ import {
 } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { EyeOff, Lock, Skull } from 'lucide-react'
+import { EyeOff, Lock } from 'lucide-react'
 import { useAuth } from '@/features/auth'
 import { creatureArtUrl } from '@/features/bestiary'
 import { Token, type Combatant } from '@/features/combat'
@@ -43,6 +43,7 @@ import {
   tokenColorValues,
   U,
 } from './palette'
+import { SkullGlyph } from '@/shared/ui/glyphs/drawings/skull'
 
 export type BoardMode = 'dm' | 'table' | 'player'
 
@@ -1077,7 +1078,7 @@ function MapToken({
           {initials(name)}
         </span>
       )}
-      {defeated && <Skull className="tt-token-mark" aria-hidden="true" />}
+      {defeated && <SkullGlyph className="tt-token-mark" aria-hidden="true" />}
       {mode === 'dm' && item.hidden && <EyeOff className="tt-token-hidden" aria-hidden="true" />}
       {mode === 'dm' && item.locked && <Lock className="tt-token-lock" aria-hidden="true" />}
       <TokenName name={name} split={phone === true} />

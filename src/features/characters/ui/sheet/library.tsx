@@ -444,7 +444,6 @@ function ChoiceRow({
         {prepare && (
           <Button
             variant="default"
-            className="select-toggle"
             aria-pressed={prepared}
             aria-disabled={(!prepared && !prepare.room) || undefined}
             aria-label={t('creation.kit.prepareNamed', { name: row.name })}
@@ -457,7 +456,6 @@ function ChoiceRow({
           data-row-action
           size={44}
           variant="default"
-          className="select-toggle"
           aria-pressed={picked}
           // aria-disabled keeps the row reachable: the bar says when a level is full.
           aria-disabled={blocked || undefined}

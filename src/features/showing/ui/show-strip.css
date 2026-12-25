@@ -35,13 +35,13 @@
   align-items: center;
   gap: 8px;
   color: var(--app-accent);
-  font-family: Georgia, Cambria, serif;
-  font-size: 0.9375rem;
+  font-family: var(--font-title);
+  font-size: var(--fs-15);
 }
 .show-strip-words > b {
   display: -webkit-box;
   overflow: hidden;
-  font-size: 0.9688rem;
+  font-size: var(--fs-body);
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -57,7 +57,7 @@
   min-height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   background: none;
   color: inherit;
   font: inherit;

@@ -1,5 +1,4 @@
 import { Button } from '@mantine/core'
-import { Coins } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   setRewardHint,
@@ -7,6 +6,7 @@ import {
   type RewardMoment,
   type RewardSource,
 } from './reward-context'
+import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
 
 /** RYT-210: the way into the reward sheet from a place that hands out rewards; nothing for a Player. */
 export function RewardEntry({
@@ -23,7 +23,7 @@ export function RewardEntry({
   return (
     <Button
       variant="default"
-      leftSection={<Coins size={18} aria-hidden="true" />}
+      leftSection={<CoinsGlyph size={20} aria-hidden="true" />}
       onClick={() => {
         setRewardHint(moment)
         tools.open(source)

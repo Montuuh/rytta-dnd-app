@@ -76,7 +76,7 @@ html[data-mantine-color-scheme='light'] {
   min-height: 1.25rem;
   padding: 0 6px 0 5px;
   border: 1px solid var(--live-pending);
-  border-radius: 0.625rem;
+  border-radius: var(--r-2);
   background: var(--app-bg);
   color: var(--app-text);
   font-size: var(--fs-tag);
@@ -111,7 +111,7 @@ html[data-mantine-color-scheme='light'] {
 .mantine-Drawer-content.live-sheet {
   max-width: 640px;
   margin-inline: auto;
-  border-radius: 14px 14px 0 0;
+  border-radius: var(--r-3) var(--r-3) 0 0;
 }
 .live-sheet-title {
   font-weight: 700;
@@ -122,7 +122,7 @@ html[data-mantine-color-scheme='light'] {
 .live-warning {
   margin: 0 0 8px;
   color: var(--app-text);
-  font-size: 0.875rem;
+  font-size: var(--fs-meta);
 }
 
 /* Writing a note: one line, then its switches and the send button on one row. */
@@ -153,7 +153,7 @@ html[data-mantine-color-scheme='light'] {
 }
 .live-composer .mantine-TextInput-input {
   min-height: 44px;
-  font-size: 1rem;
+  font-size: var(--fs-body);
 }
 .live-label {
   font-weight: 600;
@@ -171,7 +171,7 @@ html[data-mantine-color-scheme='light'] {
   margin-left: auto;
   color: inherit;
   opacity: 0.8;
-  font-size: 0.8125rem;
+  font-size: var(--fs-13);
 }
 /* The picked suggestion keeps its text readable: a raised row with an accent edge. */
 .live-suggest-option[data-combobox-selected] {
@@ -189,9 +189,6 @@ html[data-mantine-color-scheme='light'] {
   min-height: 44px;
   display: flex;
   align-items: center;
-}
-.live-switch .mantine-Switch-input:not(:checked) + .mantine-Switch-track {
-  border-color: var(--app-muted);
 }
 .live-switch-label {
   display: inline-flex;
@@ -218,7 +215,7 @@ html[data-mantine-color-scheme='light'] {
   width: 120px;
   aspect-ratio: 3 / 2;
   object-fit: cover;
-  border-radius: 4px;
+  border-radius: var(--r-1);
 }
 
 /* The log: time in the margin, who above what. */
@@ -234,12 +231,12 @@ html[data-mantine-color-scheme='light'] {
   align-items: start;
   padding: 10px 0;
   border-bottom: 1px solid var(--page-edge, var(--app-border));
-  font: 400 1rem/1.5 var(--book-font, inherit);
+  font: 400 var(--fs-body)/1.5 var(--book-font, inherit);
 }
 .live-log time {
   padding-top: 3px;
   color: var(--ink-soft, var(--app-muted));
-  font: 600 0.8125rem var(--mantine-font-family);
+  font: 600 var(--fs-13) var(--mantine-font-family);
   font-variant-numeric: tabular-nums;
   text-align: right;
   white-space: nowrap;
@@ -262,7 +259,7 @@ html[lang^='en'] .live-pick {
   align-items: center;
   gap: 4px;
   color: var(--ink-soft, var(--app-muted));
-  font: 600 0.8125rem var(--mantine-font-family);
+  font: 600 var(--fs-13) var(--mantine-font-family);
 }
 .live-by svg {
   width: 13px;
@@ -318,7 +315,7 @@ html[lang^='en'] .live-pick {
   max-width: 240px;
   aspect-ratio: 3 / 2;
   object-fit: cover;
-  border-radius: 3px;
+  border-radius: var(--r-1);
   margin-top: 4px;
 }
 .live-gone {
@@ -339,18 +336,18 @@ html[lang^='en'] .live-pick {
 }
 .live-slip-head h2 {
   margin: 0;
-  font: 600 1.6rem/1.2 var(--book-font);
+  font: 600 var(--fs-28)/1.2 var(--book-font);
 }
 .live-slip-sub {
   margin: 0;
   color: var(--ink-soft);
-  font: italic 400 1rem var(--book-font);
+  font: italic 400 var(--fs-body) var(--book-font);
 }
 .live-queue {
   margin: 0;
   color: var(--live-pending);
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--fs-meta);
 }
 .live-close {
   justify-self: start;
@@ -384,7 +381,7 @@ html[lang^='en'] .live-pick {
   margin: 8px 0 0;
   padding: 0;
   border: 1px solid var(--app-border);
-  border-radius: 8px;
+  border-radius: var(--r-2);
 }
 .live-picklist li {
   padding: 10px 12px;
@@ -429,7 +426,7 @@ html[lang^='en'] .live-pick {
   display: flex;
   align-items: center;
   color: var(--ink-soft);
-  font: 600 0.9375rem var(--mantine-font-family);
+  font: 600 var(--fs-15) var(--mantine-font-family);
   cursor: pointer;
 }
 .live-sources summary:focus-visible {
@@ -437,7 +434,7 @@ html[lang^='en'] .live-pick {
   outline-offset: 2px;
 }
 .live-sources .live-log li {
-  font-size: 0.9375rem;
+  font-size: var(--fs-15);
 }
 
 /* Turning the draft into prose */
@@ -469,9 +466,9 @@ body:has(.chr-book-page.is-proposing) .chr-book-kb {
   margin: 14px 0 18px;
   padding: 12px 14px;
   border: 1px solid var(--app-border);
-  border-radius: 10px;
+  border-radius: var(--r-2);
   background: var(--app-surface);
-  font: 400 0.9375rem/1.5 var(--mantine-font-family);
+  font: 400 var(--fs-15)/1.5 var(--mantine-font-family);
 }
 .live-prose-ask p {
   margin: 0;
@@ -520,7 +517,7 @@ body:has(.chr-book-page.is-proposing) .chr-book-kb {
   gap: 4px 8px;
   margin: 0 0 8px;
   color: var(--live-ai);
-  font: 600 0.875rem var(--mantine-font-family);
+  font: 600 var(--fs-meta) var(--mantine-font-family);
 }
 .live-proposal-head svg {
   align-self: center;

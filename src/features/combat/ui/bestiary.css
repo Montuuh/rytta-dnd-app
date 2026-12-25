@@ -22,7 +22,7 @@
 }
 .bst-search input {
   min-height: var(--bst-control, 48px);
-  font-size: 1.0625rem;
+  font-size: var(--fs-17);
 }
 /* One row at the default text size, even in a wide fallback face: the field's basis is nothing and
    its minimum is small, so it takes what Filters and ··· leave. The row only wraps when the text is
@@ -287,7 +287,7 @@ html:has(.bst:not([data-desk])) {
   padding: 32px 16px;
   text-align: center;
   border: 1px dashed var(--app-border);
-  border-radius: 12px;
+  border-radius: var(--r-3);
 }
 
 /* Stat block pane. */
@@ -313,7 +313,7 @@ html:has(.bst:not([data-desk])) {
 .bst-comparison {
   padding: 12px;
   border: 1px solid var(--app-border);
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: var(--app-surface);
 }
 .bst-comparison-list {
@@ -438,7 +438,7 @@ html:has(.bst:not([data-desk])) {
   min-height: 72px;
   padding: 12px 14px;
   border: 1px solid var(--app-border);
-  border-radius: 14px;
+  border-radius: var(--r-3);
   background: var(--app-surface);
   color: var(--app-text);
   text-align: start;
@@ -459,7 +459,7 @@ html:has(.bst:not([data-desk])) {
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: color-mix(in srgb, var(--app-accent) 16%, transparent);
   color: var(--app-accent);
 }
@@ -545,7 +545,7 @@ html:has(.bst:not([data-desk])) {
   min-width: 0;
   padding: 16px;
   border: 1px solid var(--app-border);
-  border-radius: 16px;
+  border-radius: var(--r-3);
   background: var(--app-surface);
 }
 .bst-editor-grid .bst-preview {
@@ -593,7 +593,7 @@ html:has(.bst:not([data-desk])) {
   margin: 0;
   padding: 10px;
   border: 1px solid var(--app-border);
-  border-radius: 12px;
+  border-radius: var(--r-3);
 }
 .bst-ability-field legend {
   padding: 0 4px;
@@ -606,8 +606,8 @@ html:has(.bst:not([data-desk])) {
 }
 .bst-entry-heading {
   margin: 0;
-  font-family: Georgia, Cambria, serif;
-  font-size: 1.125rem;
+  font-family: var(--font-title);
+  font-size: var(--fs-18);
 }
 .bst-entry-heading:focus-visible {
   outline: 3px solid var(--app-focus);
@@ -629,7 +629,7 @@ html:has(.bst:not([data-desk])) {
 .bst-entry-card {
   padding: 10px 12px 6px;
   border: 1px solid var(--app-border);
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: var(--app-raised);
 }
 
@@ -650,7 +650,7 @@ html:has(.bst:not([data-desk])) {
   flex: 1 1 12rem;
   padding: 8px 10px;
   border: 1px solid var(--app-border);
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: var(--app-raised);
 }
 .combat-tracker-label {
@@ -698,7 +698,7 @@ html:has(.bst:not([data-desk])) {
 .combat-statblock {
   padding: 12px;
   border: 1px solid var(--app-border);
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: var(--app-surface);
 }
 .bst-count-input {
@@ -790,14 +790,14 @@ html:has(.bst:not([data-desk])) {
 .bst-plate {
   position: relative;
   padding: 12px;
-  border-radius: 8px;
+  border-radius: var(--r-2);
   background: var(--app-raised);
   box-shadow: inset 0 0 0 1px var(--app-border);
 }
 .bst-plate-open {
   display: block;
   width: 100%;
-  border-radius: 3px;
+  border-radius: var(--r-1);
   cursor: zoom-in;
 }
 .bst-plate-open:focus-visible {
@@ -860,7 +860,7 @@ html:has(.bst:not([data-desk])) {
   width: 112px;
   flex: none;
   padding: 6px;
-  border-radius: 6px;
+  border-radius: var(--r-2);
 }
 .bst-plate.is-small .bst-art-corner {
   width: 10px;
@@ -902,7 +902,7 @@ html:has(.bst:not([data-desk])) {
   justify-content: space-between;
   padding: 10px 14px;
   border: 1px dashed var(--app-border);
-  border-radius: 12px;
+  border-radius: var(--r-3);
 }
 
 /* The panel head wraps as two rows on phones (title, then the actions at full width),
@@ -1096,8 +1096,8 @@ html:has(.bst:not([data-desk])) {
   margin: 0;
   padding: 4px 4px 2px 8px;
   border-bottom: 1px solid var(--app-border);
-  font-family: Georgia, Cambria, serif;
-  font-size: 1.0625rem;
+  font-family: var(--font-title);
+  font-size: var(--fs-17);
   font-weight: 700;
   color: var(--app-accent);
 }
@@ -1150,7 +1150,7 @@ html:has(.bst:not([data-desk])) {
   width: 76px;
   aspect-ratio: 1;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--r-2);
   background: radial-gradient(
     circle at 34% 28%,
     color-mix(in srgb, var(--ring) 30%, var(--app-raised)),
@@ -1185,8 +1185,8 @@ html:has(.bst:not([data-desk])) {
   gap: 2px;
 }
 .bst-row-name {
-  font-family: Georgia, Cambria, serif;
-  font-size: 1.125rem;
+  font-family: var(--font-title);
+  font-size: var(--fs-18);
   font-weight: 700;
   line-height: 1.25;
   /* Words stay whole: a name wraps at its spaces, and only a word wider than the line breaks. */
@@ -1218,7 +1218,7 @@ html:has(.bst:not([data-desk])) {
   text-align: center;
 }
 .bst-row-stat {
-  font-size: 1.0625rem;
+  font-size: var(--fs-17);
   font-weight: 700;
 }
 .bst-row-stat[data-sort='cr'],
@@ -1262,7 +1262,7 @@ html:has(.bst:not([data-desk])) {
   min-height: 44px;
   padding: 0 10px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   background: none;
   color: var(--app-muted);
   font: inherit;
@@ -1306,7 +1306,7 @@ html:has(.bst:not([data-desk])) {
     line-height: 1.25;
   }
   .bst-row-name {
-    font-size: 1.0625rem;
+    font-size: var(--fs-17);
   }
   .bst-row-stats,
   .bst-list-head {
@@ -1403,7 +1403,7 @@ html:has(.bst:not([data-desk])) {
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--app-border);
-  border-radius: 10px;
+  border-radius: var(--r-2);
   background: var(--app-surface);
   color: inherit;
   font: inherit;
@@ -1460,8 +1460,8 @@ html:has(.bst:not([data-desk])) {
   padding: 8px 10px 10px;
 }
 .bst-card .bst-row-name {
-  font-family: Georgia, Cambria, serif;
-  font-size: 1.0625rem;
+  font-family: var(--font-title);
+  font-size: var(--fs-17);
   font-weight: 700;
 }
 .bst-card[data-current] .bst-row-name {
@@ -1493,7 +1493,7 @@ html:has(.bst:not([data-desk])) {
   inset-inline-end: 8px;
   padding: 2px 7px;
   border: 1px solid var(--app-accent);
-  border-radius: 6px;
+  border-radius: var(--r-2);
   background: var(--app-bg);
   color: var(--app-accent);
   font-size: var(--fs-meta);
@@ -1657,7 +1657,7 @@ html:has(.bst:not([data-desk])) {
 .bst-bar-dial .bst-dial-input {
   min-height: 44px;
   height: 44px;
-  font-size: 1.125rem;
+  font-size: var(--fs-18);
 }
 /* A narrow bar (a phone's sheet, a tablet's pane): the stepper keeps its 44px buttons but loses
    its padding, and the add button loses its icon and some padding, so the words fit beside it.
@@ -1671,7 +1671,7 @@ html:has(.bst:not([data-desk])) {
   }
   .bst-bar-dial .bst-dial-input {
     padding-inline: 44px;
-    font-size: 1rem;
+    font-size: var(--fs-body);
   }
   .bst-bar > .bst-action-primary {
     padding-inline: 8px;
@@ -1721,7 +1721,7 @@ html:has(.bst:not([data-desk])) {
   background: none;
 }
 button.bst-thumb {
-  border-radius: 8px;
+  border-radius: var(--r-2);
   cursor: zoom-in;
 }
 button.bst-thumb:focus-visible {
@@ -1750,7 +1750,7 @@ button.bst-thumb:focus-visible {
   color: var(--app-text);
   border: 1px solid color-mix(in srgb, var(--gold-accent) 60%, var(--app-border));
   background: var(--gold-soft);
-  border-radius: 8px;
+  border-radius: var(--r-2);
   padding: 8px 10px;
 }
 
@@ -1853,7 +1853,7 @@ button.bst-thumb:focus-visible {
   gap: 6px 16px;
   padding: 12px;
   border: 1px solid var(--app-border);
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--r-2);
   background: var(--app-surface);
 }
 
@@ -1861,7 +1861,7 @@ button.bst-thumb:focus-visible {
   grid-area: title;
   margin: 0;
   font-family: var(--mantine-font-family-headings);
-  font-size: var(--fs-h4, 1.05rem);
+  font-size: var(--fs-17);
   font-weight: 600;
 }
 
@@ -1877,7 +1877,7 @@ button.bst-thumb:focus-visible {
   width: 104px;
   aspect-ratio: 1;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: color-mix(in srgb, var(--app-accent) 8%, var(--app-surface));
   color: var(--app-muted);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--app-accent) 30%, transparent);

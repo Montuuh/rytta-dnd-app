@@ -44,7 +44,7 @@
   grid-area: name;
   min-width: 0;
   margin: 0;
-  font-size: 1.125rem;
+  font-size: var(--fs-18);
   font-weight: 600;
   line-height: 1.2;
 }
@@ -68,7 +68,7 @@
   content: '';
   position: absolute;
   inset: 0 -4px;
-  border-radius: 8px;
+  border-radius: var(--r-2);
 }
 .party-line-toggle:focus-visible {
   outline: none;
@@ -99,7 +99,7 @@
 }
 .party-line-face .portrait-plate {
   --plate-ratio: 100%;
-  border-radius: 8px;
+  border-radius: var(--r-2);
   overflow: hidden;
   box-shadow: inset 0 0 0 1px var(--app-border);
 }
@@ -121,7 +121,7 @@
   place-items: center;
   width: 48px;
   height: 48px;
-  font-size: 20px;
+  font-size: 20px; /* style-ok: in px, as the box around it */
 }
 .party-line-zoom {
   display: none;
@@ -137,7 +137,7 @@
   place-items: center;
   width: 20px;
   height: 20px;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   border: 1px solid var(--app-border);
   background: var(--app-surface);
   color: var(--app-text);
@@ -167,7 +167,7 @@
 }
 .party-line-now {
   font-family: var(--mantine-font-family-headings);
-  font-size: 1.25rem;
+  font-size: var(--fs-20);
   font-weight: 600;
   line-height: 1;
   color: var(--app-text);
@@ -208,7 +208,7 @@
   width: 2.25rem;
   height: 2.25rem;
   font-family: var(--mantine-font-family-headings);
-  font-size: 0.9375rem;
+  font-size: var(--fs-15);
   font-weight: 600;
   line-height: 1;
   font-variant-numeric: lining-nums tabular-nums;
@@ -353,7 +353,7 @@
 .party-counter-value {
   min-width: 0;
   font-family: var(--mantine-font-family-headings);
-  font-size: 1.25rem;
+  font-size: var(--fs-20);
   font-weight: 600;
   line-height: 1.1;
   color: var(--app-text);
@@ -364,7 +364,7 @@
   min-height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-2);
   background: none;
   color: inherit;
   font: inherit;
@@ -377,7 +377,7 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: var(--mantine-radius-default, 8px);
+  border-radius: var(--r-2);
   color: var(--gold-accent);
   background: var(--mantine-color-default);
   border: 1px solid var(--mantine-color-default-border);
@@ -398,7 +398,7 @@
   width: 44px;
   height: 44px;
   padding: 0;
-  border-radius: 12px;
+  border-radius: var(--r-3);
   border: 2px solid var(--app-border);
   background: var(--app-bg);
   color: var(--app-muted);

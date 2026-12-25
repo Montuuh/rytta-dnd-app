@@ -21,7 +21,7 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import { Modal } from '@/shared/ui/overlays'
 import { afterOverlayEntriesSettle } from '@/shared/ui/use-back-to-close'
-import { ArrowLeft, FileInput, PawPrint, Plus, X } from 'lucide-react'
+import { ArrowLeft, FileInput, Plus, X } from 'lucide-react'
 import { useImportLauncher } from '@/shared/ui/import-launcher-context'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router'
@@ -66,6 +66,7 @@ import { NewCreatureDialog } from './new-creature'
 import { BestiaryMenu, OfficialDialog, PacksMissing, type OfficialAsk } from './official-bestiary'
 import { RunnerError } from './parts'
 import { QuickDialog } from './quick-creature'
+import { DragonGlyph } from '@/shared/ui/glyphs/drawings/dragon'
 import './bestiary.css'
 
 function useFavorites(campaignId: string) {
@@ -685,7 +686,7 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
       </Menu.Target>
       <Menu.Dropdown className="bst-add-menu" maw="calc(100vw - 24px)">
         <Menu.Item
-          leftSection={<PawPrint size={18} aria-hidden="true" />}
+          leftSection={<DragonGlyph size={20} aria-hidden="true" />}
           onClick={() => startCreating(document.querySelector<HTMLElement>('.bst-add'))}
         >
           {t('bestiary.new')}
@@ -722,7 +723,7 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
       <div className={phone && !encounterId && !empty ? 'bst-head is-quiet' : 'bst-head'}>
         <div className="bst-head-title">
           <Group gap="xs" wrap="nowrap">
-            <PawPrint size={20} className="feature-icon" aria-hidden="true" />
+            <DragonGlyph size={22} className="feature-icon" aria-hidden="true" />
             <Title order={encounterId ? 1 : 2} id="bestiary-heading">
               {t('bestiary.title')}
             </Title>

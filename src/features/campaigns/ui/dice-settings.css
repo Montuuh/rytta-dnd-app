@@ -16,7 +16,7 @@
   padding: 0;
   list-style: none;
   border: 1px solid var(--app-border);
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--r-2);
   background: var(--app-surface);
   overflow: hidden;
 }
@@ -89,7 +89,7 @@
   height: auto;
   max-height: 86dvh;
   margin-top: auto;
-  border-radius: 18px 18px 0 0;
+  border-radius: var(--r-3) var(--r-3) 0 0;
   background: var(--app-surface);
   padding-bottom: env(safe-area-inset-bottom);
 }

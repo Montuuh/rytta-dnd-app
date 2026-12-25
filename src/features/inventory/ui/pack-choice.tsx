@@ -21,12 +21,9 @@ import {
   Ellipsis,
   Eye,
   EyeOff,
-  Library,
-  Package,
   PackageCheck,
   Search,
   SlidersHorizontal,
-  Swords,
   Undo2,
   X,
 } from 'lucide-react'
@@ -70,6 +67,9 @@ import { itemPackTitle } from '../domain/pack-items'
 import { ItemIcon } from './item-icon'
 import { PackItemSheet } from './pack-item-sheet'
 import { RemovalConfirm } from './removal-confirm'
+import { BookshelfGlyph } from '@/shared/ui/glyphs/drawings/bookshelf'
+import { ChestGlyph } from '@/shared/ui/glyphs/drawings/chest'
+import { CrossedSwordsGlyph } from '@/shared/ui/glyphs/drawings/crossed-swords'
 import './pack-choice.css'
 
 /** The rail and the column rows need this much of the panel, in rem so larger text keeps a
@@ -466,7 +466,7 @@ export function PackChoice({
           component={Link}
           to={`/campaign/${campaignId}/members?panel=content`}
           variant="light"
-          leftSection={<Library size={16} aria-hidden="true" />}
+          leftSection={<BookshelfGlyph size={18} aria-hidden="true" />}
         >
           {t('items.import.choosePacks')}
         </Button>
@@ -602,7 +602,7 @@ export function PackChoice({
           )}
         </div>
         {!wide && presetsBlock}
-        <div className="pick-shows" role="group" aria-label={t('pick.showLabel')}>
+        <div className="pick-shows key-strip" role="group" aria-label={t('pick.showLabel')}>
           {(['all', 'held', 'changed', 'hidden'] as const)
             .filter(
               (show) =>
@@ -611,7 +611,6 @@ export function PackChoice({
             .map((show) => (
               <UnstyledButton
                 key={show}
-                className="store-category"
                 aria-pressed={filter.show === show}
                 onClick={() => {
                   setFilter({ ...filter, show })
@@ -1008,8 +1007,8 @@ function Presets({
 }) {
   const { t } = useTranslation()
   const tiles = [
-    { preset: 'basic' as const, icon: Package },
-    { preset: 'armory' as const, icon: Swords },
+    { preset: 'basic' as const, icon: ChestGlyph },
+    { preset: 'armory' as const, icon: CrossedSwordsGlyph },
     { preset: 'mundane' as const, icon: Ban },
   ]
   return (

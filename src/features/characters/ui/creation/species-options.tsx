@@ -1,11 +1,11 @@
 import { useEffect } from 'react'
 import { Button, Group, Radio, SimpleGrid, Stack, Text } from '@mantine/core'
-import { BookOpen } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useGlossary } from '@/features/glossary'
 import { localName, pickedOption, traitRef, type SpeciesDef } from '../../domain/origin-catalog'
 import type { Build } from '../../domain/sheet'
 import { optionText, type Body } from './species-option-text'
+import { OpenBookGlyph } from '@/shared/ui/glyphs/drawings/open-book'
 
 /** RYT-111: the species options its definition requires (RYT-171: from the campaign's packs),
  * asked in the wizard as the sheet stores them. */
@@ -78,7 +78,7 @@ export function SpeciesOptions({
                   variant="subtle"
                   size="compact-md"
                   mih={44}
-                  leftSection={<BookOpen size={16} aria-hidden="true" />}
+                  leftSection={<OpenBookGlyph size={18} aria-hidden="true" />}
                   onClick={() => glossary.open(ref)}
                   className="species-options-more"
                 >

@@ -6,11 +6,11 @@ import { useAuth } from '@/features/auth'
 import type { FaceEmblem } from '@/shared/lib/class-emblem'
 import { nameFit } from '@/shared/lib/name-fit'
 import { artUrl, itemPaintingUrl } from '@/shared/ui/art-url'
-import { SackIcon } from '@/shared/ui/sack-icon'
 import { useClassEmblemsFor } from '@/shared/ui/use-class-emblems'
 import { usePicture } from '@/shared/ui/use-picture'
 import { toggled, type LootPerson } from '../domain/loot-lines'
 import { CharacterPortrait } from './portrait'
+import { SackGlyph } from '@/shared/ui/glyphs/drawings/sack'
 import './destinations.css'
 
 const face = 52
@@ -31,7 +31,7 @@ function Sack() {
           onError={painting.onError}
         />
       ) : (
-        <SackIcon size={24} strokeWidth={1.6} />
+        <SackGlyph size={26} strokeWidth={1.6} />
       )}
     </span>
   )

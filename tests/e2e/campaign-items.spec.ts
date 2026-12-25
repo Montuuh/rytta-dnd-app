@@ -1781,27 +1781,28 @@ test('RYT-181 Parchment paints the segmented control track and the off switch wi
   await page.goto(`./campaign/${campaignId}/members?panel=modules`)
   const toggle = page.getByRole('switch', { name: /: visible para jugadores$/, checked: false })
   await expect(toggle.first()).toBeVisible()
-  const raised = await painted(page, '--app-raised')
   expect(
     await toggle
       .first()
       .evaluate((input) => getComputedStyle(input.nextElementSibling!).backgroundColor),
-  ).toBe(raised)
+  ).toBe(await painted(page, '--hollow'))
   await page.goto(url)
   await page.getByRole('button', { name: 'Filtros', exact: true }).click()
   const track = page
     .getByRole('dialog', { name: 'Filtros', exact: true })
-    .locator('.ink-seg')
+    .locator('.mantine-SegmentedControl-root')
     .first()
-  expect(await track.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(raised)
-  // Inactive labels take the theme's muted ink, not Mantine's cool grey.
-  const muted = await painted(page, '--app-muted')
+  expect(await track.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+    await painted(page, '--leather-2'),
+  )
+  // The keys that are not down take the theme's ink, not Mantine's cool grey.
   expect(
     await track
       .locator('.mantine-SegmentedControl-label:not([data-active])')
       .first()
       .evaluate((el) => getComputedStyle(el).color),
-  ).toBe(muted)
+  ).toBe(await painted(page, '--app-text'))
+  const muted = await painted(page, '--app-muted')
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
   // The names of the give step that are not chosen use it too.

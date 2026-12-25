@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Button, NativeSelect, SegmentedControl, TextInput } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { Coins, Link2, TriangleAlert } from 'lucide-react'
+import { Link2, TriangleAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { useAuth } from '@/features/auth'
@@ -36,6 +36,7 @@ import { useMoveGold, usePromises } from '../../gold-api'
 import { formatGold } from '../format'
 import { GoldPeople } from './gold-people'
 import { useUndoNotice } from './use-undo-notice'
+import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
 import './gold.css'
 import { ReasonAudience } from '@/shared/ui/reason-audience'
 
@@ -219,7 +220,7 @@ export function GoldSheet({
       <Empty className="gd-empty tw:border tw:border-border">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <Coins aria-hidden="true" />
+            <CoinsGlyph aria-hidden="true" />
           </EmptyMedia>
           <EmptyTitle>{t('gold.state.noCharactersTitle')}</EmptyTitle>
           <EmptyDescription>{t('gold.state.noCharactersBody')}</EmptyDescription>
@@ -267,7 +268,7 @@ export function GoldSheet({
           <SegmentedControl
             fullWidth
             aria-labelledby="gd-split-label"
-            className="ink-seg gd-split"
+            className="gd-split"
             value={split}
             onChange={(value) => {
               edited()

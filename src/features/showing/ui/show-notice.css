@@ -24,7 +24,7 @@
   max-width: min(30rem, calc(100vw - var(--aside-w) - 32px));
   padding: 8px 16px;
   border: 1px solid color-mix(in srgb, var(--app-accent) 55%, var(--app-border));
-  border-radius: 10px;
+  border-radius: var(--r-2);
   background: var(--app-raised);
   box-shadow: 0 10px 30px rgb(0 0 0 / 35%);
   color: var(--app-text);

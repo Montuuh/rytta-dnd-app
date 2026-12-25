@@ -34,7 +34,7 @@ import {
   Textarea,
   Title,
 } from '@mantine/core'
-import { BookOpen, Plus, Trash2 } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   assignStandard,
@@ -94,6 +94,9 @@ import { packWhenShared, withPack } from '../../domain/pack-label'
 import { EquipmentStep, type WizardKit } from './equipment-step'
 import { NameLine } from './name-line'
 import { useGapText } from './gap-text'
+import { OpenBookGlyph } from '@/shared/ui/glyphs/drawings/open-book'
+import { abilityGlyphs } from '@/shared/ui/glyphs/abilities'
+import { WordGlyph } from '@/shared/ui/glyphs/word-glyph'
 
 /** What the wizard keeps across steps: ability scores per method, what a class change removed,
  * the name and the choices still open. */
@@ -523,6 +526,7 @@ function AbilitiesStep(props: StepProps) {
           return (
             <li key={key} className="score-row">
               <div className="score-row-name">
+                <WordGlyph icon={abilityGlyphs[key]} size={20} />
                 <span id={`score-${key}`}>{label}</span>
                 <Text size="xs" c="dimmed">
                   {total}
@@ -851,7 +855,7 @@ function SpellsStep(props: StepProps) {
       <Group gap="xs">
         <Button
           variant="light"
-          leftSection={<BookOpen size={16} aria-hidden="true" />}
+          leftSection={<OpenBookGlyph size={18} aria-hidden="true" />}
           disabled={build.spells.length >= 100}
           onClick={() => setPicking(true)}
         >

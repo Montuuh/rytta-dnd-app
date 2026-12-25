@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { Map as MapIcon } from 'lucide-react'
 import { artUrl } from '@/shared/ui/art-url'
 import { Skeleton } from '@/shared/ui/kit/skeleton'
 import { usePicture } from '@/shared/ui/use-picture'
 import type { CampaignCover } from '../domain/campaign'
+import { MapGlyph } from '@/shared/ui/glyphs/drawings/map'
 import './campaign-cover.css'
 
 /**
@@ -23,7 +23,7 @@ export function CampaignCoverArt({
   if (!src)
     return (
       <span className="campaign-cover-lost" aria-hidden="true">
-        <MapIcon size={40} strokeWidth={1.5} />
+        <MapGlyph size={40} strokeWidth={1.5} />
       </span>
     )
   const ready = loaded === src

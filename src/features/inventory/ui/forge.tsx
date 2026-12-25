@@ -691,7 +691,7 @@ export function Forge({
                   })
                 }
               />
-              <ItemIcon icon={categoryIcons[category]} size={22} />
+              <ItemIcon icon={categoryIcons[category]} category={category} size={22} />
               <span>{t(`inventory.category.${category}`)}</span>
             </label>
           ))}

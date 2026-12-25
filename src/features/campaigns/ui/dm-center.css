@@ -50,7 +50,7 @@
   column-gap: 10px;
   min-height: 44px;
   padding: 6px 12px;
-  border-radius: var(--mantine-radius-sm);
+  border-radius: var(--r-1);
   color: var(--app-text);
   text-decoration: none;
   font-weight: 600;
@@ -145,7 +145,7 @@
     min-height: 44px;
     margin-inline-start: -6px;
     padding-inline: 6px;
-    border-radius: var(--mantine-radius-sm);
+    border-radius: var(--r-1);
     color: var(--app-accent);
     font-size: var(--fs-meta);
     font-weight: 600;
@@ -166,7 +166,7 @@
     min-width: 0;
     min-height: 48px;
     padding: 4px 0;
-    border-radius: var(--mantine-radius-sm);
+    border-radius: var(--r-1);
     color: var(--app-text);
   }
 
@@ -278,7 +278,7 @@
   height: auto;
   max-height: 86dvh;
   margin-top: auto;
-  border-radius: 18px 18px 0 0;
+  border-radius: var(--r-3) var(--r-3) 0 0;
   background: var(--app-surface);
   padding-bottom: env(safe-area-inset-bottom);
 }

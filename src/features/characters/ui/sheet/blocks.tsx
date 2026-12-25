@@ -14,9 +14,9 @@ import {
   Textarea,
   UnstyledButton,
 } from '@mantine/core'
-import { BookOpen, Check, Plus, SlidersHorizontal, Trash2, WandSparkles, X } from 'lucide-react'
+import { Check, Plus, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { conditionIcons } from '../condition-icons'
+import { conditionGlyphs } from '@/shared/ui/glyphs/conditions'
 import { RollHint, RollPoint, checkSpec } from '@/features/dice'
 import {
   GlossaryNameLink,
@@ -46,6 +46,8 @@ import {
 } from '../../domain/srd'
 import { Pips } from './pips'
 import type { PanelProps } from './panel-types'
+import { OpenBookGlyph } from '@/shared/ui/glyphs/drawings/open-book'
+import { WandGlyph } from '@/shared/ui/glyphs/drawings/wand'
 
 const newId = (prefix: string) => `${prefix}-${crypto.randomUUID().slice(0, 8)}`
 
@@ -258,7 +260,7 @@ export function FeaturesBlock(props: PanelProps & { onLibrary: () => void }) {
         <Group gap="xs">
           <Button
             variant="light"
-            leftSection={<BookOpen size={16} aria-hidden="true" />}
+            leftSection={<OpenBookGlyph size={18} aria-hidden="true" />}
             onClick={props.onLibrary}
           >
             {t('panel.fromLibrary')}
@@ -369,7 +371,7 @@ function SpellRow({
               variant="subtle"
               className="cast-trigger"
               aria-label={t('cast.actionNamed', { name })}
-              leftSection={<WandSparkles size={18} aria-hidden="true" />}
+              leftSection={<WandGlyph size={20} aria-hidden="true" />}
               onClick={(event) => onCast(name, event.currentTarget)}
             >
               {t('cast.action')}
@@ -524,7 +526,7 @@ export function SpellsBlock(props: PanelProps & { onLibrary: () => void }) {
         <Group gap="xs">
           <Button
             variant="light"
-            leftSection={<BookOpen size={16} aria-hidden="true" />}
+            leftSection={<OpenBookGlyph size={18} aria-hidden="true" />}
             onClick={props.onLibrary}
           >
             {t('panel.fromLibrary')}
@@ -709,7 +711,7 @@ function ConditionToggles({
       <div className="condition-grid" role="group" aria-labelledby="panel-conditions">
         {conditionKeys.map((key) => {
           const on = active.includes(key)
-          const Icon = conditionIcons[key]
+          const Icon = conditionGlyphs[key]
           return (
             <button
               key={key}
@@ -720,7 +722,7 @@ function ConditionToggles({
               aria-pressed={on}
               onClick={() => toggle(key)}
             >
-              <Icon size={18} aria-hidden="true" />
+              <Icon size={22} aria-hidden="true" />
               <span className="condition-toggle-name">{t(`srd.condition.${key}`)}</span>
               {on && <Check size={16} strokeWidth={3} aria-hidden="true" />}
             </button>

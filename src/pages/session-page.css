@@ -12,7 +12,7 @@
 }
 .session-foot p {
   margin: 0;
-  font-size: 0.9375rem;
+  font-size: var(--fs-15);
 }
 .session-foot .is-over,
 .session-foot [role='alert'] {
@@ -49,8 +49,8 @@ html:has(.session-closing) {
 .session-back {
   justify-content: space-between;
   padding: 8px 8px 8px 12px;
-  border-left: 3px solid var(--app-accent);
-  border-radius: 0 8px 8px 0;
+  border-left: 3px solid var(--mark);
+  border-radius: 0 var(--r-2) var(--r-2) 0;
   background: var(--app-raised);
 }
 

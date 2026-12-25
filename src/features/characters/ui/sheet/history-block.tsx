@@ -1,6 +1,6 @@
 import { Button, Stack, Text } from '@mantine/core'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { ArrowUp, Coins, HeartPulse, ScrollText, Sparkles, UserRound } from 'lucide-react'
+import { ArrowUp, Sparkles, UserRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useDistanceFormat } from '@/shared/lib/use-distance'
 import { useTrackerLabel } from '../resource-names'
@@ -18,13 +18,17 @@ import {
 import { isBackgroundKey, isClassKey, isSpeciesKey } from '../../domain/rules'
 import type { Build, HistoryItem } from '../../domain/sheet'
 import { abilityKeys, conditionKeys } from '../../domain/srd'
+import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
+import { HeartGlyph } from '@/shared/ui/glyphs/drawings/heart'
+import { ScrollGlyph } from '@/shared/ui/glyphs/drawings/scroll'
+import type { GlyphIcon } from '@/shared/ui/glyphs/create-glyph'
 
-const icons: Record<HistoryFamily, typeof HeartPulse> = {
-  hp: HeartPulse,
+const icons: Record<HistoryFamily, GlyphIcon> = {
+  hp: HeartGlyph,
   play: Sparkles,
-  sheet: ScrollText,
+  sheet: ScrollGlyph,
   identity: UserRound,
-  resources: Coins,
+  resources: CoinsGlyph,
   levelUp: ArrowUp,
 }
 

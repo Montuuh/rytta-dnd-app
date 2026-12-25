@@ -1,6 +1,5 @@
 import { useState, type RefObject } from 'react'
 import { Alert, Button, Group, Modal, Stack, Text } from '@mantine/core'
-import { Moon, Sunset } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { newRequestId } from '@/shared/lib/request-id'
 import { useBackToClose } from '@/shared/ui/use-back-to-close'
@@ -9,6 +8,8 @@ import type { RestKind } from '../domain/rest'
 import { RecoveryLines } from './recovery'
 import { isEmptyRecovery, type RecoveryView } from './recovery-view'
 import { useRestPanel } from './rest-context'
+import { CampfireGlyph } from '@/shared/ui/glyphs/drawings/campfire'
+import { BedGlyph } from '@/shared/ui/glyphs/drawings/bed'
 
 /**
  * RYT-080: the rest buttons of the sheet. First the check (is there anything to get back?), then
@@ -48,7 +49,7 @@ export function RestRequestDialog({
   }
   const pending = state?.status === 'open'
   const nothing = preview !== null && (!canRest || isEmptyRecovery(preview))
-  const Icon = kind === 'short' ? Sunset : Moon
+  const Icon = kind === 'short' ? CampfireGlyph : BedGlyph
   const ask = () => {
     if (!kind || action.isPending) return
     action.mutate(

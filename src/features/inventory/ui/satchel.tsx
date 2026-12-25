@@ -105,18 +105,18 @@ export function Satchel({
         definitions={definitions}
       />
       <div className="satchel-tools">
-        <div className="category-rail" role="group" aria-label={t('inventory.filter')}>
+        <div className="key-strip" role="group" aria-label={t('inventory.filter')}>
           {(['all', ...itemCategories] as const)
             .filter((category) => category === 'all' || present.has(category))
             .map((category) => (
               <UnstyledButton
                 key={category}
                 aria-pressed={filter === category}
-                className="category-chip"
                 onClick={() => setFilter(category)}
               >
                 <ItemIcon
-                  icon={category === 'all' ? 'backpack' : categoryIcons[category]}
+                  icon={category === 'all' ? 'package' : categoryIcons[category]}
+                  category={category === 'all' ? undefined : category}
                   size={18}
                 />
                 <span>{t(`inventory.category.${category}`)}</span>

@@ -1,11 +1,12 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Button, Loader, UnstyledButton } from '@mantine/core'
-import { ArrowRight, CalendarDays, ChevronDown, ChevronRight, PenLine, Swords } from 'lucide-react'
+import { ArrowRight, CalendarDays, ChevronDown, ChevronRight, PenLine } from 'lucide-react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Skeleton } from '@/shared/ui/kit/skeleton'
 import type { DmNowAway, DmNowLine, DmNowMain, DmNowView } from '../../domain/dm-now'
 import { QueryFeedback } from '../feedback'
+import { CrossedSwordsGlyph } from '@/shared/ui/glyphs/drawings/crossed-swords'
 import './dm-home.css'
 
 export type Elapsed = { short: string; label: string }
@@ -157,7 +158,7 @@ export function NowCard({
             return (
               <li key="other-fight" className="dm-line">
                 <span className="dm-line-icon" aria-hidden="true">
-                  <Swords size={16} />
+                  <CrossedSwordsGlyph size={18} />
                 </span>
                 <span className="dm-line-text">
                   <span className="dm-line-title">

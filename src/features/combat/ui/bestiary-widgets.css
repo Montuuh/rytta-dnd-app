@@ -25,7 +25,7 @@
   display: flex;
   min-height: 44px;
   border: 1px solid var(--app-border);
-  border-radius: 10px;
+  border-radius: var(--r-2);
   background: var(--app-raised);
   color: var(--app-text);
   cursor: pointer;
@@ -107,7 +107,7 @@
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: var(--r-2);
   background: color-mix(in srgb, var(--app-accent) 12%, transparent);
   color: var(--app-accent);
 }
@@ -243,7 +243,7 @@
   flex: 1;
   place-items: center;
   padding: 0 6px;
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-weight: 700;
   font-variant-numeric: lining-nums;
 }
@@ -256,8 +256,8 @@
 /* Number dials: the value in the stat block's serif face between 44px steppers. */
 .bst-dial .bst-dial-input {
   min-height: 52px;
-  font-family: Georgia, Cambria, serif;
-  font-size: 1.375rem;
+  font-family: var(--font-title);
+  font-size: var(--fs-22);
   font-weight: 700;
   font-variant-numeric: lining-nums tabular-nums;
   text-align: center;
@@ -286,16 +286,16 @@
   min-height: 52px;
   padding: 3px;
   border: 1px solid var(--app-border);
-  border-radius: 8px;
+  border-radius: var(--r-2);
   background: var(--app-raised);
 }
 .bst-cr-dial-value {
   display: grid;
   place-items: center;
   min-height: 44px;
-  border-radius: 6px;
-  font-family: Georgia, Cambria, serif;
-  font-size: 1.375rem;
+  border-radius: var(--r-2);
+  font-family: var(--font-title);
+  font-size: var(--fs-22);
   font-weight: 700;
   font-variant-numeric: lining-nums tabular-nums;
   white-space: nowrap;
@@ -309,7 +309,7 @@
   position: relative;
   height: 4px;
   margin: 6px 6px 0;
-  border-radius: 2px;
+  border-radius: var(--r-1);
   background: var(--app-border);
   overflow: hidden;
 }
@@ -346,7 +346,7 @@
   min-height: 44px;
   padding: 0 10px;
   border: 1px dashed var(--app-border);
-  border-radius: 999px;
+  border-radius: var(--r-round);
   color: var(--app-muted);
   font-size: var(--fs-meta);
   font-weight: 600;
@@ -391,7 +391,7 @@
   min-width: 0;
   padding: 4px 10px;
   border: 1px solid var(--app-border);
-  border-radius: 8px;
+  border-radius: var(--r-2);
   background: var(--app-raised);
   color: var(--app-text);
   font: inherit;
@@ -469,8 +469,8 @@
 }
 .bst-ability-mod {
   font-variant-numeric: lining-nums;
-  font-family: Georgia, Cambria, serif;
-  font-size: 1.0625rem;
+  font-family: var(--font-title);
+  font-size: var(--fs-17);
   font-weight: 700;
   color: var(--app-text);
 }
@@ -481,7 +481,7 @@
 /* Add to an encounter: table options fold under one summary line. */
 .bst-options {
   border: 1px solid var(--app-border);
-  border-radius: 10px;
+  border-radius: var(--r-2);
   background: var(--app-raised);
 }
 .bst-options-toggle {
@@ -492,7 +492,7 @@
   min-height: 52px;
   padding: 8px 12px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--r-2);
   background: none;
   color: var(--app-text);
   font: inherit;
@@ -542,13 +542,13 @@
   gap: 10px;
   padding: 14px;
   border: 1px solid var(--app-border);
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: var(--app-raised);
 }
 .bst-added-title {
   margin: 0;
-  font-family: Georgia, Cambria, serif;
-  font-size: 1.125rem;
+  font-family: var(--font-title);
+  font-size: var(--fs-18);
   font-weight: 700;
 }
 .bst-added-facts {

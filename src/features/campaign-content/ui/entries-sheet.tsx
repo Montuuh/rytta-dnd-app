@@ -170,7 +170,7 @@ export function EntriesSheet({
           />
           <SegmentedControl
             fullWidth
-            className="ink-seg content-seg"
+            className="content-seg"
             aria-label={t('campaignContent.views')}
             value={view}
             onChange={(value) => {

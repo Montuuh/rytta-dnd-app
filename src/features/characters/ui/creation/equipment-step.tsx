@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { Backpack } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Item, ItemContent, ItemGroup, ItemMedia, ItemTitle } from '@/shared/ui/kit/item'
 import { KitEquipmentSheet } from './kit-sheets'
 import { StartingKitRows } from './starting-kit-step'
 import { useGold, type KitReview } from './use-kit-review'
 import type { KitStatus } from '@/features/inventory'
+import { BackpackGlyph } from '@/shared/ui/glyphs/drawings/backpack'
 import './starting-kit.css'
 
 /** What the full wizard's equipment step works with (RYT-247, S9). */
@@ -33,7 +33,7 @@ export function EquipmentStep({ kit }: { kit: WizardKit }) {
       <ItemGroup className="kit-rows">
         <Item role="listitem" className="kit-row">
           <ItemMedia className="kit-row-icon" aria-hidden="true">
-            <Backpack size={20} />
+            <BackpackGlyph size={22} />
           </ItemMedia>
           <ItemContent className="kit-row-content">
             <ItemTitle className="kit-row-title">{t('creation.kit.onceTitle')}</ItemTitle>

@@ -5,7 +5,7 @@
   gap: 14px;
   padding: 20px 16px;
   border: 1px dashed var(--app-border);
-  border-radius: 14px;
+  border-radius: var(--r-3);
   text-align: center;
 }
 .empty-panel-body {
@@ -17,8 +17,8 @@
 }
 .empty-panel-title {
   margin: 0;
-  font-family: Georgia, Cambria, serif;
-  font-size: var(--fs-h3, 1.1rem);
+  font-family: var(--font-title);
+  font-size: var(--fs-h3);
   font-weight: 600;
   color: var(--app-text);
 }

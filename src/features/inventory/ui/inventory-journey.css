@@ -64,7 +64,7 @@
 }
 .card-result {
   padding: 8px 8px 0 12px;
-  border-radius: 12px;
+  border-radius: var(--r-3);
   border: 1px solid color-mix(in srgb, var(--success) 55%, var(--app-border));
   background: var(--app-bg);
   overflow: hidden;
@@ -129,7 +129,7 @@
   justify-self: start;
   min-height: 44px;
   padding: 0 16px;
-  border-radius: 12px;
+  border-radius: var(--r-3);
   border: 1px solid var(--danger);
   color: var(--danger);
   font-weight: 700;
@@ -143,7 +143,7 @@
   display: grid;
   gap: 10px;
   padding: 12px;
-  border-radius: 12px;
+  border-radius: var(--r-3);
   border: 1px solid var(--app-border);
   background: var(--app-bg);
 }
@@ -152,9 +152,9 @@
 }
 .item-card-share-title {
   margin: 0;
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-weight: 500;
-  font-size: var(--fs-h3, 1.1rem);
+  font-size: var(--fs-h3);
 }
 .item-card-share-title:focus {
   outline: none;
@@ -162,7 +162,7 @@
 .item-card-partners {
   display: grid;
   border: 1px solid var(--app-border);
-  border-radius: 12px;
+  border-radius: var(--r-3);
   overflow: hidden;
 }
 .item-card-partner {

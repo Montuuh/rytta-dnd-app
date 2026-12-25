@@ -94,18 +94,18 @@ function wrap(ink: CanvasRenderingContext2D, pieces: string[], room: number) {
   return { lines: Math.max(1, lines.length), widest: Math.max(0, ...lines) }
 }
 
-/** A zone's name up close, as threads.css .thr-zone-label draws it: 0.9rem bold, 12 px aside. */
+/** A zone's name up close, as threads.css .thr-zone-label draws it: 15 px bold, 12 px aside. */
 function labelWidth(name: string) {
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
   const ink = document.createElement('canvas').getContext('2d')
   if (!ink) return name.length * 0.6 * rem + 30
-  ink.font = `700 ${0.9 * rem}px ${getComputedStyle(document.body).fontFamily}`
+  ink.font = `700 ${0.9375 * rem}px ${getComputedStyle(document.body).fontFamily}`
   return ink.measureText(name).width + 30
 }
 
 /** Far away a zone is a card at its middle: its size estimated from its words, as it is drawn
- * (threads.css .thr-zone-card: 13/16/10 px padding, the name in Literata 1.05rem, the counts
- * 0.8rem below, never narrower than 160 px, 9 or 10rem (threads.css), nor wider than nine tenths of the zone). */
+ * (threads.css .thr-zone-card: 13/16/10 px padding, the name in Literata at 17 px, the counts
+ * at 13 px below, never narrower than 160 px, 9 or 10rem (threads.css), nor wider than nine tenths of the zone). */
 function cardSize(node: Node, zoom: number, counts: string[], column: boolean) {
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
   const zone = (node.data as Zoned).zone
@@ -117,9 +117,9 @@ function cardSize(node: Node, zoom: number, counts: string[], column: boolean) {
   const room = Math.max(least, 0.9 * (zone?.width ?? 600) * zoom) - 34
   const ink = document.createElement('canvas').getContext('2d')
   if (!ink) return { width: room + 34, height: 25 + 2.6 * rem + 2.5 * rem }
-  ink.font = `700 ${1.05 * rem}px 'Literata Variable', Georgia, serif`
+  ink.font = `700 ${1.0625 * rem}px 'Literata Variable', Georgia, serif`
   const name = wrap(ink, keepShortWords(zone?.name ?? '').split(/(?<= )/), room)
-  ink.font = `400 ${0.8 * rem}px ${getComputedStyle(document.body).fontFamily}`
+  ink.font = `400 ${0.8125 * rem}px ${getComputedStyle(document.body).fontFamily}`
   const told = wrap(
     ink,
     counts.map((part, i) => (i > 0 ? `, ${part}` : part)),
@@ -128,7 +128,7 @@ function cardSize(node: Node, zoom: number, counts: string[], column: boolean) {
   return {
     // Words that wrap leave the card at its widest, as a max-content box held by its max-width.
     width: (name.lines > 1 || told.lines > 1 ? room : Math.max(name.widest, told.widest)) + 34,
-    height: 27 + name.lines * 1.3125 * rem + told.lines * 1.25 * rem,
+    height: 27 + name.lines * 1.328 * rem + told.lines * 1.26 * rem,
   }
 }
 

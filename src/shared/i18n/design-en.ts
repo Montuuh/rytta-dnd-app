@@ -35,4 +35,5 @@ export const designEn = {
   'sheet.conditionsHint': 'Tap a condition to toggle it.',
   'wizard.hitDieShort': 'd{{die}}',
   'wizard.savesShort': 'Saves {{saves}}',
+  'design.quantity': 'Quantity:',
 } as const

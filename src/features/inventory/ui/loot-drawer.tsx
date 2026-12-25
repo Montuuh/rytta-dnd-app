@@ -12,7 +12,7 @@ import {
   UnstyledButton,
 } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { Coins, Plus, Search, Trash2 } from 'lucide-react'
+import { Plus, Search, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { formatGp } from '@/shared/lib/money'
@@ -49,6 +49,7 @@ import { LootGold } from './loot-gold'
 import { LootLineFrame } from './loot-line'
 import { NoCharacters } from './no-characters'
 import { Stepper } from './stepper'
+import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
 import './loot-drawer.css'
 
 function BatchPicker({
@@ -581,7 +582,7 @@ export function LootDrawer({
               <Button
                 ref={addGold}
                 variant="subtle"
-                leftSection={<Coins size={18} aria-hidden="true" />}
+                leftSection={<CoinsGlyph size={20} aria-hidden="true" />}
                 disabled={locked}
                 onClick={() => {
                   delivery.edited()

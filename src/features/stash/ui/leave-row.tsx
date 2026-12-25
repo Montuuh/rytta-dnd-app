@@ -9,7 +9,7 @@ import { useStashAction } from '../api'
 import { thingName } from '../domain/things'
 import { withCount } from './format'
 import { ActButton, Waiting, WriteFailure } from './parts'
-import { SackIcon } from '@/shared/ui/sack-icon'
+import { SackGlyph } from '@/shared/ui/glyphs/drawings/sack'
 import './stash.css'
 
 type Props = ComponentProps<NonNullable<ComponentProps<typeof InventoryPage>['stash']>['Leave']>
@@ -99,7 +99,7 @@ export function LeaveRow({
           else leave(1)
         }}
       >
-        <SackIcon size={20} aria-hidden="true" />
+        <SackGlyph size={22} aria-hidden="true" />
         <span className="stash-leave-word">
           {!asks && writer.pending
             ? t('stash.leaving')

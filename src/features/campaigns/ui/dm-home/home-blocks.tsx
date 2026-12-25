@@ -1,19 +1,14 @@
 import { useId, type MouseEvent, type ReactNode } from 'react'
 import { UnstyledButton } from '@mantine/core'
-import {
-  BookOpen,
-  ChevronRight,
-  Gift,
-  Map as TableMap,
-  Play,
-  SmartphoneNfc,
-  type LucideIcon,
-} from 'lucide-react'
+import { ChevronRight, Play, SmartphoneNfc, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useShow } from '@/shared/ui/show-context'
 import { dmPlaceHref } from '../../domain/dm-panels'
 import { dmPanelIcons } from '../dm-panel-meta'
+import { GiftGlyph } from '@/shared/ui/glyphs/drawings/gift'
+import { MapGlyph } from '@/shared/ui/glyphs/drawings/map'
+import { OpenBookGlyph } from '@/shared/ui/glyphs/drawings/open-book'
 import './dm-home.css'
 
 /** A ruled row: where to go, and at the end its count (accent) or current value (muted). A count
@@ -84,15 +79,15 @@ export function HomeShortcuts({
   const show = useShow()
   const base = `/campaign/${campaignId}`
   const big: { to: string; icon: LucideIcon; label: string; detail?: string }[] = [
-    { to: `${base}/tabletop`, icon: TableMap, label: t('centre.shortcuts.table') },
+    { to: `${base}/tabletop`, icon: MapGlyph, label: t('centre.shortcuts.table') },
     {
       to: dmPlaceHref(campaignId, 'items', 'loot'),
-      icon: Gift,
+      icon: GiftGlyph,
       label: t('centre.shortcuts.loot'),
     },
     {
       to: `${base}/session`,
-      icon: BookOpen,
+      icon: OpenBookGlyph,
       label: t('centre.shortcuts.journal'),
       detail: lastSession ? t('centre.shortcuts.last', { what: lastSession }) : undefined,
     },

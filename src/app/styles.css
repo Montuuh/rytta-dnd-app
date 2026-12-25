@@ -8,105 +8,11 @@ html body[data-scroll-locked] {
 }
 
 :root {
-  --app-bg: #140f0b;
-  --app-surface: #1e1610;
-  --app-raised: #2a1f16;
-  --app-hover: #3a2a1e;
-  --app-text: #f5ebd6;
-  --app-muted: #cbb699;
-  --app-accent: #eda145;
-  --app-accent-secondary: #f6c478;
-  --app-border: #4d3828;
-  --app-hero: #281d14;
-  /* The edge of a field: at least 3:1 on every surface, in every theme (RYT-249). */
-  --app-field-border: color-mix(in srgb, var(--app-muted) 45%, var(--app-border));
-  --app-focus: #f6c478;
-  --app-on-accent: #181009;
-  --gold-accent: #f6c478;
-  --gold-soft: rgba(246, 196, 120, 0.14);
-  --water-accent: #7ec8e8;
-  --water-soft: rgba(126, 200, 232, 0.14);
-  --rations-accent: #eda145;
-  --rations-soft: rgba(237, 161, 69, 0.14);
-  --exhaustion-accent: #eb7b6e;
-  --exhaustion-soft: rgba(235, 123, 110, 0.14);
-  --danger: #eb7b6e;
-  --danger-soft: rgba(235, 123, 110, 0.14);
-  --success: #82cc85;
-  --success-soft: rgba(130, 204, 133, 0.14);
-  --warn: #f6c478;
-  --warn-soft: rgba(246, 196, 120, 0.14);
-  --info: #7ec8e8;
-  --info-soft: rgba(126, 200, 232, 0.14);
-  /* RYT-025 fluid type scale: phones 390px -> laptops 1440px. */
-  --fs-display: clamp(2.25rem, 1.85rem + 1.6vw, 3.25rem);
-  --fs-h1: clamp(1.75rem, 1.5rem + 1vw, 2.5rem);
-  --fs-h2: clamp(1.3rem, 1.18rem + 0.5vw, 1.75rem);
-  --fs-h3: clamp(1.1rem, 1.05rem + 0.2vw, 1.3rem);
-  --fs-stat: clamp(1.5rem, 1.35rem + 0.6vw, 2rem);
-  --fs-body: 1rem;
-  --fs-meta: 0.875rem;
-  --fs-tag: 0.75rem;
-  --content-max: 1280px;
-  --bottom-nav-h: 64px;
   color: var(--app-text);
   background: var(--app-bg);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-}
-/* RYT-151 selection: accent ink, a very light accent tint and a 3px rail (vertical lists) or
-   underline (tabs, segments). Never the filled accent, which marks the one primary action. */
-:root {
-  --app-select-tint: color-mix(in srgb, var(--app-accent) 10%, transparent);
-  --select-rail: inset 3px 0 0 var(--app-accent);
-  --select-underline: inset 0 -3px 0 var(--app-accent);
-  --select-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
-}
-/* A Mantine segmented control marked like every selection: ink, tint and underline. */
-.ink-seg .mantine-SegmentedControl-indicator {
-  background: var(--app-select-tint);
-  box-shadow: var(--select-underline);
-}
-.ink-seg .mantine-SegmentedControl-label[data-active],
-.ink-seg .mantine-SegmentedControl-label[data-active]:hover {
-  color: var(--app-accent);
-}
-/* Parchment: the track of a segmented control takes the theme's own warm token, not Mantine's cool
-   grey. */
-html[data-mantine-color-scheme='light'] .mantine-SegmentedControl-root {
-  background-color: var(--app-raised);
-}
-/* An unchosen radio ring or checkbox box takes the theme's muted ink in both themes (3:1
-   non-text contrast); Mantine's greys are 1.3:1 on Parchment and 1.7:1 on Hearth. A disabled one
-   keeps Mantine's faint ring. */
-.mantine-Radio-radio:not(:checked, :disabled),
-.mantine-Checkbox-input:not(:checked, :indeterminate, :disabled) {
-  border-color: var(--app-muted);
-}
-/* RYT-249: a field's edge reads at 3:1 on every surface of every theme (the decorative
-   `--app-border` is about 1.3 to 1.5:1). Mantine's own rules for focus and errors still win. */
-html[data-mantine-color-scheme] .mantine-Input-wrapper[data-variant='default'] {
-  --input-bd: var(--app-field-border);
-}
-/* RYT-249: the one look of a switch. The thumb reads at 6:1 or more on its track in Hearth and
-   Parchment, off and on, and the off track carries a ring that stands out from any surface. A
-   disabled switch keeps Mantine's look. */
-.mantine-Switch-input:not(:checked, :disabled) + .mantine-Switch-track {
-  box-shadow: inset 0 0 0 1.5px var(--app-muted);
-}
-html[data-mantine-color-scheme='light']
-  .mantine-Switch-input:not(:checked, :disabled)
-  + .mantine-Switch-track {
-  background-color: var(--app-raised);
-}
-.mantine-Switch-input:not(:checked, :disabled) + .mantine-Switch-track .mantine-Switch-thumb {
-  background-color: var(--app-muted);
-  color: var(--app-surface);
-}
-.mantine-Switch-input:checked:not(:disabled) + .mantine-Switch-track .mantine-Switch-thumb {
-  background-color: var(--app-on-accent);
-  color: var(--app-accent);
 }
 /* RYT-259: a link drawn as a button centres its text in the whole height, as a <button> does by
    itself: its 44px come from a minimum the inner box does not know about. */
@@ -117,96 +23,9 @@ html[data-mantine-color-scheme='light']
 :where(a).mantine-Button-root:where([data-block]) {
   display: grid;
 }
-/* A placeholder that does not fit ends in an ellipsis, never in half a letter. */
-.mantine-Input-input {
-  text-overflow: ellipsis;
-}
-/* Parchment: the inactive labels of a marked segmented control take the same muted ink. */
-html[data-mantine-color-scheme='light']
-  .ink-seg
-  .mantine-SegmentedControl-label:not([data-active]) {
-  color: var(--app-muted);
-}
-/* Parchment: a field's placeholder reads at 4.5:1 (Mantine's cool grey on white is about 2:1), on
-   the surface token the panels are made of. Disabled and read-only fields keep their own look. */
-html[data-mantine-color-scheme='light'] .mantine-Input-input:not(:disabled, [readonly]) {
-  background-color: var(--app-surface);
-}
-html[data-mantine-color-scheme='light'] .mantine-Input-input::placeholder {
-  color: var(--app-muted);
-  opacity: 1;
-}
-/* A pressed toggle button reads like a selection, not like the primary action. */
-.select-toggle[aria-pressed='true'],
-.select-toggle[aria-pressed='true']:hover {
-  background: var(--app-select-tint);
-  border-color: var(--app-accent);
-  color: var(--app-accent);
-}
+/* Figures that are data: they line up, and stand on the line. */
 .tabular {
-  font-variant-numeric: tabular-nums;
-}
-/* A row of views or destinations read as one segment: the current one carries the underline. */
-.ink-segments {
-  display: flex;
-  flex-wrap: wrap;
-  border-bottom: 1px solid var(--app-border);
-}
-.ink-segments > * {
-  flex: 1 1 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 6px 6px 0 0;
-  background: none;
-  color: var(--app-muted);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-.ink-segments > *:hover {
-  color: var(--app-text);
-}
-.ink-segments > [aria-current='true'],
-.ink-segments > [aria-current='page'] {
-  background: var(--app-select-tint);
-  color: var(--app-accent);
-  box-shadow: var(--select-underline);
-}
-html[data-mantine-color-scheme='light'] {
-  --app-bg: #f7efe2;
-  --app-surface: #fffdf9;
-  --app-raised: #efe3cf;
-  --app-hover: #e8d9c1;
-  --app-text: #2a1c11;
-  --app-muted: #664f3a;
-  --app-accent: #6e3410;
-  --app-accent-secondary: #974d13;
-  --app-border: #d8c4a8;
-  --app-hero: #ecdec6;
-  --app-field-border: color-mix(in srgb, var(--app-muted) 70%, var(--app-border));
-  --app-focus: #844112;
-  --app-on-accent: #ffffff;
-  --gold-accent: #7a4b06;
-  --gold-soft: rgba(180, 120, 20, 0.12);
-  --water-accent: #18577a;
-  --water-soft: rgba(24, 87, 122, 0.1);
-  --rations-accent: #6e3410;
-  --rations-soft: rgba(140, 75, 20, 0.11);
-  --exhaustion-accent: #8f241c;
-  --exhaustion-soft: rgba(143, 36, 28, 0.1);
-  --danger: #8f241c;
-  --danger-soft: rgba(143, 36, 28, 0.1);
-  --success: #246129;
-  --success-soft: rgba(36, 97, 41, 0.1);
-  --warn: #7a4b06;
-  --warn-soft: rgba(180, 120, 20, 0.12);
-  --info: #18577a;
-  --info-soft: rgba(24, 87, 122, 0.1);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 /* Mantine's own error red is 3.6:1 (dark) and 2.9:1 (light): field errors use the accessible token.
    The extra :root outranks Mantine's own scheme rule. */
@@ -258,7 +77,7 @@ h2[tabindex='-1']:focus {
   z-index: 90;
   background: var(--app-surface);
   border-bottom: 1px solid var(--app-border);
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--lift-1);
   max-width: 100%;
 }
 .topbar {
@@ -286,7 +105,7 @@ a.brand-bar {
   color: inherit;
   text-decoration: none;
   min-height: 44px;
-  border-radius: 12px;
+  border-radius: var(--r-3);
 }
 /* Inside a campaign the emblem links to My campaigns and the name to the campaign's home. */
 .brand-home,
@@ -296,7 +115,7 @@ a.brand-bar {
   min-height: 44px;
   color: inherit;
   text-decoration: none;
-  border-radius: 12px;
+  border-radius: var(--r-3);
 }
 .brand-home {
   flex-shrink: 0;
@@ -310,9 +129,9 @@ a.brand-bar {
 .brand-emblem {
   width: 40px;
   height: 40px;
-  border-radius: 11px;
+  border-radius: var(--r-2);
   border: 1px solid var(--app-border);
-  background: #140f0b;
+  background: #140f0b; /* style-ok: the ground of the painted emblem */
   object-fit: cover;
   display: block;
   flex-shrink: 0;
@@ -323,15 +142,18 @@ a.brand-bar {
   min-width: 0;
 }
 .brand-title {
-  font-family: Georgia, Cambria, serif;
-  font-size: 1.25rem;
+  font-family: var(--font-title);
+  font-size: var(--fs-20);
   font-weight: 700;
   letter-spacing: 0.16em;
   line-height: 1.15;
   color: var(--app-text);
 }
 .header-campaign-name {
-  color: var(--app-accent);
+  color: var(--app-text);
+  font-family: var(--font-title);
+  font-size: var(--fs-body);
+  font-weight: 700;
   line-height: 1.25;
 }
 .header-actions {
@@ -339,10 +161,42 @@ a.brand-bar {
   flex-shrink: 0;
   max-width: 100%;
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 10px;
+  align-items: stretch;
+  border-radius: var(--r-2);
+  background: var(--leather-body);
+  /* The edge is a ring, so the strap is as tall as its buttons and the header does not grow. */
+  box-shadow:
+    0 0 0 1px var(--leather-edge),
+    var(--leather-shadow);
+}
+.header-actions:empty {
+  display: none;
+}
+.header-actions .profile-trigger-btn {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--leather-ink);
+}
+.header-actions > .profile-trigger-btn:first-child {
+  border-start-start-radius: var(--r-2);
+  border-end-start-radius: var(--r-2);
+}
+.header-actions > .profile-trigger-btn:last-child {
+  border-start-end-radius: var(--r-2);
+  border-end-end-radius: var(--r-2);
+}
+.header-actions .profile-trigger-btn .mantine-Button-label {
+  text-decoration: none;
+}
+.header-actions .profile-trigger-btn:focus-visible {
+  outline-offset: -3px;
+}
+.header-actions > :not(:first-child):not(:first-child) {
+  box-shadow:
+    inset 1px 0 0 var(--leather-cut),
+    inset 2px 0 0 var(--leather-hi);
 }
 .top-notices {
   position: sticky;
@@ -398,7 +252,7 @@ html {
       position: relative;
       z-index: 89;
       border-bottom: 1px solid var(--app-border);
-      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
+      box-shadow: var(--lift-1);
     }
     .top-notices {
       top: var(--head-h);
@@ -409,7 +263,7 @@ html {
   html[data-head]:not([data-aside]) .topbar {
     padding-inline: 12px;
     border-bottom: 1px solid var(--app-border);
-    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
+    box-shadow: var(--lift-1);
   }
 }
 /* RYT-268: the page beside the DM's cheat sheet. The header and the notices keep the whole window;
@@ -438,7 +292,7 @@ html[data-aside='narrow'] .workspace > main {
   background: color-mix(in srgb, var(--warn) 16%, var(--app-surface));
   border-bottom: 1px solid color-mix(in srgb, var(--warn) 45%, var(--app-border));
   color: var(--app-text);
-  font-size: 0.95rem;
+  font-size: var(--fs-body);
 }
 .connection-strip > svg,
 .connection-strip > .mantine-Loader-root {
@@ -499,7 +353,7 @@ html[data-aside='narrow'] .workspace > main {
   text-align: center;
   padding: 28px 20px;
   border: 1px solid var(--app-border);
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: var(--app-surface);
 }
 .offline-inline {
@@ -515,8 +369,8 @@ html[data-aside='narrow'] .workspace > main {
   color: var(--warn);
 }
 .offline-placeholder-title {
-  font-family: Georgia, Cambria, serif;
-  font-size: 1.15rem;
+  font-family: var(--font-title);
+  font-size: var(--fs-20);
 }
 /* RYT-262: one thin opaque line while the DM looks as a Player; its way back is the only one on the
    phone's map. The focus ring stays inside: there the notices scroll and would cut it. */
@@ -526,8 +380,8 @@ html[data-aside='narrow'] .workspace > main {
   justify-content: space-between;
   min-height: 44px;
   padding-inline-start: max(16px, calc((100% - var(--content-max)) / 2 + 24px));
-  background: color-mix(in srgb, var(--app-accent) 13%, var(--app-bg));
-  border-bottom: 1px solid color-mix(in srgb, var(--app-accent) 55%, transparent);
+  background: color-mix(in srgb, var(--mark) 13%, var(--app-bg));
+  border-bottom: 1px solid var(--rule);
   color: var(--app-text);
   font-size: var(--fs-meta);
 }
@@ -540,12 +394,14 @@ html[data-aside='narrow'] .workspace > main {
   min-width: 44px;
   min-height: 44px;
   padding-inline: 16px;
-  color: var(--app-accent);
+  color: var(--app-text);
   font-size: inherit;
   font-weight: 700;
+  text-decoration: underline 1px var(--quiet-line);
+  text-underline-offset: 5px;
 }
 .preview-line-back:hover {
-  text-decoration: underline;
+  text-decoration-color: currentColor;
 }
 .preview-line-back:focus-visible {
   outline-offset: -3px;
@@ -570,7 +426,7 @@ html[data-aside='narrow'] .workspace > main {
   width: 100%;
   min-height: 48px;
   padding: 6px 8px;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   font-weight: 600;
 }
 .preview-choice-row:hover {
@@ -583,9 +439,6 @@ html[data-aside='narrow'] .workspace > main {
   min-width: 44px;
   min-height: 44px;
   padding-inline: 12px;
-  border: 1px solid var(--app-border);
-  background: var(--app-raised);
-  color: var(--app-text);
   font-weight: 600;
 }
 .nav-tabs-row {
@@ -626,13 +479,11 @@ html[data-aside='narrow'] .workspace > main {
 .campaign-layout .topbar {
   max-width: 1360px;
 }
-/* Tabs, not pills: a label on a baseline, the open one underlined. */
+/* The tabs of the application: words over the rule and a piece of metal under the open one. */
 .nav-item {
+  position: relative;
   min-height: 48px;
   padding: 6px 12px;
-  border: 0;
-  border-bottom: 3px solid transparent;
-  border-radius: 0;
   background: transparent;
   display: inline-flex;
   align-items: center;
@@ -644,37 +495,23 @@ html[data-aside='narrow'] .workspace > main {
   color: var(--app-muted);
   max-width: 100%;
   overflow-wrap: anywhere;
-  transition:
-    color 140ms,
-    border-color 140ms;
+  transition: color 140ms;
 }
 .nav-item:hover:not(.disabled-module) {
   color: var(--app-text);
-  border-bottom-color: var(--app-border);
-}
-.nav-item-dm:not(.active) {
-  color: var(--app-accent);
 }
 .nav-item.active {
   color: var(--app-text);
-  border-bottom-color: var(--app-accent);
   font-weight: 700;
 }
-.disabled-module {
-  opacity: 0.68;
-  cursor: default;
-  background: transparent;
-  border-style: dashed;
-  color: var(--app-muted);
-  box-shadow: none;
-}
-.planned-label {
-  font-size: var(--fs-tag);
-  padding: 2px 6px;
-  border-radius: 999px;
-  background: var(--app-raised);
-  border: 1px solid var(--app-border);
-  color: var(--app-muted);
+.nav-item.active::after {
+  content: '';
+  position: absolute;
+  inset: auto 8px 0;
+  height: 5px;
+  border-radius: var(--r-1) var(--r-1) 0 0;
+  background: var(--metal-body);
+  box-shadow: var(--marker-shadow);
 }
 .loading-screen {
   min-height: 100dvh;
@@ -693,7 +530,7 @@ html[data-aside='narrow'] .workspace > main {
 .loading-emblem {
   width: 72px;
   height: 72px;
-  border-radius: 18px;
+  border-radius: var(--r-3);
   border: 1px solid var(--app-border);
   animation: rytta-breathe 1800ms ease-in-out infinite;
 }
@@ -726,9 +563,6 @@ html[data-aside='narrow'] .workspace > main {
 .sign-in-google .mantine-Button-label {
   text-align: center;
 }
-.account-row {
-  width: 100%;
-}
 /* RYT-078: the account menu names the username above the email. */
 .account-dropdown .user-copy {
   display: grid;
@@ -736,7 +570,7 @@ html[data-aside='narrow'] .workspace > main {
 }
 .account-dropdown .user-name {
   color: var(--app-text);
-  font-size: 0.9375rem;
+  font-size: var(--fs-15);
   font-weight: 700;
 }
 .account-dropdown .user-email {
@@ -756,13 +590,10 @@ html[data-aside='narrow'] .workspace > main {
   border-bottom: 1px solid var(--app-border);
   padding-bottom: 16px;
 }
-.mantine-Input-input {
-  min-height: 44px;
-}
 /* Touch keyboards should not trigger focus zoom on compact form controls. */
 @media (any-pointer: coarse) {
   :where(input, textarea, select).mantine-Input-input {
-    font-size: max(16px, 1rem, var(--input-fz, 1rem));
+    font-size: max(16px, 1rem, var(--input-fz, 1rem)); /* style-ok: never under the smallest size */
   }
 }
 .forge-template-options {
@@ -770,7 +601,7 @@ html[data-aside='narrow'] .workspace > main {
   overflow-y: auto;
   overscroll-behavior-y: contain;
   border: 1px solid var(--app-border);
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--r-2);
 }
 .forge-template-options [role='option'] {
   display: flex;
@@ -782,18 +613,6 @@ html[data-aside='narrow'] .workspace > main {
   max-width: 100%;
   height: auto;
 }
-/* Busy submits stay focusable (aria-disabled) but must read as unavailable; the spinner
-   follows the label colour so it stays visible on filled accent buttons. */
-.mantine-Button-root[aria-disabled='true']:not(:disabled) {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-.mantine-Button-root[aria-busy='true'] {
-  cursor: progress;
-}
-.mantine-Button-root[aria-busy='true'] .mantine-Loader-root {
-  --loader-color: currentColor;
-}
 .mantine-Button-label {
   white-space: normal;
   padding-block: 8px;
@@ -804,30 +623,6 @@ html[data-aside='narrow'] .workspace > main {
   flex-wrap: wrap;
   justify-content: center;
   gap: 12px;
-}
-.fatal-error-primary,
-.fatal-error-secondary {
-  min-height: 44px;
-  min-width: 44px;
-  padding: 8px 20px;
-  border-radius: 8px;
-  border: 1px solid var(--app-accent);
-  font: inherit;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  text-decoration: none;
-  cursor: pointer;
-}
-.fatal-error-primary {
-  background: var(--app-accent);
-  color: var(--app-on-accent);
-}
-.fatal-error-secondary {
-  background: transparent;
-  color: var(--app-text);
-  border-color: var(--app-border);
 }
 main {
   /* RYT-269: what an empty page's painting takes back to reach the edges. */
@@ -847,32 +642,6 @@ main {
 .library-layout main {
   max-width: 1360px;
 }
-.dm-panel-tabs {
-  padding-bottom: 4px;
-}
-.dm-command-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 28px;
-  align-items: start;
-}
-.module-toggle-card {
-  min-width: 0;
-  background: var(--app-raised);
-  border-color: var(--app-border);
-}
-.audit-event-card {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  background: var(--app-raised);
-  border-color: var(--app-border);
-}
-@media (max-width: 61.99em) {
-  .dm-command-grid {
-    grid-template-columns: 1fr;
-    gap: 22px;
-  }
-}
 main h1 {
   font-size: var(--fs-h1);
   line-height: 1.12;
@@ -888,13 +657,13 @@ main h3 {
   font-size: var(--fs-tag);
   letter-spacing: 0.16em;
   font-weight: 700;
-  color: var(--app-accent);
+  color: var(--app-text);
   margin-bottom: 12px;
   text-transform: uppercase;
 }
 .feature-icon {
   flex-shrink: 0;
-  color: var(--app-accent);
+  color: var(--app-text);
 }
 .skip-link {
   position: fixed;
@@ -931,7 +700,7 @@ main h3 {
   margin: 0;
 }
 .fatal-error h1 {
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-weight: 400;
   font-size: var(--fs-h1);
   max-width: 20ch;
@@ -954,10 +723,6 @@ main h3 {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.invitation-account {
-  border-top: 1px solid var(--app-border);
-  padding-top: 16px;
-}
 @media (max-width: 61.99em) {
   main {
     --page-pad: 16px;
@@ -974,16 +739,13 @@ main h3 {
     gap: 6px;
   }
   .brand-title {
-    font-size: 1.05rem;
+    font-size: var(--fs-17);
   }
   main {
     padding: 16px var(--page-pad);
   }
   main .mantine-Paper-root {
     padding: 14px;
-  }
-  .desktop-break {
-    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1028,38 +790,10 @@ main h3 {
 .sheet-header-actions {
   flex-shrink: 0;
 }
-.sheet-tool.sheet-tool {
-  min-height: 44px;
-  border: 1px solid var(--app-border);
-  border-radius: 12px;
-  background: var(--app-raised);
-  color: var(--app-text);
-}
-.sheet-tool.sheet-tool:hover {
-  background: color-mix(in srgb, var(--app-raised) 82%, var(--app-text));
-}
-.sheet-tool.sheet-tool.is-primary {
-  border-color: transparent;
-  background: var(--app-accent);
-  color: var(--app-on-accent);
-}
-.sheet-tool.sheet-tool.is-primary:hover {
-  background: color-mix(in srgb, var(--app-accent) 86%, var(--app-text));
-}
-.sheet-identity h1 {
-  font-size: var(--fs-h1);
-  line-height: 1.15;
-}
 .sheet-block,
 .sheet-draft {
   background: var(--app-surface);
   border-color: var(--app-border);
-}
-.hp-panel {
-  background: var(--app-raised);
-  border-color: var(--app-border);
-  border-left: 4px solid var(--hp-tone);
-  --hp-tone: var(--success);
 }
 .hp-wounded {
   --hp-tone: var(--warn);
@@ -1068,7 +802,7 @@ main h3 {
   --hp-tone: var(--danger);
 }
 .hp-value {
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -1077,14 +811,8 @@ main h3 {
   color: var(--app-text);
 }
 .hp-max {
-  font-size: 1.25rem;
+  font-size: var(--fs-20);
   color: var(--app-muted);
-}
-.hp-actions {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 14px;
 }
 .hp-temp {
   color: var(--info);
@@ -1104,7 +832,7 @@ main h3 {
 }
 .sheet-stat {
   padding: 8px 10px;
-  border-radius: 10px;
+  border-radius: var(--r-2);
   background: var(--app-surface);
   border: 1px solid var(--app-border);
   min-width: 0;
@@ -1117,37 +845,12 @@ main h3 {
 }
 .sheet-stat dd {
   margin: 2px 0 0;
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-size: var(--fs-stat);
   font-variant-numeric: tabular-nums;
 }
 .sheet-tabs .mantine-Tabs-tab {
   min-height: 44px;
-}
-.sheet-columns {
-  display: grid;
-  gap: 16px;
-}
-@media (min-width: 48em) {
-  .sheet-columns {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: start;
-  }
-}
-.ability-tile {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 10px 6px;
-  border-radius: 12px;
-  background: var(--app-surface);
-  border: 1px solid var(--app-border);
-  text-align: center;
-  min-width: 0;
-}
-.ability-tile[data-proficient] {
-  border-color: var(--app-accent);
 }
 .ability-name {
   font-size: var(--fs-meta);
@@ -1158,16 +861,13 @@ main h3 {
   text-decoration: none;
 }
 .ability-mod {
-  font-family: Georgia, Cambria, serif;
-  font-size: clamp(1.9rem, 1.7rem + 0.8vw, 2.4rem);
+  font-family: var(--font-title);
+  font-size: clamp(1.9rem, 1.7rem + 0.8vw, 2.4rem); /* style-ok: grows with the window */
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
 .ability-save {
   color: var(--app-muted);
-}
-.ability-tile[data-proficient] .ability-save {
-  color: var(--app-accent);
 }
 .skill-list,
 .skill-picker {
@@ -1195,14 +895,14 @@ main h3 {
   border: 1px solid var(--app-border);
 }
 .skill-row[data-level='proficient'] .skill-marker {
-  background: var(--app-accent);
-  border-color: var(--app-accent);
-  color: var(--app-on-accent);
+  background: var(--metal-body);
+  border-color: var(--metal-edge);
+  color: var(--metal-ink);
 }
 .skill-row[data-level='expertise'] .skill-marker {
-  background: var(--gold-accent);
-  border-color: var(--gold-accent);
-  color: var(--app-on-accent);
+  background: var(--app-text);
+  border-color: var(--app-text);
+  color: var(--app-bg);
 }
 .skill-name {
   overflow-wrap: anywhere;
@@ -1257,22 +957,16 @@ main h3 {
   border: 2px solid var(--app-muted);
 }
 .pip[data-available] .pip-mark {
-  background: var(--app-accent);
-  border-color: var(--app-accent);
+  background: var(--metal-body);
+  border-color: var(--metal-edge);
 }
 /* RYT-110: a created spell slot is available but temporary, so it is ringed, not filled. */
 .pip[data-created] .pip-mark {
-  background: color-mix(in srgb, var(--app-accent) 35%, transparent);
+  background: color-mix(in srgb, var(--mark) 35%, transparent);
   border-style: dashed;
 }
 .pip-count {
   font-variant-numeric: tabular-nums;
-}
-.condition-badge {
-  height: auto;
-  min-height: 44px;
-  padding-right: 4px;
-  text-transform: none;
 }
 .choice-card {
   min-height: 44px;
@@ -1280,7 +974,7 @@ main h3 {
   border-color: var(--app-border);
 }
 .choice-card[data-checked] {
-  border-color: var(--app-accent);
+  border-color: var(--mark);
   background: var(--app-raised);
 }
 .plain-fieldset {
@@ -1348,39 +1042,13 @@ main h3 {
   background: var(--app-raised);
 }
 /* RYT-004 inventory: satchel, seals, balance, paper doll and ledger */
-:root {
-  --rarity-common: #b8a68c;
-  --rarity-uncommon: #82cc85;
-  --rarity-rare: #7ec8e8;
-  --rarity-very_rare: #c39bf0;
-  --rarity-legendary: #f6c478;
-  --rarity-artifact: #eb7b6e;
-  --wax: #8f2d1d;
-  --wax-text: #fbe9d0;
-  --stitch: rgba(237, 161, 69, 0.28);
-}
-html[data-mantine-color-scheme='light'] {
-  --rarity-common: #6b5a45;
-  --rarity-uncommon: #246129;
-  --rarity-rare: #18577a;
-  --rarity-very_rare: #5b2f8c;
-  --rarity-legendary: #7a4b06;
-  --rarity-artifact: #8f241c;
-  --wax: #8f241c;
-  --wax-text: #fff8ee;
-  --stitch: rgba(110, 52, 16, 0.3);
-}
 .inventory-page {
   padding-bottom: 96px;
 }
-.inventory-head,
-.sheet-identity {
+.inventory-head {
   display: flex;
   align-items: center;
   gap: 14px;
-}
-.sheet-identity-text {
-  min-width: 0;
 }
 .portrait {
   position: relative;
@@ -1394,10 +1062,10 @@ html[data-mantine-color-scheme='light'] {
   display: grid;
   place-items: center;
   background: radial-gradient(circle at 35% 30%, var(--app-raised), var(--app-surface));
-  border: 2px solid var(--app-accent);
+  border: 2px solid var(--mark);
   box-shadow:
     0 0 0 3px var(--app-bg),
-    0 0 0 4px var(--stitch);
+    0 0 0 4px var(--hairline);
 }
 .portrait-medallion img {
   width: 100%;
@@ -1417,9 +1085,9 @@ html[data-mantine-color-scheme='light'] {
   content: attr(data-letters);
 }
 .portrait-initials {
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-size: 1.4em;
-  color: var(--app-accent);
+  color: var(--app-text);
 }
 .portrait-edit {
   position: absolute;
@@ -1431,7 +1099,7 @@ html[data-mantine-color-scheme='light'] {
   display: grid;
   place-items: center;
   cursor: pointer;
-  color: var(--app-on-accent);
+  color: var(--metal-ink);
   isolation: isolate;
 }
 /* RYT-074: the visible seal is 30px so it covers less of small portraits; the label keeps 44px. */
@@ -1441,7 +1109,7 @@ html[data-mantine-color-scheme='light'] {
   inset: 7px;
   z-index: -1;
   border-radius: 50%;
-  background: var(--app-accent);
+  background: var(--metal-body);
   border: 2px solid var(--app-bg);
 }
 .portrait-edit[data-pending] {
@@ -1467,9 +1135,9 @@ html[data-mantine-color-scheme='light'] {
   width: min(100%, 22rem);
   aspect-ratio: 1;
   margin-inline: auto;
-  border-radius: 12px;
+  border-radius: var(--r-3);
   overflow: hidden;
-  background: #000;
+  background: #000; /* style-ok: the dark a picture is framed in */
   touch-action: none;
 }
 .portrait-canvas {
@@ -1493,8 +1161,9 @@ html[data-mantine-color-scheme='light'] {
   inset: 0;
   pointer-events: none;
   border-radius: 50%;
+  /* style-ok: the veil over what the ring leaves out */
   box-shadow:
-    0 0 0 2px var(--app-accent),
+    0 0 0 2px var(--mark),
     0 0 0 999px rgba(0, 0, 0, 0.45);
 }
 .portrait-zoom .mantine-Slider-root {
@@ -1504,18 +1173,13 @@ html[data-mantine-color-scheme='light'] {
 }
 .portrait-preview {
   border-radius: 50%;
-  border: 2px solid var(--app-accent);
-  background: #000;
+  border: 2px solid var(--mark);
+  background: #000; /* style-ok: the dark a picture is framed in */
 }
 /* RYT-172: library pictures are shown square in the app; the guide and previews say so. */
 .portrait-stage[data-shape='square'] .portrait-ring,
 [data-shape='square'] > .portrait-preview {
-  border-radius: 8px;
-}
-/* Icon buttons kept focusable while unavailable (aria-disabled) look unavailable. */
-.mantine-ActionIcon-root[aria-disabled='true'] {
-  opacity: 0.45;
-  cursor: not-allowed;
+  border-radius: var(--r-2);
 }
 .portrait-error {
   position: absolute;
@@ -1538,16 +1202,16 @@ html[data-mantine-color-scheme='light'] {
   gap: 8px;
   min-height: 52px;
   padding: 4px 14px 4px 4px;
-  border-radius: 999px;
+  border-radius: var(--r-round);
   border: 1px solid var(--app-border);
   background: var(--app-surface);
   flex-shrink: 0;
 }
 .roster-chip[aria-pressed='true'],
 .give-target[aria-pressed='true'] {
-  border-color: var(--app-accent);
+  border-color: var(--mark);
   background: var(--app-raised);
-  box-shadow: inset 0 0 0 1px var(--app-accent);
+  box-shadow: inset 0 0 0 1px var(--mark);
 }
 .view-switch .view-switch-label {
   display: inline-flex;
@@ -1557,7 +1221,7 @@ html[data-mantine-color-scheme='light'] {
 }
 .view-switch .mantine-SegmentedControl-label {
   white-space: normal;
-  padding-inline: 4px;
+  padding: 4px 4px 9px;
 }
 @media (max-width: 47.99em) {
   .view-switch .view-switch-label {
@@ -1570,7 +1234,7 @@ html[data-mantine-color-scheme='light'] {
 /* Balance: carried weight on a track notched at STR×5/×10/×15. */
 .balance {
   padding: 12px 14px 22px;
-  border-radius: 14px;
+  border-radius: var(--r-3);
   background: var(--app-surface);
   border: 1px solid var(--app-border);
 }
@@ -1591,7 +1255,7 @@ html[data-mantine-color-scheme='light'] {
 .balance-track {
   position: relative;
   height: 12px;
-  border-radius: 999px;
+  border-radius: var(--r-round);
   background: var(--app-bg);
 }
 .balance-zone {
@@ -1601,7 +1265,7 @@ html[data-mantine-color-scheme='light'] {
 }
 .zone-light {
   left: 0;
-  border-radius: 999px 0 0 999px;
+  border-radius: var(--r-round) 0 0 var(--r-round);
   background: var(--success-soft);
 }
 .zone-encumbered {
@@ -1624,9 +1288,9 @@ html[data-mantine-color-scheme='light'] {
   height: 22px;
   border-radius: 50%;
   transform: translate(-50%, -50%);
-  background: var(--app-accent);
+  background: var(--metal-body);
   border: 3px solid var(--app-bg);
-  box-shadow: 0 0 0 1px var(--app-accent);
+  box-shadow: 0 0 0 1px var(--mark);
   transition: left 250ms ease;
 }
 .balance-legend {
@@ -1640,57 +1304,14 @@ html[data-mantine-color-scheme='light'] {
   font-size: var(--fs-tag);
   color: var(--app-muted);
 }
+.satchel-tools > .key-strip {
+  grid-column: 1 / -1;
+}
 .satchel-tools {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 10px;
   margin: 14px 0 12px;
-}
-.satchel-tools .category-rail {
-  grid-column: 1 / -1;
-}
-.category-rail {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  padding-bottom: 4px;
-}
-.category-rail.wrap {
-  flex-wrap: wrap;
-  overflow: visible;
-}
-.category-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid var(--app-border);
-  background: var(--app-surface);
-  flex-shrink: 0;
-  font-size: var(--fs-meta);
-}
-/* RYT-151: a pressed filter is marked like every selection (accent ink, light tint), plus an
-   accent outline and a check in place of its glyph, so the state never rests on colour alone. */
-.category-chip[aria-pressed='true'] {
-  background: var(--app-select-tint);
-  border-color: var(--app-accent);
-  box-shadow: inset 0 0 0 1px var(--app-accent);
-  color: var(--app-accent);
-  font-weight: 600;
-}
-.category-chip[aria-pressed='true'] > svg:first-child {
-  display: none;
-}
-.category-chip[aria-pressed='true']::before {
-  content: '';
-  flex: none;
-  width: 16px;
-  height: 16px;
-  background: currentColor;
-  -webkit-mask: var(--select-check) center / contain no-repeat;
-  mask: var(--select-check) center / contain no-repeat;
 }
 /* Satchel: leather-stitched tiles with wax-seal quantities. */
 .satchel-grid {
@@ -1711,7 +1332,7 @@ html[data-mantine-color-scheme='light'] {
   justify-content: center;
   gap: 6px;
   padding: 14px 8px 10px;
-  border-radius: 16px;
+  border-radius: var(--r-3);
   background: radial-gradient(circle at 50% 30%, var(--app-raised), var(--app-surface) 75%);
   border: 1px solid var(--app-border);
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--rarity) 55%, transparent);
@@ -1722,8 +1343,8 @@ html[data-mantine-color-scheme='light'] {
   content: '';
   position: absolute;
   inset: 5px;
-  border-radius: 12px;
-  border: 1px dashed var(--stitch);
+  border-radius: var(--r-3);
+  border: 1px dashed var(--hairline);
   pointer-events: none;
 }
 .item-tile:focus-visible {
@@ -1749,7 +1370,7 @@ html[data-mantine-color-scheme='light'] {
   --rarity: var(--rarity-artifact);
 }
 .item-tile-icon {
-  color: var(--app-accent);
+  color: var(--app-text);
   display: grid;
   place-items: center;
 }
@@ -1774,7 +1395,7 @@ html[data-mantine-color-scheme='light'] {
   min-width: 30px;
   height: 30px;
   padding: 0 6px;
-  border-radius: 999px;
+  border-radius: var(--r-round);
   display: grid;
   place-items: center;
   background: radial-gradient(
@@ -1786,7 +1407,7 @@ html[data-mantine-color-scheme='light'] {
   font-weight: 700;
   font-size: var(--fs-meta);
   transform: rotate(-8deg);
-  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+  box-shadow: 0 2px 0 var(--wax-lip);
 }
 .item-tile-add {
   border-style: dashed;
@@ -1797,10 +1418,6 @@ html[data-mantine-color-scheme='light'] {
 .item-tile-add::before {
   display: none;
 }
-.item-origin {
-  font-size: var(--fs-tag);
-  color: var(--app-muted);
-}
 .satchel-empty {
   padding: 24px 4px;
 }
@@ -1809,7 +1426,7 @@ html[data-mantine-color-scheme='light'] {
   background: var(--app-bg);
 }
 .item-card {
-  border-radius: 18px;
+  border-radius: var(--r-3);
   padding: 18px;
   background: linear-gradient(170deg, var(--app-raised), var(--app-surface));
   border: 1px solid var(--app-border);
@@ -1825,16 +1442,16 @@ html[data-mantine-color-scheme='light'] {
 .item-card-icon {
   width: 64px;
   height: 64px;
-  border-radius: 16px;
+  border-radius: var(--r-3);
   display: grid;
   place-items: center;
-  color: var(--app-accent);
+  color: var(--app-text);
   background: var(--app-bg);
-  border: 1px dashed var(--stitch);
+  border: 1px dashed var(--hairline);
 }
 .item-card-name {
   margin: 0;
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-weight: 500;
   font-size: var(--fs-h2);
   line-height: 1.2;
@@ -1852,7 +1469,7 @@ html[data-mantine-color-scheme='light'] {
 .item-card-facts div {
   min-width: 0;
   padding: 8px 10px;
-  border-radius: 10px;
+  border-radius: var(--r-2);
   background: var(--app-bg);
 }
 .item-card-facts .is-wide {
@@ -1871,7 +1488,7 @@ html[data-mantine-color-scheme='light'] {
   margin-bottom: 14px;
 }
 .item-card-actions {
-  border-top: 1px dashed var(--stitch);
+  border-top: 1px dashed var(--hairline);
   padding-top: 16px;
 }
 /* Hold-to-use wax seal */
@@ -1895,7 +1512,7 @@ html[data-mantine-color-scheme='light'] {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: conic-gradient(var(--app-accent) var(--seal-progress, 0deg), var(--app-border) 0);
+  background: conic-gradient(var(--mark) var(--seal-progress, 0deg), var(--app-border) 0);
   mask: radial-gradient(circle, transparent 60%, black 61%);
 }
 .hold-seal-face {
@@ -1915,7 +1532,7 @@ html[data-mantine-color-scheme='light'] {
     color-mix(in srgb, var(--wax) 75%, white),
     var(--wax)
   );
-  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25);
+  box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--wax-lip) 50%, transparent);
 }
 .hold-seal:focus-visible {
   outline: 2px solid var(--app-focus);
@@ -1941,8 +1558,8 @@ html[data-mantine-color-scheme='light'] {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  border: 2px dashed var(--app-accent);
-  color: var(--app-accent);
+  border: 2px dashed var(--mark);
+  color: var(--app-text);
 }
 .socket-action:focus-visible .socket-ring {
   outline: 2px solid var(--app-focus);
@@ -1956,7 +1573,7 @@ html[data-mantine-color-scheme='light'] {
   padding: 0 4px;
   color: var(--app-muted);
   text-decoration: underline;
-  text-decoration-color: var(--stitch);
+  text-decoration-color: var(--quiet-line);
   text-underline-offset: 4px;
 }
 .quiet-link.danger {
@@ -1982,10 +1599,10 @@ html[data-mantine-color-scheme='light'] {
   align-items: center;
   gap: 10px;
   padding: 8px 6px 8px 16px;
-  border-radius: 14px;
+  border-radius: var(--r-3);
   background: var(--app-raised);
-  border: 1px solid var(--app-accent);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--mark);
+  box-shadow: var(--lift-2);
   overflow: hidden;
 }
 .undo-fuse-line {
@@ -1995,7 +1612,7 @@ html[data-mantine-color-scheme='light'] {
   height: 3px;
   width: 100%;
   transform-origin: left;
-  background: linear-gradient(90deg, var(--app-accent), var(--warn));
+  background: var(--mark);
   transition: transform 1s linear;
 }
 .undo-fuse-message {
@@ -2008,7 +1625,7 @@ html[data-mantine-color-scheme='light'] {
   gap: 6px;
   min-height: 44px;
   padding: 0 14px;
-  border-radius: 999px;
+  border-radius: var(--r-round);
   font-weight: 700;
   background: var(--wax);
   color: var(--wax-text);
@@ -2030,7 +1647,7 @@ html[data-mantine-color-scheme='light'] {
   gap: 14px 8px;
   justify-items: center;
   padding: 18px 8px;
-  border-radius: 18px;
+  border-radius: var(--r-3);
   background: radial-gradient(ellipse at 50% 40%, var(--app-raised), var(--app-surface) 70%);
   border: 1px solid var(--app-border);
 }
@@ -2091,8 +1708,8 @@ html[data-mantine-color-scheme='light'] {
   background: var(--app-bg);
 }
 .socket[data-filled] {
-  color: var(--app-accent);
-  border: 2px solid var(--app-accent);
+  color: var(--app-text);
+  border: 2px solid var(--mark);
   background: var(--app-raised);
 }
 .socket[data-blocked] {
@@ -2121,13 +1738,13 @@ html[data-mantine-color-scheme='light'] {
   height: 72px;
   display: grid;
   place-items: center;
-  color: var(--app-accent);
+  color: var(--app-text);
   flex-shrink: 0;
 }
 .ac-medallion span {
   position: absolute;
-  font-family: Georgia, Cambria, serif;
-  font-size: 1.5rem;
+  font-family: var(--font-title);
+  font-size: var(--fs-24);
   color: var(--app-text);
 }
 .doll-attacks {
@@ -2146,7 +1763,7 @@ html[data-mantine-color-scheme='light'] {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 2px 10px;
   padding: 8px 10px;
-  border-radius: 10px;
+  border-radius: var(--r-2);
   background: var(--app-surface);
   border: 1px solid var(--app-border);
 }
@@ -2154,9 +1771,9 @@ html[data-mantine-color-scheme='light'] {
   white-space: nowrap;
 }
 .attack-value {
-  font-family: Georgia, Cambria, serif;
-  font-size: 1.2rem;
-  color: var(--app-accent);
+  font-family: var(--font-title);
+  font-size: var(--fs-20);
+  color: var(--app-text);
 }
 .attack-label {
   font-size: var(--fs-meta);
@@ -2178,10 +1795,10 @@ html[data-mantine-color-scheme='light'] {
   gap: 12px;
   min-height: 52px;
   padding: 0 14px;
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: var(--app-surface);
   border: 1px solid var(--app-border);
-  color: var(--app-accent);
+  color: var(--app-text);
 }
 .picker-row span {
   color: var(--app-text);
@@ -2207,7 +1824,7 @@ html[data-mantine-color-scheme='light'] {
   align-items: center;
   gap: 10px;
   padding: 8px 10px;
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: var(--app-surface);
   border: 1px solid var(--app-border);
 }
@@ -2221,7 +1838,7 @@ html[data-mantine-color-scheme='light'] {
   place-items: center;
   background: var(--app-bg);
   border: 1px solid var(--app-border);
-  color: var(--app-accent);
+  color: var(--app-text);
 }
 .ledger-body {
   flex: 1;
@@ -2242,20 +1859,20 @@ html[data-mantine-color-scheme='light'] {
 }
 .icon-choice {
   height: 44px;
-  border-radius: 10px;
+  border-radius: var(--r-2);
   display: grid;
   place-items: center;
   border: 1px solid var(--app-border);
   color: var(--app-muted);
 }
 .icon-choice[aria-pressed='true'] {
-  color: var(--app-on-accent);
-  background: var(--app-accent);
-  border-color: var(--app-accent);
+  color: var(--metal-ink);
+  background: var(--metal-body);
+  border-color: var(--metal-edge);
 }
 .sheet-attacks {
   padding: 12px 14px;
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: var(--app-surface);
   border: 1px solid var(--app-border);
 }
@@ -2271,13 +1888,7 @@ html[data-mantine-color-scheme='light'] {
 }
 .seal-confirm {
   font-weight: 700;
-  color: var(--app-accent);
-}
-html[data-mantine-color-scheme='light'] .view-switch {
-  background: var(--app-raised);
-}
-html[data-mantine-color-scheme='light'] .view-switch .mantine-SegmentedControl-indicator {
-  background: var(--app-surface);
+  color: var(--app-text);
 }
 /* RYT-025 bottom navigation for phones, "More" drawer and compact refresh. */
 .bottom-nav {
@@ -2299,6 +1910,7 @@ html[data-mantine-color-scheme='light'] .view-switch .mantine-SegmentedControl-i
   font-weight: 600;
   line-height: 1.15;
 }
+/* The phone's bar keeps the look it had (the owner's decision, RYT-270): the theme's plain colour. */
 .bottom-nav-item::before {
   content: '';
   position: absolute;
@@ -2306,19 +1918,19 @@ html[data-mantine-color-scheme='light'] .view-switch .mantine-SegmentedControl-i
   left: 50%;
   width: 36px;
   height: 3px;
-  border-radius: 0 0 3px 3px;
+  border-radius: 0 0 var(--r-1) var(--r-1);
   transform: translateX(-50%) scaleX(0);
-  background: var(--app-accent);
+  background: var(--app-accent); /* style-ok: the phone's bar */
   transition: transform 160ms;
 }
 .bottom-nav-item.active {
-  color: var(--app-accent);
+  color: var(--app-accent); /* style-ok: the phone's bar */
 }
 .bottom-nav-item.active::before {
   transform: translateX(-50%) scaleX(1);
 }
 .bottom-nav-item.is-dm:not(.active) svg {
-  color: var(--app-accent);
+  color: var(--app-accent); /* style-ok: the phone's bar */
 }
 .bottom-nav-item:focus-visible {
   outline-offset: -3px;
@@ -2340,7 +1952,7 @@ html[data-mantine-color-scheme='light'] .view-switch .mantine-SegmentedControl-i
   height: auto;
   max-height: 70dvh;
   margin-top: auto;
-  border-radius: 18px 18px 0 0;
+  border-radius: var(--r-3) var(--r-3) 0 0;
   background: var(--app-surface);
   padding-bottom: env(safe-area-inset-bottom);
 }
@@ -2350,7 +1962,7 @@ html[data-mantine-color-scheme='light'] .view-switch .mantine-SegmentedControl-i
   gap: 12px;
   min-height: 52px;
   padding: 0 14px;
-  border-radius: 12px;
+  border-radius: var(--r-3);
   border: 1px solid var(--app-border);
   background: var(--app-raised);
   color: var(--app-text);
@@ -2358,11 +1970,11 @@ html[data-mantine-color-scheme='light'] .view-switch .mantine-SegmentedControl-i
   font-weight: 600;
 }
 .more-drawer-item svg {
-  color: var(--app-accent);
+  color: var(--app-text);
 }
 .more-drawer-item.active {
-  border-color: var(--app-accent);
-  box-shadow: inset 0 0 0 1px var(--app-accent);
+  border-color: var(--mark);
+  box-shadow: inset 0 0 0 1px var(--mark);
 }
 .refresh-control {
   flex-shrink: 0;
@@ -2385,7 +1997,7 @@ html[data-mantine-color-scheme='light'] .view-switch .mantine-SegmentedControl-i
   font-size: var(--fs-meta);
 }
 .pull-indicator[data-ready] {
-  color: var(--app-accent);
+  color: var(--app-text);
 }
 /* Phones only: 47.99em so a 768px tablet keeps the top row (min-width: 48em rules). */
 @media (max-width: 47.99em) {
@@ -2409,7 +2021,7 @@ html[data-mantine-color-scheme='light'] .view-switch .mantine-SegmentedControl-i
     background: color-mix(in srgb, var(--app-surface) 94%, transparent);
     backdrop-filter: blur(12px);
     border-top: 1px solid var(--app-border);
-    box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.22);
+    box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.22); /* style-ok: the phone's bar */
   }
   /* The last content clears the fixed bottom bar (the workspace has no footer). */
   .has-bottom-nav .workspace {
@@ -2434,9 +2046,6 @@ html[data-mantine-color-scheme='light'] .view-switch .mantine-SegmentedControl-i
   .profile-trigger-btn .mantine-Button-section {
     margin: 0;
   }
-  .header-actions {
-    gap: 6px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .refresh-button[data-fetching] svg {
@@ -2446,65 +2055,17 @@ html[data-mantine-color-scheme='light'] .view-switch .mantine-SegmentedControl-i
     transition: none;
   }
 }
-/* RYT-025 campaign home: available modules first, planned modules folded away. */
-.mantine-Badge-root.visibility-badge {
-  background: var(--app-raised);
-  color: var(--app-muted);
-  border: 1px solid var(--app-border);
-  flex-shrink: 0;
-}
-.mantine-Badge-root.visibility-badge[data-visible] {
-  background: var(--success-soft);
-  color: var(--success);
-  border-color: color-mix(in srgb, var(--success) 45%, transparent);
-}
-.page-intro {
-  min-width: 0;
-  flex: 1 1 20rem;
-}
 /* RYT-025 panel tabs (the combat console's side panels); RYT-179 replaced the command centre's. */
 .dm-tabs-list {
-  gap: 6px;
   flex-wrap: nowrap;
   overflow-x: auto;
   padding-bottom: 4px;
   scrollbar-width: thin;
 }
 .dm-tabs .mantine-Tabs-tab {
-  min-height: 44px;
   flex-shrink: 0;
-  font-weight: 600;
-  border: 1px solid var(--app-border);
-  background: var(--app-surface);
-  color: var(--app-text);
-}
-/* RYT-151: the open panel is accent ink on a light tint with a 3px rail (lists) or underline
-   (tiles); the filled accent stays for the panel's one primary action. */
-.dm-tabs .mantine-Tabs-tab[data-active],
-.dm-tabs .mantine-Tabs-tab[data-active]:hover {
-  background: var(--app-select-tint);
-  border-color: var(--app-border);
-  color: var(--app-accent);
-  box-shadow: var(--select-rail);
-}
-.dm-tabs-panel {
-  padding-top: 18px;
-  min-width: 0;
-}
-.reveal-switch .mantine-Switch-track {
-  cursor: pointer;
-}
-.reveal-switch .mantine-Switch-body {
-  min-height: 44px;
-  align-items: center;
 }
 /* RYT-025 character sheet: HP ring, number pad, hit-die pips, condition chips. */
-.hp-head {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
-}
 .hp-ring .mantine-RingProgress-label {
   inset-inline: 0;
 }
@@ -2514,33 +2075,6 @@ html[data-mantine-color-scheme='light'] .view-switch .mantine-SegmentedControl-i
 .hp-ring .hp-max {
   font-size: var(--fs-meta);
 }
-.hp-meta {
-  flex: 1 1 9rem;
-  min-width: 0;
-}
-.hp-action {
-  min-width: 0;
-  padding-inline: 8px;
-}
-.hp-action .mantine-Button-label {
-  white-space: normal;
-  text-align: center;
-}
-.mantine-Button-root.hp-action.is-damage {
-  background: var(--danger-soft);
-  color: var(--danger);
-  border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
-}
-.mantine-Button-root.hp-action.is-heal {
-  background: var(--success-soft);
-  color: var(--success);
-  border: 1px solid color-mix(in srgb, var(--success) 35%, transparent);
-}
-.mantine-Button-root.hp-action.is-temp {
-  background: var(--info-soft);
-  color: var(--info);
-  border: 1px solid color-mix(in srgb, var(--info) 35%, transparent);
-}
 .hp-mode .mantine-SegmentedControl-label {
   min-height: 44px;
   display: grid;
@@ -2548,7 +2082,7 @@ html[data-mantine-color-scheme='light'] .view-switch .mantine-SegmentedControl-i
   white-space: normal;
 }
 .hp-amount input {
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-size: var(--fs-h2);
   text-align: center;
   min-height: 56px;
@@ -2574,11 +2108,11 @@ html[data-mantine-color-scheme='light'] .view-switch .mantine-SegmentedControl-i
   display: grid;
   place-items: center;
   min-height: 52px;
-  border-radius: 12px;
+  border-radius: var(--r-3);
   border: 1px solid var(--app-border);
   background: var(--app-raised);
   color: var(--app-text);
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-size: var(--fs-h3);
   font-variant-numeric: tabular-nums;
   touch-action: manipulation;
@@ -2598,7 +2132,7 @@ html[data-mantine-color-scheme='light'] .view-switch .mantine-SegmentedControl-i
 }
 .hp-preview-bar {
   height: 8px;
-  border-radius: 999px;
+  border-radius: var(--r-round);
   background: var(--app-bg);
   overflow: hidden;
 }
@@ -2611,7 +2145,7 @@ html[data-mantine-color-scheme='light'] .view-switch .mantine-SegmentedControl-i
 .pip-mark[data-glyph] {
   width: 34px;
   height: 34px;
-  border-radius: 9px;
+  border-radius: var(--r-2);
   display: grid;
   place-items: center;
   font-size: var(--fs-tag);
@@ -2619,50 +2153,10 @@ html[data-mantine-color-scheme='light'] .view-switch .mantine-SegmentedControl-i
   color: var(--app-muted);
 }
 .pip[data-available] .pip-mark[data-glyph] {
-  color: var(--app-on-accent);
-}
-.condition-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.condition-chip .mantine-Chip-label {
-  min-height: 44px;
-  height: auto;
-  padding-block: 6px;
-  white-space: normal;
-}
-/* A checked chip is filled with the accent: its text uses the on-accent token (AA in every
-   class theme), like the shop and ledger filter chips. */
-.condition-chip .mantine-Chip-label[data-checked] {
-  color: var(--app-on-accent);
+  color: var(--metal-ink);
 }
 .srd-license {
   max-width: 70ch;
-}
-@media (min-width: 75em) {
-  .sheet-layout {
-    display: grid;
-    grid-template-columns: minmax(20rem, 23rem) minmax(0, 1fr);
-    gap: 24px;
-    align-items: start;
-  }
-  .sheet-side {
-    position: sticky;
-    top: calc(var(--notices-h) + 16px);
-    display: grid;
-    gap: 12px;
-  }
-  .sheet-side .sheet-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (max-width: 74.99em) {
-  .sheet-side {
-    display: grid;
-    gap: 12px;
-    margin-bottom: 12px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .hp-preview-bar span {
@@ -2670,56 +2164,12 @@ html[data-mantine-color-scheme='light'] .view-switch .mantine-SegmentedControl-i
   }
 }
 /* RYT-025 wizard class cards and inventory scaling. */
-.class-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  min-height: 136px;
-  padding: 14px 8px 10px;
-  text-align: center;
-}
-.class-card-indicator {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-}
-.class-card-icon {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  background: var(--app-raised);
-  color: var(--app-accent);
-}
-.class-card[data-checked] .class-card-icon {
-  background: var(--app-accent);
-  color: var(--app-on-accent);
-}
-.class-card-name {
-  overflow-wrap: anywhere;
-}
-.class-card-die {
-  font-family: Georgia, Cambria, serif;
-  font-size: var(--fs-h3);
-  color: var(--app-accent);
-  line-height: 1.1;
-}
 .item-tile-icon svg {
   width: clamp(22px, 2vw, 30px);
   height: clamp(22px, 2vw, 30px);
 }
 .satchel-grid .item-tile {
   min-height: clamp(100px, 10vw, 124px);
-}
-@media (max-width: 47.99em) {
-  .category-rail:not(.wrap) {
-    mask-image: linear-gradient(90deg, #000 85%, transparent);
-    -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
-    padding-right: 24px;
-  }
 }
 
 /* RYT-005 shops. The merchant's price tag is the one decorative element; item glyphs reuse
@@ -2730,8 +2180,8 @@ html[data-mantine-color-scheme='light'] .view-switch .mantine-SegmentedControl-i
   flex: 0 0 auto;
   width: 44px;
   height: 44px;
-  border-radius: 12px;
-  color: var(--app-accent-secondary);
+  border-radius: var(--r-3);
+  color: var(--app-text);
   background: radial-gradient(circle at 50% 30%, var(--app-raised), var(--app-surface) 75%);
   border: 1px solid var(--app-border);
   box-shadow: inset 0 0 0 2px
@@ -2742,13 +2192,13 @@ html[data-mantine-color-scheme='light'] .view-switch .mantine-SegmentedControl-i
   align-items: center;
   gap: 6px;
   font-weight: 600;
-  color: var(--gold-accent);
+  color: var(--app-text);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .gold-amount-lg {
   font-size: var(--fs-stat);
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
 }
 .gold-amount-sm {
   font-size: var(--fs-meta);
@@ -2778,7 +2228,7 @@ html[data-mantine-color-scheme='light'] .view-switch .mantine-SegmentedControl-i
   gap: 10px 12px;
   padding: 14px;
   border: 1px solid var(--app-border);
-  border-radius: 14px;
+  border-radius: var(--r-3);
   background: var(--app-surface);
 }
 .listing-card.is-sold-out {
@@ -2816,8 +2266,7 @@ html[data-mantine-color-scheme='light'] .view-switch .mantine-SegmentedControl-i
   flex-direction: column;
   align-items: flex-end;
   padding: 6px 12px 6px 22px;
-  background: var(--gold-soft);
-  border: 1px solid var(--gold-accent);
+  background: color-mix(in srgb, var(--mark) 14%, var(--app-surface));
   clip-path: polygon(12px 0, 100% 0, 100% 100%, 12px 100%, 0 50%);
 }
 .price-tag::before {
@@ -2856,20 +2305,8 @@ html[data-mantine-color-scheme='light'] .view-switch .mantine-SegmentedControl-i
   gap: 12px;
   padding: 10px 14px;
   border: 1px solid var(--app-border);
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: var(--app-raised);
-}
-.kind-filter {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 4px;
-}
-.kind-filter .mantine-Chip-label {
-  min-height: 44px;
-}
-.kind-filter .mantine-Chip-label[data-checked] {
-  color: var(--app-on-accent);
 }
 .storefront .mantine-Tabs-tab,
 .commerce-tabs .mantine-Tabs-tab {
@@ -2883,8 +2320,7 @@ html[data-mantine-color-scheme='light'] .view-switch .mantine-SegmentedControl-i
   z-index: 3;
 }
 .cart-line,
-.sell-row,
-.admin-listing {
+.sell-row {
   padding: 10px 0;
   border-bottom: 1px solid var(--app-border);
 }
@@ -2895,22 +2331,16 @@ html[data-mantine-color-scheme='light'] .view-switch .mantine-SegmentedControl-i
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.sell-row,
-.admin-listing {
+.sell-row {
   display: flex;
   align-items: center;
   gap: 12px;
   list-style: none;
 }
-.sell-row-body,
-.admin-listing-body {
+.sell-row-body {
   flex: 1;
   min-width: 0;
 }
-.admin-listing.is-hidden {
-  opacity: 0.8;
-}
-.admin-listing-list,
 .order-lines {
   padding: 0;
   margin: 0;
@@ -2918,7 +2348,7 @@ html[data-mantine-color-scheme='light'] .view-switch .mantine-SegmentedControl-i
 }
 .cart-summary {
   padding: 12px;
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: var(--app-raised);
 }
 .balance-change {
@@ -2996,7 +2426,7 @@ html[data-mantine-color-scheme='light'] .order-counter {
   align-items: center;
   gap: 10px;
   padding: 8px 12px 8px 8px;
-  border-radius: 10px;
+  border-radius: var(--r-2);
   background: var(--flow-soft);
 }
 .order-flow.flow-sale {
@@ -3027,54 +2457,11 @@ html[data-mantine-color-scheme='light'] .order-counter {
 .order-flow.is-void .gold-amount {
   text-decoration: line-through;
 }
-.price-compare {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 8px 14px;
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--order-soft, var(--app-raised));
-}
-.price-compare dt {
-  font-size: var(--fs-tag);
-  color: var(--app-muted);
-}
-.price-compare dd {
-  margin: 0;
-}
-.price-compare del,
 .order-line-was {
   color: var(--app-muted);
   text-decoration-thickness: 1.5px;
 }
 /* GoldAmount is inline-flex, which stops <del> decorations propagating; strike it directly. */
-.price-compare del .gold-amount {
-  color: var(--app-muted);
-  text-decoration: line-through;
-  text-decoration-thickness: 1.5px;
-}
-.price-compare-arrow {
-  color: var(--order-tone);
-  padding-bottom: 6px;
-}
-.price-compare-now dt {
-  color: var(--order-tone);
-  font-weight: 700;
-}
-.order-flow-asked {
-  color: var(--app-muted);
-}
-.order-flow-asked .gold-amount {
-  color: var(--app-muted);
-  text-decoration: line-through;
-  text-decoration-thickness: 1.5px;
-}
-.order-flow-arrow {
-  flex: 0 0 auto;
-  color: var(--order-tone);
-}
 .order-line-was {
   margin-right: 8px;
   font-size: var(--fs-meta);
@@ -3104,27 +2491,24 @@ html[data-mantine-color-scheme='light'] .order-counter {
   place-items: center;
   flex: 0 0 auto;
   border-radius: 50%;
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-weight: 700;
-  color: var(--app-on-accent);
-  background: radial-gradient(
-    circle at 35% 30%,
-    var(--app-accent-secondary),
-    var(--app-accent) 70%
-  );
+  color: var(--metal-ink);
+  background: var(--metal-body);
+  text-shadow: var(--metal-letter);
   box-shadow:
-    inset 0 0 0 3px color-mix(in srgb, var(--app-on-accent) 18%, transparent),
-    0 1px 0 var(--app-border);
+    inset 0 1px 0 var(--metal-hi),
+    inset 0 0 0 1px var(--metal-edge);
 }
 .shop-seal-md {
   width: 52px;
   height: 52px;
-  font-size: 1.5rem;
+  font-size: var(--fs-24);
 }
 .shop-seal-sm {
   width: 36px;
   height: 36px;
-  font-size: 1rem;
+  font-size: var(--fs-body);
 }
 .shop-seal.is-closed {
   background: var(--app-raised);
@@ -3161,17 +2545,6 @@ html[data-mantine-color-scheme='light'] .order-counter {
   align-items: center;
   gap: 4px 8px;
 }
-.mode-hint {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  border-radius: 8px;
-  cursor: help;
-}
-.mode-hint .mantine-Badge-label {
-  text-decoration: underline dotted;
-  text-underline-offset: 3px;
-}
 .shop-description {
   max-width: 70ch;
 }
@@ -3186,7 +2559,7 @@ html[data-mantine-color-scheme='light'] .order-counter {
   max-width: 100%;
   min-width: 0;
   padding: 2px 0;
-  border-radius: 10px;
+  border-radius: var(--r-2);
   color: inherit;
   font: inherit;
   text-align: start;
@@ -3203,7 +2576,7 @@ html[data-mantine-color-scheme='light'] .order-counter {
 }
 .shop-picker-chevron {
   flex: 0 0 auto;
-  color: var(--app-accent);
+  color: var(--app-text);
 }
 .shop-picker-dropdown {
   min-width: min(320px, calc(100vw - 32px));
@@ -3218,18 +2591,18 @@ html[data-mantine-color-scheme='light'] .order-counter {
   gap: 12px;
   min-height: 52px;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--r-2);
 }
 .shop-picker-option[data-combobox-selected],
 .shop-picker-option:hover {
   background: var(--app-raised);
 }
 .shop-picker-option[data-combobox-active] {
-  box-shadow: inset 0 0 0 1px var(--app-accent);
+  box-shadow: inset 0 0 0 1px var(--mark);
 }
 .shop-picker-option > svg {
   margin-left: auto;
-  color: var(--app-accent);
+  color: var(--app-text);
 }
 .shop-picker-option-body {
   display: flex;
@@ -3254,7 +2627,7 @@ html[data-mantine-color-scheme='light'] .order-counter {
   .shop-seal-md {
     width: 44px;
     height: 44px;
-    font-size: 1.3rem;
+    font-size: var(--fs-22);
   }
 }
 .shop-empty {
@@ -3263,7 +2636,7 @@ html[data-mantine-color-scheme='light'] .order-counter {
   gap: 12px;
   padding: 14px 16px;
   border: 1px dashed var(--app-border);
-  border-radius: 12px;
+  border-radius: var(--r-3);
 }
 .shop-empty-icon {
   display: inline-grid;
@@ -3309,7 +2682,7 @@ html[data-mantine-color-scheme='light'] .order-counter {
   min-height: 56px;
   padding: 10px 12px;
   border: 1px solid var(--app-border);
-  border-radius: 10px;
+  border-radius: var(--r-2);
   background: var(--app-surface);
   color: var(--app-text);
   font: inherit;
@@ -3321,7 +2694,7 @@ html[data-mantine-color-scheme='light'] .order-counter {
   box-shadow: var(--select-rail);
 }
 .admin-shop-item.is-active .admin-shop-name {
-  color: var(--app-accent);
+  color: var(--app-text);
 }
 .admin-shop-name {
   font-weight: 600;
@@ -3332,11 +2705,6 @@ html[data-mantine-color-scheme='light'] .order-counter {
   gap: 4px;
   font-size: var(--fs-meta);
   color: var(--app-muted);
-}
-.ledger-filters {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
 }
 .touch-check .mantine-Checkbox-body {
   min-height: 44px;
@@ -3366,7 +2734,6 @@ html[data-mantine-color-scheme='light'] .order-counter {
   .cart-dock {
     bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom));
   }
-  .ledger-filters,
   .admin-shops {
     grid-template-columns: 1fr;
   }
@@ -3396,9 +2763,6 @@ html[data-mantine-color-scheme='light'] .order-counter {
 .access-chips .mantine-Chip-label {
   min-height: 44px;
 }
-.access-chips .mantine-Chip-label[data-checked] {
-  color: var(--app-on-accent);
-}
 .shop-open-switch .mantine-Switch-body {
   min-height: 44px;
   align-items: center;
@@ -3423,11 +2787,11 @@ html[data-mantine-color-scheme='light'] .order-counter {
 }
 .stock-row {
   border: 1px solid var(--app-border);
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: var(--app-surface);
 }
 .stock-row.is-expanded {
-  border-color: var(--app-accent);
+  border-color: var(--mark);
   background: var(--app-raised);
 }
 .stock-row-main {
@@ -3485,15 +2849,15 @@ html[data-mantine-color-scheme='light'] .order-counter {
   min-height: 120px;
   padding: 14px 10px;
   border: 1px solid var(--app-border);
-  border-radius: 14px;
+  border-radius: var(--r-3);
   background: var(--app-surface);
   color: var(--app-text);
   text-align: center;
 }
 .pick-tile[aria-pressed='true'] {
-  border-color: var(--app-accent);
+  border-color: var(--mark);
   background: var(--app-raised);
-  box-shadow: inset 0 0 0 2px var(--app-accent);
+  box-shadow: inset 0 0 0 2px var(--mark);
 }
 .pick-tile-name {
   font-weight: 600;
@@ -3501,7 +2865,7 @@ html[data-mantine-color-scheme='light'] .order-counter {
 }
 .pick-tile-value {
   font-size: var(--fs-tag);
-  color: var(--gold-accent);
+  color: var(--app-text);
 }
 .pick-tile-check {
   position: absolute;
@@ -3512,8 +2876,8 @@ html[data-mantine-color-scheme='light'] .order-counter {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: var(--app-accent);
-  color: var(--app-on-accent);
+  background: var(--metal-body);
+  color: var(--metal-ink);
 }
 .pick-tile:disabled {
   opacity: 0.6;
@@ -3532,7 +2896,7 @@ html[data-mantine-color-scheme='light'] .order-counter {
 }
 .inline-panel {
   padding: 12px;
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: var(--app-raised);
   border: 1px solid var(--app-border);
 }
@@ -3593,11 +2957,11 @@ html[data-mantine-color-scheme='light'] .order-counter {
   gap: 10px;
   min-height: 44px;
   padding: 4px 6px 4px 16px;
-  border-radius: 999px;
+  border-radius: var(--r-round);
   border: 1px solid var(--app-border);
   background: var(--app-raised);
   color: var(--app-text);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--lift-2);
   pointer-events: auto;
 }
 .save-pill > span {
@@ -3651,21 +3015,21 @@ html[data-mantine-color-scheme='light'] .order-counter {
   flex-shrink: 0;
   width: 40px;
   height: 40px;
-  border-radius: 10px;
+  border-radius: var(--r-2);
   background: var(--app-raised);
-  color: var(--app-accent);
+  color: var(--app-text);
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--rarity) 60%, transparent);
   --rarity: var(--rarity-common);
 }
 .store-glyph img {
-  border-radius: 8px;
+  border-radius: var(--r-2);
 }
 .store-list {
   list-style: none;
   margin: 8px 0 0;
   padding: 0;
   border: 1px solid var(--app-border);
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: var(--app-surface);
   overflow: hidden;
 }
@@ -3690,7 +3054,7 @@ html[data-mantine-color-scheme='light'] .order-counter {
   align-items: center;
   gap: 12px;
   padding: 8px 10px 8px 12px;
-  border-radius: 10px;
+  border-radius: var(--r-2);
 }
 .store-row-main:focus-visible {
   outline-offset: -3px;
@@ -3719,60 +3083,12 @@ html[data-mantine-color-scheme='light'] .order-counter {
   flex-shrink: 0;
   font-weight: 700;
   white-space: nowrap;
-  color: var(--gold-accent);
+  color: var(--app-text);
   font-variant-numeric: tabular-nums;
-}
-.store-grid {
-  list-style: none;
-  margin: 8px 0 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(clamp(112px, 26vw, 136px), 1fr));
-  gap: 8px;
-}
-.store-tile {
-  position: relative;
-  border-radius: 14px;
-  background: radial-gradient(circle at 50% 30%, var(--app-raised), var(--app-surface) 75%);
-  border: 1px solid var(--app-border);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--rarity) 50%, transparent);
-  --rarity: var(--rarity-common);
-}
-.store-tile-main {
-  width: 100%;
-  min-height: 124px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 14px 8px 10px;
-  text-align: center;
-  border-radius: 14px;
-}
-.store-tile-icon {
-  color: var(--app-accent);
-  display: grid;
-  place-items: center;
-}
-.store-tile-name {
-  font-size: var(--fs-meta);
-  font-weight: 600;
-  line-height: 1.2;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-}
-.store-tile-meta {
-  font-size: var(--fs-tag);
-  color: var(--gold-accent);
-  font-weight: 700;
 }
 .store-empty {
   border: 1px dashed var(--app-border);
-  border-radius: 12px;
+  border-radius: var(--r-3);
   margin-top: 8px;
   color: var(--app-muted);
 }
@@ -3783,15 +3099,7 @@ html[data-mantine-color-scheme='light'] .order-counter {
 .give-target[aria-disabled='true'] {
   opacity: 0.6;
 }
-.give-amount {
-  min-width: 3ch;
-  text-align: center;
-  font-family: Georgia, Cambria, serif;
-  font-size: var(--fs-h3);
-  font-variant-numeric: tabular-nums;
-}
-.store-value[data-empty],
-.store-tile-meta[data-empty] {
+.store-value[data-empty] {
   color: var(--app-muted);
   font-weight: 500;
 }
@@ -3809,7 +3117,7 @@ html[data-mantine-color-scheme='light'] .order-counter {
   text-align: right;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--app-accent);
+  color: var(--app-text);
 }
 .satchel-add-row {
   color: var(--app-muted);
@@ -3817,11 +3125,6 @@ html[data-mantine-color-scheme='light'] .order-counter {
 .item-store .mantine-Alert-closeButton {
   min-width: 44px;
   min-height: 44px;
-}
-.give-served {
-  display: inline-grid;
-  place-items: center;
-  color: var(--success);
 }
 /* Long names wrap to two lines instead of being cut (150% text on phones). */
 .store-row-name {
@@ -3851,7 +3154,7 @@ html[data-mantine-color-scheme='light'] .order-counter {
   background: var(--app-raised);
   color: var(--app-text);
   border: 1px solid var(--app-border);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--lift-2);
 }
 .app-tooltip .mantine-Tooltip-arrow {
   background: var(--app-raised);
@@ -3867,7 +3170,7 @@ html[data-mantine-color-scheme='light'] .order-counter {
   gap: 14px;
   align-items: flex-start;
   padding: 14px;
-  border-radius: 16px;
+  border-radius: var(--r-3);
   border: 1px solid color-mix(in srgb, var(--rarity) 55%, var(--app-border));
   background:
     radial-gradient(
@@ -3876,7 +3179,7 @@ html[data-mantine-color-scheme='light'] .order-counter {
       transparent 60%
     ),
     var(--app-surface);
-  box-shadow: 0 6px 18px -12px color-mix(in srgb, var(--rarity) 80%, transparent);
+  box-shadow: var(--lift-1);
   --rarity: var(--rarity-common);
 }
 .forge-preview-glyph {
@@ -3885,9 +3188,9 @@ html[data-mantine-color-scheme='light'] .order-counter {
   flex-shrink: 0;
   width: 72px;
   height: 72px;
-  border-radius: 14px;
+  border-radius: var(--r-3);
   background: var(--app-raised);
-  color: var(--app-accent);
+  color: var(--app-text);
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--rarity) 70%, transparent);
   overflow: hidden;
 }
@@ -3902,7 +3205,7 @@ html[data-mantine-color-scheme='light'] .order-counter {
   min-width: 0;
 }
 .forge-preview-name {
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-size: var(--fs-h3);
   line-height: 1.2;
   overflow-wrap: anywhere;
@@ -3967,7 +3270,7 @@ html[data-mantine-color-scheme='light'] .order-counter {
   gap: 4px;
   min-height: 64px;
   padding: 8px 4px;
-  border-radius: 12px;
+  border-radius: var(--r-3);
   border: 1px solid var(--app-border);
   background: var(--app-surface);
   color: var(--app-muted);
@@ -3979,10 +3282,10 @@ html[data-mantine-color-scheme='light'] .order-counter {
   background: var(--app-raised);
 }
 .forge-tile:has(.forge-radio:checked) {
-  border-color: var(--app-accent);
-  background: color-mix(in srgb, var(--app-accent) 16%, var(--app-surface));
+  border-color: var(--mark);
+  background: color-mix(in srgb, var(--mark) 16%, var(--app-surface));
   color: var(--app-text);
-  box-shadow: inset 0 0 0 1px var(--app-accent);
+  box-shadow: inset 0 0 0 1px var(--mark);
 }
 .forge-tile:has(.forge-radio:focus-visible),
 .forge-swatch:has(.forge-radio:focus-visible),
@@ -4002,7 +3305,7 @@ html[data-mantine-color-scheme='light'] .order-counter {
   gap: 6px;
   min-height: 64px;
   padding: 10px 2px 6px;
-  border-radius: 12px;
+  border-radius: var(--r-3);
   cursor: pointer;
   color: var(--app-muted);
   font-size: var(--fs-tag);
@@ -4014,7 +3317,7 @@ html[data-mantine-color-scheme='light'] .order-counter {
   width: 20px;
   height: 20px;
   transform: rotate(45deg);
-  border-radius: 5px;
+  border-radius: var(--r-1);
   border: 2px solid var(--rarity);
   background: color-mix(in srgb, var(--rarity) 22%, transparent);
   transition:
@@ -4042,11 +3345,6 @@ html[data-mantine-color-scheme='light'] .order-counter {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-.forge-stepper .mantine-NumberInput-input {
-  text-align: center;
-  min-height: 44px;
-  font-variant-numeric: tabular-nums;
-}
 /* RYT-192: "Describe" above a new item's form; the draft fills the form below it. */
 .forge-describe {
   border-bottom: 1px solid var(--app-border);
@@ -4064,7 +3362,7 @@ html[data-mantine-color-scheme='light'] .order-counter {
   gap: 14px;
   min-height: 88px;
   padding: 12px 14px;
-  border-radius: 14px;
+  border-radius: var(--r-3);
   border: 2px dashed var(--app-border);
   background: var(--app-surface);
   cursor: pointer;
@@ -4074,8 +3372,8 @@ html[data-mantine-color-scheme='light'] .order-counter {
 }
 .forge-drop-target:hover,
 .forge-drop[data-dragging] .forge-drop-target {
-  border-color: var(--app-accent);
-  background: color-mix(in srgb, var(--app-accent) 10%, var(--app-surface));
+  border-color: var(--mark);
+  background: color-mix(in srgb, var(--mark) 10%, var(--app-surface));
 }
 .forge-drop-thumb {
   display: grid;
@@ -4083,9 +3381,9 @@ html[data-mantine-color-scheme='light'] .order-counter {
   flex-shrink: 0;
   width: 64px;
   height: 64px;
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: var(--app-raised);
-  color: var(--app-accent);
+  color: var(--app-text);
   overflow: hidden;
 }
 .forge-drop-thumb img {
@@ -4112,7 +3410,7 @@ html[data-mantine-color-scheme='light'] .order-counter {
   justify-self: start;
   min-height: 44px;
   padding: 0 10px;
-  border-radius: 10px;
+  border-radius: var(--r-2);
   color: var(--danger);
 }
 .forge-drop-remove:hover {
@@ -4129,21 +3427,7 @@ html[data-mantine-color-scheme='light'] .order-counter {
 .forge-drawer:has(.forge-template-options) :is(.forge-preview, .forge-dock) {
   position: static;
 }
-/* RYT-032 DM "Add item" chooser, delete impact and price sync. */
-.danger-solid {
-  --button-bg: var(--danger);
-  --button-hover: color-mix(in srgb, var(--danger) 86%, var(--app-text));
-  --button-color: var(--app-on-accent);
-}
-/* Mantine paints disabled buttons with --mantine-color-disabled* directly, so the themed
-   disabled look sets the painted properties rather than the --button-* variables. */
-.danger-solid:disabled,
-.danger-solid[data-disabled] {
-  background-color: color-mix(in srgb, var(--danger) 12%, var(--app-raised));
-  color: color-mix(in srgb, var(--danger) 70%, var(--app-text));
-  border: 1px dashed color-mix(in srgb, var(--danger) 55%, var(--app-border));
-  cursor: not-allowed;
-}
+/* RYT-032 DM "Add item" chooser and price sync. */
 .add-choice {
   display: grid;
   gap: 10px;
@@ -4155,13 +3439,13 @@ html[data-mantine-color-scheme='light'] .order-counter {
   gap: 14px;
   min-height: 84px;
   padding: 14px 16px;
-  border-radius: 16px;
+  border-radius: var(--r-3);
   border: 1px solid var(--app-border);
   background: var(--app-surface);
   text-align: left;
 }
 .add-choice-card:hover {
-  border-color: var(--app-accent);
+  border-color: var(--mark);
   background: var(--app-raised);
 }
 .add-choice-icon {
@@ -4170,9 +3454,9 @@ html[data-mantine-color-scheme='light'] .order-counter {
   flex-shrink: 0;
   width: 52px;
   height: 52px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--app-accent) 16%, var(--app-raised));
-  color: var(--app-accent);
+  border-radius: var(--r-3);
+  background: color-mix(in srgb, var(--mark) 16%, var(--app-raised));
+  color: var(--app-text);
 }
 .add-choice-copy {
   display: grid;
@@ -4189,7 +3473,7 @@ html[data-mantine-color-scheme='light'] .order-counter {
 .add-pick-list {
   display: grid;
   border: 1px solid var(--app-border);
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: var(--app-surface);
   overflow: hidden;
 }
@@ -4208,8 +3492,8 @@ html[data-mantine-color-scheme='light'] .order-counter {
   background: var(--app-raised);
 }
 .add-pick-row[aria-pressed='true'] {
-  background: color-mix(in srgb, var(--app-accent) 14%, var(--app-surface));
-  box-shadow: inset 3px 0 0 var(--app-accent);
+  background: color-mix(in srgb, var(--mark) 14%, var(--app-surface));
+  box-shadow: inset 3px 0 0 var(--mark);
 }
 .add-pick-row:focus-visible {
   outline-offset: -3px;
@@ -4218,7 +3502,7 @@ html[data-mantine-color-scheme='light'] .order-counter {
   display: grid;
   place-items: center;
   width: 24px;
-  color: var(--app-accent);
+  color: var(--app-text);
 }
 .impact-list {
   list-style: none;
@@ -4226,7 +3510,7 @@ html[data-mantine-color-scheme='light'] .order-counter {
   padding: 12px 14px;
   display: grid;
   gap: 8px;
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: var(--app-raised);
 }
 .impact-list li {
@@ -4242,10 +3526,10 @@ html[data-mantine-color-scheme='light'] .order-counter {
 .sync-row {
   min-height: 52px;
   padding: 8px 12px;
-  border-radius: 12px;
+  border-radius: var(--r-3);
 }
 .sync-row[data-checked] {
-  border-color: var(--app-accent);
+  border-color: var(--mark);
 }
 .sync-row-icon {
   flex-shrink: 0;
@@ -4271,7 +3555,7 @@ html[data-mantine-color-scheme='light'] .order-counter {
   text-decoration-thickness: 1.5px;
 }
 .sync-row-price strong {
-  color: var(--gold-accent);
+  color: var(--app-text);
 }
 @media (prefers-reduced-motion: reduce) {
   .forge-gem,
@@ -4354,7 +3638,7 @@ html[data-mantine-color-scheme='light'] .order-counter {
     min-height: 60px;
   }
   .brand-title {
-    font-size: 1rem;
+    font-size: var(--fs-body);
   }
   .brand-emblem {
     width: 36px;
@@ -4375,24 +3659,6 @@ html[data-mantine-color-scheme='light'] .order-counter {
   .header-campaign-name {
     -webkit-line-clamp: 3;
     line-clamp: 3;
-  }
-}
-.sheet-identity {
-  flex-wrap: wrap;
-}
-.sheet-identity-text {
-  flex: 1 1 16rem;
-}
-.sheet-identity-refresh {
-  margin-left: auto;
-  align-self: flex-end;
-}
-@media (max-width: 47.99em) {
-  .sheet-identity-refresh {
-    flex-basis: 100%;
-    display: flex;
-    justify-content: flex-end;
-    margin-top: -6px;
   }
 }
 
@@ -4425,24 +3691,10 @@ html[data-mantine-color-scheme='light'] .order-counter {
   .purse-bar {
     padding: 8px 12px;
   }
-  .kind-filter {
-    flex-wrap: nowrap;
-    margin-inline: -2px;
-    padding-inline: 2px;
-    scrollbar-width: none;
-  }
-  .kind-filter .mantine-Chip-root {
-    flex-shrink: 0;
-  }
 }
 /* Hub: equal-height campaign cards with the open action pinned to the bottom. */
 .campaign-card {
   height: 100%;
-}
-@media (max-width: 47.99em) {
-  .invitations-refresh {
-    margin-left: auto;
-  }
 }
 /* Phones: horizontal panel tabs sit in a two-column grid, all visible, no hidden scroll. */
 @media (max-width: 47.99em) {
@@ -4456,9 +3708,6 @@ html[data-mantine-color-scheme='light'] .order-counter {
     white-space: normal;
     text-align: start;
     line-height: 1.2;
-  }
-  .dm-tabs-panel {
-    padding-top: 14px;
   }
 }
 @media (max-width: 47.99em) {
@@ -4475,7 +3724,7 @@ html[data-mantine-color-scheme='light'] .order-counter {
   .shop-sign .shop-seal-md {
     width: 40px;
     height: 40px;
-    font-size: 1.15rem;
+    font-size: var(--fs-20);
   }
   .shop-sign .shop-description {
     font-size: var(--fs-meta);
@@ -4485,20 +3734,6 @@ html[data-mantine-color-scheme='light'] .order-counter {
   }
 }
 /* Sheet HP actions: icon above a one-line label so "Temp HP" never breaks mid-button. */
-.hp-action .mantine-Button-inner {
-  flex-direction: column;
-  gap: 2px;
-}
-.hp-action .mantine-Button-section {
-  margin: 0;
-}
-.hp-action .mantine-Button-label {
-  padding-block: 0 2px;
-  white-space: nowrap;
-}
-.mantine-Button-root.hp-action {
-  padding-block: 6px;
-}
 @media (max-width: 47.99em) {
   .invite-actions > .mantine-Button-root {
     flex: 1 1 10rem;
@@ -4636,14 +3871,6 @@ html[data-mantine-color-scheme='light'] .order-counter {
 .sheet-stat dd {
   margin-top: auto;
 }
-@media (max-width: 47.99em) {
-  .sheet-side .sheet-stats:not(.sheet-stats-3) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .sheet-side .sheet-stats:not(.sheet-stats-3) > .sheet-stat:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-  }
-}
 .shop-controls-title {
   flex: 1 1 12rem;
 }
@@ -4670,11 +3897,11 @@ html[data-mantine-color-scheme='light'] .order-counter {
   justify-content: space-between;
   gap: 8px 12px;
   padding: 8px 8px 8px 16px;
-  border-radius: 14px;
+  border-radius: var(--r-3);
   background: var(--app-raised);
   color: var(--app-text);
-  border: 1px solid var(--app-accent);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--mark);
+  box-shadow: var(--lift-2);
 }
 .update-notice-text {
   flex: 1 1 12rem;
@@ -4741,7 +3968,7 @@ body:has(.mantine-Modal-content, .mantine-Drawer-content) .update-notice {
   height: 8px;
   margin-left: 6px;
   border-radius: 50%;
-  background: var(--app-accent);
+  background: var(--metal-body);
   box-shadow: 0 0 0 2px var(--app-surface);
 }
 .bottom-nav-item .nav-news {

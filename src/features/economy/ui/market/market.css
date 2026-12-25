@@ -39,7 +39,7 @@
   gap: 4px;
   padding: 14px 16px;
   border: 1px dashed var(--app-border);
-  border-radius: 10px;
+  border-radius: var(--r-2);
 }
 .mk-none-title {
   margin: 0;
@@ -62,7 +62,7 @@
   padding: 12px 14px 8px 22px;
   background: var(--app-surface);
   border: 1px solid var(--app-border);
-  border-radius: 4px 12px 12px 4px;
+  border-radius: var(--r-1) var(--r-3) var(--r-3) var(--r-1);
 }
 .mk-event[data-tone='cheaper'] {
   --tone: var(--success);
@@ -86,13 +86,13 @@
 .mk-event-name {
   min-width: 0;
   font-family: var(--mantine-font-family-headings);
-  font-size: 1.1rem;
+  font-size: var(--fs-18);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 .mk-event-percent {
   flex: none;
-  font-size: 1.1rem;
+  font-size: var(--fs-18);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -179,7 +179,7 @@
   padding: 0;
   color: var(--app-muted);
   font-family: var(--mantine-font-family-headings);
-  font-size: 1.05rem;
+  font-size: var(--fs-17);
   font-weight: 500;
 }
 .mk-h {
@@ -209,7 +209,7 @@
   min-height: 44px;
 }
 .mk-empty {
-  border-radius: 12px;
+  border-radius: var(--r-3);
 }
 
 /* Starting points and checks: ruled rows, the whole row is the target. */
@@ -299,7 +299,7 @@
   height: 44px;
   padding-inline: 4px;
   justify-content: center;
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--r-2);
   font-size: var(--fs-meta);
 }
 /* The house selection: accent ink on the select tint, no check glyph. */
@@ -325,7 +325,7 @@
 }
 .mk-count {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--fs-20);
   font-weight: 600;
 }
 .mk-rows-wrap,

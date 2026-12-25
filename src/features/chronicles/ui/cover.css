@@ -3,7 +3,7 @@
 .cov-front,
 .cov-body,
 .cov-episode {
-  --book-font: 'Literata Variable', Georgia, Cambria, serif;
+  --book-font: var(--font-book);
   --ink-soft: var(--app-muted);
   --cov-cap: #cf5b49;
   --cov-line: color-mix(in srgb, var(--app-accent) 60%, var(--app-bg));
@@ -22,7 +22,7 @@ html[data-mantine-color-scheme='light'] .cov-episode {
   min-height: 176px;
   padding: 14px 16px;
   overflow: hidden;
-  border-radius: 12px 12px 0 0;
+  border-radius: var(--r-3) var(--r-3) 0 0;
   background: #241a12;
   isolation: isolate;
 }
@@ -62,7 +62,7 @@ html[data-mantine-color-scheme='light'] .cov-episode {
 }
 .cov-front-words h1 {
   margin: 0;
-  font-size: clamp(2.1rem, 1.7rem + 2vw, 3rem);
+  font-size: clamp(2.1rem, 1.7rem + 2vw, 3rem); /* style-ok: grows with the window */
   font-weight: 600;
   line-height: 1;
   letter-spacing: -0.01em;
@@ -70,7 +70,7 @@ html[data-mantine-color-scheme='light'] .cov-episode {
 .cov-front-words p {
   min-height: 1.35em;
   margin: 6px 0 0;
-  font: italic 400 0.9rem/1.35 var(--book-font);
+  font: italic 400 var(--fs-15)/1.35 var(--book-font);
   color: #ecdcc0;
   /* One line however many wrote, so the names never lift the title when they arrive. */
   overflow: hidden;
@@ -126,7 +126,7 @@ html[data-mantine-color-scheme='light'] .cov-episode {
 }
 .cov-last-head h2 {
   margin: 0;
-  font: italic 400 1.1rem/1.3 var(--book-font);
+  font: italic 400 var(--fs-18)/1.3 var(--book-font);
   color: var(--app-accent);
 }
 .cov-last-when {
@@ -146,7 +146,7 @@ html[data-mantine-color-scheme='light'] .cov-episode {
 }
 .cov-last h3 {
   margin: 0;
-  font: 600 clamp(1.45rem, 1.3rem + 0.7vw, 1.85rem) / 1.15 var(--mantine-font-family-headings);
+  font: 600 clamp(1.45rem, 1.3rem + 0.7vw, 1.85rem) / 1.15 var(--mantine-font-family-headings); /* style-ok: grows with the window */
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
@@ -169,7 +169,7 @@ html[data-mantine-color-scheme='light'] .cov-episode {
   display: flow-root;
   margin: 0;
   max-width: 62ch;
-  font: 400 1.0625rem/1.62 var(--book-font);
+  font: 400 var(--fs-17)/1.62 var(--book-font);
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
@@ -186,7 +186,7 @@ html[data-mantine-color-scheme='light'] .cov-episode {
 }
 .cov-by {
   margin: 10px 0 0;
-  font: italic 400 0.9rem/1.45 var(--book-font);
+  font: italic 400 var(--fs-15)/1.45 var(--book-font);
   color: var(--app-muted);
 }
 .cov-quiet {
@@ -212,7 +212,7 @@ html[data-mantine-color-scheme='light'] .cov-episode {
 .cov-thumb {
   display: block;
   overflow: hidden;
-  border-radius: 4px;
+  border-radius: var(--r-1);
   background: var(--app-raised);
 }
 .cov-plate {
@@ -283,7 +283,7 @@ html[data-mantine-color-scheme='light'] .cov-episode {
   border-radius: 50%;
   background: var(--app-bg);
   color: var(--app-accent);
-  font: 600 0.9rem/1 var(--mantine-font-family-headings);
+  font: 600 var(--fs-15)/1 var(--mantine-font-family-headings);
   font-variant-numeric: tabular-nums;
 }
 .cov-entry-words {
@@ -295,7 +295,7 @@ html[data-mantine-color-scheme='light'] .cov-episode {
   display: flex;
   align-items: center;
   min-height: 40px;
-  font: 500 1.0625rem/1.25 var(--mantine-font-family-headings);
+  font: 500 var(--fs-17)/1.25 var(--mantine-font-family-headings);
   overflow-wrap: anywhere;
 }
 /* The whole row takes the touch, 44px at least; the words stay a link of their own. */
@@ -311,7 +311,7 @@ html[data-mantine-color-scheme='light'] .cov-episode {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  font: 400 0.9375rem/1.5 var(--book-font);
+  font: 400 var(--fs-15)/1.5 var(--book-font);
   color: var(--app-muted);
   overflow-wrap: anywhere;
 }
@@ -345,7 +345,7 @@ html[data-mantine-color-scheme='light'] .cov-episode {
   margin: 0;
   padding: 10px 0 4px;
   border-top: 1px solid var(--app-border);
-  font: italic 400 1rem/1.3 var(--book-font);
+  font: italic 400 var(--fs-body)/1.3 var(--book-font);
   color: var(--app-muted);
 }
 .cov-page > .cov-part:first-of-type > h3 {
@@ -411,7 +411,7 @@ html[data-mantine-color-scheme='light'] .cov-episode {
 }
 .cov-step[data-lead] .cov-step-words {
   padding: 6px 12px 6px 14px;
-  border-radius: 8px;
+  border-radius: var(--r-2);
   background: var(--app-accent);
 }
 .cov-step[data-lead] .cov-step-words > * {
@@ -514,12 +514,12 @@ html[data-mantine-color-scheme='light'] .cov-episode {
 }
 .cov-episode header p {
   margin: 0;
-  font: italic 400 1rem/1.3 var(--book-font);
+  font: italic 400 var(--fs-body)/1.3 var(--book-font);
   color: var(--app-muted);
 }
 .cov-episode header h1 {
   max-width: 20ch;
-  font-size: clamp(1.7rem, 1.5rem + 1vw, 2.2rem);
+  font-size: clamp(1.7rem, 1.5rem + 1vw, 2.2rem); /* style-ok: grows with the window */
   font-weight: 600;
   line-height: 1.15;
   text-wrap: balance;
@@ -587,7 +587,7 @@ html[data-mantine-color-scheme='light'] .cov-episode {
     );
   }
   .cov-prose {
-    font-size: 1.125rem;
+    font-size: var(--fs-18);
   }
   .cov-entry-words > p {
     -webkit-line-clamp: 3;

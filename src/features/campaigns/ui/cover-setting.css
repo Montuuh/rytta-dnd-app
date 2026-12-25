@@ -12,7 +12,7 @@
   height: auto;
   max-height: 86dvh;
   margin-top: auto;
-  border-radius: 18px 18px 0 0;
+  border-radius: var(--r-3) var(--r-3) 0 0;
 }
 
 .cover-sheet .mantine-Drawer-header {
@@ -121,7 +121,7 @@
   width: 100px;
   height: 58px;
   overflow: hidden;
-  border-radius: var(--mantine-radius-sm);
+  border-radius: var(--r-1);
   background: var(--app-raised);
 }
 
@@ -153,6 +153,6 @@
   width: 48px;
   height: 30px;
   overflow: hidden;
-  border-radius: 4px;
+  border-radius: var(--r-1);
   background: var(--app-raised);
 }

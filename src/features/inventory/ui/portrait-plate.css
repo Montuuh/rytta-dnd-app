@@ -109,8 +109,8 @@ html[data-mantine-color-scheme='light'] .portrait-plate-backdrop {
   padding: 8px 16px;
 }
 .portrait-plate-monogram {
-  font-family: Georgia, Cambria, serif;
-  font-size: clamp(3.5rem, 2.6rem + 4vw, 5.5rem);
+  font-family: var(--font-title);
+  font-size: clamp(3.5rem, 2.6rem + 4vw, 5.5rem); /* style-ok: grows with the window */
   line-height: 1;
   color: var(--app-accent);
 }
@@ -245,8 +245,8 @@ html[data-mantine-color-scheme='light'] .portrait-plate[data-emblem] {
 }
 /* RYT-230: the window without a portrait shows the monogram where the picture goes. */
 .portrait-window-empty {
-  font-family: Georgia, Cambria, serif;
-  font-size: 4.5rem;
+  font-family: var(--font-title);
+  font-size: 4.5rem; /* style-ok: a figure of its own size */
   line-height: 1;
   color: var(--app-accent);
 }

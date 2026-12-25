@@ -1,5 +1,5 @@
 import { Group, Stack, Text, Timeline } from '@mantine/core'
-import { Coins, HeartPulse, Radio, ScrollText, UserRound, UsersRound } from 'lucide-react'
+import { Radio, UserRound, UsersRound } from 'lucide-react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
@@ -13,6 +13,9 @@ import {
   groupAuditByDay,
   sharingChanged,
 } from '../domain/audit'
+import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
+import { HeartGlyph } from '@/shared/ui/glyphs/drawings/heart'
+import { ScrollGlyph } from '@/shared/ui/glyphs/drawings/scroll'
 import './audit.css'
 
 type Numeric = { key: string; label: string }
@@ -147,11 +150,11 @@ export function AuditTimeline({
                 : switched
                   ? UsersRound
                   : family === 'resources'
-                    ? Coins
+                    ? CoinsGlyph
                     : family === 'vitals'
-                      ? HeartPulse
+                      ? HeartGlyph
                       : family === 'sheet'
-                        ? ScrollText
+                        ? ScrollGlyph
                         : UserRound
               const created = new Date(event.created_at)
               return (

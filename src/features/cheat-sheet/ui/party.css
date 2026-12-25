@@ -96,7 +96,7 @@ html[data-mantine-color-scheme='light'] .chs-ruler {
   line-height: 1.38;
 }
 .chs-faces strong {
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-size: 1.1875em;
   font-variant-numeric: lining-nums;
   line-height: 1.06;
@@ -184,14 +184,14 @@ html[data-mantine-color-scheme='light'] .chs-ruler {
   text-align: center;
 }
 .chs-stock b {
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-size: 1.3125em;
   font-variant-numeric: lining-nums;
   line-height: 1;
 }
 .chs-stock li > span {
   margin-top: 2px;
-  font-size: max(0.75em, 0.75rem);
+  font-size: max(0.75em, 0.75rem); /* style-ok: never under the smallest size */
   font-weight: 600;
   line-height: 1.05;
 }
@@ -247,7 +247,7 @@ html[data-mantine-color-scheme='light'] .chs-ruler {
   inset-inline: 8px;
   top: 0;
   border: 2px solid var(--chs-metal-ink);
-  border-radius: 5px;
+  border-radius: var(--r-1);
   background: linear-gradient(
     120deg,
     rgb(255 255 255 / 42%),
@@ -274,7 +274,7 @@ html[data-mantine-color-scheme='light'] .chs-ruler {
   gap: 3px;
   height: var(--chs-grip);
   border: 1.5px solid var(--chs-brass-edge);
-  border-radius: 6px;
+  border-radius: var(--r-2);
   background: var(--app-raised);
   box-shadow: 0 3px 8px rgb(0 0 0 / 35%);
   color: var(--app-text);
@@ -292,7 +292,7 @@ html[data-mantine-color-scheme='dark'] .chs-grip {
   display: grid;
   margin: 0;
   padding: 0.6rem var(--chs-pad) 0.7rem;
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-size: 1.4em;
   font-variant-numeric: lining-nums;
   line-height: 1.2;
@@ -400,7 +400,7 @@ html[data-mantine-color-scheme='dark'] .chs-grip {
 .chs-board .chs-skill {
   min-height: 30px;
   padding-inline: 2px;
-  font-size: 0.78125rem;
+  font-size: var(--fs-13);
 }
 .chs-board .chs-faces {
   margin-top: 0;

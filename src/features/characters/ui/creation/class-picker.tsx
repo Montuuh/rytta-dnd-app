@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react'
-import { BookMarked, Check, PenTool } from 'lucide-react'
+import { Check, PenTool } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { usePicture } from '@/shared/ui/use-picture'
 import type { ClassDef } from '../../domain/class-catalog'
@@ -7,6 +7,7 @@ import type { Ability } from '../../domain/srd'
 import { packWhenShared } from '../../domain/pack-label'
 import { useClassDefName } from '../class-catalog'
 import { useClassEmblemOf } from '../class-emblem'
+import { BookGlyph } from '@/shared/ui/glyphs/drawings/book'
 import './class-picker.css'
 
 /**
@@ -116,7 +117,7 @@ function ClassArt({ src }: { src: string | undefined }) {
       onError={picture.onError}
     />
   ) : (
-    <BookMarked size={28} aria-hidden="true" />
+    <BookGlyph size={28} aria-hidden="true" />
   )
 }
 

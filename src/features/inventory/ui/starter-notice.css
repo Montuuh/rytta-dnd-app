@@ -7,7 +7,7 @@
   margin-top: 12px;
   padding: 8px 4px 6px 12px;
   border: 1px solid color-mix(in srgb, var(--app-accent) 45%, var(--app-border));
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--r-2);
   background: color-mix(in srgb, var(--app-accent) 6%, var(--app-surface));
 }
 

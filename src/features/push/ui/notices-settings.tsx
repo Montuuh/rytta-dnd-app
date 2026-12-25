@@ -1,15 +1,6 @@
 import { Suspense, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Loader, Switch, UnstyledButton, VisuallyHidden } from '@mantine/core'
-import {
-  BellOff,
-  CalendarDays,
-  Gift,
-  Moon,
-  SmartphoneNfc,
-  Swords,
-  UserRoundPlus,
-  WifiOff,
-} from 'lucide-react'
+import { BellOff, CalendarDays, Moon, SmartphoneNfc, UserRoundPlus, WifiOff } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { NoticeSwitch } from '@/shared/api/push-functions'
 import { lazyPart } from '@/shared/lib/failed-parts'
@@ -19,6 +10,8 @@ import { usePushSettings } from '../api'
 import { pushDevice } from '../data/device'
 import { noticeSwitches } from '../domain/device'
 import { useDeviceWords } from './use-device-words'
+import { CrossedSwordsGlyph } from '@/shared/ui/glyphs/drawings/crossed-swords'
+import { GiftGlyph } from '@/shared/ui/glyphs/drawings/gift'
 import './push.css'
 
 const InstallSheet = lazyPart(() =>
@@ -26,8 +19,8 @@ const InstallSheet = lazyPart(() =>
 )
 
 const icons = {
-  turn: Swords,
-  gift: Gift,
+  turn: CrossedSwordsGlyph,
+  gift: GiftGlyph,
   show: SmartphoneNfc,
   next: CalendarDays,
   join: UserRoundPlus,

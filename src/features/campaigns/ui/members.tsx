@@ -13,7 +13,6 @@ import {
 } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { Ellipsis, LogOut, UserPlus } from 'lucide-react'
-import { SackIcon } from '@/shared/ui/sack-icon'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import {
@@ -51,6 +50,7 @@ import {
 } from './member-sheet'
 import { PartBoundary } from '@/shared/ui/part-boundary'
 import { useStashTools } from '@/shared/ui/stash-context'
+import { SackGlyph } from '@/shared/ui/glyphs/drawings/sack'
 import './dm-center.css'
 import './members.css'
 import './settings-panels.css'
@@ -368,7 +368,7 @@ export function CampaignMembers({
                   <Button
                     key={character.id}
                     variant="default"
-                    leftSection={<SackIcon size={18} aria-hidden="true" />}
+                    leftSection={<SackGlyph size={20} aria-hidden="true" />}
                     onClick={() => stash?.passAll(character)}
                   >
                     {t('roster.passNamed', { name: character.name })}
@@ -510,7 +510,7 @@ export function CampaignMembers({
                   value={auditFilter}
                   onChange={(value) => setAuditFilter(value as AuditFilter)}
                   aria-label={t('dm.auditTimeline')}
-                  className="ink-seg audit-filter"
+                  className="audit-filter"
                   data={[
                     { value: 'all', label: t('dm.auditFilterAll') },
                     { value: 'characters', label: t('dm.auditFilterCharacters') },

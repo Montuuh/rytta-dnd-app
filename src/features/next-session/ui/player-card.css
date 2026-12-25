@@ -9,7 +9,7 @@
   display: block;
   min-width: 0;
   border: 1px solid var(--app-border);
-  border-radius: 13px;
+  border-radius: var(--r-3);
   background: var(--app-surface);
 }
 /* It waits for an answer. */
@@ -41,7 +41,7 @@
 .player-card-choices > button {
   height: 3.25rem;
   padding-inline: 0.5rem;
-  font-size: 1.0625rem;
+  font-size: var(--fs-17);
 }
 .player-card-ask {
   display: grid;
@@ -90,7 +90,7 @@
   overflow-wrap: anywhere;
 }
 .player-card-said > b {
-  font-size: 1.0625rem;
+  font-size: var(--fs-17);
   white-space: nowrap;
 }
 .player-card-change {
@@ -102,7 +102,7 @@
   min-height: 44px;
   margin-right: -0.5rem;
   padding-inline: 0.5rem;
-  border-radius: 8px;
+  border-radius: var(--r-2);
   color: var(--app-accent);
   font-weight: 700;
 }
@@ -110,7 +110,7 @@
   margin-inline: 0 -0.5rem;
   padding-inline: 0.25rem;
   color: inherit;
-  font-size: 0.9375rem;
+  font-size: var(--fs-15);
   font-weight: 600;
 }
 .player-card-row {
@@ -262,14 +262,11 @@
   overflow-wrap: anywhere;
 }
 .calendar-entry b {
-  font:
-    600 1.25rem/1.25 Georgia,
-    Cambria,
-    serif;
+  font: 600 var(--fs-20)/1.25 var(--font-title);
 }
 .calendar-entry small {
   color: var(--app-muted);
-  font-size: 1rem;
+  font-size: var(--fs-body);
 }
 .calendar-way {
   display: flex;
@@ -294,7 +291,7 @@
 }
 .calendar-way small {
   color: var(--app-muted);
-  font-size: 0.875rem;
+  font-size: var(--fs-meta);
 }
 .calendar-way:focus-visible {
   outline-offset: -3px;

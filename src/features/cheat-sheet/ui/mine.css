@@ -83,8 +83,8 @@
 .chs-person b,
 .chs-pin-text b {
   color: var(--app-text);
-  font-family: Georgia, Cambria, serif;
-  font-size: 1.0625rem;
+  font-family: var(--font-title);
+  font-size: var(--fs-17);
   font-weight: 700;
 }
 .chs-person b {
@@ -136,7 +136,7 @@ html[data-mantine-color-scheme='light'] .chs-slip {
   z-index: 1;
   inset: 0 calc(var(--chs-pad) - 6px) auto;
   height: 9px;
-  border-radius: 0 0 4px 4px;
+  border-radius: 0 0 var(--r-1) var(--r-1);
   background: var(--chs-slit);
   box-shadow: 0 4px 6px var(--chs-slit-fall);
   pointer-events: none;
@@ -186,8 +186,8 @@ html[data-mantine-color-scheme='light'] .chs-slip {
   background: none;
   color: inherit;
   caret-color: #974d13;
-  font-family: 'Literata Variable', Georgia, Cambria, serif;
-  font-size: 1.125rem;
+  font-family: var(--font-book);
+  font-size: var(--fs-18);
   font-weight: 500;
   line-height: 1.4;
   scrollbar-width: thin;
@@ -275,7 +275,7 @@ a.chs-pin-main:focus-visible {
 .chs-kind {
   padding-top: 0.15em;
   color: var(--app-muted);
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-style: italic;
   text-align: right;
   overflow-wrap: break-word;

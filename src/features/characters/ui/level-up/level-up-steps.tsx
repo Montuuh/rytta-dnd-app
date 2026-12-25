@@ -8,7 +8,7 @@ import {
 import { featRef, improvementFeats } from '../../domain/origin-catalog'
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ActionIcon, Button, NativeSelect, SegmentedControl, Text, TextInput } from '@mantine/core'
-import { BookOpen, Check, Plus, Search, TriangleAlert, X } from 'lucide-react'
+import { Check, Plus, Search, TriangleAlert, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { GlossaryTerm, useGlossary, useSrdLibrary } from '@/features/glossary'
 import { Stepper } from '@/features/inventory'
@@ -33,6 +33,7 @@ import type { Build, Feature } from '../../domain/sheet'
 import { abilityKeys, type Ability } from '../../domain/srd'
 import { useTrackerLabel } from '../resource-names'
 import { packWhenShared, withPack } from '../../domain/pack-label'
+import { OpenBookGlyph } from '@/shared/ui/glyphs/drawings/open-book'
 
 const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase()
 
@@ -662,7 +663,7 @@ function ImprovementChoice({
             size="compact-md"
             mih={44}
             w="fit-content"
-            leftSection={<BookOpen size={16} aria-hidden="true" />}
+            leftSection={<OpenBookGlyph size={18} aria-hidden="true" />}
             onClick={() => glossary.open(value.ref!)}
           >
             {t('levelUp.feat.rules', { feat: value.name })}
@@ -797,7 +798,6 @@ function SpellChoice({
               (filterLevels.length <= 3 ? (
                 <SegmentedControl
                   fullWidth
-                  className="ink-seg"
                   aria-label={t('panel.levelFilter')}
                   value={levelFilter}
                   onChange={setLevelFilter}

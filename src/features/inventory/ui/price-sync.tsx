@@ -3,11 +3,11 @@ import { useRef, useState } from 'react'
 import { Alert, Button, Checkbox, Group, Loader, Stack, Text } from '@mantine/core'
 import { Modal } from '@/shared/ui/overlays'
 import { usePhone } from '@/shared/ui/use-viewport'
-import { Store } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useItemLifecycle } from '../api'
 import type { DefinitionImpact } from '../data/repository'
 import { newRequestId } from '@/shared/lib/request-id'
+import { ShopGlyph } from '@/shared/ui/glyphs/drawings/shop'
 
 /** After a value change, offer to carry the new price to the shops that still sell the item. */
 export function PriceSyncDialog({
@@ -77,7 +77,7 @@ export function PriceSyncDialog({
               >
                 <Group wrap="nowrap" gap="sm" align="center">
                   <Checkbox.Indicator />
-                  <Store size={18} aria-hidden="true" className="sync-row-icon" />
+                  <ShopGlyph size={20} aria-hidden="true" className="sync-row-icon" />
                   <span className="sync-row-body">
                     <span className="sync-row-name user-copy">{listing.shop_name}</span>
                     <span className="sync-row-price">

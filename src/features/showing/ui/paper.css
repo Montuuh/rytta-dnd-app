@@ -9,8 +9,9 @@
   max-width: calc(var(--paper-most, 34rem) * var(--paper-grow, 1));
   margin: 0;
   color: var(--paper-ink);
-  font-family: 'Literata Variable', Georgia, Cambria, serif;
-  font-size: var(--paper-size, 1.125rem);
+  font-family:
+    'Literata Variable', Georgia, Cambria, serif; /* style-ok: measured by letter-width.ts */
+  font-size: var(--paper-size, 1.125rem); /* style-ok: the one size of a paper */
   font-weight: 480;
   line-height: 1.5;
   text-align: start;
@@ -346,7 +347,7 @@
   display: grid;
   gap: 1.2em;
   padding: 1.5em min(1.45em, 7vw) 1.7em;
-  border-radius: 0.25em;
+  border-radius: 0.25em; /* style-ok: grows with its letter */
 }
 .paper[data-kind='card'] .paper-title {
   --most: 1.5em;
@@ -360,7 +361,7 @@
   width: min(100%, 20em * var(--ratio, 1));
   height: auto;
   aspect-ratio: var(--ratio, auto);
-  border-radius: 0.15em;
+  border-radius: 0.15em; /* style-ok: grows with its letter */
 }
 
 /* Held by hand, never set by a ruler; not at large text, where every pixel is for the letters. */

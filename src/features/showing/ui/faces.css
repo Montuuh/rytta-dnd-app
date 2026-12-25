@@ -36,7 +36,7 @@
   height: 36px !important;
 }
 .show-seen .portrait-initials {
-  font-size: 1.05rem;
+  font-size: var(--fs-17);
 }
 .show-seen .next-face > .next-mark {
   right: -4px;
@@ -76,7 +76,7 @@
 .show-seen-words > b {
   overflow: hidden;
   max-width: 9rem;
-  font-size: 0.9375rem;
+  font-size: var(--fs-15);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

@@ -1,6 +1,7 @@
 import { Button, Text } from '@mantine/core'
-import { ArrowUp, Swords } from 'lucide-react'
+import { ArrowUp } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { CrossedSwordsGlyph } from '@/shared/ui/glyphs/drawings/crossed-swords'
 import './level-up.css'
 
 /**
@@ -55,7 +56,7 @@ export function LevelUpPrompt({
         </Button>
         {locked && (
           <Text size="sm" c="dimmed" id="levelup-prompt-locked" className="levelup-prompt-locked">
-            <Swords size={16} aria-hidden="true" />
+            <CrossedSwordsGlyph size={18} aria-hidden="true" />
             {t('levelUp.promptLocked')}
           </Text>
         )}

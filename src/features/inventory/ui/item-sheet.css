@@ -1,6 +1,6 @@
 /* The storeroom's item sheet: the item read-only, one action row, then the give step. */
 .item-sheet-title {
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-size: var(--fs-h3);
   font-weight: 500;
   overflow-wrap: anywhere;
@@ -86,7 +86,7 @@
   display: grid;
   place-items: center;
   padding: 18px;
-  border-radius: 14px;
+  border-radius: var(--r-3);
   background: radial-gradient(
     circle at 50% 45%,
     color-mix(in srgb, var(--rarity, var(--app-border)) 22%, var(--app-raised)),
@@ -100,14 +100,14 @@
   place-items: center;
   width: var(--sheet-picture, 132px);
   height: var(--sheet-picture, 132px);
-  border-radius: 12px;
+  border-radius: var(--r-3);
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
 }
 .item-sheet-picture img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: 12px;
+  border-radius: var(--r-3);
 }
 .item-sheet-names {
   display: grid;
@@ -116,7 +116,7 @@
 .item-sheet-second {
   margin: 0;
   color: var(--app-muted);
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-style: italic;
   overflow-wrap: anywhere;
 }
@@ -132,7 +132,7 @@
 }
 .item-sheet-figures > div {
   padding: 8px 10px;
-  border-radius: 10px;
+  border-radius: var(--r-2);
   background: var(--app-raised);
 }
 .item-sheet-figures dt {
@@ -164,7 +164,7 @@
   overscroll-behavior: contain;
   padding: 12px 16px 16px;
   border: 1px solid var(--app-border);
-  border-radius: 14px;
+  border-radius: var(--r-3);
   background: var(--app-surface);
 }
 .item-sheet-pane-head {

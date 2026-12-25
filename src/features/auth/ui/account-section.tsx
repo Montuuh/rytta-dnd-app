@@ -319,7 +319,8 @@ function Confirm({
         </Button>
         <Button
           type="submit"
-          className="account-button account-danger-solid"
+          color="red"
+          className="account-button"
           disabled={!ready || busy}
           aria-describedby="account-confirm-hint"
           aria-busy={busy || undefined}
@@ -491,8 +492,9 @@ export function AccountSection({
         <h4>{t('account.delete.heading')}</h4>
         <p className="account-copy">{t('account.delete.copy')}</p>
         <Button
-          variant="default"
-          className="account-button account-danger"
+          variant="subtle"
+          color="red"
+          className="account-button"
           leftSection={<TriangleAlert size={16} aria-hidden="true" />}
           onClick={() => {
             setOpened(true)

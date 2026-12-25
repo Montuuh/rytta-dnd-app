@@ -9,7 +9,7 @@ const read = (path: string) => readFileSync(new URL(`../../src/${path}`, import.
 const curtains = {
   'the viewer of a picture and of what is shown': ['shared/ui/image-viewer.css', '.image-viewer'],
   'the viewer of the Album': ['features/chronicles/ui/chronicles.css', '.chr-viewer-main'],
-  'the table of the stash': ['features/stash/ui/stash-table.css', '.stash-wood'],
+  'the wood things lie on': ['shared/ui/wood.css', '.wood'],
 } as const
 
 const luminance = (hex: string) => {
@@ -23,6 +23,15 @@ const contrast = (a: string, b: string) => {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number]
   return (hi + 0.05) / (lo + 0.05)
 }
+describe('the materials on the places that stay dark (RYT-270)', () => {
+  it('are Hearth’s, whatever the theme is', () => {
+    const css = read('app/materials.css')
+    const places = css.slice(css.indexOf(':root'), css.indexOf('{')).split(/,\s*/)
+    for (const [, selector] of Object.values(curtains))
+      expect(places.map((p) => p.trim())).toContain(selector)
+  })
+})
+
 /** The custom properties of a rule, with those that point at another of the same rule resolved. */
 function propertiesOf(path: string, selector: string) {
   const css = read(path)

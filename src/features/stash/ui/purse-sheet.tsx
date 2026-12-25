@@ -11,7 +11,7 @@ import { Face, PersonName } from './face'
 import { MovesList } from './moves-list'
 import { useGp } from './format'
 import { ActButton, StashSheet, WriteFailure } from './parts'
-import { PursePicture } from './thing-picture'
+import { PursePicture } from './purse-picture'
 import { Tick } from './thing-sheet'
 import { useKept } from './use-kept'
 
@@ -72,8 +72,8 @@ export function PurseSheet({
           : t('stash.purse')
   return (
     <StashSheet title={title} busy={writer.pending} content={step} onClose={onClose}>
-      <div className="stash-plate stash-wood" data-small={step !== 'main' || undefined}>
-        <PursePicture size={132} />
+      <div className="stash-plate wood" data-small={step !== 'main' || undefined}>
+        <PursePicture />
         <p className="stash-plate-gold">{gp(stash.gold)}</p>
       </div>
       {step === 'main' && (

@@ -3,23 +3,18 @@ import { ActionIcon, Menu, Switch, Title, VisuallyHidden } from '@mantine/core'
 import {
   Archive,
   ArrowUpCircle,
-  Backpack,
   ChevronDown,
   Ellipsis,
   EyeOff,
-  Flame,
   Link2,
   Maximize2,
   PackagePlus,
   Pencil,
   Radio,
-  ScrollText,
   Shield,
-  Target,
   Unlink,
   UserRound,
 } from 'lucide-react'
-import { SackIcon } from '@/shared/ui/sack-icon'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { useCampaign } from '@/features/campaigns'
@@ -31,12 +26,17 @@ import type { Character } from '../domain/character'
 import type { PartyMember } from '../domain/party'
 import type { SheetSummary } from '../domain/sheet'
 import { useFaceEmblemOf } from './class-emblem'
-import { conditionIcons } from './condition-icons'
+import { conditionGlyphs } from '@/shared/ui/glyphs/conditions'
 import { HpMeter } from './hp-meter'
 import { DmCounters, type ResourceError } from './party-counters'
 import { lineFields, useClassLevel } from './party-ledger'
 import { partyLineState, type PartyLineState } from './party-line-state'
 import { SheetDraft } from './sheet-draft'
+import { BackpackGlyph } from '@/shared/ui/glyphs/drawings/backpack'
+import { SackGlyph } from '@/shared/ui/glyphs/drawings/sack'
+import { ScrollGlyph } from '@/shared/ui/glyphs/drawings/scroll'
+import { TargetGlyph } from '@/shared/ui/glyphs/drawings/target'
+import { TiredEyeGlyph } from '@/shared/ui/glyphs/drawings/tired-eye'
 import './party-line.css'
 
 /**
@@ -275,7 +275,7 @@ function Marks({ name, state }: { name: string; state: PartyLineState }) {
       )}
       {concentration && (
         <p className="party-line-mark user-copy" data-kind="concentration">
-          <Target size={14} aria-hidden="true" />
+          <TargetGlyph size={16} aria-hidden="true" />
           <span aria-hidden="true">{concentration}</span>
           <VisuallyHidden>{t('party.liveConcentration', { spell: concentration })}</VisuallyHidden>
         </p>
@@ -283,10 +283,10 @@ function Marks({ name, state }: { name: string; state: PartyLineState }) {
       {conditions.length > 0 && (
         <ul className="party-line-conditions" aria-label={t('party.liveConditions', { name })}>
           {conditions.map((condition) => {
-            const Icon = conditionIcons[condition]
+            const Icon = conditionGlyphs[condition]
             return (
               <li key={condition} className="party-line-mark" data-kind="condition">
-                <Icon size={14} aria-hidden="true" />
+                <Icon size={16} aria-hidden="true" />
                 {t(`srd.condition.${condition}`)}
               </li>
             )
@@ -305,7 +305,7 @@ function Marks({ name, state }: { name: string; state: PartyLineState }) {
       )}
       {exhaustion !== null && (
         <p className="party-line-mark" data-kind="exhaustion">
-          <Flame size={14} aria-hidden="true" />
+          <TiredEyeGlyph size={16} aria-hidden="true" />
           {t('characters.exhaustion')} {exhaustion.toLocaleString(i18n.language)}
         </p>
       )}
@@ -392,14 +392,14 @@ function CharacterMenu({
         <Menu.Item
           component={Link}
           to={sheetPath}
-          leftSection={<ScrollText size={18} aria-hidden="true" />}
+          leftSection={<ScrollGlyph size={20} aria-hidden="true" />}
         >
           {t('party.openSheet')}
         </Menu.Item>
         <Menu.Item
           component={Link}
           to={inventoryPath}
-          leftSection={<Backpack size={18} aria-hidden="true" />}
+          leftSection={<BackpackGlyph size={20} aria-hidden="true" />}
         >
           {t('party.openInventory')}
         </Menu.Item>
@@ -431,7 +431,7 @@ function CharacterMenu({
         </Menu.Item>
         {!character.user_id && stash && !stash.nothingOf(character.id) && (
           <Menu.Item
-            leftSection={<SackIcon size={18} aria-hidden="true" />}
+            leftSection={<SackGlyph size={20} aria-hidden="true" />}
             onClick={() => {
               trigger.current?.focus()
               stash.passAll(character)

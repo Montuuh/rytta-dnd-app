@@ -1,5 +1,5 @@
 import { useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
-import { ChevronRight, EyeOff, History, Package, Store, type LucideIcon } from 'lucide-react'
+import { ChevronRight, EyeOff, History, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { campaignModules, dmPanelIcons } from '@/features/campaigns'
 import { Skeleton } from '@/shared/ui/kit/skeleton'
@@ -10,6 +10,8 @@ import type { SearchEntry, SearchKind } from '../domain/types'
 import { nameParts } from './hits'
 import type { SearchBlock, SearchOption } from './screen'
 import { useSearchText } from './use-search-text'
+import { ChestGlyph } from '@/shared/ui/glyphs/drawings/chest'
+import { ShopGlyph } from '@/shared/ui/glyphs/drawings/shop'
 
 type Shared = {
   query: string
@@ -20,12 +22,12 @@ type Shared = {
 }
 
 const iconOf = (module: string): LucideIcon =>
-  campaignModules.find(({ key }) => key === module)?.icon ?? Package
+  campaignModules.find(({ key }) => key === module)?.glyph ?? ChestGlyph
 const kindIcons: Partial<Record<SearchKind, LucideIcon>> = {
   item: iconOf('inventory'),
   store: dmPanelIcons.items,
   quest: iconOf('quests'),
-  shop: Store,
+  shop: ShopGlyph,
 }
 
 /** Rules have no picture; people and creatures wear their initial, things the icon of their place. */
@@ -34,7 +36,7 @@ function Lead({ entry }: { entry: SearchEntry }) {
   const Icon = entry.kind === 'go' ? entry.source.icon : kindIcons[entry.kind]
   return (
     <span className="sx-lead" aria-hidden="true" data-face={Icon ? undefined : ''}>
-      {Icon ? <Icon size={18} /> : [...entry.name.trim()][0]?.toLocaleUpperCase()}
+      {Icon ? <Icon size={20} /> : [...entry.name.trim()][0]?.toLocaleUpperCase()}
     </span>
   )
 }

@@ -12,9 +12,12 @@ import { EntryActions } from './entry-actions'
 import { useClassName } from './class-names'
 import { useGlossary } from './glossary-context'
 import { customFactIcon, factIcons } from './icon-maps'
-import { CategoryIcon } from './icons'
+import { EntryIcon } from './icons'
 import { entrySourceOf, type EntrySource } from './pack-mark'
 import { GlossaryTerm, GlossaryText, RulesText } from './term'
+import { damageGlyphs } from '@/shared/ui/glyphs/damage-types'
+import { ScrollGlyph } from '@/shared/ui/glyphs/drawings/scroll'
+import { WordGlyph } from '@/shared/ui/glyphs/word-glyph'
 
 const isFactKey = (key: string): key is FactKey => (factKeys as readonly string[]).includes(key)
 const capitalize = (value: string) => value.charAt(0).toLocaleUpperCase() + value.slice(1)
@@ -95,7 +98,7 @@ function Facts({
           return (
             <div key={index} className="gl-fact">
               <dt>
-                <Icon size={16} aria-hidden="true" />
+                <Icon size={18} aria-hidden="true" />
                 {fact.label}
               </dt>
               <dd>
@@ -108,6 +111,8 @@ function Facts({
     </section>
   )
 }
+
+const isDamage = (type: string): type is keyof typeof damageGlyphs => type in damageGlyphs
 
 function SpellBlock({ entry, body }: { entry: GlossaryEntry; body: EntryBody }) {
   const { t } = useTranslation()
@@ -177,6 +182,7 @@ function SpellBlock({ entry, body }: { entry: GlossaryEntry; body: EntryBody }) 
         )}
         {stats.damage?.map((type) => (
           <li key={type}>
+            {isDamage(type) && <WordGlyph icon={damageGlyphs[type]} />}
             <GlossaryTerm id={`damage.${type}`}>{nameOf(`damage.${type}`)}</GlossaryTerm>
           </li>
         ))}
@@ -195,7 +201,7 @@ function HouseRule({ rule }: { rule: HomebrewEntry }) {
     <aside className="gl-house" aria-label={t('glossary.houseRule')}>
       <div className="gl-house-head">
         <p className="gl-house-title">
-          <ScrollIcon /> {t('glossary.houseRule')}:{' '}
+          <ScrollGlyph size={18} aria-hidden="true" /> {t('glossary.houseRule')}:{' '}
           <GlossaryTerm id={`homebrew.${rule.id}`}>{rule.name}</GlossaryTerm>
         </p>
         <EntryActions target={{ homebrew: rule }} />
@@ -213,7 +219,6 @@ function HouseRule({ rule }: { rule: HomebrewEntry }) {
     </aside>
   )
 }
-const ScrollIcon = () => <CategoryIcon category="lore" size={16} />
 
 export type EntryArticleProps = {
   entry: GlossaryEntry
@@ -282,7 +287,7 @@ export function EntryArticle({
     <article className="gl-entry" data-compact={compact || undefined} lang={i18n.resolvedLanguage}>
       <header className="gl-entry-head">
         <div className="gl-entry-kind">
-          <CategoryIcon category={entry.category} />
+          <EntryIcon entry={entry} size={20} />
           <span>{t(`glossary.cat.${entry.category}`)}</span>
           {entry.edition === '2014' && (
             <span className="gl-edition">{t('glossary.edition2014')}</span>

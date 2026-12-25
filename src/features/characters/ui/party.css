@@ -50,7 +50,7 @@
 }
 .party-plate-name.mantine-Title-root {
   margin: 0;
-  font-size: clamp(1.6rem, 1.3rem + 1.4vw, 2.25rem);
+  font-size: clamp(1.6rem, 1.3rem + 1.4vw, 2.25rem); /* style-ok: grows with the window */
   line-height: 1.08;
   overflow-wrap: break-word;
   hyphens: auto;
@@ -100,15 +100,15 @@
   fill: color-mix(in srgb, var(--hp-tone) 22%, transparent);
 }
 .party-hp-now {
-  font-family: Georgia, Cambria, serif;
-  font-size: clamp(2.4rem, 2.1rem + 1.2vw, 3rem);
+  font-family: var(--font-title);
+  font-size: clamp(2.4rem, 2.1rem + 1.2vw, 3rem); /* style-ok: grows with the window */
   line-height: 1;
   color: var(--app-text);
 }
 .party-hp-max {
   margin-inline-start: -3px;
-  font-family: Georgia, Cambria, serif;
-  font-size: 1.15rem;
+  font-family: var(--font-title);
+  font-size: var(--fs-20);
   color: var(--app-muted);
 }
 .party-hp-temp {
@@ -149,8 +149,8 @@
 .party-seal-value {
   position: relative;
   margin-top: -3px;
-  font-family: Georgia, Cambria, serif;
-  font-size: 1.3rem;
+  font-family: var(--font-title);
+  font-size: var(--fs-22);
   font-weight: 600;
   line-height: 1;
   color: var(--app-text);
@@ -281,7 +281,7 @@
 }
 .party-ledger-value {
   max-width: 100%;
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-size: var(--fs-stat);
   line-height: 1.1;
   color: var(--app-text);
@@ -351,7 +351,7 @@
 }
 .party-hero {
   container: party-hero / inline-size;
-  border-radius: 18px;
+  border-radius: var(--r-3);
   overflow: hidden;
   background: var(--app-surface);
   border: 1px solid color-mix(in srgb, var(--app-accent) 38%, var(--app-border));
@@ -458,7 +458,7 @@
   height: 100%;
   display: flex;
   flex-direction: column;
-  border-radius: 14px;
+  border-radius: var(--r-3);
   overflow: hidden;
   background: var(--app-surface);
   border: 1px solid var(--app-border);
@@ -467,7 +467,7 @@
   --plate-ratio: 125%;
 }
 .party-mate-art .portrait-plate-monogram {
-  font-size: clamp(2.75rem, 2.3rem + 2vw, 3.75rem);
+  font-size: clamp(2.75rem, 2.3rem + 2vw, 3.75rem); /* style-ok: grows with the window */
 }
 /* HP along the bottom edge of the picture, in the band's tone. */
 .portrait-plate .party-mate-band {
@@ -498,7 +498,7 @@
 }
 .party-mate-name.mantine-Title-root {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--fs-17);
   line-height: 1.2;
   overflow-wrap: anywhere;
 }

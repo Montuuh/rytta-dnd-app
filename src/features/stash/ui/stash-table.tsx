@@ -1,5 +1,6 @@
 import type { ReactNode, Ref } from 'react'
 import { useTranslation } from 'react-i18next'
+import '@/shared/ui/wood.css'
 import './stash-table.css'
 
 /** The dark wood the things of the group lie on, the same in every theme. */
@@ -17,7 +18,7 @@ export function StashTable({
   const { t } = useTranslation()
   return (
     <section
-      className="stash-table stash-wood"
+      className="stash-table wood"
       aria-labelledby="stash-title"
       aria-busy={busy || undefined}
     >

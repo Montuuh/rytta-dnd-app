@@ -1,6 +1,6 @@
 import { useRef, useState, type MouseEvent, type ReactNode, type TouchEvent } from 'react'
 import { ActionIcon, Checkbox, Group, Text, UnstyledButton } from '@mantine/core'
-import { ArrowDown, ArrowUp, Crown, Hourglass } from 'lucide-react'
+import { ArrowDown, ArrowUp } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { withMinus } from '@/shared/lib/signed'
 import { useLongPress } from '@/shared/ui/use-long-press'
@@ -8,6 +8,8 @@ import { moveWithinTie, type Combatant } from '../domain/combat'
 import { sideLabel } from './helpers'
 import { ConditionBadges, HpMeter, StateBadge } from './parts'
 import { CombatantToken } from './token'
+import { CrownGlyph } from '@/shared/ui/glyphs/drawings/crown'
+import { HourglassGlyph } from '@/shared/ui/glyphs/drawings/hourglass'
 
 type RailMode =
   | { kind: 'read' }
@@ -240,7 +242,7 @@ function RowBody({
           <span className="visually-hidden">{t('combat.initiative.label')} </span>
         )}
         {combatant.initiative === null || combatant.initiative === undefined ? (
-          <Hourglass size={16} aria-label={t('combat.initiative.missing')} />
+          <HourglassGlyph size={18} aria-label={t('combat.initiative.missing')} />
         ) : (
           withMinus(combatant.initiative)
         )}
@@ -277,7 +279,7 @@ function RowBody({
           )}
           {combatant.legendary && combatant.legendary.max > 0 && (
             <span className="combat-legendary-mini" title={t('combat.legendary')}>
-              <Crown size={14} aria-hidden="true" />
+              <CrownGlyph size={16} aria-hidden="true" />
               {combatant.legendary.max - combatant.legendary.used}
             </span>
           )}

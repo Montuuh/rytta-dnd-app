@@ -1,16 +1,17 @@
 import type { ReactNode } from 'react'
 import { Text } from '@mantine/core'
-import { Coins, type LucideIcon } from 'lucide-react'
+import { type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ItemIcon, type ItemCategory, type Rarity } from '@/features/inventory'
 import { formatGp } from '@/shared/lib/money'
+import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
 
 /** Gold (to the copper) with a coin glyph; the accessible text always names the unit. */
 export function GoldAmount({ value, size = 'md' }: { value: number; size?: 'sm' | 'md' | 'lg' }) {
   const { t, i18n } = useTranslation()
   return (
     <span className={`gold-amount gold-amount-${size}`}>
-      <Coins size={size === 'lg' ? 22 : size === 'md' ? 18 : 15} aria-hidden="true" />
+      <CoinsGlyph size={size === 'lg' ? 22 : size === 'md' ? 18 : 15} aria-hidden="true" />
       <span>{t('gold.amount', { value: formatGp(value, i18n.language) })}</span>
     </span>
   )

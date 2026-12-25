@@ -41,31 +41,28 @@
   );
 }
 .next-plate-word {
-  font-size: 0.9375rem;
+  font-size: var(--fs-15);
   font-weight: 700;
 }
 .next-plate-day {
   margin: 0.125rem 0 0.375rem;
-  font:
-    700 3.5rem/0.98 Georgia,
-    Cambria,
-    serif;
+  font: 700 3.5rem/0.98 var(--font-title); /* style-ok: a figure of its own size */
   font-variant-numeric: lining-nums;
 }
 .next-plate[data-look='today'] .next-plate-word:first-child {
   margin-bottom: 0.0625rem;
   padding: 0.3125rem 0.875rem 0.375rem;
-  border-radius: 4px;
+  border-radius: var(--r-1);
   background: var(--plate-ink);
   color: var(--plate-leaf);
 }
 .next-plate[data-look='today'] .next-plate-day {
-  font-size: 3.125rem;
+  font-size: 3.125rem; /* style-ok: a figure of its own size */
 }
 /* The day that no longer stands. */
 .next-plate[data-look='off'] {
   border: 1.5px solid var(--app-border);
-  border-radius: 7px;
+  border-radius: var(--r-2);
   color: var(--app-muted);
 }
 .next-plate[data-look='off']::after {
@@ -73,13 +70,13 @@
   position: absolute;
   inset: calc(50% - 1.5px) 0.5rem auto;
   height: 3px;
-  border-radius: 2px;
+  border-radius: var(--r-1);
   background: var(--danger);
   rotate: -12deg;
 }
 .next-plate[data-look='empty'] {
-  border: 1.5px dashed var(--app-field-border);
-  border-radius: 7px;
+  border: 1.5px dashed var(--hollow-edge);
+  border-radius: var(--r-2);
   color: var(--app-muted);
 }
 .next-plate[data-size='small'] {
@@ -87,11 +84,11 @@
   height: 4.75rem;
 }
 .next-plate[data-size='small'] .next-plate-word {
-  font-size: 0.75rem;
+  font-size: var(--fs-tag);
 }
 .next-plate[data-size='small'] .next-plate-day {
   margin: 0.0625rem 0 0.25rem;
-  font-size: 2rem;
+  font-size: var(--fs-32);
 }
 .next-moved > span {
   display: flex;
@@ -133,31 +130,25 @@
 .next-when-label {
   margin: 0;
   color: var(--app-muted);
-  font:
-    italic 400 1rem/1.25 Georgia,
-    Cambria,
-    serif;
+  font: italic 400 var(--fs-body)/1.25 var(--font-title);
 }
 .next-when-hour,
 .next-when-none {
-  font:
-    700 2.125rem/1.1 Georgia,
-    Cambria,
-    serif;
+  font: 700 var(--fs-40)/1.1 var(--font-title);
   font-variant-numeric: lining-nums;
 }
 .next-when-hour {
   white-space: nowrap;
 }
 .next-when-none {
-  font-size: 1.625rem;
+  font-size: var(--fs-28);
 }
 /* AM and PM are read, not looked for: small, the hour fits beside the plate in English too. */
 .next-when-hour > small {
   font-size: 0.6em;
 }
 .next-when[data-look='moved'] .next-when-hour {
-  font-size: 1.625rem;
+  font-size: var(--fs-28);
 }
 .next-when-place {
   display: flex;
@@ -173,7 +164,7 @@
 }
 .next-when-aside {
   color: var(--app-muted);
-  font-size: 0.9375rem;
+  font-size: var(--fs-15);
 }
 .next-when-note {
   margin: 0.625rem 0 0;
@@ -232,14 +223,14 @@
   max-width: 100%;
   margin-top: 0.3125rem;
   overflow: hidden;
-  font-size: 0.9375rem;
+  font-size: var(--fs-15);
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .next-who-word {
   color: var(--app-muted);
-  font-size: 0.8125rem;
+  font-size: var(--fs-13);
 }
 .next-who-word[data-answer='yes'] {
   color: var(--success);
@@ -252,7 +243,7 @@
 .next-who .next-who-notes {
   display: grid;
   gap: 0.25rem;
-  font-size: 0.9375rem;
+  font-size: var(--fs-15);
 }
 .next-who-notes > li {
   overflow-wrap: anywhere;

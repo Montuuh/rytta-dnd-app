@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChevronRight, EyeOff, Skull } from 'lucide-react'
+import { ChevronRight, EyeOff } from 'lucide-react'
 import { CombatantToken, type Combatant } from '@/features/combat'
 import { nameOverflows, orderLayout } from '../domain/table-order'
 import { splitTrailingNumber } from '../domain/token-name'
 import { withMinus } from '@/shared/lib/signed'
+import { SkullGlyph } from '@/shared/ui/glyphs/drawings/skull'
 
 type Props = {
   name: string
@@ -183,7 +184,7 @@ export function TableOrder({
               </span>
               {down && (
                 <span className="tt-order-state">
-                  <Skull aria-hidden="true" />
+                  <SkullGlyph aria-hidden="true" />
                   {t('combat.defeated')}
                 </span>
               )}

@@ -8,7 +8,7 @@
   gap: 10px;
   padding: 14px 16px 12px;
   border: 1px solid var(--app-border);
-  border-radius: 14px;
+  border-radius: var(--r-3);
   background: var(--app-surface);
 }
 .bld.band-low {
@@ -116,13 +116,13 @@
   position: relative;
   height: 14px;
   border: 1px solid var(--app-border);
-  border-radius: 7px;
+  border-radius: var(--r-2);
   background: var(--app-raised);
 }
 .bld-lethal {
   position: absolute;
   inset: 0 0 0 var(--bld-high);
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 var(--r-2) var(--r-2) 0;
   background: repeating-linear-gradient(
     135deg,
     color-mix(in srgb, var(--danger) 38%, transparent) 0 3px,
@@ -132,7 +132,7 @@
 .bld-fill {
   position: absolute;
   inset: 0;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   background: var(--bld-tone);
   transform-origin: left center;
   transform: scaleX(var(--bld-fill-ratio));
@@ -148,7 +148,7 @@
   bottom: -6px;
   width: 2px;
   margin-left: -1px;
-  border-radius: 1px;
+  border-radius: var(--r-1);
   background: var(--app-text);
   box-shadow: 0 0 0 1px var(--app-surface);
 }
@@ -166,7 +166,7 @@
   bottom: -9px;
   left: -1.5px;
   width: 3px;
-  border-radius: 2px;
+  border-radius: var(--r-1);
   background: var(--app-text);
   box-shadow: 0 0 0 1px var(--app-surface);
 }
@@ -278,7 +278,7 @@
 .bld-more:focus-visible {
   outline: 3px solid var(--app-focus);
   outline-offset: 2px;
-  border-radius: 6px;
+  border-radius: var(--r-2);
 }
 .bld-more-chevron {
   transition: transform 160ms ease;
@@ -490,7 +490,7 @@
   align-items: start;
   padding: 12px 14px;
   border: 1px solid var(--app-border);
-  border-radius: 14px;
+  border-radius: var(--r-3);
   background: var(--app-raised);
 }
 .bld-idea-tokens {

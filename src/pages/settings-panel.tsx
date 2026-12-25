@@ -1,27 +1,5 @@
 import { Badge, Text, Title } from '@mantine/core'
-import {
-  Axe,
-  BowArrow,
-  Check,
-  Compass,
-  Eye,
-  Feather,
-  Flame,
-  Grid3x3,
-  HandFist,
-  HandHeart,
-  Languages,
-  Leaf,
-  LoaderCircle,
-  Moon,
-  Music,
-  ShieldHalf,
-  Sun,
-  Swords,
-  VenetianMask,
-  WandSparkles,
-  type LucideIcon,
-} from 'lucide-react'
+import { Check, Grid3x3, Languages, LoaderCircle, Moon, Sun, type LucideIcon } from 'lucide-react'
 import { Suspense, useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -43,6 +21,20 @@ import { AccountSection, UsernameSettings, useAuth } from '@/features/auth'
 import { campaignsQuery } from '@/features/campaigns'
 import { NoticesSettings, usePushSettings, type NoticeSwitch } from '@/features/push'
 import { LegalLinks } from './legal-page'
+import { AxeGlyph } from '@/shared/ui/glyphs/drawings/axe'
+import { BowGlyph } from '@/shared/ui/glyphs/drawings/bow'
+import { CometGlyph } from '@/shared/ui/glyphs/drawings/comet'
+import { CompassGlyph } from '@/shared/ui/glyphs/drawings/compass'
+import { CrossedSwordsGlyph } from '@/shared/ui/glyphs/drawings/crossed-swords'
+import { DominoMaskGlyph } from '@/shared/ui/glyphs/drawings/domino-mask'
+import { DruidLeafGlyph } from '@/shared/ui/glyphs/drawings/druid-leaf'
+import { FistGlyph } from '@/shared/ui/glyphs/drawings/fist'
+import { LyreGlyph } from '@/shared/ui/glyphs/drawings/lyre'
+import { PatronEyeGlyph } from '@/shared/ui/glyphs/drawings/patron-eye'
+import { PrayerGlyph } from '@/shared/ui/glyphs/drawings/prayer'
+import { QuillGlyph } from '@/shared/ui/glyphs/drawings/quill'
+import { TemplarShieldGlyph } from '@/shared/ui/glyphs/drawings/templar-shield'
+import { WandGlyph } from '@/shared/ui/glyphs/drawings/wand'
 import './settings-panel.css'
 
 // RYT-233: the AI connections load with Settings' own drawer, not with the app shell.
@@ -62,20 +54,20 @@ import { lazyPart } from '@/shared/lib/failed-parts'
 import { PartBoundary } from '@/shared/ui/part-boundary'
 
 const glyphs: Record<ClassThemeId, LucideIcon> = {
-  default: Compass,
-  barbarian: Axe,
-  bard: Music,
-  cleric: HandHeart,
-  druid: Leaf,
-  fighter: Swords,
-  monk: HandFist,
-  paladin: ShieldHalf,
-  ranger: BowArrow,
-  rogue: VenetianMask,
-  sorcerer: Flame,
-  warlock: Eye,
-  wizard: WandSparkles,
-  parchment: Feather,
+  default: CompassGlyph,
+  barbarian: AxeGlyph,
+  bard: LyreGlyph,
+  cleric: PrayerGlyph,
+  druid: DruidLeafGlyph,
+  fighter: CrossedSwordsGlyph,
+  monk: FistGlyph,
+  paladin: TemplarShieldGlyph,
+  ranger: BowGlyph,
+  rogue: DominoMaskGlyph,
+  sorcerer: CometGlyph,
+  warlock: PatronEyeGlyph,
+  wizard: WandGlyph,
+  parchment: QuillGlyph,
 }
 
 /** One settings group: a heading with one line of help, then its controls. */
@@ -305,7 +297,7 @@ function LanguagePicker({ labelledBy, describedBy }: { labelledBy: string; descr
           {t('settings.languageError')}{' '}
           <button
             type="button"
-            className="language-retry"
+            className="btn btn-leather language-retry"
             aria-disabled={pending !== null || undefined}
             onClick={(event) => {
               if (pending !== null) return

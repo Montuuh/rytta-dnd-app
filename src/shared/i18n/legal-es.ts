@@ -127,6 +127,12 @@ export const legalEs: Record<keyof typeof legalEn, string> = {
   'legal.terms.art.p1':
     'Las ilustraciones de la interfaz se generaron para Rytta y pertenecen a Rytta. No pueden reutilizarse como colección aparte sin permiso.',
 
+  'legal.terms.credits.title': 'Créditos',
+  'legal.terms.credits.p1':
+    'Las siluetas de los objetos, los estados, las criaturas y otras cosas del juego proceden de {{source}}. Son iconos hechos por:',
+  'legal.terms.credits.p2':
+    'Se usan con la licencia {{licence}}. Rytta los ha simplificado y les ha cambiado el color.',
+
   'legal.terms.end.title': 'Terminar el uso',
   'legal.terms.end.p1':
     'Puedes dejar de usar Rytta y eliminar tu cuenta desde Ajustes cuando quieras. El titular puede suspender o eliminar una cuenta que incumpla estas condiciones o ponga en riesgo el servicio o a otras personas.',

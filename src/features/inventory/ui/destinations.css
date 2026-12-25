@@ -33,7 +33,7 @@
   gap: 4px;
   min-width: 0;
   padding: 4px 0;
-  border-radius: 10px;
+  border-radius: var(--r-2);
   color: var(--app-muted);
   font-size: var(--fs-meta);
   font-weight: 600;
@@ -74,7 +74,7 @@
   overflow: hidden;
   place-items: center;
   border: 2px solid var(--app-border);
-  border-radius: 14px;
+  border-radius: var(--r-3);
   color: var(--app-accent);
   background: var(--app-raised);
 }

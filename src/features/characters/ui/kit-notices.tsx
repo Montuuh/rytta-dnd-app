@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Alert } from '@mantine/core'
 import { useQueries } from '@tanstack/react-query'
-import { Backpack } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { StartingKitUndo, startingKitStatusQuery } from '@/features/inventory'
 import { useGold } from './creation/use-kit-review'
+import { BackpackGlyph } from '@/shared/ui/glyphs/drawings/backpack'
 
 /** How long a new kit is worth a notice on the party view. */
 const recentMs = 7 * 24 * 60 * 60 * 1000
@@ -63,7 +63,7 @@ export function KitNotices({
           key={key}
           role="status"
           className="kit-notice"
-          icon={<Backpack size={18} aria-hidden="true" />}
+          icon={<BackpackGlyph size={20} aria-hidden="true" />}
           withCloseButton
           closeButtonLabel={t('sheet.kit.noticeDismiss', { name: character.name })}
           onClose={() => {

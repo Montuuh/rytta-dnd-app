@@ -33,7 +33,7 @@
   flex-direction: column;
   gap: 12px;
   padding: 14px;
-  border-radius: 14px;
+  border-radius: var(--r-3);
   background: var(--app-surface);
   border: 1px solid var(--app-border);
   transition:
@@ -85,7 +85,7 @@
   width: 100%;
   min-height: 84px;
   height: 100%;
-  border-radius: 10px;
+  border-radius: var(--r-2);
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -133,7 +133,7 @@ button.trade-slot.filled:hover,
   flex-shrink: 0;
   min-width: 1.75em;
   padding: 1px 5px;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   background: color-mix(in srgb, var(--rarity) 22%, var(--app-surface));
   color: var(--app-text);
   font-size: var(--fs-tag);
@@ -258,7 +258,7 @@ button.trade-slot.filled:hover,
 }
 .trade-status[data-tone='changed'] {
   padding: 8px 10px;
-  border-radius: 10px;
+  border-radius: var(--r-2);
   background: color-mix(in srgb, var(--app-accent-secondary) 16%, var(--app-surface));
   color: var(--app-text);
   font-weight: 600;
@@ -291,7 +291,7 @@ button.trade-slot.filled:hover,
   gap: 4px 10px;
   min-height: 44px;
   padding: 6px 10px;
-  border-radius: 12px;
+  border-radius: var(--r-3);
   border: 1px solid var(--app-border);
   background: var(--app-surface);
   color: var(--app-text);
@@ -354,7 +354,7 @@ button.trade-slot.filled:hover,
   height: auto;
   max-height: 88dvh;
   margin-top: auto;
-  border-radius: 18px 18px 0 0;
+  border-radius: var(--r-3) var(--r-3) 0 0;
   background: var(--app-surface);
   padding-bottom: env(safe-area-inset-bottom);
 }
@@ -371,7 +371,7 @@ button.trade-slot.filled:hover,
   align-items: center;
   gap: 12px;
   padding: 6px 10px;
-  border-radius: 10px;
+  border-radius: var(--r-2);
 }
 .trade-picker-row:hover {
   background: var(--app-hover);
@@ -383,7 +383,7 @@ button.trade-slot.filled:hover,
 .trade-picker-icon {
   width: 40px;
   height: 40px;
-  border-radius: 8px;
+  border-radius: var(--r-2);
   display: grid;
   place-items: center;
   color: var(--rarity);
@@ -467,7 +467,7 @@ button.trade-slot.filled:hover,
   gap: 4px;
   max-width: calc(100vw - 32px);
   padding: 4px 4px 4px 14px;
-  border-radius: 999px;
+  border-radius: var(--r-round);
   background: var(--app-raised);
   border: 1px solid var(--app-accent);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
@@ -492,7 +492,7 @@ button.trade-slot.filled:hover,
 }
 .trade-dock-button {
   padding: 0 16px;
-  border-radius: 999px;
+  border-radius: var(--r-round);
 }
 
 /* Completion. */
@@ -617,7 +617,7 @@ button.trade-slot.filled:hover,
 }
 .trade-history-entry {
   padding: 12px 14px;
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: var(--app-surface);
   border: 1px solid var(--app-border);
 }
@@ -719,7 +719,7 @@ html:has(.trade-dock) body {
     right: 12px;
     max-width: none;
     justify-content: space-between;
-    border-radius: 16px;
+    border-radius: var(--r-3);
   }
   .trade-dock-label {
     flex: 1;
@@ -734,7 +734,7 @@ html:has(.trade-dock) body {
   flex-shrink: 0;
   min-width: 44px;
   min-height: 44px;
-  border-radius: 12px;
+  border-radius: var(--r-3);
   overflow: hidden;
   background: var(--app-raised);
   color: var(--app-accent);

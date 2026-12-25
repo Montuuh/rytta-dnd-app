@@ -2,7 +2,7 @@ import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { Button, Loader, NumberInput, Switch, TextInput } from '@mantine/core'
 import { Modal } from '@/shared/ui/overlays'
 import { useTranslation } from 'react-i18next'
-import { Beer, Castle, Dices, Mountain, Skull, Trees, Undo2 } from 'lucide-react'
+import { Undo2 } from 'lucide-react'
 import { TileGroup } from '@/features/combat'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { useMediaUpload, useTabletopAction } from '../api'
@@ -32,8 +32,20 @@ import { canvasBlob, paintMap, squarePixels } from './painter'
 import { hasDrawing } from './palette'
 import { InkFilter, PropDrawing } from './prop-art'
 import { propSprite } from './sprites'
+import { CastleGlyph } from '@/shared/ui/glyphs/drawings/castle'
+import { CaveGlyph } from '@/shared/ui/glyphs/drawings/cave'
+import { DiceGlyph } from '@/shared/ui/glyphs/drawings/dice'
+import { MugGlyph } from '@/shared/ui/glyphs/drawings/mug'
+import { PineGlyph } from '@/shared/ui/glyphs/drawings/pine'
+import { SkullGlyph } from '@/shared/ui/glyphs/drawings/skull'
 
-const kindIcons = { dungeon: Castle, crypt: Skull, cave: Mountain, forest: Trees, tavern: Beer }
+const kindIcons = {
+  dungeon: CastleGlyph,
+  crypt: SkullGlyph,
+  cave: CaveGlyph,
+  forest: PineGlyph,
+  tavern: MugGlyph,
+}
 
 /**
  * RYT-056: the map generator. Options beside a live preview (stacked on phones, preview first);
@@ -535,7 +547,7 @@ export function GeneratorDialog({
         <div className="tt-reroll">
           <Button
             variant="default"
-            leftSection={<Dices size={18} aria-hidden="true" />}
+            leftSection={<DiceGlyph size={20} aria-hidden="true" />}
             rightSection={
               phone ? undefined : (
                 <kbd className="tt-shortcut" aria-hidden="true">

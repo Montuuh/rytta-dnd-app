@@ -1,6 +1,5 @@
 import { Alert, Button, Text } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { Hourglass } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   Item,
@@ -13,6 +12,7 @@ import {
 } from '@/shared/ui/kit/item'
 import { myJoinRequestsQuery, useJoinAction, useJoinSignals } from '../../join-api'
 import { joinRequestState } from '../../domain/join-status'
+import { HourglassGlyph } from '@/shared/ui/glyphs/drawings/hourglass'
 import './join.css'
 
 /**
@@ -43,7 +43,7 @@ export function WaitingRequests({ userId }: { userId: string }) {
               aria-hidden="true"
               className="tw:size-9 tw:rounded-md tw:bg-muted tw:text-primary"
             >
-              <Hourglass size={18} />
+              <HourglassGlyph size={20} />
             </ItemMedia>
             <ItemContent className="tw:min-w-0 tw:basis-48">
               <ItemTitle className="user-copy tw:text-base tw:font-semibold tw:line-clamp-2">

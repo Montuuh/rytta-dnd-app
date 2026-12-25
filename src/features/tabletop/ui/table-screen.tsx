@@ -10,17 +10,7 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router'
-import {
-  Compass,
-  LogOut,
-  Maximize,
-  Minimize,
-  Ruler,
-  Volume2,
-  VolumeX,
-  Wifi,
-  WifiOff,
-} from 'lucide-react'
+import { LogOut, Maximize, Minimize, Ruler, Volume2, VolumeX, Wifi, WifiOff } from 'lucide-react'
 import { useAuth } from '@/features/auth'
 import {
   combatStateQuery,
@@ -47,6 +37,7 @@ import { MeasureTape, PingRipple, StoryPlate } from './overlays'
 import { TableOrder } from './table-order'
 import { TurnPlate } from './table-plate'
 import { useTurnAnnouncement } from './use-turn-announcement'
+import { CompassGlyph } from '@/shared/ui/glyphs/drawings/compass'
 
 /**
  * The one table screen (ADR 032, ADR 046): without app chrome and read-only, for every member of the
@@ -314,7 +305,7 @@ export function TableScreen({ campaignId }: { campaignId: string }) {
     >
       {failed || forbidden ? (
         <div className="tt-table-empty" role="alert">
-          <Compass size={48} aria-hidden="true" />
+          <CompassGlyph size={48} aria-hidden="true" />
           <p>
             {t(
               forbidden
@@ -354,7 +345,7 @@ export function TableScreen({ campaignId }: { campaignId: string }) {
         />
       ) : !scene || !view ? (
         <div className="tt-table-empty">
-          <Compass size={56} aria-hidden="true" />
+          <CompassGlyph size={56} aria-hidden="true" />
           <p className="tt-table-empty-title">
             {t(mapForbidden ? 'tabletop.table.noFight' : 'tabletop.table.nothing')}
           </p>

@@ -4,13 +4,15 @@ import { Alert, Button, Group, Loader, Stack, Text } from '@mantine/core'
 import { Modal } from '@/shared/ui/overlays'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { useQuery } from '@tanstack/react-query'
-import { Backpack, Store, Trash2 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { definitionImpactQuery, useItemLifecycle } from '../api'
 import type { ItemDefinition } from '../domain/item'
 import { ItemIcon } from './item-icon'
 import { newRequestId } from '@/shared/lib/request-id'
+import { BackpackGlyph } from '@/shared/ui/glyphs/drawings/backpack'
+import { ShopGlyph } from '@/shared/ui/glyphs/drawings/shop'
 
 /** Confirm a storeroom delete (soft archive) with what it touches: shops lose the listing,
  * satchels keep their units, open orders block it (RYT-032). */
@@ -81,7 +83,7 @@ export function DeleteItemDialog({
           <ul className="impact-list">
             {data.listings.length > 0 && (
               <li>
-                <Store size={18} aria-hidden="true" />
+                <ShopGlyph size={20} aria-hidden="true" />
                 <span>
                   {t('lifecycle.impactShops', { count: data.listings.length })}{' '}
                   <span className="user-copy">
@@ -92,7 +94,7 @@ export function DeleteItemDialog({
             )}
             {data.holders > 0 && (
               <li>
-                <Backpack size={18} aria-hidden="true" />
+                <BackpackGlyph size={20} aria-hidden="true" />
                 <span>
                   {t('lifecycle.impactHolders', { count: data.holders, units: data.units })}
                 </span>
@@ -117,7 +119,7 @@ export function DeleteItemDialog({
         )}
         <Stack gap="xs">
           <Button
-            className="danger-solid"
+            color="red"
             size="md"
             aria-busy={archive.isPending}
             aria-disabled={archive.isPending || blocked || undefined}

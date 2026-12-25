@@ -1,12 +1,16 @@
 import { useId, useState } from 'react'
 import { Alert, Anchor, Button, Text } from '@mantine/core'
-import { Backpack, KeyRound, Map as MapIcon, Store, Swords, UserPlus, Users } from 'lucide-react'
+import { KeyRound, UserPlus, Users } from 'lucide-react'
 import { matchPath, useLocation } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { AccountDeletedNotice, EmailSignIn, useAccountNotice, useAuth } from '@/features/auth'
 import { artUrl } from '@/shared/ui/art-url'
 import { ExampleTurn } from '@/shared/ui/example-turn'
 import { LegalLinks } from './legal-page'
+import { BackpackGlyph } from '@/shared/ui/glyphs/drawings/backpack'
+import { CrossedSwordsGlyph } from '@/shared/ui/glyphs/drawings/crossed-swords'
+import { MapGlyph } from '@/shared/ui/glyphs/drawings/map'
+import { ShopGlyph } from '@/shared/ui/glyphs/drawings/shop'
 import './sign-in-page.css'
 
 /** Google's multicolour "G" mark (brand colours), drawn inline so it needs no request. */
@@ -35,13 +39,13 @@ function GoogleMark() {
 
 const forDm = [
   ['auth.dm1', UserPlus],
-  ['auth.dm2', Store],
-  ['auth.dm3', MapIcon],
+  ['auth.dm2', ShopGlyph],
+  ['auth.dm3', MapGlyph],
 ] as const
 const forPlayers = [
   ['auth.pl1', Users],
-  ['auth.pl2', Backpack],
-  ['auth.pl3', Swords],
+  ['auth.pl2', BackpackGlyph],
+  ['auth.pl3', CrossedSwordsGlyph],
 ] as const
 
 /** RYT-112: the landing for visitors who are not signed in. */

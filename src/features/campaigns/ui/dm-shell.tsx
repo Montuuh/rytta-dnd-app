@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } f
 import { Link, useNavigate } from 'react-router'
 import { UnstyledButton } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronDown, ChevronLeft, House } from 'lucide-react'
+import { ChevronDown, ChevronLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { closeOnEscapeWhileOpening } from '@/shared/ui/escape-while-opening'
@@ -16,6 +16,7 @@ import { useCampaign } from '../campaign-context'
 import { dmPanelGroups, dmPlaceHref, type DmPanel, type DmPlace } from '../domain/dm-panels'
 import { CoverNavEntry } from './cover-setting'
 import { dmGroupLabels, dmPanelIcons, dmPanelLabels } from './dm-panel-meta'
+import { HouseGlyph } from '@/shared/ui/glyphs/drawings/house'
 import './dm-center.css'
 
 type Counts = { members: number; items: number }
@@ -214,7 +215,7 @@ function DmNavList({
   return (
     <>
       <Link to={dmPlaceHref(campaign.id, 'home')} className="dm-nav-link" {...mark('home')}>
-        <House size={18} aria-hidden="true" />
+        <HouseGlyph size={20} aria-hidden="true" />
         <span className="dm-nav-label">{t('dm.home')}</span>
       </Link>
       {dmPanelGroups.map((group) => (
@@ -244,7 +245,7 @@ function DmNavList({
                     aria-describedby={pending ? `${id}-${panel}-pending` : undefined}
                     {...mark(panel)}
                   >
-                    <Icon size={18} aria-hidden="true" />
+                    <Icon size={20} aria-hidden="true" />
                     <span className="dm-nav-label">{t(dmPanelLabels[panel])}</span>
                     {pending && (
                       <span className="dm-nav-count tabular" aria-hidden="true">

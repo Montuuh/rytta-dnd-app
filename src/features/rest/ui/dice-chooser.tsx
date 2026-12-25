@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { ActionIcon, Button, TextInput } from '@mantine/core'
-import { Dices, Minus, Plus } from 'lucide-react'
+import { Minus, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   DiceModeChoice,
@@ -15,6 +15,7 @@ import type { CampaignRoll } from '@/features/campaigns'
 import { newRequestId } from '@/shared/lib/request-id'
 import { rollValid, shortRestHeal, type DiceChoice } from '../domain/rest'
 import { signed } from '@/shared/lib/signed'
+import { DiceGlyph } from '@/shared/ui/glyphs/drawings/dice'
 
 /**
  * RYT-080/082: how many hit dice a character spends on a short rest and what they rolled. The
@@ -185,7 +186,7 @@ export function DiceChooser({
         <Button
           variant="default"
           className="rest-autoroll"
-          leftSection={<Dices size={20} aria-hidden="true" />}
+          leftSection={<DiceGlyph size={22} aria-hidden="true" />}
           aria-busy={rolling || undefined}
           aria-disabled={rolling || rollsStatus === 'loading' || undefined}
           aria-describedby={`${id}-sum`}

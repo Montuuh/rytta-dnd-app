@@ -17,7 +17,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  border-radius: 6px 6px 0 0;
+  border-radius: var(--r-2) var(--r-2) 0 0;
   color: var(--app-muted);
   text-align: start;
   overflow-wrap: anywhere;
@@ -44,7 +44,7 @@
   height: 10px;
   flex: none;
   rotate: 45deg;
-  border-radius: 2px;
+  border-radius: var(--r-1);
   background: var(--rarity, var(--app-muted));
 }
 .store-filter-actions {

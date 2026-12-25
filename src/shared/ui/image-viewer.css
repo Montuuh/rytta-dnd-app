@@ -32,7 +32,7 @@
   --mantine-color-body: var(--viewer-scrim);
   --mantine-color-text: var(--viewer-text);
   --mantine-color-dimmed: var(--viewer-muted);
-  --mantine-color-anchor: var(--viewer-accent);
+  --mantine-color-anchor: var(--viewer-text);
   --mantine-color-default: var(--viewer-control);
   --mantine-color-default-hover: var(--viewer-control-hover);
   --mantine-color-default-color: var(--viewer-text);
@@ -47,7 +47,7 @@
    own background: while the viewer is open that background is the curtain's (--viewer-scrim, which
    the root cannot read), so no strip of the theme shows at the edge. */
 html:has(.image-viewer-content) {
-  background-color: #0d0a07;
+  background-color: #0d0a07; /* style-ok: --viewer-scrim, out of its reach */
 }
 .image-viewer .image-viewer-content {
   display: flex;
@@ -94,7 +94,7 @@ html:has(.image-viewer-content) {
 .image-viewer-control.mantine-ActionIcon-root[aria-pressed='true'] {
   background: var(--viewer-control);
   box-shadow: inset 0 0 0 1px var(--viewer-control-border);
-  color: var(--viewer-accent);
+  color: var(--viewer-text);
 }
 .image-viewer :focus-visible {
   outline: 3px solid var(--viewer-focus);

@@ -13,7 +13,6 @@ import {
   Eye,
   House,
   LayoutGrid,
-  Library,
   LogOut,
   Menu as MenuIcon,
   Settings,
@@ -77,6 +76,8 @@ import { RewardHost } from './reward-host'
 import { StashHost } from './stash-host'
 import { ShowHost } from './show-host'
 import { useSearchShortcuts } from './use-search-shortcuts'
+import { BookshelfGlyph } from '@/shared/ui/glyphs/drawings/bookshelf'
+import { HouseGlyph } from '@/shared/ui/glyphs/drawings/house'
 
 /**
  * RYT-179: the DM entry is current on the campaign index and on the Members page, where the
@@ -116,7 +117,10 @@ type NavEntry = {
   label: string
   /** Shorter bottom-bar label; it must stay contained in the full accessible label. */
   short?: string
+  /** The line drawing of the phone's bottom bar. */
   icon: ComponentType<{ size?: number; 'aria-hidden'?: boolean | 'true' }>
+  /** The silhouette of the top bar and of "More". */
+  glyph: ComponentType<{ size?: number; 'aria-hidden'?: boolean | 'true' }>
   dm?: boolean
   key?: string
   /** RYT-006: something new waits there (a quiet dot, named for screen readers). */
@@ -149,7 +153,7 @@ function useNavEntries(
   if (!live)
     return modules
       .filter(({ path }) => defaultActivePaths.has(path))
-      .map(({ path, label, icon }) => ({ to: path, label: t(label), icon }))
+      .map(({ path, label, icon, glyph }) => ({ to: path, label: t(label), icon, glyph }))
   const prefix = pathname.match(/^\/campaign\/[^/]+/)?.[0]
   if (!prefix || !campaign) return []
   const effectiveDm = campaign.role === 'dm' && !playerPreview
@@ -158,10 +162,11 @@ function useNavEntries(
   const reachable = modules.filter(
     ({ key, implemented }) => implemented && (effectiveDm || enabledKeys.has(key)),
   )
-  const entries: NavEntry[] = reachable.map(({ key, path, label, icon }) => ({
+  const entries: NavEntry[] = reachable.map(({ key, path, label, icon, glyph }) => ({
     to: `${prefix}${path}`,
     label: t(label),
     icon,
+    glyph,
     key,
     news: newsModules.includes(key),
   }))
@@ -170,7 +175,13 @@ function useNavEntries(
   if (effectiveDm) entries.sort((a, b) => dmRank(a.key) - dmRank(b.key))
   // The DM's landing, the command centre, is the first destination (RYT-027, RYT-255 "Inicio").
   if (effectiveDm)
-    entries.unshift({ to: prefix, label: t('centre.nav.home'), icon: House, dm: true })
+    entries.unshift({
+      to: prefix,
+      label: t('centre.nav.home'),
+      icon: House,
+      glyph: HouseGlyph,
+      dm: true,
+    })
   return entries
 }
 
@@ -198,7 +209,7 @@ function TopNavigation({ entries }: { entries: NavEntry[] }) {
   }, [pathname])
   return (
     <nav ref={nav} aria-label={t('nav.main')} className="nav-tabs">
-      {entries.map(({ to, label, icon: Icon, dm, news }) => (
+      {entries.map(({ to, label, glyph: Icon, dm, news }) => (
         <NavLink
           key={to}
           to={to}
@@ -207,7 +218,7 @@ function TopNavigation({ entries }: { entries: NavEntry[] }) {
             `nav-item ${dm ? 'nav-item-dm' : ''} ${isActive ? 'active' : ''}`
           }
         >
-          <Icon size={18} aria-hidden="true" />
+          <Icon size={20} aria-hidden="true" />
           {label}
           <NewsDot news={news} />
         </NavLink>
@@ -282,7 +293,7 @@ function BottomNavigation({ entries }: { entries: NavEntry[] }) {
         returnFocus={false}
       >
         <Stack gap={6} pb="md">
-          {rest.map(({ to, label, icon: Icon, dm, news }) => (
+          {rest.map(({ to, label, glyph: Icon, dm, news }) => (
             <NavLink
               key={to}
               to={to}
@@ -295,7 +306,7 @@ function BottomNavigation({ entries }: { entries: NavEntry[] }) {
                 `more-drawer-item ${dm ? 'is-dm' : ''} ${isActive ? 'active' : ''}`
               }
             >
-              <Icon size={20} aria-hidden="true" />
+              <Icon size={22} aria-hidden="true" />
               {label}
               <NewsDot news={news} />
             </NavLink>
@@ -760,7 +771,7 @@ export function Layout() {
                               <Menu.Item
                                 component={NavLink}
                                 to="/library"
-                                leftSection={<Library size={18} aria-hidden="true" />}
+                                leftSection={<BookshelfGlyph size={20} aria-hidden="true" />}
                               >
                                 {t('library.title')}
                               </Menu.Item>

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Button, Switch, Text, UnstyledButton } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { useQuery } from '@tanstack/react-query'
-import { Crown, Eye, Lock, Users } from 'lucide-react'
+import { Eye, Lock, Users } from 'lucide-react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
@@ -11,6 +11,7 @@ import { campaignAiSettingsQuery, useCampaignAiActions } from '../api'
 import type { CampaignAiSettings } from '../domain/connection'
 import { connectGuidePath } from './connections-section'
 import { useAgo } from './use-ago'
+import { CrownGlyph } from '@/shared/ui/glyphs/drawings/crown'
 import './ai-connections.css'
 
 type Member = CampaignAiSettings['connections'][number]
@@ -62,7 +63,13 @@ export function CampaignAiPanel({ campaignId }: { campaignId: string }) {
           <ul className="module-switch-list">
             {(
               [
-                ['dms', Crown, settings.data.dm_enabled, 'aiCampaign.dms', 'aiCampaign.dmsHelp'],
+                [
+                  'dms',
+                  CrownGlyph,
+                  settings.data.dm_enabled,
+                  'aiCampaign.dms',
+                  'aiCampaign.dmsHelp',
+                ],
                 [
                   'players',
                   Users,

@@ -25,10 +25,8 @@ import {
   HandCoins,
   Lock,
   Tag,
-  ScrollText,
   Search,
   ShoppingBag,
-  Store,
   Zap,
 } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
@@ -92,6 +90,8 @@ import { useStoredCart } from './use-stored-cart'
 import { ShopBanner, ShopThumb } from './shop-image'
 import { ShopKind } from './shop-type-picker'
 import { findShopType } from '../domain/shop-types'
+import { ScrollGlyph } from '@/shared/ui/glyphs/drawings/scroll'
+import { ShopGlyph } from '@/shared/ui/glyphs/drawings/shop'
 
 type Notice = { text: string; inventoryLink?: boolean }
 /** Shelves up to this size are scanned by eye; a search field only adds a step. */
@@ -409,7 +409,7 @@ export function Storefront() {
               </Tabs.Tab>
               <Tabs.Tab
                 value="orders"
-                leftSection={<ScrollText size={16} aria-hidden="true" />}
+                leftSection={<ScrollGlyph size={18} aria-hidden="true" />}
                 rightSection={
                   openOrders.length > 0 ? (
                     <Badge size="sm" circle>
@@ -440,7 +440,7 @@ export function Storefront() {
                   >
                     <Group
                       gap="xs"
-                      className="kind-filter"
+                      className="key-strip"
                       role="group"
                       aria-label={t('shop.filterKind')}
                     >
@@ -558,7 +558,7 @@ export function Storefront() {
                 retry={() => void orders.refetch()}
               />
               {orders.data?.length === 0 && (
-                <EmptyNote icon={ScrollText}>{t('order.emptyPlayer')}</EmptyNote>
+                <EmptyNote icon={ScrollGlyph}>{t('order.emptyPlayer')}</EmptyNote>
               )}
               <Stack gap="sm">
                 {orders.data?.map((order) => (
@@ -651,7 +651,7 @@ function ShopSeal({ shop, size = 'md' }: { shop: StorefrontShop; size?: 'sm' | '
       aria-hidden="true"
     >
       {shop.is_open ? (
-        Array.from(shop.name.trim())[0]?.toLocaleUpperCase() || <Store size={18} />
+        Array.from(shop.name.trim())[0]?.toLocaleUpperCase() || <ShopGlyph size={20} />
       ) : (
         <Lock size={size === 'sm' ? 14 : 18} />
       )}

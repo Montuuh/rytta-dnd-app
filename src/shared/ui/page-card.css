@@ -1,0 +1,51 @@
+/* RYT-270: what is read is one lifted page. Its parts are ruled, never boxed: a page inside another
+   gives up its body and keeps a rule. */
+.page-card {
+  min-width: 0;
+  padding: 1rem;
+  border-radius: var(--r-3);
+  background: var(--page-body);
+  box-shadow: var(--page-lift);
+}
+.page-card-title {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: var(--fs-h3);
+  font-weight: 600;
+  line-height: 1.25;
+}
+.page-card-title:has(+ *) {
+  margin-bottom: 0.75rem;
+}
+.page-card-part {
+  min-width: 0;
+  padding-block: 0.875rem;
+  border-top: 1px solid var(--hairline);
+}
+.page-card-part:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.page-card-part:last-child {
+  padding-bottom: 0;
+}
+.page-card .page-card {
+  padding: 0.875rem 0 0;
+  border-top: 1px solid var(--hairline);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.page-card .page-card:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+/* A list of ruled lines closes with the page, not with rules of its own. */
+.page-card .rows {
+  border-block: 0;
+}
+@media (min-width: 48em) {
+  .page-card {
+    padding: 1.25rem;
+  }
+}

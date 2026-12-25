@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { UnstyledButton } from '@mantine/core'
 import { useReducedMotion } from '@mantine/hooks'
-import { Footprints, Heart, Shield, Zap } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { coreSpans } from './core-spans'
 import { RulesText } from '@/features/glossary'
 import { signed } from '../domain/stats'
 import { abilityKeys, detailKeys, type StatBlock } from '../domain/types'
+import { resourceGlyphs } from '@/shared/ui/glyphs/resources'
 import './bestiary.css'
 
 type Level = 2 | 3 | 4
@@ -141,28 +141,28 @@ export function StatBlockView({
     <dl ref={strip} className={spans ? 'sb-core is-stacked' : 'sb-core'}>
       <div className="sb-core-ac" data-span={spans?.[0]}>
         <dt>
-          <Shield size={13} aria-hidden="true" className="sb-core-glyph" />
+          <resourceGlyphs.armorClass size={15} aria-hidden="true" className="sb-core-glyph" />
           {t('bestiary.ac')}
         </dt>
         <dd>{value(block.ac)}</dd>
       </div>
       <div className="sb-core-hp" data-span={spans?.[1]}>
         <dt>
-          <Heart size={13} aria-hidden="true" className="sb-core-glyph" />
+          <resourceGlyphs.hitPoints size={15} aria-hidden="true" className="sb-core-glyph" />
           {t('bestiary.hp')}
         </dt>
         <dd>{value(block.hp)}</dd>
       </div>
       <div className="sb-core-init" data-span={spans?.[2]}>
         <dt>
-          <Zap size={13} aria-hidden="true" className="sb-core-glyph" />
+          <resourceGlyphs.initiative size={15} aria-hidden="true" className="sb-core-glyph" />
           {t('bestiary.initiative')}
         </dt>
         <dd>{value(block.initiative)}</dd>
       </div>
       <div className="sb-core-wide" data-span={spans?.[3]}>
         <dt>
-          <Footprints size={13} aria-hidden="true" className="sb-core-glyph" />
+          <resourceGlyphs.speed size={15} aria-hidden="true" className="sb-core-glyph" />
           {t('bestiary.speed')}
         </dt>
         <dd>{block.speed || '—'}</dd>

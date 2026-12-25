@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Alert, Button, NativeSelect } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronDown, Coins, TriangleAlert, Undo2 } from 'lucide-react'
+import { ChevronDown, TriangleAlert, Undo2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { StartingKitUndo } from '@/features/inventory'
@@ -13,6 +13,7 @@ import { goldError } from '../../data/gold-repository'
 import type { Movement } from '../../domain/gold'
 import { useGoldMovements, useUndoGold } from '../../gold-api'
 import { formatGold } from '../format'
+import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
 import './gold.css'
 
 type Entry = { key: string; group: string | null; rows: Movement[] }
@@ -357,7 +358,7 @@ export function GoldMovements({ campaignId }: { campaignId: string }) {
         <Empty className="gd-empty tw:border tw:border-border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <Coins aria-hidden="true" />
+              <CoinsGlyph aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle>{t('gold.moves.emptyTitle')}</EmptyTitle>
           </EmptyHeader>

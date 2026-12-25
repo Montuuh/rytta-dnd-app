@@ -19,8 +19,6 @@ import {
 import type { SummaryText } from '../domain/summary-draft'
 import { PicturePicker } from './book-pictures'
 import { PictureImage } from './picture-thumb'
-import '@fontsource-variable/literata/wght.css'
-import '@fontsource-variable/literata/wght-italic.css'
 import './summary-editor.css'
 
 /** The first prompt is the text's placeholder; the others add a line of their own. */

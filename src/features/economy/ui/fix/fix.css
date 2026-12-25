@@ -84,7 +84,7 @@
 }
 .fx-drawer-title {
   font-family: var(--mantine-font-family-headings);
-  font-size: 1.15rem;
+  font-size: var(--fs-20);
   font-weight: 500;
   line-height: 1.3;
 }
@@ -147,7 +147,7 @@
   border-bottom: 1px solid var(--app-border);
   color: var(--app-muted);
   font-family: var(--mantine-font-family-headings);
-  font-size: 1.05rem;
+  font-size: var(--fs-17);
   font-weight: 500;
 }
 .fx-changes,
@@ -240,7 +240,7 @@
   justify-items: start;
   padding: 12px;
   border: 1px dashed var(--app-border);
-  border-radius: 10px;
+  border-radius: var(--r-2);
 }
 .fx-reference-title {
   display: flex;

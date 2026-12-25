@@ -14,7 +14,7 @@ export function LanguageLoadError({ retry }: { retry: () => Promise<void> }) {
       <div className="fatal-error-actions">
         <button
           type="button"
-          className="fatal-error-primary"
+          className="btn btn-metal"
           aria-disabled={busy || undefined}
           onClick={() => {
             if (busy) return

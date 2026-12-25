@@ -1,9 +1,12 @@
 import { useId } from 'react'
 import { Text, Title } from '@mantine/core'
-import { HeartCrack, ShieldCheck, Skull, Swords } from 'lucide-react'
+import { ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { Combatant, Encounter, SummaryRow } from '../domain/combat'
 import { CombatantToken, Token } from './token'
+import { BrokenHeartGlyph } from '@/shared/ui/glyphs/drawings/broken-heart'
+import { CrossedSwordsGlyph } from '@/shared/ui/glyphs/drawings/crossed-swords'
+import { SkullGlyph } from '@/shared/ui/glyphs/drawings/skull'
 
 const sides = ['party', 'ally', 'enemy'] as const
 const stats = ['dealt', 'taken', 'healed'] as const
@@ -19,7 +22,7 @@ const fateOf = (row: SummaryRow): Fate =>
       : 'standing'
 
 const FateIcon = ({ fate }: { fate: Fate }) => {
-  const Icon = fate === 'standing' ? ShieldCheck : fate === 'downed' ? HeartCrack : Skull
+  const Icon = fate === 'standing' ? ShieldCheck : fate === 'downed' ? BrokenHeartGlyph : SkullGlyph
   return <Icon size={18} aria-hidden="true" />
 }
 
@@ -68,7 +71,7 @@ export function CombatSummary({
       </header>
       {top && (
         <p className="combat-recap-top">
-          <Swords size={20} aria-hidden="true" />
+          <CrossedSwordsGlyph size={22} aria-hidden="true" />
           <span>{t('combat.summary.top', { name: top.name, amount: top.damage_dealt })}</span>
         </p>
       )}

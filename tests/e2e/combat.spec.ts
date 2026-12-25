@@ -1440,8 +1440,8 @@ test('RYT-043 Players read enemy health as named bands and see tokens, never num
   expect(sizes.band).toBeLessThan(sizes.name)
   // UI review F2: the skull means defeated only; side is the token's shape, not a skull.
   for (const name of ['Goblin 1', 'Goblin 2', 'Goblin 3'])
-    await expect(row(page, name).locator('svg.lucide-skull')).toHaveCount(0)
-  await expect(row(page, 'Goblin 4').locator('svg.lucide-skull')).toHaveCount(1)
+    await expect(row(page, name).locator('svg.glyph-skull')).toHaveCount(0)
+  await expect(row(page, 'Goblin 4').locator('svg.glyph-skull')).toHaveCount(1)
   // UI review F6: the lair is a keep with a castle glyph, never a letter.
   const lair = row(page, 'Guarida').locator('.combat-token')
   await expect(lair).toHaveClass(/shape-lair/)

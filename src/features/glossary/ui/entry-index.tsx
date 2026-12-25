@@ -17,7 +17,7 @@ import type { EntryBodies } from '../domain/types'
 import { scrollParent, showTopOf } from '@/shared/ui/scroll-parent'
 import { centreUntilSettled } from '@/shared/ui/centre-until-settled'
 import { Windowed } from '@/shared/ui/windowed'
-import { CategoryIcon } from './icons'
+import { EntryIcon } from './icons'
 
 export type IndexRowData = { entry: GlossaryEntry; matched: string | null }
 
@@ -54,7 +54,7 @@ function Row({
         data-first-result={first || undefined}
       >
         <span className="gl-row-glyph">
-          <CategoryIcon category={entry.category} size={18} />
+          <EntryIcon entry={entry} size={20} />
         </span>
         <span className="gl-row-main">
           <span className="gl-row-name">

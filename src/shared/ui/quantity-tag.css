@@ -1,0 +1,36 @@
+/* RYT-270: thin and flat beside the metal of an action: it says, it is not pressed. */
+.quantity-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3125rem;
+  min-width: 1.75rem;
+  height: 1.5rem;
+  padding: 0 0.4375rem 0 0.375rem;
+  border-radius: var(--r-2) var(--r-1) var(--r-1) var(--r-2);
+  color: var(--metal-ink);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--metal-1) 45%, var(--metal-3)),
+    var(--metal-3)
+  );
+  box-shadow:
+    inset 0 0 0 1px var(--metal-edge),
+    inset 0 1.5px 0 color-mix(in srgb, var(--metal-hi) 50%, transparent),
+    var(--lift-1);
+  font-family: var(--font-title);
+  font-size: var(--fs-15);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+.quantity-tag::before {
+  content: '';
+  flex: none;
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  background: var(--metal-ink);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--metal-hi) 60%, transparent);
+}

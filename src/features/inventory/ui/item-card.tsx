@@ -10,7 +10,6 @@ import {
   ArrowLeftRight,
   ChevronDown,
   Ellipsis,
-  Gift,
   Hand,
   MessageSquarePlus,
   Palette,
@@ -36,6 +35,9 @@ import { HoldSeal } from './hold-seal'
 import { ItemIcon } from './item-icon'
 import { Stepper } from './stepper'
 import { useFuseLeft } from './use-fuse-left'
+import { GiftGlyph } from '@/shared/ui/glyphs/drawings/gift'
+import { damageGlyphs } from '@/shared/ui/glyphs/damage-types'
+import { WordGlyph } from '@/shared/ui/glyphs/word-glyph'
 import './catalogue.css'
 
 export type CardActions = {
@@ -181,6 +183,7 @@ export function ItemCard({
         {props.damageType && (
           <>
             {' '}
+            <WordGlyph icon={damageGlyphs[props.damageType]} />
             <GlossaryTerm id={glossaryIds.damage(props.damageType)}>
               {t(`inventory.damage.${props.damageType}`)}
             </GlossaryTerm>
@@ -369,7 +372,7 @@ export function ItemCard({
                   )}
                   {sharing && (
                     <Menu.Item
-                      leftSection={<Gift size={18} aria-hidden="true" />}
+                      leftSection={<GiftGlyph size={20} aria-hidden="true" />}
                       onClick={() => open('give')}
                     >
                       {t('inventory.card.giveTo')}
@@ -652,7 +655,7 @@ export function ItemCard({
                       aria-disabled={pending || undefined}
                       onClick={() => !pending && actions.grant(count)}
                     >
-                      <Gift size={16} aria-hidden="true" />
+                      <GiftGlyph size={18} aria-hidden="true" />
                       {t('inventory.card.giveMore', { amount: count })}
                     </UnstyledButton>
                     <UnstyledButton className="quiet-link" onClick={actions.edit}>

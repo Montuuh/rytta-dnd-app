@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { ActionIcon, Button } from '@mantine/core'
-import { Moon, Sunset, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { tally } from '../domain/rest'
 import { useRestPanel } from './rest-context'
+import { CampfireGlyph } from '@/shared/ui/glyphs/drawings/campfire'
+import { BedGlyph } from '@/shared/ui/glyphs/drawings/bed'
 import './rest.css'
 
 const storageKey = 'rytta-rest-dismissed'
@@ -29,7 +31,7 @@ export function RestBanner() {
   if (!open && dismissed === key) return null
   const count = tally(state)
   const kind = t(state.kind === 'short' ? 'rest.short' : 'rest.long')
-  const Icon = state.kind === 'short' ? Sunset : Moon
+  const Icon = state.kind === 'short' ? CampfireGlyph : BedGlyph
   const needsVote = state.participants.some(
     (person) => person.controlled && person.vote === null && person.can_rest !== false,
   )

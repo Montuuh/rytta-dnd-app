@@ -6,7 +6,7 @@
   min-width: 0;
   padding: 10px 12px 8px 14px;
   border: 1px solid color-mix(in srgb, var(--app-accent) 45%, var(--app-border));
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--r-2);
   background: var(--app-surface);
 }
 
@@ -67,7 +67,7 @@
   padding: 6px 4px;
   color: var(--app-text);
   text-decoration: none;
-  border-radius: var(--mantine-radius-sm);
+  border-radius: var(--r-1);
 }
 
 @media (pointer: coarse) {

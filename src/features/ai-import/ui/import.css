@@ -11,7 +11,7 @@
 .aii-card {
   --aii-rail: var(--app-border);
   border: 1px solid color-mix(in srgb, var(--aii-rail) 55%, var(--app-border));
-  border-radius: 10px;
+  border-radius: var(--r-2);
   background: var(--app-surface);
   padding: 10px 12px 12px;
   display: grid;
@@ -61,7 +61,7 @@
   background: none;
   text-align: start;
   color: inherit;
-  border-radius: 6px;
+  border-radius: var(--r-2);
 }
 .aii-pick:focus-visible {
   outline: 2px solid var(--app-focus);
@@ -77,7 +77,7 @@
   display: block;
   margin: 0;
   font-family: var(--mantine-font-family-headings);
-  font-size: 1.05rem;
+  font-size: var(--fs-17);
   font-weight: 650;
   line-height: 1.25;
   overflow-wrap: anywhere;
@@ -92,7 +92,7 @@
 .aii-edit:focus-visible {
   outline: 2px solid var(--app-focus);
   outline-offset: 2px;
-  border-radius: 6px;
+  border-radius: var(--r-2);
 }
 .aii-edit-fields {
   display: grid;
@@ -113,7 +113,7 @@
   font-variant-numeric: tabular-nums;
 }
 .aii-abilities dt {
-  font-size: 0.75rem;
+  font-size: var(--fs-tag);
   color: var(--app-muted);
 }
 .aii-abilities dd {
@@ -142,7 +142,7 @@
   align-items: center;
   gap: 8px;
   border: 1px solid var(--app-border);
-  border-radius: 10px;
+  border-radius: var(--r-2);
   padding: 0 0 0 12px;
   background: var(--app-surface);
 }
@@ -153,13 +153,13 @@
 /* The kit skeleton's muted fill equals the sheet's surface in the dark theme. */
 .aii-skeleton {
   height: 72px;
-  border-radius: 10px;
+  border-radius: var(--r-2);
   background: color-mix(in srgb, var(--app-border) 70%, var(--app-surface));
 }
 .aii-cards:focus-visible {
   outline: 2px solid var(--app-focus);
   outline-offset: 4px;
-  border-radius: 10px;
+  border-radius: var(--r-2);
 }
 .aii-spend {
   color: var(--app-muted);

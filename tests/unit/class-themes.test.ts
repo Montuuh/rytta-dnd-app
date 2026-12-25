@@ -112,8 +112,8 @@ describe('class themes', () => {
       expect(failures).toEqual([])
     })
 
-  it('keeps the base tokens in styles.css equal to Hearth (dark) and Parchment (light)', () => {
-    const css = readFileSync('src/app/styles.css', 'utf8')
+  it('keeps the base tokens in tokens.css equal to Hearth (dark) and Parchment (light)', () => {
+    const css = readFileSync('src/app/tokens.css', 'utf8')
     const dark = cssBlock(css, ':root')
     const light = cssBlock(css, "html[data-mantine-color-scheme='light']")
     for (const [key, name] of Object.entries(tokenCssNames) as [keyof ThemeTokens, string][]) {

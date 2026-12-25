@@ -211,7 +211,7 @@ export function QuestEditor({
             fullWidth
             mt={6}
             aria-labelledby={`${id}-status`}
-            className="quest-status ink-seg"
+            className="quest-status"
             value={draft.status}
             onChange={(value) => update({ status: value as QuestDraft['status'] })}
             data={questStatuses.map((status) => ({

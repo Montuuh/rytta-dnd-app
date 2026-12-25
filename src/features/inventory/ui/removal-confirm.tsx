@@ -117,7 +117,7 @@ export function RemovalConfirm({
         )}
         <Stack gap="xs">
           <Button
-            className="danger-solid"
+            color="red"
             size="md"
             disabled={!impact.data || blocked.length > 0}
             leftSection={<PackageMinus size={18} aria-hidden="true" />}

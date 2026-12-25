@@ -1,17 +1,4 @@
-import {
-  ArrowLeftRight,
-  ArrowUp,
-  BookOpen,
-  CircleCheck,
-  CircleX,
-  Coins,
-  Map as MapIcon,
-  Moon,
-  PackageMinus,
-  Store,
-  Sword,
-} from 'lucide-react'
-import { SackIcon } from '@/shared/ui/sack-icon'
+import { ArrowLeftRight, ArrowUp, CircleCheck, CircleX, PackageMinus } from 'lucide-react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { ItemIcon } from '@/features/inventory'
@@ -20,21 +7,30 @@ import { newsFamily, type NewsRow } from '../domain/news'
 import { newsRoute } from '../domain/route'
 import { awayWhen, newsLines, rowTime } from '../domain/text'
 import { useNewsText } from './use-news-text'
+import { ChestGlyph } from '@/shared/ui/glyphs/drawings/chest'
+import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
+import { BedGlyph } from '@/shared/ui/glyphs/drawings/bed'
+import { OpenBookGlyph } from '@/shared/ui/glyphs/drawings/open-book'
+import { SackGlyph } from '@/shared/ui/glyphs/drawings/sack'
+import { ScrollGlyph } from '@/shared/ui/glyphs/drawings/scroll'
+import { ShopGlyph } from '@/shared/ui/glyphs/drawings/shop'
 
 const glyph = { size: 16, strokeWidth: 1.8 }
+/** A silhouette is smaller inside its square than a line icon. */
+const thing = { size: 18 }
 
 /** The glyph of a row: what kind of thing reached the Player, never its only cue. */
 function KindGlyph({ row }: { row: NewsRow }) {
   switch (row.kind) {
     case 'item_received':
-      return <Sword {...glyph} />
+      return <ChestGlyph {...thing} />
     case 'stash_left':
-      return <SackIcon {...glyph} />
+      return <SackGlyph {...thing} />
     case 'item_removed':
     case 'kit_undone':
       return <PackageMinus {...glyph} />
     case 'gold_changed':
-      return <Coins {...glyph} />
+      return <CoinsGlyph {...thing} />
     case 'trade_invited':
     case 'trade_ended':
       return <ArrowLeftRight {...glyph} />
@@ -43,15 +39,15 @@ function KindGlyph({ row }: { row: NewsRow }) {
       return row.payload.status === 'rejected' ? <CircleX {...glyph} /> : <CircleCheck {...glyph} />
     case 'quest_revealed':
     case 'quest_changed':
-      return <MapIcon {...glyph} />
+      return <ScrollGlyph {...thing} />
     case 'shop_opened':
-      return <Store {...glyph} />
+      return <ShopGlyph {...thing} />
     case 'chronicle_revealed':
-      return <BookOpen {...glyph} />
+      return <OpenBookGlyph {...thing} />
     case 'level_available':
       return <ArrowUp {...glyph} />
     case 'rest_resolved':
-      return <Moon {...glyph} />
+      return <BedGlyph {...thing} />
   }
 }
 

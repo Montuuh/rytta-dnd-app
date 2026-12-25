@@ -1,7 +1,7 @@
 import { localizedName } from '@/shared/lib/translations'
 import { useEffect, useState } from 'react'
 import { Anchor, Text, UnstyledButton } from '@mantine/core'
-import { Backpack, Undo2 } from 'lucide-react'
+import { Undo2 } from 'lucide-react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import {
@@ -15,6 +15,7 @@ import { ledgerRows } from '../domain/starting-kit'
 import { formatWhen } from '../domain/when'
 import { ItemIcon } from './item-icon'
 import { StartingKitUndo } from './starting-kit-undo'
+import { BackpackGlyph } from '@/shared/ui/glyphs/drawings/backpack'
 
 /** Vertical timeline of inventory events; undoable entries carry a seal with the time left. */
 export function Ledger({
@@ -66,7 +67,7 @@ export function Ledger({
               data-undone={row.undone || undefined}
             >
               <span className="ledger-icon" aria-hidden="true">
-                <Backpack size={18} />
+                <BackpackGlyph size={20} />
               </span>
               <div className="ledger-body">
                 <Text size="sm" className="user-copy">

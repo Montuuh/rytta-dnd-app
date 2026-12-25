@@ -16,7 +16,6 @@ import { useReducedMotion } from '@mantine/hooks'
 import {
   ArrowLeftRight,
   ChevronDown,
-  Coins,
   Handshake,
   Info,
   Lock,
@@ -52,6 +51,7 @@ import {
 import { useItemDetails } from './item-details'
 import { ItemPicker } from './item-picker'
 import { PartnerItemSheet } from './partner-item-sheet'
+import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
 
 /** RYT-269: the partner's face, which the app places here: this feature does not know classes. */
 export type PartnerFace = ComponentType<ComponentProps<typeof CharacterPortrait>>
@@ -371,7 +371,7 @@ export function TradeWindow({
             {t('trade.window.peekItems', { count: partnerUnits })}
           </span>
           <span className="trade-peek-gold">
-            <Coins size={16} aria-hidden="true" />
+            <CoinsGlyph size={18} aria-hidden="true" />
             {t('trade.window.gp', { gold: formatGp(trade.partner.gold, i18n.language) })}
           </span>
           <ChevronDown size={18} aria-hidden="true" className="trade-peek-go" />
@@ -618,7 +618,7 @@ function OfferColumn({
         </Text>
       )}
       <div className="trade-gold">
-        <Coins size={20} aria-hidden="true" className="trade-gold-icon" />
+        <CoinsGlyph size={22} aria-hidden="true" className="trade-gold-icon" />
         {own && onGold ? (
           <>
             <Stepper

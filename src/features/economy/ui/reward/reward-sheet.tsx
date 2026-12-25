@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Alert, Button } from '@mantine/core'
-import { Check, Coins, Copy, Gift, TriangleAlert } from 'lucide-react'
+import { Check, Copy, TriangleAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { dmPlaceHref, partyLevelHref } from '@/features/campaigns'
@@ -26,6 +26,8 @@ import { Recipients } from './recipients'
 import { RewardBasis, RewardResult, type Rolled } from './reward-result'
 import { useRewardPlan } from './use-reward-plan'
 import { openerOf } from '@/shared/ui/opener'
+import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
+import { GiftGlyph } from '@/shared/ui/glyphs/drawings/gift'
 import './reward.css'
 
 function MagicLine({ magic, plan }: { magic: RewardMagic; plan: RewardReady }) {
@@ -146,7 +148,7 @@ export function RewardSheet({
   const items = (
     <Button
       variant={give ? 'default' : 'filled'}
-      leftSection={<Gift size={18} aria-hidden="true" />}
+      leftSection={<GiftGlyph size={20} aria-hidden="true" />}
       onClick={() => {
         leavingForLoot.current = !loot
         onClose()
@@ -187,7 +189,7 @@ export function RewardSheet({
       <Empty className="rw-empty tw:border tw:border-border">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <Coins aria-hidden="true" />
+            <CoinsGlyph aria-hidden="true" />
           </EmptyMedia>
           <EmptyTitle>{t('reward.state.noCharactersTitle')}</EmptyTitle>
           <EmptyDescription>{t('reward.state.noCharactersBody')}</EmptyDescription>

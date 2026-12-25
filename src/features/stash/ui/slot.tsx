@@ -2,8 +2,8 @@ import { Suspense, type ComponentProps } from 'react'
 import type { InventoryPage } from '@/features/inventory'
 import { lazyPart } from '@/shared/lib/failed-parts'
 import { PartBoundary } from '@/shared/ui/part-boundary'
-import { SackIcon } from '@/shared/ui/sack-icon'
 import { TableWaiting } from './stash-table'
+import { SackGlyph } from '@/shared/ui/glyphs/drawings/sack'
 
 type StashSlot = NonNullable<ComponentProps<typeof InventoryPage>['stash']>
 
@@ -19,7 +19,7 @@ const LazyLeave = lazyPart(() =>
 
 /** RYT-265: what the app places in the inventory page. The view and the row load when they show. */
 export const stashSlot: StashSlot = {
-  Icon: SackIcon,
+  Icon: SackGlyph,
   View: (props) => (
     <PartBoundary look="panel">
       <Suspense fallback={<TableWaiting />}>

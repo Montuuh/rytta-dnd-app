@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { Button, Title } from '@mantine/core'
-import { Backpack, Flame, Heart, Lock, ScrollText, Shield, Sparkles } from 'lucide-react'
+import { Lock, Shield, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { useCampaign } from '@/features/campaigns'
@@ -18,6 +18,11 @@ import { HpMeter } from './hp-meter'
 import { exhaustionLevels, ledgerFields, useClassLevel } from './party-ledger'
 import { knownClass } from './party-line-state'
 import { SheetDraft } from './sheet-draft'
+import { BackpackGlyph } from '@/shared/ui/glyphs/drawings/backpack'
+import { HeartGlyph } from '@/shared/ui/glyphs/drawings/heart'
+import { ScrollGlyph } from '@/shared/ui/glyphs/drawings/scroll'
+import { TiredEyeGlyph } from '@/shared/ui/glyphs/drawings/tired-eye'
+import { ArmorGlyph } from '@/shared/ui/glyphs/drawings/armor'
 import './party.css'
 
 /** RYT-097: the own character, led by its portrait: name on the art, then HP, AC, exhaustion,
@@ -102,14 +107,14 @@ export function HeroPlate({
                 to={sheetPath}
                 variant={claimed ? 'default' : 'filled'}
                 className="party-hero-sheet"
-                leftSection={<ScrollText size={18} aria-hidden="true" />}
+                leftSection={<ScrollGlyph size={20} aria-hidden="true" />}
                 aria-describedby={nameId}
               >
                 {t('sheet.view')}
               </Button>
               {inventoryPath && (
                 <Link to={inventoryPath} className="party-quiet-link">
-                  <Backpack size={18} aria-hidden="true" />
+                  <BackpackGlyph size={20} aria-hidden="true" />
                   {t('party.openInventory')}
                 </Link>
               )}
@@ -191,7 +196,7 @@ export function TeammateCard({
           <>
             <div className="party-mate-vitals">
               <span className="party-mate-hp" role="img" aria-label={hp}>
-                <Heart size={15} aria-hidden="true" />
+                <HeartGlyph size={17} aria-hidden="true" />
                 <span aria-hidden="true">
                   {live.current}
                   <span className="party-mate-max">/{live.max}</span>
@@ -208,7 +213,7 @@ export function TeammateCard({
                   role="img"
                   aria-label={t('party.liveAc', { value: live.armorClass })}
                 >
-                  <Shield size={15} aria-hidden="true" />
+                  <ArmorGlyph size={17} aria-hidden="true" />
                   <span aria-hidden="true">{live.armorClass}</span>
                 </span>
               )}
@@ -250,7 +255,11 @@ function Vitals({
     <div className="party-vitals" data-tone={tone}>
       <div className="party-vitals-hp">
         <div className="party-hp" role="img" aria-label={label}>
-          <Heart className="party-hp-heart" aria-hidden="true" />
+          <HeartGlyph
+            className="party-hp-heart"
+            style={{ fill: 'currentColor' }}
+            aria-hidden="true"
+          />
           <span className="party-hp-now" aria-hidden="true">
             {current}
           </span>
@@ -296,7 +305,7 @@ function ExhaustionDots({ level, labelled = false }: { level: number; labelled?:
       role="img"
       aria-label={t('characters.exhaustionLevel', { level })}
     >
-      <Flame size={16} aria-hidden="true" />
+      <TiredEyeGlyph size={18} aria-hidden="true" />
       {labelled && (
         <span className="party-dots-label" aria-hidden="true">
           {t('characters.exhaustion')}

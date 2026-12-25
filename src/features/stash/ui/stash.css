@@ -1,4 +1,4 @@
-/* RYT-265: the stash view, its sheets and the row in an item's card. The wood is in stash-table.css. */
+/* RYT-265: the stash view, its sheets and the row in an item's card. The wood is shared/ui/wood.css. */
 .stash-view {
   display: grid;
   gap: 16px;
@@ -20,8 +20,8 @@
   /* Two lines of a name and who took from it: a row is as tall before as after. */
   min-height: calc(104px + 4rem);
   padding: 2px 4px 8px;
-  border-radius: 10px;
-  color: var(--stash-ink);
+  border-radius: var(--r-2);
+  color: var(--wood-ink);
   text-align: center;
 }
 .stash-thing:focus-visible,
@@ -35,51 +35,6 @@
   place-items: center;
   width: 100%;
   height: 104px;
-}
-.stash-picture {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  color: var(--stash-ink-soft);
-}
-.stash-picture > .item-art {
-  width: 104px;
-  height: 104px;
-  border-radius: 0;
-  object-fit: contain;
-  /* Their dark ground melts into the wood; the edge of the painting never shows. */
-  mix-blend-mode: lighten;
-  filter: contrast(1.1) brightness(1.2);
-  -webkit-mask: radial-gradient(closest-side, #000 76%, transparent 99%) no-repeat;
-  mask: radial-gradient(closest-side, #000 76%, transparent 99%) no-repeat;
-}
-/* A category's painting fills more of its square: only its edge fades. */
-.stash-picture[data-stand-in] > .item-art {
-  -webkit-mask:
-    linear-gradient(90deg, transparent, #000 13% 87%, transparent),
-    linear-gradient(transparent, #000 13% 87%, transparent);
-  -webkit-mask-composite: source-in;
-  mask:
-    linear-gradient(90deg, transparent, #000 13% 87%, transparent),
-    linear-gradient(transparent, #000 13% 87%, transparent);
-  mask-composite: intersect;
-}
-/* A picture somebody uploaded, or a pack's, may have any ground: it lies there whole, as a print. */
-.stash-picture img:not(.item-art) {
-  width: auto;
-  height: auto;
-  max-width: 88px;
-  max-height: 88px;
-  border-radius: 6px;
-  box-shadow:
-    0 0 0 1px rgba(255, 226, 180, 0.22),
-    0 5px 12px rgba(0, 0, 0, 0.6);
-}
-.stash-picture > svg {
-  width: 56px;
-  height: 56px;
-  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.7));
 }
 .stash-thing-name {
   display: -webkit-box;
@@ -100,7 +55,7 @@
   -webkit-line-clamp: 4;
 }
 .stash-thing-recent {
-  color: var(--stash-gold);
+  color: var(--wood-gold);
   font-size: var(--fs-meta);
   font-weight: 700;
   line-height: 1.25;
@@ -109,10 +64,9 @@
 }
 /* Taken a moment ago: its place stays, so the others do not slide under a finger. */
 .stash-thing-gone {
-  color: var(--stash-ink-soft);
+  color: var(--wood-ink-soft);
 }
-.stash-thing-gone .stash-picture img,
-.stash-thing-gone .stash-picture > svg {
+.stash-thing-gone .thing > * {
   opacity: 0.22;
 }
 .stash-thing-art > .stash-face {
@@ -129,7 +83,7 @@
   min-width: 28px;
   height: 28px;
   padding: 0 7px;
-  border-radius: 14px;
+  border-radius: var(--r-3);
   color: #fff8ee;
   background: radial-gradient(circle at 35% 30%, #ad4c3c, #842d22);
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.6);
@@ -144,8 +98,8 @@
   width: 76px;
   height: 76px;
   margin: 14px 0;
-  border: 1.5px dashed var(--stash-line);
-  border-radius: 12px;
+  border: 1.5px dashed var(--wood-line);
+  border-radius: var(--r-3);
   color: var(--app-accent);
 }
 @media (hover: hover) {
@@ -161,8 +115,8 @@
 .stash-nothing {
   margin: 0;
   padding: 20px 16px;
-  color: var(--stash-ink-soft);
-  font-family: Georgia, Cambria, serif;
+  color: var(--wood-ink-soft);
+  font-family: var(--font-title);
   font-size: var(--fs-h3);
   text-align: center;
 }
@@ -181,27 +135,27 @@
   min-height: 44px;
   height: auto;
   padding-inline: 12px;
-  color: var(--stash-ink);
+  color: var(--wood-ink);
   background: rgba(12, 7, 4, 0.6);
-  border-color: var(--stash-line);
+  border-color: var(--wood-line);
 }
 .stash-tools .quiet-link {
-  color: var(--stash-ink);
-  text-decoration-color: var(--stash-line);
+  color: var(--wood-ink);
+  text-decoration-color: var(--wood-line);
 }
 .stash-leave-top:hover {
-  color: var(--stash-ink);
+  color: var(--wood-ink);
   background: rgba(70, 44, 24, 0.75);
 }
 .stash-search .mantine-Input-input {
   min-height: 44px;
-  color: var(--stash-ink);
+  color: var(--wood-ink);
   background: rgba(12, 7, 4, 0.6);
-  border-color: var(--stash-line);
+  border-color: var(--wood-line);
 }
 .stash-search .mantine-Input-input::placeholder,
 .stash-search .mantine-Input-section {
-  color: var(--stash-ink-soft);
+  color: var(--wood-ink-soft);
 }
 
 /* The purse at the top of the table */
@@ -210,19 +164,15 @@
   align-items: center;
   min-height: 60px;
   padding-inline-end: 8px;
-  border-radius: 10px;
+  border-radius: var(--r-2);
 }
-.stash-purse > .stash-picture {
-  width: 68px;
-  height: 64px;
-}
-.stash-purse .item-art {
-  width: 72px;
-  height: 72px;
+.stash-purse > .thing {
+  --thing-size: 72px;
+  margin: -4px -2px;
 }
 .stash-purse-gold {
-  color: var(--stash-gold);
-  font-family: Georgia, Cambria, serif;
+  color: var(--wood-gold);
+  font-family: var(--font-title);
   font-size: var(--fs-stat);
   font-weight: 700;
   font-variant-numeric: lining-nums;
@@ -235,15 +185,8 @@
     min-height: calc(116px + 4.2rem);
   }
   .stash-thing-art {
+    --thing-size: 116px;
     height: 116px;
-  }
-  .stash-thing .stash-picture > .item-art {
-    width: 116px;
-    height: 116px;
-  }
-  .stash-thing .stash-picture img:not(.item-art) {
-    max-width: 98px;
-    max-height: 98px;
   }
   .stash-add-place {
     margin: 20px 0;
@@ -252,7 +195,7 @@
     right: max(4px, calc(50% - 60px));
   }
   .stash-thing-name {
-    font-size: 0.9375rem;
+    font-size: var(--fs-15);
   }
 }
 
@@ -268,11 +211,11 @@
 }
 /* The letter follows its circle, not the text size, or large text would cut it. */
 .stash-face .portrait-initials {
-  font-size: calc(var(--portrait-size, 44px) * 0.44);
+  font-size: calc(var(--portrait-size, 44px) * 0.44); /* style-ok: a part of its portrait */
   line-height: 1;
 }
 /* On the wood it is as dark as the wood, in every theme. */
-.stash-wood .stash-face .portrait-medallion {
+.wood .stash-face .portrait-medallion {
   background: radial-gradient(circle at 35% 30%, #3f2b19, #1c120a);
 }
 .stash-face-dm {
@@ -302,7 +245,7 @@
   background: var(--app-surface);
 }
 .stash-sheet-title {
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-size: var(--fs-h2);
   font-weight: 600;
   line-height: 1.2;
@@ -345,7 +288,7 @@
   gap: 2px 16px;
   padding: 12px;
   border: 1px solid color-mix(in srgb, var(--rarity) 60%, var(--app-border));
-  border-radius: 14px;
+  border-radius: var(--r-3);
   background: linear-gradient(170deg, var(--app-raised), var(--app-surface));
   --rarity: var(--rarity-common);
 }
@@ -377,6 +320,9 @@
   box-shadow: none;
 }
 .stash-readout-wood {
+  --thing-size: 8.75rem;
+  display: grid;
+  place-items: center;
   width: 100%;
   height: 100%;
 }
@@ -420,7 +366,7 @@
 .stash-there-count {
   margin: 0;
   font-variant-numeric: lining-nums;
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-size: var(--fs-h2);
   font-weight: 600;
   line-height: 1.2;
@@ -435,14 +381,6 @@
   border-inline-start: 3px solid var(--app-border);
   font-style: italic;
   overflow-wrap: anywhere;
-}
-.stash-readout .stash-picture > .item-art {
-  width: 8.75rem;
-  height: 8.75rem;
-}
-.stash-readout .stash-picture img:not(.item-art) {
-  max-width: 7.75rem;
-  max-height: 7.75rem;
 }
 /* At large text the painting stands over the words instead of squeezing them. */
 @container stash-sheet (max-width: 17rem) {
@@ -533,7 +471,7 @@
   gap: 5px;
   min-width: 0;
   padding: 6px 2px;
-  border-radius: 10px;
+  border-radius: var(--r-2);
   color: var(--app-muted);
   line-height: 1.2;
   text-align: center;
@@ -584,7 +522,7 @@ button.stash-person {
 }
 .stash-person-part {
   color: var(--gold-accent);
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-size: var(--fs-h3);
   font-variant-numeric: lining-nums;
 }
@@ -596,18 +534,15 @@ button.stash-person {
   justify-items: center;
   padding: 0 12px 14px;
 }
-.stash-plate > .stash-picture {
-  height: 8rem;
-}
-.stash-plate > .stash-picture > .item-art {
-  width: 9rem;
-  height: 9rem;
+.stash-plate > .thing {
+  --thing-size: 9rem;
+  margin-block: -0.5rem;
 }
 .stash-plate-gold,
 .stash-plate-word {
   margin: 0;
-  color: var(--stash-gold);
-  font-family: Georgia, Cambria, serif;
+  color: var(--wood-gold);
+  font-family: var(--font-title);
   font-size: var(--fs-display);
   font-weight: 700;
   font-variant-numeric: lining-nums;
@@ -617,7 +552,7 @@ button.stash-person {
   text-shadow: 0 1px 5px #000;
 }
 .stash-plate-word {
-  color: var(--stash-ink);
+  color: var(--wood-ink);
   font-size: var(--fs-h2);
 }
 .stash-plate[data-small] {
@@ -627,13 +562,9 @@ button.stash-person {
   justify-content: center;
   padding-block: 0;
 }
-.stash-plate[data-small] > .stash-picture {
-  width: 5.5rem;
-  height: 5.25rem;
-}
-.stash-plate[data-small] .item-art {
-  width: 5.75rem;
-  height: 5.75rem;
+.stash-plate[data-small] > .thing {
+  --thing-size: 5.75rem;
+  margin: -0.25rem -0.125rem;
 }
 .stash-plate[data-small] > .stash-plate-gold {
   font-size: var(--fs-stat);
@@ -670,7 +601,7 @@ button.stash-person {
   border-top: 1px solid var(--app-border);
 }
 .stash-stays > b {
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-size: var(--fs-h3);
   font-variant-numeric: lining-nums;
 }
@@ -690,7 +621,7 @@ button.stash-person {
 .stash-journal h2 {
   margin: 0;
   scroll-margin-top: 16px;
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-size: var(--fs-h3);
   font-weight: 500;
 }
@@ -731,29 +662,14 @@ button.stash-person {
   position: absolute;
   right: 0;
   bottom: -3px;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   overflow: hidden;
-  border-radius: 7px;
+  border-radius: var(--r-2);
   background: #1c120a;
   box-shadow:
     0 0 0 2px var(--app-bg),
     0 0 0 3px var(--app-border);
-}
-.stash-move-thing .stash-picture > img.item-art,
-.stash-move-thing .stash-picture > img:not(.item-art) {
-  width: 30px;
-  height: 30px;
-  border-radius: 0;
-  box-shadow: none;
-  filter: none;
-  mix-blend-mode: normal;
-  -webkit-mask: none;
-  mask: none;
-}
-.stash-move-thing .stash-picture > svg {
-  width: 20px;
-  height: 20px;
 }
 .stash-move-text {
   display: grid;
@@ -771,7 +687,7 @@ button.stash-person {
 }
 .stash-move-gold {
   margin-inline-start: auto;
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-weight: 700;
   font-variant-numeric: lining-nums;
   white-space: nowrap;
@@ -798,7 +714,7 @@ button.stash-person {
   width: min(560px, calc(100vw - var(--aside-w) - 24px));
   padding: 8px 6px 8px 16px;
   border: 1px solid var(--app-accent);
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: var(--app-raised);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }

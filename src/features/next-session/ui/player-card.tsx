@@ -249,7 +249,6 @@ export function PlayerCard({
           key={choice}
           data-spot={choice}
           variant={choice === 'yes' && view.fillYes ? 'filled' : 'default'}
-          className={controls === 'edit' ? 'select-toggle' : undefined}
           aria-pressed={controls === 'edit' ? choice === answer : undefined}
           leftSection={
             choice === 'yes' ? (

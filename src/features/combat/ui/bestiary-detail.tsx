@@ -9,7 +9,6 @@ import {
   FilePenLine,
   Pencil,
   SlidersHorizontal,
-  Swords,
   Trash2,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -26,6 +25,7 @@ import { itemArt, type useCreatureCatalog } from './creatures'
 import type { useEncounterAdd } from './encounter-add'
 import { VersionNote } from './official-bestiary'
 import { creatureSource } from './creature-source'
+import { CrossedSwordsGlyph } from '@/shared/ui/glyphs/drawings/crossed-swords'
 
 /**
  * One creature's stat block, in the table order (the numbers first, then the actions, then the
@@ -197,7 +197,7 @@ export function CreatureDetail({
             <Button
               className="bst-action-primary"
               data-bst-add
-              leftSection={<Swords size={16} aria-hidden="true" />}
+              leftSection={<CrossedSwordsGlyph size={18} aria-hidden="true" />}
               onClick={(e) => onAdd(e.currentTarget)}
             >
               {t('bestiary.addToEncounter')}
@@ -219,7 +219,7 @@ export function CreatureDetail({
           <Menu.Dropdown>
             {target && !encounterId && (
               <Menu.Item
-                leftSection={<Swords size={16} aria-hidden="true" />}
+                leftSection={<CrossedSwordsGlyph size={18} aria-hidden="true" />}
                 onClick={() => onAdd(fromMenu())}
               >
                 {t('bestiary.add.another')}

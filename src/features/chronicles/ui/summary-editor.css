@@ -5,7 +5,7 @@
 .sum-editor,
 .sum-box,
 .sum-clash {
-  --sum-font: 'Literata Variable', Georgia, Cambria, serif;
+  --sum-font: var(--font-book);
   /* The pen notice is the Libro's (book.css); its ribbon is set there per theme. */
   --ribbon: #b8493a;
 }
@@ -43,10 +43,7 @@ html[data-mantine-color-scheme='light'] :is(.sum-editor, .sum-clash) {
 .sum-bar h1 {
   margin: 0;
   /* Large text on a phone: the two actions keep their words, the title takes what is left. */
-  font:
-    600 min(1.0625rem, 4.1vw) / 1.25 Georgia,
-    Cambria,
-    serif;
+  font: 600 min(1.0625rem, 4.1vw) / 1.25 var(--font-title); /* style-ok: grows with the window */
   text-align: center;
   overflow-wrap: anywhere;
 }
@@ -55,7 +52,7 @@ html[data-mantine-color-scheme='light'] :is(.sum-editor, .sum-clash) {
   padding: 10px 16px;
   border-top: 1px solid var(--app-border);
   background: var(--app-raised);
-  font-size: 0.9375rem;
+  font-size: var(--fs-15);
 }
 .sum-line.is-over {
   color: var(--mantine-color-error);
@@ -63,7 +60,7 @@ html[data-mantine-color-scheme='light'] :is(.sum-editor, .sum-clash) {
 }
 .sum-sheet {
   border: 1px solid var(--app-border);
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: var(--app-surface);
   overflow: clip;
 }
@@ -84,7 +81,7 @@ html[data-mantine-color-scheme='light'] :is(.sum-editor, .sum-clash) {
 .sum-field {
   width: 100%;
   padding: 6px 4px;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   background: transparent;
   color: var(--app-text);
   font-family: var(--sum-font);
@@ -102,12 +99,12 @@ html[data-mantine-color-scheme='light'] :is(.sum-editor, .sum-clash) {
 }
 .sum-title {
   min-height: 44px;
-  font-size: 1.6rem;
+  font-size: var(--fs-28);
   font-weight: 600;
   line-height: 1.2;
 }
 .sum-text {
-  font-size: 1.0625rem;
+  font-size: var(--fs-17);
   line-height: 1.62;
   margin-bottom: 8px;
 }
@@ -122,7 +119,7 @@ html[data-mantine-color-scheme='light'] :is(.sum-editor, .sum-clash) {
   border-top: 1px dashed color-mix(in srgb, var(--app-text) 45%, var(--app-surface));
   background: transparent;
   color: var(--app-muted);
-  font: italic 400 1.0625rem/1.3 var(--sum-font);
+  font: italic 400 var(--fs-17)/1.3 var(--sum-font);
   text-align: start;
   cursor: pointer;
 }
@@ -138,7 +135,7 @@ html[data-mantine-color-scheme='light'] :is(.sum-editor, .sum-clash) {
 .sum-prompt:focus-visible {
   outline: 3px solid var(--app-focus);
   outline-offset: -1px;
-  border-radius: 6px;
+  border-radius: var(--r-2);
 }
 .sum-foot {
   display: flex;
@@ -160,7 +157,7 @@ html[data-mantine-color-scheme='light'] :is(.sum-editor, .sum-clash) {
   width: 64px;
   height: 48px;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   background: var(--app-raised);
 }
 .sum-thumb > * {
@@ -178,7 +175,7 @@ html[data-mantine-color-scheme='light'] :is(.sum-editor, .sum-clash) {
 }
 .sum-count {
   color: var(--app-muted);
-  font-size: 0.875rem;
+  font-size: var(--fs-meta);
   font-variant-numeric: tabular-nums;
 }
 .sum-count[data-level='near'],
@@ -209,7 +206,7 @@ html[data-mantine-color-scheme='light'] :is(.sum-editor, .sum-clash) {
   background: var(--input-bg, var(--app-raised));
 }
 .is-fields .sum-title {
-  font-size: 1.25rem;
+  font-size: var(--fs-20);
 }
 .is-fields .sum-text {
   margin-bottom: 0;
@@ -237,7 +234,7 @@ html[data-mantine-color-scheme='light'] :is(.sum-editor, .sum-clash) {
 .sum-read h2,
 .sum-version-title {
   margin: 0;
-  font: 600 1.35rem/1.25 var(--sum-font);
+  font: 600 var(--fs-22)/1.25 var(--sum-font);
   overflow-wrap: anywhere;
 }
 .sum-version-title.is-untitled {
@@ -248,7 +245,7 @@ html[data-mantine-color-scheme='light'] :is(.sum-editor, .sum-clash) {
 .sum-read p,
 .sum-version-text {
   margin: 0;
-  font: 400 1.0625rem/1.62 var(--sum-font);
+  font: 400 var(--fs-17)/1.62 var(--sum-font);
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
@@ -260,13 +257,13 @@ html[data-mantine-color-scheme='light'] :is(.sum-editor, .sum-clash) {
 }
 .sum-clash > h2 {
   margin: 0;
-  font: 600 1.35rem/1.25 var(--sum-font);
+  font: 600 var(--fs-22)/1.25 var(--sum-font);
   overflow-wrap: anywhere;
 }
 .sum-clash > h2:focus-visible {
   outline: 3px solid var(--app-focus);
   outline-offset: 4px;
-  border-radius: 4px;
+  border-radius: var(--r-1);
 }
 .sum-versions {
   display: grid;
@@ -286,10 +283,10 @@ html[data-mantine-color-scheme='light'] :is(.sum-editor, .sum-clash) {
 .sum-version h3 {
   margin: 0;
   color: var(--app-muted);
-  font: 600 0.875rem/1.3 var(--mantine-font-family);
+  font: 600 var(--fs-meta)/1.3 var(--mantine-font-family);
 }
 .sum-version-title {
-  font-size: 1.15rem;
+  font-size: var(--fs-20);
 }
 .sum-choice {
   display: flex;
@@ -312,7 +309,7 @@ html[data-mantine-color-scheme='light'] :is(.sum-editor, .sum-clash) {
     border-left: 1px solid var(--app-border);
   }
   .sum-title {
-    font-size: 1.9rem;
+    font-size: var(--fs-32);
   }
 }
 

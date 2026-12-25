@@ -37,4 +37,5 @@ export const designEs = {
   'sheet.conditionsHint': 'Toca una condición para activarla o quitarla.',
   'wizard.hitDieShort': 'd{{die}}',
   'wizard.savesShort': 'Salv. {{saves}}',
+  'design.quantity': 'Cantidad:',
 } satisfies Record<keyof typeof designEn, string>

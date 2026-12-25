@@ -1,8 +1,6 @@
 import {
   CalendarDays,
-  Coins,
   Eye,
-  Gift,
   LayoutDashboard,
   NotebookTabs,
   Plus,
@@ -11,7 +9,6 @@ import {
   UserPlus,
   type LucideIcon,
 } from 'lucide-react'
-import { SackIcon } from '@/shared/ui/sack-icon'
 import {
   campaignModules,
   dmPanelIcons,
@@ -24,11 +21,14 @@ import {
 } from '@/features/campaigns'
 import type { SearchEntryOf, SearchRole } from './types'
 import { viewPlayerAction } from './view-player'
+import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
+import { GiftGlyph } from '@/shared/ui/glyphs/drawings/gift'
+import { SackGlyph } from '@/shared/ui/glyphs/drawings/sack'
 
 /** The actions a DM repeats: the panel that runs each one and the `?do=` it consumes once. */
 const actions = [
   { id: 'invite', label: 'members.invite', icon: UserPlus, place: 'members', run: 'invite' },
-  { id: 'loot', label: 'loot.open', icon: Gift, place: 'items', run: 'loot' },
+  { id: 'loot', label: 'loot.open', icon: GiftGlyph, place: 'items', run: 'loot' },
   { id: 'newCreature', label: 'bestiary.new', icon: Plus, place: 'bestiary', run: 'new' },
   { id: 'newItem', label: 'catalogue.create', icon: Plus, place: 'items', run: 'new' },
 ] as const satisfies readonly {
@@ -99,10 +99,10 @@ export function goDocs(input: GoInput): SearchEntryOf<'go'>[] {
     .filter(
       ({ key, implemented }) => implemented && (input.role === 'dm' || input.modules.includes(key)),
     )
-    .map(({ key, path, label, icon }) =>
+    .map(({ key, path, label, glyph }) =>
       doc(`screen-${key}`, label, `search.kw.${key}`, {
         to: `/campaign/${campaignId}${path}`,
-        icon,
+        icon: glyph,
         place: 'screen',
       }),
     )
@@ -121,7 +121,7 @@ export function goDocs(input: GoInput): SearchEntryOf<'go'>[] {
       0,
       doc('screen-stash', 'stash.title', 'search.kw.stash', {
         to: `/campaign/${campaignId}/inventory?view=stash`,
-        icon: SackIcon,
+        icon: SackGlyph,
         place: 'screen',
       }),
     )
@@ -154,7 +154,7 @@ export function goDocs(input: GoInput): SearchEntryOf<'go'>[] {
   }
   const reward = doc('action-reward', 'switcher.reward', 'switcher.kw.reward', {
     to: here('reward'),
-    icon: Coins,
+    icon: CoinsGlyph,
     place: 'action',
   })
   // RYT-266: something new to show, over whatever screen the DM is on. Found by its words: one more

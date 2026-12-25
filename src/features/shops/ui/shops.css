@@ -15,7 +15,7 @@
   min-height: 104px;
   padding: 12px 8px 10px;
   border: 1px solid var(--app-border);
-  border-radius: 14px;
+  border-radius: var(--r-3);
   background: var(--app-surface);
   color: var(--app-text);
   text-align: center;
@@ -52,7 +52,7 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: var(--app-raised);
   color: var(--app-accent);
 }
@@ -94,7 +94,7 @@
 /* What a type stocks, editable before saving. */
 .stock-review {
   border: 1px solid var(--app-border);
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: var(--app-surface);
 }
 .stock-review-toggle {
@@ -105,7 +105,7 @@
   width: 100%;
   min-height: 48px;
   padding: 0 14px;
-  border-radius: 12px;
+  border-radius: var(--r-3);
   font-weight: 600;
   color: var(--app-text);
 }
@@ -167,7 +167,7 @@
   flex: 0 0 auto;
   width: 40px;
   height: 40px;
-  border-radius: 10px;
+  border-radius: var(--r-2);
   overflow: hidden;
   background: var(--app-raised);
   color: var(--app-accent);
@@ -198,7 +198,7 @@
  */
 .shop-banner-card {
   border: 1px solid var(--app-border);
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--r-2);
   background: var(--app-surface);
   overflow: hidden;
 }
@@ -337,7 +337,7 @@
   min-height: 88px;
   padding: 12px 14px;
   border: 2px dashed var(--app-border);
-  border-radius: 14px;
+  border-radius: var(--r-3);
   background: var(--app-surface);
   cursor: pointer;
   transition:
@@ -360,7 +360,7 @@
   flex-shrink: 0;
   width: 56px;
   height: 56px;
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: var(--app-raised);
   color: var(--app-accent);
 }
@@ -383,7 +383,7 @@
   max-height: min(16.25rem, 33vh);
   padding: 0;
   border: 1px solid var(--app-border);
-  border-radius: 12px;
+  border-radius: var(--r-3);
   overflow: hidden;
   background: var(--app-raised);
   cursor: zoom-in;
@@ -409,7 +409,7 @@
   gap: 6px;
   min-height: 44px;
   padding: 0 12px;
-  border-radius: 10px;
+  border-radius: var(--r-2);
   font-weight: 600;
   cursor: pointer;
 }
@@ -552,7 +552,7 @@
   min-height: 32px;
   padding: 0 10px;
   border: 1px solid rgb(245 235 214 / 0.55);
-  border-radius: 8px;
+  border-radius: var(--r-2);
   background: rgb(var(--banner-scrim) / 0.72);
   color: var(--banner-ink);
   font-size: var(--fs-meta);
@@ -643,7 +643,7 @@
   gap: 10px;
   padding: 8px 12px;
   border: 1px dashed var(--app-border);
-  border-radius: 10px;
+  border-radius: var(--r-2);
   color: var(--app-text);
   line-height: 1.45;
   overflow-wrap: anywhere;

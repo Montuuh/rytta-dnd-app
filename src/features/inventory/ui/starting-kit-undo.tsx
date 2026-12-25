@@ -189,7 +189,7 @@ export function StartingKitUndo({
             </Button>
             <Button
               data-mantine-stop-propagation="true"
-              className="danger-solid"
+              color="red"
               loading={undo.isPending}
               onClick={() => void run()}
             >

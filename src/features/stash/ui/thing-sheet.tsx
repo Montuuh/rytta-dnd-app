@@ -2,14 +2,13 @@ import { useId, useState, type ComponentProps, type ReactNode } from 'react'
 import { Button, UnstyledButton } from '@mantine/core'
 import { Check, ChevronDown } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Stepper, type InventoryPage } from '@/features/inventory'
+import { ItemThing, Stepper, type InventoryPage } from '@/features/inventory'
 import { localizedName } from '@/shared/lib/translations'
 import type { StashWriter } from '../api'
 import type { Stash, StashPerson } from '../domain/stash'
 import { thingName, type StashThing } from '../domain/things'
 import { Face, PersonName } from './face'
 import { ActButton, StashSheet, WriteFailure } from './parts'
-import { ThingPicture } from './thing-picture'
 import { useKept } from './use-kept'
 
 const takeFocus = (button: HTMLButtonElement | null) => button?.focus()
@@ -100,13 +99,8 @@ export function ThingSheet({
           size={132}
           value={stash.dm}
           picture={
-            <div className="stash-readout-wood stash-wood">
-              <ThingPicture
-                item={thing.definition}
-                image={thing.image_path}
-                size={132}
-                viewable={name}
-              />
+            <div className="stash-readout-wood wood">
+              <ItemThing item={thing.definition} image={thing.image_path} viewable={name} />
             </div>
           }
           lead={

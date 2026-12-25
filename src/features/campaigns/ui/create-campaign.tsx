@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import { Alert, Button, Group, Radio, Switch, Text, Textarea, TextInput } from '@mantine/core'
 import { useForm } from '@mantine/form'
 import { useQuery } from '@tanstack/react-query'
-import { Check, Eye, EyeOff, Package, X } from 'lucide-react'
+import { Check, Eye, EyeOff, X } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Modal } from '@/shared/ui/overlays'
@@ -36,6 +36,7 @@ import {
 } from '../domain/module-presets'
 import { CoverPicker } from './cover-picker'
 import { campaignModules, moduleGroups } from './module-catalog'
+import { ChestGlyph } from '@/shared/ui/glyphs/drawings/chest'
 import './create-campaign.css'
 
 const presets = ['full', 'essential', 'custom'] as const satisfies readonly ModulePreset[]
@@ -324,7 +325,7 @@ export function CreateCampaignDialog({
                     {group.modules.map((key) => {
                       const module = moduleByKey.get(key)
                       if (!module) return null
-                      const { label, icon: Icon } = module
+                      const { label, glyph: Icon } = module
                       return (
                         <Switch
                           key={key}
@@ -337,7 +338,7 @@ export function CreateCampaignDialog({
                           offLabel={<EyeOff size={14} aria-hidden="true" />}
                           label={
                             <span className="create-module-name">
-                              <Icon size={18} aria-hidden="true" />
+                              <Icon size={20} aria-hidden="true" />
                               {t(label)}
                             </span>
                           }
@@ -372,7 +373,7 @@ export function CreateCampaignDialog({
             {chosen &&
               (noItems ? (
                 <Text size="sm" c="dimmed" className="create-quiet">
-                  <Package size={16} aria-hidden="true" />
+                  <ChestGlyph size={18} aria-hidden="true" />
                   {t('start.basic.none')}
                 </Text>
               ) : (

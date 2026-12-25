@@ -1,0 +1,44 @@
+.rarity-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  color: var(--app-text);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.rarity-mark > svg {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+}
+[data-rarity='common'] {
+  --rarity: var(--rarity-common);
+}
+[data-rarity='uncommon'] {
+  --rarity: var(--rarity-uncommon);
+}
+[data-rarity='rare'] {
+  --rarity: var(--rarity-rare);
+}
+[data-rarity='very_rare'] {
+  --rarity: var(--rarity-very_rare);
+}
+[data-rarity='legendary'] {
+  --rarity: var(--rarity-legendary);
+}
+[data-rarity='artifact'] {
+  --rarity: var(--rarity-artifact);
+}
+/* The stone is darker than its edges: the edge, in the whole colour, is what reads on any ground. */
+.rarity-mark-stone {
+  fill: color-mix(in srgb, var(--rarity) 52%, black);
+}
+.rarity-mark-light {
+  fill: color-mix(in srgb, var(--rarity) 78%, white);
+}
+.rarity-mark-edge {
+  fill: none;
+  stroke: var(--rarity);
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}

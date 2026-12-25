@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Button, Checkbox, Chip, Radio, Switch, Textarea, TextInput } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
-import { Store } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { newRequestId } from '@/shared/lib/request-id'
@@ -38,6 +37,7 @@ import { useStartMarketEvent } from '../../market-api'
 import { Stepper } from '../stepper'
 import { PriceRows } from './price-rows'
 import { useMarketText } from './use-market-text'
+import { ShopGlyph } from '@/shared/ui/glyphs/drawings/shop'
 import './market.css'
 
 type Choice = TemplateKey | 'blank'
@@ -257,7 +257,7 @@ export function NewEventSheet({
         <Empty className="mk-empty tw:border tw:border-border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <Store aria-hidden="true" />
+              <ShopGlyph aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle>{t('market.shops.empty.title')}</EmptyTitle>
             <EmptyDescription>{t('market.shops.empty.body')}</EmptyDescription>

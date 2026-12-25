@@ -5,7 +5,7 @@
   background: var(--app-surface);
 }
 .show-sheet-title {
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-size: var(--fs-h2);
   font-weight: 600;
   line-height: 1.2;
@@ -57,7 +57,7 @@
   overflow: hidden;
   width: 72px;
   height: 88px;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   background: var(--app-raised);
   color: var(--app-muted);
 }
@@ -86,7 +86,7 @@
 }
 .show-what-title .mantine-TextInput-input {
   min-height: 44px;
-  font-size: max(1rem, 16px);
+  font-size: max(1rem, 16px); /* style-ok: under 16px a phone zooms into the field */
 }
 .show-what-words {
   display: grid;
@@ -100,7 +100,7 @@
 }
 .show-what-words > b {
   font-family: var(--mantine-font-family-headings);
-  font-size: 1.125rem;
+  font-size: var(--fs-18);
   font-weight: 600;
   line-height: 1.25;
 }
@@ -154,7 +154,7 @@
   justify-items: center;
   align-content: start;
   padding: 6px 2px 8px;
-  border-radius: 10px;
+  border-radius: var(--r-2);
   line-height: 1.2;
   text-align: center;
   cursor: pointer;
@@ -177,7 +177,7 @@
   overflow: hidden;
   max-width: 100%;
   margin-top: 6px;
-  font-size: 0.9375rem;
+  font-size: var(--fs-15);
   font-weight: 700;
   overflow-wrap: normal;
   -webkit-box-orient: vertical;

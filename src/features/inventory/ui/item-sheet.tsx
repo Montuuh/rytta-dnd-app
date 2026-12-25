@@ -6,11 +6,9 @@ import {
   Bookmark,
   BookmarkCheck,
   Ellipsis,
-  Gift,
   GitMerge,
   Pencil,
   SmartphoneNfc,
-  Store,
   Trash2,
   Users,
   X,
@@ -33,6 +31,8 @@ import { ItemReadout } from './item-readout'
 import { NoCharacters } from './no-characters'
 import { useItemText } from './item-text'
 import { Stepper } from './stepper'
+import { GiftGlyph } from '@/shared/ui/glyphs/drawings/gift'
+import { ShopGlyph } from '@/shared/ui/glyphs/drawings/shop'
 import './item-sheet.css'
 
 /**
@@ -174,7 +174,7 @@ export function ItemSheet({
       <Button
         size="md"
         className="item-sheet-give"
-        leftSection={<Gift size={18} aria-hidden="true" />}
+        leftSection={<GiftGlyph size={20} aria-hidden="true" />}
         onClick={() => goTo('give')}
       >
         {t('store.give')}
@@ -202,7 +202,7 @@ export function ItemSheet({
           </Menu.Target>
           <Menu.Dropdown>
             {(item.origin !== 'player' || item.value_gp !== null) && (
-              <Menu.Item leftSection={<Store size={18} aria-hidden="true" />} onClick={onShop}>
+              <Menu.Item leftSection={<ShopGlyph size={20} aria-hidden="true" />} onClick={onShop}>
                 {t('catalogue.addToShop')}
               </Menu.Item>
             )}

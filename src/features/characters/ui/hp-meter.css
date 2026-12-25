@@ -3,7 +3,7 @@
   --hp-tone: var(--success);
   display: flex;
   height: 8px;
-  border-radius: 999px;
+  border-radius: var(--r-round);
   overflow: hidden;
   background: color-mix(in srgb, var(--app-text) 12%, var(--app-bg));
 }

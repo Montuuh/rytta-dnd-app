@@ -12,7 +12,7 @@ import {
   Title,
 } from '@mantine/core'
 import type { UseQueryResult } from '@tanstack/react-query'
-import { BookOpen, Copy, NotebookPen } from 'lucide-react'
+import { Copy, NotebookPen } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { Modal } from '@/shared/ui/overlays'
@@ -21,6 +21,7 @@ import { isCombatErrorCode, type Combatant } from '../domain/combat'
 import { encounterBalance, type BalanceCreature, type BalanceMember } from '../domain/difficulty'
 import type { EncounterPlan, EncounterPlanInput } from '../domain/session'
 import { useDuplicateEncounterPlan, useSaveEncounterPlan } from '../session-api'
+import { DragonGlyph } from '@/shared/ui/glyphs/drawings/dragon'
 
 type PrepProps = {
   campaignId: string
@@ -107,7 +108,7 @@ export function EncounterPreparation(props: PrepProps) {
           className="bld-link"
           to={`/campaign/${campaignId}/members?panel=bestiary&encounter=${encounterId}`}
         >
-          <BookOpen size={16} aria-hidden="true" />
+          <DragonGlyph size={18} aria-hidden="true" />
           {t('builder.plan.bestiary')}
         </Anchor>
       </Group>

@@ -116,7 +116,6 @@ import {
   type Thread,
   type ThreadMap,
 } from '../domain/threads'
-import '@fontsource-variable/literata/wght.css'
 import { useChronicleBatch, useThreadMap, useThreadWrites } from '../threads-api'
 import { noticeShown, noticesRoot, useUndoNotice } from './feedback'
 import { ZoneRing } from './zone-ring'

@@ -6,30 +6,17 @@ import { useTranslation } from 'react-i18next'
 import { CopyArtPrompt } from '@/shared/ui/copy-art-prompt'
 import { useShow } from '@/shared/ui/show-context'
 import {
-  Beer,
-  Bell,
-  Castle,
-  CloudLightning,
-  CloudRain,
-  Coins,
-  DoorOpen,
-  Flame,
   ImageUp,
-  Mountain,
   Music,
   Play,
   Plus,
   Search,
   SmartphoneNfc,
   Square,
-  Swords,
   Trash2,
-  TreePine,
   Upload,
-  Users,
   Volume2,
   VolumeX,
-  Waves,
 } from 'lucide-react'
 import { useAuth } from '@/features/auth'
 import { usePicture } from '@/shared/ui/use-picture'
@@ -66,6 +53,19 @@ import { propCategories, propLibrary, type PropCategory } from '../domain/props'
 import { groundColors, tokenColorValues } from './palette'
 import { PropIcon } from './prop-art'
 import type { TableAudio } from '../audio/engine'
+import { CampfireGlyph } from '@/shared/ui/glyphs/drawings/campfire'
+import { CastleGlyph } from '@/shared/ui/glyphs/drawings/castle'
+import { CaveGlyph } from '@/shared/ui/glyphs/drawings/cave'
+import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
+import { CrossedSwordsGlyph } from '@/shared/ui/glyphs/drawings/crossed-swords'
+import { DoorGlyph } from '@/shared/ui/glyphs/drawings/door'
+import { GongGlyph } from '@/shared/ui/glyphs/drawings/gong'
+import { MugGlyph } from '@/shared/ui/glyphs/drawings/mug'
+import { PartyGlyph } from '@/shared/ui/glyphs/drawings/party'
+import { PineGlyph } from '@/shared/ui/glyphs/drawings/pine'
+import { RainGlyph } from '@/shared/ui/glyphs/drawings/rain'
+import { StormGlyph } from '@/shared/ui/glyphs/drawings/storm'
+import { WaveGlyph } from '@/shared/ui/glyphs/drawings/wave'
 import './story-panel.css'
 
 /** One glyph per table sound, so the keys read apart at a glance. */
@@ -75,22 +75,22 @@ const storyFit = 900
 /** A drawn glyph per ambience, so the choice reads without the word. */
 const ambienceGlyphs = {
   none: VolumeX,
-  dungeon: Castle,
-  cave: Mountain,
-  forest: TreePine,
-  rain: CloudRain,
-  storm: CloudLightning,
-  campfire: Flame,
-  tavern: Beer,
-  sea: Waves,
+  dungeon: CastleGlyph,
+  cave: CaveGlyph,
+  forest: PineGlyph,
+  rain: RainGlyph,
+  storm: StormGlyph,
+  campfire: CampfireGlyph,
+  tavern: MugGlyph,
+  sea: WaveGlyph,
 } as const
 
 const effectGlyphs = {
-  door: DoorOpen,
-  thunder: CloudLightning,
-  gong: Bell,
-  swords: Swords,
-  coins: Coins,
+  door: DoorGlyph,
+  thunder: StormGlyph,
+  gong: GongGlyph,
+  swords: CrossedSwordsGlyph,
+  coins: CoinsGlyph,
 }
 
 const normalize = (value: string) =>
@@ -229,7 +229,7 @@ export function TokensPanel({
               </Button>
               <Button
                 variant="default"
-                leftSection={<Users size={18} aria-hidden="true" />}
+                leftSection={<PartyGlyph size={20} aria-hidden="true" />}
                 disabled={!unplacedParty.length}
                 onClick={() => onPlace(unplacedParty.map(tokenFor))}
               >

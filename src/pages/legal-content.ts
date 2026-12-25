@@ -1,4 +1,5 @@
 import type { legalEn } from '@/shared/i18n/legal-en'
+import { glyphAuthors } from '@/shared/ui/glyphs/credits'
 
 export type LegalKey = keyof typeof legalEn
 
@@ -22,6 +23,8 @@ export type LegalBlock =
   | { type: 'who' }
   /** The SRD attribution is the app's existing licence text, quoted as is. */
   | { type: 'quote'; key: 'glossary.license' }
+  /** The people who drew the silhouettes, from the data written with them. */
+  | { type: 'glyph-authors' }
 export type LegalSection = { id: string; title: LegalKey; blocks: LegalBlock[] }
 export type LegalDocument = { title: LegalKey; intro: LegalKey; sections: LegalSection[] }
 
@@ -41,6 +44,34 @@ export function legalSegments(text: string, email: string | undefined): LegalSeg
   })
   return out
 }
+
+/** What a text names with a page of its own; the names are the same in both languages. */
+const linked = {
+  source: { text: 'game-icons.net', href: 'https://game-icons.net' },
+  licence: {
+    text: 'Creative Commons Attribution 3.0 (CC BY 3.0)',
+    href: 'https://creativecommons.org/licenses/by/3.0/',
+  },
+}
+export const legalNames = { source: linked.source.text, licence: linked.licence.text }
+
+export type LegalPart = { text: string; href?: string }
+/** A filled text in pieces: the contact address and the names above lead somewhere. */
+export function legalParts(text: string, email: string | undefined): LegalPart[] {
+  return legalSegments(text, email).flatMap(({ text, mailto }): LegalPart[] => {
+    if (mailto) return [{ text, href: `mailto:${mailto}` }]
+    const link = Object.values(linked).find((item) => text.includes(item.text))
+    if (!link) return [{ text }]
+    const at = text.indexOf(link.text)
+    return [{ text: text.slice(0, at) }, link, { text: text.slice(at + link.text.length) }].filter(
+      (part) => part.text,
+    )
+  })
+}
+
+export const legalGlyphAuthors: LegalPart[] = Object.values(glyphAuthors).map(({ name, link }) =>
+  link ? { text: name, href: link } : { text: name },
+)
 
 const p = (key: LegalKey): LegalBlock => ({ type: 'p', key })
 const ul = (...keys: LegalKey[]): LegalBlock => ({ type: 'ul', keys })
@@ -150,6 +181,15 @@ export const legalDocuments: Record<LegalKind, LegalDocument> = {
         blocks: [p('legal.terms.srd.p1'), { type: 'quote', key: 'glossary.license' }],
       },
       { id: 'art', title: 'legal.terms.art.title', blocks: [p('legal.terms.art.p1')] },
+      {
+        id: 'credits',
+        title: 'legal.terms.credits.title',
+        blocks: [
+          p('legal.terms.credits.p1'),
+          { type: 'glyph-authors' },
+          p('legal.terms.credits.p2'),
+        ],
+      },
       { id: 'end', title: 'legal.terms.end.title', blocks: [p('legal.terms.end.p1')] },
       {
         id: 'liability',

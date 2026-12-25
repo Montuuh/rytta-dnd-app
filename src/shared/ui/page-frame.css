@@ -10,9 +10,11 @@ html:not([lang='en']) .page-shape-title > [lang='en'] {
 .page-frame-account {
   width: 95px;
   height: 44px;
-  border: 1px solid var(--app-border);
-  border-radius: var(--mantine-radius-md);
-  background: var(--app-raised);
+  border-radius: var(--r-2);
+  background: var(--leather-body);
+  box-shadow:
+    0 0 0 1px var(--leather-edge),
+    var(--leather-shadow);
 }
 
 .page-shape,
@@ -27,11 +29,24 @@ html:not([lang='en']) .page-shape-title > [lang='en'] {
 }
 .page-shape .page-shape-title {
   margin: 0;
-  font-family: Georgia, Cambria, serif;
-  font-size: var(--mantine-h1-font-size, 2.125rem);
+  font-family: var(--font-title);
+  font-size: var(
+    --mantine-h1-font-size,
+    2.125rem
+  ); /* style-ok: the heading before the theme is in */
   font-weight: 500;
   line-height: var(--mantine-h1-line-height, 1.3);
   letter-spacing: -0.5px;
+}
+/* The shape has no word in the text's face: an unseen letter asks for it, so that it is there when the
+   application draws its first buttons and they do not change width a moment later. */
+.page-shape::before {
+  content: 'a';
+  position: absolute;
+  /* By its name: until the application runs, the page's own face is the system's. */
+  font-family: 'Inter Variable';
+  opacity: 0;
+  pointer-events: none;
 }
 .page-shape-create {
   width: 185px;
@@ -51,7 +66,7 @@ html:not([lang='en']) .page-shape-title > [lang='en'] {
 .page-shape-card {
   overflow: hidden;
   border: 1px solid var(--app-border);
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--r-2);
   background: var(--app-surface);
 }
 .page-shape-cover {

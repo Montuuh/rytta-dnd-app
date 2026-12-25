@@ -2,7 +2,7 @@ import { formatGp } from '@/shared/lib/money'
 import { localizedName } from '@/shared/lib/translations'
 import { Alert, Button, Text } from '@mantine/core'
 import { Modal } from '@/shared/ui/overlays'
-import { Check, Coins, Handshake } from 'lucide-react'
+import { Check, Handshake } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ItemIcon } from '@/features/inventory'
 import {
@@ -13,6 +13,7 @@ import {
   type TradeErrorCode,
   type TradeSummarySide,
 } from '../domain/trade'
+import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
 
 const inviteWindowMs = 120_000
 
@@ -122,7 +123,7 @@ function SummaryList({ side }: { side: TradeSummarySide | undefined }) {
       {side.gold > 0 && (
         <li>
           <span className="trade-summary-icon gold" aria-hidden="true">
-            <Coins size={20} />
+            <CoinsGlyph size={22} />
           </span>
           <span>{t('trade.window.gp', { gold: formatGp(side.gold, i18n.language) })}</span>
         </li>

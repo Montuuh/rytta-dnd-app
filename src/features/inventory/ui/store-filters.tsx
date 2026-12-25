@@ -67,7 +67,7 @@ export function StoreFilters({
         </p>
         <SegmentedControl
           fullWidth
-          className="ink-seg wrap-segments"
+          className="wrap-segments"
           aria-labelledby="store-filter-price"
           value={filter.price}
           onChange={(price) => set({ price: price as StorePrice })}

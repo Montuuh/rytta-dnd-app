@@ -4,6 +4,7 @@ export { PortraitPlate } from './ui/portrait-plate'
 export { SheetAttacks } from './ui/sheet-attacks'
 export { inventoryQuery, useCampaignPortraits, useCopyPackPictures } from './api'
 export { ItemIcon } from './ui/item-icon'
+export { ItemThing } from './ui/item-thing'
 export { EmptyPanel } from './ui/empty-panel'
 export { useItemPicture } from './ui/item-picture'
 export {

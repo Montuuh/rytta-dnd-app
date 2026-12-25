@@ -9,7 +9,7 @@
   align-items: center;
   padding: 14px 16px;
   border: 1px solid var(--app-accent);
-  border-radius: 16px;
+  border-radius: var(--r-3);
   background: color-mix(in srgb, var(--app-accent) 9%, var(--app-surface));
 }
 
@@ -21,8 +21,8 @@
   gap: 0;
   width: 56px;
   height: 64px;
-  font-family: Georgia, Cambria, serif;
-  font-size: 1.125rem;
+  font-family: var(--font-title);
+  font-size: var(--fs-18);
   line-height: 1.1;
   color: var(--app-accent);
   background: color-mix(in srgb, var(--app-accent) 16%, var(--app-raised));
@@ -30,7 +30,7 @@
 }
 
 .levelup-prompt-seal > span:last-child {
-  font-size: 1.375rem;
+  font-size: var(--fs-22);
   font-weight: 700;
 }
 
@@ -79,7 +79,7 @@
   gap: 8px;
   min-height: 44px;
   font-size: var(--fs-stat);
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   color: var(--app-muted);
 }
 
@@ -104,8 +104,8 @@
 }
 
 .levelup-who-levels {
-  font-family: Georgia, Cambria, serif;
-  font-size: 1.25rem;
+  font-family: var(--font-title);
+  font-size: var(--fs-20);
   color: var(--app-accent);
   white-space: nowrap;
 }
@@ -123,7 +123,7 @@
 .levelup-progress-bars span {
   flex: 1 1 0;
   height: 6px;
-  border-radius: 3px;
+  border-radius: var(--r-1);
   background: var(--app-border);
 }
 
@@ -179,7 +179,7 @@ html[data-mantine-color-scheme='dark'] .levelup-done.painted-words {
   margin-top: calc(-1 * var(--painting-rise) - 12px);
 }
 .levelup-done > .levelup-heading {
-  font-size: clamp(1.4rem, 1.25rem + 0.7vw, 1.75rem);
+  font-size: clamp(1.4rem, 1.25rem + 0.7vw, 1.75rem); /* style-ok: grows with the window */
 }
 html[data-mantine-color-scheme='light'] .levelup-emblem.page-painting {
   margin-inline: 0;
@@ -207,7 +207,7 @@ html[data-mantine-color-scheme='light'] .levelup-done.painted-words {
 .levelup-card {
   padding: 14px;
   border: 1px solid var(--app-border);
-  border-radius: 14px;
+  border-radius: var(--r-3);
   background: var(--app-surface);
 }
 
@@ -280,7 +280,7 @@ html[data-mantine-color-scheme='light'] .levelup-done.painted-words {
   min-height: 56px;
   padding: 10px 12px;
   border: 1px solid var(--app-border);
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: var(--app-surface);
   color: var(--app-text);
   cursor: pointer;
@@ -342,7 +342,7 @@ html[data-mantine-color-scheme='light'] .levelup-done.painted-words {
 
 .levelup-choice-value {
   flex: none;
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-size: var(--fs-stat);
   color: var(--app-accent);
 }
@@ -365,7 +365,7 @@ html[data-mantine-color-scheme='light'] .levelup-done.painted-words {
   justify-content: space-between;
   gap: 4px 12px;
   padding: 12px 14px;
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: var(--app-raised);
 }
 
@@ -378,7 +378,7 @@ html[data-mantine-color-scheme='light'] .levelup-done.painted-words {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 10px;
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-size: var(--fs-stat);
 }
 
@@ -433,7 +433,7 @@ html[data-mantine-color-scheme='light'] .levelup-done.painted-words {
 .levelup-changes {
   padding: 4px 14px;
   border: 1px solid var(--app-border);
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: var(--app-surface);
 }
 
@@ -462,7 +462,7 @@ html[data-mantine-color-scheme='light'] .levelup-done.painted-words {
   min-height: 56px;
   padding: 8px 12px;
   border: 1px solid var(--app-border);
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: var(--app-surface);
   color: var(--app-text);
   text-align: start;
@@ -491,7 +491,7 @@ html[data-mantine-color-scheme='light'] .levelup-done.painted-words {
 }
 
 .levelup-ability-score {
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   color: var(--app-muted);
 }
 
@@ -517,7 +517,7 @@ html[data-mantine-color-scheme='light'] .levelup-done.painted-words {
   gap: 6px;
   padding: 12px 14px;
   border: 1px solid var(--warn);
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: var(--warn-soft);
 }
 

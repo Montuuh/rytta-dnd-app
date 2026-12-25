@@ -17,7 +17,7 @@
 }
 .afg-result {
   border: 1px solid var(--app-border);
-  border-radius: 10px;
+  border-radius: var(--r-2);
   background: var(--app-surface);
   padding: 12px;
 }
@@ -38,7 +38,7 @@
 .afg-name {
   margin: 0;
   font-family: var(--mantine-font-family-headings);
-  font-size: 1.15rem;
+  font-size: var(--fs-20);
   font-weight: 650;
   line-height: 1.25;
   overflow-wrap: anywhere;
@@ -54,7 +54,7 @@
   color: var(--app-text);
   border: 1px solid color-mix(in srgb, var(--gold-accent) 60%, var(--app-border));
   background: var(--gold-soft);
-  border-radius: 8px;
+  border-radius: var(--r-2);
   padding: 8px 10px;
 }
 .afg-change {
@@ -87,14 +87,14 @@
   padding: 0;
   display: grid;
   gap: 8px;
-  border-radius: 10px;
+  border-radius: var(--r-2);
 }
 .afg-proposal {
   display: flex;
   align-items: center;
   gap: 10px;
   border: 1px solid var(--app-border);
-  border-radius: 10px;
+  border-radius: var(--r-2);
   background: var(--app-surface);
   padding: 10px 12px;
 }
@@ -125,7 +125,7 @@
 .afg-session h3 {
   margin: 8px 0 0;
   font-family: var(--mantine-font-family-headings);
-  font-size: 1rem;
+  font-size: var(--fs-body);
   font-weight: 650;
 }
 .afg-piece {

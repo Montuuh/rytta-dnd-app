@@ -1,16 +1,6 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import {
-  Castle,
-  Droplets,
-  EyeOff,
-  Heart,
-  HeartCrack,
-  HeartMinus,
-  HeartOff,
-  Skull,
-  type LucideIcon,
-} from 'lucide-react'
+import { EyeOff, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { usePackImagePath } from '@/shared/ui/pack-images-context'
@@ -21,6 +11,13 @@ import { creatureArtQuery, creatureArtUrl, type CreatureArt } from '@/features/b
 import { combatImageQuery } from '../api'
 import { monogram, type Combatant, type HpBand } from '../domain/combat'
 import { ArtViewer } from './art-viewer'
+import { BrokenHeartGlyph } from '@/shared/ui/glyphs/drawings/broken-heart'
+import { CastleGlyph } from '@/shared/ui/glyphs/drawings/castle'
+import { DropsGlyph } from '@/shared/ui/glyphs/drawings/drops'
+import { FallingGlyph } from '@/shared/ui/glyphs/drawings/falling'
+import { HalfHeartGlyph } from '@/shared/ui/glyphs/drawings/half-heart'
+import { HeartGlyph } from '@/shared/ui/glyphs/drawings/heart'
+import { SkullGlyph } from '@/shared/ui/glyphs/drawings/skull'
 
 type TokenSide = 'party' | 'ally' | 'enemy' | 'lair'
 
@@ -138,7 +135,7 @@ export function Token({
           />
         ) : side === 'lair' ? (
           // A place has no initials: the keep glyph (RYT-043 F6).
-          <Castle className="combat-token-glyph" aria-hidden="true" strokeWidth={2} />
+          <CastleGlyph className="combat-token-glyph" aria-hidden="true" strokeWidth={2} />
         ) : Glyph ? (
           <Glyph className="combat-token-glyph" aria-hidden="true" strokeWidth={2} />
         ) : (
@@ -236,11 +233,11 @@ export function CombatantToken({
 }
 
 const bandIcons: Record<HpBand, LucideIcon> = {
-  unhurt: Heart,
-  wounded: HeartMinus,
-  bloodied: Droplets,
-  critical: HeartCrack,
-  down: HeartOff,
+  unhurt: HeartGlyph,
+  wounded: HalfHeartGlyph,
+  bloodied: DropsGlyph,
+  critical: BrokenHeartGlyph,
+  down: FallingGlyph,
   unknown: EyeOff,
 }
 
@@ -261,7 +258,7 @@ export function BandMark({
   defeated?: boolean
   large?: boolean
 }) {
-  const Icon = defeated ? Skull : bandIcons[band]
+  const Icon = defeated ? SkullGlyph : bandIcons[band]
   return (
     <span className={`combat-band band-${defeated ? 'defeated' : band}${large ? ' is-large' : ''}`}>
       <span className="combat-band-seal" aria-hidden="true">

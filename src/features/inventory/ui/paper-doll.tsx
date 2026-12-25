@@ -25,21 +25,12 @@ import {
 } from '../domain/item'
 import { ItemIcon } from './item-icon'
 import { useItemPicture } from './item-picture'
+import { slotGlyphs } from './item-visuals'
+import { CrossedSwordsGlyph } from '@/shared/ui/glyphs/drawings/crossed-swords'
+import { damageGlyphs } from '@/shared/ui/glyphs/damage-types'
+import { WordGlyph } from '@/shared/ui/glyphs/word-glyph'
 import './paper-doll.css'
 
-const slotIcons: Record<EquipmentSlot, string> = {
-  head: 'crown',
-  neck: 'medal',
-  cloak: 'ribbon',
-  body: 'shirt',
-  hands: 'hand',
-  belt: 'link',
-  feet: 'footprints',
-  ring_1: 'gem',
-  ring_2: 'gem',
-  main_hand: 'sword',
-  off_hand: 'shield',
-}
 /** The bonus of a damage line as it is read aloud: ` + 3`, ` − 1`, nothing for 0. */
 const damageBonus = (value: number) => (value === 0 ? '' : ` ${signedTerm(value)}`)
 
@@ -103,6 +94,7 @@ export function AttackLines({
               {line.damageType && (
                 <>
                   {' '}
+                  <WordGlyph icon={damageGlyphs[line.damageType]} />
                   <GlossaryTerm id={glossaryIds.damage(line.damageType)}>
                     {t(`inventory.damage.${line.damageType}`)}
                   </GlossaryTerm>
@@ -195,6 +187,7 @@ export function PaperDoll({
           const entry = equipped.get(slot)
           const blocked = slot === 'off_hand' && twoHanded
           const label = t(`inventory.slot.${slot}`)
+          const SlotGlyph = blocked ? CrossedSwordsGlyph : slotGlyphs[slot]
           return (
             <div role="listitem" key={slot} className={`doll-socket socket-${slot}`}>
               <UnstyledButton
@@ -219,11 +212,16 @@ export function PaperDoll({
                   setPicking(slot)
                 }}
               >
-                <ItemIcon
-                  icon={entry ? entry.definition.icon : blocked ? 'swords' : slotIcons[slot]}
-                  imagePath={entry ? stackImage(entry.stack, entry.definition) : null}
-                  size={24}
-                />
+                {entry ? (
+                  <ItemIcon
+                    icon={entry.definition.icon}
+                    imagePath={stackImage(entry.stack, entry.definition)}
+                    category={entry.definition.category}
+                    size={24}
+                  />
+                ) : (
+                  <SlotGlyph size={26} aria-hidden="true" />
+                )}
               </UnstyledButton>
               <span className="socket-label" aria-hidden="true">
                 {entry ? stackName(entry.stack, entry.definition, i18n.language) : label}

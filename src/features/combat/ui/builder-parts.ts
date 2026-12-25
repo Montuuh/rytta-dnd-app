@@ -1,14 +1,19 @@
 import type { TFunction } from 'i18next'
-import { Feather, Flame, Scale, Skull, Swords, type LucideIcon } from 'lucide-react'
+import { type LucideIcon } from 'lucide-react'
 import type { DifficultyBand } from '../domain/difficulty'
+import { CrossedSwordsGlyph } from '@/shared/ui/glyphs/drawings/crossed-swords'
+import { DragonGlyph } from '@/shared/ui/glyphs/drawings/dragon'
+import { FeatherGlyph } from '@/shared/ui/glyphs/drawings/feather'
+import { ScalesGlyph } from '@/shared/ui/glyphs/drawings/scales'
+import { SkullGlyph } from '@/shared/ui/glyphs/drawings/skull'
 
 /** RYT-054: one glyph per difficulty band, always beside its word (never colour alone). */
 export const bandGlyphs: Record<DifficultyBand, LucideIcon> = {
-  none: Scale,
-  low: Feather,
-  moderate: Swords,
-  high: Flame,
-  aboveHigh: Skull,
+  none: ScalesGlyph,
+  low: FeatherGlyph,
+  moderate: CrossedSwordsGlyph,
+  high: DragonGlyph,
+  aboveHigh: SkullGlyph,
 }
 
 /** "A, B and C" in the interface language (not the browser's). */

@@ -1,19 +1,13 @@
-import {
-  Coins,
-  Hourglass,
-  Link2,
-  Moon,
-  PackageCheck,
-  Store,
-  Sunset,
-  TrendingUp,
-  UserPlus,
-  type LucideIcon,
-} from 'lucide-react'
+import { Link2, PackageCheck, TrendingUp, UserPlus, type LucideIcon } from 'lucide-react'
 import type { TFunction } from 'i18next'
 import { formatGp } from '@/shared/lib/money'
 import { relativeTime } from '@/shared/lib/relative-time'
 import type { DmHomeOrder, HeldDecision, HeldState, WaitingRow } from '../../domain/dm-home'
+import { CampfireGlyph } from '@/shared/ui/glyphs/drawings/campfire'
+import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
+import { HourglassGlyph } from '@/shared/ui/glyphs/drawings/hourglass'
+import { BedGlyph } from '@/shared/ui/glyphs/drawings/bed'
+import { ShopGlyph } from '@/shared/ui/glyphs/drawings/shop'
 
 export type WaitingHrefs = {
   shops: string
@@ -99,7 +93,7 @@ export function waitingCopy(
     }
     case 'rest':
       return {
-        icon: row.restKind === 'short' ? Sunset : Moon,
+        icon: row.restKind === 'short' ? CampfireGlyph : BedGlyph,
         title: t(row.restKind === 'short' ? 'centre.waiting.restShort' : 'centre.waiting.restLong'),
         meta: [
           row.requester ? t('centre.waiting.restBy', { name: row.requester }) : null,
@@ -125,13 +119,13 @@ export function waitingCopy(
       })
       if (row.kind === 'offer')
         return {
-          icon: Store,
+          icon: ShopGlyph,
           title: t('centre.waiting.offer', { character }),
           meta,
           href: hrefs.shops,
         }
       return {
-        icon: Store,
+        icon: ShopGlyph,
         title:
           row.order.line_count > 1
             ? t('centre.waiting.orderMore', {
@@ -152,7 +146,7 @@ export function waitingCopy(
     }
     case 'more-orders':
       return {
-        icon: Store,
+        icon: ShopGlyph,
         title: t('centre.waiting.moreOrders', { count: row.count }),
         href: hrefs.shops,
       }
@@ -164,13 +158,13 @@ export function waitingCopy(
       }
     case 'invitations':
       return {
-        icon: Hourglass,
+        icon: HourglassGlyph,
         title: t('centre.waiting.invitations', { count: row.count }),
         href: hrefs.invitations,
       }
     case 'treasury':
       return {
-        icon: Coins,
+        icon: CoinsGlyph,
         title: t('centre.waiting.treasury', { count: row.count }),
         href: hrefs.treasury,
       }

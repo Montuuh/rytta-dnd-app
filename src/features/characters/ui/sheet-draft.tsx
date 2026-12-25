@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Button } from '@mantine/core'
-import { ScrollText } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import type { Character } from '../domain/character'
 import { CreationChooser } from './creation/chooser'
+import { ScrollGlyph } from '@/shared/ui/glyphs/drawings/scroll'
 
 /** A sheet still being made: the note and the one way forward. The character exists, so it
  * reuses the roster's keys (unfinished sheet, finish sheet) whether it is blank or started. */
@@ -28,7 +28,7 @@ export function SheetDraft({
   return (
     <div className="party-draft">
       <p className="party-draft-note">
-        <ScrollText size={16} aria-hidden="true" />
+        <ScrollGlyph size={18} aria-hidden="true" />
         {t('roster.draft')}
       </p>
       {started ? (

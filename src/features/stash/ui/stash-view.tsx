@@ -27,7 +27,7 @@ import { MovesList } from './moves-list'
 import { PurseSheet } from './purse-sheet'
 import { useStashReasonText } from './reason-text'
 import { StashTable, TableWaiting } from './stash-table'
-import { PursePicture } from './thing-picture'
+import { PursePicture } from './purse-picture'
 import { ThingSheet } from './thing-sheet'
 import { searchFrom, ThingTile } from './thing-tile'
 import { useNow } from './use-now'
@@ -233,7 +233,7 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
             aria-label={t('stash.purseLabel', { amount: gp(stash.gold) })}
             onClick={() => show({ kind: 'purse' })}
           >
-            <PursePicture size={72} />
+            <PursePicture />
             <span className="stash-purse-gold">{gp(stash.gold)}</span>
           </UnstyledButton>
         }

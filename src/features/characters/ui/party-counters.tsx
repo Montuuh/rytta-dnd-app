@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ActionIcon, Alert, Button, Group, Loader, Modal, Stack, TextInput } from '@mantine/core'
-import { Flame, Minus, Pencil, Plus } from 'lucide-react'
+import { Minus, Pencil, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useCampaign } from '@/features/campaigns'
 import { GpInput } from '@/features/inventory'
@@ -12,6 +12,7 @@ import { useLongPress } from '@/shared/ui/use-long-press'
 import { useCharacterAction, useResourceAction } from '../api'
 import type { Character } from '../domain/character'
 import { exhaustionLevels, lineFields, type LedgerField } from './party-ledger'
+import { TiredEyeGlyph } from '@/shared/ui/glyphs/drawings/tired-eye'
 
 export type ResourceError = 'stale' | 'unavailable' | null
 
@@ -99,7 +100,7 @@ export function DmCounters({
         ))}
         <div className="party-counter" data-kind="exhaustion">
           <dt>
-            <Flame size={16} aria-hidden="true" />
+            <TiredEyeGlyph size={18} aria-hidden="true" />
             {t('characters.exhaustion')}
             {exhaustion <= exhaustionLevels && (
               <span className="party-counter-of">

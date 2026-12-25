@@ -35,7 +35,7 @@
   gap: 0.25rem;
   min-height: 44px;
   padding: 0.375rem 0.25rem;
-  border-radius: 0.625rem;
+  border-radius: var(--r-2);
   color: var(--app-text);
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
@@ -85,7 +85,7 @@
   min-width: 1rem;
   height: 1rem;
   padding: 0 2px;
-  border-radius: 999px;
+  border-radius: var(--r-round);
   border: 1.5px solid var(--app-surface);
   background: var(--app-raised);
   color: var(--app-text);
@@ -105,7 +105,7 @@
 .party-glance .party-glance-bar {
   width: calc(var(--glance-face) + 0.25rem);
   height: 4px;
-  border-radius: 2px;
+  border-radius: var(--r-1);
 }
 .party-glance-bar[data-empty] {
   background: transparent;

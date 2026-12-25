@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Alert, Button, Group, Loader } from '@mantine/core'
-import { Check, ChevronRight, Circle, Backpack } from 'lucide-react'
+import { Check, ChevronRight, Circle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Item, ItemGroup } from '@/shared/ui/kit/item'
@@ -14,6 +14,7 @@ import { StartingKitRows } from '../creation/starting-kit-step'
 import { useGold, useKitReview } from '../creation/use-kit-review'
 import type { SheetKit } from './use-sheet-kit'
 import type { KitLine } from '../../domain/kit-line'
+import { BackpackGlyph } from '@/shared/ui/glyphs/drawings/backpack'
 import './missing-card.css'
 
 type Actions = {
@@ -156,7 +157,7 @@ export function QuietLine({
   if (line.kind === 'trouble')
     return (
       <div tabIndex={-1} className="quiet-line" data-tone="warn" role="status">
-        <Backpack size={18} aria-hidden="true" className="quiet-line-icon" />
+        <BackpackGlyph size={20} aria-hidden="true" className="quiet-line-icon" />
         <span className="quiet-line-text">{t(reasonKey(line.reason))}</span>
         {line.retry && (
           // Never disabled while it asks (that would drop focus): busy, with a loading label.
@@ -180,7 +181,7 @@ export function QuietLine({
   if (line.kind === 'missing')
     return (
       <p className="quiet-line" role="status">
-        <Backpack size={18} aria-hidden="true" className="quiet-line-icon" />
+        <BackpackGlyph size={20} aria-hidden="true" className="quiet-line-icon" />
         <button type="button" className="quiet-line-link" onClick={onMissing}>
           {t('sheet.readyMissing', { count: line.count })}
         </button>

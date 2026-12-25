@@ -48,21 +48,14 @@
   margin-top: 12px;
   padding: 8px 12px;
   border: 1px solid var(--app-border);
-  border-radius: 6px;
+  border-radius: var(--r-2);
   background: var(--app-raised);
 }
 
-/* RYT-222: a labelled switch: a 44px row, the off track ringed in the theme's muted ink. */
+/* RYT-222: a labelled switch: a 44px row. */
 .take-switch .mantine-Switch-body {
   align-items: center;
   min-height: 44px;
-}
-.take-switch .mantine-Switch-input:not(:checked) + .mantine-Switch-track {
-  box-shadow: inset 0 0 0 1.5px var(--app-muted);
-}
-.take-switch .mantine-Switch-input:not(:checked) + .mantine-Switch-track .mantine-Switch-thumb {
-  background-color: var(--app-muted);
-  border-color: var(--app-muted);
 }
 
 /* RYT-224: the Player's notes on their own copy, under the item's description. */
@@ -97,7 +90,7 @@
   width: 100%;
   min-height: 52px;
   padding: 6px 4px;
-  border-radius: 10px;
+  border-radius: var(--r-2);
   color: var(--app-text);
   text-align: start;
 }
@@ -152,7 +145,7 @@
   margin: 0;
   padding: 0;
   border: 1px solid var(--app-border);
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: var(--app-surface);
   list-style: none;
   overflow: hidden;
@@ -239,7 +232,7 @@
   min-width: 0;
   padding: 10px;
   border: 1px solid var(--app-border);
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: var(--app-surface);
 }
 .merge-side[data-role='source'] {
@@ -357,7 +350,7 @@
   width: 100%;
   height: auto;
   aspect-ratio: 1;
-  border-radius: 12px;
+  border-radius: var(--r-3);
 }
 .forge-preview[data-large] .forge-preview-glyph img {
   width: 100%;
@@ -384,7 +377,7 @@
   width: 100%;
   min-height: 44px;
   padding: 4px 6px;
-  border-radius: 10px;
+  border-radius: var(--r-2);
   color: var(--app-muted);
   font-size: var(--fs-meta);
   line-height: 1.2;
@@ -490,7 +483,7 @@
 }
 .forge-language > legend {
   margin-bottom: 8px;
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-size: var(--fs-h3);
 }
 .forge-language-tabs .mantine-Tabs-tab {
@@ -526,7 +519,7 @@
   min-height: 64px;
   padding: 10px 14px;
   border: 1px solid var(--app-border);
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: var(--app-surface);
   color: var(--app-accent);
 }

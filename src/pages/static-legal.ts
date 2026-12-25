@@ -2,11 +2,14 @@ import {
   LEGAL_DRAFT,
   LEGAL_EFFECTIVE_DATE,
   legalDocuments,
-  legalSegments,
+  legalGlyphAuthors,
+  legalNames,
+  legalParts,
   legalWhoKey,
   type LegalBlock,
   type LegalKey,
   type LegalKind,
+  type LegalPart,
 } from './legal-content'
 import { glossaryEn } from '@/shared/i18n/glossary-en'
 import { glossaryEs } from '@/shared/i18n/glossary-es'
@@ -86,18 +89,22 @@ export function renderStaticLegal(
   const other: LegalKind = kind === 'privacy' ? 'terms' : 'privacy'
   const otherLang: StaticLegalLanguage = lang === 'es' ? 'en' : 'es'
   const email = contact?.trim() || undefined
-  const values = { contact: email ?? t('legal.contactPending'), owner: owner?.trim() ?? '' }
+  const values = {
+    contact: email ?? t('legal.contactPending'),
+    owner: owner?.trim() ?? '',
+    ...legalNames,
+  }
+  const part = ({ text, href }: LegalPart) =>
+    href ? `<a href="${escapeHtml(href)}">${escapeHtml(text)}</a>` : escapeHtml(text)
   const text = (key: LegalKey) =>
-    legalSegments(fill(t(key), values), email)
-      .map((segment) =>
-        segment.mailto
-          ? `<a href="mailto:${escapeHtml(segment.mailto)}">${escapeHtml(segment.text)}</a>`
-          : escapeHtml(segment.text),
-      )
+    legalParts(fill(t(key), values), email)
+      .map(part)
       .join('')
   const block = (item: LegalBlock) => {
     if (item.type === 'who') return `<p>${text(legalWhoKey(owner))}</p>`
     if (item.type === 'p') return `<p>${text(item.key)}</p>`
+    if (item.type === 'glyph-authors')
+      return `<ul>${legalGlyphAuthors.map((author) => `<li>${part(author)}</li>`).join('')}</ul>`
     if (item.type === 'quote') return `<blockquote>${escapeHtml(t(item.key))}</blockquote>`
     return `<ul>${item.keys.map((key) => `<li>${text(key)}</li>`).join('')}</ul>`
   }

@@ -1,0 +1,146 @@
+/* RYT-270, from the stash (RYT-265): a painting lies on what is under it, so nothing between the two
+   may isolate it (an opacity, a transform or a z-index of its own on a parent). */
+.thing {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--thing-size, 104px);
+  height: var(--thing-size, 104px);
+  color: var(--app-muted);
+}
+.thing > svg {
+  width: 54%;
+  height: 54%;
+}
+.thing-painting {
+  position: relative;
+  display: block;
+  width: var(--thing-size, 104px);
+  height: var(--thing-size, 104px);
+  object-fit: contain;
+  mix-blend-mode: lighten;
+  /* The ground of the paintings is a red-brown that shows on a darker page: it goes under black
+     before what is left is raised again. */
+  filter: saturate(0.94) contrast(1.2) brightness(1.24);
+  -webkit-mask: radial-gradient(closest-side, #000 78%, transparent 99%) no-repeat;
+  mask: radial-gradient(closest-side, #000 78%, transparent 99%) no-repeat;
+}
+/* What lies from corner to corner is cut along itself: beside it there is only the painter's ember,
+   a red smudge once the ground is gone. */
+.thing-painting[data-lean] {
+  --lean: 18%;
+  -webkit-mask:
+    linear-gradient(
+      135deg,
+      transparent calc(50% - var(--lean) - 8%),
+      #000 calc(50% - var(--lean)) calc(50% + var(--lean)),
+      transparent calc(50% + var(--lean) + 8%)
+    ),
+    linear-gradient(45deg, transparent 1%, #000 8% 92%, transparent 99%);
+  -webkit-mask-composite: source-in;
+  mask:
+    linear-gradient(
+      135deg,
+      transparent calc(50% - var(--lean) - 8%),
+      #000 calc(50% - var(--lean)) calc(50% + var(--lean)),
+      transparent calc(50% + var(--lean) + 8%)
+    ),
+    linear-gradient(45deg, transparent 1%, #000 8% 92%, transparent 99%);
+  mask-composite: intersect;
+}
+.thing-painting[data-lean='thin'] {
+  --lean: 10%;
+}
+/* A page is darker than the wood and shows more of that ground. What leans is
+   blades, bows and staffs, which can lose more of their shade than a dark coat can. */
+.thing:not(.wood *) > .thing-painting {
+  filter: saturate(0.94) contrast(1.32) brightness(1.32);
+}
+.thing:not(.wood *) > .thing-painting[data-lean] {
+  filter: saturate(0.9) contrast(1.52) brightness(1.45);
+}
+/* A category's painting fills more of its square: only its edge fades. */
+.thing-painting[data-stand-in] {
+  -webkit-mask:
+    linear-gradient(90deg, transparent, #000 13% 87%, transparent),
+    linear-gradient(transparent, #000 13% 87%, transparent);
+  -webkit-mask-composite: source-in;
+  mask:
+    linear-gradient(90deg, transparent, #000 13% 87%, transparent),
+    linear-gradient(transparent, #000 13% 87%, transparent);
+  mask-composite: intersect;
+}
+.thing-photo {
+  display: block;
+  max-width: calc(var(--thing-size, 104px) * 0.86);
+  max-height: calc(var(--thing-size, 104px) * 0.86);
+  width: auto;
+  height: auto;
+  border-radius: var(--r-1);
+  box-shadow:
+    0 0 0 1px var(--hairline),
+    var(--lift-1);
+}
+.thing[data-small]:not(.wood *) > .thing-painting:not([data-lean]) {
+  filter: saturate(0.94) contrast(1.32) brightness(1.42);
+}
+.thing[data-small] .thing-photo {
+  max-width: 100%;
+  max-height: 100%;
+}
+.thing[data-rarity]::before {
+  content: '';
+  position: absolute;
+  inset: auto 4% -4%;
+  height: 58%;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--rarity) 40%, transparent),
+    transparent
+  );
+}
+
+/* As a print: on a light page, and wherever its owner asks. */
+.thing.thing[data-print] > .thing-painting.thing-painting,
+html[data-mantine-color-scheme='light'] .thing:not(.wood *) > .thing-painting.thing-painting {
+  border-radius: var(--r-2);
+  mix-blend-mode: normal;
+  filter: brightness(1.22) contrast(1.04);
+  -webkit-mask: none;
+  mask: none;
+  box-shadow: var(--lift-1);
+}
+.thing[data-print]::before,
+html[data-mantine-color-scheme='light'] .thing:not(.wood *)::before {
+  content: none;
+}
+.thing.thing[data-small][data-print] > .thing-painting.thing-painting,
+html[data-mantine-color-scheme='light']
+  .thing[data-small]:not(.wood *)
+  > .thing-painting.thing-painting {
+  border-radius: var(--r-1);
+}
+
+.thing-open {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+.thing-open:focus-visible {
+  outline: 3px solid var(--app-focus);
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  .thing-painting {
+    mix-blend-mode: normal;
+  }
+}

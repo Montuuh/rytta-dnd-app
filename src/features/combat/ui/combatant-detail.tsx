@@ -19,22 +19,7 @@ import {
 } from '@mantine/core'
 import { withMinus } from '@/shared/lib/signed'
 import { Modal } from '@/shared/ui/overlays'
-import {
-  Brain,
-  Crown,
-  Dice5,
-  Dices,
-  Ellipsis,
-  Eraser,
-  Heart,
-  Minus,
-  Pencil,
-  Plus,
-  Sparkles,
-  Swords,
-  UserMinus,
-  Trash2,
-} from 'lucide-react'
+import { Ellipsis, Eraser, Minus, Pencil, Plus, Sparkles, UserMinus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useCampaign } from '@/features/campaigns'
 import { GlossaryTerm, glossaryIds } from '@/features/glossary'
@@ -56,6 +41,13 @@ import { useCreatureCatalog } from './creatures'
 import { sideLabel, useReturnFocus, useRunner, type Run } from './helpers'
 import { HpMeter, Pips, RunnerError, StateBadge } from './parts'
 import { CombatantToken } from './token'
+import { CrossedSwordsGlyph } from '@/shared/ui/glyphs/drawings/crossed-swords'
+import { CrownGlyph } from '@/shared/ui/glyphs/drawings/crown'
+import { DiceGlyph } from '@/shared/ui/glyphs/drawings/dice'
+import { HeartGlyph } from '@/shared/ui/glyphs/drawings/heart'
+import { TargetGlyph } from '@/shared/ui/glyphs/drawings/target'
+import { conditionGlyphs } from '@/shared/ui/glyphs/conditions'
+import { WordGlyph } from '@/shared/ui/glyphs/word-glyph'
 
 type Props = {
   encounterId: string
@@ -122,7 +114,7 @@ export function CombatantDetail(props: Props) {
               size="sm"
               variant="default"
               className="tabular"
-              leftSection={<Dice5 size={16} aria-hidden="true" />}
+              leftSection={<DiceGlyph size={18} aria-hidden="true" />}
               onClick={props.onInitiative}
               aria-label={[
                 t('combat.initiative.edit', { name: combatant.name }),
@@ -144,7 +136,7 @@ export function CombatantDetail(props: Props) {
               <Button
                 variant="default"
                 className="combat-btn-damage"
-                leftSection={<Swords size={16} aria-hidden="true" />}
+                leftSection={<CrossedSwordsGlyph size={18} aria-hidden="true" />}
                 onClick={() => openAmount('damage')}
               >
                 {t('sheet.damage')}
@@ -152,7 +144,7 @@ export function CombatantDetail(props: Props) {
               <Button
                 variant="default"
                 className="combat-btn-heal"
-                leftSection={<Heart size={16} aria-hidden="true" />}
+                leftSection={<HeartGlyph size={18} aria-hidden="true" />}
                 onClick={() => openAmount('heal')}
               >
                 {t('sheet.heal')}
@@ -340,6 +332,7 @@ export function ConditionPicker({
             void run({ kind: 'condition', combatantId: combatant.id, condition, enabled })
           }
         >
+          <WordGlyph icon={conditionGlyphs[condition]} size={18} />
           {t(`srd.condition.${condition}`)}
         </Chip>
       ))}
@@ -354,7 +347,7 @@ function Concentration({ combatant, run, pending, canAct }: Props & { canAct: bo
   return (
     <section className="combat-panel-plain" aria-labelledby={`conc-${combatant.id}`}>
       <Title order={4} className="combat-panel-title" id={`conc-${combatant.id}`}>
-        <Brain size={16} aria-hidden="true" />{' '}
+        <TargetGlyph size={18} aria-hidden="true" />{' '}
         <GlossaryTerm id="rule.concentration">{t('combat.concentration.label')}</GlossaryTerm>
       </Title>
       {combatant.concentration ? (
@@ -707,7 +700,7 @@ function DmControls({
               )}
               {onRerollInitiative && (
                 <Menu.Item
-                  leftSection={<Dices size={16} aria-hidden="true" />}
+                  leftSection={<DiceGlyph size={18} aria-hidden="true" />}
                   onClick={onRerollInitiative}
                 >
                   {t('combat.row.rerollInitiative')}
@@ -752,7 +745,7 @@ function DmControls({
         {legendary && legendary.max > 0 && (
           <Group justify="space-between">
             <Group gap={6}>
-              <Crown size={16} aria-hidden="true" />
+              <CrownGlyph size={18} aria-hidden="true" />
               <Text size="sm">
                 {t('combat.legendary')}: {t('combat.legendary.count', legendary)}
               </Text>

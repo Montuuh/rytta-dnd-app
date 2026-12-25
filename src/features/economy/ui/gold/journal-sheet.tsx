@@ -1,10 +1,11 @@
 import { Button } from '@mantine/core'
-import { Coins, HandCoins } from 'lucide-react'
+import { HandCoins } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Drawer } from '@/shared/ui/overlays'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { GoldMovements } from './gold-movements'
 import { GoldRiver } from './gold-river'
+import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
 import './gold.css'
 
 /**
@@ -45,7 +46,7 @@ export function JournalSheet({
         </Button>
         <Button
           variant="default"
-          leftSection={<Coins size={18} aria-hidden="true" />}
+          leftSection={<CoinsGlyph size={20} aria-hidden="true" />}
           onClick={onCharge}
         >
           {t('gold.charge.title')}

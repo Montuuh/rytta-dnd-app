@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Button, UnstyledButton } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
+import { ItemThing } from '@/features/inventory'
 import { focusLost } from '@/shared/ui/focus-lost'
 import { useStashMoves } from '../api'
 import type { MovesOf } from '../data/repository'
@@ -8,7 +9,6 @@ import { joinMoves, movedName, moveText, moveWhen } from '../domain/moves'
 import type { Stash, StashMove } from '../domain/stash'
 import { DmFace, Face } from './face'
 import { useGp, withCount } from './format'
-import { ThingPicture } from './thing-picture'
 import { useNow } from './use-now'
 
 /**
@@ -94,7 +94,7 @@ export function MovesList({
                 )}
                 {move.item && (
                   <span className="stash-move-thing" aria-hidden="true">
-                    <ThingPicture item={move.item} size={40} />
+                    <ItemThing item={move.item} size={32} print />
                   </span>
                 )}
               </span>

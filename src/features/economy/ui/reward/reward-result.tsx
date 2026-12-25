@@ -1,11 +1,11 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { Button } from '@mantine/core'
-import { Dices } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { attemptFor, useAppRoll } from '@/features/dice'
 import { newRequestId } from '@/shared/lib/request-id'
 import { coinKey, type RewardCoin, type RewardReady } from '../../domain/reward'
 import { amount } from './format'
+import { DiceGlyph } from '@/shared/ui/glyphs/drawings/dice'
 
 /** A roll that is still the one for these dice: a new moment or a new party changes the dice. */
 export type Rolled = { key: string; total: number; gold: number }
@@ -135,7 +135,7 @@ export function RewardResult({
       <RangeScale coin={coin} rolledGold={live ? live.gold : null} />
 
       <div className="rw-dice">
-        <Dices size={20} aria-hidden="true" className="rw-dice-icon" />
+        <DiceGlyph size={22} aria-hidden="true" className="rw-dice-icon" />
         <p className="rw-dice-line">
           <span>{t('reward.dice.or')}</span> <strong className="tabular">{formula}</strong>
         </p>

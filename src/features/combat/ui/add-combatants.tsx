@@ -15,7 +15,7 @@ import {
   UnstyledButton,
 } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { Castle, UserPlus, Users } from 'lucide-react'
+import { UserPlus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { charactersQuery } from '@/features/characters'
@@ -33,6 +33,8 @@ import type { Run } from './helpers'
 import { OfficialElsewhere } from './official-bestiary'
 import { JoinPreview } from './roster'
 import { useBasePackLabel } from '@/shared/ui/pack-origins-context'
+import { CastleGlyph } from '@/shared/ui/glyphs/drawings/castle'
+import { PartyGlyph } from '@/shared/ui/glyphs/drawings/party'
 
 /** DM panel: the party in one tap, creatures in batches (custom or from the bestiary), a lair.
  * Once the fight runs, a character joins with its initiative total and a preview of its place. */
@@ -121,7 +123,7 @@ export function AddCombatants({
             {!running && assignedMissing.length > 0 && (
               <Button
                 variant="outline"
-                leftSection={<Users size={16} aria-hidden="true" />}
+                leftSection={<PartyGlyph size={18} aria-hidden="true" />}
                 disabled={pending}
                 onClick={async () =>
                   void added(
@@ -202,7 +204,7 @@ export function AddCombatants({
       {!hasLair && (
         <Button
           variant="subtle"
-          leftSection={<Castle size={16} aria-hidden="true" />}
+          leftSection={<CastleGlyph size={18} aria-hidden="true" />}
           disabled={pending}
           onClick={async () =>
             void added(1, await run({ kind: 'add', encounterId, entries: [{ kind: 'lair' }] }))
@@ -407,7 +409,6 @@ function CreatureForm({
               </Text>
               <SegmentedControl
                 fullWidth
-                className="ink-seg"
                 aria-labelledby="creature-hp-mode"
                 value={hpMode}
                 onChange={(value) => setHpMode(value as 'average' | 'roll')}
@@ -424,7 +425,6 @@ function CreatureForm({
             </Text>
             <SegmentedControl
               fullWidth
-              className="ink-seg"
               aria-labelledby="creature-side"
               value={side}
               onChange={(value) => setSide(value as 'enemy' | 'ally')}

@@ -123,6 +123,12 @@ export const legalEn = {
   'legal.terms.art.p1':
     'The illustrations of the interface were generated for Rytta and belong to Rytta. They may not be reused as a separate collection without permission.',
 
+  'legal.terms.credits.title': 'Credits',
+  'legal.terms.credits.p1':
+    'The silhouettes of items, conditions, creatures and other things of the game come from {{source}}. They are icons made by:',
+  'legal.terms.credits.p2':
+    'They are used under the {{licence}} licence. Rytta has simplified and recoloured them.',
+
   'legal.terms.end.title': 'Ending your use',
   'legal.terms.end.p1':
     'You can stop using Rytta and delete your account from Settings at any time. The owner may suspend or remove an account that breaks these terms or puts the service or other people at risk.',

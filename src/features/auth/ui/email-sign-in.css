@@ -1,25 +1,15 @@
 /* RYT-157: email sign-in. The landing's second way in, and the sheet or dialog it opens. */
-.landing-email.mantine-Button-root {
-  border-color: var(--app-field-border);
-  background: transparent;
-  color: var(--app-text);
-}
-
 .landing-email .mantine-Button-label {
   text-align: center;
 }
 
-.landing-email.mantine-Button-root:hover {
-  background: var(--app-raised);
-}
-
 .email-auth-sheet {
-  border-radius: var(--mantine-radius-lg) var(--mantine-radius-lg) 0 0;
+  border-radius: var(--r-3) var(--r-3) 0 0;
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 .email-auth-title {
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-size: var(--fs-h3);
   font-weight: 700;
 }

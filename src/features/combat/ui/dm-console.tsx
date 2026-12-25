@@ -21,15 +21,12 @@ import { useReducedMotion } from '@mantine/hooks'
 import {
   ChevronLeft,
   ChevronRight,
-  Dice5,
   Ellipsis,
   Flag,
-  Heart,
   ListChecks,
   NotebookPen,
   Pencil,
   Play,
-  Swords,
   Trash2,
   Undo2,
 } from 'lucide-react'
@@ -58,6 +55,9 @@ import { useResetInitiative } from './reset-roll'
 import { NetworkState, RunnerError } from './parts'
 import { RemoveCombatantDialog, RowActions } from './roster'
 import { CombatantToken } from './token'
+import { CrossedSwordsGlyph } from '@/shared/ui/glyphs/drawings/crossed-swords'
+import { DiceGlyph } from '@/shared/ui/glyphs/drawings/dice'
+import { HeartGlyph } from '@/shared/ui/glyphs/drawings/heart'
 
 type Panel = 'detail' | 'log' | 'add'
 
@@ -323,7 +323,6 @@ function DmConsoleBody({
           <Button
             size="sm"
             variant="default"
-            className="select-toggle"
             leftSection={<ListChecks size={16} aria-hidden="true" />}
             onClick={() => setMulti(multi ? null : new Set())}
             aria-pressed={multi !== null}
@@ -458,7 +457,7 @@ function DmConsoleBody({
             <Button
               variant="default"
               className="combat-btn-damage"
-              leftSection={<Swords size={16} aria-hidden="true" />}
+              leftSection={<CrossedSwordsGlyph size={18} aria-hidden="true" />}
               disabled={pending || multiTargets.length !== multi.size}
               onClick={() => setAmount({ mode: 'damage', targets: multiTargets })}
             >
@@ -467,7 +466,7 @@ function DmConsoleBody({
             <Button
               variant="default"
               className="combat-btn-heal"
-              leftSection={<Heart size={16} aria-hidden="true" />}
+              leftSection={<HeartGlyph size={18} aria-hidden="true" />}
               disabled={pending || multiTargets.length !== multi.size}
               onClick={() => setAmount({ mode: 'heal', targets: multiTargets })}
             >
@@ -630,7 +629,7 @@ function DmConsoleBody({
           )}
           <Group gap="xs">
             <Button
-              leftSection={<Dice5 size={16} aria-hidden="true" />}
+              leftSection={<DiceGlyph size={18} aria-hidden="true" />}
               disabled={pending || combatants.length === 0}
               onClick={() =>
                 void run({ kind: 'status', encounterId: encounter.id, status: 'initiative' })
@@ -662,7 +661,7 @@ function DmConsoleBody({
           <Group gap="xs">
             <Button
               variant="default"
-              leftSection={<Dice5 size={16} aria-hidden="true" />}
+              leftSection={<DiceGlyph size={18} aria-hidden="true" />}
               disabled={pending || !missing.some((c) => c.kind !== 'character')}
               onClick={() => void run({ kind: 'roll', encounterId: encounter.id })}
             >

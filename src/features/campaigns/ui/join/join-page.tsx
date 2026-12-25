@@ -5,7 +5,6 @@ import {
   Ban,
   CircleAlert,
   DoorClosed,
-  Hourglass,
   SearchX,
   Timer,
   Undo2,
@@ -36,6 +35,7 @@ import {
 import { initialsOf, joinPeople, joinScreen, type JoinScreenInput } from '../../domain/join-view'
 import { CampaignCoverArt } from '../campaign-cover'
 import { JoinCodeForm } from './join-code-form'
+import { HourglassGlyph } from '@/shared/ui/glyphs/drawings/hourglass'
 import './join.css'
 
 /** The painted covers of My campaigns; a table seen through its code gets one from its id. */
@@ -269,7 +269,7 @@ function JoinTable({ code }: { code: string }) {
     Record<typeof screen, { icon: ReactNode; title: string; body: string; act: ReactNode }>
   > = {
     waiting: {
-      icon: <Hourglass size={30} />,
+      icon: <HourglassGlyph size={30} />,
       title: t('join.waiting', { dm }),
       body: t('join.waitingHint', { name }),
       act: (
@@ -297,7 +297,7 @@ function JoinTable({ code }: { code: string }) {
       act: toHub,
     },
     lapsed: {
-      icon: <Hourglass size={30} />,
+      icon: <HourglassGlyph size={30} />,
       title: t('join.lapsed.title'),
       body: t('join.lapsed.body'),
       act: again,

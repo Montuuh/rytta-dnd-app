@@ -10,7 +10,7 @@ import {
 } from 'react'
 import { ActionIcon, Alert, Button, Group, Paper, Stack, Text, Title, Tooltip } from '@mantine/core'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ChevronRight, MessageCircleQuestion, Moon, Pencil, Sunset } from 'lucide-react'
+import { ArrowLeft, ChevronRight, MessageCircleQuestion, Pencil } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { config } from '@/shared/lib/config'
@@ -96,6 +96,8 @@ import { PersonaliseDrawer } from './personalise'
 import { ResourcesBlock } from './resources-block'
 import { SheetMenu } from './sheet-menu'
 import { BlockSheet } from './widgets'
+import { CampfireGlyph } from '@/shared/ui/glyphs/drawings/campfire'
+import { BedGlyph } from '@/shared/ui/glyphs/drawings/bed'
 import './panel.css'
 
 type TileKey = 'resources' | 'tarot' | SheetBlock | 'history'
@@ -1317,9 +1319,9 @@ function SheetPanel({
                 className="panel-dock-rest"
                 leftSection={
                   kind === 'short' ? (
-                    <Sunset size={18} aria-hidden="true" />
+                    <CampfireGlyph size={20} aria-hidden="true" />
                   ) : (
-                    <Moon size={18} aria-hidden="true" />
+                    <BedGlyph size={20} aria-hidden="true" />
                   )
                 }
                 aria-disabled={action.isPending || locked || editing || undefined}

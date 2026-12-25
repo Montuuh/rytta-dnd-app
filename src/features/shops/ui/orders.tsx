@@ -165,11 +165,11 @@ function CounterLine({
           {t('order.lineItem', { name, count: line.quantity })}
         </Text>
       </Group>
-      <Group gap={6} mt={6} role="group" aria-label={t('order.chip.group', { name })}>
+      <Group gap="xs" mt={6} role="group" aria-label={t('order.chip.group', { name })}>
         {options.map((o) => (
           <UnstyledButton
             key={o.key}
-            className="category-chip"
+            className="btn btn-leather"
             aria-pressed={value === o.price}
             onClick={() => onChange(o.price)}
           >

@@ -1,0 +1,122 @@
+/* RYT-270: hit points as enamel in a hollow. The ticks fall on the thresholds of the bands: a
+   quarter, a half and three quarters of a row; tenths where there is room to count them. */
+.health-tube {
+  --tube: var(--success);
+  --tick: 25%;
+  position: relative;
+  display: flex;
+  height: 0.75rem;
+  border-radius: var(--r-round);
+  overflow: hidden;
+  background: var(--hollow);
+}
+.health-tube[data-size='line'] {
+  height: 0.5rem;
+}
+.health-tube[data-size='card'] {
+  --tick: 12.5%;
+  height: 1rem;
+}
+.health-tube[data-size='head'] {
+  --tick: 10%;
+  height: 1.375rem;
+  border-radius: var(--r-2);
+}
+.health-tube[data-tone='wounded'] {
+  --tube: var(--warn);
+}
+.health-tube:is([data-tone='bloodied'], [data-tone='critical'], [data-tone='down']) {
+  --tube: var(--danger);
+}
+.health-tube-points,
+.health-tube-temp {
+  flex: none;
+  height: 100%;
+}
+.health-tube-points {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--tube) 82%, white),
+    var(--tube) 42%,
+    color-mix(in srgb, var(--tube) 66%, black)
+  );
+}
+/* Nothing to look at: the enamel sinks into its hollow. */
+.health-tube[data-full] > .health-tube-points {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--tube) 68%, var(--hollow)),
+    color-mix(in srgb, var(--tube) 54%, var(--hollow)) 42%,
+    color-mix(in srgb, var(--tube) 40%, var(--hollow))
+  );
+}
+.health-tube-temp {
+  background: repeating-linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--info) 88%, white) 0 3px,
+    color-mix(in srgb, var(--info) 62%, black) 3px 6px
+  );
+}
+.health-tube-points + .health-tube-temp {
+  box-shadow: inset 1.5px 0 0 var(--hollow);
+}
+/* Critical: broken enamel, and a hatched hollow behind it. */
+.health-tube[data-tone='critical'] > .health-tube-points {
+  min-width: 0.75rem;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    calc(100% - 0.3rem) 26%,
+    100% 50%,
+    calc(100% - 0.3rem) 74%,
+    100% 100%,
+    0 100%
+  );
+}
+.health-tube:is([data-tone='critical'], [data-tone='down'], [data-empty]) {
+  background: repeating-linear-gradient(
+      -45deg,
+      color-mix(in srgb, var(--danger) 46%, var(--hollow)) 0 1.5px,
+      transparent 1.5px 6px
+    )
+    var(--hollow);
+}
+/* The ticks, the light along the glass and its edge lie over whatever fills it. */
+.health-tube::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, white 30%, transparent) 1.5px,
+      color-mix(in srgb, white 12%, transparent) 1.5px 38%,
+      transparent 40%
+    ),
+    linear-gradient(90deg, transparent calc(100% - 1.5px), var(--leather-lip) 0) 0 0 / var(--tick)
+      100%;
+  box-shadow:
+    inset 0 0 0 1px var(--hollow-edge),
+    inset 0 2px 3px color-mix(in srgb, black 30%, transparent);
+}
+.health-tube:is([data-tone='critical'], [data-tone='down'], [data-empty])::after {
+  box-shadow:
+    inset 0 0 0 1.5px var(--danger),
+    inset 0 2px 3px color-mix(in srgb, black 30%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .health-tube > span {
+    transition: width 320ms ease-out;
+  }
+}
+@media (forced-colors: active) {
+  .health-tube {
+    border: 1px solid CanvasText;
+  }
+  .health-tube-points,
+  .health-tube-temp {
+    forced-color-adjust: none;
+  }
+}

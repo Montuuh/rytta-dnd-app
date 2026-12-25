@@ -632,14 +632,14 @@ test('an own painting melts into the wood; an uploaded picture lies whole', asyn
   const blend = (name: RegExp) =>
     thing(page, name)
       .first()
-      .locator('.stash-picture img')
+      .locator('.thing img')
       .evaluate((image) => getComputedStyle(image).mixBlendMode)
   expect(await blend(/^Cuerda/)).toBe('lighten')
   // The newest shield is the copy with a picture of its own.
   await expect(
     thing(page, /^Escudo/)
       .first()
-      .locator('.stash-picture img:not(.item-art)'),
+      .locator('.thing-photo'),
   ).toBeVisible()
   expect(await blend(/^Escudo/)).toBe('normal')
   await thing(page, /^Escudo/)

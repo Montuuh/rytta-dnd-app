@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { Button, Text, UnstyledButton } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { useQuery } from '@tanstack/react-query'
-import { Bot, Eye } from 'lucide-react'
+import { Eye } from 'lucide-react'
 import { Outlet } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
@@ -19,6 +19,7 @@ import {
   type PreviewT,
 } from '../domain/preview-text'
 import { useAgo } from './use-ago'
+import { GolemGlyph } from '@/shared/ui/glyphs/drawings/golem'
 import './ai-connections.css'
 
 type PendingContextValue = { open: () => void; waiting: Pending[] }
@@ -56,7 +57,7 @@ function PendingHost() {
     if (fresh.length === 0 || opened) return
     notifications.show({
       id: toastId,
-      icon: <Bot size={18} aria-hidden="true" />,
+      icon: <GolemGlyph size={20} aria-hidden="true" />,
       autoClose: 8000,
       message: (
         <span className="ai-toast">
@@ -110,7 +111,7 @@ export function AiPendingStrip({ above = false }: { above?: boolean } = {}) {
   if (!context || count === 0) return null
   return (
     <section className="ai-strip" data-above={above || undefined} aria-label={t('aiPending.title')}>
-      <Bot size={20} aria-hidden="true" className="ai-strip-icon" />
+      <GolemGlyph size={22} aria-hidden="true" className="ai-strip-icon" />
       <p className="ai-strip-text">{t('aiPending.strip', { count })}</p>
       <Button size="sm" variant="light" onClick={context.open}>
         {t('aiPending.review')}

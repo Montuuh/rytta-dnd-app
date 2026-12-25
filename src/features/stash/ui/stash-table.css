@@ -1,32 +1,4 @@
-/* RYT-265 (G3): the table the group's things lie on. Dark wood in every theme, since the paintings
-   have a dark ground: its inks are its own, and the theme's tokens are set again inside it so a
-   focus ring or a dashed edge reads there too. The planks are painted (RYT-269) and repeat every
-   384px, one plank to 96px; until they arrive, or without them, the wood is its plain brown. */
-.stash-wood {
-  --stash-ink: #f8eedb;
-  --stash-ink-soft: #e6d3b1;
-  --stash-gold: #f8c878;
-  --stash-line: #c6a67f;
-
-  --app-text: var(--stash-ink);
-  --app-muted: var(--stash-ink-soft);
-  --app-focus: #f6c478;
-  --app-accent: #eda145;
-
-  position: relative;
-  /* The paintings blend with this ground and with nothing under it. */
-  isolation: isolate;
-  border-radius: 14px;
-  color: var(--stash-ink);
-  background:
-    radial-gradient(110% 26rem at 62% 0, rgba(255, 170, 80, 0.17), transparent 72%),
-    linear-gradient(rgba(12, 7, 4, 0), rgba(12, 7, 4, 0.24)),
-    url('/art/stash/planks.webp') 0 0 / 384px,
-    #23160d;
-  box-shadow:
-    inset 0 0 0 1px #5a412c,
-    inset 0 2px 0 rgba(255, 205, 140, 0.13);
-}
+/* RYT-265 (G3): the table the group's things lie on. Its wood is shared/ui/wood.css. */
 .stash-table {
   padding: 0 6px 14px;
 }
@@ -41,7 +13,7 @@
 }
 .stash-title {
   margin: 0;
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-size: var(--fs-h2);
   font-weight: 600;
   line-height: 1.2;
@@ -75,7 +47,7 @@
 .stash-place > span + span {
   width: 64px;
   height: 12px;
-  border-radius: 6px;
+  border-radius: var(--r-2);
 }
 @media (min-width: 48em) {
   .stash-table {
@@ -103,10 +75,6 @@
   }
 }
 
-/* The view one is in is marked as every selection is (RYT-151). */
-.view-switch .mantine-SegmentedControl-indicator {
-  box-shadow: var(--select-underline);
-}
 /* The inventory page with its fourth place. The switch takes two rows of two when large text no
    longer fits four words side by side. */
 .view-switch[data-four] {
@@ -116,7 +84,7 @@
 /* A narrow phone: the four words in one row, a little closer. */
 @container view-switch (max-width: 20.5rem) {
   .view-switch[data-four] .view-switch-label {
-    font-size: 0.8125rem;
+    font-size: var(--fs-13);
   }
   .view-switch[data-four] .mantine-SegmentedControl-label {
     padding-inline: 1px;

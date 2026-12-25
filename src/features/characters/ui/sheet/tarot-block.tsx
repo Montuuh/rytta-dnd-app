@@ -1,5 +1,5 @@
 import { Button, Group, Stack, Text, Title, UnstyledButton } from '@mantine/core'
-import { Check, Coins, Sparkles, Sword, Wand, Wine, type LucideIcon } from 'lucide-react'
+import { Check, Sparkles, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RollPoint } from '@/features/dice'
@@ -32,13 +32,17 @@ import {
 } from '../../domain/tarot'
 import type { PanelProps } from './panel-types'
 import { Pips } from './pips'
+import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
+import { GobletGlyph } from '@/shared/ui/glyphs/drawings/goblet'
+import { SwordGlyph } from '@/shared/ui/glyphs/drawings/sword'
+import { WandGlyph } from '@/shared/ui/glyphs/drawings/wand'
 import './tarot.css'
 
 const suitIcons: Record<TarotSuit, LucideIcon> = {
-  strength: Sword,
-  intelligence: Wand,
-  wisdom: Wine,
-  charisma: Coins,
+  strength: SwordGlyph,
+  intelligence: WandGlyph,
+  wisdom: GobletGlyph,
+  charisma: CoinsGlyph,
 }
 type Selection = { kind: 'minor'; card: TarotCard } | { kind: 'major'; major: MajorArcana } | null
 type Mode = 'hand' | 'adding' | 'burning'

@@ -44,7 +44,7 @@ export function ModulesPanel({ action }: { action: ReturnType<typeof useCampaign
         </Text>
         <SegmentedControl
           fullWidth
-          className="ink-seg module-presets"
+          className="module-presets"
           aria-label={t('start.prep.modules')}
           value={preset}
           readOnly={action.isPending}
@@ -66,11 +66,11 @@ export function ModulesPanel({ action }: { action: ReturnType<typeof useCampaign
               {group.modules.map((key) => {
                 const module = byKey.get(key)
                 if (!module) return null
-                const { label, icon: Icon } = module
+                const { label, glyph: Icon } = module
                 const active = enabledModules.has(key)
                 return (
                   <li key={key} className="module-switch-row" data-active={active || undefined}>
-                    <Icon size={20} className="feature-icon" aria-hidden="true" />
+                    <Icon size={22} className="feature-icon" aria-hidden="true" />
                     <span className="module-switch-name">{t(label)}</span>
                     <Switch
                       size="lg"

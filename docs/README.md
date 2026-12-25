@@ -235,3 +235,6 @@ and [RYT-005 verification](evidence/RYT-005/validation.md).
 97. [ADR 082: the cheat sheet carries its rules and opens where no campaign can be read](decisions/082-the-cheat-sheet-carries-its-rules.md):
     a closed exception to ADR 051 with the text of 41 entries, a mark on the device that holds nothing of
     a campaign, and a place in the app's frame (RYT-268).
+98. [ADR 083: materials of the interface](decisions/083-materials-of-the-interface.md): metal, leather, wax,
+    hollow and page in fourteen themes, titles in Literata, silhouettes for the things of the game, and a
+    check that refuses literal measures and colours (RYT-270).

@@ -28,7 +28,6 @@ import {
   Copy,
   Ellipsis,
   FileInput,
-  Gift,
   GitMerge,
   ImageDown,
   Inbox,
@@ -90,6 +89,7 @@ import { newRequestId } from '@/shared/lib/request-id'
 import { rankSearch } from '@/shared/lib/search-rank'
 import { localizedName } from '@/shared/lib/translations'
 import { StoreCards, StoreList, StoreTable } from './item-store-views'
+import { GiftGlyph } from '@/shared/ui/glyphs/drawings/gift'
 import './item-store.css'
 
 const viewKey = 'rytta-store-view'
@@ -604,7 +604,7 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
     />
   )
   const viewToggle = all.length > 0 && (
-    <div className="store-views" role="group" aria-label={t('store.view')}>
+    <div className="key-strip" role="group" aria-label={t('store.view')}>
       {(['list', 'table', 'cards'] as const)
         .filter((key) => !(phone && key === 'table'))
         .map((key) => {
@@ -614,7 +614,6 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
               key={key}
               variant="subtle"
               size={44}
-              className="store-view-option"
               aria-pressed={shownView === key}
               aria-label={t(viewLabels[key])}
               title={t(viewLabels[key])}
@@ -657,7 +656,7 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
     <Button
       variant="default"
       className="store-tool store-loot"
-      leftSection={<Gift size={16} aria-hidden="true" />}
+      leftSection={<GiftGlyph size={18} aria-hidden="true" />}
       onClick={(event) => {
         rememberTrigger(event.currentTarget)
         setGive(true)
@@ -668,7 +667,7 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
   )
   // P3 B: New item, with the other ways to create one beside it.
   const createButton = (
-    <div className="store-create">
+    <div className="btn-split store-create">
       <Button
         className="store-create-main"
         leftSection={<Plus size={18} aria-hidden="true" />}
@@ -905,13 +904,16 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
               </div>
             )}
             {presentCategories.length > 1 && (
-              <div className="store-categories" role="group" aria-label={t('store.categories')}>
+              <div
+                className="key-strip store-categories"
+                role="group"
+                aria-label={t('store.categories')}
+              >
                 {(['all', ...presentCategories] as const)
                   .filter((key) => key === 'all' || key === category || counts.has(key))
                   .map((key) => (
                     <UnstyledButton
                       key={key}
-                      className="store-category"
                       aria-pressed={category === key}
                       onClick={() => setCategory(key)}
                     >

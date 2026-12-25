@@ -18,7 +18,7 @@
   gap: 4px 12px;
 }
 .kit-name-value {
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-size: var(--fs-h3);
   overflow-wrap: anywhere;
 }
@@ -124,7 +124,7 @@
   align-items: start;
   min-height: 56px;
   padding: 12px;
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: var(--app-surface);
   border: 1px solid var(--app-border);
   cursor: pointer;

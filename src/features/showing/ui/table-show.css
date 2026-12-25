@@ -24,7 +24,7 @@
   max-width: 100cqw;
   margin: 0;
   padding: var(--edge);
-  border-radius: 4px;
+  border-radius: var(--r-1);
   background: #e9dfc8;
   color: #2a1a10;
   box-shadow: 0 3vmin 9vmin rgb(0 0 0 / 80%);

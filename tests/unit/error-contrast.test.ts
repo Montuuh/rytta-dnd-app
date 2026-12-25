@@ -6,7 +6,8 @@ import { classThemeIds, classThemes } from '../../src/shared/theme/class-themes.
 // RYT-133 review: Mantine's own field error red failed 4.5:1 in Hearth (3.56:1) and Parchment
 // (2.87:1). Every scheme now takes the app's `--danger` token; this keeps it legible on every
 // theme's surfaces and on the field backgrounds Mantine draws.
-const css = readFileSync(new URL('../../src/app/styles.css', import.meta.url), 'utf8')
+const css = readFileSync(new URL('../../src/app/tokens.css', import.meta.url), 'utf8')
+const styles = readFileSync(new URL('../../src/app/styles.css', import.meta.url), 'utf8')
 const channel = (value: number) => {
   const c = value / 255
   return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
@@ -30,7 +31,7 @@ const danger = (scheme: 'dark' | 'light') => {
 
 describe('field errors use the accessible error token in every scheme', () => {
   it('points Mantine’s error colour at --danger for dark and light', () => {
-    expect(css).toMatch(
+    expect(styles).toMatch(
       /html\[data-mantine-color-scheme\]:root\s*\{[^}]*--mantine-color-error:\s*var\(--danger\)/,
     )
   })

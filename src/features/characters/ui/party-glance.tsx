@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { Button } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { Target } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { useAuth } from '@/features/auth'
@@ -9,8 +8,9 @@ import { CharacterPortrait, useCampaignPortraits } from '@/features/inventory'
 import { partyOverviewQuery } from '../api'
 import { glanceFaces, type GlanceFace } from '../domain/party-glance'
 import { useFaceEmblemOf } from './class-emblem'
-import { conditionIcons } from './condition-icons'
+import { conditionGlyphs } from '@/shared/ui/glyphs/conditions'
 import { HpMeter } from './hp-meter'
+import { TargetGlyph } from '@/shared/ui/glyphs/drawings/target'
 import './party-glance.css'
 
 export type PartyGlanceVariant = 'compact' | 'standalone'
@@ -169,10 +169,10 @@ function Marks({ face }: { face: GlanceFace }) {
   return (
     <span className="party-glance-marks">
       {face.conditions.map((condition) => {
-        const Icon = conditionIcons[condition]
+        const Icon = conditionGlyphs[condition]
         return (
           <span key={condition} className="party-glance-mark" data-kind="condition">
-            <Icon size={11} />
+            <Icon size={13} />
           </span>
         )
       })}
@@ -183,7 +183,7 @@ function Marks({ face }: { face: GlanceFace }) {
       )}
       {face.concentration && (
         <span className="party-glance-mark" data-kind="concentration">
-          <Target size={11} />
+          <TargetGlyph size={13} />
         </span>
       )}
     </span>

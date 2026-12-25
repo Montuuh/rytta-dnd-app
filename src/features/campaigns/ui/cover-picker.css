@@ -19,7 +19,7 @@
   min-height: 44px;
   padding: 0;
   border: 0;
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--r-2);
   background: transparent;
   color: var(--app-text);
 }
@@ -31,7 +31,7 @@
   min-height: 44px;
   overflow: hidden;
   border: 1px solid var(--app-border);
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--r-2);
   background: var(--app-raised);
 }
 

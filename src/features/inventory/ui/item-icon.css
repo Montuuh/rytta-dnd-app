@@ -22,11 +22,11 @@
   outline-offset: 2px;
 }
 
-/* The painted category fallback fills its frame like a small print; the glyph stays below 40px. */
+/* The painted category fallback fills its frame like a small print; the glyph stays below 32px. */
 .item-art {
   display: block;
   object-fit: cover;
-  border-radius: 10px;
+  border-radius: var(--r-2);
 }
 .has-art {
   overflow: hidden;

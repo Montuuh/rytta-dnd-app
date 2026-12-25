@@ -8,7 +8,7 @@ import {
   type Ref,
 } from 'react'
 import { Button } from '@mantine/core'
-import { BookOpen, ChevronRight, MessageCircleQuestion } from 'lucide-react'
+import { ChevronRight, MessageCircleQuestion } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { useAuth } from '@/features/auth'
@@ -34,6 +34,7 @@ import { searchStore, useSearchStore } from './search-store'
 import { stepTo } from './shell'
 import { useSearchScreen } from './use-search-screen'
 import { useSearchText } from './use-search-text'
+import { BookGlyph } from '@/shared/ui/glyphs/drawings/book'
 import './search.css'
 
 /** What the search shows under its field: the reader's moment, then the results. */
@@ -178,7 +179,7 @@ export function SearchResults({ onCombobox, onKeys, tight }: SearchResultsProps)
         visit(explore)
       }}
     >
-      <BookOpen size={18} aria-hidden="true" />
+      <BookGlyph size={20} aria-hidden="true" />
       {t('search.explore')}
       <ChevronRight size={18} aria-hidden="true" />
     </Link>

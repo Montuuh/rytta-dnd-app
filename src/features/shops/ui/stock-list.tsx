@@ -688,13 +688,12 @@ export function AddItemsDrawer({
               <EmptyNote icon={PackageOpen}>{t('admin.listing.noItems')}</EmptyNote>
             ) : (
               <>
-                <div className="kind-filter" role="group" aria-label={t('shop.filterKind')}>
+                <div className="key-strip" role="group" aria-label={t('shop.filterKind')}>
                   {(['all', ...itemCategories] as const)
                     .filter((c) => c === 'all' || available.some((i) => i.category === c))
                     .map((c) => (
                       <UnstyledButton
                         key={c}
-                        className="category-chip"
                         aria-pressed={category === c}
                         onClick={() => setCategory(c)}
                       >

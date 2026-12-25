@@ -9,7 +9,7 @@
 }
 
 .legal a {
-  color: var(--app-accent);
+  color: var(--app-text);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -39,9 +39,9 @@
   gap: 2px;
   margin-bottom: 20px;
   padding: 12px 14px;
-  border: 1px solid var(--app-accent);
+  border: 1px solid var(--mark);
   border-left-width: 4px;
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--r-2);
   background: var(--app-surface);
   font-size: var(--fs-meta);
   line-height: 1.45;
@@ -49,7 +49,7 @@
 
 .legal-intro {
   margin: 0;
-  font-size: 1.0625rem;
+  font-size: var(--fs-17);
 }
 
 .legal section {
@@ -80,7 +80,7 @@
   padding: 10px 14px;
   border-left: 3px solid var(--app-border);
   background: var(--app-surface);
-  border-radius: 0 var(--mantine-radius-md) var(--mantine-radius-md) 0;
+  border-radius: 0 var(--r-2) var(--r-2) 0;
   font-size: var(--fs-meta);
 }
 

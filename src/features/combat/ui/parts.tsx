@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 import { Alert, Badge, Button, Group, Loader, Portal, Text } from '@mantine/core'
-import { Check, HeartPulse, Radio, Skull, Sparkles, WifiOff, X } from 'lucide-react'
+import { Check, Radio, Sparkles, WifiOff, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { GlossaryTerm, glossaryIds } from '@/features/glossary'
 import { signed } from '@/shared/lib/signed'
@@ -16,6 +16,10 @@ import { deathState, healthBand, type Combatant, type CombatErrorCode } from '..
 import { useOnline } from './helpers'
 import { BandMark } from './token'
 import { TurnKey } from './turn-key'
+import { HeartbeatGlyph } from '@/shared/ui/glyphs/drawings/heartbeat'
+import { SkullGlyph } from '@/shared/ui/glyphs/drawings/skull'
+import { conditionGlyphs } from '@/shared/ui/glyphs/conditions'
+import { WordGlyph } from '@/shared/ui/glyphs/word-glyph'
 
 /** The body of the topmost open dialog or drawer, if any (nested ones portal last). */
 function topDialogBody() {
@@ -295,7 +299,9 @@ export function HpMeter({
         <span style={{ width: `${ratio}%` }} />
       </div>
       <Text component="span" className="combat-hp-text">
-        {combatant.defeated && <Skull size={14} aria-hidden="true" className="combat-hp-icon" />}
+        {combatant.defeated && (
+          <SkullGlyph size={16} aria-hidden="true" className="combat-hp-icon" />
+        )}
         {seen.delta !== 0 && (
           <span
             className={`combat-hp-delta ${seen.delta < 0 ? 'is-damage' : 'is-heal'}`}
@@ -337,6 +343,7 @@ export function ConditionBadges({
       )}
       {shown.map((key) => (
         <Badge key={key} variant="outline" size="sm" className="combat-badge">
+          <WordGlyph icon={conditionGlyphs[key]} />
           {terms ? (
             <GlossaryTerm id={glossaryIds.condition(key)}>{t(`srd.condition.${key}`)}</GlossaryTerm>
           ) : (
@@ -394,7 +401,7 @@ export function DeathLine({
     return (
       <span className={`combat-death-line is-${state}`}>
         {state === 'stable' ? (
-          <HeartPulse size={16} aria-hidden="true" />
+          <HeartbeatGlyph size={18} aria-hidden="true" />
         ) : (
           <Sparkles size={16} aria-hidden="true" />
         )}

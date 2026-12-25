@@ -20,16 +20,12 @@ import {
   ArrowLeft,
   Check,
   Ellipsis,
-  Hourglass,
-  Moon,
   PenLine,
   Plus,
-  ScrollText,
   UserCheck,
   UserX,
   UsersRound,
 } from 'lucide-react'
-import { SackIcon } from '@/shared/ui/sack-icon'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { useAuth } from '@/features/auth'
@@ -64,6 +60,10 @@ import {
 } from '../domain/roster'
 import type { SheetSummary } from '../domain/sheet'
 import { useFaceEmblemOf } from './class-emblem'
+import { HourglassGlyph } from '@/shared/ui/glyphs/drawings/hourglass'
+import { BedGlyph } from '@/shared/ui/glyphs/drawings/bed'
+import { SackGlyph } from '@/shared/ui/glyphs/drawings/sack'
+import { ScrollGlyph } from '@/shared/ui/glyphs/drawings/scroll'
 import './roster.css'
 import { useStashTools, type StashTools } from '@/shared/ui/stash-context'
 import { useBackToClose } from '@/shared/ui/use-back-to-close'
@@ -570,7 +570,7 @@ function SheetLink({
   const { t } = useTranslation()
   const campaign = useCampaign()
   const path = `/campaign/${campaign.id}/party/${entry.id}${complete ? '' : '/create'}`
-  const Icon = complete ? ScrollText : PenLine
+  const Icon = complete ? ScrollGlyph : PenLine
   const label = t(complete ? 'roster.sheetOf' : 'roster.continueSheetOf', { name: entry.name })
   if (compact)
     return (
@@ -641,7 +641,7 @@ function RosterCard({
       />
       {active && (
         <span className="roster-check" aria-hidden="true">
-          {radio?.pending ? <Hourglass size={14} /> : <Check size={14} strokeWidth={3} />}
+          {radio?.pending ? <HourglassGlyph size={16} /> : <Check size={14} strokeWidth={3} />}
         </span>
       )}
     </span>
@@ -662,7 +662,7 @@ function RosterCard({
         ) : active ? (
           <Check size={14} aria-hidden="true" />
         ) : (
-          <Moon size={14} aria-hidden="true" />
+          <BedGlyph size={16} aria-hidden="true" />
         )}
         {t(entry.absent ? 'roster.absent' : active ? 'roster.active' : 'roster.reserve')}
       </span>
@@ -770,7 +770,7 @@ function RosterRow({
               ) : state === 'active' ? (
                 <Check size={14} aria-hidden="true" />
               ) : (
-                <Moon size={14} aria-hidden="true" />
+                <BedGlyph size={16} aria-hidden="true" />
               )}
               {t(
                 state === 'absent'
@@ -956,7 +956,7 @@ function PassItem({
   if (!stash || stash.nothingOf(entry.id)) return null
   return (
     <Menu.Item
-      leftSection={<SackIcon size={18} aria-hidden="true" />}
+      leftSection={<SackGlyph size={20} aria-hidden="true" />}
       className="roster-menu-item"
       onClick={() => {
         // The menu leaves: focus comes back to its button when the dialog closes.

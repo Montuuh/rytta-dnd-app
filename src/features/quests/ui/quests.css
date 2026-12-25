@@ -19,7 +19,7 @@
 .quest-panel {
   background: var(--app-surface);
   border: 1px solid var(--app-border);
-  border-radius: 12px;
+  border-radius: var(--r-3);
   padding: 18px;
 }
 .quest-sheet {
@@ -32,7 +32,7 @@
 }
 .quest-sheet-title {
   font-family: var(--mantine-font-family-headings);
-  font-size: 1.25rem;
+  font-size: var(--fs-20);
 }
 .quest-journal {
   display: grid;
@@ -42,7 +42,7 @@
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  font-size: 1.05rem;
+  font-size: var(--fs-17);
   color: var(--app-muted);
   border-bottom: 1px solid var(--app-border);
   padding-bottom: 4px;
@@ -50,7 +50,7 @@
 }
 .quest-section-count {
   font-family: var(--mantine-font-family);
-  font-size: 0.875rem;
+  font-size: var(--fs-meta);
   font-variant-numeric: tabular-nums;
 }
 .quest-entries {
@@ -118,7 +118,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 10px;
-  font-size: 0.875rem;
+  font-size: var(--fs-meta);
   color: var(--app-muted);
 }
 .quest-entry[data-draft] .quest-entry-title {
@@ -130,7 +130,7 @@
 .quest-new {
   color: var(--app-accent);
   font-weight: 700;
-  font-size: 0.8125rem;
+  font-size: var(--fs-13);
 }
 .quest-ticks {
   display: inline-flex;
@@ -139,7 +139,7 @@
 .quest-ticks i {
   width: 9px;
   height: 9px;
-  border-radius: 2px;
+  border-radius: var(--r-1);
   border: 1.5px solid var(--app-muted);
 }
 .quest-ticks i[data-done] {
@@ -155,7 +155,7 @@
   padding: 0;
   font: inherit;
   font-family: var(--mantine-font-family-headings);
-  font-size: 1.05rem;
+  font-size: var(--fs-17);
   color: var(--app-muted);
   background: none;
   border: 0;
@@ -181,7 +181,7 @@
   overflow-wrap: anywhere;
 }
 .quest-subhead {
-  font-size: 1rem;
+  font-size: var(--fs-body);
   margin: 0 0 6px;
 }
 .quest-objectives {
@@ -232,7 +232,7 @@ li[data-done] > .quest-mark {
   padding: 0;
   background: none;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-2);
   cursor: pointer;
 }
 .quest-check:focus-visible {
@@ -243,7 +243,7 @@ li[data-done] > .quest-mark {
   place-items: center;
   width: 22px;
   height: 22px;
-  border-radius: 5px;
+  border-radius: var(--r-1);
   border: 1.5px solid var(--app-muted);
 }
 .quest-check[aria-checked='true'] .quest-check-box {
@@ -267,11 +267,11 @@ li[data-done] > .quest-mark {
   min-height: 44px;
   padding: 0 8px;
   font: inherit;
-  font-size: 0.8125rem;
+  font-size: var(--fs-13);
   color: var(--app-muted);
   background: none;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--r-2);
   cursor: pointer;
 }
 .quest-eye[aria-pressed='true'] {
@@ -285,7 +285,7 @@ li[data-done] > .quest-mark {
 .quest-secret {
   border: 1px dashed var(--warn);
   background: var(--warn-soft);
-  border-radius: 10px;
+  border-radius: var(--r-2);
   padding: 10px 12px;
 }
 .quest-secret-label {

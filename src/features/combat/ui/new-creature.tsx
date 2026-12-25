@@ -15,13 +15,7 @@ import {
   BookCopy,
   Check,
   ClipboardPaste,
-  Crosshair,
-  Crown,
-  Footprints,
   Shield,
-  Sparkles,
-  Swords,
-  Users,
   Zap,
   type LucideIcon,
 } from 'lucide-react'
@@ -51,15 +45,21 @@ import {
 } from './creature-draft'
 import { CrDial, SizeScale, TypeTiles } from './bestiary-widgets'
 import { creatureFilter } from './creatures'
+import { BootsGlyph } from '@/shared/ui/glyphs/drawings/boots'
+import { BowGlyph } from '@/shared/ui/glyphs/drawings/bow'
+import { CrossedSwordsGlyph } from '@/shared/ui/glyphs/drawings/crossed-swords'
+import { CrownGlyph } from '@/shared/ui/glyphs/drawings/crown'
+import { PartyGlyph } from '@/shared/ui/glyphs/drawings/party'
+import { WandGlyph } from '@/shared/ui/glyphs/drawings/wand'
 
 type Step = 'choose' | 'srd' | 'archetype' | 'paste' | 'describe'
 const archetypeIcons: Record<Archetype, LucideIcon> = {
-  brute: Swords,
-  skirmisher: Footprints,
-  artillery: Crosshair,
-  spellcaster: Sparkles,
-  leader: Crown,
-  minion: Users,
+  brute: CrossedSwordsGlyph,
+  skirmisher: BootsGlyph,
+  artillery: BowGlyph,
+  spellcaster: WandGlyph,
+  leader: CrownGlyph,
+  minion: PartyGlyph,
 }
 
 /**
@@ -129,7 +129,7 @@ export function NewCreatureDialog({
               ['srd', BookCopy],
               ['archetype', Shield],
               ['paste', ClipboardPaste],
-              ...(ForgePanel ? ([['describe', Sparkles]] as const) : []),
+              ...(ForgePanel ? ([['describe', WandGlyph]] as const) : []),
             ] as const
           ).map(([key, Icon], index) => (
             <li key={key}>

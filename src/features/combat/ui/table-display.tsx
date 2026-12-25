@@ -9,7 +9,7 @@ import {
   UnstyledButton,
   VisuallyHidden,
 } from '@mantine/core'
-import { ChevronsRight, EyeOff, Hourglass, Pencil } from 'lucide-react'
+import { ChevronsRight, EyeOff, Pencil } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { TurnKey, turnKey } from './turn-key'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
@@ -42,6 +42,7 @@ import { TableScreenLink } from './table-screen-link'
 import { CombatantToken } from './token'
 import { useOwnNews } from './use-own-news'
 import { withMinus } from '@/shared/lib/signed'
+import { HourglassGlyph } from '@/shared/ui/glyphs/drawings/hourglass'
 
 /**
  * The table view (RYT-038, RYT-042): the one combat screen Players have, and the DM's default.
@@ -270,7 +271,7 @@ function TableDisplayBody({
           )}
           {ownInOrder && !yours && until !== null && (
             <p className="combat-table-countdown">
-              <Hourglass size={28} aria-hidden="true" />
+              <HourglassGlyph size={28} aria-hidden="true" />
               <span>{t('combat.turn.in', { count: until })}</span>
             </p>
           )}

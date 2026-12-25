@@ -2,7 +2,7 @@ import {
   Armchair,
   CloudFog,
   DoorOpen,
-  Flame,
+  Cone,
   LocateFixed,
   MousePointer2,
   NotebookPen,
@@ -40,7 +40,7 @@ export const toolKeys: Record<Tool, string> = {
 export const toolIcons: Record<Tool, LucideIcon> = {
   select: MousePointer2,
   measure: Ruler,
-  area: Flame,
+  area: Cone,
   fog: CloudFog,
   door: DoorOpen,
   note: NotebookPen,

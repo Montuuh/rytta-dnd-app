@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Badge, Button, Group, Paper, Stack, Text, TextInput, Title } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronRight, PawPrint, Plus, Swords } from 'lucide-react'
+import { ChevronRight, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
@@ -13,6 +13,8 @@ import { encountersQuery } from '../api'
 import type { EncounterSummary } from '../domain/combat'
 import { useRunner } from './helpers'
 import { RunnerError } from './parts'
+import { CrossedSwordsGlyph } from '@/shared/ui/glyphs/drawings/crossed-swords'
+import { DragonGlyph } from '@/shared/ui/glyphs/drawings/dragon'
 
 /** DM hub: the live encounter first, then prepared drafts, then history. The bestiary lives in
  * the DM Command Center (ADR 028); old `?tab=bestiary` links go there. */
@@ -32,7 +34,7 @@ export function EncounterList({ campaignId }: { campaignId: string }) {
             align="flex-start"
             style={{ flex: '1 1 16rem', minWidth: 0 }}
           >
-            <PawPrint size={22} className="feature-icon" aria-hidden="true" />
+            <DragonGlyph size={24} className="feature-icon" aria-hidden="true" />
             <Text size="sm" style={{ flex: 1, minWidth: 0 }}>
               {t('combat.bestiaryLink.body')}
             </Text>
@@ -142,7 +144,7 @@ export function EncounterGroup({
               aria-label={t('combat.open', { name: item.name })}
             >
               <span className="combat-card-icon" aria-hidden="true">
-                <Swords size={20} />
+                <CrossedSwordsGlyph size={22} />
               </span>
               <span className="combat-card-text">
                 <Text component="span" fw={700} className="combat-card-name">

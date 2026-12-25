@@ -96,7 +96,7 @@
   background: var(--gold-soft);
 }
 .rest-kind {
-  font-family: Georgia, Cambria, 'Times New Roman', serif;
+  font-family: var(--font-title);
   font-weight: 500;
   font-size: var(--fs-h3);
   margin: 0;
@@ -125,7 +125,7 @@
   height: 250px;
   width: 100%;
   overflow: hidden;
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--r-2);
   border: 1px solid var(--app-border);
   color: var(--fire-ink);
   background:
@@ -235,7 +235,7 @@
   text-align: center;
 }
 .rest-hearth-count {
-  font-family: Georgia, Cambria, 'Times New Roman', serif;
+  font-family: var(--font-title);
   font-size: var(--fs-stat);
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -368,7 +368,7 @@
 .rest-bar {
   grid-column: 1 / -1;
   height: 8px;
-  border-radius: 999px;
+  border-radius: var(--r-round);
   background: var(--app-raised);
   overflow: hidden;
   display: flex;
@@ -391,7 +391,7 @@
   margin: 12px 0 0;
   padding: 12px;
   border: 1px solid var(--app-border);
-  border-radius: 14px;
+  border-radius: var(--r-3);
   background: var(--app-bg);
   display: flex;
   flex-direction: column;
@@ -420,8 +420,8 @@
 .rest-stepper-value {
   min-width: 2ch;
   text-align: center;
-  font-family: Georgia, Cambria, 'Times New Roman', serif;
-  font-size: 1.35rem;
+  font-family: var(--font-title);
+  font-size: var(--fs-22);
   font-variant-numeric: tabular-nums;
 }
 .rest-roll {
@@ -530,7 +530,7 @@
   gap: 12px;
   align-items: flex-start;
   padding: 14px;
-  border-radius: 14px;
+  border-radius: var(--r-3);
   border: 1px solid var(--app-border);
   background: var(--app-raised);
 }
@@ -554,7 +554,7 @@
   color: var(--danger);
 }
 .rest-outcome-title {
-  font-family: Georgia, Cambria, 'Times New Roman', serif;
+  font-family: var(--font-title);
   font-weight: 500;
   font-size: var(--fs-h3);
   margin: 0 0 4px;
@@ -604,7 +604,7 @@
 }
 
 .rest-roll-result-value {
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-size: var(--fs-stat);
   line-height: 1.1;
   font-variant-numeric: tabular-nums;

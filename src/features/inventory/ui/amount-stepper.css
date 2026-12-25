@@ -4,13 +4,13 @@
   min-width: 0;
 }
 .amount-row {
-  --stepper-line: var(--app-field-border);
+  --stepper-line: var(--hollow-edge);
   display: flex;
   align-items: stretch;
   width: 100%;
   max-width: 14rem;
   border: 1px solid var(--stepper-line);
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: var(--app-surface);
   transition: border-color 120ms ease;
 }
@@ -44,10 +44,10 @@
   -webkit-user-select: none;
 }
 .amount-step:first-child {
-  border-radius: 11px 0 0 11px;
+  border-radius: var(--r-2) 0 0 var(--r-2);
 }
 .amount-step:last-child {
-  border-radius: 0 11px 11px 0;
+  border-radius: 0 var(--r-2) var(--r-2) 0;
 }
 .amount-step:hover:not(:disabled) {
   background: var(--app-hover);

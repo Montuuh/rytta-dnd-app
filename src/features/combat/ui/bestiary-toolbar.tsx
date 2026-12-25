@@ -15,16 +15,11 @@ import { Drawer } from '@/shared/ui/overlays'
 import {
   ArrowDownAZ,
   ArrowDownUp,
-  Heart,
   LayoutGrid,
   List,
-  Package,
   Search,
   Shapes,
-  Shield,
   SlidersHorizontal,
-  Swords,
-  Zap,
   type LucideIcon,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -39,6 +34,9 @@ import { FilterLine } from '@/shared/ui/rail-line'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { directionIcon, directionKey, type BestiaryOrder } from './bestiary-order'
 import { SizeScale, TileGroup, TypeTiles } from './bestiary-widgets'
+import { ChestGlyph } from '@/shared/ui/glyphs/drawings/chest'
+import { CrossedSwordsGlyph } from '@/shared/ui/glyphs/drawings/crossed-swords'
+import { resourceGlyphs } from '@/shared/ui/glyphs/resources'
 
 const crCount = challengeRatings.length - 1
 const crAt = (cr: string) => challengeRatings.indexOf(cr as (typeof challengeRatings)[number])
@@ -56,10 +54,10 @@ export type BestiaryView = 'list' | 'cards'
 
 const sortIcons: Record<CreatureSort, LucideIcon> = {
   name: ArrowDownAZ,
-  cr: Swords,
-  ac: Shield,
-  hp: Heart,
-  initiative: Zap,
+  cr: CrossedSwordsGlyph,
+  ac: resourceGlyphs.armorClass,
+  hp: resourceGlyphs.hitPoints,
+  initiative: resourceGlyphs.initiative,
   type: Shapes,
 }
 
@@ -191,7 +189,7 @@ export function Toolbar({
             value: pack.id,
             content: (
               <span className="bst-choice">
-                <Package size={18} aria-hidden="true" />
+                <ChestGlyph size={20} aria-hidden="true" />
                 <span className="bst-pack-text">
                   <span className="bst-choice-title">{pack.title}</span>
                   <span className="bst-pack-count tabular">
@@ -391,7 +389,7 @@ export function Toolbar({
         {!phone && add}
         <div className="bst-toolbar-tools">
           <SegmentedControl
-            className="bst-view ink-seg"
+            className="bst-view"
             aria-label={t('bestiary.view.label')}
             value={view}
             onChange={(next) => setView(next as BestiaryView)}
@@ -425,7 +423,7 @@ export function Toolbar({
         <div className="bst-toolbar-row" ref={rowRef}>
           {roomy ? (
             <SegmentedControl
-              className="bst-source ink-seg"
+              className="bst-source"
               aria-label={t('bestiary.source.label')}
               value={filters.source}
               onChange={(v) => set({ source: v as CreatureFilters['source'] })}
@@ -516,7 +514,7 @@ function SortControl({
         <SegmentedControl
           mt={6}
           fullWidth
-          className="bst-sort-direction ink-seg"
+          className="bst-sort-direction"
           aria-labelledby={directionId}
           value={order.descending ? 'desc' : 'asc'}
           onChange={(value) => setOrder({ ...order, descending: value === 'desc' })}

@@ -1,24 +1,128 @@
 # Design system
 
-A quiet field journal: warm paper, forest green, serif headings and readable Inter body text,
-self-hosted ([ADR 066](decisions/066-inter-self-hosted.md)). Clear hierarchy suits dim tables
-and short mobile visits. This shell is the foundation, not final design approval for every
-gameplay screen.
+A field journal and the things that lie beside it: brass, leather, wax and ruled pages, titles in
+Literata and body text in Inter, both self-hosted ([ADR 066](decisions/066-inter-self-hosted.md),
+[ADR 083](decisions/083-materials-of-the-interface.md)). Clear hierarchy suits dim tables and short
+mobile visits.
+
+## Materials (RYT-270, ADR 083)
+
+**What is pressed has a body, where one writes is a hollow, what is read is a ruled page.** Where an
+older passage of this document says otherwise, this section wins.
+
+| Material | What it is for                                 | Tokens (`src/app/materials.css`)                                                                                                      |
+| -------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Metal    | The main action, and the mark of where one is  | `--metal-body`, `--metal-ink`, `--metal-edge`, `--metal-lip`, `--metal-shadow`, `--metal-shadow-pressed`, `--metal-letter`            |
+| Leather  | Every other action                             | `--leather-body`, `--leather-ink`, `--leather-edge`, `--leather-lip`, `--leather-shadow`, `--leather-shadow-pressed`, `--leather-cut` |
+| Sunk     | A key or a toggle that stays down              | `--sunk-body`, `--sunk-ink`, `--sunk-shadow`                                                                                          |
+| Wax      | What cannot be undone                          | `--wax-body`, `--wax-ink`, `--wax-edge`, `--wax-shadow`, `--wax-shadow-pressed`                                                       |
+| Hollow   | Where one writes                               | `--hollow`, `--hollow-edge`, `--hollow-shadow`                                                                                        |
+| Page     | What is read, one level only                   | `--page-body`, `--page-lift`, `--rule`, `--hairline`                                                                                  |
+| Mark     | Where one is, what is chosen, whose turn it is | `--mark`, `--marker-shadow`, `--select-rail`, `--select-underline`, `--app-select-tint`                                               |
+
+Each class theme has its own metal, leather, wax, hollow and page, made from its colours by
+`src/shared/theme/materials.ts` (a druid's metal is moss enamel, a fighter's steel; the rogue's and the
+barbarian's are red, so their wax is nearly black). A place that stays dark in every theme takes Hearth's
+materials: add `.dark-ground` to it.
+
+**The accent is not an ink.** Words, icons, titles, links and prices are `--app-text` or `--app-muted`;
+lines are `--rule`, `--hairline` or `--quiet-line`; what is chosen is `--mark`. `--app-accent` lies under
+the metal and nowhere else, except in the phone's bottom bar, which keeps its look.
+
+### Buttons
+
+A Mantine `Button` or `ActionIcon` takes one of four roles from its variant and colour (`buttonRole` in
+`src/app/theme.ts`). Do not give a button a background, a border or a shadow of its own.
+
+| Role          | Mantine                                | By hand              | Use                                                      |
+| ------------- | -------------------------------------- | -------------------- | -------------------------------------------------------- |
+| Metal         | `filled` (the default)                 | `btn-metal`          | The one main action of a screen or a dialog              |
+| Leather       | `default`, `light`, `outline`          | `btn-leather`        | Every other action that needs a body                     |
+| Quiet         | `subtle`, `transparent`                | `btn-quiet`          | A word over a fine line; in an `ActionIcon`, a bare mark |
+| Wax, red word | `color="red"` with a body, or `subtle` | `btn-wax`, `btn-red` | What removes, deletes or cannot be undone                |
+
+- A button or a link drawn by hand is `className="btn btn-leather"` (`btn` is its box, 44px).
+- Pressed, it sinks 2px in `--press` (80ms); with reduced motion it only darkens. A toggle with
+  `aria-pressed="true"` stays sunk, whatever its role.
+- Disabled (`disabled`, `data-disabled` or `aria-disabled`) it has no body, only a dashed edge. Busy
+  (`loading` or `aria-busy`) it keeps the body and shows the spinner in its own ink.
+- Several actions in one plate with a cut: `Button.Group`, or `.btn-split` around buttons of one role.
+- The lip under a button takes 3px: leave at least 4px of padding under a row of buttons inside anything
+  that scrolls or hides what overflows, and 10px between two rows.
+
+### Tabs, filters and views
+
+- **Tabs** change the part of the page that is read: words over a rule with a piece of metal under the
+  open one. Mantine `Tabs`; `.ink-segments` around links or buttons with `aria-current`; `.view-switch` on
+  a `SegmentedControl`; the row of sections of a tablet.
+- **Filters and ways of seeing** are a strip of keys with the one in force sunk. A Mantine
+  `SegmentedControl` is one by itself. For your own row, `className="key-strip"` on the container and
+  nothing on the keys, which can be buttons, links, `ActionIcon`s or `Chip`s:
+
+  ```tsx
+  <div className="key-strip" role="group" aria-label={t('inventory.filter')}>
+    <UnstyledButton aria-pressed={on} onClick={choose}>
+      <Icon size={18} aria-hidden="true" /> {label}
+    </UnstyledButton>
+  </div>
+  ```
+
+  The key in force is the one with `aria-pressed`, `aria-current`, `aria-selected` or `aria-checked` (or the
+  checked `Chip`). What does not fit slides sideways and the last key is seen cut. `data-grow` shares the
+  whole width among the keys.
+
+- **Chips** in a row that wraps are keys one by one: choices of which several can be on.
+
+### Fields and choices
+
+Inputs, selects, text areas and searches are hollows; a field drawn by hand takes `.hollow`. A checkbox and
+a radio are small hollows that fill with metal. A switch says its state by the place of its thumb and by a
+ring (off) or a bar (on) in the room the thumb leaves, never by colour alone.
+
+### Links
+
+A link in a text is ink over a fine line: Mantine `Anchor`, or `.quiet-word` by hand.
+
+### Measures
+
+- Corners: `--r-1` 4px (a mark, a tag), `--r-2` 9px (a control), `--r-3` 14px (a page, a sheet),
+  `--r-round`. A corner inside another follows it: `calc(var(--r-2) - 1px)`.
+- Heights: `--lift-1` (rests on the page), `--lift-2` (floats: menus, notices), `--lift-3` (dialogs).
+- Letters: the tokens of "Type scale" below. Titles take `--font-title`, long reading in
+  Crónicas `--font-book`; figures that are data take `.tabular` (lining, one width).
+- `npm run check:style` refuses literal corners, letter sizes and faces in every stylesheet, and literal
+  colours, shadows and the accent wherever the new materials are in. A feature that still has its old
+  colours is in the `pending` list of `scripts/check-style.mjs` and leaves it when it is converted. An
+  exception carries its reason, on the declaration or on the line over it: `/* style-ok: reason */`.
+
+## Shared pieces (RYT-270)
+
+- **Health with numbers** is a `HealthTube`: dim when full, broken and hatched when critical, a striped second tone for
+  temporary points. Without numbers it stays a band. Each feature passes its own band as `tone`.
+- **Initiative** and other stamped numbers are a `PlateNumber`, of metal only for whoever acts.
+- **Rarity** is a `RarityMark`: each rarity has its own outline, and its word where there is room.
+- **Quantity** is a `QuantityTag`; one of something draws nothing.
+- **Tables** are `table.ledger` in a `LedgerFrame`: figures at the right, a head that sorts, and on a phone the first
+  column stays while the rest slides.
+- **Lists** are `.rows`, hairlines and not a card for each row. What is read is one `.page-card`; a card inside another
+  loses its body and becomes a ruled part.
+- **Things** lie without frames (`ItemThing`, from inventory) on `.wood` or on a dark page, and are small prints on a
+  light one, from 32px up. No parent of a `Thing` may isolate it (opacity, transform, z-index). Things that lie
+  diagonally are masked along themselves: after adding paintings run `scripts/art-gen/lean.py`.
 
 ## Appearance and language
 
 Dark is the first-visit default, regardless of the OS preference. The warm hearth palette
 uses background #140F0B, surface #1E1610, raised surface #2A1F16, warm cream text #F5EBD6,
 secondary sand text #CBB699 and amber/orange accents #EDA145. Warm gold #F6C478 is the focus
-indicator. Filled amber controls use deep espresso text #181009, including their hover state.
+indicator. The main action is brass with deep espresso letters.
 
 Light mode uses warm parchment #F7EFE2, surface #FFFDF9, text #2A1C11, secondary text #664F3A
-and roasted chestnut accents (#6E3410 for primary buttons, #974D13 secondary). Focus uses
-#844112. Both palettes preserve the same hierarchy; the palette is a product choice verified
+and a roasted chestnut accent (#6E3410); its main action is brass too. Focus uses #844112. Both palettes preserve the same hierarchy; the palette is a product choice verified
 with contrast tests. The dark values are the default Hearth theme and the light values are
 Parchment; every theme owns one scheme (RYT-069, ADR 034).
 
-Semantic tokens live in src/app/styles.css and feed Mantine variables. Avoid hardcoded
+Semantic tokens live in src/app/tokens.css and feed Mantine variables. Avoid hardcoded
 light backgrounds or white text on pale dark-mode accents. The header has no left sidebar.
 Row 1 shows the logo, the RYTTA brand and the campaign name, plus the search and a unified Profile
 menu (My campaigns, the open campaign's own group for its DM, Settings, Sign out and, last and apart,
@@ -35,8 +139,9 @@ locally and remain usable in memory if storage is blocked (ADR 015).
 
 Use the fluid tokens instead of literal sizes: `--fs-display` (HP), `--fs-h1..h3`,
 `--fs-stat` (stat values), `--fs-body` (16px; never shrink body copy on phones),
-`--fs-meta` (14px) and `--fs-tag` (12px minimum for badges and labels). Badges are sentence
-case. Content width is `--content-max` (1280px); DM layouts use 1360px. Reuse
+`--fs-meta` (14px) and `--fs-tag` (12px minimum for badges and labels). Between them stand fixed
+steps named by their size: `--fs-13`, `--fs-15`, `--fs-17`, `--fs-18`, `--fs-20`, `--fs-22`, `--fs-24`,
+`--fs-28`, `--fs-32`, `--fs-40` and `--fs-48`. Badges are sentence case. Content width is `--content-max` (1280px); DM layouts use 1360px. Reuse
 `RefreshControl` for refresh actions (icon button plus a relative timestamp, visible on tablets and laptops and announced on phones),
 `PullToRefresh` as a touch-only addition, `useLongPress` for ×5 steppers, `Switch` for
 visibility toggles, `Chip` for multi-select states, pips for spendable uses and `Tabs` for
@@ -57,8 +162,9 @@ utilities carry the `tw:` prefix and read the same semantic tokens (`tw:bg-card`
 `--app-surface`); adjust every kit component to 44px targets and the gold focus ring before
 use. Lucide supplies icons.
 
-Theme tokens: src/app/theme.ts. Layout: src/app/styles.css. Keep campaign art optional;
-the compass is decorative. Self-host future fonts and document licenses.
+Tokens: src/app/tokens.css and materials.css. Controls: src/app/controls.css and theme.ts. Layout:
+src/app/styles.css. Keep campaign art optional; the compass is decorative. Self-host future fonts and
+document licenses.
 
 ## Empty pages and emblems (RYT-269)
 
@@ -122,7 +228,7 @@ the current screen; the route and title stay, Escape or the 44px close button cl
 focus returns to the profile button. Old `#/settings` links open it over the home screen. The
 drawer title is the h2; each preference is a section with an h3 and one line of help, then one
 radio group: Language first, then Weight (kg or lb, RYT-104), then Theme. Radio cards are native radios kept in the
-accessibility tree and painted as cards (`.choice-card`). They have a 1px border, a 2px accent
+accessibility tree and painted as cards (`.choice-card`). They have a 1px border, a 2px `--mark`
 border plus a check badge when selected (never color alone), a 3px `--app-focus` ring on
 keyboard focus and at least 56px of height. Arrow keys move the selection, and Tab moves
 between groups. Do not reintroduce quick toggles in the profile menu or elsewhere.
@@ -153,11 +259,12 @@ How it works:
   `--app-muted`, `--app-accent`, `--app-accent-secondary`, `--app-focus` and `--app-on-accent`.
   Dark themes also override Mantine's `dark-4..8` slots.
 - `--app-accent` is always the Mantine filled shade: `palette[3]` in dark themes and
-  `palette[8]` in light themes. Filled primary controls use `--app-on-accent` text. Light
-  palettes keep their tints in shades 1–2 for Mantine's light variants.
+  `palette[8]` in light themes. It is the colour the theme's metal is made from.
+- The materials come from the same tokens through `src/shared/theme/materials.ts`; what a theme's
+  colours do not give is written there by hand (`drawn`), Hearth and Parchment whole.
 - `src/app/class-themes.css` is generated. Do not edit it by hand. After changing the
   source, run `UPDATE_THEME_CSS=1 npx vitest run tests/unit/class-themes.test.ts`. Hearth and
-  Parchment stay in the base blocks of `src/app/styles.css`, and the test keeps them equal.
+  Parchment stay in `src/app/tokens.css` and `materials.css`, and the tests keep them equal.
 - Applied as `html[data-rytta-theme]` together with `data-mantine-color-scheme`, which always
   follows the theme. The `index.html` bootstrap sets both before the first paint, the theme
   store sets both on change and `MantineProvider` gets `forceColorScheme`. One effect in
@@ -168,29 +275,27 @@ How it works:
 - Contrast is enforced in `tests/unit/class-themes.test.ts` for each theme in its own scheme.
   Text, muted, accent and secondary accent need 4.5:1 on bg, surface, raised and hero.
   On-accent needs 4.5:1 on the accent and on the filled hover shade, and Mantine's light and
-  outline variants need 4.5:1. The focus ring needs 3:1 on every surface. A new theme must
+  outline variants need 4.5:1. `tests/unit/materials.test.ts` asks 4.5:1 of ink on every stop of metal,
+  leather, wax and a sunk key, and 3:1 of the edges of metal, leather and hollow, of `--mark` and of
+  `--quiet-line` on bg, surface and raised. The focus ring needs 3:1 on every surface. A new theme must
   pass this test, and axe on Settings, before it ships.
 - Never hardcode a theme color in components. Use the tokens. Resource and status colors
   (gold, water, rations, danger, success, rarity) keep their meaning across themes.
 
 ## Primary action and selection (RYT-151)
 
-The filled accent marks one action per screen: the one the DM uses at the table. Item
+Metal marks one action per screen: the one the DM uses at the table. Item
 storeroom (RYT-206): New item, split from a chevron that lists the other ways to create (blank,
-from an existing item, describe with AI, import); Distribute loot sits beside it outlined, and
+from an existing item, describe with AI, import); Distribute loot sits beside it in leather, and
 `···` keeps Import items and Manage catalogue. Members: Invite
-player. Party level: Raise to level N (Set level N under "Another level" is outlined). Content:
-Review changes, only while a pack version waits. Dice, Modules and Audit have none. Shops: Add item (New shop outlined). Combat: the fight-flow button (Start, Next turn);
-adding party members or creatures uses the light variant. Bestiary: Add to encounter in the
+player. Party level: Raise to level N (Set level N under "Another level" is leather). Content:
+Review changes, only while a pack version waits. Dice, Modules and Audit have none. Shops: Add item (New shop in leather). Combat: the fight-flow button (Start, Next turn);
+adding party members or creatures is leather. Bestiary: Add to encounter in the
 stat block (New creature in the `···` menu). Dialogs and drawers are their own screen with their own fill.
 
-Selection is never the fill. The selected command-centre tab, shop, segment or pressed toggle
-uses accent ink on `--app-select-tint` with a 3px rail (`--select-rail`, vertical lists) or
-underline (`--select-underline`, tabs, tiles and segments). A pressed `.category-chip` adds
-an accent outline and a check in place of its glyph. Shared pieces in `src/app/styles.css`:
-`.ink-segments` for a row of views (current one with `aria-current`), `.select-toggle` for
-an `aria-pressed` button and `.tabular` for figures. States such as the acting combatant's
-initiative or a spent use follow the same ink-and-outline treatment.
+Selection is never the metal of an action. The chosen row of a list or a card takes `--app-select-tint`
+with a 3px rail of `--mark` at its side (`--select-rail`) or under it (`--select-underline`), and its words
+stay ink; tabs and strips of keys have their own marks (Materials, above). `.tabular` is for figures.
 
 An icon-only control that gives, shows to the group, cancels or deletes carries a visible verb
 (Add, Remove) or sits in a named ⋯ menu; the cross only closes. Hit points, gold and initiative
@@ -206,8 +311,8 @@ repeated panel title on phones. Inside a
 campaign the phone header drops the RYTTA wordmark for the campaign name, which wraps to at most
 three lines before it is cut (RYT-257), and bottom-bar labels stay on one line. Keep ledes to one line on laptops. Overlays that mount on
 open use `usePhone`/`useWide` so phones never paint the desktop variant first. Destructive and
-dismissive actions (remove, reject, decline, leave) use `color="red"` with the subtle, light or
-outline variant; they map to `--danger`. Visibility toggles are labelled switches. Read-only
+dismissive actions (remove, reject, decline, leave) use `color="red"`: a red word with `subtle`, wax
+with any other variant. Visibility toggles are labelled switches. Read-only
 exhaustion is a dot meter; the DM gets six 44px numbered pips on one row.
 
 ## Glossary (RYT-008)
@@ -239,7 +344,7 @@ The glossary reads like a field dictionary: serif headwords and rules text, a qu
   shows edit and delete for homebrew definitions; the editor and the delete modal open above the
   sheet (z-index 410), Escape closes only the topmost, and focus returns to the control that
   opened them. Delete asks in a modal titled with the entry name, Cancel holds the initial focus
-  and the red `light` confirm names the action. A stale revision shows a recoverable conflict
+  and the wax confirm names the action. A stale revision shows a recoverable conflict
   alert (load the current version or save yours over it). Saving moves focus to the saved
   headword instead of showing a toast (top-right toasts would cover entry actions).
 
@@ -802,7 +907,7 @@ the merge confirmation.
 - **Fix sheet**: a Mantine `Drawer` (bottom on phones, right from 48em) titled with the finding in
   the serif face. Radio cards choose among the fixes the engine confirms (a reversible fix is the
   default, a merge never), hairline-ruled before and after rows, and one filled action: "Apply N
-  changes". Slips use a light Fix, so the filled accent stays one action per screen.
+  changes". Slips use a leather Fix, so metal stays one action per screen.
 - **Undo notice**: a Mantine notification that stays until used or closed; the result replaces it in
   place, so no second toast moves the button. Focus returns to the row or slip, or to the next slip.
 - **Merge**: a two-step confirmation; the confirming button is `color="red"` `variant="light"` (a filled
@@ -834,7 +939,7 @@ kit supplies `Empty` and `Skeleton`. Ledger pages, not cards: ruled lines, tabul
   three or more plain movements of one kind for one character folds into one line ("Bera · 9 ventas").
   Every fold shows a chevron that turns when it opens.
 - **Promise rows**: the row is the edit button and "Pay now" is its only action (a light button; the
-  filled accent stays one per screen). Void lives in the form, in the danger tone. "Promise a reward" is a
+  metal stays one per screen). Void lives in the form, in the danger tone. "Promise a reward" is a
   quiet link beside the heading. Settled promises fold under "Settled (n)" with a chevron.
 - **Loot gold line**: "Add gold" and "Remove" move focus to the amount field and back to "Add gold".
 
@@ -976,8 +1081,8 @@ hand-built.
 - **The papers** (`Paper`): a letter with folds and a seal, a torn note, a poster with nails. The text is real text
   in the reading face; only the signature is handwritten. They look the same in every theme, over a dark
   curtain, and grow with "Ampliar". A picture on a poster gets a light sepia, never a darker blend.
-- **On a dark curtain** the filled action sets its fill, its hover and its ink together.
-  `tests/unit/curtain-contrast.test.ts` fails when a theme leaves one of them out.
+- **On a dark curtain** the buttons are Hearth's in every theme: the curtain is in the list of dark places
+  of `src/app/materials.css`, which `tests/unit/curtain-contrast.test.ts` reads.
 - **It never takes over.** With something being written, bought or confirmed (`inUse`), or a dialog open, the
   Player gets one line at the top and opens it when they want.
 - **The button says who**: "Mostrar a los 3", "Mostrar solo a Ilse". Without anybody it is off and says why. Whoever

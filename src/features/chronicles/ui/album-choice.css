@@ -40,7 +40,7 @@
   height: 104px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   background: var(--app-raised);
   cursor: pointer;
   touch-action: manipulation;

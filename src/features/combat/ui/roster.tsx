@@ -1,9 +1,10 @@
 import { ActionIcon, Button, Menu, Stack, Text, VisuallyHidden } from '@mantine/core'
 import { withMinus } from '@/shared/lib/signed'
 import { Modal } from '@/shared/ui/overlays'
-import { Dice5, Dices, Ellipsis, Eraser, Play, UserMinus, UserPlus } from 'lucide-react'
+import { Ellipsis, Eraser, Play, UserMinus, UserPlus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { joinPlacement, type Combatant } from '../domain/combat'
+import { DiceGlyph } from '@/shared/ui/glyphs/drawings/dice'
 
 /**
  * RYT-041 roster changes. A row's ⋯ menu (also opened by a long press or a right click on the row)
@@ -51,7 +52,7 @@ export function RowActions({
             {t('combat.turn.jump', { name: combatant.name })}
           </Menu.Item>
         )}
-        <Menu.Item leftSection={<Dice5 size={16} aria-hidden="true" />} onClick={onInitiative}>
+        <Menu.Item leftSection={<DiceGlyph size={18} aria-hidden="true" />} onClick={onInitiative}>
           {t('combat.row.initiative')}
         </Menu.Item>
         {onClearRoll && (
@@ -61,7 +62,7 @@ export function RowActions({
         )}
         {onRerollInitiative && (
           <Menu.Item
-            leftSection={<Dices size={16} aria-hidden="true" />}
+            leftSection={<DiceGlyph size={18} aria-hidden="true" />}
             onClick={onRerollInitiative}
           >
             {t('combat.row.rerollInitiative')}

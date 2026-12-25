@@ -69,7 +69,7 @@ html[data-mantine-color-scheme='light'] .tarot-block {
   width: 100%;
   aspect-ratio: 2 / 3;
   max-width: 120px;
-  border-radius: 10px;
+  border-radius: var(--r-2);
   border: 1.5px solid var(--suit);
   background: linear-gradient(
     180deg,
@@ -127,17 +127,17 @@ html[data-mantine-color-scheme='light'] .tarot-block {
 .tarot-face-rank {
   align-self: center;
   font-family: var(--mantine-font-family-headings);
-  font-size: 30px;
+  font-size: 30px; /* style-ok: in px, as the box around it */
   line-height: 1;
   font-weight: 600;
   font-variant-numeric: lining-nums;
 }
 .tarot-face-rank[data-word] {
-  font-size: 15px;
+  font-size: 15px; /* style-ok: in px, as the box around it */
   overflow-wrap: anywhere;
 }
 .tarot-card-sm .tarot-face-rank {
-  font-size: 18px;
+  font-size: 18px; /* style-ok: in px, as the box around it */
 }
 
 /* The hand as a list. */
@@ -166,7 +166,7 @@ html[data-mantine-color-scheme='light'] .tarot-block {
 .tarot-row-rail {
   align-self: stretch;
   width: 4px;
-  border-radius: 2px;
+  border-radius: var(--r-1);
   background: var(--suit);
   flex: none;
 }
@@ -176,7 +176,7 @@ html[data-mantine-color-scheme='light'] .tarot-block {
   display: grid;
   gap: 8px;
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: var(--r-2);
   /* The suit tints the whole frame, like the card it reads. */
   border: 1px solid color-mix(in srgb, var(--suit) 55%, var(--app-border));
   background: color-mix(in srgb, var(--suit) 7%, var(--app-raised));
@@ -247,7 +247,7 @@ html[data-mantine-color-scheme='light'] .tarot-block {
   display: grid;
   gap: 10px;
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: var(--r-2);
   border: 1px solid var(--app-border);
   background: var(--app-raised);
 }
@@ -272,7 +272,7 @@ html[data-mantine-color-scheme='light'] .tarot-block {
   justify-content: center;
   gap: 6px;
   min-height: 44px;
-  border-radius: 8px;
+  border-radius: var(--r-2);
   border: 1px solid var(--app-border);
   background: var(--app-surface);
   color: var(--app-text);
@@ -309,12 +309,12 @@ html[data-mantine-color-scheme='light'] .tarot-block {
 .tarot-rank {
   min-height: 44px;
   padding: 0 4px;
-  border-radius: 8px;
+  border-radius: var(--r-2);
   border: 1px solid var(--app-border);
   background: var(--app-surface);
   color: var(--app-text);
   font-family: var(--mantine-font-family-headings);
-  font-size: 15px;
+  font-size: 15px; /* style-ok: in px, as the box around it */
   text-align: center;
 }
 .tarot-rank[data-held] {
@@ -354,7 +354,7 @@ html[data-mantine-color-scheme='light'] .tarot-block {
   border-radius: 50%;
   background: var(--app-accent);
   color: var(--app-on-accent, #181009);
-  font-size: 13px;
+  font-size: 13px; /* style-ok: in px, as the box around it */
   font-weight: 700;
 }
 .tarot-row[aria-pressed='true']::after {

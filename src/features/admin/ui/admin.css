@@ -69,12 +69,12 @@
   overflow-wrap: anywhere;
 }
 .admin-row-meta {
-  font-size: 0.875rem;
+  font-size: var(--fs-meta);
   color: var(--app-muted);
   overflow-wrap: anywhere;
 }
 .admin-row-access {
-  font-size: 0.8125rem;
+  font-size: var(--fs-13);
   font-weight: 600;
   color: var(--warn);
 }
@@ -123,12 +123,12 @@
 .admin-table thead th {
   color: var(--app-muted);
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--fs-meta);
 }
 .admin-share {
   display: block;
   color: var(--app-muted);
-  font-size: 0.8125rem;
+  font-size: var(--fs-13);
 }
 .admin-table tr[data-total] {
   font-weight: 700;

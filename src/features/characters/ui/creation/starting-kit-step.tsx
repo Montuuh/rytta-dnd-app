@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Alert, Button, Group } from '@mantine/core'
-import { Backpack, BookOpen, Coins, Sparkles, TriangleAlert, WandSparkles } from 'lucide-react'
+import { Sparkles, TriangleAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useSrdLibrary } from '@/features/glossary'
 import {
@@ -27,6 +27,10 @@ import {
   useShortList,
   type KitReview,
 } from './use-kit-review'
+import { BackpackGlyph } from '@/shared/ui/glyphs/drawings/backpack'
+import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
+import { OpenBookGlyph } from '@/shared/ui/glyphs/drawings/open-book'
+import { WandGlyph } from '@/shared/ui/glyphs/drawings/wand'
 import './starting-kit.css'
 
 /** The three review rows of step 4 (four for a class with cantrips), each with "Change". */
@@ -198,7 +202,7 @@ function KitEquipmentRows({
   return (
     <>
       <KitRow
-        icon={<Backpack size={20} />}
+        icon={<BackpackGlyph size={22} />}
         label={t('creation.kit.equipment')}
         value={value}
         meta={noKit ? null : meta}
@@ -216,7 +220,7 @@ function KitEquipmentRows({
       />
       {!noKit && (
         <KitRow
-          icon={<Coins size={20} />}
+          icon={<CoinsGlyph size={22} />}
           label={t('creation.kit.gold')}
           value={gold(coins.total)}
           meta={
@@ -283,7 +287,7 @@ function SpellRows({
       )}
       {targets.prepared > 0 && (
         <KitRow
-          icon={book ? <BookOpen size={20} /> : <WandSparkles size={20} />}
+          icon={book ? <OpenBookGlyph size={22} /> : <WandGlyph size={22} />}
           label={t(hasCantrips ? 'creation.kit.preparedSpells' : 'creation.kit.spells')}
           count={t('creation.kit.count', { count: prepared.length, total: targets.prepared })}
           value={prepared.length ? shortList(named(prepared)) : t('creation.kit.noneChosen')}

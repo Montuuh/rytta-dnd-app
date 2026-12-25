@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from 'react'
 import { Button, Select, Stack, Text, VisuallyHidden } from '@mantine/core'
 import { Modal } from '@/shared/ui/overlays'
-import { Crown, Dices, Layers, Plus } from 'lucide-react'
+import { Layers, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { creatureTypes, type CreatureType } from '@/features/bestiary'
 import { useAiTools, type TableProposal } from '@/shared/ui/ai-tools-context'
@@ -27,6 +27,8 @@ import { itemArt, npcEntryFor, useSpellLabel, type useCreatureCatalog } from './
 import type { Run } from './helpers'
 import { OfficialElsewhere } from './official-bestiary'
 import { Token } from './token'
+import { CrownGlyph } from '@/shared/ui/glyphs/drawings/crown'
+import { DiceGlyph } from '@/shared/ui/glyphs/drawings/dice'
 
 type Catalog = ReturnType<typeof useCreatureCatalog>
 
@@ -239,7 +241,7 @@ export function SuggestDialog({
                 value: '2',
                 content: (
                   <span className="bst-choice">
-                    <Crown size={18} aria-hidden="true" />
+                    <CrownGlyph size={20} aria-hidden="true" />
                     <span>
                       <span className="bst-choice-title">{t('builder.suggest.twoKinds')}</span>
                       <span className="bst-choice-help">{t('builder.suggest.twoKindsHelp')}</span>
@@ -276,7 +278,7 @@ export function SuggestDialog({
             {ideas.length > 0 && (
               <Button
                 variant="subtle"
-                leftSection={<Dices size={18} aria-hidden="true" />}
+                leftSection={<DiceGlyph size={20} aria-hidden="true" />}
                 className="bld-more-ideas"
                 aria-disabled={unseen === 0 || undefined}
                 data-disabled={unseen === 0 || undefined}

@@ -42,11 +42,11 @@
   height: max(44px, 2.75rem);
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   background: none;
   color: var(--app-text);
   font-family: var(--mantine-font-family-headings);
-  font-size: 1.125rem;
+  font-size: var(--fs-18);
   font-weight: 600;
   font-variant-numeric: lining-nums;
   cursor: pointer;
@@ -73,7 +73,7 @@
   border: 1.5px solid var(--app-accent);
   background: linear-gradient(transparent 55%, rgb(120 70 20 / 0.24)), var(--month-leaf);
   color: var(--month-ink);
-  font-size: 1.375rem;
+  font-size: var(--fs-22);
   font-weight: 700;
 }
 .month-day:is([aria-selected='true'], [data-was]) > span {
@@ -82,14 +82,14 @@
 /* The day it moves from: outlined and struck, as on the date plate. */
 .month-day[data-was] {
   color: var(--app-muted);
-  box-shadow: inset 0 0 0 1.5px var(--app-field-border);
+  box-shadow: inset 0 0 0 1.5px var(--hollow-edge);
 }
 .month-day[data-was]::after {
   content: '';
   position: absolute;
   inset: calc(50% - 1.5px) 22% auto;
   height: 3px;
-  border-radius: 2px;
+  border-radius: var(--r-1);
   background: var(--danger);
   rotate: -12deg;
 }
@@ -118,7 +118,7 @@
 }
 .date-form-erases {
   margin: 0;
-  font-size: 0.9375rem;
+  font-size: var(--fs-15);
 }
 .date-form-erases:empty {
   display: none;
@@ -250,7 +250,7 @@ html:has(.date-page) {
   flex: 1 1 7rem;
   min-width: 0;
   padding-inline-start: 0.25rem;
-  font-size: 0.9375rem;
+  font-size: var(--fs-15);
   font-weight: 700;
   line-height: 1.3;
   overflow-wrap: anywhere;
@@ -307,7 +307,7 @@ html:has(.date-page) {
   align-items: center;
   gap: 0.5rem;
   min-height: 44px;
-  font-size: 0.9375rem;
+  font-size: var(--fs-15);
   font-weight: 600;
 }
 .close-next-line svg {

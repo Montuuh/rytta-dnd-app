@@ -5,6 +5,9 @@ import type { Line as SheetLine, Section } from '../content'
 import { AtAGlance } from './at-a-glance'
 import { readRule } from './open-sheet'
 import { useWording } from './use-wording'
+import { conditionGlyphs } from '@/shared/ui/glyphs/conditions'
+import type { GlyphIcon } from '@/shared/ui/glyphs/create-glyph'
+import { WordGlyph } from '@/shared/ui/glyphs/word-glyph'
 
 /** What the campaign plays otherwise is said where the rule is. */
 export function HouseMark({ entry }: { entry: string | null }) {
@@ -13,14 +16,24 @@ export function HouseMark({ entry }: { entry: string | null }) {
   return isHouse(entry) ? <em className="chs-house"> {t('cheat.house')}</em> : null
 }
 
+/** The whole sheet at once has no room for them: only a leaf that is read alone draws them. */
+const conditionOf = new Map<string | null, GlyphIcon>(
+  Object.entries(conditionGlyphs).map(([key, glyph]) => [`condition.${key}`, glyph]),
+)
+
 /** A rule in one line: its name in the margin, what it does on the page. Touched, it opens whole. */
 export function Line({ line }: { line: SheetLine }) {
   const { write } = useWording()
   const { id, entry, glance } = line
-  const { name = line.name, text } = (useContext(AtAGlance) && glance) || line
+  const atAGlance = useContext(AtAGlance)
+  const { name = line.name, text } = (atAGlance && glance) || line
+  const glyph = conditionOf.get(entry)
   const words = (
     <>
-      <span className="chs-name">{write(name)}</span>{' '}
+      <span className="chs-name">
+        {!atAGlance && glyph && <WordGlyph icon={glyph} size={18} />}
+        {write(name)}
+      </span>{' '}
       <span className="chs-text">
         {write(text)}
         <HouseMark entry={entry} />

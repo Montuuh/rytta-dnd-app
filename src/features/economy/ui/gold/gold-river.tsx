@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Alert, Button } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronDown, Coins, TriangleAlert } from 'lucide-react'
+import { ChevronDown, TriangleAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { MINUS } from '@/shared/lib/signed'
@@ -12,6 +12,7 @@ import { useGoldMovements } from '../../gold-api'
 import { riverOf } from '../../domain/gold'
 import type { RiverLevel } from '../../domain/snapshot'
 import { formatGold } from '../format'
+import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
 import './gold.css'
 
 const sources = ['award', 'loot', 'sale', 'manual_in'] as const
@@ -204,7 +205,7 @@ export function GoldRiver({ campaignId, title }: { campaignId: string; title: st
       <Empty className="gd-empty tw:border tw:border-border">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <Coins aria-hidden="true" />
+            <CoinsGlyph aria-hidden="true" />
           </EmptyMedia>
           <EmptyTitle>{t('gold.river.noneTitle')}</EmptyTitle>
         </EmptyHeader>

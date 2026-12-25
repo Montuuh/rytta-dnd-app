@@ -16,7 +16,7 @@
   min-width: 0;
   padding: 14px 16px 16px;
   border: 1px solid var(--app-border);
-  border-radius: var(--mantine-radius-lg);
+  border-radius: var(--r-3);
   background: var(--app-surface);
   box-shadow: inset 3px 0 0 color-mix(in srgb, var(--app-accent) 55%, var(--app-border));
 }
@@ -40,10 +40,7 @@
   display: block;
   margin: 0;
   color: var(--app-muted);
-  font:
-    italic 400 1rem/1.25 Georgia,
-    Cambria,
-    serif;
+  font: italic 400 var(--fs-body)/1.25 var(--font-title);
 }
 
 .dm-now-pending-reward {
@@ -268,7 +265,7 @@
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   color: var(--app-muted);
 }
 
@@ -443,7 +440,7 @@
   padding: 0;
   list-style: none;
   border: 1px solid var(--app-border);
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--r-2);
   background: var(--app-surface);
   overflow: hidden;
 }
@@ -647,7 +644,7 @@
   min-height: 92px;
   padding: 12px;
   border: 1px solid var(--app-border);
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--r-2);
   /* Quieter than "Ahora": no fill, no accent ground. */
   background: transparent;
   color: var(--app-text);
@@ -682,7 +679,7 @@
     padding: 12px 8px;
   }
   .dm-big-label {
-    font-size: 0.9375rem;
+    font-size: var(--fs-15);
     hyphens: manual;
   }
 }
@@ -757,7 +754,7 @@
   min-height: 56px;
   padding: 8px 12px 8px 14px;
   border: 1px solid var(--app-border);
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--r-2);
   background: var(--app-surface);
   color: var(--app-text);
   text-align: start;
@@ -794,7 +791,7 @@
   height: auto;
   max-height: 86dvh;
   margin-top: auto;
-  border-radius: 18px 18px 0 0;
+  border-radius: var(--r-3) var(--r-3) 0 0;
   padding-bottom: env(safe-area-inset-bottom);
 }
 
@@ -820,7 +817,7 @@
   margin: 0;
   padding: 0;
   border: 1px solid var(--app-border);
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--r-2);
   background: var(--app-surface);
   overflow: hidden;
 }

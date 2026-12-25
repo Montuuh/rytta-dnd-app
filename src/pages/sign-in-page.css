@@ -11,7 +11,7 @@
   display: grid;
   overflow: hidden;
   border: 1px solid var(--app-border);
-  border-radius: var(--mantine-radius-lg);
+  border-radius: var(--r-3);
   background: var(--app-surface);
 }
 
@@ -21,7 +21,7 @@
   min-width: 0;
   /* What the plate leaves of a phone's height, so the three ways in stay in sight. */
   height: clamp(140px, calc(100svh - 446px), 360px);
-  background: #140f0b;
+  background: #140f0b; /* style-ok: the ground of the painting */
 }
 
 .landing-art img {
@@ -39,7 +39,7 @@
   gap: 12px;
   min-width: 0;
   padding: 20px 20px 12px;
-  border-top: 1px solid color-mix(in srgb, var(--app-accent) 45%, var(--app-border));
+  border-top: 1px solid color-mix(in srgb, var(--mark) 45%, var(--app-border));
 }
 
 .landing-plate p {
@@ -47,7 +47,7 @@
 }
 
 .landing-lede {
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--font-title);
   font-size: var(--fs-h3);
   line-height: 1.4;
   text-wrap: pretty;
@@ -72,7 +72,7 @@
 
 .landing-join svg {
   flex: none;
-  color: var(--app-accent);
+  color: var(--app-text);
 }
 
 /* The one filled action, in the colours Google gives its button: white on dark, black on light. */
@@ -81,6 +81,9 @@
   --button-hover: #f1ece4;
   --button-color: #1f1f1f;
   --button-bd: 1px solid #747775;
+  --btn-shadow: 0 3px 0 rgb(0 0 0 / 0.6);
+  --btn-shadow-pressed: 0 1px 0 rgb(0 0 0 / 0.6);
+  text-shadow: none;
   font-weight: 600;
 }
 
@@ -95,7 +98,7 @@ html[data-mantine-color-scheme='light'] .landing-plate .sign-in-google {
   justify-self: center;
   min-height: 44px;
   padding-inline: 8px;
-  color: var(--app-accent);
+  color: var(--app-text);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -109,7 +112,7 @@ html[data-mantine-color-scheme='light'] .landing-plate .sign-in-google {
 
 .landing-use {
   border: 1px solid var(--app-border);
-  border-radius: var(--mantine-radius-md);
+  border-radius: var(--r-2);
   background: var(--app-surface);
   padding: 16px 18px;
 }
@@ -137,7 +140,7 @@ html[data-mantine-color-scheme='light'] .landing-plate .sign-in-google {
 .landing-use li svg {
   flex: none;
   margin-top: 2px;
-  color: var(--app-accent);
+  color: var(--app-text);
 }
 
 @media (min-width: 48em) {
@@ -177,7 +180,7 @@ html[data-mantine-color-scheme='light'] .landing-plate .sign-in-google {
 
   .landing-plate {
     border-top: 0;
-    border-inline-start: 1px solid color-mix(in srgb, var(--app-accent) 45%, var(--app-border));
+    border-inline-start: 1px solid color-mix(in srgb, var(--mark) 45%, var(--app-border));
   }
 }
 

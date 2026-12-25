@@ -45,7 +45,7 @@ html[data-mantine-color-scheme='light'] .chs-content {
   background: var(--app-raised);
 }
 .chs-content[data-phone] {
-  border-radius: 16px 16px 0 0;
+  border-radius: var(--r-3) var(--r-3) 0 0;
   border-top: 1px solid color-mix(in srgb, var(--app-accent) 40%, var(--app-border));
 }
 .chs-content:not([data-phone], .chs-whole) {
@@ -73,8 +73,8 @@ html[data-mantine-color-scheme='light'] .chs-content {
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-family: Georgia, Cambria, serif;
-  font-size: 1.5rem;
+  font-family: var(--font-title);
+  font-size: var(--fs-24);
   font-weight: 500;
   line-height: 1.15;
 }
@@ -104,7 +104,7 @@ html[data-mantine-color-scheme='light'] .chs-content {
   background: none;
   color: var(--app-muted);
   font: inherit;
-  font-size: 0.9375rem;
+  font-size: var(--fs-15);
   font-weight: 700;
   line-height: 1.2;
   text-align: center;
@@ -182,7 +182,7 @@ html[data-mantine-color-scheme='light'] .chs-content {
   position: absolute;
   inset-inline: 1.5px;
   height: 50px;
-  border-radius: 2.5px;
+  border-radius: var(--r-1);
   background:
     repeating-linear-gradient(180deg, transparent 0 9px, rgba(40, 22, 6, 0.8) 9px 10px),
     var(--chs-brass);
@@ -237,11 +237,11 @@ html[data-mantine-color-scheme='light'] .chs-content {
   width: var(--aside-size);
   padding-bottom: env(safe-area-inset-bottom);
   color: var(--app-text);
-  font-size: 0.96875rem;
+  font-size: var(--fs-body);
 }
 .chs-beside .chs-tab {
   padding-inline: 2px;
-  font-size: 0.875rem;
+  font-size: var(--fs-meta);
 }
 .chs-whole-key.mantine-ActionIcon-root {
   color: var(--app-text);

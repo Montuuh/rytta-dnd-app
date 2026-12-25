@@ -42,7 +42,7 @@
   background: var(--chr-faction);
   color: #160f09;
   font-weight: 700;
-  font-size: 0.875rem;
+  font-size: var(--fs-meta);
   letter-spacing: 0.02em;
 }
 .chr-mono[data-letters]::before {
@@ -72,13 +72,13 @@ html[data-mantine-color-scheme='light'] .chr-mono {
 .chr-mono.is-large {
   width: 64px;
   height: 64px;
-  font-size: 1.375rem;
+  font-size: var(--fs-22);
 }
 .chr-shape-circle {
   border-radius: 50%;
 }
 .chr-shape-square {
-  border-radius: 8px;
+  border-radius: var(--r-2);
 }
 .chr-shape-diamond {
   clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
@@ -125,7 +125,7 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   display: inline-flex;
   align-items: center;
   border: 1px solid var(--app-border);
-  border-radius: 8px;
+  border-radius: var(--r-2);
 }
 .chr-stepper-value {
   min-width: 7.5em;
@@ -192,7 +192,7 @@ html[data-mantine-color-scheme='light'] .chr-mono {
 .chr-layout > .chr-card {
   background: var(--app-surface);
   border: 1px solid var(--app-border);
-  border-radius: 12px;
+  border-radius: var(--r-3);
 }
 .chr-layout > .chr-card {
   padding: 18px 20px 22px;
@@ -205,7 +205,7 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  font-size: 1.05rem;
+  font-size: var(--fs-17);
   color: var(--app-muted);
   border-bottom: 1px solid var(--app-border);
   padding-bottom: 4px;
@@ -213,7 +213,7 @@ html[data-mantine-color-scheme='light'] .chr-mono {
 }
 .chr-count {
   font-family: var(--mantine-font-family);
-  font-size: 0.875rem;
+  font-size: var(--fs-meta);
   font-variant-numeric: tabular-nums;
 }
 .chr-rows {
@@ -230,7 +230,7 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   min-height: 56px;
   padding: 8px 10px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-2);
   background: none;
   color: inherit;
   font: inherit;
@@ -362,7 +362,7 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   align-items: center;
   justify-content: space-between;
   border: 1px solid var(--app-border);
-  border-radius: 8px;
+  border-radius: var(--r-2);
   padding: 8px 12px;
 }
 .chr-now {
@@ -425,7 +425,7 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   display: grid;
   grid-template-columns: subgrid;
   align-items: start;
-  border-radius: 6px;
+  border-radius: var(--r-2);
 }
 .chr-field:hover {
   background: color-mix(in srgb, var(--app-muted) 8%, transparent);
@@ -564,7 +564,7 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   gap: 10px;
   padding: 12px;
   border: 1px solid var(--app-border);
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: var(--app-raised);
 }
 .chr-composer-title {
@@ -593,7 +593,7 @@ html[data-mantine-color-scheme='light'] .chr-mono {
 }
 .chr-note {
   border: 1px dashed var(--app-accent);
-  border-radius: 12px;
+  border-radius: var(--r-3);
   padding: 10px 12px 12px;
 }
 
@@ -602,7 +602,7 @@ html[data-mantine-color-scheme='light'] .chr-mono {
 }
 .chr-sheet-title {
   font-family: var(--mantine-font-family-headings);
-  font-size: 1.25rem;
+  font-size: var(--fs-20);
 }
 .chr-revisions {
   list-style: none;
@@ -663,7 +663,7 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   display: block;
 }
 .chr-portrait-button {
-  border-radius: 10px;
+  border-radius: var(--r-2);
   flex: none;
 }
 .chr-portrait-button:focus-visible {
@@ -680,7 +680,7 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   position: relative;
-  border-radius: 12px;
+  border-radius: var(--r-3);
 }
 @media (min-width: 48em) {
   .chr-album {
@@ -775,7 +775,7 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   margin: 0 0 10px;
   padding-bottom: 6px;
   border-bottom: 1px solid var(--app-border);
-  font-size: 1.05rem;
+  font-size: var(--fs-17);
   font-weight: 400;
 }
 .chr-roll-ep {
@@ -787,7 +787,7 @@ html[data-mantine-color-scheme='light'] .chr-mono {
 }
 .chr-roll-title {
   font-family: var(--mantine-font-family-headings);
-  font-size: 1.125rem;
+  font-size: var(--fs-18);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -823,7 +823,7 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   height: 100%;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--r-1);
   overflow: hidden;
   background: var(--app-raised);
   cursor: zoom-in;
@@ -863,7 +863,7 @@ html[data-mantine-color-scheme='light'] .chr-mono {
 
 .chr-upload {
   position: relative;
-  border-radius: 4px;
+  border-radius: var(--r-1);
   overflow: hidden;
   background: var(--app-raised);
 }
@@ -943,7 +943,7 @@ html[data-mantine-color-scheme='light'] .chr-mono {
 .chr-removed-thumb {
   width: 64px;
   height: 48px;
-  border-radius: 4px;
+  border-radius: var(--r-1);
   object-fit: cover;
   filter: grayscale(1);
 }
@@ -1079,7 +1079,7 @@ html:has(.chr-viewer) {
 .chr-viewer-caption p {
   margin: 0;
   font-family: var(--mantine-font-family-headings);
-  font-size: 1.0625rem;
+  font-size: var(--fs-17);
 }
 /* RYT-266: at the end of the caption, beside it where there is room. */
 .chr-viewer-caption:has(> .chr-viewer-show) {
@@ -1143,7 +1143,7 @@ html:has(.chr-viewer) {
   width: 100%;
   padding: 0;
   border: 2px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   overflow: hidden;
   background: var(--app-raised);
   cursor: pointer;
@@ -1450,7 +1450,7 @@ html:has(.chr-viewer) {
   gap: 6px;
   margin-top: 8px;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--r-2);
   background: color-mix(in srgb, var(--app-accent) 12%, transparent);
 }
 .chr-note-theirs {
@@ -1523,7 +1523,7 @@ html:has(.chr-viewer) {
   min-height: 44px;
   padding: 2px 6px 2px 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--r-2);
   background: transparent;
   color: var(--app-text);
   font: inherit;
@@ -1571,7 +1571,7 @@ button.chr-member-open:focus-visible {
   left: calc(var(--from) * 100%);
   width: max(4px, calc((var(--until) - var(--from)) * 100%));
   height: 4px;
-  border-radius: 2px;
+  border-radius: var(--r-1);
   background: var(--chr-faction, color-mix(in srgb, var(--app-text) 55%, transparent));
 }
 .chr-member-track::after {
@@ -1583,7 +1583,7 @@ button.chr-member-open:focus-visible {
   width: 3px;
   height: 14px;
   margin-left: -1.5px;
-  border-radius: 1px;
+  border-radius: var(--r-1);
   background: var(--app-accent);
   /* A halo of the paper keeps the tick apart from the span it crosses, in both themes. */
   box-shadow: 0 0 0 1.5px var(--app-bg);
@@ -1624,5 +1624,5 @@ button.chr-member-open:focus-visible {
 .chr-group-open:focus-visible {
   outline: 3px solid var(--app-focus);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: var(--r-1);
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { Alert, Button, UnstyledButton } from '@mantine/core'
-import { ChevronDown, Plus, ScrollText, TriangleAlert } from 'lucide-react'
+import { ChevronDown, Plus, TriangleAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   usePromiseTools,
@@ -14,6 +14,7 @@ import { usePromises, useSetPromiseStatus } from '../../gold-api'
 import { PromiseEditor } from './promise-editor'
 import { PromiseRows } from './promise-rows'
 import { openerOf } from '@/shared/ui/opener'
+import { ScrollGlyph } from '@/shared/ui/glyphs/drawings/scroll'
 import './promises.css'
 
 /** The Pay now button leaves with the open promise: focus moves to the heading that names the list. */
@@ -137,7 +138,7 @@ export function QuestPromises({
     <section className="pm" aria-labelledby={`pm-title-${questId}`}>
       <div className="pm-head">
         <h3 id={`pm-title-${questId}`} ref={heading} tabIndex={-1} className="pm-title">
-          <ScrollText size={18} aria-hidden="true" />
+          <ScrollGlyph size={20} aria-hidden="true" />
           {t('promises.title')}
         </h3>
         {list.isSuccess && <AddLink onClick={() => actions.setEditing('new')} />}
@@ -198,7 +199,7 @@ export function SessionPromises({ campaignId, encounterId, readOnly }: SessionPr
     <section className="pm" aria-labelledby="pm-session-title">
       <div className="pm-head">
         <h2 id="pm-session-title" ref={heading} tabIndex={-1} className="pm-title">
-          <ScrollText size={18} aria-hidden="true" />
+          <ScrollGlyph size={20} aria-hidden="true" />
           {t('promises.session.title')}
         </h2>
         {!readOnly && list.isSuccess && <AddLink onClick={() => actions.setEditing('new')} />}

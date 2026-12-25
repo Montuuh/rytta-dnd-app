@@ -21,7 +21,20 @@ The phone's bottom bar keeps its look: the UI review compared it with the build 
 
 ## Checks
 
-PENDING
+- `npm run check:fast` and the unit tests (3,501 in `src`, `tests/unit` and `tests/functions`) pass. The whole `npm run check`, with the
+  database tests and the build, runs again before the push.
+- The whole browser suite ran three times on frozen sources, with eight workers:
+  - `67e67935`: 4,282 passed, 600 skipped, 4 failed; the four pass repeated.
+  - `4243850b`: 4,318 passed, 610 skipped, 5 failed. Three pass repeated; the other two were one real defect (the fold key of a faction
+    could measure a hair under 44px), fixed.
+  - `cf672590`: 4,348 passed, 613 skipped, 8 failed. Three pass repeated. In the other five "Volver" now lies on a phone where the key
+    that opened the loot was, and the guard of the second tap ignored the immediate press of the spec: the specs wait as a hand does.
+- After it, the last three rules of style (`95d725db`) and the specs (`e773ab71`) were tested with the specs they touch, not with the whole
+  suite: gold, reward, loot, roster, characters, combat, materials. What failed there with the machine at its limit passes repeated
+  with two workers.
+- New: `materials.spec.ts` (forced colours, floating bars, the keyboard's walk over docked keys), `material-pieces.test.ts`,
+  `materials.test.ts`, `key-strips.test.ts`, `glyphs.test.ts`, `style-rules.test.ts` and the contrast of the materials in the fourteen
+  themes.
 
 ## Reviews
 

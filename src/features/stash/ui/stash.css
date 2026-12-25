@@ -5,6 +5,10 @@
   min-width: 0;
   padding-bottom: var(--foot-room, 0px);
 }
+/* What the empty page asks for stands apart from the table. */
+.stash-view > .empty-page {
+  margin-bottom: 14px;
+}
 
 /* A thing on the wood */
 .stash-thing {

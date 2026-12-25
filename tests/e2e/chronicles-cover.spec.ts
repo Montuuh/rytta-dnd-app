@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { campaignId, identityFixture, slowRpcs } from './fixtures/identity.ts'
-import { capture, expectTouchTargets, limitMatrix } from './fixtures/audit.ts'
+import { capture, expectTouchTargets, limitMatrix, worstContrast } from './fixtures/audit.ts'
 import { gobtaId, person, picture } from './fixtures/chronicles.ts'
 import { player as pina } from './fixtures/chronicles-book.ts'
 import { realtimeFixture } from './fixtures/realtime.ts'
@@ -534,16 +534,6 @@ test('a new campaign: the steps come where the page was waiting for them', async
   expect(await top()).toBe(before)
 })
 
-/** Relative luminance and contrast, as WCAG 2 defines them. */
-const light = (rgb: number[]) => {
-  const [r, g, b] = rgb.map((value) => {
-    const c = value / 255
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
-  })
-  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
-}
-const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
-
 for (const theme of ['default', 'parchment'])
   test(`the title reads over every painting, at any size of text (${theme})`, async ({ page }) => {
     test.setTimeout(120_000)
@@ -578,37 +568,8 @@ for (const theme of ['default', 'parchment'])
           ['.cov-front h1', 3],
           ['.cov-front-words p', 4.5],
         ] as const) {
-          const words = page.locator(selector)
-          const ink = await words.evaluate((node) =>
-            getComputedStyle(node).color.match(/\d+/g)!.slice(0, 3).map(Number),
-          )
-          // The words step aside so the brightest pixel behind them can be read.
-          const veil = await page.addStyleTag({
-            content: '.cov-front-words > * { color: transparent !important }',
-          })
-          const behind = await words.screenshot({ type: 'png' })
-          await veil.evaluate((node) => (node as Element).remove())
-          const pixels = await page.evaluate(async (data) => {
-            const image = new Image()
-            image.src = `data:image/png;base64,${data}`
-            await image.decode()
-            const canvas = document.createElement('canvas')
-            canvas.width = image.width
-            canvas.height = image.height
-            const context = canvas.getContext('2d')!
-            context.drawImage(image, 0, 0)
-            const { data: all } = context.getImageData(0, 0, image.width, image.height)
-            // Each colour once: a band has few after the scrim.
-            const seen = new Set<number>()
-            for (let i = 0; i < all.length; i += 4)
-              seen.add((all[i]! << 16) | (all[i + 1]! << 8) | all[i + 2]!)
-            return [...seen]
-          }, behind.toString('base64'))
-          const brightest = Math.max(
-            ...pixels.map((p) => light([p >> 16, (p >> 8) & 255, p & 255])),
-          )
           expect(
-            contrast(light(ink), brightest),
+            await worstContrast(page, page.locator(selector), '.cov-front-words > *'),
             `${selector} over ${cover} at ${size}`,
           ).toBeGreaterThanOrEqual(least)
         }
@@ -750,7 +711,7 @@ test('Nueva persona from the first steps: Escape keeps the keyboard and one Back
   })
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
-  const start = page.locator('.chr-empty').getByRole('button', { name: 'Nueva persona' })
+  const start = page.locator('.empty-page').getByRole('button', { name: 'Nueva persona' })
   await expect(start).toBeFocused()
   await page.waitForTimeout(400)
   await expect(start).toBeFocused()

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { creatureArtQuery, creatureArtUrl } from '@/features/bestiary'
-import { classEmblem } from '@/features/characters'
+import { classEmblem } from '@/shared/lib/class-emblem'
 import { artUrl, itemPaintingUrl } from '@/shared/ui/art-url'
 import { indexOf } from '../domain/forms'
 import type { EntryInput } from '../domain/library'

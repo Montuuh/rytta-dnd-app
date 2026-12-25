@@ -3,10 +3,12 @@ import { Button } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { EyeOff } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { useAuth } from '@/features/auth'
 import { creatureArtQuery, creatureArtUrl } from '@/features/bestiary'
-import { classEmblem } from '@/features/characters'
 import { combatStateQuery, Token } from '@/features/combat'
-import { campaignPackImagesOptions } from '@/shared/api/pack-images'
+import { campaignPackImagesOptions, packImagesOf } from '@/shared/api/pack-images'
+import { PackImagesContext } from '@/shared/ui/pack-images-context'
+import { useClassEmblemsFor } from '@/shared/ui/use-class-emblems'
 import { combatSections, conditionLines, type Line } from '../content'
 import { goingOn, type NowPerson } from '../domain/now'
 import { AtAGlance } from './at-a-glance'
@@ -110,17 +112,23 @@ function useKeptFocus(
   })
 }
 
-function People({
-  people,
-  campaignId,
-  userId,
-  tableView,
-}: {
+type PeopleProps = {
   people: readonly NowPerson[]
   campaignId: string
   userId: string
   tableView: boolean
-}) {
+}
+/** The sheet lies outside the campaign: the pictures of its packs come with it. */
+function People({ campaignId, userId, tableView, people }: PeopleProps) {
+  const packs = useQuery({ ...campaignPackImagesOptions(userId, campaignId), enabled: !tableView })
+  return (
+    <PackImagesContext value={packImagesOf(packs)}>
+      <PeopleList people={people} />
+    </PackImagesContext>
+  )
+}
+
+function PeopleList({ people }: Pick<PeopleProps, 'people'>) {
   const { t } = useTranslation()
   const [all, setAll] = useState(false)
   const list = useRef<HTMLUListElement>(null)
@@ -128,11 +136,12 @@ function People({
     ...creatureArtQuery(),
     enabled: people.some(({ face }) => face.srd_id !== undefined),
   })
-  const packs = useQuery({ ...campaignPackImagesOptions(userId, campaignId), enabled: !tableView })
+  const packs = useContext(PackImagesContext)
+  const { ofClass } = useClassEmblemsFor(useAuth().state.user?.id)
   const picture = ({ face }: NowPerson) => {
     const { srd_id: srd } = face
     return {
-      path: face.image_path ?? (srd && packs.data?.creature.get(srd)) ?? null,
+      path: face.image_path ?? (srd && packs.creature.get(srd)) ?? null,
       art: srd && art.data?.[srd] ? creatureArtUrl(srd, 'thumb') : null,
     }
   }
@@ -154,9 +163,7 @@ function People({
                 active={turn === 'now'}
                 defeated={face.defeated}
                 hidden={hidden}
-                emblem={
-                  face.kind === 'character' ? (classEmblem(face.class_key)?.thumb ?? null) : null
-                }
+                emblem={face.kind === 'character' ? (ofClass(face.class_key)?.thumb ?? null) : null}
               />
               <div className="chs-one-name">
                 <b className="user-copy">{name}</b>

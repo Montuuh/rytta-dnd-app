@@ -13,9 +13,10 @@ import type { Character } from '../domain/character'
 import { hpTone, teammateLive, type PartyMember } from '../domain/party'
 import type { Condition } from '../domain/srd'
 import type { SheetSummary } from '../domain/sheet'
-import { useClassEmblemOf } from './class-emblem'
+import { useFaceEmblemOf } from './class-emblem'
 import { HpMeter } from './hp-meter'
 import { exhaustionLevels, ledgerFields, useClassLevel } from './party-ledger'
+import { knownClass } from './party-line-state'
 import { SheetDraft } from './sheet-draft'
 import './party.css'
 
@@ -25,6 +26,7 @@ export function HeroPlate({
   character,
   summary,
   live,
+  reading,
   portrait,
   sheetPath,
   inventoryPath,
@@ -32,11 +34,13 @@ export function HeroPlate({
   character: Character
   summary: SheetSummary | undefined
   live: PartyMember | undefined
-  portrait: string | null
+  /** What tells the class is on its first reading. */
+  reading: boolean
+  portrait: string | null | undefined
   sheetPath: string
   inventoryPath?: string
 }) {
-  const classEmblem = useClassEmblemOf()
+  const faceEmblem = useFaceEmblemOf()
   const { t } = useTranslation()
   const classLevel = useClassLevel()
   const campaign = useCampaign()
@@ -54,9 +58,9 @@ export function HeroPlate({
           characterId={character.id}
           name={character.name}
           path={portrait}
-          emblem={classEmblem(summary?.class_key ?? live?.class_key)}
+          emblem={faceEmblem(knownClass(summary, live), reading)}
         >
-          <div className="party-plate-identity">
+          <div className="party-plate-identity portrait-plate-words">
             <p className="eyebrow party-plate-eyebrow">{t('party.hero')}</p>
             <Title order={2} id={nameId} tabIndex={-1} className="party-plate-name user-copy">
               {character.name}
@@ -126,9 +130,9 @@ export function TeammateCard({
 }: {
   member: PartyMember
   campaignId: string
-  portrait: string | null
+  portrait: string | null | undefined
 }) {
-  const classEmblem = useClassEmblemOf()
+  const faceEmblem = useFaceEmblemOf()
   const { t } = useTranslation()
   const classLevel = useClassLevel()
   const live = teammateLive(member)
@@ -164,7 +168,7 @@ export function TeammateCard({
         characterId={member.id}
         name={member.name}
         path={portrait}
-        emblem={classEmblem(member.class_key)}
+        emblem={faceEmblem(member.class_key)}
       >
         {live && (
           <span className="party-mate-band" aria-hidden="true">

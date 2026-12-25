@@ -46,6 +46,12 @@ const state = (over: Partial<Parameters<typeof partyLineState>[0]> = {}) =>
   })
 
 describe('RYT-262 the DM line of a character', () => {
+  it('knows no class until one of its two reads arrives, and then whether there is none', () => {
+    expect(state({ summary: undefined, live: undefined }).classKey).toBeUndefined()
+    expect(state({ summary: undefined }).classKey).toBe('cleric')
+    expect(state({ summary: summary({ class_key: null }), live: undefined }).classKey).toBeNull()
+  })
+
   it('says the exhaustion of a finished character only while there is any', () => {
     expect(state().exhaustion).toBeNull()
     expect(state({ exhaustion: 2 }).exhaustion).toBe(2)

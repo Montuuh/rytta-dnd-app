@@ -83,6 +83,8 @@ export async function shopsFixture(
     shopImage?: boolean
     /** RYT-107: a fourth, empty shop with a type, to stock it from that type. */
     emptyShop?: boolean
+    /** RYT-269: nobody has opened a shop yet. */
+    noShops?: boolean
   } = {},
 ) {
   const { stacks, definitions, events } = fixture.inventory
@@ -236,6 +238,7 @@ export async function shopsFixture(
       lines: [line(potion, listings[0]!.id, 1, 40, { final_price: 40 })],
     },
   ]
+  if (options.noShops) for (const rows of [shops, listings, orders]) rows.length = 0
   const shopStack = (defId: string): Stack => {
     const existing = stacks.find(
       (s) =>

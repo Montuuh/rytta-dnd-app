@@ -929,8 +929,16 @@ function DmConsoleBody({
             color="red"
             loading={pending}
             onClick={async () => {
-              if (await run({ kind: 'delete', encounterId: encounter.id }))
-                void navigate('..', { relative: 'path' })
+              if (!(await run({ kind: 'delete', encounterId: encounter.id }))) return
+              void navigate('..', { relative: 'path' })
+              // The page takes the focus, as on every change of place. The last fight gone, the list
+              // is the invitation to name another once it has been read again (RYT-269).
+              focusWhenReady(
+                () =>
+                  document.querySelector<HTMLElement>('.empty-page .combat-create input') ??
+                  document.getElementById('main-content'),
+                { leaving: '[role="dialog"]', settle: 3000 },
+              )
             }}
           >
             {t('combat.delete')}

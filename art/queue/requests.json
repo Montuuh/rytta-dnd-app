@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-23T20:48:42.116Z",
+  "updatedAt": "2026-12-25T00:34:05.995Z",
   "batches": [
     {
       "id": "basic-items-pilot",
@@ -197,6 +197,20 @@
       "style": "Style: original painterly dark-fantasy still life, oil on canvas, warm low firelight from the upper right, deep umber shadows. Not in the style of any named artist, studio, game or existing work. No text, letters, runes, logos, people, hands or objects.",
       "notes": "",
       "createdAt": "2026-12-23T20:48:42.114Z"
+    },
+    {
+      "id": "empty-pages",
+      "title": "Páginas vacías (8)",
+      "style": "Style: original painterly dark-fantasy illustration with rich oil-paint brushwork, a quiet field-journal mood, warm amber candle or lantern light against deep umber and near-black shadows, restrained palette of oak brown, iron grey, cream, muted red, ochre, moss and slate. The picture is calm and waiting: nobody is there yet. The main subject sits in the upper two thirds; the lower third is the same place in deep shadow, still painted to the bottom edge (ground, floor or table), darker and uncluttered because a title is laid over it, never a flat black band. The subject still reads when the sides are cropped to 16:8. No text, no letters, no numbers, no runes, no logos, no watermark, no border, no frame around the picture, no people, no faces, no hands.",
+      "notes": "RYT-269",
+      "createdAt": "2026-12-25T00:08:55.182Z"
+    },
+    {
+      "id": "class-emblems-2",
+      "title": "Emblemas de clase que faltan (2)",
+      "style": "Style: original painterly dark-fantasy still life, rich oil-paint brushwork, a single subject centred with generous margin on a very dark warm umber background (#140F0B) that fades to near-black at every edge, soft warm amber rim light from the upper left, restrained palette of oak brown, iron grey, cream, muted red, ochre and moss. No text, no letters, no numbers, no logos, no watermark, no frame, no border, no people, no faces, no hands.",
+      "notes": "RYT-269",
+      "createdAt": "2026-12-25T00:08:55.182Z"
     }
   ],
   "requests": [
@@ -30867,7 +30881,7 @@
       "ticket": "RYT-178",
       "batch": "srd-magic-wondrous-2",
       "purpose": "Picture of the SRD magic item \"Horseshoes of Speed\" (library key horseshoes-of-speed) in the library and in inventory, storeroom and shop tiles of 40px or more, instead of its category painting.",
-      "status": "generated",
+      "status": "imported",
       "prompt": "Create a square (1:1) image. Item icon: four large iron horseshoes in a tight overlapping fan, seen from slightly above, filling about two thirds of the frame, each with short straight streaks of motion trailing behind it to the left, as if racing forward. The horseshoes are big and close together, not a thin row; no wind swirls, no mist, no ground scene. Bold simple silhouette that reads clearly at thumbnail size.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -30881,7 +30895,7 @@
       ],
       "notes": "",
       "createdAt": "2026-11-24T19:33:28.562Z",
-      "updatedAt": "2026-12-02T17:27:39.597Z",
+      "updatedAt": "2026-12-25T00:34:05.994Z",
       "attempts": [
         {
           "n": 1,
@@ -31009,9 +31023,14 @@
               "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
             }
           ],
-          "review": null
+          "review": {
+            "verdict": "approved",
+            "reason": "Four large iron horseshoes in a tight fan with short straight streaks to the left, recognisable at 40, 48 and 96 px and unlike the zephyr set; same umber ground and amber light as the other plates; no text, frame, hands or people.",
+            "at": "2026-12-24T23:37:37.173Z"
+          }
         }
-      ]
+      ],
+      "importedAt": "2026-12-25T00:34:05.991Z"
     },
     {
       "id": "IMG-440",
@@ -51530,7 +51549,7 @@
       "ticket": "RYT-265",
       "batch": "stash-table",
       "purpose": "Ground of the stash view (Inventario › Alijo): the item paintings, which have a near-black ground, are blended over it with 'lighten'. Replaces the drawn planks in the --stash-planks property of src/features/stash/ui/stash-table.css.",
-      "status": "pending",
+      "status": "imported",
       "prompt": "Create a square (1:1) seamless, tileable texture seen straight from above: the top of an old tavern table made of four wide horizontal planks of very dark walnut, equal in height. Fine horizontal grain, a thin black seam between planks with a faint worn highlight on its lower edge, a few small knots and old scratches. Even, low light over the whole square, with no vignette and no bright spot, so that the left edge continues into the right one and the top into the bottom. Very dark overall: the lightest grain is a deep brown (about #4a3220), the average about #2c1c12. The table is empty.",
       "aspect": "1:1",
       "minSide": 1024,
@@ -51544,8 +51563,806 @@
       ],
       "notes": "The drawn planks stay as they are until this is imported.",
       "createdAt": "2026-12-23T20:48:42.116Z",
-      "updatedAt": "2026-12-23T20:48:42.116Z",
-      "attempts": []
+      "updatedAt": "2026-12-25T00:34:05.995Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) seamless, tileable texture seen straight from above: the top of an old tavern table made of four wide horizontal planks of very dark walnut, equal in height. Fine horizontal grain, a thin black seam between planks with a faint worn highlight on its lower edge, a few small knots and old scratches. Even, low light over the whole square, with no vignette and no bright spot, so that the left edge continues into the right one and the top into the bottom. Very dark overall: the lightest grain is a deep brown (about #4a3220), the average about #2c1c12. The table is empty.",
+          "savedAt": "2026-12-25T00:24:38.680Z",
+          "source": "cli",
+          "sha256": "aec3fc116e46d03734dc26abd8d27aa0ab793bb53c16f01afca8967aa6ade066",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Tiles in both directions without a visible join (edge difference like the inner grain), average about #241005, nothing lighter than a deep brown. The owner approved it on 25 December 2026 after seeing the numbered sheet.",
+            "at": "2026-12-25T00:32:31.038Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-25T00:34:05.995Z"
+    },
+    {
+      "id": "IMG-734",
+      "title": "Misiones: tablón sin carteles",
+      "set": "interface",
+      "ticket": "RYT-269",
+      "batch": "empty-pages",
+      "purpose": "Quests page with no quest yet, for the DM and the Players. Shown across the page at 3:2 on a phone and 16:8 on a tablet, 1200x800 shipped.",
+      "status": "imported",
+      "prompt": "Create a landscape (3:2) painting: an old wooden notice board standing in a village square at night, its planks bare except for a few empty nails and one torn corner of blank paper, a lit iron lantern hanging from its little roof, wet cobblestones around its posts, dark house gables behind.",
+      "aspect": "3:2",
+      "minSide": 1000,
+      "background": "opaque",
+      "crop": true,
+      "path": "art/generated/empty-pages/quests.png",
+      "acceptance": [
+        "The board is empty: nails and at most a scrap of blank paper.",
+        "Lower third dark and calm enough for a title in cream letters.",
+        "Same look as public/art/covers and public/art/scenes: painterly, warm lantern or candle light on deep umber.",
+        "No text, letters, runes, frame, people, faces or hands."
+      ],
+      "notes": "",
+      "createdAt": "2026-12-25T00:08:55.183Z",
+      "updatedAt": "2026-12-25T00:34:05.994Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a landscape (3:2) painting: an old wooden notice board standing in a village square at night, its planks bare except for a few empty nails and one torn corner of blank paper, a lit iron lantern hanging from its little roof, wet cobblestones around its posts, dark house gables behind.",
+          "savedAt": "2026-12-25T00:12:27.904Z",
+          "source": "cli",
+          "sha256": "a56790994d6faf7f15c0641d5d61493409fa693f8a42f97ade9fa5c4aa43597a",
+          "width": 1536,
+          "height": 1024,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1536×1024."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 3:2."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Bare board, three nails and one scrap of blank paper; cobbles painted to the bottom edge. The owner approved it on 25 December 2026 after seeing the numbered sheet.",
+            "at": "2026-12-25T00:32:31.631Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-25T00:34:05.994Z"
+    },
+    {
+      "id": "IMG-735",
+      "title": "Tiendas: puestos cerrados",
+      "set": "interface",
+      "ticket": "RYT-269",
+      "batch": "empty-pages",
+      "purpose": "Shops page while no shop is open. Shown across the page at 3:2 on a phone and 16:8 on a tablet, 1200x800 shipped.",
+      "status": "imported",
+      "prompt": "Create a landscape (3:2) painting: a row of market stalls closed before dawn, their canvas awnings folded and tied with cord, shutters down, empty crates stacked beside them, one small lantern still burning, wet cobbles.",
+      "aspect": "3:2",
+      "minSide": 1000,
+      "background": "opaque",
+      "crop": true,
+      "path": "art/generated/empty-pages/shops.png",
+      "acceptance": [
+        "The stalls are plainly closed and nothing is for sale.",
+        "Lower third dark and calm enough for a title in cream letters.",
+        "Same look as public/art/covers and public/art/scenes: painterly, warm lantern or candle light on deep umber.",
+        "No text, letters, runes, frame, people, faces or hands."
+      ],
+      "notes": "",
+      "createdAt": "2026-12-25T00:08:55.183Z",
+      "updatedAt": "2026-12-25T00:34:05.994Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a landscape (3:2) painting: a row of market stalls closed before dawn, their canvas awnings folded and tied with cord, shutters down, empty crates stacked beside them, one small lantern still burning, wet cobbles.",
+          "savedAt": "2026-12-25T00:13:54.963Z",
+          "source": "cli",
+          "sha256": "87b2196f5ef7b00122568a7d09d3d2928912f37f88747d15d42ea40c51b60d39",
+          "width": 1536,
+          "height": 1024,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1536×1024."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 3:2."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Shuttered stalls with tied awnings, nothing for sale. The owner approved it on 25 December 2026 after seeing the numbered sheet.",
+            "at": "2026-12-25T00:32:32.254Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-25T00:34:05.994Z"
+    },
+    {
+      "id": "IMG-736",
+      "title": "Combate: las armas descansan",
+      "set": "interface",
+      "ticket": "RYT-269",
+      "batch": "empty-pages",
+      "purpose": "Combat page while there is no fight. Shown across the page at 3:2 on a phone and 16:8 on a tablet, 1200x800 shipped.",
+      "status": "imported",
+      "prompt": "Create a landscape (3:2) painting: a sheathed longsword and a dented round shield leaning at rest against a rough stone wall, a single candle burning low on the ledge beside them, a folded cloak.",
+      "aspect": "3:2",
+      "minSide": 1000,
+      "background": "opaque",
+      "crop": true,
+      "path": "art/generated/empty-pages/combat.png",
+      "acceptance": [
+        "Sword and shield are at rest, with no blood and no fighting.",
+        "Lower third dark and calm enough for a title in cream letters.",
+        "Same look as public/art/covers and public/art/scenes: painterly, warm lantern or candle light on deep umber.",
+        "No text, letters, runes, frame, people, faces or hands."
+      ],
+      "notes": "",
+      "createdAt": "2026-12-25T00:08:55.183Z",
+      "updatedAt": "2026-12-25T00:34:05.994Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a landscape (3:2) painting: a sheathed longsword and a dented round shield leaning at rest against a rough stone wall, a single candle burning low on the ledge beside them, a folded cloak.",
+          "savedAt": "2026-12-25T00:14:57.440Z",
+          "source": "cli",
+          "sha256": "f9e1d68158e5b1a172891e0cbdf89fa7cd497cc2d30a7b3e4015986e547c98f6",
+          "width": 1536,
+          "height": 1024,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1536×1024."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 3:2."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Sheathed sword and shield at rest, no fight. The owner approved it on 25 December 2026 after seeing the numbered sheet.",
+            "at": "2026-12-25T00:32:33.136Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-25T00:34:05.994Z"
+    },
+    {
+      "id": "IMG-737",
+      "title": "Grupo: sillas vacías",
+      "set": "interface",
+      "ticket": "RYT-269",
+      "batch": "empty-pages",
+      "purpose": "The DM's party page with no character yet. Shown across the page at 3:2 on a phone and 16:8 on a tablet, 1200x800 shipped.",
+      "status": "imported",
+      "prompt": "Create a landscape (3:2) painting: a round tavern table seen from its edge, laid and waiting, five empty wooden chairs around it, pewter tankards turned upside down in front of each chair, one oil lamp in the middle.",
+      "aspect": "3:2",
+      "minSide": 1000,
+      "background": "opaque",
+      "crop": true,
+      "path": "art/generated/empty-pages/party.png",
+      "acceptance": [
+        "Several empty chairs around one table, and nobody.",
+        "Lower third dark and calm enough for a title in cream letters.",
+        "Same look as public/art/covers and public/art/scenes: painterly, warm lantern or candle light on deep umber.",
+        "No text, letters, runes, frame, people, faces or hands."
+      ],
+      "notes": "",
+      "createdAt": "2026-12-25T00:08:55.184Z",
+      "updatedAt": "2026-12-25T00:34:05.994Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a landscape (3:2) painting: a round tavern table seen from its edge, laid and waiting, five empty wooden chairs around it, pewter tankards turned upside down in front of each chair, one oil lamp in the middle.",
+          "savedAt": "2026-12-25T00:16:12.338Z",
+          "source": "cli",
+          "sha256": "3312962482475f3e7029be19ebf963780e402c0b0d63238a115ba7014f30f3f1",
+          "width": 1536,
+          "height": 1024,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1536×1024."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 3:2."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Five empty chairs and five tankards upside down, nobody. The owner approved it on 25 December 2026 after seeing the numbered sheet.",
+            "at": "2026-12-25T00:32:34.256Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-25T00:34:05.994Z"
+    },
+    {
+      "id": "IMG-738",
+      "title": "Mapas: la carta en blanco",
+      "set": "interface",
+      "ticket": "RYT-269",
+      "batch": "empty-pages",
+      "purpose": "The DM's library of table scenes with no scene yet. Shown across the page at 3:2 on a phone and 16:8 on a tablet, 1200x800 shipped.",
+      "status": "imported",
+      "prompt": "Create a landscape (3:2) painting: a large blank sheet of parchment unrolled on a dark desk, held flat by a brass compass and a small stone, dividers, a wooden ruler and an open inkwell beside it, waiting to be drawn.",
+      "aspect": "3:2",
+      "minSide": 1000,
+      "background": "opaque",
+      "crop": true,
+      "path": "art/generated/empty-pages/maps.png",
+      "acceptance": [
+        "The parchment is blank: no coastline, no lines, no marks.",
+        "Lower third dark and calm enough for a title in cream letters.",
+        "Same look as public/art/covers and public/art/scenes: painterly, warm lantern or candle light on deep umber.",
+        "No text, letters, runes, frame, people, faces or hands."
+      ],
+      "notes": "",
+      "createdAt": "2026-12-25T00:08:55.184Z",
+      "updatedAt": "2026-12-25T00:34:05.994Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a landscape (3:2) painting: a large blank sheet of parchment unrolled on a dark desk, held flat by a brass compass and a small stone, dividers, a wooden ruler and an open inkwell beside it, waiting to be drawn.",
+          "savedAt": "2026-12-25T00:17:33.826Z",
+          "source": "cli",
+          "sha256": "30f418179dc6e9c3ec7230945a2bdc4ddea06701c737eab72aefd3c9c4af194f",
+          "width": 1536,
+          "height": 1024,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1536×1024."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 3:2."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Blank parchment, no line on it. The owner approved it on 25 December 2026 after seeing the numbered sheet.",
+            "at": "2026-12-25T00:32:35.141Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-25T00:34:05.994Z"
+    },
+    {
+      "id": "IMG-739",
+      "title": "Libro: la primera página",
+      "set": "interface",
+      "ticket": "RYT-269",
+      "batch": "empty-pages",
+      "purpose": "The book of Crónicas with no chapter yet. Shown across the page at 3:2 on a phone and 16:8 on a tablet, 1200x800 shipped.",
+      "status": "imported",
+      "prompt": "Create a landscape (3:2) painting: a thick leather-bound book lying open at its first page, both pages blank cream paper, a goose quill resting across it and a candle to one side.",
+      "aspect": "3:2",
+      "minSide": 1000,
+      "background": "opaque",
+      "crop": true,
+      "path": "art/generated/empty-pages/book.png",
+      "acceptance": [
+        "Both pages are blank.",
+        "Lower third dark and calm enough for a title in cream letters.",
+        "Same look as public/art/covers and public/art/scenes: painterly, warm lantern or candle light on deep umber.",
+        "No text, letters, runes, frame, people, faces or hands."
+      ],
+      "notes": "",
+      "createdAt": "2026-12-25T00:08:55.184Z",
+      "updatedAt": "2026-12-25T00:34:05.994Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a landscape (3:2) painting: a thick leather-bound book lying open at its first page, both pages blank cream paper, a goose quill resting across it and a candle to one side.",
+          "savedAt": "2026-12-25T00:18:39.769Z",
+          "source": "cli",
+          "sha256": "e1ab7e21cf23264c941d2ad6d1a73554721da42423df92e944891b376b937c97",
+          "width": 1536,
+          "height": 1024,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1536×1024."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 3:2."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Both pages blank. The owner approved it on 25 December 2026 after seeing the numbered sheet.",
+            "at": "2026-12-25T00:32:35.783Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-25T00:34:05.994Z"
+    },
+    {
+      "id": "IMG-740",
+      "title": "Reparto: marcos sin retrato",
+      "set": "interface",
+      "ticket": "RYT-269",
+      "batch": "empty-pages",
+      "purpose": "The cast of Crónicas with nobody in it yet. Shown across the page at 3:2 on a phone and 16:8 on a tablet, 1200x800 shipped.",
+      "status": "imported",
+      "prompt": "Create a landscape (3:2) painting: a dim panelled wall hung with empty oval wooden picture frames of different sizes, nothing inside them but dark canvas, one frame in the middle lit by a wall candle.",
+      "aspect": "3:2",
+      "minSide": 1000,
+      "background": "opaque",
+      "crop": true,
+      "path": "art/generated/empty-pages/cast.png",
+      "acceptance": [
+        "Every frame is empty: no portrait, no silhouette.",
+        "Lower third dark and calm enough for a title in cream letters.",
+        "Same look as public/art/covers and public/art/scenes: painterly, warm lantern or candle light on deep umber.",
+        "No text, letters, runes, frame, people, faces or hands."
+      ],
+      "notes": "",
+      "createdAt": "2026-12-25T00:08:55.184Z",
+      "updatedAt": "2026-12-25T00:34:05.995Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a landscape (3:2) painting: a dim panelled wall hung with empty oval wooden picture frames of different sizes, nothing inside them but dark canvas, one frame in the middle lit by a wall candle.",
+          "savedAt": "2026-12-25T00:19:45.887Z",
+          "source": "cli",
+          "sha256": "d27ee8878a74f27bd954c981eba22c00ef18cd8332c69419b703165ecb2027bc",
+          "width": 1536,
+          "height": 1024,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1536×1024."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 3:2."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Six empty oval frames. The owner approved it on 25 December 2026 after seeing the numbered sheet.",
+            "at": "2026-12-25T00:32:36.300Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-25T00:34:05.994Z"
+    },
+    {
+      "id": "IMG-741",
+      "title": "Álbum: el cordel vacío",
+      "set": "interface",
+      "ticket": "RYT-269",
+      "batch": "empty-pages",
+      "purpose": "The album of Crónicas with no picture yet. Shown across the page at 3:2 on a phone and 16:8 on a tablet, 1200x800 shipped.",
+      "status": "imported",
+      "prompt": "Create a landscape (3:2) painting: a length of twine strung between two wooden posts across a dark workshop, a few small wooden clothes pegs clipped to it holding nothing, one blank card fallen on the bench below, a lantern behind.",
+      "aspect": "3:2",
+      "minSide": 1000,
+      "background": "opaque",
+      "crop": true,
+      "path": "art/generated/empty-pages/album.png",
+      "acceptance": [
+        "The pegs hold nothing.",
+        "Lower third dark and calm enough for a title in cream letters.",
+        "Same look as public/art/covers and public/art/scenes: painterly, warm lantern or candle light on deep umber.",
+        "No text, letters, runes, frame, people, faces or hands."
+      ],
+      "notes": "",
+      "createdAt": "2026-12-25T00:08:55.184Z",
+      "updatedAt": "2026-12-25T00:34:05.995Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a landscape (3:2) painting: a length of twine strung between two wooden posts across a dark workshop, a few small wooden clothes pegs clipped to it holding nothing, one blank card fallen on the bench below, a lantern behind.",
+          "savedAt": "2026-12-25T00:21:19.312Z",
+          "source": "cli",
+          "sha256": "6e96088f29c7217a7ff97712137239dc50f69c0c2faacdbf0a1b480937b9cde6",
+          "width": 1536,
+          "height": 1024,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1536×1024."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 3:2."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Four pegs holding nothing, one blank card. The owner approved it on 25 December 2026 after seeing the numbered sheet.",
+            "at": "2026-12-25T00:32:36.879Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-25T00:34:05.995Z"
+    },
+    {
+      "id": "IMG-742",
+      "title": "Emblema: Maestro del tarot",
+      "set": "interface",
+      "ticket": "RYT-269",
+      "batch": "class-emblems-2",
+      "purpose": "Class emblem of the Tarot Master (Rytta Homebrew pack), like the twelve that exist. Shown from 48px to the whole plate of a character without a portrait.",
+      "status": "imported",
+      "prompt": "Create a square (1:1) image. Class emblem: a small fan of five worn tarot cards seen from the back, dark red backs with a plain gold lozenge pattern, standing against a crystal pendulum on a chain and a folded velvet cloth.",
+      "aspect": "1:1",
+      "minSide": 1000,
+      "background": "opaque",
+      "crop": true,
+      "path": "art/generated/classes/tarot-master.png",
+      "acceptance": [
+        "A fan of cards seen from the back, recognisable at 48px.",
+        "Same look as the class emblems in art/paintings/classes: one centred subject, dark umber ground fading to near-black, amber rim light from the upper left.",
+        "No text, letters, numbers, frame, people, faces or hands."
+      ],
+      "notes": "",
+      "createdAt": "2026-12-25T00:08:55.184Z",
+      "updatedAt": "2026-12-25T00:34:05.995Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) image. Class emblem: a small fan of five worn tarot cards seen from the back, dark red backs with a plain gold lozenge pattern, standing against a crystal pendulum on a chain and a folded velvet cloth.",
+          "savedAt": "2026-12-25T00:22:24.093Z",
+          "source": "cli",
+          "sha256": "4b5399db984c469ce3be31e83c1e8c291b1bf0c51a93d11b17e0d6796059401e",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Five cards seen from the back, recognisable at 48px. The owner approved it on 25 December 2026 after seeing the numbered sheet.",
+            "at": "2026-12-25T00:32:37.861Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-25T00:34:05.995Z"
+    },
+    {
+      "id": "IMG-743",
+      "title": "Emblema: aventurero",
+      "set": "interface",
+      "ticket": "RYT-269",
+      "batch": "class-emblems-2",
+      "purpose": "Emblem for own classes and for characters without a class. Shown from 48px to the whole plate of a character without a portrait.",
+      "status": "imported",
+      "prompt": "Create a square (1:1) image. Class emblem: a big lit iron lantern hanging from the crooked head of a short, thick walking staff, the lantern filling about half of the picture with a warm glow, a rolled map tied with a cord crossed behind it. Seen close, so that the lantern and the crook touch the upper half and the group fills about two thirds of the square. Bold simple silhouette that reads clearly at thumbnail size.",
+      "aspect": "1:1",
+      "minSide": 1000,
+      "background": "opaque",
+      "crop": true,
+      "path": "art/generated/classes/adventurer.png",
+      "acceptance": [
+        "Staff with a lit lantern, recognisable at 48px; it belongs to no class.",
+        "Same look as the class emblems in art/paintings/classes: one centred subject, dark umber ground fading to near-black, amber rim light from the upper left.",
+        "No text, letters, numbers, frame, people, faces or hands."
+      ],
+      "notes": "",
+      "createdAt": "2026-12-25T00:08:55.184Z",
+      "updatedAt": "2026-12-25T00:34:05.995Z",
+      "attempts": [
+        {
+          "n": 1,
+          "prompt": "Create a square (1:1) image. Class emblem: a traveller's walking staff leaning with a small lit iron lantern hanging from its crook, a rolled map case and a coil of rope at its foot.",
+          "savedAt": "2026-12-25T00:23:45.678Z",
+          "source": "cli",
+          "sha256": "9082b8131a813e8d32e47c64fd8abe5ad8d649cb45dcdd0b162ec06e896887f0",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "rejected",
+            "reason": "A 48 px no se reconoce: el bastón ocupa toda la altura y se queda en una raya, y el farol es diminuto. El farol tiene que mandar.",
+            "at": "2026-12-25T00:24:52.077Z"
+          }
+        },
+        {
+          "n": 2,
+          "prompt": "Create a square (1:1) image. Class emblem: a big lit iron lantern hanging from the crooked head of a short, thick walking staff, the lantern filling about half of the picture with a warm glow, a rolled map tied with a cord crossed behind it. Seen close, so that the lantern and the crook touch the upper half and the group fills about two thirds of the square. Bold simple silhouette that reads clearly at thumbnail size.",
+          "savedAt": "2026-12-25T00:26:24.209Z",
+          "source": "cli",
+          "sha256": "129eca202d48c72c00e91214797e217728e2be7ce5a5ff47ce398a0031cc1d40",
+          "width": 1254,
+          "height": 1254,
+          "provenance": {
+            "c2pa": true,
+            "names": [
+              "ChatGPT",
+              "gpt-image",
+              "OpenAI"
+            ]
+          },
+          "checks": [
+            {
+              "key": "file",
+              "level": "ok",
+              "message": "PNG."
+            },
+            {
+              "key": "size",
+              "level": "ok",
+              "message": "1254×1254."
+            },
+            {
+              "key": "aspect",
+              "level": "ok",
+              "message": "Proporción 1:1."
+            },
+            {
+              "key": "provenance",
+              "level": "ok",
+              "message": "Manifiesto C2PA de ChatGPT, gpt-image, OpenAI."
+            }
+          ],
+          "review": {
+            "verdict": "approved",
+            "reason": "Large lit lantern on a crooked staff, recognisable at 48px. The owner approved it on 25 December 2026 after seeing the numbered sheet.",
+            "at": "2026-12-25T00:32:38.705Z"
+          }
+        }
+      ],
+      "importedAt": "2026-12-25T00:34:05.995Z"
     }
   ]
 }

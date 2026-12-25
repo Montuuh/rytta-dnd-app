@@ -36,6 +36,7 @@ import { useAuth } from '@/features/auth'
 import { membersQuery, useCampaign, useCampaignView } from '@/features/campaigns'
 import { CharacterPortrait, PortraitPlate } from '@/features/inventory'
 import { PageHead } from '@/shared/ui/page-head'
+import { firstRead } from '@/shared/lib/first-read'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { RefreshControl } from '@/shared/ui/refresh-control'
 import { newRequestId } from '@/shared/lib/request-id'
@@ -62,7 +63,7 @@ import {
   type RosterEntry,
 } from '../domain/roster'
 import type { SheetSummary } from '../domain/sheet'
-import { useClassEmblemOf } from './class-emblem'
+import { useFaceEmblemOf } from './class-emblem'
 import './roster.css'
 import { useStashTools, type StashTools } from '@/shared/ui/stash-context'
 import { useBackToClose } from '@/shared/ui/use-back-to-close'
@@ -94,6 +95,7 @@ export function CharacterRosterPage() {
     enabled: !playerPreview || Boolean(previewUserId),
   })
   const summaries = useQuery(sheetSummariesQuery(userId, campaign.id))
+  const sheets: Summaries = { list: summaries.data, reading: firstRead(summaries) }
   const members = useQuery({ ...membersQuery(userId, campaign.id), enabled: dm })
   const [notice, setNotice] = useState<Notice | null>(null)
   const noticeRef = useRef<HTMLDivElement>(null)
@@ -167,7 +169,7 @@ export function CharacterRosterPage() {
         (dm ? (
           <DmRosters
             entries={entries}
-            summaries={summaries.data}
+            summaries={sheets}
             players={players}
             membersError={members.isError}
             retryMembers={() => void members.refetch()}
@@ -180,7 +182,7 @@ export function CharacterRosterPage() {
           ) : (
             <SlotGrid label={title} used={own.entries.length}>
               {own.entries.map((entry) => (
-                <RosterCard key={entry.id} entry={entry} summary={find(summaries.data, entry)} />
+                <RosterCard key={entry.id} entry={entry} {...find(sheets, entry)} />
               ))}
               <EmptySlots count={rosterLimit - own.entries.length} />
             </SlotGrid>
@@ -190,7 +192,7 @@ export function CharacterRosterPage() {
             entries={own?.entries ?? []}
             benched={Boolean(own?.benched)}
             hasArchived={archived.length > 0}
-            summaries={summaries.data}
+            summaries={sheets}
             onNotice={setNotice}
             noticeRef={noticeRef}
           />
@@ -203,7 +205,7 @@ export function CharacterRosterPage() {
           archived={archived}
           defaultOpen={!dm && (own?.entries.length ?? 0) === 0}
           entries={entries}
-          summaries={summaries.data}
+          summaries={sheets}
           ownerName={dm ? ownerName : undefined}
           onNotice={setNotice}
           noticeRef={noticeRef}
@@ -213,8 +215,12 @@ export function CharacterRosterPage() {
   )
 }
 
-const find = (summaries: SheetSummary[] | undefined, entry: RosterEntry) =>
-  summaries?.find((summary) => summary.character_id === entry.id)
+/** The sheets of the roster, or that they are on their way. */
+type Summaries = { list: SheetSummary[] | undefined; reading: boolean }
+const find = ({ list, reading }: Summaries, entry: RosterEntry) => ({
+  summary: list?.find((summary) => summary.character_id === entry.id),
+  reading,
+})
 
 /** Outcome of the last roster action, shown above the roster: progress and success are
  * polite status text, failures are alerts with a Close action. */
@@ -271,7 +277,7 @@ function PlayerRoster({
   /** RYT-079: the DM marked the Player absent; switching waits for the DM. */
   benched: boolean
   hasArchived: boolean
-  summaries: SheetSummary[] | undefined
+  summaries: Summaries
 } & NoticeProps) {
   const { t } = useTranslation()
   const campaign = useCampaign()
@@ -319,7 +325,7 @@ function PlayerRoster({
             <RosterCard
               key={entry.id}
               entry={entry}
-              summary={find(summaries, entry)}
+              {...find(summaries, entry)}
               onNotice={onNotice}
               noticeRef={noticeRef}
               radio={{
@@ -405,7 +411,7 @@ function DmRosters({
   noticeRef,
 }: {
   entries: Entry[]
-  summaries: SheetSummary[] | undefined
+  summaries: Summaries
   players: { user_id: string; display_name: string }[]
   membersError: boolean
   retryMembers: () => void
@@ -443,7 +449,7 @@ function DmRosters({
                   <RosterRow
                     key={entry.id}
                     entry={entry}
-                    summary={find(summaries, entry)}
+                    {...find(summaries, entry)}
                     state={entry.absent ? 'absent' : entry.is_active ? 'active' : 'reserve'}
                     actions={
                       <CardMenu dm entry={entry} onNotice={onNotice} noticeRef={noticeRef} />
@@ -467,7 +473,7 @@ function DmRosters({
               <RosterRow
                 key={entry.id}
                 entry={entry}
-                summary={find(summaries, entry)}
+                {...find(summaries, entry)}
                 state={entry.absent ? 'absent' : 'active'}
                 actions={<CardMenu dm entry={entry} onNotice={onNotice} noticeRef={noticeRef} />}
               />
@@ -599,12 +605,14 @@ function SheetLink({
 function RosterCard({
   entry,
   summary,
+  reading,
   radio,
   onNotice,
   noticeRef,
 }: {
   entry: Entry
   summary: SheetSummary | undefined
+  reading: boolean
   radio?: {
     name: string
     checked: boolean
@@ -613,7 +621,7 @@ function RosterCard({
     onSelect: () => void
   }
 } & Partial<NoticeProps>) {
-  const classEmblem = useClassEmblemOf()
+  const faceEmblem = useFaceEmblemOf()
   const { t } = useTranslation()
   const campaign = useCampaign()
   const id = useId()
@@ -629,7 +637,7 @@ function RosterCard({
         path={entry.portraitPath}
         size={76}
         viewable
-        emblem={classEmblem(summary?.class_key)}
+        emblem={faceEmblem(summary?.class_key, reading)}
       />
       {active && (
         <span className="roster-check" aria-hidden="true">
@@ -716,6 +724,7 @@ function RosterCard({
 function RosterRow({
   entry,
   summary,
+  reading,
   state,
   owner,
   note,
@@ -723,13 +732,14 @@ function RosterRow({
 }: {
   entry: Entry
   summary: SheetSummary | undefined
+  reading: boolean
   state: 'active' | 'reserve' | 'archived' | 'absent'
   owner?: string
   /** A short reason under the meta line (for example "No free slot"). */
   note?: string
   actions: ReactNode
 }) {
-  const classEmblem = useClassEmblemOf()
+  const faceEmblem = useFaceEmblemOf()
   const { t } = useTranslation()
   const campaign = useCampaign()
   const id = useId()
@@ -744,7 +754,7 @@ function RosterRow({
           path={entry.portraitPath}
           size={44}
           viewable
-          emblem={classEmblem(summary?.class_key)}
+          emblem={faceEmblem(summary?.class_key, reading)}
         />
         <div className="roster-row-text">
           <span id={`${id}-name`} className="roster-row-name user-copy">
@@ -1070,7 +1080,7 @@ function ArchivedSection({
   archived: Entry[]
   defaultOpen: boolean
   entries: Entry[]
-  summaries: SheetSummary[] | undefined
+  summaries: Summaries
   ownerName?: (entry: Entry) => string
 } & NoticeProps) {
   const { t } = useTranslation()
@@ -1120,7 +1130,7 @@ function ArchivedSection({
                 <RosterRow
                   key={entry.id}
                   entry={entry}
-                  summary={find(summaries, entry)}
+                  {...find(summaries, entry)}
                   state="archived"
                   owner={ownerName?.(entry)}
                   note={free ? undefined : t('roster.noSlot')}
@@ -1342,7 +1352,7 @@ function ClaimCards({
   onClaimed: (character: ClaimableCharacter, id: string) => void
   onLost: (character: ClaimableCharacter) => void
 }) {
-  const classEmblem = useClassEmblemOf()
+  const faceEmblem = useFaceEmblemOf()
   const { t } = useTranslation()
   const campaign = useCampaign()
   const metaOf = useClaimMeta()
@@ -1369,7 +1379,7 @@ function ClaimCards({
                 name={character.name}
                 path={character.portrait_path}
                 className="claim-plate"
-                emblem={classEmblem(character.class_key)}
+                emblem={faceEmblem(character.class_key)}
               />
               <div className="claim-text">
                 <Title order={3} className="claim-name user-copy">
@@ -1447,7 +1457,7 @@ function ClaimDialog({
   onClaimed: (id: string) => void
   onLost: () => void
 }) {
-  const classEmblem = useClassEmblemOf()
+  const faceEmblem = useFaceEmblemOf()
   const { t } = useTranslation()
   const campaign = useCampaign()
   const claim = useClaimCharacter(campaign.id)
@@ -1476,7 +1486,7 @@ function ClaimDialog({
             name={name}
             path={character.portrait_path}
             size={64}
-            emblem={classEmblem(character.class_key)}
+            emblem={faceEmblem(character.class_key)}
           />
           <div className="claim-ask-text">
             <Text className="claim-meta user-copy">{metaOf(character)}</Text>

@@ -4,6 +4,8 @@ import { useQuery } from '@tanstack/react-query'
 import { Camera } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
+import { emblemAt, smallestEmblem, type FaceEmblem } from '@/shared/lib/class-emblem'
+import { firstRead } from '@/shared/lib/first-read'
 import { PictureWindow } from '@/shared/ui/picture-window'
 import { usePicture } from '@/shared/ui/use-picture'
 import { portraitQuery, usePortraitUpload } from '../api'
@@ -25,7 +27,8 @@ export function CharacterPortrait({
   campaignId: string
   characterId: string
   name: string
-  path: string | null
+  /** `undefined` while it is not known whether there is one. */
+  path: string | null | undefined
   size?: number
   editable?: boolean
   /**
@@ -33,20 +36,25 @@ export function CharacterPortrait({
    * where it does not sit inside another control; the camera stays a separate control.
    */
   viewable?: boolean
-  /** RYT-112: painted class emblem worn until a portrait is uploaded; initials when absent. */
-  emblem?: { thumb: string; full: string } | null
+  /** RYT-112: the class emblem worn until a portrait is uploaded; the initials without one, and
+   * where the medallion is too small for a painting. */
+  emblem?: FaceEmblem
 }) {
   const { t } = useTranslation()
   const errorText = usePortraitErrorText()
   const { state } = useAuth()
   const inputId = useId()
-  const url = useQuery(portraitQuery(state.user!.id, path))
+  const url = useQuery(portraitQuery(state.user!.id, path ?? null))
   const upload = usePortraitUpload(campaignId, characterId)
   const [file, setFile] = useState<File | null>(null)
   const [viewing, setViewing] = useState(false)
   const portrait = usePicture(url.data)
   const src = portrait.src
-  const badge = usePicture(emblem && (size <= 128 ? emblem.thumb : emblem.full))
+  const badge = usePicture(emblemAt(emblem, size))
+  // A portrait on its way is preceded by nothing that would then give way to it.
+  const waiting =
+    !src &&
+    (path === undefined || firstRead(url) || (emblem === 'waiting' && size >= smallestEmblem))
   const opener = useRef<HTMLButtonElement>(null)
   const label = useRef<HTMLLabelElement>(null)
   const close = () => {
@@ -75,8 +83,10 @@ export function CharacterPortrait({
         <div className="portrait-medallion" aria-hidden={!src}>
           {src ? (
             <img src={src} alt={t('inventory.portrait.alt', { name })} onError={portrait.onError} />
-          ) : badge.src ? (
+          ) : waiting ? null : badge.src ? (
             <img
+              className="portrait-emblem"
+              data-small={size <= 52 || undefined}
               src={badge.src}
               alt=""
               aria-hidden="true"

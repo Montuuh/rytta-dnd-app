@@ -342,23 +342,36 @@ export async function listRoster(campaignId: string, signal: AbortSignal) {
       .abortSignal(signal),
     db
       .from('character_sheets')
-      .select('character_id, portrait_path')
+      .select('character_id, portrait_path, class_key:build->>classKey')
       .eq('campaign_id', campaign)
       .abortSignal(signal),
   ])
   if (characters.error) throw characters.error
   if (sheets.error) throw sheets.error
-  const portraits = new Map(
-    z
-      .object({ character_id: z.uuid(), portrait_path: z.string().nullable() })
-      .array()
-      .parse(sheets.data)
-      .map((row) => [row.character_id, row.portrait_path]),
-  )
+  const faces = facesOf(sheets.data)
   return rosterSchema
     .array()
     .parse(characters.data)
-    .map((row) => ({ ...row, portraitPath: portraits.get(row.id) ?? null }))
+    .map((row) => ({ ...row, ...faces(row.id) }))
+}
+
+const faceSchema = z.object({
+  character_id: z.uuid(),
+  portrait_path: z.string().nullable(),
+  class_key: z.string().nullish(),
+})
+/** The portrait of a character and the class whose emblem they wear without one. */
+const facesOf = (sheets: unknown) => {
+  const rows = new Map(
+    faceSchema
+      .array()
+      .parse(sheets)
+      .map((row) => [row.character_id, row]),
+  )
+  return (id: string) => ({
+    classKey: rows.get(id)?.class_key ?? null,
+    portraitPath: rows.get(id)?.portrait_path ?? null,
+  })
 }
 
 const lootPersonSchema = z.object({
@@ -368,11 +381,6 @@ const lootPersonSchema = z.object({
   is_active: z.boolean(),
   absent: z.boolean().default(false),
   archived_at: z.string().nullable(),
-})
-const lootFaceSchema = z.object({
-  character_id: z.uuid(),
-  portrait_path: z.string().nullable(),
-  class_key: z.string().nullish(),
 })
 /** RYT-265 (G8): who the DM can give things to; unlike the roster, also who has not come. */
 export async function listLootPeople(campaignId: string, signal: AbortSignal) {
@@ -395,21 +403,12 @@ export async function listLootPeople(campaignId: string, signal: AbortSignal) {
   ])
   if (characters.error) throw characters.error
   if (sheets.error) throw sheets.error
-  const faces = new Map(
-    lootFaceSchema
-      .array()
-      .parse(sheets.data)
-      .map((row) => [row.character_id, row]),
-  )
+  const faces = facesOf(sheets.data)
   return lootPeople(
     lootPersonSchema
       .array()
       .parse(characters.data)
-      .map((row) => ({
-        ...row,
-        classKey: faces.get(row.id)?.class_key ?? null,
-        portraitPath: faces.get(row.id)?.portrait_path ?? null,
-      })),
+      .map((row) => ({ ...row, ...faces(row.id) })),
   )
 }
 

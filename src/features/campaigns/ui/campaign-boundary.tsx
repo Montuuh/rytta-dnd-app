@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Outlet, useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
-import { campaignPackImagesOptions, noPackImages } from '@/shared/api/pack-images'
+import { campaignPackImagesOptions, packImagesOf } from '@/shared/api/pack-images'
 import { PackImagesContext } from '@/shared/ui/pack-images-context'
 import { campaignsQuery } from '../api'
 import { CampaignContext } from '../campaign-context'
@@ -83,7 +83,7 @@ export function CampaignBoundary({
     )
   return (
     <CampaignContext.Provider value={campaign}>
-      <PackImagesContext.Provider value={packImages.data ?? noPackImages}>
+      <PackImagesContext.Provider value={packImagesOf(packImages)}>
         <Outlet key={`${userId}:${campaign.id}:${campaign.role}`} />
         {/* RYT-245 (I6 B): "<name> quiere unirse" wherever the DM is in the campaign. */}
         <JoinRequestNotices campaign={campaign} />

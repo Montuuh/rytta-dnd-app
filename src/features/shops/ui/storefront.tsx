@@ -32,6 +32,7 @@ import {
   Zap,
 } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
+import { EmptyPage } from '@/shared/ui/empty-page'
 import { PageHead } from '@/shared/ui/page-head'
 import { ignoreSecondTap } from '@/shared/ui/second-tap'
 import { usePhone } from '@/shared/ui/use-viewport'
@@ -44,7 +45,7 @@ import {
   useCampaign,
   useCampaignView,
 } from '@/features/campaigns'
-import { useClassEmblems } from '@/features/characters'
+import { useFaceEmblems } from '@/features/characters'
 import {
   EmptyPanel,
   itemCategories,
@@ -326,20 +327,19 @@ export function Storefront() {
           void (acting.characters.isError ? acting.characters.refetch() : front.refetch())
         }
       />
-      {!acting.characters.isPending && !character && (
-        <Paper p="xl">
-          <Text>{t('shop.noCharacter')}</Text>
-        </Paper>
+      {!acting.characters.isPending && showsData(acting.characters) && !character && (
+        <EmptyPage
+          painting="empty-pages/shops"
+          title={t(playerPreview ? 'inventory.noCharacterPreview' : 'shop.noCharacterTitle')}
+          text={playerPreview ? undefined : t('shop.noCharacter')}
+        />
       )}
       {front.data && shops.length === 0 && (
-        <Paper p="xl" className="empty-state">
-          <Stack gap="xs">
-            <Title order={2} size="h3">
-              {t('shop.emptyTitle')}
-            </Title>
-            <Text c="dimmed">{t('shop.emptyHelp')}</Text>
-          </Stack>
-        </Paper>
+        <EmptyPage
+          painting="empty-pages/shops"
+          title={t('shop.emptyTitle')}
+          text={t('shop.emptyHelp')}
+        />
       )}
       {front.data && shop && (
         <>
@@ -892,11 +892,11 @@ function Payee({
 }) {
   const campaign = useCampaign()
   const portraits = useCampaignPortraits(campaign.id)
-  const emblemOf = useClassEmblems(campaign.id)
+  const emblemOf = useFaceEmblems(campaign.id)
   return (
     <PayeeChoice
       campaignId={campaign.id}
-      seller={{ ...seller, portraitPath: portraits.get(seller.id) ?? null }}
+      seller={{ ...seller, portraitPath: portraits.get(seller.id) }}
       emblem={emblemOf(seller.id)}
       toTheStash={toStash}
       disabled={disabled}

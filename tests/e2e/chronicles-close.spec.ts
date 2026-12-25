@@ -881,7 +881,7 @@ test('RYT-258 with Crónicas off, the Player view reads what a Player reads and 
   await expect(page.getByRole('heading', { level: 1, name: 'Grupo' })).toBeVisible()
   await expect(card).toHaveCount(0)
   await go(page, '/session')
-  await expect(page.getByText('Todavía no se ha compartido un resumen.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Aún no hay resumen' })).toBeVisible()
   await expect(page.getByText('El relojero')).toHaveCount(0)
   await shot(page, 'party-preview-private', info)
 

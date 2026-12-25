@@ -20,7 +20,7 @@ export const partyEs = {
   'party.rations': 'Raciones',
   'party.newCharacter': 'Personaje',
   'party.newCharacterLabel': 'Nuevo personaje',
-  'party.dmEmptyTitle': 'El grupo está vacío',
+  'party.dmEmptyTitle': 'Aún no hay nadie en el grupo',
   'party.dmEmptyText': 'Crea tú el primer personaje o invita a un jugador para que cree el suyo.',
   'party.exhaustionUp': 'Subir cansancio a nivel {{level}}',
   'party.exhaustionDown': 'Bajar cansancio a nivel {{level}}',

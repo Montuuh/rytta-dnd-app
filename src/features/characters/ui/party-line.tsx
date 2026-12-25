@@ -30,7 +30,7 @@ import { useCharacterAction } from '../api'
 import type { Character } from '../domain/character'
 import type { PartyMember } from '../domain/party'
 import type { SheetSummary } from '../domain/sheet'
-import { useClassEmblemOf } from './class-emblem'
+import { useFaceEmblemOf } from './class-emblem'
 import { conditionIcons } from './condition-icons'
 import { HpMeter } from './hp-meter'
 import { DmCounters, type ResourceError } from './party-counters'
@@ -49,6 +49,7 @@ export function DmLine({
   character,
   summary,
   live,
+  reading,
   portrait,
   owner,
   onAssign,
@@ -61,7 +62,9 @@ export function DmLine({
   character: Character
   summary: SheetSummary | undefined
   live: PartyMember | undefined
-  portrait: string | null
+  /** What tells the class is on its first reading. */
+  reading: boolean
+  portrait: string | null | undefined
   /** The Player's display name, or null when unknown. */
   owner: string | null
   onAssign: (target: HTMLElement) => void
@@ -71,7 +74,7 @@ export function DmLine({
   onShareSaved: () => void
   onResourceError: (error: ResourceError) => void
 }) {
-  const classEmblem = useClassEmblemOf()
+  const faceEmblem = useFaceEmblemOf()
   const { t, i18n } = useTranslation()
   const classLevel = useClassLevel()
   const campaign = useCampaign()
@@ -106,7 +109,7 @@ export function DmLine({
             characterId={character.id}
             name={character.name}
             path={portrait}
-            emblem={classEmblem(state.classKey)}
+            emblem={faceEmblem(state.classKey, reading)}
           />
           <span className="party-line-zoom" aria-hidden="true">
             <Maximize2 size={11} />

@@ -60,6 +60,23 @@ use. Lucide supplies icons.
 Theme tokens: src/app/theme.ts. Layout: src/app/styles.css. Keep campaign art optional;
 the compass is decorative. Self-host future fonts and document licenses.
 
+## Empty pages and emblems (RYT-269)
+
+A page with nothing in it yet is `EmptyPage` (`src/shared/ui/empty-page.tsx`), and nothing else: a
+painting, what is missing as a heading ("Aún no hay…", "No … yet"), one sentence and the action, which
+goes back to its usual place once there is something. In the dark themes the painting reaches the
+page's edges (`--page-pad`) and the words rest on its foot, over a shade that hangs from them and holds
+4.5:1 over pure white; in the light ones it is a framed print over the words, and with a phone lying
+down a print beside them in every theme. The box is 3:2 on phones and 16:8 from 48em, at most half the
+screen; it has its size before the picture and keeps it when the file is lost. A new painting gets its
+own crop in `empty-page.css`: what a wide page keeps of its height, and how far the words may climb.
+Empty parts inside a page (a shelf, a tray) stay a line of text.
+
+A character without a portrait wears the emblem of their class filling the plate, or the adventurer.
+At 52px and below it is drawn closer and lighter; under 36px the initial stays, and so it does on the
+tokens of a fight. While it is not known whether there is a portrait or a pack picture nothing stands
+in for it: plain ground, then the picture.
+
 ## Interaction
 
 - Prioritize glanceable resources and the next useful action.

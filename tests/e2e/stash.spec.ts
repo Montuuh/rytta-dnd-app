@@ -535,7 +535,9 @@ test('who has not come sees it and touches nothing', async ({ page }, info) => {
   await table(page, { absent: true })
   await page.goto(inventory)
   await expect(page.getByText('Arin no ha venido. Podrá coger cosas cuando vuelva.')).toBeVisible()
-  await expect(page.getByText('Aún no tienes personaje en esta campaña.')).toHaveCount(0)
+  await expect(
+    page.getByRole('heading', { name: 'Aún no tienes personaje en esta campaña' }),
+  ).toHaveCount(0)
   await expect(page.locator('.view-switch')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Dejar algo' })).toHaveCount(0)
   await audit(page, info, 'absent')
@@ -547,8 +549,13 @@ test('who has not come sees it and touches nothing', async ({ page }, info) => {
 test('without a character it says what is needed', async ({ page }, info) => {
   await table(page, { noCharacters: true, party: false })
   await page.goto(inventory)
-  await expect(page.getByText('Aún no tienes personaje en esta campaña.')).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'Aún no tienes personaje en esta campaña' }),
+  ).toBeVisible()
   await expect(page.getByRole('link', { name: 'Ir a Grupo' })).toBeVisible()
+  // RYT-269: with things on the table no painting pushes them out of the first screen.
+  await expect(page.locator('.empty-page')).toHaveCount(0)
+  await expect(thing(page, /^Cuerda/)).toBeInViewport({ ratio: 1 })
   await thing(page, /^Cuerda/).click()
   await expect(sheet(page)).toContainText('Para coger algo necesitas un personaje.')
   await audit(page, info, 'no-character')

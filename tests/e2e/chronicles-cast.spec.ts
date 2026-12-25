@@ -409,7 +409,7 @@ test('RYT-258 the moment of the story waits for the second episode and says what
   const { chronicle } = await coverCampaign(page, { campaign: { summaries: 1 } })
   const moment = page.getByRole('group', { name: 'Momento de la historia' })
   await page.goto(`${chronicles}/cast`)
-  await expect(page.getByText('Todavía no hay nadie en el reparto.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Aún no hay nadie en el reparto' })).toBeVisible()
   await expect(moment).toHaveCount(0)
   chronicle.nameEpisode(2, 'El relojero sordo', null)
   await page.goto(`${chronicles}/cast`)

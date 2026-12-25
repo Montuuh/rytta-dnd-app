@@ -312,6 +312,7 @@ export const srdItemPaintings: readonly string[] = [
   'horn-of-blasting',
   'horn-of-valhalla',
   'horseshoes-of-a-zephyr',
+  'horseshoes-of-speed',
   'immovable-rod',
   'instant-fortress',
   'ioun-stone',

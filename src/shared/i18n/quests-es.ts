@@ -15,9 +15,9 @@ export const questsEs = {
   'quests.changed': 'Novedades',
   'quests.objectiveNew': 'nuevo',
   'quests.draft': 'Borrador',
-  'quests.emptyDm':
-    'Aún no hay misiones. Escribe la primera y publícala cuando la mesa la descubra.',
-  'quests.emptyPlayer': 'El DM todavía no ha compartido ninguna misión.',
+  'quests.emptyTitle': 'Aún no hay misiones',
+  'quests.emptyDm': 'Escribe la primera y publícala cuando la mesa la descubra.',
+  'quests.emptyPlayer': 'Cuando el DM comparta una, aparecerá aquí.',
   'quests.pick': 'Elige una misión para leerla.',
   'quests.pickDm': 'Elige una misión para editarla, o crea una nueva.',
   'quests.objectives': 'Objetivos',

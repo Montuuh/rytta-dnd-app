@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth'
+import { firstRead } from '@/shared/lib/first-read'
 import {
   archiveDefinition,
   changeInventory,
@@ -83,14 +84,16 @@ export const campaignPortraitsQuery = (userId: string, campaignId: string) =>
     queryFn: ({ signal }) => listCampaignPortraits(campaignId, signal),
     refetchInterval: 60_000,
   })
-/** Map of character id → portrait path for every face this viewer may see in a campaign. */
+/** The portrait path of every face this viewer may see in a campaign, by character id: null for who
+ * has none, undefined while that is not known. */
 export function useCampaignPortraits(campaignId: string) {
   const { state } = useAuth()
   const query = useQuery({
     ...campaignPortraitsQuery(state.user?.id ?? 'anon', campaignId),
     enabled: Boolean(state.user),
   })
-  return query.data ?? new Map<string, string>()
+  const none = firstRead(query) ? undefined : null
+  return { get: (characterId: string) => query.data?.get(characterId) ?? none }
 }
 export const portraitQuery = (userId: string, path: string | null) =>
   queryOptions({

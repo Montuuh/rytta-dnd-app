@@ -64,6 +64,8 @@
    of the inspiration badge. */
 .sheet-plate {
   --plate-ratio: 80%;
+  --plate-shade: var(--app-raised);
+  --plate-shade-top: -20px;
 }
 .sheet-plate .portrait-plate-content {
   padding-top: 68px;

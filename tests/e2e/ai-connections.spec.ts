@@ -233,7 +233,7 @@ test('RYT-242 a picture that fails to load offers to retry and keeps the keyboar
 }) => {
   await prefer(page, 'es', 'default')
   await identityFixture(page, {})
-  const server = aiServer({ pending: true, picture: true, pictureFailsOnce: true })
+  const server = aiServer({ pending: true, picture: true, pictureDown: true })
   await server.install(page)
   await page.goto(`./campaign/${campaignId}`)
   await page
@@ -246,6 +246,7 @@ test('RYT-242 a picture that fails to load offers to retry and keeps the keyboar
     .filter({ has: page.getByRole('heading', { name: 'Imagen de un objeto' }) })
   const alert = card.getByRole('alert')
   await expect(alert).toContainText('No se pudo cargar la imagen.')
+  server.state.pictureDown = false
   await alert.getByRole('button', { name: 'Reintentar' }).press('Enter')
   await expect(card.getByRole('img', { name: 'Imagen nueva: Daga de escarcha' })).toBeVisible()
   await expect(card.getByRole('heading', { name: 'Imagen de un objeto' })).toBeFocused()

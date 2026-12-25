@@ -9,7 +9,7 @@ export const bookEs: Record<keyof typeof bookEn, string> = {
   'book.openContentsAt': 'Índice, capítulo {{n}}',
   'book.newChapter': 'Capítulo {{number}}',
   'book.newChapterLabel': 'Nuevo capítulo {{number}}',
-  'book.empty': 'El libro aún no tiene capítulos.',
+  'book.empty': 'El libro aún no tiene capítulos',
   'book.writeFirst': 'Escribir el capítulo 1',
   'book.untitled': 'Sin título',
   'book.chapterLine': 'Capítulo {{word}}',

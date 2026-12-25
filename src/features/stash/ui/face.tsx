@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useClassEmblemOf } from '@/features/characters'
+import { useFaceEmblemOf } from '@/features/characters'
 import { CharacterPortrait, useCampaignPortraits } from '@/features/inventory'
 
 /** A character's face; the name beside it says who, so it is not read twice. */
@@ -15,14 +15,14 @@ export function Face({
   children?: ReactNode
 }) {
   const portraits = useCampaignPortraits(campaignId)
-  const emblemOf = useClassEmblemOf()
+  const emblemOf = useFaceEmblemOf()
   return (
     <span className="stash-face" aria-hidden="true">
       <CharacterPortrait
         campaignId={campaignId}
         characterId={person.character_id}
         name={person.name}
-        path={portraits.get(person.character_id) ?? null}
+        path={portraits.get(person.character_id)}
         size={size}
         emblem={emblemOf(person.class_key)}
       />

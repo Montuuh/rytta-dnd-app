@@ -145,6 +145,50 @@
   outline-offset: 2px;
 }
 
+/* ---- The end: the emblem of the class, from edge to edge of the sheet (RYT-269) ------------- */
+.levelup-emblem.page-painting {
+  /* The sheet's own padding. */
+  --sheet-pad: var(--mb-padding, var(--mantine-spacing-md));
+  --painting-ground: var(--mantine-color-body);
+  flex: none;
+  width: auto;
+  max-width: none;
+  height: clamp(8rem, 34svh, 18.75rem);
+  max-height: none;
+  aspect-ratio: auto;
+  margin-inline: calc(-1 * var(--sheet-pad));
+  background: none;
+}
+.levelup-emblem > img {
+  width: auto;
+  height: 100%;
+  aspect-ratio: 1;
+  margin-inline: auto;
+  mask-image: linear-gradient(to right, transparent, #000 18%, #000 82%, transparent);
+}
+.levelup-done {
+  --painting-ground: var(--mantine-color-body);
+  /* The title rests under the foot of the emblem, not on it. */
+  --painting-rise: 1.25rem;
+  --painting-dusk: 1.75rem;
+  display: grid;
+  gap: 12px;
+}
+/* The flex gap over it is taken back, so the words climb as far as on an empty page. */
+html[data-mantine-color-scheme='dark'] .levelup-done.painted-words {
+  margin-top: calc(-1 * var(--painting-rise) - 12px);
+}
+.levelup-done > .levelup-heading {
+  font-size: clamp(1.4rem, 1.25rem + 0.7vw, 1.75rem);
+}
+html[data-mantine-color-scheme='light'] .levelup-emblem.page-painting {
+  margin-inline: 0;
+  background: #0d0805;
+}
+html[data-mantine-color-scheme='light'] .levelup-done.painted-words {
+  margin-top: 0;
+}
+
 .levelup-step {
   display: grid;
   gap: 14px;

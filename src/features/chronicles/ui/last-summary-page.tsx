@@ -1,5 +1,6 @@
 import { Alert, Button, Paper, Stack, Text } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
+import { EmptyPage } from '@/shared/ui/empty-page'
 import { PageHead } from '@/shared/ui/page-head'
 import { Skeleton } from '@/shared/ui/kit/skeleton'
 import { useLastSummary } from '../summary-api'
@@ -33,9 +34,11 @@ export function LastSummaryPage() {
           </Stack>
         </Alert>
       ) : !last ? (
-        <Paper p="lg">
-          <Text>{t('session.noRecap')}</Text>
-        </Paper>
+        <EmptyPage
+          painting="scenes/campfire"
+          title={t('session.noRecapTitle')}
+          text={t('session.noRecap')}
+        />
       ) : (
         <Paper p="lg">
           <article className="last-summary">

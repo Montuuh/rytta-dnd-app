@@ -81,7 +81,9 @@ export const inventoryEs = {
   'inventory.hiddenForPlayers':
     'Los jugadores todavía no ven este módulo. Actívalo en el Centro de mando DM.',
   'inventory.noCharacters': 'Crea un personaje en Grupo para llenar su mochila.',
-  'inventory.noCharacterOwn': 'Aún no tienes personaje en esta campaña.',
+  'inventory.noCharactersTitle': 'Aún no hay personajes',
+  'inventory.noCharacterPreview': 'Este jugador aún no tiene personaje',
+  'inventory.noCharacterOwn': 'Aún no tienes personaje en esta campaña',
   'inventory.goToParty': 'Ir a Grupo',
   'inventory.filter': 'Filtrar por categoría',
   'inventory.search': 'Buscar en la mochila',

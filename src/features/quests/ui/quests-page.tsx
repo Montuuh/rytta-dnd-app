@@ -16,9 +16,13 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
 import { StaleLine, useCampaign } from '@/features/campaigns'
+import { EmptyPage } from '@/shared/ui/empty-page'
 import { PageHead } from '@/shared/ui/page-head'
 import { RefreshControl } from '@/shared/ui/refresh-control'
 import { Modal } from '@/shared/ui/overlays'
+import { focusLost } from '@/shared/ui/focus-lost'
+import { focusWhenReady } from '@/shared/ui/focus-when-ready'
+import { useMovingFocus } from '@/shared/ui/use-moving-focus'
 import { useBackToClose } from '@/shared/ui/use-back-to-close'
 import { useLeaveGuard } from '@/shared/ui/use-leave-guard'
 import { usePhone } from '@/shared/ui/use-viewport'
@@ -87,11 +91,17 @@ function Journal({ dmView }: { dmView: boolean }) {
   const [leaving, setLeaving] = useState<{ to: string | null; route?: string } | null>(null)
   const navigate = useNavigate()
   const dirty = editing && editor.dirty
+  // It stands in the empty page or in the head: the first quest and the last one move it.
+  const [newButtonRef, newButton] = useMovingFocus<HTMLButtonElement>()
+  const toNewButton = () => focusWhenReady(() => newButton.current, { leaving: '[role="dialog"]' })
   const go = (id: string | null) => {
     if (id === selected) return
     // Deferred: the key press that asked to close must not also reach the new dialog.
     if (dirty) window.setTimeout(() => setLeaving({ to: id }))
-    else select(id)
+    else {
+      select(id)
+      if (id === null && creating) toNewButton()
+    }
   }
   // Other destinations (navigation, links) and reloading ask too.
   useLeaveGuard(dirty, (route) => setLeaving({ to: selected, route }))
@@ -102,7 +112,11 @@ function Journal({ dmView }: { dmView: boolean }) {
         id={creating ? newId : quest!.id}
         quest={creating ? null : quest}
         onSaved={(id) => select(id)}
-        onDeleted={() => select(null)}
+        onDeleted={() => {
+          select(null)
+          toNewButton()
+        }}
+        onCancel={phone ? undefined : () => go(null)}
         onStateChange={setEditor}
       />
     ) : quest ? (
@@ -139,25 +153,27 @@ function Journal({ dmView }: { dmView: boolean }) {
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
   })
+  const nothing = list?.quests.length === 0
+  const newQuest = dm && (
+    <Button
+      ref={newButtonRef}
+      // With a quest open its own Publish or Save is the primary action.
+      variant={selected && !nothing ? 'default' : 'filled'}
+      leftSection={<Plus size={18} aria-hidden="true" />}
+      onClick={() => {
+        if (!(editing && editor.dirty)) setNewId(crypto.randomUUID())
+        go(NEW)
+      }}
+    >
+      {t('quests.new')}
+    </Button>
+  )
   return (
     <Stack gap="lg">
       <PageHead
         title={t('module.quests')}
-        actions={
-          dm ? (
-            <Button
-              // With a quest open its own Publish or Save is the primary action.
-              variant={selected ? 'default' : 'filled'}
-              leftSection={<Plus size={18} aria-hidden="true" />}
-              onClick={() => {
-                if (!(editing && editor.dirty)) setNewId(crypto.randomUUID())
-                go(NEW)
-              }}
-            >
-              {t('quests.new')}
-            </Button>
-          ) : undefined
-        }
+        // With nothing written yet it belongs to the invitation.
+        actions={nothing ? undefined : newQuest || undefined}
         refresh={
           <RefreshControl
             onRefresh={() => void query.refetch()}
@@ -179,8 +195,25 @@ function Journal({ dmView }: { dmView: boolean }) {
           </Stack>
         </Alert>
       ) : (
-        <div className="quests-layout" data-detail={detail && !phone ? true : undefined}>
-          <QuestList quests={list.quests} dm={dm} selected={selected} onSelect={(id) => go(id)} />
+        <div
+          className="quests-layout"
+          data-detail={detail && !phone ? true : undefined}
+          data-empty={nothing || undefined}
+        >
+          {!nothing ? (
+            <QuestList quests={list.quests} dm={dm} selected={selected} onSelect={(id) => go(id)} />
+          ) : (
+            // The first quest is written in its place where the editor stands on the page.
+            (phone || !detail) && (
+              <EmptyPage
+                painting="empty-pages/quests"
+                title={t('quests.emptyTitle')}
+                text={t(dm ? 'quests.emptyDm' : 'quests.emptyPlayer')}
+              >
+                {newQuest}
+              </EmptyPage>
+            )
+          )}
           {!phone &&
             (detail ??
               (list.quests.length > 0 && (
@@ -195,6 +228,10 @@ function Journal({ dmView }: { dmView: boolean }) {
           opened={sheetOpen}
           onClose={() => go(null)}
           closeOnEscape={false}
+          // The first quest saved takes its button from the page to the head: the keyboard follows.
+          onExitTransitionEnd={() => {
+            if (focusLost()) newButton.current?.focus()
+          }}
           closeOnClickOutside={!editor.dialog && leaving === null}
           position="bottom"
           size="auto"
@@ -238,6 +275,7 @@ function Journal({ dmView }: { dmView: boolean }) {
                 }
                 if (to === NEW) setNewId(crypto.randomUUID())
                 select(to)
+                if (to === null) toNewButton()
               }}
             >
               {t('quests.discard')}
@@ -267,12 +305,6 @@ function QuestList({
   // Closed quests read as one list in the DM's order, completed and failed together.
   const closed = quests.filter((quest) => quest.status === 'completed' || quest.status === 'failed')
   const [showClosed, setShowClosed] = useState(() => closed.some((quest) => quest.id === selected))
-  if (quests.length === 0)
-    return (
-      <Paper p="lg" className="quest-panel">
-        <Text c="dimmed">{t(dm ? 'quests.emptyDm' : 'quests.emptyPlayer')}</Text>
-      </Paper>
-    )
   return (
     <nav aria-label={t('quests.list')} className="quest-journal">
       {openStatuses.map((status) =>

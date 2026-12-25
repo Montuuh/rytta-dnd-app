@@ -290,7 +290,7 @@ test('RYT-006 an empty journal says what to do', async ({ page }) => {
   await identityFixture(page, { modules: ['party', 'quests'] })
   await questServer({ dm: true, empty: true }).install(page)
   await page.goto(journal)
-  await expect(page.getByText('Aún no hay misiones.', { exact: false })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Aún no hay misiones' })).toBeVisible()
   // RYT-244: with nothing to pick, the empty journal is the only message.
   await expect(page.getByText('Elige una misión', { exact: false })).toHaveCount(0)
   await audit(page)

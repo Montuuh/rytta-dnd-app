@@ -8,6 +8,9 @@
   .quests-layout {
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   }
+  .quests-layout[data-empty] {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .quests-layout .quest-panel:not(.quest-placeholder) {
     position: sticky;
     top: max(80px, var(--notices-h) + 16px);

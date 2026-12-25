@@ -29,6 +29,7 @@ import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import { useCampaign, useCampaignView } from '@/features/campaigns'
 import { ShownWall, shownTo, useShown } from '@/features/showing'
+import { EmptyPage } from '@/shared/ui/empty-page'
 import { PartBoundary } from '@/shared/ui/part-boundary'
 import { Modal } from '@/shared/ui/overlays'
 import { usePhone } from '@/shared/ui/use-viewport'
@@ -376,9 +377,11 @@ function AlbumBody({
         }}
       />
       {fresh ? (
-        <div className="chr-panel chr-album-empty is-fresh">
-          <Text fw={600}>{t('chronicles.album.emptyTitle')}</Text>
-          {!phone && <Text c="dimmed">{t('chronicles.album.drop')}</Text>}
+        <EmptyPage
+          painting="empty-pages/album"
+          title={t('chronicles.album.emptyTitle')}
+          text={phone ? undefined : t('chronicles.album.drop')}
+        >
           <Button
             ref={addRef}
             className="chr-add"
@@ -388,7 +391,7 @@ function AlbumBody({
             {t('chronicles.album.add')}
           </Button>
           {secretSwitch}
-        </div>
+        </EmptyPage>
       ) : (
         <>
           <div className="chr-album-bar">

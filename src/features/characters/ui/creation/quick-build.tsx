@@ -21,7 +21,7 @@ import { useCreateSheet } from './use-create-sheet'
 import type { ClassKey } from '../../domain/srd'
 import { useResourceNames } from '../resource-names'
 import { BuildSummary } from './build-summary'
-import { useClassEmblemOf } from '../class-emblem'
+import { useFaceEmblemOf } from '../class-emblem'
 import { ClassPicker } from './class-picker'
 import { ClassesState } from './classes-state'
 import { LibraryWait } from './library-wait'
@@ -45,7 +45,7 @@ export function QuickBuild({
   name: string
   sheetPath: string
 }) {
-  const classEmblem = useClassEmblemOf()
+  const faceEmblem = useFaceEmblemOf()
   const { t } = useTranslation()
   const { format: distance } = useDistanceFormat()
   const campaign = useCampaign()
@@ -214,7 +214,7 @@ export function QuickBuild({
               path={sheet.portrait_path ?? null}
               size={88}
               editable
-              emblem={classEmblem(classKey)}
+              emblem={faceEmblem(classKey)}
             />
             <NameLine name={name} onChange={setName} />
           </Group>

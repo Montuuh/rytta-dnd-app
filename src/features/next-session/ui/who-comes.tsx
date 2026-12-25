@@ -1,7 +1,7 @@
 import { VisuallyHidden } from '@mantine/core'
 import { Check, UserRound, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useClassEmblemOf } from '@/features/characters'
+import { useFaceEmblemOf } from '@/features/characters'
 import { CharacterPortrait, useCampaignPortraits } from '@/features/inventory'
 import type { Answer, NextPerson } from '../domain/next-session'
 import './next-session.css'
@@ -31,7 +31,7 @@ export function PersonFace({
   campaignId: string
 }) {
   const portraits = useCampaignPortraits(campaignId)
-  const emblemOf = useClassEmblemOf()
+  const emblemOf = useFaceEmblemOf()
   const { character, name, answer } = person
   return (
     <span className="next-face" data-answer={answer ?? 'none'} aria-hidden="true">
@@ -41,7 +41,7 @@ export function PersonFace({
             campaignId={campaignId}
             characterId={character.id}
             name={character.name}
-            path={portraits.get(character.id) ?? null}
+            path={portraits.get(character.id)}
             size={54}
             emblem={emblemOf(character.class_key)}
           />

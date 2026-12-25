@@ -9,11 +9,12 @@ import {
   TextInput,
   Title,
 } from '@mantine/core'
-import { ChevronDown, ChevronRight, Lock, Plus, Search, Users } from 'lucide-react'
+import { ChevronDown, ChevronRight, Lock, Plus, Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
-import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from '@/shared/ui/kit/empty'
+import { EmptyPage } from '@/shared/ui/empty-page'
 import { Drawer } from '@/shared/ui/overlays'
+import { focusLost } from '@/shared/ui/focus-lost'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { keepingOverlays } from '@/shared/ui/use-back-to-close'
 import { usePhone } from '@/shared/ui/use-viewport'
@@ -39,6 +40,11 @@ import { withoutParam } from './without-param'
 import { factText } from './words'
 
 type Grouping = GroupField
+
+/** "New person", in the empty page or in the toolbar. */
+const newPersonButton = () =>
+  document.querySelector<HTMLElement>('.empty-page button') ??
+  document.querySelector<HTMLElement>('.chr-toolbar-find button')
 
 /** RYT-213: the cast, grouped by place or faction, at any moment of the story. */
 export function CastPlace({
@@ -95,15 +101,17 @@ export function CastPlace({
       : chronicle.people.find(
           (p) => p.id === factionsOf(chronicle.memberships, person.id)[0]?.faction_id,
         )
+  // Nobody to look for: the page is the invitation, with the archived people under it if there are any.
+  const nobody = chronicle.people.every((person) => person.archived)
   const matches = chronicle.people
-    .map((person) => ({ person, match: matchPerson(person, query) }))
+    .map((person) => ({ person, match: matchPerson(person, nobody ? '' : query) }))
     .filter((entry) => entry.match !== null)
   const aliasOf = new Map(matches.map(({ person, match }) => [person.id, match?.alias]))
   const active = matches.filter(({ person }) => !person.archived).map(({ person }) => person)
   const archived = matches.filter(({ person }) => person.archived).map(({ person }) => person)
   const names = groupNames(chronicle.people, 'place')
   // m9: a search opens the archived people it finds.
-  const searching = query.trim() !== ''
+  const searching = !nobody && query.trim() !== ''
   // RYT-240: factions are cast entries listed apart; grouped by faction, people stand under the
   // factions that hold them at the episode being read.
   const activePeople = active.filter((person) => !isFaction(person))
@@ -169,6 +177,7 @@ export function CastPlace({
     )
   }
 
+  const stepper = <EpisodeStepper episode={episode} latest={latest} onChange={onEpisode} whole />
   const card = selected ? (
     <PersonCard
       key={selected.id}
@@ -195,148 +204,153 @@ export function CastPlace({
 
   return (
     <Stack gap="md">
-      <div className="chr-toolbar">
-        <div className="chr-toolbar-find">
-          <TextInput
-            className="chr-search"
-            type="search"
-            aria-label={t('chronicles.search')}
-            placeholder={t('chronicles.searchPlaceholder')}
-            leftSection={<Search size={16} aria-hidden="true" />}
-            value={query}
-            onChange={(event) => setQuery(event.currentTarget.value)}
-          />
-          {phone ? (
-            <ActionIcon
-              size={44}
-              aria-label={t('chronicles.newPerson')}
-              onClick={() => setCreating(query.trim())}
-            >
-              <Plus size={20} aria-hidden="true" />
-            </ActionIcon>
-          ) : (
-            <Button
-              className="chr-new"
-              leftSection={<Plus size={18} aria-hidden="true" />}
-              onClick={() => setCreating(query.trim())}
-            >
-              {t('chronicles.newPerson')}
-            </Button>
-          )}
-        </div>
-        <EpisodeStepper episode={episode} latest={latest} onChange={onEpisode} whole />
-        <SegmentedControl
-          aria-label={t('chronicles.groupBy')}
-          value={grouping}
-          onChange={(value) => setGrouping(value as Grouping)}
-          data={[
-            { value: 'place', label: t('chronicles.group.place') },
-            { value: 'faction', label: t('chronicles.group.faction') },
-          ]}
-        />
-      </div>
-
-      <div className="chr-layout" data-detail={card && !phone ? true : undefined}>
-        <nav aria-label={t('chronicles.cast')} className="chr-list">
-          {chronicle.people.length === 0 ? (
-            // m7: an empty cast says how to start, in place.
-            <Empty className="chr-empty">
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <Users aria-hidden="true" />
-                </EmptyMedia>
-                <EmptyTitle>{t('chronicles.empty')}</EmptyTitle>
-              </EmptyHeader>
-              <EmptyContent>
-                <Button
-                  leftSection={<Plus size={18} aria-hidden="true" />}
-                  onClick={() => setCreating('')}
-                >
-                  {t('chronicles.newPerson')}
-                </Button>
-              </EmptyContent>
-            </Empty>
-          ) : active.length === 0 && archived.length === 0 ? (
-            <Stack gap="sm" align="flex-start">
-              <Text>{t('chronicles.noMatch', { query: query.trim() })}</Text>
-              <Button variant="light" onClick={() => setCreating(query.trim())}>
-                {t('chronicles.createNamed', { name: query.trim() })}
-              </Button>
-            </Stack>
-          ) : null}
-          {groups.map((group) => (
-            <section key={group.key} aria-labelledby={`chr-group-${group.key}`}>
-              <div className="chr-group-head" data-group={group.label}>
-                <Title order={2} id={`chr-group-${group.key}`} className="chr-group">
-                  {group.faction ? (
-                    <button
-                      type="button"
-                      className="chr-group-open user-copy"
-                      aria-current={group.faction.id === selectedId ? 'true' : undefined}
-                      onClick={() => select(group.faction!.id, true)}
-                    >
-                      {group.faction.dm_only && (
-                        <Lock size={12} aria-label={t('chronicles.dmOnly')} />
-                      )}
-                      {group.label}
-                    </button>
-                  ) : (
-                    <span className="user-copy">{group.label}</span>
-                  )}
-                  <span className="chr-count">{group.people.length}</span>
-                </Title>
-                {chronicle.dm && grouping === 'place' && group.people[0]?.place && (
-                  <GroupMenu
-                    field="place"
-                    name={group.label}
-                    spellings={
-                      names.find((entry) => entry.name === group.label)?.spellings ?? [group.label]
-                    }
-                    others={names.filter((entry) => entry.name !== group.label)}
-                  />
-                )}
-              </div>
-              <ul className="chr-rows">{group.people.map(row)}</ul>
-            </section>
-          ))}
-          {archived.length > 0 && (
-            <section>
-              <button
-                type="button"
-                className="chr-archived-toggle"
-                aria-expanded={showArchived || searching}
-                aria-controls="chr-archived"
-                onClick={() => setShowArchived((open) => !open)}
+      {nobody ? (
+        stepper
+      ) : (
+        <div className="chr-toolbar">
+          <div className="chr-toolbar-find">
+            <TextInput
+              className="chr-search"
+              type="search"
+              aria-label={t('chronicles.search')}
+              placeholder={t('chronicles.searchPlaceholder')}
+              leftSection={<Search size={16} aria-hidden="true" />}
+              value={query}
+              onChange={(event) => setQuery(event.currentTarget.value)}
+            />
+            {phone ? (
+              <ActionIcon
+                size={44}
+                aria-label={t('chronicles.newPerson')}
+                onClick={() => setCreating(query.trim())}
               >
-                {showArchived || searching ? (
-                  <ChevronDown size={16} aria-hidden="true" />
-                ) : (
-                  <ChevronRight size={16} aria-hidden="true" />
+                <Plus size={20} aria-hidden="true" />
+              </ActionIcon>
+            ) : (
+              <Button
+                className="chr-new"
+                leftSection={<Plus size={18} aria-hidden="true" />}
+                onClick={() => setCreating(query.trim())}
+              >
+                {t('chronicles.newPerson')}
+              </Button>
+            )}
+          </div>
+          {stepper}
+          <SegmentedControl
+            aria-label={t('chronicles.groupBy')}
+            value={grouping}
+            onChange={(value) => setGrouping(value as Grouping)}
+            data={[
+              { value: 'place', label: t('chronicles.group.place') },
+              { value: 'faction', label: t('chronicles.group.faction') },
+            ]}
+          />
+        </div>
+      )}
+
+      {nobody && (
+        // m7: an empty cast says how to start, in place.
+        <EmptyPage painting="empty-pages/cast" title={t('chronicles.empty')}>
+          <Button
+            leftSection={<Plus size={18} aria-hidden="true" />}
+            onClick={() => setCreating('')}
+          >
+            {t('chronicles.newPerson')}
+          </Button>
+        </EmptyPage>
+      )}
+      {chronicle.people.length > 0 && (
+        <div className="chr-layout" data-detail={card && !phone ? true : undefined}>
+          <nav aria-label={t('chronicles.cast')} className="chr-list">
+            {active.length === 0 && archived.length === 0 ? (
+              <Stack gap="sm" align="flex-start">
+                <Text>{t('chronicles.noMatch', { query: query.trim() })}</Text>
+                <Button variant="light" onClick={() => setCreating(query.trim())}>
+                  {t('chronicles.createNamed', { name: query.trim() })}
+                </Button>
+              </Stack>
+            ) : null}
+            {groups.map((group) => (
+              <section key={group.key} aria-labelledby={`chr-group-${group.key}`}>
+                <div className="chr-group-head" data-group={group.label}>
+                  <Title order={2} id={`chr-group-${group.key}`} className="chr-group">
+                    {group.faction ? (
+                      <button
+                        type="button"
+                        className="chr-group-open user-copy"
+                        aria-current={group.faction.id === selectedId ? 'true' : undefined}
+                        onClick={() => select(group.faction!.id, true)}
+                      >
+                        {group.faction.dm_only && (
+                          <Lock size={12} aria-label={t('chronicles.dmOnly')} />
+                        )}
+                        {group.label}
+                      </button>
+                    ) : (
+                      <span className="user-copy">{group.label}</span>
+                    )}
+                    <span className="chr-count">{group.people.length}</span>
+                  </Title>
+                  {chronicle.dm && grouping === 'place' && group.people[0]?.place && (
+                    <GroupMenu
+                      field="place"
+                      name={group.label}
+                      spellings={
+                        names.find((entry) => entry.name === group.label)?.spellings ?? [
+                          group.label,
+                        ]
+                      }
+                      others={names.filter((entry) => entry.name !== group.label)}
+                    />
+                  )}
+                </div>
+                <ul className="chr-rows">{group.people.map(row)}</ul>
+              </section>
+            ))}
+            {archived.length > 0 && (
+              <section>
+                <button
+                  type="button"
+                  className="chr-archived-toggle"
+                  aria-expanded={showArchived || searching}
+                  aria-controls="chr-archived"
+                  onClick={() => setShowArchived((open) => !open)}
+                >
+                  {showArchived || searching ? (
+                    <ChevronDown size={16} aria-hidden="true" />
+                  ) : (
+                    <ChevronRight size={16} aria-hidden="true" />
+                  )}
+                  {t('chronicles.archivedList', { count: archived.length })}
+                </button>
+                {(showArchived || searching) && (
+                  <ul className="chr-rows" id="chr-archived">
+                    {archived.sort((a, b) => a.name.localeCompare(b.name)).map(row)}
+                  </ul>
                 )}
-                {t('chronicles.archivedList', { count: archived.length })}
-              </button>
-              {(showArchived || searching) && (
-                <ul className="chr-rows" id="chr-archived">
-                  {archived.sort((a, b) => a.name.localeCompare(b.name)).map(row)}
-                </ul>
-              )}
-            </section>
-          )}
-        </nav>
-        {!phone &&
-          (card ??
-            (chronicle.people.length > 0 && (
-              <Paper p="lg" className="chr-panel chr-placeholder">
-                <Text c="dimmed">{t('chronicles.pick')}</Text>
-              </Paper>
-            )))}
-      </div>
+              </section>
+            )}
+          </nav>
+          {!phone &&
+            (card ??
+              (!nobody && (
+                <Paper p="lg" className="chr-panel chr-placeholder">
+                  <Text c="dimmed">{t('chronicles.pick')}</Text>
+                </Paper>
+              )))}
+        </div>
+      )}
 
       {phone && (
         <Drawer
           opened={card !== null}
           onClose={() => select(null)}
           closeOnEscape={!sheet.held}
+          // The first person takes "New person" from the page to the toolbar.
+          onExitTransitionEnd={() => {
+            if (focusLost()) newPersonButton()?.focus()
+          }}
           position="bottom"
           size="auto"
           aria-label={selected?.name ?? ''}
@@ -361,13 +375,7 @@ export function CastPlace({
         }
         onClose={() => {
           setCreating(null)
-          if (byAddress.current)
-            focusWhenReady(
-              () =>
-                document.querySelector<HTMLElement>('.chr-empty button') ??
-                document.querySelector<HTMLElement>('.chr-toolbar-find button'),
-              { leaving: '[role="dialog"]' },
-            )
+          if (byAddress.current) focusWhenReady(newPersonButton, { leaving: '[role="dialog"]' })
           byAddress.current = false
           // Cancelled from the phone card's menu: the card it came from opens again.
           if (presetFrom) select(presetFrom.id)

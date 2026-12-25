@@ -26,8 +26,8 @@ type Options = {
   switches?: { dm: boolean; players: boolean }
   /** RYT-242: a waiting picture change for an item Players carry. */
   picture?: boolean
-  /** RYT-242: the picture's signature fails until the member retries (the query's own retry too). */
-  pictureFailsOnce?: boolean
+  /** RYT-242: the picture's signature fails until a test sets `state.pictureDown` to false. */
+  pictureDown?: boolean
 }
 
 /** RYT-242: the stored picture a waiting change shows (test data, a small painted square). */
@@ -118,7 +118,7 @@ export function aiServer(options: Options = {}) {
         ]
       : [],
     decided: [] as string[],
-    pictureFailures: 0,
+    pictureDown: options.pictureDown ?? false,
     saved: null as null | { campaigns: string[]; toolsets: string[] },
     grantsRevoked: [] as (string | null)[],
   }
@@ -160,10 +160,8 @@ export function aiServer(options: Options = {}) {
       await page.route('https://rytta-test.supabase.co/storage/v1/object/**', async (route) => {
         const path = decodeURIComponent(new URL(route.request().url()).pathname)
         if (path.includes('/object/sign/item-images')) {
-          if (options.pictureFailsOnce && state.pictureFailures < 2) {
-            state.pictureFailures += 1
+          if (state.pictureDown)
             return route.fulfill({ status: 500, body: '{"message":"unavailable"}' })
-          }
           const paths = (route.request().postDataJSON() as { paths?: string[] } | null)?.paths ?? []
           return route.fulfill({
             status: 200,

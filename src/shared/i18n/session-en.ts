@@ -33,7 +33,8 @@ export const sessionEn = {
   'session.example.note': 'Who put out the lighthouse’s light?',
   'session.example.lastTime':
     'You climbed the lighthouse by night and Tomás stopped the blade meant for Ilse.',
-  'session.noRecap': 'No recap has been shared.',
+  'session.noRecapTitle': 'No recap yet',
+  'session.noRecap': 'This is where you read what happened last time.',
   'session.error': 'The journal could not be saved. Your changes are still here.',
   'session.finishError': 'The game could not be finished. Try again.',
   'session.reload': 'Discard my draft and load the saved journal',

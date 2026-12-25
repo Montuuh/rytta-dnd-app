@@ -73,7 +73,7 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
       <div className="stash-view">
         {query.isError ? (
           <>
-            {noCharacter}
+            {noCharacter?.(false)}
             <Alert color="red" role="alert">
               {t('stash.loadError')}{' '}
               <Button variant="subtle" onClick={() => void query.refetch()}>
@@ -93,6 +93,7 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
   const away = me && !me.here ? t('stash.awayMe', { name: me.name }) : null
   const why = away ?? (!stash.dm && !me ? t('stash.needsCharacter') : null)
   const keys = things.map((thing) => thing.key)
+  const bare = things.length === 0 && places.length === 0 && stash.gold === 0
   const many = things.length >= searchFrom
   const found =
     many && search.trim()
@@ -217,7 +218,7 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
           before.current = target
       }}
     >
-      {!me && noCharacter}
+      {!me && noCharacter?.(bare)}
       <StaleLine queries={[query]} />
       {away && canAct && <p className="stash-line user-copy">{away}</p>}
       <div aria-live="polite" className="visually-hidden-live">
@@ -270,9 +271,7 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
             )}
           </div>
         )}
-        {things.length === 0 && places.length === 0 && stash.gold === 0 && (
-          <p className="stash-nothing">{t('stash.empty')}</p>
-        )}
+        {bare && <p className="stash-nothing">{t('stash.empty')}</p>}
         {things.length > 0 && found.length === 0 && (
           <p className="stash-nothing" role="status">
             {t('stash.noMatches')}

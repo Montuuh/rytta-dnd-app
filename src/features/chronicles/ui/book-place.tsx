@@ -6,6 +6,7 @@ import { notifications } from '@mantine/notifications'
 import { Flag, GitBranchPlus, History, ListOrdered, RefreshCw, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
+import { EmptyPage } from '@/shared/ui/empty-page'
 import { Drawer } from '@/shared/ui/overlays'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { openerOf } from '@/shared/ui/opener'
@@ -37,7 +38,7 @@ import {
 } from '../domain/book'
 import { episodeLimits, type Chronicle, type Person } from '../domain/chronicle'
 import { useOpenEpisodes } from './episodes-context'
-import { BookIndex } from './book-index'
+import { BookIndex, RemovedChapters } from './book-index'
 import { useLiveTools, useProseAvailable } from './live-context'
 import { ChapterProse, ProseButton } from './live-prose'
 import { SessionNotes } from './live-session-notes'
@@ -166,6 +167,27 @@ export function BookPlace({
       today={liveTools ? { current: slip, onOpen: () => open('session') } : null}
     />
   )
+  const nothing = !slip && entries.length === 0
+  // The index left with the last chapter: when one comes back it does not open by itself.
+  if (nothing && contents) setContents(false)
+  const empty = (
+    <>
+      <EmptyPage painting="empty-pages/book" title={t('book.empty')}>
+        <Button loading={creating} onClick={() => void create()}>
+          {t('book.writeFirst')}
+        </Button>
+        {liveTools && (
+          <Button variant="default" onClick={() => open('session')}>
+            {t('live.today')}
+          </Button>
+        )}
+      </EmptyPage>
+      {/* The index has them; here there is none, or it is folded away. */}
+      {(nothing || (folded && !contents)) && <RemovedChapters dm={data.dm} onOpen={open} />}
+    </>
+  )
+  // A book with nothing in it has no index beside it; one with parts alone keeps it.
+  if (nothing) return <div className="chr-book-none">{empty}</div>
   const contentsButton = folded ? (
     <button
       type="button"
@@ -210,19 +232,7 @@ export function BookPlace({
             onReload={() => void book.refetch()}
           />
         ) : (
-          <div className="chr-book-page">
-            <div className="chr-book-empty">
-              <p>{t('book.empty')}</p>
-              <Button loading={creating} onClick={() => void create()}>
-                {t('book.writeFirst')}
-              </Button>
-              {liveTools && (
-                <Button variant="subtle" color="gray" onClick={() => open('session')}>
-                  {t('live.today')}
-                </Button>
-              )}
-            </div>
-          </div>
+          empty
         )}
       </div>
       {folded && (

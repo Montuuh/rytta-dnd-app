@@ -177,3 +177,47 @@ export async function expectNamesHoldText(page: Page, scope = 'body', ignore = m
   )
   expect(wrong, 'accessible names without the words on screen').toEqual([])
 }
+
+/** Relative luminance, as WCAG 2 defines it. */
+const light = (rgb: number[]) => {
+  const [r, g, b] = rgb.map((value) => {
+    const part = value / 255
+    return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+}
+
+/** The contrast of light words over a picture, against the brightest pixel behind them. */
+export async function worstContrast(page: Page, words: Locator, veiled: string) {
+  const ink = await words.evaluate((node) =>
+    getComputedStyle(node).color.match(/\d+/g)!.slice(0, 3).map(Number),
+  )
+  // The words step aside so the brightest pixel behind them can be read.
+  const veil = await page.addStyleTag({
+    content: `${veiled} { color: transparent !important; text-shadow: none !important }`,
+  })
+  const behind = await words.screenshot({ type: 'png' })
+  // With reduced motion the ink comes back through a transition of a hundredth of a millisecond.
+  await veil.evaluate(async (node) => {
+    ;(node as Element).remove()
+    for (const _ of [1, 2]) await new Promise(requestAnimationFrame)
+  })
+  const pixels = await page.evaluate(async (data) => {
+    const image = new Image()
+    image.src = `data:image/png;base64,${data}`
+    await image.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = image.width
+    canvas.height = image.height
+    const context = canvas.getContext('2d')!
+    context.drawImage(image, 0, 0)
+    const { data: all } = context.getImageData(0, 0, image.width, image.height)
+    // Each colour once: a band has few after its shade.
+    const seen = new Set<number>()
+    for (let i = 0; i < all.length; i += 4)
+      seen.add((all[i]! << 16) | (all[i + 1]! << 8) | all[i + 2]!)
+    return [...seen]
+  }, behind.toString('base64'))
+  const brightest = Math.max(...pixels.map((p) => light([p >> 16, (p >> 8) & 255, p & 255])))
+  return (light(ink) + 0.05) / (brightest + 0.05)
+}

@@ -507,6 +507,8 @@ export async function identityFixture(
     inventory?: boolean
     /** RYT-172: pack pictures of the campaign; the longsword then comes from the pack. */
     packImages?: { kind: string; id: string; path: string }[]
+    /** RYT-269: everybody's sheet has this portrait, and Arin's shows in the lists. */
+    portrait?: string
     /** RYT-174: what get_campaign_content_origins and get_content_origins answer. */
     packOrigins?: {
       id: string
@@ -1145,7 +1147,7 @@ export async function identityFixture(
       participants,
     }
   }
-  let portraitPath: string | null = null
+  let portraitPath: string | null = options.portrait ?? null
   let nextVitalsStale = false
   // RYT-134: set_character_vitals replays a request id, and the next writes can fail on request.
   const vitalsRequests = new Map<string, { actor: string; payload: string; revision: number }>()
@@ -1529,8 +1531,14 @@ export async function identityFixture(
     ) {
       const visible = characters.filter((c) => c.campaign_id === eq('campaign_id'))
       const select = url.searchParams.get('select')!.replaceAll(' ', '')
-      if (select === 'character_id,portrait_path')
-        return respond(visible.map((c) => ({ character_id: c.id, portrait_path: portraitPath })))
+      if (select === 'character_id,portrait_path,class_key:build->>classKey')
+        return respond(
+          visible.map((c) => ({
+            character_id: c.id,
+            portrait_path: portraitPath,
+            class_key: (sheets.get(c.id)?.build?.classKey as string | undefined) ?? null,
+          })),
+        )
       if (select.startsWith('level'))
         return respond(
           visible

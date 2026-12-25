@@ -28,6 +28,11 @@
     var(--app-surface) 100%
   );
 }
+/* An emblem already keeps clear of the words, which bring their own shade: only its foot melts. */
+.party-plate-art[data-emblem] .portrait-plate-art::after,
+.sheet-plate[data-emblem] .portrait-plate-art::after {
+  background: linear-gradient(to bottom, transparent 58%, var(--plate-shade, var(--app-surface)));
+}
 /* Taps on the name reach the picture underneath; only the name link takes them. */
 .portrait-plate .party-plate-identity {
   position: relative;
@@ -414,6 +419,11 @@
         var(--app-surface) 100%
       );
   }
+  .party-hero-art[data-emblem] .portrait-plate-art::after {
+    background:
+      linear-gradient(to right, transparent 80%, var(--app-surface)),
+      linear-gradient(to bottom, transparent 58%, var(--app-surface));
+  }
   .party-hero-body {
     align-content: center;
     gap: 18px;
@@ -569,11 +579,14 @@
     font-size: var(--fs-h3);
   }
 }
-/* Not shared: the picture is dimmed and locked; only who they are remains. */
-.party-mate[data-hidden] .portrait-plate-art img {
+/* Not shared: the portrait is dimmed and locked; only who they are remains. */
+.party-mate[data-hidden] .portrait-plate-art img:not(.portrait-plate-emblem) {
   filter: grayscale(1) brightness(0.6);
 }
-html[data-mantine-color-scheme='light'] .party-mate[data-hidden] .portrait-plate-art img {
+html[data-mantine-color-scheme='light']
+  .party-mate[data-hidden]
+  .portrait-plate-art
+  img:not(.portrait-plate-emblem) {
   filter: grayscale(1) opacity(0.5);
 }
 .party-mate[data-hidden] .portrait-plate-empty {
@@ -711,32 +724,6 @@ html[data-mantine-color-scheme='light'] .party-mate[data-hidden] .portrait-plate
   display: flex;
   gap: 6px;
   flex-shrink: 0;
-}
-
-/* RYT-112: the DM's empty party: the plate, one sentence and the two real next steps. */
-.party-empty {
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-  padding: 28px 20px;
-  border: 1px solid var(--app-border);
-  border-radius: 20px;
-  background: radial-gradient(ellipse at 50% 0%, var(--app-hero), var(--app-surface) 70%);
-  text-align: center;
-}
-.party-empty-title {
-  font-size: var(--fs-h2);
-}
-.party-empty-text {
-  max-width: 44ch;
-  color: var(--app-muted);
-}
-.party-empty-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px 12px;
-  margin-top: 4px;
 }
 
 /* RYT-247: a Player's new character received its starting kit. */

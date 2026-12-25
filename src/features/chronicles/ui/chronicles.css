@@ -762,10 +762,6 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   min-height: 44px;
   align-items: center;
 }
-/* A fresh album: the invitation, then its action and the DM's switch (round ten, A1 A). */
-.chr-album-empty.is-fresh {
-  gap: 14px;
-}
 
 .chr-rolls {
   display: grid;
@@ -1470,9 +1466,6 @@ html:has(.chr-viewer) {
 .chr-new-secret .mantine-Switch-body {
   min-height: 44px;
   align-items: center;
-}
-.chr-empty {
-  border: 1px dashed var(--app-border);
 }
 .chr-loading {
   display: grid;

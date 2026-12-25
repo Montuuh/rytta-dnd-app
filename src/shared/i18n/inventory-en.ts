@@ -78,7 +78,9 @@ export const inventoryEn = {
   'inventory.hiddenForPlayers':
     'Players cannot see this module yet. Turn it on in the DM Command Center.',
   'inventory.noCharacters': 'Create a character in Party to fill its satchel.',
-  'inventory.noCharacterOwn': 'You have no character in this campaign yet.',
+  'inventory.noCharactersTitle': 'No characters yet',
+  'inventory.noCharacterPreview': 'This player has no character yet',
+  'inventory.noCharacterOwn': 'You have no character in this campaign yet',
   'inventory.goToParty': 'Go to Party',
   'inventory.filter': 'Filter by category',
   'inventory.search': 'Search the satchel',

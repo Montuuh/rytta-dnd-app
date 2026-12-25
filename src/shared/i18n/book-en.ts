@@ -7,7 +7,7 @@ export const bookEn = {
   'book.openContentsAt': 'Contents, chapter {{n}}',
   'book.newChapter': 'Chapter {{number}}',
   'book.newChapterLabel': 'New chapter {{number}}',
-  'book.empty': 'The book has no chapters yet.',
+  'book.empty': 'The book has no chapters yet',
   'book.writeFirst': 'Write chapter 1',
   'book.untitled': 'Untitled',
   'book.chapterLine': 'Chapter {{word}}',

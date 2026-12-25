@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth'
-import { campaignPackImagesOptions, noPackImages } from '@/shared/api/pack-images'
+import { campaignPackImagesOptions, packImagesOf } from '@/shared/api/pack-images'
 import { PackImagesContext } from '@/shared/ui/pack-images-context'
 import { campaignsQuery } from '../api'
 import { CampaignContext } from '../campaign-context'
@@ -25,7 +25,7 @@ export function CampaignScope({
   if (!campaign) return null
   return (
     <CampaignContext.Provider value={campaign}>
-      <PackImagesContext.Provider value={images.data ?? noPackImages}>
+      <PackImagesContext.Provider value={packImagesOf(images)}>
         {children}
       </PackImagesContext.Provider>
     </CampaignContext.Provider>

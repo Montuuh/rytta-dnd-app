@@ -60,10 +60,11 @@ export function route(
     return 'route'
   }
   if (url.search) return 'network'
-  // Hashed build files, and the few images every screen shows (brand, icons, empty states).
+  // Hashed build files, and the few images of the interface itself (brand, icons, empty pages,
+  // the wood of the stash).
   if (
-    ['assets/', 'icons/', 'art/brand/', 'art/empty/'].some((dir) =>
-      url.pathname.startsWith(scope.base + dir),
+    ['assets/', 'icons/', 'art/brand/', 'art/empty/', 'art/empty-pages/', 'art/stash/'].some(
+      (dir) => url.pathname.startsWith(scope.base + dir),
     )
   )
     return 'asset'

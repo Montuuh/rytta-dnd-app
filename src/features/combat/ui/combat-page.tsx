@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, type ComponentType } from 'react'
-import { Alert, Button, Group, Paper, SegmentedControl, Stack, Text, Title } from '@mantine/core'
+import { Alert, Button, Group, Paper, SegmentedControl, Stack, Text } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Monitor, SlidersHorizontal, Swords } from 'lucide-react'
+import { ArrowLeft, Monitor, SlidersHorizontal } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
+import { EmptyPage } from '@/shared/ui/empty-page'
 import { PageHead } from '@/shared/ui/page-head'
 import {
   QueryFeedback,
@@ -128,13 +129,11 @@ function PlayerCombat() {
         retry={retry}
       />
       {query.data && (
-        <Paper className="combat-empty-state" p="lg">
-          <Swords size={28} aria-hidden="true" />
-          <Title order={2} className="combat-section-title">
-            {t('combat.none.title')}
-          </Title>
-          <Text c="dimmed">{t('combat.none.body')}</Text>
-        </Paper>
+        <EmptyPage
+          painting="empty-pages/combat"
+          title={t('combat.none.title')}
+          text={t('combat.none.body')}
+        />
       )}
       {ended.length > 0 && <EncounterGroup title={t('combat.list.history')} items={ended} />}
       <StaleLine queries={[history]} missing text={t('combat.list.historyMissing')} />

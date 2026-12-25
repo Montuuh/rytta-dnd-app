@@ -41,6 +41,9 @@
   align-items: flex-end;
   gap: 10px;
 }
+.empty-page-actions > .combat-create {
+  flex: 0 1 34rem;
+}
 .combat-create > :first-child {
   flex: 1 1 220px;
 }
@@ -111,12 +114,6 @@
 .combat-notes {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-.combat-empty-state {
-  display: grid;
-  justify-items: start;
-  gap: 8px;
-  color: var(--app-muted);
 }
 
 /* Layout */

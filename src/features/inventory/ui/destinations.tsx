@@ -1,16 +1,13 @@
 import { useId, type ReactNode } from 'react'
 import { Button, UnstyledButton } from '@mantine/core'
-import { useQuery } from '@tanstack/react-query'
 import { Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
-import { packImageOptions } from '@/shared/api/pack-images'
+import type { FaceEmblem } from '@/shared/lib/class-emblem'
 import { nameFit } from '@/shared/lib/name-fit'
-import { paintingUrl } from '@/shared/lib/paintings'
-import { classThemeIds } from '@/shared/theme/class-themes'
 import { artUrl, itemPaintingUrl } from '@/shared/ui/art-url'
-import { usePackImagePath } from '@/shared/ui/pack-images-context'
 import { SackIcon } from '@/shared/ui/sack-icon'
+import { useClassEmblemsFor } from '@/shared/ui/use-class-emblems'
 import { usePicture } from '@/shared/ui/use-picture'
 import { toggled, type LootPerson } from '../domain/loot-lines'
 import { CharacterPortrait } from './portrait'
@@ -40,7 +37,6 @@ function Sack() {
   )
 }
 
-type Emblem = { thumb: string; full: string } | null
 /** A character's face. The name under it says who, so it is not read twice. */
 function Face({
   campaignId,
@@ -48,8 +44,8 @@ function Face({
   emblem,
 }: {
   campaignId: string
-  person: { id: string; name: string; portraitPath: string | null }
-  emblem: Emblem
+  person: { id: string; name: string; portraitPath: string | null | undefined }
+  emblem: FaceEmblem
 }) {
   return (
     <span className="dest-art" aria-hidden="true">
@@ -65,18 +61,9 @@ function Face({
   )
 }
 
-const painted: ReadonlySet<string> = new Set(
-  classThemeIds.filter((id) => id !== 'default' && id !== 'parchment'),
-)
-/** What a face wears until there is a portrait: the class of the campaign's pack, else the SRD's. */
 function PersonFace({ campaignId, person }: { campaignId: string; person: LootPerson }) {
-  const { state } = useAuth()
-  const key = person.classKey
-  const pack = useQuery(packImageOptions(state.user?.id, usePackImagePath('class', key)))
-  const url = pack.data ?? (key && painted.has(key) ? paintingUrl(`classes/thumbs/${key}`) : null)
-  return (
-    <Face campaignId={campaignId} person={person} emblem={url ? { thumb: url, full: url } : null} />
-  )
+  const { ofFace } = useClassEmblemsFor(useAuth().state.user?.id)
+  return <Face campaignId={campaignId} person={person} emblem={ofFace(person.classKey)} />
 }
 
 function Inside({
@@ -272,8 +259,8 @@ export function PayeeChoice({
   onChange,
 }: {
   campaignId: string
-  seller: { id: string; name: string; portraitPath: string | null }
-  emblem: Emblem
+  seller: { id: string; name: string; portraitPath: string | null | undefined }
+  emblem: FaceEmblem
   toTheStash: boolean
   disabled?: boolean
   onChange: (toTheStash: boolean) => void

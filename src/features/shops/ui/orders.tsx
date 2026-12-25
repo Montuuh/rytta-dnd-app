@@ -26,13 +26,8 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useCampaign } from '@/features/campaigns'
-import {
-  CharacterPortrait,
-  formatWhen,
-  GpInput,
-  HoldSeal,
-  useCampaignPortraits,
-} from '@/features/inventory'
+import { PartyFace } from '@/features/characters'
+import { formatWhen, GpInput, HoldSeal, useCampaignPortraits } from '@/features/inventory'
 import { roundGp } from '@/shared/lib/money'
 import { localizedName } from '@/shared/lib/translations'
 import { useGp } from './use-gp'
@@ -381,15 +376,19 @@ export function OrderCard({
           <OrderStatusBadge status={order.status} role={role} declined={declined} />
         </Group>
         <div className="order-heading order-heading-with-face">
-          {/* RYT-074: who placed the order, at a glance. */}
-          <CharacterPortrait
-            campaignId={campaign.id}
-            characterId={order.character.id}
-            name={order.character.name}
-            path={portraits.get(order.character.id) ?? null}
-            size={40}
-            viewable
-          />
+          {/* RYT-074: who placed the order, at a glance. The Player's own are of one character and
+              named after the shop, whose picture a face there would seem. Somebody who has left the
+              party keeps the initial: their class is not read here. */}
+          {role !== 'player' && (
+            <PartyFace
+              campaignId={campaign.id}
+              characterId={order.character.id}
+              name={order.character.name}
+              path={portraits.get(order.character.id)}
+              size={40}
+              viewable
+            />
+          )}
           <div>
             <Title order={3} size="h4" className="user-copy" id={`order-${order.id}`}>
               {role === 'player'

@@ -59,6 +59,8 @@ export type Companion = {
   id: string
   name: string
   armorClass: number | null
+  /** Whose emblem they wear without a portrait. */
+  classKey: string | null
 } & SheetGist
 
 /**
@@ -68,9 +70,10 @@ export type Companion = {
 export const companions = (members: readonly PartyMember[], sheets: PartySheets): Companion[] =>
   members
     .filter((member) => member.is_assigned)
-    .map(({ id, name, armor_class }) => ({
+    .map(({ id, name, armor_class, class_key }) => ({
       id,
       name,
       armorClass: armor_class,
+      classKey: class_key,
       ...(sheets.get(id) ?? { portrait: null, numbers: null }),
     }))

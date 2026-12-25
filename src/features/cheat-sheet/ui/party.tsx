@@ -2,8 +2,13 @@ import { useMemo, useRef, useState } from 'react'
 import { Tabs } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { useAuth } from '@/features/auth'
 import { partyOverviewQuery } from '@/features/characters'
 import { Token } from '@/features/combat'
+import { campaignPackImagesOptions, packImagesOf } from '@/shared/api/pack-images'
+import { emblemAt } from '@/shared/lib/class-emblem'
+import { PackImagesContext } from '@/shared/ui/pack-images-context'
+import { useClassEmblemsFor } from '@/shared/ui/use-class-emblems'
 import { Skeleton } from '@/shared/ui/kit/skeleton'
 import { partySheetsQuery } from '../data/party'
 import { companions, passiveKeys, type Companion, type PassiveKey } from '../domain/passives'
@@ -65,11 +70,25 @@ function Standing({
     enabled: active,
   })
   const sheets = useQuery({ ...partySheetsQuery(userId, campaignId), enabled: active })
+  // The sheet lies outside the campaign, which reads the same pictures for its pages.
+  const packs = useQuery({
+    ...campaignPackImagesOptions(userId, campaignId),
+    enabled: active,
+  })
   const party = useMemo(
     () => overview.data && sheets.data && companions(overview.data, sheets.data),
     [overview.data, sheets.data],
   )
-  if (party) return party.length > 0 ? <Ruler party={party} /> : <Bare />
+  const pictures = packImagesOf(packs)
+  if (party)
+    return party.length > 0 ? (
+      <PackImagesContext value={pictures}>
+        {/* Until it is known whether a class has a picture of its own, the faces wait. */}
+        <Ruler party={pictures.pending ? null : party} />
+      </PackImagesContext>
+    ) : (
+      <Bare />
+    )
   const reads = [overview, sheets]
   if (reads.some((read) => read.isError && !read.data))
     return (
@@ -87,13 +106,25 @@ function Standing({
 }
 
 /** The combat token: the portrait of the sheets needs the campaign around it. */
-const Portrait = ({
+function Portrait({
   name,
   portrait,
+  classKey,
   size,
-}: Pick<Companion, 'name' | 'portrait'> & { size: number }) => (
-  <Token name={name} side="party" imageKind="character" path={portrait} size={size} />
-)
+}: Pick<Companion, 'name' | 'portrait' | 'classKey'> & { size: number }) {
+  const { ofFace } = useClassEmblemsFor(useAuth().state.user?.id)
+  return (
+    <Token
+      name={name}
+      side="party"
+      imageKind="character"
+      path={portrait}
+      // Nobody is fighting here: the emblem is the face, as in the party.
+      art={emblemAt(ofFace(classKey), size)}
+      size={size}
+    />
+  )
+}
 
 /** Nobody has come yet: four faces keep the place of the party. */
 const expected = [11, 13, 15, 17].map((value): Face => ({
@@ -135,11 +166,13 @@ function Ruler({ party }: { party: Companion[] | null }) {
       ? list.format(reaching.map(({ name }) => name))
       : t('cheat.party.nobody')
   const faces = party
-    ? standing.map(({ id, name, value, portrait }): Face => ({
+    ? standing.map(({ id, name, value, portrait, classKey }): Face => ({
         id,
         name,
         value,
-        picture: (size) => <Portrait name={name} portrait={portrait} size={size} />,
+        picture: (size) => (
+          <Portrait name={name} portrait={portrait} classKey={classKey} size={size} />
+        ),
       }))
     : expected
 
@@ -212,12 +245,12 @@ function Rows({ party }: { party: readonly Companion[] }) {
         </tr>
       </thead>
       <tbody>
-        {party.map(({ id, name, armorClass, portrait, numbers }) => (
+        {party.map(({ id, name, armorClass, portrait, classKey, numbers }) => (
           <tr key={id}>
             <th scope="row">
               <span className="chs-companion">
                 <span aria-hidden="true">
-                  <Portrait name={name} portrait={portrait} size={28} />
+                  <Portrait name={name} portrait={portrait} classKey={classKey} size={28} />
                 </span>
                 <b className="user-copy">{name}</b>
               </span>

@@ -271,13 +271,29 @@ html[data-mantine-color-scheme='light'] .chr-book-drawer {
 }
 
 /* The desk and the page */
+.chr-book-none {
+  display: grid;
+  gap: 24px;
+}
+.chr-book-none > .chr-book-removed {
+  max-width: 34rem;
+}
 .chr-book-desk {
+  --page-pad: 0px;
   position: relative;
   min-width: 0;
   padding: 22px 22px 80px;
 }
 .chr-book.is-phone .chr-book-desk {
   padding: 0 0 calc(96px + var(--bottom-nav-h, 0px));
+}
+/* A book with parts and no chapters: the desk holds the empty page, whose words need the page's sides. */
+.chr-book.is-phone .chr-book-desk:has(> .empty-page) {
+  --page-pad: 16px;
+  display: grid;
+  gap: 24px;
+  align-content: start;
+  padding-inline: var(--page-pad);
 }
 .chr-book-page {
   position: relative;
@@ -729,20 +745,6 @@ button.chr-book-mention:hover {
 .chr-book-versions small {
   color: var(--app-muted);
   font-size: var(--fs-meta, 0.8125rem);
-}
-
-/* The empty book */
-.chr-book-empty {
-  display: grid;
-  gap: 14px;
-  justify-items: center;
-  padding: 72px 24px;
-  text-align: center;
-}
-.chr-book-empty p {
-  margin: 0;
-  font: italic 400 1.0625rem var(--book-font);
-  color: var(--ink-soft);
 }
 
 /* Writing: the header fields read as the page they fill */

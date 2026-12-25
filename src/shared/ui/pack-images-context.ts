@@ -5,7 +5,10 @@ import { noPackImages, type PackImages } from '@/shared/api/pack-images'
 export const PackImagesContext = createContext<PackImages>(noPackImages)
 
 /** The pack picture path of one creature, item or class, by the id the app uses. */
-export function usePackImagePath(kind: keyof PackImages, id: string | null | undefined) {
+export function usePackImagePath(
+  kind: Exclude<keyof PackImages, 'pending'>,
+  id: string | null | undefined,
+) {
   const images = useContext(PackImagesContext)
   return id ? (images[kind].get(id) ?? null) : null
 }

@@ -16,6 +16,9 @@ import { useNavigate } from 'react-router'
 import { EllipsisVertical, Grid3x3, ImageUp, Monitor, Plus, Trash2, Wand2 } from 'lucide-react'
 import { useAuth } from '@/features/auth'
 import { TileGroup } from '@/features/combat'
+import { focusWhenReady } from '@/shared/ui/focus-when-ready'
+import { useMovingFocus } from '@/shared/ui/use-moving-focus'
+import { EmptyPage } from '@/shared/ui/empty-page'
 import { PageHead } from '@/shared/ui/page-head'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { mediaQuery, scenesQuery, useMediaUpload, useTabletopAction } from '../api'
@@ -50,7 +53,7 @@ export function TabletopLibrary({ campaignId }: { campaignId: string }) {
   const query = useQuery(scenesQuery(state.user!.id, campaignId))
   const action = useTabletopAction(campaignId)
   const [flow, setFlow] = useState<Flow>(null)
-  const newScene = useRef<HTMLButtonElement>(null)
+  const [newSceneRef, newScene] = useMovingFocus<HTMLButtonElement>()
   // Backing out of a creation dialog returns focus to "New scene" (its own chooser has closed).
   const backOut = () => {
     setFlow(null)
@@ -78,8 +81,8 @@ export function TabletopLibrary({ campaignId }: { campaignId: string }) {
         onSuccess: () => {
           setDeleting(null)
           setSaid(t('tabletop.scene.deleted', { name: scene.name }))
-          // The plate is gone: focus goes back to "New scene".
-          requestAnimationFrame(() => newScene.current?.focus())
+          // The plate is gone: focus goes back to "New scene", in the empty page after the last one.
+          focusWhenReady(() => newScene.current, { leaving: '[role="dialog"]' })
         },
       },
     )
@@ -99,7 +102,7 @@ export function TabletopLibrary({ campaignId }: { campaignId: string }) {
         <h2>{t('tabletop.projection.edit')}</h2>
         {!firstScene && (
           <Button
-            ref={newScene}
+            ref={newSceneRef}
             leftSection={<Plus size={18} aria-hidden="true" />}
             onClick={() => setFlow('choose')}
           >
@@ -117,18 +120,20 @@ export function TabletopLibrary({ campaignId }: { campaignId: string }) {
           </Button>
         </div>
       ) : scenes.length === 0 ? (
-        <div className="tt-empty">
-          <p className="tt-empty-title">{t('tabletop.empty.title')}</p>
-          <p className="tt-empty-body">{t('tabletop.empty.body')}</p>
+        <EmptyPage
+          painting="empty-pages/maps"
+          level={3}
+          title={t('tabletop.empty.title')}
+          text={t('tabletop.empty.body')}
+        >
           <Button
-            ref={newScene}
-            className="tt-empty-action"
+            ref={newSceneRef}
             leftSection={<Plus size={18} aria-hidden="true" />}
             onClick={() => setFlow('choose')}
           >
             {t('tabletop.newScene')}
           </Button>
-        </div>
+        </EmptyPage>
       ) : (
         <ul className="tt-plates" aria-label={t('tabletop.scenes')}>
           {scenes.map((scene) => (

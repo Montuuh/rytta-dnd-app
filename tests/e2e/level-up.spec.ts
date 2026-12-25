@@ -373,6 +373,10 @@ test('RYT-130 the Player below the party level levels up through the guided shee
   // 4. One confirm: one request, the new level, maximum and build; then what changed.
   await confirm.click()
   await expect(dialog.getByRole('heading', { name: 'Ahora eres de nivel 5' })).toBeFocused()
+  // RYT-269: the emblem of the class ends it, and what changed starts in the same screen.
+  await expect(dialog.locator('.levelup-emblem img')).toHaveAttribute('src', /classes\/bard\.webp$/)
+  await expect(dialog.getByRole('heading', { name: 'Ahora eres de nivel 5' })).toBeInViewport()
+  await expect(dialog.getByText('Puntos de golpe máximos 38 → 45')).toBeInViewport({ ratio: 1 })
   const sent = levelUpCalls(fixture.calls)
   expect(sent).toHaveLength(1)
   expect(sent[0]!.body).toMatchObject({

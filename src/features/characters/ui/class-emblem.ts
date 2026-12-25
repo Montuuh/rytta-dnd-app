@@ -1,46 +1,22 @@
-import { useContext } from 'react'
-import { useQueries, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth'
-import { paintingUrl } from '@/shared/lib/paintings'
-import { packImageOptions } from '@/shared/api/pack-images'
-import { PackImagesContext } from '@/shared/ui/pack-images-context'
+import { firstRead } from '@/shared/lib/first-read'
+import { useClassEmblemsFor } from '@/shared/ui/use-class-emblems'
 import { partyOverviewQuery } from '../api'
-import { isClassKey } from '../domain/rules'
 
-/** The painted emblem of an SRD class: 512px for plates, 128px for small medallions. */
-export type ClassEmblem = { thumb: string; full: string }
+/** RYT-172: the class's own emblem by class key, in the open campaign; null when nobody painted it. */
+export const useClassEmblemOf = () => useClassEmblemsFor(useAuth().state.user?.id).ofClass
 
-/** The emblem of a class key, or null for unknown or homebrew classes (those keep initials). */
-export function classEmblem(key: string | null | undefined): ClassEmblem | null {
-  if (!key || !isClassKey(key)) return null
-  return { thumb: paintingUrl(`classes/thumbs/${key}`), full: paintingUrl(`classes/${key}`) }
-}
+/** RYT-269: what a character without a portrait wears, by class key: the adventurer when need be. */
+export const useFaceEmblemOf = () => useClassEmblemsFor(useAuth().state.user?.id).ofFace
 
 /**
- * RYT-172: the emblem of a class key in the open campaign: its pack picture when the pack entry
- * carries one (signed once for every class of the campaign), otherwise the SRD painting.
+ * The class key by character id, for screens that only hold a character id (initiative, the
+ * campfire, an order). It reads the party overview from the cache the Party screen fills and fetches
+ * it once when cold (no polling). Undefined while it is not known, which stays so when it cannot be
+ * read and for somebody who is not in the party any more.
  */
-export function useClassEmblemOf() {
-  const { state } = useAuth()
-  const images = useContext(PackImagesContext).class
-  const paths = [...new Set(images.values())]
-  const signed = useQueries({
-    queries: paths.map((path) => packImageOptions(state.user?.id, path)),
-  })
-  const urls = new Map(paths.map((path, at) => [path, signed[at]?.data]))
-  return (key: string | null | undefined): ClassEmblem | null => {
-    const path = key ? images.get(key) : undefined
-    const url = path ? urls.get(path) : undefined
-    return url ? { thumb: url, full: url } : classEmblem(key)
-  }
-}
-
-/**
- * Emblems by character id for screens that only hold a character id (initiative, the campfire).
- * It reads the party overview from the cache the Party screen fills and fetches it once when cold
- * (no polling), so a character whose class is not known yet keeps its initials.
- */
-export function useClassEmblems(campaignId: string) {
+function useClassKeys(campaignId: string) {
   const { state } = useAuth()
   const overview = useQuery({
     ...partyOverviewQuery(state.user?.id ?? 'anon', campaignId),
@@ -48,9 +24,23 @@ export function useClassEmblems(campaignId: string) {
     refetchInterval: false,
     staleTime: 60_000,
   })
-  const rows = overview.data
-  return (characterId: string | null | undefined): ClassEmblem | null => {
-    if (!characterId || !rows) return null
-    return classEmblem(rows.find((row) => row.id === characterId)?.class_key)
+  return {
+    reading: firstRead(overview),
+    keyOf: (characterId: string | null | undefined) =>
+      overview.data?.find((row) => row.id === characterId)?.class_key,
   }
+}
+
+/** The class's own emblem by character id. */
+export function useClassEmblems(campaignId: string) {
+  const { keyOf } = useClassKeys(campaignId)
+  const emblemOf = useClassEmblemOf()
+  return (characterId: string | null | undefined) => emblemOf(keyOf(characterId))
+}
+
+/** What a character without a portrait wears, by character id. */
+export function useFaceEmblems(campaignId: string) {
+  const { keyOf, reading } = useClassKeys(campaignId)
+  const emblemOf = useFaceEmblemOf()
+  return (characterId: string | null | undefined) => emblemOf(keyOf(characterId), reading)
 }

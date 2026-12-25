@@ -11,8 +11,9 @@
    panels and the scene plates use the room (RYT-063). Phones keep the app's own gutters. */
 @media (min-width: 48em) {
   .app-layout:has(.tt-editor, .tt-library) main {
+    --page-pad: clamp(16px, 1.5vw, 32px);
     max-width: none;
-    padding-inline: clamp(16px, 1.5vw, 32px);
+    padding-inline: var(--page-pad);
   }
 }
 
@@ -2661,15 +2662,6 @@ html.tt-table-mode {
   align-items: center;
 }
 
-/* Zero scenes: one explanation and one action. */
-.tt-empty-body {
-  max-width: 34rem;
-  margin-inline: auto !important;
-}
-.tt-empty-action {
-  justify-self: center;
-  margin-top: 0.75rem;
-}
 /* RYT-126 player journey fixes ------------------------------------------------------------- */
 
 /* The acting ring sits under the name plate, never over it (J4-16); names take two lines (J4-12). */

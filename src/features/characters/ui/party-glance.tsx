@@ -8,7 +8,7 @@ import { useAuth } from '@/features/auth'
 import { CharacterPortrait, useCampaignPortraits } from '@/features/inventory'
 import { partyOverviewQuery } from '../api'
 import { glanceFaces, type GlanceFace } from '../domain/party-glance'
-import { useClassEmblemOf } from './class-emblem'
+import { useFaceEmblemOf } from './class-emblem'
 import { conditionIcons } from './condition-icons'
 import { HpMeter } from './hp-meter'
 import './party-glance.css'
@@ -42,7 +42,7 @@ export function PartyGlance({
   const { state } = useAuth()
   const party = useQuery(partyOverviewQuery(state.user!.id, campaignId))
   const portraits = useCampaignPortraits(campaignId)
-  const emblemOf = useClassEmblemOf()
+  const emblemOf = useFaceEmblemOf()
 
   if (party.isPending)
     return (
@@ -87,7 +87,7 @@ export function PartyGlance({
           campaignId={campaignId}
           characterId={face.id}
           name={face.name}
-          path={portraits.get(face.id) ?? null}
+          path={portraits.get(face.id)}
           size={size}
           emblem={emblemOf(face.classKey)}
         />

@@ -88,6 +88,7 @@ async function shoot(page: Page, name: string, project: string) {
   await capture(page, `docs/evidence/RYT-200/${name}-${project}.png`)
 }
 
+// RYT-269: the emblem fills the plate; losing it leaves the plate as it was, with the initials.
 test('RYT-200 party plates wear the class initials when the emblem cannot load', async ({
   page,
 }, info) => {
@@ -95,12 +96,17 @@ test('RYT-200 party plates wear the class initials when the emblem cannot load',
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const asked = await reachable(page)
   await page.goto(`./campaign/${campaignId}/party`)
-  const face = page.locator('.portrait-plate-face').first()
+  const face = page.locator('.portrait-plate').first()
   const emblem = face.locator('img.portrait-plate-emblem')
   await expect(emblem).toHaveAttribute('src', /media\.rytta\.app\/paintings\/classes\/bard/)
   await expect.poll(() => emblem.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(8)
   expect(asked.length).toBeGreaterThan(0)
-  const painted = await box(face.locator('.portrait-plate-monogram'))
+  const painted = await box(face)
+  // On a plate this small it is drawn closer, inside the same clip.
+  const drawn = await box(emblem)
+  expect(
+    Math.min(drawn.width - painted.width, drawn.height - painted.height),
+  ).toBeGreaterThanOrEqual(0)
 
   const refused = await unreachable(page)
   await page.reload()
@@ -108,7 +114,7 @@ test('RYT-200 party plates wear the class initials when the emblem cannot load',
   await expect(face.locator('img')).toHaveCount(0)
   expect(refused.some((url) => url.includes('/paintings/classes/'))).toBe(true)
   await audit(page)
-  expect(await box(face.locator('.portrait-plate-monogram'))).toEqual(painted)
+  expect(await box(face)).toEqual(painted)
   await shoot(page, 'party-unreachable', info.project.name)
 })
 

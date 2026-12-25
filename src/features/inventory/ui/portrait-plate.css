@@ -119,23 +119,64 @@ html[data-mantine-color-scheme='light'] .portrait-plate-backdrop {
   display: grid;
   place-items: center;
 }
-/* The class emblem is painted on a near-black ground. On a dark page it is a medallion with an
-   accent ring; on a light one (Parchment, light class themes) the same ground would be a heavy
-   dark disc, so it is lifted and set on a plate: a paper gap, the accent ring and a soft shadow. */
-.portrait-plate-emblem {
-  width: 1.75em;
-  height: 1.75em;
-  padding: 0;
-  border-radius: 50%;
-  object-fit: cover;
-  box-shadow: 0 0 0 3px var(--app-accent);
+/* RYT-269: without a portrait the class emblem fills the plate. It is painted on near-black umber,
+   so in the light themes the plate keeps the dark inks: what lies on it reads as on a dark one. */
+.portrait-plate[data-emblem] .portrait-plate-art {
+  background: #140f0b;
 }
-html[data-mantine-color-scheme='light'] .portrait-plate-emblem {
-  filter: brightness(1.28) contrast(0.9) saturate(1.05);
-  box-shadow:
-    0 0 0 3px var(--app-surface),
-    0 0 0 5px var(--app-accent),
-    0 8px 18px rgb(70 45 20 / 0.28);
+html[data-mantine-color-scheme='light'] .portrait-plate[data-emblem] {
+  --app-bg: #140f0b;
+  --app-surface: #1e1610;
+  --app-raised: #2a1f16;
+  --app-text: #f5ebd6;
+  --app-muted: #cbb699;
+  --app-accent: #eda145;
+  --app-focus: #f6c478;
+  --app-on-accent: #181009;
+  color: var(--app-text);
+}
+.portrait-plate-emblem {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+/* Where words lie on the plate the emblem stands at the other side of them and a little higher, over
+   a soft copy of itself, so the words cover its ground and not the thing painted. */
+.portrait-plate[data-fit='whole'] .portrait-plate-emblem {
+  inset: -9% 0 auto auto;
+  width: auto;
+  height: 108%;
+  aspect-ratio: 1;
+  mask-image:
+    linear-gradient(to right, transparent, #000 24%), linear-gradient(to top, transparent, #000 16%);
+  mask-composite: intersect;
+}
+.portrait-plate[data-emblem] .portrait-plate-backdrop {
+  filter: blur(28px) brightness(0.8);
+}
+/* Nothing that lies on the plate shades what is under it. */
+.portrait-plate[data-emblem] .portrait-plate-content {
+  clip-path: inset(-100vmax -100vmax 0);
+}
+/* The words over an emblem: the consumer puts this on them. Their shade is as wide as they are, and
+   gives 4.5:1 over any picture a pack may bring. */
+.portrait-plate[data-emblem] .portrait-plate-words {
+  justify-self: start;
+  align-self: flex-start;
+  isolation: isolate;
+}
+.portrait-plate[data-emblem] .portrait-plate-words::before {
+  content: '';
+  position: absolute;
+  /* From the padding over the words, or above them where there is none. */
+  inset: var(--plate-shade-top, 4px) -14px -8px;
+  z-index: -1;
+  background: var(--plate-shade, var(--app-surface));
+  opacity: 0.8;
+  filter: blur(12px);
 }
 /* A quiet camera badge on the face: 44px to tap, a small accent disc to look at. */
 .portrait-plate-camera {
@@ -162,6 +203,10 @@ html[data-mantine-color-scheme='light'] .portrait-plate-emblem {
 }
 .portrait-plate-camera svg {
   position: relative;
+}
+/* On an emblem that fills the plate it goes to the corner. */
+.portrait-plate[data-emblem] .portrait-plate-camera {
+  inset: 12px 12px auto auto;
 }
 .portrait-plate-camera:hover::before {
   background: color-mix(in srgb, var(--app-accent) 85%, var(--app-text));
@@ -204,4 +249,9 @@ html[data-mantine-color-scheme='light'] .portrait-plate-emblem {
   font-size: 4.5rem;
   line-height: 1;
   color: var(--app-accent);
+}
+.portrait-window-emblem {
+  width: min(100%, 20rem);
+  aspect-ratio: 1;
+  object-fit: cover;
 }

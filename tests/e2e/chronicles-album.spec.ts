@@ -360,7 +360,7 @@ test('A fresh album is one invitation; the DM keeps the DM only switch for the f
   await server.install(page)
   await page.goto(album)
   // No tabs at zero until the first picture (round ten, A1 A).
-  await expect(page.getByText('Las fotos de la partida, por episodio')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Aún no hay fotos' })).toBeVisible()
   await expect(page.getByRole('tablist')).toHaveCount(0)
   const secret = page.getByRole('switch', { name: 'Subir solo para el DM' })
   // The switch is a 44px row to tap, like every other target (review F1).

@@ -1,6 +1,13 @@
 import { formatGp } from '@/shared/lib/money'
 import { localizedName } from '@/shared/lib/translations'
-import { useEffect, useRef, useState, type Ref } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ComponentType,
+  type Ref,
+} from 'react'
 import { Alert, Button, Group, Text, UnstyledButton, VisuallyHidden } from '@mantine/core'
 import { Modal } from '@/shared/ui/overlays'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
@@ -22,7 +29,7 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
-  CharacterPortrait,
+  type CharacterPortrait,
   ItemIcon,
   Stepper,
   useCampaignPortraits,
@@ -46,6 +53,9 @@ import { useItemDetails } from './item-details'
 import { ItemPicker } from './item-picker'
 import { PartnerItemSheet } from './partner-item-sheet'
 
+/** RYT-269: the partner's face, which the app places here: this feature does not know classes. */
+export type PartnerFace = ComponentType<ComponentProps<typeof CharacterPortrait>>
+
 type Draft = { lines: OfferLine[]; gold: number }
 
 /**
@@ -53,6 +63,7 @@ type Draft = { lines: OfferLine[]; gold: number }
  * Your edits save immediately (gold is debounced); every saved change reopens both seals.
  */
 export function TradeWindow({
+  Face,
   campaignId,
   trade,
   items,
@@ -61,6 +72,7 @@ export function TradeWindow({
   refresh,
   onMinimize,
 }: {
+  Face: PartnerFace
   campaignId: string
   trade: Trade
   items: TradeItem[]
@@ -273,11 +285,11 @@ export function TradeWindow({
       title={
         <span className="trade-title">
           {/* RYT-074: the partner's face beside the barter table's title. */}
-          <CharacterPortrait
+          <Face
             campaignId={campaignId}
             characterId={trade.partner.character_id}
             name={partner}
-            path={portraits.get(trade.partner.character_id) ?? null}
+            path={portraits.get(trade.partner.character_id)}
             size={36}
           />
           <span className="user-copy">{t('trade.window.title', { name: partner })}</span>

@@ -35,6 +35,7 @@ import { UnsavedDialog } from '@/shared/ui/unsaved-dialog'
 import { afterOverlayEntriesSettle } from '@/shared/ui/use-back-to-close'
 import { LibraryPage } from '@/features/content-library'
 import { AdminPage } from '@/features/admin'
+import { PartyFace } from '@/features/characters'
 import { QuestsPage } from '@/features/quests'
 import { ChroniclesPage, ChronicleLiveLayer, LastTime } from '@/features/chronicles'
 import { NextSessionLead, NextSessionPage } from '@/features/next-session'
@@ -390,7 +391,7 @@ export function AppRouter() {
                     <Route path="campaign/:campaignId" element={<CampaignEntry />}>
                       <Route element={<AiPendingLayer />}>
                         <Route element={<NewsLayer />}>
-                          <Route element={<TradeLayer />}>
+                          <Route element={<TradeLayer Face={PartyFace} />}>
                             <Route element={<CampaignAiLayer />}>
                               <Route element={<CampaignTreasuryLayer />}>
                                 <Route element={<CampaignGlossaryLayer />}>

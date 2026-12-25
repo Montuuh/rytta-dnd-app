@@ -18,7 +18,7 @@ export const partyEn = {
   'party.rations': 'Rations',
   'party.newCharacter': 'Character',
   'party.newCharacterLabel': 'New character',
-  'party.dmEmptyTitle': 'Your party is empty',
+  'party.dmEmptyTitle': 'Nobody in the party yet',
   'party.dmEmptyText':
     'Create the first character yourself, or invite a Player so they can create their own.',
   'party.exhaustionUp': 'Raise exhaustion to level {{level}}',

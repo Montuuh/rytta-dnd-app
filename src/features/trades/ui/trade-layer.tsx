@@ -21,25 +21,29 @@ import {
 } from '../domain/trade'
 import { TradeContext } from './context'
 import { InvitePopup, TradeDone } from './dialogs'
-import { TradeWindow } from './trade-window'
+import { TradeWindow, type PartnerFace } from './trade-window'
 import './trades.css'
 
 /**
  * Route wrapper for campaign pages: renders the page and, for a viewer acting as a character
  * (Player, or DM in Player preview), the trade invitation, window, dock and completion.
  */
-export function TradeLayer() {
+export function TradeLayer({ Face }: { Face: PartnerFace }) {
   const campaign = useCampaign()
   const { playerPreview, previewUserId } = useCampaignView()
   const live = config.VITE_DATA_MODE === 'supabase'
   const acting = campaign.role === 'player' || (playerPreview && previewUserId !== null)
   if (!live || !acting) return <Outlet />
   return (
-    <TradeCenter key={previewUserId ?? 'self'} actingUser={playerPreview ? previewUserId : null} />
+    <TradeCenter
+      key={previewUserId ?? 'self'}
+      Face={Face}
+      actingUser={playerPreview ? previewUserId : null}
+    />
   )
 }
 
-function TradeCenter({ actingUser }: { actingUser: string | null }) {
+function TradeCenter({ Face, actingUser }: { Face: PartnerFace; actingUser: string | null }) {
   const { t } = useTranslation()
   const { state: auth } = useAuth()
   const userId = auth.user!.id
@@ -246,6 +250,7 @@ function TradeCenter({ actingUser }: { actingUser: string | null }) {
       {showWindow && state && (
         <TradeWindow
           key={trade.id}
+          Face={Face}
           campaignId={campaign.id}
           trade={trade}
           items={state.items}

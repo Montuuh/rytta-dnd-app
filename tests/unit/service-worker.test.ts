@@ -47,6 +47,16 @@ describe('offline shell routing (RYT-128)', () => {
     expect(route(get('https://rytta.app/manifest.webmanifest'), scope)).toBe('shell')
   })
 
+  it('keeps the pictures of the interface once they have been shown, and never beforehand', () => {
+    for (const path of ['empty/satchel', 'empty-pages/quests', 'stash/planks']) {
+      expect(route(get(`https://rytta.app/art/${path}.webp`), scope)).toBe('asset')
+      expect(shellUrls('<link rel="manifest" href="/manifest.webmanifest" />', '/')).not.toContain(
+        `/art/${path}.webp`,
+      )
+    }
+    expect(route(get('https://rytta.app/art/covers/coast.webp'), scope)).toBe('network')
+  })
+
   it('keeps to the production subpath', () => {
     const sub = { ...scope, base: '/rytta-dnd-app/' }
     expect(route(get('https://rytta.app/rytta-dnd-app/', 'navigate'), sub)).toBe('navigation')

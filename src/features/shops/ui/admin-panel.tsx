@@ -6,7 +6,6 @@ import {
   CloseButton,
   Group,
   Loader,
-  Paper,
   Stack,
   Tabs,
   Text,
@@ -17,6 +16,7 @@ import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, Check, EyeOff, Lock, Plus, Trash2, Users } from 'lucide-react'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { Link, useSearchParams } from 'react-router'
+import { EmptyPage } from '@/shared/ui/empty-page'
 import { PageHead } from '@/shared/ui/page-head'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
@@ -407,17 +407,15 @@ function ShopsTab({
   const shop = data.shops.find((s) => s.id === selectedId) ?? data.shops[0] ?? null
   if (!shop)
     return (
-      <Paper p="xl" className="empty-state">
-        <Stack gap="sm" align="start">
-          <Title order={2} size="h3">
-            {t('admin.empty.shopsTitle')}
-          </Title>
-          <Text c="dimmed">{t('admin.empty.shopsHelp')}</Text>
-          <Button leftSection={<Plus size={16} aria-hidden="true" />} onClick={onCreate}>
-            {t('admin.shop.new')}
-          </Button>
-        </Stack>
-      </Paper>
+      <EmptyPage
+        painting="empty-pages/shops"
+        title={t('admin.empty.shopsTitle')}
+        text={t('admin.empty.shopsHelp')}
+      >
+        <Button leftSection={<Plus size={16} aria-hidden="true" />} onClick={onCreate}>
+          {t('admin.shop.new')}
+        </Button>
+      </EmptyPage>
     )
   return (
     <div className="admin-shops">

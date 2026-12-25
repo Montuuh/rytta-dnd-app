@@ -32,7 +32,8 @@ import { GpInput, useCampaignPortraits } from '@/features/inventory'
 import { TradeHistory } from '@/features/trades'
 import { MAX_GP, roundGp } from '@/shared/lib/money'
 import { newRequestId } from '@/shared/lib/request-id'
-import { ArtPlate } from '@/shared/ui/art'
+import { firstRead } from '@/shared/lib/first-read'
+import { EmptyPage } from '@/shared/ui/empty-page'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { PageHead } from '@/shared/ui/page-head'
 import { PullToRefresh } from '@/shared/ui/pull-to-refresh'
@@ -123,6 +124,8 @@ export function CharacterParty({ lead }: { lead?: ReactNode }) {
   const archivedNoticeRef = useRef<HTMLDivElement>(null)
   // RYT-079: the DM marked the Player absent; their character is out of the party today.
   const benched = !dm && !playerPreview && Boolean(own.roster?.benched)
+  // Whose emblem each one wears is told by either.
+  const reading = firstRead(summaries) || firstRead(overview)
   const refresh = () => {
     void query.refetch()
     void overview.refetch()
@@ -231,31 +234,26 @@ export function CharacterParty({ lead }: { lead?: ReactNode }) {
           <FirstCharacter withArchived={(own.roster?.archived.length ?? 0) > 0} archivedLink />
         ) : dm ? (
           // RYT-112: the DM's empty party offers the two real next steps, like the Player's.
-          <section className="party-empty" aria-labelledby="party-empty-title">
-            <ArtPlate name="empty/campaigns" size={168} />
-            <Title order={2} id="party-empty-title" className="party-empty-title">
-              {t('party.dmEmptyTitle')}
-            </Title>
-            <Text className="party-empty-text">{t('party.dmEmptyText')}</Text>
-            <div className="party-empty-actions">
-              <Button
-                size="lg"
-                leftSection={<Plus size={20} aria-hidden="true" />}
-                onClick={(event) => open({ kind: 'create' }, event.currentTarget)}
-              >
-                {t('party.newCharacterLabel')}
-              </Button>
-              <Button
-                component={Link}
-                to={`/campaign/${campaign.id}/members`}
-                size="lg"
-                variant="default"
-                leftSection={<UserPlus size={20} aria-hidden="true" />}
-              >
-                {t('members.invite')}
-              </Button>
-            </div>
-          </section>
+          <EmptyPage
+            painting="empty-pages/party"
+            title={t('party.dmEmptyTitle')}
+            text={t('party.dmEmptyText')}
+          >
+            <Button
+              leftSection={<Plus size={18} aria-hidden="true" />}
+              onClick={(event) => open({ kind: 'create' }, event.currentTarget)}
+            >
+              {t('party.newCharacterLabel')}
+            </Button>
+            <Button
+              component={Link}
+              to={`/campaign/${campaign.id}/members`}
+              variant="default"
+              leftSection={<UserPlus size={18} aria-hidden="true" />}
+            >
+              {t('members.invite')}
+            </Button>
+          </EmptyPage>
         ) : (
           <Paper p="xl">
             <Text>{t('characters.emptyPlayer')}</Text>
@@ -280,7 +278,8 @@ export function CharacterParty({ lead }: { lead?: ReactNode }) {
                 character={character}
                 summary={summaries.data?.find((item) => item.character_id === character.id)}
                 live={overview.data?.find((item) => item.id === character.id)}
-                portrait={portraits.get(character.id) ?? null}
+                reading={reading}
+                portrait={portraits.get(character.id)}
                 owner={ownerName(character)}
                 onAssign={(target) => open({ kind: 'assignment', character }, target)}
                 onResources={(target) => open({ kind: 'resources', character }, target)}
@@ -305,7 +304,8 @@ export function CharacterParty({ lead }: { lead?: ReactNode }) {
                 character={character}
                 summary={summaries.data?.find((item) => item.character_id === character.id)}
                 live={overview.data?.find((item) => item.id === character.id)}
-                portrait={portraits.get(character.id) ?? null}
+                reading={reading}
+                portrait={portraits.get(character.id)}
                 sheetPath={`/campaign/${campaign.id}/party/${character.id}`}
                 inventoryPath={
                   (campaign.player_modules ?? []).includes('inventory')
@@ -326,7 +326,7 @@ export function CharacterParty({ lead }: { lead?: ReactNode }) {
                     <TeammateCard
                       member={member}
                       campaignId={campaign.id}
-                      portrait={portraits.get(member.id) ?? null}
+                      portrait={portraits.get(member.id)}
                     />
                   </li>
                 ))}

@@ -6,8 +6,9 @@ import type { Condition } from '../domain/srd'
 export const lineConditionCap = 3
 
 export type PartyLineState = {
-  /** The class painting that stands in for a portrait, also on a draft sheet. */
-  classKey: string | null
+  /** The class painting that stands in for a portrait, also on a draft sheet; undefined while neither
+   * read has told whether there is a class. */
+  classKey: string | null | undefined
   /** Who they are; null until the sheet is finished. */
   role: { classKey: string | null; classLabel: string | null; level: number } | null
   /** An unfinished sheet takes the place of the life; `started` once it has a class. */
@@ -32,6 +33,12 @@ export type PartyLineState = {
   /** Whether the party sees the live state; null until the overview arrives. */
   sharesLive: boolean | null
 }
+
+/** The class of a character by whichever of the two reads knows it; null when it has none. */
+export const knownClass = (
+  summary: Pick<SheetSummary, 'class_key'> | undefined,
+  live: Pick<PartyMember, 'class_key'> | undefined,
+) => summary?.class_key ?? live?.class_key ?? (summary || live ? null : undefined)
 
 /**
  * RYT-262 (B1): what the DM's line of a character draws. The sheet summary and the party overview
@@ -66,7 +73,7 @@ export function partyLineState({
     life = { current, max, temp, ratio, tempRatio, tone }
   }
   return {
-    classKey: sheet?.class_key ?? live?.class_key ?? null,
+    classKey: knownClass(summary, live),
     role:
       complete && complete.level !== null
         ? { classKey: complete.class_key, classLabel: complete.class_label, level: complete.level }

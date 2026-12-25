@@ -194,3 +194,21 @@
 .item-card-menu .item-card-menu-danger .mantine-Menu-itemSection {
   color: var(--danger);
 }
+
+/* RYT-269: nobody to carry anything, over the things of the group. */
+.inventory-nobody {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.inventory-nobody h2 {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: 1.4;
+}
+.inventory-nobody p {
+  margin: 0;
+  color: var(--app-muted);
+}

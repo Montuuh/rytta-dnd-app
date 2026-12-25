@@ -31,7 +31,9 @@ import {
   useIsRealDm,
 } from '@/features/campaigns'
 import { NoteSlot } from '@/shared/ui/note-slot'
+import { EmptyPage } from '@/shared/ui/empty-page'
 import { PageHead } from '@/shared/ui/page-head'
+import { useClassEmblemsFor } from '@/shared/ui/use-class-emblems'
 import { inventoryQuery, proposalsQuery, rosterQuery, useInventoryAction } from '../api'
 import { isPersonal, stackName } from '../domain/copy'
 import { canEquip, equippedBySlot, slotsFor } from '../domain/equipment'
@@ -63,8 +65,9 @@ export type StashSlot = {
   /** The fourth view. */
   View: ComponentType<{
     canAct: boolean
-    /** What the page says to somebody without a character, with their way to get one. */
-    noCharacter?: ReactNode
+    /** What the page says to somebody without a character, with their way to get one: a page of its
+     * own when there is nothing else in it, one line over the things of the group. */
+    noCharacter?: (nothingElse: boolean) => ReactNode
     Readout: typeof ItemReadout
   }>
   /** The row in the card of a loose stack that leaves it in the stash. */
@@ -95,6 +98,7 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
   const { t, i18n } = useTranslation()
   const { state } = useAuth()
   const userId = state.user!.id
+  const { ofFace } = useClassEmblemsFor(userId)
   const campaign = useCampaign()
   const { playerPreview, previewUserId } = useCampaignView()
   const dm = campaign.role === 'dm'
@@ -201,31 +205,41 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
       </Alert>
     )
   if (!character) {
-    const noCharacter = (
-      <Paper p="xl">
-        <Text>
-          {t(
-            dm
-              ? 'inventory.noCharacters'
-              : realDm
-                ? 'characters.emptyPlayer'
-                : 'inventory.noCharacterOwn',
-          )}
-        </Text>
-        {!dm && !realDm && (campaign.player_modules ?? []).includes('party') && (
-          <Button component={Link} to={`/campaign/${campaign.id}/party`} variant="default" mt="md">
-            {t('inventory.goToParty')}
-          </Button>
-        )}
-      </Paper>
+    const title = t(
+      dm
+        ? 'inventory.noCharactersTitle'
+        : realDm
+          ? 'inventory.noCharacterPreview'
+          : 'inventory.noCharacterOwn',
     )
+    const text = dm ? t('inventory.noCharacters') : undefined
+    const goes = dm || (!realDm && (campaign.player_modules ?? []).includes('party'))
+    const action = goes && (
+      <Button component={Link} to={`/campaign/${campaign.id}/party`} variant="default">
+        {t('inventory.goToParty')}
+      </Button>
+    )
+    const noCharacter = (nothingElse: boolean) =>
+      nothingElse ? (
+        <EmptyPage painting="empty/satchel" title={title} text={text}>
+          {action}
+        </EmptyPage>
+      ) : (
+        <div className="inventory-nobody">
+          <div>
+            <h2>{title}</h2>
+            {text && <p>{text}</p>}
+          </div>
+          {action}
+        </div>
+      )
     return (
       <Stack className="inventory-page">
         <PageHead title={t('module.inventory')} />
         {stash ? (
           <stash.View canAct={!playerPreview} noCharacter={noCharacter} Readout={ItemReadout} />
         ) : (
-          noCharacter
+          noCharacter(true)
         )}
       </Stack>
     )
@@ -243,6 +257,7 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
       name={character.name}
       path={data?.holder.portraitPath ?? character.portraitPath}
       size={size}
+      emblem={ofFace(character.classKey)}
       editable={editable}
       viewable
     />
@@ -378,6 +393,7 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
                 name={c.name}
                 path={c.portraitPath}
                 size={40}
+                emblem={ofFace(c.classKey)}
               />
               <span className="user-copy">{c.name}</span>
             </UnstyledButton>

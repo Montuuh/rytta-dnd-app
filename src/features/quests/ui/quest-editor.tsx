@@ -40,12 +40,15 @@ export function QuestEditor({
   quest,
   onSaved,
   onDeleted,
+  onCancel,
   onStateChange,
 }: {
   id: string
   quest: Quest | null
   onSaved: (id: string) => void
   onDeleted: () => void
+  /** The way out of a quest not saved yet, where no sheet around it has one. */
+  onCancel?: () => void
   /** Unsaved changes and an open dialog, so the page can guard leaving and Escape. */
   onStateChange: (state: { dirty: boolean; dialog: boolean }) => void
 }) {
@@ -410,6 +413,11 @@ export function QuestEditor({
                 {t('quests.saveDraft')}
               </Button>
             </>
+          )}
+          {!quest && onCancel && (
+            <Button variant="default" disabled={save.isPending} onClick={onCancel}>
+              {t('common.cancel')}
+            </Button>
           )}
           {dirty && quest && (
             <Button variant="subtle" onClick={() => setDraft(base)}>

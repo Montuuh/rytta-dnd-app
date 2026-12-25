@@ -50,7 +50,7 @@ import {
   useOriginNames,
 } from '../class-catalog'
 import { SubclassFields } from './subclass-fields'
-import { useClassEmblemOf } from '../class-emblem'
+import { useFaceEmblemOf } from '../class-emblem'
 import { HpField } from '../hp-field'
 import { deathState, toneOf } from './hp-tone'
 import { Pips } from './pips'
@@ -181,7 +181,7 @@ function StatPopover({
 /** RYT-090 hero: the portrait plate leads, with the name on it and the HP ring on its lower
  * edge; AC and initiative are featured and the other stats sit on one quiet line. */
 export function SheetHero(props: HeroProps) {
-  const classEmblem = useClassEmblemOf()
+  const faceEmblem = useFaceEmblemOf()
   const { t } = useTranslation()
   const { build, vitals, maxHp, level, canEdit, editing, pending, locked, commit, speed } = props
   const distance = useDistanceFormat()
@@ -281,7 +281,7 @@ export function SheetHero(props: HeroProps) {
         name={props.name}
         path={props.sheet.portrait_path ?? null}
         editable={canEdit}
-        emblem={classEmblem(build.classKey)}
+        emblem={faceEmblem(build.classKey)}
         artSubject={{
           kind: 'character',
           name: props.name,
@@ -294,7 +294,7 @@ export function SheetHero(props: HeroProps) {
           details: build.appearance,
         }}
       >
-        <div className="sheet-plate-identity">
+        <div className="sheet-plate-identity portrait-plate-words">
           <Title order={1} id="sheet-name" className="user-copy" tabIndex={-1}>
             {props.name}
           </Title>

@@ -34,7 +34,7 @@ import {
   type CreationStep,
 } from '../../domain/creation'
 import type { SheetDraft, SheetRow } from '../../domain/sheet'
-import { useClassEmblemOf } from '../class-emblem'
+import { useFaceEmblemOf } from '../class-emblem'
 import { syncProgression } from '../../domain/progression'
 import { BlankSheet } from './blank-sheet'
 import { CreationChooserPanel } from './chooser'
@@ -180,7 +180,7 @@ function Wizard({
   sheetPath: string
   reload: () => Promise<SheetRow | undefined>
 }) {
-  const classEmblem = useClassEmblemOf()
+  const faceEmblem = useFaceEmblemOf()
   const { t } = useTranslation()
   const navigate = useNavigate()
   const campaign = useCampaign()
@@ -469,7 +469,7 @@ function Wizard({
           path={sheet.portrait_path ?? null}
           size={64}
           editable
-          emblem={classEmblem(draft.build.classKey)}
+          emblem={faceEmblem(draft.build.classKey)}
         />
         <div>
           <Text className="eyebrow user-copy" mb={4}>

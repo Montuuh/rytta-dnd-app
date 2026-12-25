@@ -115,18 +115,13 @@
 .party-line-face .portrait-plate-blank {
   padding: 0;
 }
-/* The class painting fills the square, as a portrait does, and the initials that stand for it take
-   the same room. In px, as the square is: enlarged text keeps two initials inside. */
+/* The initials take the whole square. In px, as the square is: enlarged text keeps two initials inside. */
 .party-line-face .portrait-plate-monogram {
   display: grid;
   place-items: center;
   width: 48px;
   height: 48px;
   font-size: 20px;
-}
-.party-line-face .portrait-plate-emblem {
-  border-radius: 8px;
-  box-shadow: none;
 }
 .party-line-zoom {
   display: none;

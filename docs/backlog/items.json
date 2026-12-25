@@ -8110,6 +8110,78 @@
       ],
       "validation": ["npm run check", "e2e of the empty pages at 390 and 820", "UI review"],
       "evidence": ["docs/evidence/RYT-269/validation.md"]
+    },
+    {
+      "id": "RYT-270",
+      "title": "Materials of the interface: one family of buttons, fields, tabs, icons, titles and measures",
+      "priority": "P2",
+      "owner": "frontend",
+      "status": "in_progress",
+      "dependsOn": ["RYT-244", "RYT-249"],
+      "sources": [
+        "UX audit of December 2026 (docs/evidence/RYT-244/validation.md), decision P10, and the owner's widening of it to the interface itself on 25 December 2026.",
+        "docs/evidence/RYT-270/design.md: the owner's answers of 25 December 2026."
+      ],
+      "scope": "What is pressed has a body, where one writes is a hollow and what is read is a page. Tokens for metal, leather, wax, hollow and page in the fourteen themes; four roles of button; one look for tabs and one for filters; quieter switches; the accent kept for the main action and for where one is; silhouettes for the things of the game with their credits; a title face served by the application; common radii, shadows and sizes with a check. Non-goals: the phone's bottom bar, which stays as it is; vibration; behaviour, copy and data.",
+      "acceptance": [
+        "Every button of the application belongs to one of four roles (main, secondary, quiet, dangerous), sinks when pressed and does not move with reduced motion; busy and disabled can be told apart without reading.",
+        "Fields, buttons and pages cannot be mistaken for each other in any of the fourteen themes; the contrast of ink, edges and focus is covered by tests in all of them.",
+        "The accent colour marks only the main action, where one is and whose turn it is; a check refuses it elsewhere.",
+        "There is one look for tabs and one for filters and view toggles in the whole application.",
+        "Each condition, damage type, school of magic, ability, item category and creature type has its own silhouette, the same in every screen, always with its name at hand; the authors are credited in the application under CC BY 3.0.",
+        "Titles use the same face on every device, served by the application, and nothing moves when it arrives.",
+        "Radii, shadows, sizes of text and colours come from tokens; a check refuses literals.",
+        "The phone's bottom bar looks as before.",
+        "390px and 820px, both schemes and languages, 150% text, keyboard, reduced motion and axe clean; UI review passes."
+      ],
+      "validation": ["npm run check", "whole browser suite", "UI review"],
+      "evidence": ["docs/evidence/RYT-270/validation.md"]
+    },
+    {
+      "id": "RYT-271",
+      "title": "Things, tables and the shop: paintings everywhere, tables like a ledger, products in a compact row",
+      "priority": "P2",
+      "owner": "frontend",
+      "status": "in_progress",
+      "dependsOn": ["RYT-270", "RYT-265"],
+      "sources": [
+        "UX audit of December 2026 (docs/evidence/RYT-244/validation.md), decision P10, and the owner's widening of it to the interface itself on 25 December 2026.",
+        "docs/evidence/RYT-270/design.md: the owner's answers of 25 December 2026."
+      ],
+      "scope": "The satchel, the worn equipment, the item sheet, the storeroom in its three views, loot, the shop on both sides, trades and the treasury with the materials of RYT-270. Non-goals: new paintings, new data, how things are bought or given.",
+      "acceptance": [
+        "Things lie large and without frames; the quantity is one tag and the rarity one mark with its word where there is room.",
+        "An item with a painting shows it from 32px up in the storeroom's table, the worn equipment, the loot picker, the logs and the DM's stock.",
+        "Tables have a head that stays in sight, aligned figures and soft bands; the storeroom's table also exists on a phone, with the name always in sight.",
+        "A product of the shop takes about 90px on a phone and keeps its price, what the character owns, how many are left and its button.",
+        "An item's sheet has one level of box at most.",
+        "390px and 820px, both schemes and languages, 150% text, keyboard, reduced motion and axe clean; UI review passes."
+      ],
+      "validation": ["npm run check", "whole browser suite", "UI review"],
+      "evidence": ["docs/evidence/RYT-271/validation.md"]
+    },
+    {
+      "id": "RYT-272",
+      "title": "The fight, the sheet and the DM's pages with the new materials",
+      "priority": "P2",
+      "owner": "frontend",
+      "status": "in_progress",
+      "dependsOn": ["RYT-270"],
+      "sources": [
+        "UX audit of December 2026 (docs/evidence/RYT-244/validation.md), decision P10, and the owner's widening of it to the interface itself on 25 December 2026.",
+        "docs/evidence/RYT-270/design.md: the owner's answers of 25 December 2026."
+      ],
+      "scope": "Combat for the DM and Players, the bestiary, the character sheet, the party, the command centre and its panels, quests, Crónicas, the Glossary, the cheat sheet and the rest of the screens. Non-goals: what each screen does, the painted maps, the papers shown to the table.",
+      "acceptance": [
+        "A row of the fight is a ruled line with the initiative as a stamped number; the health bar draws attention only when health is low, never by colour alone.",
+        "The sheet reads its figures as one piece, and in each ability the modifier comes first.",
+        "No card holds another card inside it.",
+        "Lists of people show the character's face.",
+        "The conditions of the Glossary show one silhouette each, the same as in the sheet, the fight and the cheat sheet.",
+        "390px and 820px, both schemes and languages, 150% text, keyboard, reduced motion and axe clean; UI review passes."
+      ],
+      "validation": ["npm run check", "whole browser suite", "UI review"],
+      "evidence": ["docs/evidence/RYT-272/validation.md"]
     }
   ]
 }

@@ -169,6 +169,8 @@
 }
 .party-line-hp {
   grid-area: hp;
+  /* Room for "30/38 +5": the tubes of every line end at the same place and can be compared. */
+  min-width: 4.75rem;
   font-size: var(--fs-meta);
   white-space: nowrap;
   color: var(--app-muted);

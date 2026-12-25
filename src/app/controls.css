@@ -772,6 +772,15 @@ html[data-mantine-color-scheme] .mantine-Input-wrapper[data-variant='default'] {
     forced-color-adjust: none;
     background: Highlight;
   }
+  /* A key made of a drawing keeps the ink of the rest unless it is told that it is off. */
+  :is(.btn-metal, .btn-leather, .btn-wax, .btn-quiet, .btn-red):is(
+      :disabled,
+      [data-disabled],
+      [aria-disabled='true']
+    ):not([data-loading], [aria-busy='true']) {
+    border-color: GrayText;
+    color: GrayText;
+  }
   .mantine-Switch-thumb {
     border: 1px solid CanvasText;
   }

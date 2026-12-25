@@ -1876,23 +1876,30 @@ test('RYT-181 the filters sheet has one title, the common close, and marks choic
   await epic.click()
   await filters.getByText('Dragón', { exact: true }).click()
   // Selected tiles and bands: no check badge, and the underline instead of a border and fill.
-  await expect(filters.locator('.bst-tier-check')).toHaveCount(0)
   await expect(filters.locator('.bst-tile-seal:visible')).toHaveCount(0)
   const marks = await filters.evaluate((root) => {
     const underline = (node: Element | null | undefined) =>
       node ? getComputedStyle(node).boxShadow : ''
-    const chosen = root.querySelector('.bst-tile:has(input:checked)')
+    const chosen = root.querySelector('.bst-type-tiles .bst-tile:has(input:checked)')
     const band = root.querySelector('.bst-tier[aria-pressed="true"]')
-    const plain = root.querySelector('.bst-tile:has(input:not(:checked))')
+    const plain = root.querySelector('.bst-type-tiles .bst-tile:has(input:not(:checked))')
     return {
       chosen: underline(chosen),
       band: underline(band),
       border: [chosen, plain].map((node) => (node ? getComputedStyle(node).borderTopColor : '')),
+      // RYT-272: the types are one plate, and only the chosen one is a key on it.
+      body: [chosen, plain].map((node) => (node ? getComputedStyle(node).backgroundImage : '')),
     }
   })
   expect(marks.chosen).toContain('0px -3px 0px 0px')
   expect(marks.band).toContain('0px -3px 0px 0px')
   expect(marks.border[0]).toBe(marks.border[1])
+  expect(marks.body[0]).toContain('gradient')
+  expect(marks.body[1]).toBe('none')
+  // The size comes before the long list of types.
+  const top = async (name: string) =>
+    (await filters.getByRole('group', { name, exact: true }).boundingBox())!.y
+  expect(await top('Tamaño')).toBeLessThan(await top('Tipo'))
 })
 
 test('RYT-181 at 150% text the search row keeps its field, its controls share a height and no segment breaks a word', async ({
@@ -1998,7 +2005,7 @@ for (const encounter of [true, false])
       // The stepper's buttons stay inside its border.
       const inside = await page.locator('.bst-bar-dial').evaluate((dial) => {
         const outer = dial.getBoundingClientRect()
-        return [...dial.querySelectorAll('.bst-dial-step')].every((step) => {
+        return [...dial.querySelectorAll('.amount-step')].every((step) => {
           const box = step.getBoundingClientRect()
           return (
             box.left >= outer.left - 0.5 &&

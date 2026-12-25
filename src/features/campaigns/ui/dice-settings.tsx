@@ -1,3 +1,4 @@
+import { DmPanelTitle } from './dm-panel-title'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { Alert, Button, Group, Loader, Stack, Text } from '@mantine/core'
 import { ChevronRight, TriangleAlert } from 'lucide-react'
@@ -226,13 +227,10 @@ export function DiceSettingsControl({
     // Back on the row that opened the sheet.
     onExitTransitionEnd: () => (rows.current[lastSheet] ?? heading.current)?.focus(),
     closeButtonProps: { 'aria-label': t('panel.close'), size: 44 },
-    className: 'bottom-sheet',
   }
   return (
     <section aria-labelledby={titleId} className="dice-panel">
-      <h2 id={titleId} className="dm-subheading dm-panel-title" ref={heading} tabIndex={-1}>
-        {t('dm.panelDice')}
-      </h2>
+      <DmPanelTitle panel="dice" id={titleId} ref={heading} />
       <ul className="rows">
         {settings.map((setting) => (
           <li key={setting.key} className="rows-line">

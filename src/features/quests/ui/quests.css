@@ -88,6 +88,13 @@
   background: var(--success);
   border-color: var(--success);
 }
+/* It goes on under the last rule of the list above: a second rule would draw an empty line. */
+.quest-journal > section + .quest-closed {
+  margin-top: -24px;
+}
+.quest-journal > section + .quest-closed > .rows {
+  border-top: 0;
+}
 .quest-closed-toggle > .rows-words {
   color: var(--app-muted);
   font-family: var(--font-title);

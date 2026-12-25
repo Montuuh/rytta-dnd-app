@@ -35,7 +35,29 @@ export function declarationsOf(css: string): Declaration[] {
 }
 
 const length = /(?<![\w.-])-?(?!0(?:px|rem)\b)\d*\.?\d+(?:px|rem|pt)\b/
+/** A size that follows the window, or a share of the text around it. */
+const fluid = /(?<![\w.-])\d*\.?\d+(?:%|[sld]?v(?:w|h|i|b|min|max))/
 const literal = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch)\(\s*[\d.]/i
+/** Every colour with a name. White and black have a rule of their own below. */
+const named = new RegExp(
+  `(?<![\\w-])(?:${
+    'aliceblue|antiquewhite|aqua|aquamarine|azure|beige|bisque|blanchedalmond|blue|blueviolet|brown|burlywood|' +
+    'cadetblue|chartreuse|chocolate|coral|cornflowerblue|cornsilk|crimson|cyan|(?:dark|light)?goldenrod|' +
+    'dark(?:blue|cyan|gr[ae]y|green|khaki|magenta|olivegreen|orange|orchid|red|salmon|seagreen|slateblue|slategr[ae]y|turquoise|violet)|' +
+    'deeppink|deepskyblue|dimgr[ae]y|dodgerblue|firebrick|floralwhite|forestgreen|fuchsia|gainsboro|ghostwhite|' +
+    'gold|gr[ae]y|green|greenyellow|honeydew|hotpink|indianred|indigo|ivory|khaki|lavender|lavenderblush|lawngreen|' +
+    'lemonchiffon|light(?:blue|coral|cyan|goldenrodyellow|gr[ae]y|green|pink|salmon|seagreen|skyblue|slategr[ae]y|steelblue|yellow)|' +
+    'lime|limegreen|linen|magenta|maroon|medium(?:aquamarine|blue|orchid|purple|seagreen|slateblue|springgreen|turquoise|violetred)|' +
+    'midnightblue|mintcream|mistyrose|moccasin|navajowhite|navy|oldlace|olive|olivedrab|orange|orangered|orchid|' +
+    'pale(?:goldenrod|green|turquoise|violetred)|papayawhip|peachpuff|peru|pink|plum|powderblue|purple|rebeccapurple|red|' +
+    'rosybrown|royalblue|saddlebrown|salmon|sandybrown|seagreen|seashell|sienna|silver|skyblue|slateblue|slategr[ae]y|snow|' +
+    'springgreen|steelblue|tan|teal|thistle|tomato|turquoise|violet|wheat|whitesmoke|yellow|yellowgreen'
+  })(?![\\w-])`,
+  'i',
+)
+/** Where a word can only be a colour: elsewhere "gold" is the name of an area or of an animation. */
+const coloured = /color|background|border|outline|shadow|fill|stroke|decoration|filter|column-rule/
+
 /** White and black are colours by themselves; mixed into a token they are its light and its shade. */
 const isColour = (value: string) =>
   literal.test(value) ||
@@ -64,9 +86,13 @@ export function styleFailures(css: string, strict: boolean): string[] {
       // A corner inside another one follows it: calc(var(--r-2) - 1px).
       if (length.test(value.replace(/calc\(var\(--r-\w+\) - [\d.]+px\)/g, '')))
         refuse('use --r-1, --r-2, --r-3 or --r-round')
+      // A half of each side is a circle; any other part of it is a corner of its own.
+      else if (/(?<![\d.])(?!50%|0%|100%)\d*\.?\d+%/.test(value)) refuse('use a token or 50%')
     }
     if (prop === 'font-size' || prop === 'font') {
-      if (length.test(value)) refuse('use a --fs- size')
+      // `em` and `cqi` pass: a mark follows the text it stands in, and an initial its disc.
+      if (length.test(value) || (prop === 'font-size' && fluid.test(value)))
+        refuse('use a --fs- size')
     }
     if ((prop === 'font-family' || prop === 'font') && /Georgia/.test(value))
       refuse('use --font-title')
@@ -74,7 +100,8 @@ export function styleFailures(css: string, strict: boolean): string[] {
     if (/var\(--app-accent\)/.test(value)) refuse('ink is --app-text, a mark is --mark')
     // A custom property is a token of its own place; in a mask black is not a colour.
     if (prop.startsWith('--') || /mask/.test(prop)) continue
-    if (isColour(value)) refuse('use a token for the colour')
+    if (isColour(value) || (coloured.test(prop) && named.test(value)))
+      refuse('use a token for the colour')
     if (prop === 'box-shadow' && layers(value).some(blurred))
       refuse('use a material or --lift-1, --lift-2, --lift-3')
   }

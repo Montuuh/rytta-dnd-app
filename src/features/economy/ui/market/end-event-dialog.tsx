@@ -121,7 +121,12 @@ export function EndEventDialog({
             </Alert>
           )}
           <div className="mk-end-actions">
-            <Button variant="default" size="md" disabled={end.isPending} onClick={close}>
+            <Button
+              variant={settled ? 'default' : 'subtle'}
+              size="md"
+              disabled={end.isPending}
+              onClick={close}
+            >
               {settled ? t('common.close') : t('market.end.cancel')}
             </Button>
             {!settled && (

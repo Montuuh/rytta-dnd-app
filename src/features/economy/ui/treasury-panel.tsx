@@ -3,7 +3,7 @@ import { Alert, Button } from '@mantine/core'
 import { TriangleAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { dmPlaceHref, partyLevelHref } from '@/features/campaigns'
+import { DmPanelTitle, dmPlaceHref, partyLevelHref } from '@/features/campaigns'
 import {
   Empty,
   EmptyContent,
@@ -29,6 +29,7 @@ import { PurseBands } from './purse-bands'
 import { TreasuryGold } from './treasury-gold'
 import { tierLevels } from '../domain/curves'
 import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
+import { LoadError } from '@/shared/ui/load-error'
 import './sheet.css'
 import './treasury.css'
 
@@ -50,9 +51,7 @@ export function TreasuryPanel({ campaignId }: { campaignId: string }) {
 
   const head = (
     <header className="tr-head">
-      <h2 id="dm-treasury-title" tabIndex={-1} className="dm-subheading dm-panel-title">
-        {t('economy.title')}
-      </h2>
+      <DmPanelTitle panel="treasury" id="dm-treasury-title" />
     </header>
   )
 
@@ -73,14 +72,12 @@ export function TreasuryPanel({ campaignId }: { campaignId: string }) {
     return (
       <section aria-labelledby="dm-treasury-title" className="tr-panel">
         {head}
-        <Alert color="red" role="alert" icon={<TriangleAlert size={18} aria-hidden="true" />}>
-          <p>{t(query.error?.message === 'forbidden' ? 'economy.forbidden' : 'economy.error')}</p>
-          {query.error?.message !== 'forbidden' && (
-            <Button variant="default" mt="sm" onClick={() => void query.refetch()}>
-              {t('common.retry')}
-            </Button>
-          )}
-        </Alert>
+        <LoadError
+          error={query.error}
+          title={t('economy.error')}
+          forbidden={t('economy.forbidden')}
+          onRetry={() => void query.refetch()}
+        />
       </section>
     )
 

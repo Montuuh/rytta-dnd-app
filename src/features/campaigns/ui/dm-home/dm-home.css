@@ -359,6 +359,17 @@
 .dm-keys svg {
   flex: none;
 }
+.dm-key-detail {
+  display: -webkit-box;
+  overflow: hidden;
+  color: color-mix(in srgb, currentColor 82%, transparent);
+  font-size: var(--fs-tag);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
 
 /* From 75em the side list of panels is the one home of these destinations on the landing. */
 @media (min-width: 75em) {

@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
-import { Alert, Button } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronDown, TriangleAlert } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { MINUS } from '@/shared/lib/signed'
@@ -13,6 +12,7 @@ import { riverOf } from '../../domain/gold'
 import type { RiverLevel } from '../../domain/snapshot'
 import { formatGold } from '../format'
 import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
+import { LoadError } from '@/shared/ui/load-error'
 import '@/shared/ui/ledger-table.css'
 import '../sheet.css'
 import './gold.css'
@@ -191,12 +191,11 @@ export function GoldRiver({ campaignId, title }: { campaignId: string; title: st
     )
   if (!query.data)
     return section(
-      <Alert color="red" role="alert" icon={<TriangleAlert size={18} aria-hidden="true" />}>
-        <p>{t('gold.river.error')}</p>
-        <Button variant="default" mt="sm" onClick={() => void query.refetch()}>
-          {t('common.retry')}
-        </Button>
-      </Alert>,
+      <LoadError
+        error={query.error}
+        title={t('gold.river.error')}
+        onRetry={() => void query.refetch()}
+      />,
     )
   if (!river || river.length === 0) {
     const kitsOnly = (moves.data?.pages ?? []).some((page) =>

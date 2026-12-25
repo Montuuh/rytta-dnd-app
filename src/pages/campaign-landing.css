@@ -19,8 +19,9 @@
 
 .dm-home-main,
 .dm-home-side {
+  --part-gap: 28px;
   display: grid;
-  gap: 28px;
+  gap: var(--part-gap);
   align-content: start;
   min-width: 0;
 }
@@ -33,7 +34,7 @@
   }
 
   .dm-home-side {
-    gap: 24px;
+    --part-gap: 24px;
   }
 }
 
@@ -45,6 +46,14 @@
   .dm-home-grid {
     column-gap: 32px;
   }
+}
+
+/* The settings go on under the last rule of the shortcuts. */
+.dm-home-settings {
+  margin-top: calc(-1 * var(--part-gap));
+}
+.dm-home-settings > .rows {
+  border-top: 0;
 }
 
 .dm-home-block {

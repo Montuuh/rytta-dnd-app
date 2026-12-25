@@ -104,7 +104,7 @@ export function PackDetailSheet({
                   <Text size="sm">{t('campaignContent.offCreatures')}</Text>
                   <div className="tw:flex tw:gap-2">
                     <Button
-                      variant="default"
+                      variant="subtle"
                       style={{ minHeight: 44 }}
                       data-autofocus
                       onClick={() => setAsking(null)}

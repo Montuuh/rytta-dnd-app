@@ -863,13 +863,6 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   min-width: 0;
   max-height: calc(100cqh - 24px);
 }
-/* On a phone the open kinds stop under the notice at the top of the map. */
-@media (max-width: 47.99em) {
-  .thr-frame:has(> .thr-banner) .thr-dock-stack,
-  .thr-canvas:has(> .thr-banner) .thr-dock-stack {
-    max-height: calc(100cqh - 24px - 4rem);
-  }
-}
 .thr-dock-stack > * {
   flex: none;
   max-width: 100%;
@@ -927,11 +920,14 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
 .thr-legend-toggle[data-folded],
 .thr-dock-button[data-folded] {
   justify-content: center;
-  width: 2.75rem;
+  gap: 5px;
+  width: auto;
+  min-width: 2.75rem;
   min-height: 2.75rem;
-  padding: 0;
+  padding: 0 10px;
 }
 /* R28-N1: folded, the kinds and plots buttons ring as the zoom buttons above them do. */
+.thr-zoom .mantine-ActionIcon-root:focus-visible,
 .thr-legend-toggle[data-folded]:focus-visible,
 .thr-dock-button[data-folded]:focus-visible {
   outline: 2px solid var(--app-focus);
@@ -981,11 +977,18 @@ html[data-mantine-color-scheme='light'] .thr-canvas .react-flow__edge {
   .thr-legend:has(> .thr-legend-toggle[data-folded]) {
     position: static;
   }
-  .thr-frame[data-plots] .thr-legend:has(> .thr-legend-toggle[data-folded]) #thr-legend-list {
+  .thr-legend:has(> .thr-legend-toggle[data-folded]) #thr-legend-list {
     left: 0;
     bottom: calc(100% + 8px);
-    max-width: calc(100cqw - min(300px, 40cqw) - 36px);
+    max-width: calc(100cqw - 24px);
     max-height: min(380px, calc(100cqh - 2.75rem - 44px));
+  }
+  .thr-frame[data-plots] .thr-legend:has(> .thr-legend-toggle[data-folded]) #thr-legend-list {
+    max-width: calc(100cqw - min(300px, 40cqw) - 36px);
+  }
+  /* On a phone the open kinds stop under the notice at the top of the map. */
+  :is(.thr-frame, .thr-canvas):has(> .thr-banner) .thr-legend #thr-legend-list {
+    max-height: min(380px, calc(100cqh - 2.75rem - 44px - 4rem));
   }
 }
 .thr-legend-caption {

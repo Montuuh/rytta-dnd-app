@@ -98,6 +98,12 @@
     --plate-ratio: 66%;
   }
 }
+/* On a phone what changes the hit points is in sight under the figures without scrolling. */
+@media (max-width: 47.99em) {
+  .sheet-plate {
+    --plate-ratio: 62%;
+  }
+}
 /* The plate melts into the page so the name reads on any picture. */
 .sheet-plate .portrait-plate-art::after {
   content: '';
@@ -139,7 +145,7 @@
 .sheet-inspiration {
   position: absolute;
   top: 12px;
-  inset-inline-start: 12px;
+  inset-inline-start: 16px;
   z-index: 2;
   padding-inline: 12px 14px;
   font-size: var(--fs-meta);
@@ -608,14 +614,6 @@ span.sheet-inspiration {
   display: grid;
   gap: 8px;
   padding-top: 8px;
-}
-.stepper-value {
-  min-width: 2.5ch;
-  font-family: var(--font-title);
-  font-size: var(--fs-22);
-  font-variant-numeric: lining-nums tabular-nums;
-  font-weight: 700;
-  text-align: center;
 }
 
 /* --- The blocks: the index of the page. --- */

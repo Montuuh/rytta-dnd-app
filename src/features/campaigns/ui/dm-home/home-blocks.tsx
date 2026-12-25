@@ -102,9 +102,10 @@ export function HomeShortcuts({
       </h2>
       <div className="key-strip dm-keys" data-grow="">
         {keys.map(({ to, icon: Icon, label, detail }) => (
-          <Link key={label} to={to} title={detail}>
+          <Link key={label} to={to}>
             <Icon size={28} aria-hidden="true" />
             {label}
+            {detail && <span className="dm-key-detail user-copy">{detail}</span>}
           </Link>
         ))}
         {show && (

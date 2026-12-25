@@ -556,29 +556,6 @@ html[data-mantine-color-scheme='light']
   color: var(--app-muted);
 }
 
-/* --- Steppers and the editor's rows. --- */
-.stepper-btn {
-  min-width: 44px;
-  min-height: 44px;
-  touch-action: manipulation;
-  user-select: none;
-  -webkit-user-select: none;
-}
-.resource-stepper-row {
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
-}
-.resource-stepper-input {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-.resource-stepper-buttons {
-  display: flex;
-  gap: 6px;
-  flex-shrink: 0;
-}
-
 /* RYT-247: a Player's new character received its starting kit. */
 .kit-notices {
   display: grid;

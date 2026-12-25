@@ -15,6 +15,7 @@ import { usePhone } from '@/shared/ui/use-viewport'
 import { useReducedMotion } from '@mantine/hooks'
 import {
   ArrowLeftRight,
+  Check,
   ChevronDown,
   Handshake,
   Info,
@@ -95,7 +96,9 @@ export function TradeWindow({
   // RYT-109: Mantine closes every open modal on Escape; the window stays while the sheet is up.
   const [itemSheet, setItemSheet] = useState<{ item: TradeItem; quantity: number } | null>(null)
   const reduceMotion = useReducedMotion()
-  const partnerSide = useRef<HTMLElement>(null)
+  // State and not refs: the dialog draws its content after its first render.
+  const [partnerSide, setPartnerSide] = useState<HTMLElement | null>(null)
+  const [foot, setFoot] = useState<HTMLElement | null>(null)
   const slots = useRef<HTMLDivElement>(null)
   // Where focus goes once the picker closes: the slot that opened it, or the slot it filled.
   const focusAfterPicker = useRef<string | null>(null)
@@ -232,18 +235,19 @@ export function TradeWindow({
   const sealed = trade.you.confirmed && !pending
   const partnerLines = offerLines(trade.partner)
   const partnerUnits = partnerLines.reduce((sum, line) => sum + line.quantity, 0)
-  // Phones stack the offers; the peek bar only helps while the partner's column is out of view.
+  // Phones stack the offers: the peek stands in for the partner's side only until its name is above
+  // the foot, so "Bea da" is never read twice.
   const [partnerInView, setPartnerInView] = useState(false)
   useEffect(() => {
-    const node = partnerSide.current
-    if (!node || typeof IntersectionObserver === 'undefined') return
+    const name = partnerSide?.querySelector('header')
+    if (!name || !foot || typeof IntersectionObserver === 'undefined') return
     const observer = new IntersectionObserver(
       ([entry]) => setPartnerInView(!!entry?.isIntersecting),
-      { threshold: 0.6 },
+      { threshold: 1, rootMargin: `0px 0px -${foot.offsetHeight}px 0px` },
     )
-    observer.observe(node)
+    observer.observe(name)
     return () => observer.disconnect()
-  }, [])
+  }, [partnerSide, foot])
   // Nothing on either side: there is no deal to accept (the server refuses it too).
   const emptyDeal =
     shown.lines.length === 0 &&
@@ -272,9 +276,7 @@ export function TradeWindow({
         ? RefreshCw
         : status.tone === 'empty'
           ? Info
-          : trade.partner.confirmed
-            ? Lock
-            : LockOpen
+          : null
 
   return (
     <Modal
@@ -336,7 +338,7 @@ export function TradeWindow({
           </span>
         </div>
         <OfferColumn
-          ref={partnerSide}
+          ref={setPartnerSide}
           onShowItem={setItemSheet}
           details={details}
           side={trade.partner}
@@ -347,7 +349,7 @@ export function TradeWindow({
           gold={trade.partner.gold}
         />
       </div>
-      <footer className="trade-footer">
+      <footer className="trade-footer" ref={setFoot}>
         {/* J3-03: the refusal sits right above "Accept", where a phone's sticky footer is. */}
         {error && (
           <Alert color="red" role="alert" className="trade-error">
@@ -361,15 +363,12 @@ export function TradeWindow({
           data-hidden={partnerInView || undefined}
           aria-label={t('trade.window.peekLabel', { name: partner })}
           onClick={() =>
-            partnerSide.current?.scrollIntoView({
+            partnerSide?.scrollIntoView({
               block: 'start',
               behavior: reduceMotion ? 'auto' : 'smooth',
             })
           }
         >
-          <span className="trade-peek-seal" aria-hidden="true">
-            {trade.partner.confirmed ? <Lock size={16} /> : <LockOpen size={16} />}
-          </span>
           <span className="trade-peek-who user-copy">{theirLabel}</span>
           <span className="trade-peek-items">
             {t('trade.window.peekItems', { count: partnerUnits })}
@@ -380,7 +379,7 @@ export function TradeWindow({
           <ChevronDown size={18} aria-hidden="true" className="trade-peek-go" />
         </UnstyledButton>
         <div aria-live="polite" className="trade-status" data-tone={status.tone}>
-          <StatusIcon size={16} aria-hidden="true" className="trade-status-icon" />
+          {StatusIcon && <StatusIcon size={16} aria-hidden="true" className="trade-status-icon" />}
           <span>{status.text}</span>
         </div>
         <div className="trade-footer-actions">
@@ -438,7 +437,7 @@ export function TradeWindow({
             data-sealed={sealed || undefined}
             leftSection={
               sealed ? (
-                <Lock size={20} aria-hidden="true" />
+                <Check size={20} aria-hidden="true" />
               ) : (
                 <Handshake size={20} aria-hidden="true" />
               )
@@ -531,11 +530,6 @@ function OfferColumn({
           {label}
         </h3>
         <span className="trade-side-state" data-confirmed={confirmed || undefined}>
-          {confirmed ? (
-            <Lock size={16} aria-hidden="true" />
-          ) : (
-            <LockOpen size={16} aria-hidden="true" />
-          )}
           {state}
         </span>
       </header>

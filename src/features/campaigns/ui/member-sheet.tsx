@@ -38,7 +38,7 @@ export function ActionSheet({
     opened,
     onClose,
     returnFocus: false,
-    className: 'bottom-sheet member-action-sheet',
+    className: 'member-action-sheet',
     title: <span className="sheet-title user-copy">{title}</span>,
     closeButtonProps: { 'aria-label': t('panel.close'), size: 44 },
   }

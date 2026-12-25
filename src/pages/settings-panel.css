@@ -34,6 +34,11 @@
   border-top: 0;
   padding-top: 8px;
 }
+/* A list closes its section with a rule: the next one does not open with another. */
+.settings-section:has(> .rows:last-child, > :last-child > .rows:last-child) + .settings-section {
+  border-top: 0;
+  padding-top: 0;
+}
 .settings-section-head {
   display: grid;
   gap: 4px;

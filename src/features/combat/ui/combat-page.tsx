@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ComponentType } from 'react'
 import { Alert, Button, Group, Paper, SegmentedControl, Stack, Text } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Monitor, SlidersHorizontal } from 'lucide-react'
+import { ArrowLeft, ListOrdered, SlidersHorizontal } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/auth'
@@ -305,7 +305,7 @@ function DmViews({
                 value: 'table',
                 label: (
                   <span className="combat-view-option">
-                    <Monitor size={18} aria-hidden="true" />
+                    <ListOrdered size={18} aria-hidden="true" />
                     {t('combat.view.table')}
                   </span>
                 ),

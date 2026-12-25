@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { ActionIcon, Button, TextInput } from '@mantine/core'
-import { Minus, Plus } from 'lucide-react'
+import { Button, TextInput } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import {
   DiceModeChoice,
@@ -15,6 +14,7 @@ import type { CampaignRoll } from '@/features/campaigns'
 import { newRequestId } from '@/shared/lib/request-id'
 import { rollValid, shortRestHeal, type DiceChoice } from '../domain/rest'
 import { signed } from '@/shared/lib/signed'
+import { StepRow } from '@/shared/ui/step-row'
 import { DiceGlyph } from '@/shared/ui/glyphs/drawings/dice'
 
 /**
@@ -123,29 +123,21 @@ export function DiceChooser({
       <legend className="rest-dice-title">{t('rest.diceTitle', { die, left })}</legend>
       <DiceModeChoice campaignId={campaignId} />
       <div className="rest-dice-row">
-        <div className="rest-stepper" role="group" aria-label={t('rest.diceCount')}>
-          <ActionIcon
-            variant="default"
-            size={44}
-            aria-label={t('rest.diceFewer')}
-            aria-disabled={value.spent <= 0 || rolledAlready || lockedHidden || undefined}
-            onClick={() => step(-1)}
-          >
-            <Minus size={18} aria-hidden="true" />
-          </ActionIcon>
-          <span className="rest-stepper-value" aria-live="polite" aria-atomic="true">
-            {value.spent}
-          </span>
-          <ActionIcon
-            variant="default"
-            size={44}
-            aria-label={t('rest.diceMore')}
-            aria-disabled={value.spent >= left || rolledAlready || lockedHidden || undefined}
-            onClick={() => step(1)}
-          >
-            <Plus size={18} aria-hidden="true" />
-          </ActionIcon>
-        </div>
+        <StepRow
+          className="rest-stepper"
+          label={t('rest.diceCount')}
+          value={value.spent}
+          less={{
+            label: t('rest.diceFewer'),
+            off: value.spent <= 0 || rolledAlready || lockedHidden,
+            onStep: () => step(-1),
+          }}
+          more={{
+            label: t('rest.diceMore'),
+            off: value.spent >= left || rolledAlready || lockedHidden,
+            onStep: () => step(1),
+          }}
+        />
         {value.spent > 0 && appDice && (
           <div className="rest-roll-result">
             <span className="rest-roll-result-label">{t('rest.rollResult')}</span>

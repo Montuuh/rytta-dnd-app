@@ -160,11 +160,11 @@ export function AuditTimeline({
               const created = new Date(event.created_at)
               return (
                 <li key={event.id} className="rows-line audit-event">
-                  <span className="rows-face audit-face">
+                  <span className="rows-face audit-face" aria-hidden="true">
                     {(characterName && face?.(event.character_id, characterName)) || (
                       <LetterFace name={characterName ?? ''} />
                     )}
-                    <i aria-hidden="true">
+                    <i>
                       <Kind size={15} />
                     </i>
                   </span>

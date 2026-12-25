@@ -314,7 +314,7 @@ export function KitClaimSheet({
         </Alert>
       )}
       <Group justify="flex-end" gap="xs" className="kit-claim-actions">
-        <Button variant="default" onClick={leave}>
+        <Button variant="subtle" onClick={leave}>
           {t('action.cancel')}
         </Button>
         {/* Busy while the claim is on its way, never disabled, so focus stays on it. */}

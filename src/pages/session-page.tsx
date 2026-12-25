@@ -373,7 +373,7 @@ function OldRecap({ saved }: { saved: SessionContinuity }) {
             </Alert>
           )}
           <Group justify="flex-end" gap="sm">
-            <Button variant="default" mih={44} data-autofocus onClick={() => setAsking(false)}>
+            <Button variant="subtle" mih={44} data-autofocus onClick={() => setAsking(false)}>
               {t('action.cancel')}
             </Button>
             <Button

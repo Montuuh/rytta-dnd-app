@@ -489,7 +489,11 @@ export const sheetEs = {
   'wizard.spellsCount': '{{cantrips}} trucos, {{spells}} conjuros, {{prepared}} preparados',
   'wizard.spellTooHigh':
     'Por encima de tus espacios de conjuro a este nivel (hasta nivel {{max}}).',
-  'sheet.deathState.dying': 'Agonizando: {{successes}} éxitos, {{failures}} fallos',
+  'sheet.deathState.dying': 'Agonizando: {{successes}}, {{failures}}',
+  'sheet.deathSuccesses_one': '{{count}} éxito',
+  'sheet.deathSuccesses_other': '{{count}} éxitos',
+  'sheet.deathFailures_one': '{{count}} fallo',
+  'sheet.deathFailures_other': '{{count}} fallos',
   'sheet.deathState.stable': 'Estable',
   'sheet.deathState.dead': 'Muerto',
   'sheet.hpOpenPad': '{{current}}/{{max}} puntos de golpe: abrir para recibir daño o curar',

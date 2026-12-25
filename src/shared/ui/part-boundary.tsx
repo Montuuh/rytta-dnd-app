@@ -1,9 +1,9 @@
 import { Component, startTransition, type ReactNode } from 'react'
 import { Button, Loader } from '@mantine/core'
-import { CloudOff } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { askForFailedParts, isLoadError, renewFailedParts } from '@/shared/lib/failed-parts'
 import { ArtPlate } from './art'
+import { LoadError } from './load-error'
 import { Modal } from './overlays'
 import './part-boundary.css'
 
@@ -111,25 +111,21 @@ function PartFailure({
   const { t } = useTranslation()
   const title = name ? t('part.errorNamed', { name }) : t('part.error')
   const help = t(reloads ? 'error.help' : 'query.hint')
+  const again = { retryLabel: t(reloads ? 'error.reload' : 'common.retry'), busy: trying, onRetry }
+  if (look === 'line') return <LoadError look="line" title={title} {...again} />
+  if (look === 'page' || look === 'panel')
+    return <LoadError title={title} hint={help} heading={look === 'page' ? 'h1' : 'p'} {...again} />
   const retry = (
     <Button
-      variant={look === 'line' ? 'subtle' : 'light'}
-      className="part-failure-retry"
+      variant="light"
       // Not `loading`: a disabled button would drop the focus while it waits.
       aria-disabled={trying || undefined}
       rightSection={trying ? <Loader size={16} aria-hidden="true" /> : undefined}
       onClick={onRetry}
     >
-      {t(reloads ? 'error.reload' : 'common.retry')}
+      {again.retryLabel}
     </Button>
   )
-  if (look === 'line')
-    return (
-      <div className="part-failure-line" role="alert">
-        <span>{title}</span>
-        {retry}
-      </div>
-    )
   if (look === 'sheet')
     return (
       <Modal
@@ -144,24 +140,14 @@ function PartFailure({
         </div>
       </Modal>
     )
-  if (look === 'start')
-    return (
-      <main className="fatal-error">
-        <ArtPlate name="empty/error" size={200} />
-        <div className="part-failure-start" role="alert">
-          <h1>{title}</h1>
-          <p>{help}</p>
-        </div>
-        {retry}
-      </main>
-    )
-  const Title = look === 'page' ? 'h1' : 'p'
   return (
-    <div className="part-failure" role="alert">
-      <CloudOff size={28} aria-hidden="true" className="part-failure-icon" />
-      <Title className="part-failure-title">{title}</Title>
-      <p>{help}</p>
+    <main className="fatal-error">
+      <ArtPlate name="empty/error" size={200} />
+      <div className="part-failure-start" role="alert">
+        <h1>{title}</h1>
+        <p>{help}</p>
+      </div>
       {retry}
-    </div>
+    </main>
   )
 }

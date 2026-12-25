@@ -281,7 +281,7 @@ function PreparationForm({
           </Text>
         )}
         <div className="bld-plan-actions">
-          <Button variant="default" disabled={busy} onClick={onClose}>
+          <Button variant="subtle" disabled={busy} onClick={onClose}>
             {t('common.cancel')}
           </Button>
           <Button type="submit" loading={busy} disabled={stale}>
@@ -321,7 +321,7 @@ function DuplicateForm({
           data-autofocus
         />
         <div className="bld-plan-actions">
-          <Button variant="default" disabled={busy} onClick={onClose}>
+          <Button variant="subtle" disabled={busy} onClick={onClose}>
             {t('common.cancel')}
           </Button>
           <Button type="submit" disabled={!name.trim()} loading={busy}>

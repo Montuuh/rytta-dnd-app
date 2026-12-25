@@ -315,7 +315,10 @@
   font-variant-numeric: lining-nums tabular-nums;
   color: var(--app-text);
 }
-.party-counter-steps,
+.party-counter-steps.amount-row {
+  display: flex;
+  max-width: 11rem;
+}
 .party-counter-gold {
   display: flex;
   align-items: center;
@@ -567,7 +570,6 @@
     grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
     gap: 18px 24px;
   }
-  .party-counter-steps,
   .party-counter-gold {
     justify-content: flex-start;
   }

@@ -6,6 +6,7 @@ import { useAuth } from '@/features/auth'
 import { showsData } from '@/features/campaigns'
 import { newRequestId } from '@/shared/lib/request-id'
 import { localizedName } from '@/shared/lib/translations'
+import { LoadError } from '@/shared/ui/load-error'
 import { proposalsQuery, useCancelProposal } from '../api'
 import { sortProposals, type ItemProposal } from '../domain/catalogue'
 import { statusGlyphs } from './item-visuals'
@@ -41,12 +42,11 @@ export function ProposalShelf({
   // RYT-161: a failed refresh keeps the shelf; the inventory page's line says it.
   if (!showsData(query) || !query.data)
     return (
-      <Alert color="red" role="alert">
-        {t('items.proposals.loadError')}{' '}
-        <Button variant="subtle" onClick={() => void query.refetch()}>
-          {t('common.retry')}
-        </Button>
-      </Alert>
+      <LoadError
+        look="line"
+        title={t('items.proposals.loadError')}
+        onRetry={() => void query.refetch()}
+      />
     )
   const sorted = sortProposals(query.data.filter((p) => p.status !== 'cancelled'))
   const pending = sorted.filter((p) => p.status === 'pending')

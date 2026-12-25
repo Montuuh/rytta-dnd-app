@@ -4,6 +4,7 @@ import { Navigate, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import {
   CampaignMembers,
+  DmPanelTitle,
   QueryFeedback,
   partyLevelHref,
   useCampaign,
@@ -81,7 +82,10 @@ function DmCenter() {
         dm ? (
           <>
             {JobsPanel && <JobsPanel />}
-            <CampaignContentPanel campaignId={campaign.id} title={t('dm.panelContent')} />
+            <CampaignContentPanel
+              campaignId={campaign.id}
+              title={<DmPanelTitle panel="content" id="campaign-content-title" />}
+            />
           </>
         ) : undefined
       }

@@ -52,8 +52,7 @@ export function CoverSheet({
       onClose={onBack ?? onClose}
       position={wide ? 'right' : 'bottom'}
       size={wide ? '24rem' : 'auto'}
-      className="bottom-sheet cover-sheet"
-      data-position={wide ? 'right' : 'bottom'}
+      className={wide ? 'cover-sheet' : 'cover-sheet bottom-sheet'}
       returnFocus={false}
     >
       <Drawer.Overlay />

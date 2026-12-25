@@ -9,6 +9,7 @@ import { GpInput, type ItemDefinition } from '@/features/inventory'
 import { shopAdminQuery, useShopAction } from '../api'
 import { newRequestId } from '@/shared/lib/request-id'
 import { localizedName } from '@/shared/lib/translations'
+import { LoadError } from '@/shared/ui/load-error'
 
 export function CatalogueShopPicker({
   campaignId,
@@ -56,10 +57,7 @@ export function CatalogueShopPicker({
         </Text>
         {data.isPending && <Text role="status">{t('common.loading')}</Text>}
         {data.isError && (
-          <Alert color="red" role="alert">
-            {t('query.error')}
-            <Button onClick={() => void data.refetch()}>{t('common.retry')}</Button>
-          </Alert>
+          <LoadError look="line" error={data.error} onRetry={() => void data.refetch()} />
         )}
         {data.data && shops.length === 0 && <Text>{t('catalogue.noShops')}</Text>}
         <Select

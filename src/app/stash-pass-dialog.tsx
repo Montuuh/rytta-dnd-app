@@ -121,7 +121,7 @@ export function StashPassDialog({
         <Group justify="flex-end" gap="sm">
           <Button
             ref={done}
-            variant="default"
+            variant={passed === null && !nothing ? 'subtle' : 'default'}
             size="md"
             data-autofocus
             aria-disabled={writer.pending || undefined}

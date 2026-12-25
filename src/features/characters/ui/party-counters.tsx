@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { ActionIcon, Alert, Button, Group, Loader, Modal, Stack, TextInput } from '@mantine/core'
-import { Minus, Pencil, Plus } from 'lucide-react'
+import { Alert, Button, Group, Loader, Modal, Stack, TextInput } from '@mantine/core'
+import { Pencil } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useCampaign } from '@/features/campaigns'
 import { GpInput } from '@/features/inventory'
 import { formatGp, gpAmount, MAX_GP, roundGp } from '@/shared/lib/money'
 import { newRequestId } from '@/shared/lib/request-id'
 import { ReasonAudience } from '@/shared/ui/reason-audience'
+import { StepRow } from '@/shared/ui/step-row'
 import { useBackToClose } from '@/shared/ui/use-back-to-close'
-import { useLongPress } from '@/shared/ui/use-long-press'
 import { useCharacterAction, useResourceAction } from '../api'
 import type { Character } from '../domain/character'
 import { exhaustionLevels, lineFields, type LedgerField } from './party-ledger'
@@ -48,22 +48,20 @@ export function DmCounters({
   }
   const stepper = (field: 'water_units' | 'rations' | 'exhaustion') => {
     const label = t(`characters.${field}`)
+    const change = step(field)
+    const key = (by: -1 | 1) => ({
+      label: `${t(by < 0 ? 'characters.decrease' : 'characters.increase', { field: label })} · ${character.name}`,
+      title: t('characters.holdHint'),
+      onStep: () => change(by),
+      onHold: () => change(by * 5),
+    })
     return (
-      <span className="party-counter-steps">
-        <StepButton
-          delta={-1}
-          label={`${t('characters.decrease', { field: label })} · ${character.name}`}
-          disabled={values[field] <= 0}
-          step={step(field)}
-        />
-        <span className="party-counter-value">{values[field].toLocaleString(i18n.language)}</span>
-        <StepButton
-          delta={1}
-          label={`${t('characters.increase', { field: label })} · ${character.name}`}
-          disabled={values[field] >= limit(field)}
-          step={step(field)}
-        />
-      </span>
+      <StepRow
+        className="party-counter-steps"
+        value={values[field].toLocaleString(i18n.language)}
+        less={{ ...key(-1), off: values[field] <= 0 }}
+        more={{ ...key(1), off: values[field] >= limit(field) }}
+      />
     )
   }
   const exhaustion = values.exhaustion
@@ -156,39 +154,6 @@ export function DmCounters({
         />
       )}
     </>
-  )
-}
-
-function StepButton({
-  delta,
-  label,
-  disabled,
-  step,
-}: {
-  delta: 1 | -1
-  label: string
-  disabled: boolean
-  step: (amount: number) => void
-}) {
-  const { t } = useTranslation()
-  // aria-disabled (not native disabled) keeps keyboard focus on the control while the RPC runs.
-  const press = useLongPress(
-    () => !disabled && step(delta),
-    () => !disabled && step(delta * 5),
-  )
-  return (
-    <ActionIcon
-      type="button"
-      variant="default"
-      size={44}
-      className="stepper-btn"
-      aria-label={label}
-      title={t('characters.holdHint')}
-      aria-disabled={disabled || undefined}
-      {...press}
-    >
-      {delta < 0 ? <Minus size={18} aria-hidden="true" /> : <Plus size={18} aria-hidden="true" />}
-    </ActionIcon>
   )
 }
 

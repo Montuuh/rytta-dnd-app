@@ -2,8 +2,9 @@
    more), category tabs, then the items and, on wide panels, the open item beside them. */
 .item-store {
   min-width: 0;
+  container: item-store / inline-size;
 }
-.store-title {
+.item-store > .dm-panel-title {
   margin-bottom: 8px;
 }
 
@@ -134,6 +135,14 @@ html:has(.item-store) {
   flex: 1;
 }
 @media (max-width: 47.99em) {
+  .store-find {
+    /* Two over the 44 of a key: the strip of views has an edge around it. */
+    --store-control: max(46px, 2.25rem);
+  }
+  .store-sticky {
+    gap: 6px;
+    padding-block: 6px 4px;
+  }
   .store-find-second {
     gap: 6px;
   }
@@ -185,6 +194,23 @@ html:has(.item-store) {
   color: var(--app-muted);
   font-size: var(--fs-meta);
   font-variant-numeric: tabular-nums;
+}
+
+/* On a phone what is over the first item gives its room to the list: five of them in sight (RYT-271). */
+@media (max-width: 47.99em) {
+  .store-proposals {
+    min-height: 44px;
+    margin-top: 0;
+    /* The rule of the list under it closes it. */
+    border-bottom: 0;
+  }
+  .store-row,
+  .store-row > .rows-press {
+    min-height: 3.5rem;
+  }
+  .store-row > .rows-press {
+    padding-block: 0.375rem;
+  }
 }
 
 /* The items and, when an item is open on a wide panel, the pane beside them. */
@@ -293,8 +319,10 @@ html:has(.item-store) {
   height: 100%;
 }
 .store-card-main .lying-name {
-  font-family: var(--font-title);
-  font-size: var(--fs-17);
+  font-size: var(--fs-15);
+}
+.store-card-kind {
+  flex: 1 0 100%;
 }
 .store-card-main[aria-current='true'] {
   background: var(--app-select-tint);
@@ -326,11 +354,17 @@ html:has(.item-store) {
   z-index: 5;
   display: grid;
   margin-top: 12px;
-  padding: 12px 0 14px;
+  padding: 8px 0 10px;
   background: linear-gradient(to top, var(--app-bg) 82%, transparent);
 }
 .store-loot-dock .store-loot {
   height: 48px;
+}
+/* With large text it would hide a row of the few that fit: it ends the list instead. */
+@container item-store (max-width: 16rem) {
+  .store-loot-dock {
+    position: static;
+  }
 }
 
 /* RYT-184 "In your packs": the list goes on, under a heading like the command centre's. */

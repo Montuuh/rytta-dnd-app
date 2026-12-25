@@ -33,7 +33,7 @@
 .stash-place > span {
   width: 76px;
   height: 76px;
-  border-radius: 40%;
+  border-radius: 40%; /* style-ok: the shape of what is to come, not a corner */
   background: var(--wood-light);
 }
 .stash-place > span + span {
@@ -58,29 +58,5 @@
     to {
       opacity: 0.45;
     }
-  }
-}
-
-/* The inventory page with its fourth place. The switch takes two rows of two when large text no
-   longer fits four words side by side. */
-.view-switch[data-four] {
-  container: view-switch / inline-size;
-  flex-wrap: wrap;
-}
-/* A narrow phone: the four words in one row, a little closer. */
-@container view-switch (max-width: 20.5rem) {
-  .view-switch[data-four] .view-switch-label {
-    font-size: var(--fs-13);
-  }
-  .view-switch[data-four] .mantine-SegmentedControl-label {
-    padding-inline: 1px;
-  }
-}
-@container view-switch (max-width: 19rem) {
-  .view-switch[data-four] .view-switch-label {
-    font-size: var(--fs-meta);
-  }
-  .view-switch[data-four] > .mantine-SegmentedControl-control {
-    flex: 1 0 50%;
   }
 }

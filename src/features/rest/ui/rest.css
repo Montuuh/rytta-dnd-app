@@ -437,18 +437,7 @@
   gap: 10px 16px;
 }
 .rest-stepper {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding-top: 22px;
-}
-.rest-stepper-value {
-  min-width: 2ch;
-  font-weight: 700;
-  text-align: center;
-  font-family: var(--font-title);
-  font-size: var(--fs-22);
-  font-variant-numeric: lining-nums tabular-nums;
+  margin-top: 22px;
 }
 .rest-roll {
   flex: 1 1 9rem;

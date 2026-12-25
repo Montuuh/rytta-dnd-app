@@ -48,7 +48,7 @@ export const goldEn = {
   'gold.wait.insufficient_other': '{{names}} cannot pay that. Lower the amounts or untick them.',
 
   'gold.state.loading': 'Reading the purses…',
-  'gold.state.error': 'The purses could not be read. Nothing was changed.',
+  'gold.state.error': 'The purses could not be read.',
   'gold.state.forbidden': 'Only the campaign DM moves gold.',
   'gold.state.noCharactersTitle': 'No active characters',
   'gold.state.noCharactersBody':

@@ -24,5 +24,7 @@ export function healthParts(current: number, max: number, temp = 0) {
     temp: second,
     full: points > 0 && points >= max,
     empty: points === 0,
+    /** How much of the tube the maximum is: the ticks measure the maximum, not the whole. */
+    scale: Math.round((Math.max(1, max) / whole) * 1000) / 1000,
   }
 }

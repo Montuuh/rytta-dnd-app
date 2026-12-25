@@ -1,7 +1,6 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActionIcon,
-  Alert,
   Button,
   Checkbox,
   Loader,
@@ -72,6 +71,7 @@ import { BookshelfGlyph } from '@/shared/ui/glyphs/drawings/bookshelf'
 import { ChestGlyph } from '@/shared/ui/glyphs/drawings/chest'
 import { CrossedSwordsGlyph } from '@/shared/ui/glyphs/drawings/crossed-swords'
 import { RarityMark } from '@/shared/ui/rarity-mark'
+import { LoadError } from '@/shared/ui/load-error'
 import '@/shared/ui/rows.css'
 import './pack-choice.css'
 
@@ -453,14 +453,7 @@ export function PackChoice({
       </Text>
     )
   if (catalogue.isError)
-    return (
-      <Alert color="red" role="alert" mt="md">
-        {t('query.error')}{' '}
-        <Button variant="subtle" onClick={() => void catalogue.refetch()}>
-          {t('common.retry')}
-        </Button>
-      </Alert>
-    )
+    return <LoadError error={catalogue.error} onRetry={() => void catalogue.refetch()} />
   if (packs.length === 0)
     return (
       <Stack gap="xs" align="flex-start" role="status" mt="md">

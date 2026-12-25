@@ -10,6 +10,7 @@ import { newRequestId } from '@/shared/lib/request-id'
 import { localizedDescription, localizedName } from '@/shared/lib/translations'
 import { AnvilGlyph } from '@/shared/ui/glyphs/drawings/anvil'
 import { usePhone } from '@/shared/ui/use-viewport'
+import { LoadError } from '@/shared/ui/load-error'
 import {
   catalogueSearchQuery,
   takeablePackItemsQuery,
@@ -158,12 +159,11 @@ export function PlayerAddItem({
         />
         {query.isPending && <Text role="status">{t('common.loading')}</Text>}
         {query.isError && (
-          <Alert color="red" role="alert">
-            {query.error.message === 'forbidden' ? t('items.add.forbidden') : t('query.error')}{' '}
-            <Button variant="subtle" onClick={() => void query.refetch()}>
-              {t('common.retry')}
-            </Button>
-          </Alert>
+          <LoadError
+            error={query.error}
+            forbidden={t('items.add.forbidden')}
+            onRetry={() => void query.refetch()}
+          />
         )}
         {nothingToPick && (
           <Stack gap="sm">

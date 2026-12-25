@@ -27,7 +27,7 @@ export function UnsavedDialog({
       <Stack gap="md">
         {body && <Text>{body}</Text>}
         <Flex direction={{ base: 'column-reverse', xs: 'row' }} justify="flex-end" gap="sm">
-          <Button variant="default" mih={44} data-autofocus onClick={onStay}>
+          <Button variant="subtle" mih={44} data-autofocus onClick={onStay}>
             {t('cover.write.keepWriting')}
           </Button>
           <Button variant="light" mih={44} color="red" onClick={onGo}>

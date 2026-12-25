@@ -1,8 +1,10 @@
 /* RYT-270: hit points as enamel in a hollow. The ticks fall on the thresholds of the bands: a
-   quarter, a half and three quarters of a row; tenths where there is room to count them. */
+   quarter, a half and three quarters of the maximum in a row; tenths where there is room to count
+   them. Temporary points over the maximum make the tube longer (`--scale`), and the ticks closer. */
 .health-tube {
   --tube: var(--success);
   --tick: 25%;
+  --scale: 1;
   position: relative;
   display: flex;
   height: 0.75rem;
@@ -58,7 +60,8 @@
   );
 }
 .health-tube-points + .health-tube-temp {
-  box-shadow: inset 1.5px 0 0 var(--hollow);
+  /* Where a tick stands, never beside it. */
+  box-shadow: -1.5px 0 0 var(--hollow);
 }
 /* Critical: broken enamel, and a hatched hollow behind it. */
 .health-tube[data-tone='critical'] > .health-tube-points {
@@ -95,8 +98,8 @@
       color-mix(in srgb, white 12%, transparent) 1.5px 38%,
       transparent 40%
     ),
-    linear-gradient(90deg, transparent calc(100% - 1.5px), var(--leather-lip) 0) 0 0 / var(--tick)
-      100%;
+    linear-gradient(90deg, transparent calc(100% - 1.5px), var(--leather-lip) 0) 0 0 /
+      calc(var(--tick) * var(--scale)) 100%;
   box-shadow:
     inset 0 0 0 1px var(--hollow-edge),
     inset 0 2px 3px color-mix(in srgb, black 30%, transparent);

@@ -7,7 +7,6 @@ import {
   type ModalRootProps,
 } from '@mantine/core'
 import { useBackToClose } from './use-back-to-close'
-import './bottom-sheet.css'
 
 /**
  * Mantine's Modal and Drawer with phone and browser Back wired in (`useBackToClose`): Back closes

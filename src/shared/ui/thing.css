@@ -85,6 +85,12 @@
 .thing[data-small]:not(.wood *) > .thing-painting:not([data-lean]) {
   filter: saturate(0.94) contrast(1.32) brightness(1.42);
 }
+/* At the size of a list a bow or a dagger is a few dark threads: they take more light than a
+   coat, and more contrast first, or the painter's ember would come up with them. */
+.thing[data-small] > .thing-painting[data-lean='thin'],
+.thing[data-small]:not(.wood *) > .thing-painting[data-lean='thin'] {
+  filter: saturate(0.88) contrast(1.6) brightness(2.3);
+}
 .thing[data-small] .thing-photo {
   max-width: 100%;
   max-height: 100%;

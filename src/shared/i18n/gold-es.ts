@@ -49,7 +49,7 @@ export const goldEs = {
     '{{names}} no pueden pagar tanto. Baja las cantidades o desmárcalos.',
 
   'gold.state.loading': 'Leyendo las bolsas…',
-  'gold.state.error': 'No se pudieron leer las bolsas. No se cambió nada.',
+  'gold.state.error': 'No se pudieron leer las bolsas.',
   'gold.state.forbidden': 'Solo el DM de la campaña mueve el oro.',
   'gold.state.noCharactersTitle': 'No hay personajes activos',
   'gold.state.noCharactersBody':

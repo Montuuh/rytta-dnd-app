@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Button, Text, TextInput } from '@mantine/core'
+import { Button, Text, TextInput } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -10,6 +10,7 @@ import { rankSearch } from '@/shared/lib/search-rank'
 import { focusLost } from '@/shared/ui/focus-lost'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { useTouch } from '@/shared/ui/use-viewport'
+import { LoadError } from '@/shared/ui/load-error'
 import type { StashWriter } from '../api'
 import { pickLots, pile, thingName, type Thing } from '../domain/things'
 import { withCount } from './format'
@@ -174,12 +175,7 @@ export function LeaveSheet({
       </p>
       {satchel.isPending && <Text role="status">{t('common.loading')}</Text>}
       {!showsData(satchel) && (
-        <Alert color="red" role="alert">
-          {t('query.error')}{' '}
-          <Button variant="subtle" onClick={() => void satchel.refetch()}>
-            {t('common.retry')}
-          </Button>
-        </Alert>
+        <LoadError error={satchel.error} onRetry={() => void satchel.refetch()} />
       )}
       {satchel.data && things.length === 0 && (
         <Text ref={nothing} tabIndex={-1}>

@@ -58,7 +58,7 @@ export const shopsEs = {
   'shop.onlyForYou': 'Solo para ti',
   'shop.ordersAllShops': 'Tus pedidos en todas las tiendas, del más reciente al más antiguo.',
   'shop.owned': 'Tienes {{count}} en el inventario',
-  'shop.ownedEquipped': 'Tienes {{count}} en el inventario (equipado)',
+  'shop.ownedEquipped': 'Tienes {{count}} (equipado) en el inventario',
   'shop.ownedShort': 'Tienes {{count}}',
   'shop.ownedEquippedShort': 'Tienes {{count}} (equipado)',
   'shop.youOwn': 'Tienes',

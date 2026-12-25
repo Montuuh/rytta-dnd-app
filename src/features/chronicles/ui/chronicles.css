@@ -485,9 +485,8 @@ html[data-mantine-color-scheme='light'] .chr-mono {
   align-items: baseline;
   gap: 10px;
   margin: 0 0 6px;
-  font-family: var(--mantine-font-family);
-  font-size: var(--fs-meta);
-  font-weight: 700;
+  font-size: var(--fs-15);
+  font-weight: 600;
   color: var(--app-muted);
 }
 .chr-section-title > span:first-child {

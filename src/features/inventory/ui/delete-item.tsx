@@ -14,6 +14,7 @@ import './catalogue.css'
 import { newRequestId } from '@/shared/lib/request-id'
 import { BackpackGlyph } from '@/shared/ui/glyphs/drawings/backpack'
 import { ShopGlyph } from '@/shared/ui/glyphs/drawings/shop'
+import { LoadError } from '@/shared/ui/load-error'
 
 /** Confirm a storeroom delete (soft archive) with what it touches: shops lose the listing,
  * satchels keep their units, open orders block it (RYT-032). */
@@ -71,12 +72,11 @@ export function DeleteItemDialog({
           </Text>
         )}
         {impact.isError && (
-          <Alert color="red" role="alert">
-            {t('lifecycle.impactError')}{' '}
-            <Button variant="subtle" onClick={() => void impact.refetch()}>
-              {t('common.retry')}
-            </Button>
-          </Alert>
+          <LoadError
+            look="line"
+            title={t('lifecycle.impactError')}
+            onRetry={() => void impact.refetch()}
+          />
         )}
         {data && (
           <ul className="item-impact">

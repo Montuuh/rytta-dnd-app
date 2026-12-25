@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type ComponentProps } from 'react'
-import { Alert, Button, Loader, TextInput, UnstyledButton } from '@mantine/core'
+import { Button, Loader, TextInput, UnstyledButton } from '@mantine/core'
 import { Plus, RotateCw, Search, Undo2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { keepsStaleData, StaleLine, useCampaign, useCampaignView } from '@/features/campaigns'
@@ -7,6 +7,7 @@ import { LootDrawer, type InventoryPage } from '@/features/inventory'
 import { rankSearch } from '@/shared/lib/search-rank'
 import { focusLost } from '@/shared/ui/focus-lost'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
+import { LoadError } from '@/shared/ui/load-error'
 import { useStash, useStashAction } from '../api'
 import { movedName } from '../domain/moves'
 import type { StashMove } from '../domain/stash'
@@ -74,12 +75,11 @@ export function StashView({ canAct, noCharacter, Readout }: Props) {
         {query.isError ? (
           <>
             {noCharacter?.(false)}
-            <Alert color="red" role="alert">
-              {t('stash.loadError')}{' '}
-              <Button variant="subtle" onClick={() => void query.refetch()}>
-                {t('common.retry')}
-              </Button>
-            </Alert>
+            <LoadError
+              error={query.error}
+              title={t('stash.loadError')}
+              onRetry={() => void query.refetch()}
+            />
           </>
         ) : (
           <TableWaiting />

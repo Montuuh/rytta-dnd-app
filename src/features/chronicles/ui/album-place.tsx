@@ -596,7 +596,7 @@ function AlbumBody({
       >
         <Text className="user-copy">{t('chronicles.album.deleteBody')}</Text>
         <div className="chr-confirm-actions">
-          <Button variant="default" onClick={() => setDropping(null)}>
+          <Button variant="subtle" onClick={() => setDropping(null)}>
             {t('common.cancel')}
           </Button>
           <Button

@@ -54,7 +54,7 @@ export function HomebrewDeleteDialog({
             </Text>
           )}
           <Group className="gl-dialog-actions" justify="flex-end" gap="sm">
-            <Button variant="default" onClick={close} data-autofocus>
+            <Button variant="subtle" onClick={close} data-autofocus>
               {t('glossary.hb.cancel')}
             </Button>
             <Button

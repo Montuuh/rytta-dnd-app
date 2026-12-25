@@ -307,7 +307,7 @@ function QuestList({
         ) : null,
       )}
       {closed.length > 0 && (
-        <section>
+        <section className="quest-closed">
           <div className="rows">
             <div className="rows-line">
               <button

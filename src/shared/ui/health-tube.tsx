@@ -33,6 +33,7 @@ export function HealthTube({
     <span
       className={className ? `health-tube ${className}` : 'health-tube'}
       data-size={size}
+      style={parts && parts.scale < 1 ? ({ '--scale': parts.scale } as CSSProperties) : undefined}
       data-tone={parts ? tone : undefined}
       data-full={parts?.full || undefined}
       data-empty={parts?.empty || undefined}

@@ -92,11 +92,53 @@
 .bst-tiles svg {
   flex: none;
 }
+/* Forced colours take the bodies away: what is chosen is said in the system's own. */
+@media (forced-colors: active) {
+  .bst-tiles.bst-tiles .bst-tile:has(input:checked),
+  .bst-seal:has(input:checked),
+  .bst-tier[aria-pressed='true'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
 
-/* Creature types: a drawing and the name. */
+/* Creature types: a drawing and the name, on one ruled plate of two columns. Only what is chosen is a
+   key. */
 .bst-type-tiles .bst-tiles-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.75rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(8.75rem, 40%)), 1fr));
+  gap: 0;
+  padding: 0;
+  overflow: clip;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-2);
+}
+.bst-type-tiles .bst-tile {
+  border-color: transparent;
+  border-radius: 0;
+}
+/* The lines lie over the neighbour's edge, and the plate cuts those that fall outside it. */
+.bst-type-tiles .bst-tile:not(:has(input:checked)) {
+  background: none;
+  box-shadow:
+    1px 0 0 var(--hairline),
+    0 1px 0 var(--hairline);
+  color: var(--app-text);
+}
+.bst-type-tiles .bst-tile:has(input:checked) {
+  background: var(--leather-body) var(--leather-2);
+  box-shadow: var(--select-underline);
+  color: var(--leather-ink);
+}
+.bst-type-tiles .bst-tile:has(input:focus-visible) {
+  z-index: 1;
+  outline-offset: -3px;
+}
+@media (hover: hover) {
+  .bst-type-tiles .bst-tile:hover:not(:has(input:checked)) {
+    background: var(--lit);
+  }
 }
 .bst-type {
   display: flex;
@@ -268,14 +310,25 @@
   font-weight: 600;
 }
 
-/* Number dials: the value in the stat block's face between 44px steppers. */
+/* Number dials: the shared stepper around a Mantine field. */
 .bst-dial .bst-dial-input {
-  min-height: 52px;
-  font-family: var(--font-title);
-  font-size: var(--fs-22);
+  min-height: 46px;
   font-variant-numeric: lining-nums tabular-nums;
   font-weight: 700;
   text-align: center;
+}
+.bst-dial [data-position] > .amount-step {
+  width: 100%;
+  height: calc(100% - 2px);
+}
+.bst-dial [data-position='left'] > .amount-step {
+  margin-inline-start: 1px;
+  border-inline-start: 0;
+  border-radius: calc(var(--r-2) - 1px) 0 0 calc(var(--r-2) - 1px);
+}
+.bst-dial [data-position='right'] > .amount-step {
+  margin-inline-end: 1px;
+  border-inline-end: 0;
 }
 .bst-dial-title {
   display: inline-flex;
@@ -292,29 +345,9 @@
 }
 
 /* Challenge rating: a spin button over the official ratings and a ladder of where it sits. */
-.bst-cr-dial-row {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
-  align-items: center;
-  gap: 4px;
-  min-height: 52px;
-  padding: 3px;
-}
-.bst-cr-dial-value {
-  display: grid;
-  place-items: center;
-  min-height: 44px;
-  border-radius: calc(var(--r-2) - 1px);
-  font-family: var(--font-title);
-  font-size: var(--fs-22);
-  font-variant-numeric: lining-nums tabular-nums;
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: default;
-}
-.bst-cr-dial-value:focus-visible {
-  outline: 3px solid var(--app-focus);
-  outline-offset: 2px;
+.bst-cr-dial > .step-row {
+  display: flex;
+  max-width: none;
 }
 .bst-cr-ladder {
   position: relative;

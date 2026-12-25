@@ -61,8 +61,7 @@ html:has(.session-closing) {
 }
 .session-example h2 {
   margin: 0 0 6px;
-  font-family: var(--mantine-font-family);
-  font-size: var(--fs-tag);
+  font-size: var(--fs-meta);
   font-weight: 600;
   color: var(--app-muted);
 }

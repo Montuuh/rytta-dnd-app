@@ -61,6 +61,22 @@
   background: var(--leather-1);
   color: var(--leather-ink);
 }
+/* Death saves: a round green check or a square red cross, never the metal of what one has left. */
+.pip[data-saves] {
+  --save: var(--success);
+}
+.pip[data-saves='failure'] {
+  --save: var(--danger);
+}
+.pip[data-saves='failure'] .pip-mark {
+  border-radius: var(--r-2);
+}
+.pip[data-saves][data-available] .pip-mark {
+  border-color: var(--save);
+  background: var(--save);
+  box-shadow: none;
+  color: var(--page-1);
+}
 .pip-count {
   font-variant-numeric: lining-nums tabular-nums;
 }

@@ -397,9 +397,36 @@ fieldset:disabled .mantine-SegmentedControl-label {
 .mantine-Tabs-list::before {
   content: none;
 }
-.ink-segments {
+/* Tabs that do not fit never go to a second row: theirs slides, and fades where more of it waits
+   (`tabRow` in shared/ui says where). */
+.mantine-Tabs-list:not([data-orientation='vertical']),
+.ink-segments,
+.view-switch.mantine-SegmentedControl-root {
+  --fade-start: 0px;
+  --fade-end: 0px;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+:is(.mantine-Tabs-list, .ink-segments, .view-switch)::-webkit-scrollbar {
+  display: none;
+}
+:is(.mantine-Tabs-list, .ink-segments, .view-switch)[data-slides] {
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 var(--fade-start),
+    #000 calc(100% - var(--fade-end)),
+    transparent
+  );
+}
+:is(.mantine-Tabs-list, .ink-segments, .view-switch)[data-moved] {
+  --fade-start: 2.5rem;
+}
+:is(.mantine-Tabs-list, .ink-segments, .view-switch)[data-more] {
+  --fade-end: 2.5rem;
 }
 .mantine-Tabs-tab,
 .ink-segments > * {
@@ -414,12 +441,13 @@ fieldset:disabled .mantine-SegmentedControl-label {
 }
 .ink-segments > * {
   display: inline-flex;
-  flex: 1 1 auto;
+  flex: 1 0 auto;
   align-items: center;
   justify-content: center;
   gap: 6px;
   padding: 0 16px;
   font-family: inherit;
+  white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
 }
@@ -428,7 +456,8 @@ fieldset:disabled .mantine-SegmentedControl-label {
   color: var(--app-text);
 }
 .mantine-Tabs-tab[data-active]::after,
-.ink-segments > [aria-current]:not([aria-current='false'])::after {
+.ink-segments > [aria-current]:not([aria-current='false'])::after,
+.view-switch .mantine-SegmentedControl-label[data-active]::after {
   content: '';
   position: absolute;
   inset: auto 8px 0;
@@ -455,13 +484,15 @@ fieldset:disabled .mantine-SegmentedControl-label {
   border-radius: var(--r-2);
   outline-offset: -4px;
 }
-.view-switch .mantine-SegmentedControl-indicator,
+/* Its marker is the one above, not the ground that slides under the keys of a filter. */
+.view-switch .mantine-SegmentedControl-indicator {
+  display: none;
+}
 .view-switch .mantine-SegmentedControl-label[data-active]::before {
-  background:
-    var(--metal-body) center bottom / calc(100% - 16px) 5px no-repeat,
-    linear-gradient(var(--metal-edge), var(--metal-edge)) center bottom / calc(100% - 14px) 6px
-      no-repeat;
-  box-shadow: none;
+  content: none;
+}
+.view-switch > .mantine-SegmentedControl-control {
+  flex: 1 0 auto;
 }
 .view-switch .mantine-SegmentedControl-label.mantine-SegmentedControl-label {
   box-shadow: none;
@@ -576,6 +607,10 @@ html[data-mantine-color-scheme] .mantine-Input-wrapper[data-variant='default'] {
     0 1px 0 var(--leather-lip);
   color: var(--hollow);
 }
+/* Mantine's dot on it would be a third mark, and says nothing. */
+.mantine-Switch-thumb::before {
+  content: none;
+}
 .mantine-Switch-track::before {
   content: '';
   position: absolute;
@@ -660,6 +695,18 @@ html[data-mantine-color-scheme] .mantine-Input-wrapper[data-variant='default'] {
   outline-offset: 2px;
 }
 
+/* A drawer that rises from the foot of the window is a sheet of the page's surface, as tall as what it
+   holds or as its owner says, and never the whole screen (theme.ts gives the class). What takes the
+   ground of its place inside it (a foot that stays, a list of paintings) takes this one. */
+.bottom-sheet .mantine-Drawer-content {
+  --mantine-color-body: var(--app-surface);
+  max-height: 92dvh;
+  border-radius: var(--r-3) var(--r-3) 0 0;
+}
+:where(.bottom-sheet) .mantine-Drawer-body {
+  padding-bottom: max(var(--mb-padding, var(--mantine-spacing-md)), env(safe-area-inset-bottom));
+}
+
 /* What a dialog is about is a title. */
 .mantine-Modal-title,
 .mantine-Drawer-title {
@@ -692,4 +739,40 @@ html[data-mantine-color-scheme] .mantine-Input-wrapper[data-variant='default'] {
 }
 .mantine-Loader-root {
   --loader-color: var(--mark);
+}
+
+/* Forced colours take every body, shade and mark away: what is chosen is said in the system's own. */
+@media (forced-colors: active) {
+  :is(.btn-metal, .btn-leather, .btn-quiet)[aria-pressed='true'],
+  .key-strip
+    > :is(
+      [aria-pressed='true'],
+      [aria-current]:not([aria-current='false']),
+      [aria-selected='true'],
+      [aria-checked='true']
+    ):not(.mantine-Chip-root),
+  .key-strip > .mantine-Chip-root .mantine-Chip-label[data-checked]:not([data-disabled]),
+  .mantine-Chip-label[data-checked]:not([data-disabled]),
+  .mantine-SegmentedControl-label[data-active]:where(:not(.view-switch *)) {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .key-strip > * + *,
+  .mantine-SegmentedControl-control:not(:first-of-type) {
+    border-inline-start: 1px solid CanvasText;
+  }
+  .mantine-Tabs-tab[data-active]::after,
+  .ink-segments > [aria-current]:not([aria-current='false'])::after,
+  .view-switch .mantine-SegmentedControl-label[data-active]::after {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+  .mantine-Switch-thumb {
+    border: 1px solid CanvasText;
+  }
+  .mantine-Switch-input:checked + .mantine-Switch-track .mantine-Switch-thumb {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
 }

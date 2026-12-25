@@ -52,7 +52,7 @@ import { SubclassFields } from './subclass-fields'
 import { useFaceEmblemOf } from '../class-emblem'
 import { HpField } from '../hp-field'
 import { HealthTube } from '@/shared/ui/health-tube'
-import { deathState, toneOf } from './hp-tone'
+import { deathState, deathWords, toneOf } from './hp-tone'
 import { Pips } from './pips'
 import { HpDialog, type HpMode } from './vitals-panel'
 import { Stepper } from './widgets'
@@ -365,10 +365,7 @@ export function SheetHero(props: HeroProps) {
           aria-labelledby="sheet-dying"
         >
           <p id="sheet-dying" className="sheet-dying-state" role="status">
-            {t(`sheet.deathState.${deathState(vitals)}`, {
-              successes: vitals.death_successes,
-              failures: vitals.death_failures,
-            })}
+            {deathWords(t, vitals)}
           </p>
           {(['death_successes', 'death_failures'] as const).map((field) => {
             const label = t(field === 'death_successes' ? 'sheet.successes' : 'sheet.failures')
@@ -377,6 +374,7 @@ export function SheetHero(props: HeroProps) {
                 <span className="sheet-dying-label">{label}</span>
                 <Pips
                   max={3}
+                  saves={field === 'death_successes' ? 'success' : 'failure'}
                   used={3 - vitals[field]}
                   disabled={!canEdit}
                   spendLabel={`${label}: −1`}

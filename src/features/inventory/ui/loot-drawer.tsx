@@ -52,6 +52,7 @@ import { NoCharacters } from './no-characters'
 import { Stepper } from './stepper'
 import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
 import { ChestGlyph } from '@/shared/ui/glyphs/drawings/chest'
+import { LoadError } from '@/shared/ui/load-error'
 import '@/shared/ui/rows.css'
 import './loot-drawer.css'
 
@@ -77,7 +78,7 @@ function BatchPicker({
         <Text>{t('loot.deleteHint')}</Text>
         {remove.isError && <Alert role="alert">{t('query.error')}</Alert>}
         <Group>
-          <Button variant="default" disabled={remove.isPending} onClick={() => setDeleting(null)}>
+          <Button variant="subtle" disabled={remove.isPending} onClick={() => setDeleting(null)}>
             {t('common.cancel')}
           </Button>
           <Button
@@ -102,12 +103,7 @@ function BatchPicker({
       <Title order={3}>{t('loot.saved')}</Title>
       {batches.isPending && <Text role="status">{t('common.loading')}</Text>}
       {batches.isError && (
-        <Alert role="alert">
-          {t('query.error')}{' '}
-          <Button variant="subtle" onClick={() => void batches.refetch()}>
-            {t('common.retry')}
-          </Button>
-        </Alert>
+        <LoadError look="line" error={batches.error} onRetry={() => void batches.refetch()} />
       )}
       {batches.data?.length === 0 && <Text>{t('loot.noBatches')}</Text>}
       {batches.data && batches.data.length > 0 && (
@@ -496,12 +492,7 @@ export function LootDrawer({
       ) : (
         <div className="loot-view" ref={view}>
           {roster.isError && (
-            <Alert role="alert">
-              {t('query.error')}{' '}
-              <Button variant="subtle" onClick={() => void roster.refetch()}>
-                {t('common.retry')}
-              </Button>
-            </Alert>
+            <LoadError look="line" error={roster.error} onRetry={() => void roster.refetch()} />
           )}
           {roster.isPending && <Text role="status">{t('common.loading')}</Text>}
           {lines.map((line) => {

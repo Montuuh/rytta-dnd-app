@@ -33,6 +33,7 @@ import { useItemText } from './item-text'
 import { Stepper } from './stepper'
 import { GiftGlyph } from '@/shared/ui/glyphs/drawings/gift'
 import { ShopGlyph } from '@/shared/ui/glyphs/drawings/shop'
+import { LoadError } from '@/shared/ui/load-error'
 import './item-sheet.css'
 
 /**
@@ -267,12 +268,7 @@ export function ItemSheet({
         />
         {roster.isPending && <Text role="status">{t('common.loading')}</Text>}
         {roster.isError && (
-          <Alert color="red" role="alert">
-            {t('query.error')}{' '}
-            <Button variant="subtle" onClick={() => void roster.refetch()}>
-              {t('common.retry')}
-            </Button>
-          </Alert>
+          <LoadError look="line" error={roster.error} onRetry={() => void roster.refetch()} />
         )}
         {characters.length > 0 && (
           <div className="give-chars">

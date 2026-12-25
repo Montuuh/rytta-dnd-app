@@ -60,7 +60,7 @@ import { charactersQuery, playLockQuery, sheetQuery, useSheetAction } from '../.
 import { syncChanges, syncProgression } from '../../domain/progression'
 import { LeaveDialog } from '../leave-guard'
 import { useLeaveGuard } from '@/shared/ui/use-leave-guard'
-import { deathState } from './hp-tone'
+import { deathWords } from './hp-tone'
 import { useResourceNames, useTrackerLabel } from '../resource-names'
 import { useSubmitGuard } from '../use-submit-guard'
 import { tarotPackRef } from '../../domain/tarot'
@@ -1565,10 +1565,7 @@ function useGlance(props: PanelProps, exhaustion: number | undefined): Record<Ti
         : exhaustion
           ? t('sheet.exhaustion', { value: exhaustion })
           : vitals.current_hp === 0
-            ? t(`sheet.deathState.${deathState(vitals)}`, {
-                successes: vitals.death_successes,
-                failures: vitals.death_failures,
-              })
+            ? deathWords(t, vitals)
             : t('sheet.noConditions'),
     spells: casting
       ? t('panel.glance.spells', {

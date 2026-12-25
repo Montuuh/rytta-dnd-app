@@ -33,15 +33,19 @@ stays as it was.
    so that a stylesheet can reach them.
 5. **Titles are in Literata**, already served for the book, by one token (`--font-title`). For titles its line box is
    declared as tall as its letters: by its own measures it is half as tall again, and a title that hides what overflows
-   would lose the tail of a "g". While it arrives, Georgia or Noto Serif stand for it with their width and lines
+   would lose the tail of a "g" (such a title also keeps a tenth of its size under it, for the engines that ignore
+   those measures, as older Safari does). While it arrives, Georgia or Noto Serif stand for it with their width and lines
    adjusted to the same measures, so nothing moves. It is not preloaded, as Inter is not. The book and the summaries
    keep the face by its own measures (`--font-book`), and the papers shown to the table keep theirs.
 6. **The things of the game are silhouettes from game-icons.net** (CC BY 3.0), one drawing for one concept in every
    screen, written as small modules by `scripts/glyphs`; their authors are credited in the application and in
    [glyph credits](../glyph-credits.md). The verbs of the interface (search, add, close) stay Lucide.
 7. **Measures are few and checked**: three corners and a round one, three heights of shadow, one scale of letters.
-   `scripts/check-style.mjs`, in `npm run check:fast`, refuses literals, literal colours and shadows, and the accent as
-   an ink. The papers shown to the table are the exception: they have their own ink in every theme.
+   `scripts/check-style.mjs`, in `npm run check:fast`, refuses literals, literal colours (also by their names) and
+   shadows, sizes of letters in shares of the window or of the text, corners in shares of their box, and the accent as
+   an ink. It lets pass, on purpose, `50%` (a circle), and letters in `em` or `cqi`: a mark follows the size of the
+   text it stands in, and an initial that of its disc. The papers shown to the table are the exception: they have
+   their own ink in every theme.
 8. **What a notice says by its colour is in the theme's inks**: `theme.ts` gives Mantine's red, yellow, blue and green
    the application's `--danger`, `--warn`, `--info` and `--success`.
 

@@ -334,7 +334,7 @@ test.describe('without connection', () => {
     await page.route(backend, unreachable)
     await context.setOffline(true)
     await page.reload()
-    await expect(page.locator('.offline-placeholder')).toBeVisible()
+    await expect(page.locator('.load-error')).toBeVisible()
     await page.locator('header [data-cheat-trigger]').click()
     await tab(page, 'Pruebas').click()
     await expect(checks(page)).toContainText('Sin conexión: falta el grupo')

@@ -1598,32 +1598,34 @@ function EditorBody({
             </Button>
           )}
           {phone ? (
-            <Menu position="bottom-end" withinPortal>
-              <Menu.Target>
-                <Button
-                  variant="default"
-                  leftSection={<LayoutPanelLeft size={18} aria-hidden="true" />}
-                >
-                  {t('tabletop.panels')}
-                </Button>
-              </Menu.Target>
-              <Menu.Dropdown>
-                {panels.map(({ key, icon: Icon }) => (
-                  <Menu.Item
-                    key={key}
-                    leftSection={<Icon size={18} aria-hidden="true" />}
-                    onClick={() => setPanel(key)}
+            // One plate: the screen's key never takes a row of the map for itself.
+            <div className="tt-head-keys btn-split">
+              <Menu position="bottom-end" withinPortal>
+                <Menu.Target>
+                  <Button
+                    variant="default"
+                    leftSection={<LayoutPanelLeft size={18} aria-hidden="true" />}
                   >
-                    {t(`tabletop.panel.${key}`)}
-                  </Menu.Item>
-                ))}
-              </Menu.Dropdown>
-            </Menu>
-          ) : null}
-          <TableProjectionButton
-            campaignId={campaignId}
-            short={phone ? t('combat.view.screen') : undefined}
-          />
+                    {t('tabletop.panels')}
+                  </Button>
+                </Menu.Target>
+                <Menu.Dropdown>
+                  {panels.map(({ key, icon: Icon }) => (
+                    <Menu.Item
+                      key={key}
+                      leftSection={<Icon size={18} aria-hidden="true" />}
+                      onClick={() => setPanel(key)}
+                    >
+                      {t(`tabletop.panel.${key}`)}
+                    </Menu.Item>
+                  ))}
+                </Menu.Dropdown>
+              </Menu>
+              <TableProjectionButton campaignId={campaignId} bare />
+            </div>
+          ) : (
+            <TableProjectionButton campaignId={campaignId} />
+          )}
         </div>
       </header>
       {stale && (

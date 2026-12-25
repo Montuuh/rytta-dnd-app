@@ -1,6 +1,5 @@
 // RYT-208: the Treasury. Sentences name their subjects; amounts arrive formatted ("50 gp").
 export const economyEn = {
-  'economy.title': 'Treasury',
   'economy.gp': '{{value}} gp',
   'economy.at': '{{price}} at {{where}}',
   'economy.level': 'Party level {{level}}',
@@ -8,7 +7,7 @@ export const economyEn = {
   'economy.levelNone': 'The party has no level, and without one the purses are not drawn:',
   'economy.levelSet': 'Set the level',
   'economy.loading': 'Reading the treasury…',
-  'economy.error': 'The treasury could not be read. Nothing was changed.',
+  'economy.error': 'The treasury could not be read.',
   'economy.forbidden': 'Only the campaign DM opens the treasury.',
   'economy.partialPart.characters': 'the characters',
   'economy.partialPart.definitions': 'the items',

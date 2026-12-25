@@ -3,12 +3,13 @@ import { Chip, Group, SegmentedControl, Stack } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
-import { QueryFeedback, showsData, StaleLine, useCampaign } from '@/features/campaigns'
+import { showsData, StaleLine, useCampaign } from '@/features/campaigns'
 import { RefreshControl } from '@/shared/ui/refresh-control'
 import { liveOrders, ordersQuery } from '../api'
 import { isOpenOrder, type ShopAction, type ShopAdmin } from '../domain/shops'
 import { OrderCard } from './orders'
 import { EmptyNote } from './visuals'
+import { ShopLoad } from './shop-load'
 import { ScrollGlyph } from '@/shared/ui/glyphs/drawings/scroll'
 
 type View = 'needs' | 'awaiting' | 'history'
@@ -117,11 +118,11 @@ export function Ledger({
         </Chip.Group>
       )}
       <StaleLine queries={[orders]} />
-      <QueryFeedback
+      <ShopLoad
         pending={orders.isPending}
-        error={!showsData(orders)}
-        cause={orders.error}
-        retry={() => void orders.refetch()}
+        failed={!showsData(orders)}
+        error={orders.error}
+        onRetry={() => void orders.refetch()}
       />
       {orders.data && list.length === 0 && (
         <EmptyNote icon={ScrollGlyph}>{t(`admin.ledger.empty.${view}`)}</EmptyNote>

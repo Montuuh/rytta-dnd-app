@@ -323,7 +323,7 @@ export function CharterSheet({
           </Alert>
         )}
         <Group justify="flex-end" gap="sm">
-          <Button variant="default" onClick={close} disabled={save.isPending}>
+          <Button variant="subtle" onClick={close} disabled={save.isPending}>
             {t('action.cancel')}
           </Button>
           <Button type="submit" loading={save.isPending} disabled={unchanged || duplicate}>

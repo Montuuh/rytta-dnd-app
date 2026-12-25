@@ -298,12 +298,15 @@ export function RestPanel({
       >
         <Accordion.Control
           icon={
-            <PersonToken
-              campaignId={campaignId}
-              characterId={person.id}
-              name={person.name}
-              size={36}
-            />
+            // The control says the name.
+            <span aria-hidden="true">
+              <PersonToken
+                campaignId={campaignId}
+                characterId={person.id}
+                name={person.name}
+                size={36}
+              />
+            </span>
           }
         >
           <span className="rest-person-name user-copy">

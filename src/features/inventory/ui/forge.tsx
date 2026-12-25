@@ -1263,7 +1263,7 @@ export function Forge({
         <Stack gap="md">
           <Text>{t('forge.discardBody')}</Text>
           <Group justify="flex-end" gap="sm">
-            <Button variant="default" data-autofocus onClick={keepEditing}>
+            <Button variant="subtle" data-autofocus onClick={keepEditing}>
               {t('forge.keepEditing')}
             </Button>
             <Button color="red" variant="light" onClick={onClose}>

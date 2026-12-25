@@ -1233,7 +1233,7 @@ export function NewElementEditor({
             <Text size="sm" role="status" className="thr-new-waiting">
               {waiting ? t('threads.new.waiting') : null}
             </Text>
-            <Button variant="default" onClick={onClose}>
+            <Button variant="subtle" onClick={onClose}>
               {t('common.cancel')}
             </Button>
             <Button type="submit" loading={busy} disabled={!text.trim()}>

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { Alert, Button, Text, UnstyledButton } from '@mantine/core'
+import { Alert, Button, Text, UnstyledButton, useComputedColorScheme } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { Camera, ImageUp, SmartphoneNfc, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -88,6 +88,8 @@ export function PortraitPlate({
   const loading = path === undefined || firstRead(url) || (!src && emblem === 'waiting')
   // A portrait on its way is preceded by nothing that would then give way to it.
   const painted = src || loading ? null : badge.src
+  // An emblem is painted on dark: in the light themes what lies on it takes the dark materials.
+  const dark = useComputedColorScheme('dark') === 'light' && !!painted
   // Focus goes back to the plate, or to the camera once the portrait is gone; after a change it
   // waits for the new picture to load.
   const wantFocus = useRef(false)
@@ -148,7 +150,7 @@ export function PortraitPlate({
   }
   return (
     <div
-      className={`portrait-plate ${className ?? ''}`}
+      className={`portrait-plate${dark ? ' dark-ground' : ''} ${className ?? ''}`}
       data-empty={!src || undefined}
       data-emblem={painted ? '' : undefined}
       data-fit={fit}
@@ -287,7 +289,7 @@ export function PortraitPlate({
                     </Button>
                     <Button
                       ref={keep}
-                      variant="default"
+                      variant="subtle"
                       aria-describedby={askId}
                       onClick={() => ask(false)}
                     >

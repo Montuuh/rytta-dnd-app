@@ -201,21 +201,6 @@
   transform: rotate(45deg);
 }
 
-/* The shared stepper around a value that is not typed. */
-.tr-stepper {
-  width: auto;
-  max-width: none;
-}
-.tr-stepper-value {
-  display: grid;
-  flex: 1;
-  place-items: center;
-  min-width: 64px;
-  padding: 0 8px;
-  box-shadow: var(--hollow-shadow);
-  font-weight: 700;
-}
-
 /* The sheet. */
 .eco-drawer {
   display: flex;

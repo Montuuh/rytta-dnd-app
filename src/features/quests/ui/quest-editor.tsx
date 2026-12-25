@@ -415,7 +415,7 @@ export function QuestEditor({
             </>
           )}
           {!quest && onCancel && (
-            <Button variant="default" disabled={save.isPending} onClick={onCancel}>
+            <Button variant="subtle" disabled={save.isPending} onClick={onCancel}>
               {t('common.cancel')}
             </Button>
           )}
@@ -454,7 +454,7 @@ export function QuestEditor({
             )}
             <Group justify="flex-end" gap="sm">
               <Button
-                variant="default"
+                variant="subtle"
                 onClick={() => setConfirming(false)}
                 disabled={remove.isPending}
               >

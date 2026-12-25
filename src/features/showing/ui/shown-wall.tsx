@@ -356,7 +356,7 @@ export function ShownWall({ campaignId, asPlayer }: ShownWallProps): ReactNode {
             </Text>
           )}
           <Group justify="flex-end">
-            <Button variant="default" data-autofocus onClick={stopAsking}>
+            <Button variant="subtle" data-autofocus onClick={stopAsking}>
               {t('common.cancel')}
             </Button>
             <Button

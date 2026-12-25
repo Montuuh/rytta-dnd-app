@@ -79,7 +79,10 @@ export function CampaignSettingsBlock({
   })
   return (
     // From 75em the side list of panels holds them all: this row is not drawn there.
-    <section aria-labelledby="dm-home-settings" className="dm-home-block dm-in-side-nav">
+    <section
+      aria-labelledby="dm-home-settings"
+      className="dm-home-block dm-home-settings dm-in-side-nav"
+    >
       <h2 id="dm-home-settings" className="visually-hidden">
         {t('centre.settings.title')}
       </h2>
@@ -114,8 +117,6 @@ export function CampaignSettingsBlock({
         position={wide ? 'right' : 'bottom'}
         size={wide ? '24rem' : 'auto'}
         title={t('centre.settings.title')}
-        className="bottom-sheet"
-        data-position={wide ? 'right' : 'bottom'}
         returnFocus={false}
         // One Escape, one sheet.
         closeOnEscape={!coverOpen}

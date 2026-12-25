@@ -328,7 +328,7 @@
 }
 
 .roster-archived.mantine-Accordion-root {
-  border-block: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
 }
 .roster-archived .mantine-Accordion-item {
   border: 0;

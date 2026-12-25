@@ -1930,3 +1930,55 @@ test.describe('RYT-262 the cover of the campaign', () => {
       await shot('notice')
     })
 })
+
+test('RYT-272 every panel says its name alike: its silhouette and the face of the titles', async ({
+  page,
+}, info) => {
+  await identityFixture(page, { party: true, modules: ['party', 'inventory'] })
+  await page.goto(home)
+  const phone = info.project.name.endsWith('mobile')
+  const looks = new Set<string>()
+  for (const panel of [
+    'bestiary',
+    'items',
+    'members',
+    'treasury',
+    'modules',
+    'dice',
+    'content',
+    'ai',
+    'audit',
+  ]) {
+    await page.goto(`${home}/members?panel=${panel}`)
+    const title = page.locator('.dm-panel-title')
+    await expect(title.getByRole('heading', { level: 2 }), panel).toBeAttached()
+    const shown = phone ? page.locator('.dm-switcher') : title
+    await expect(shown.locator('svg').first(), panel).toBeVisible()
+    looks.add(
+      await shown.locator(phone ? '.dm-switcher-name' : 'h2').evaluate((node) => {
+        const { fontFamily, fontSize, fontWeight, color } = getComputedStyle(node)
+        return [fontFamily, fontSize, fontWeight, color].join(' | ')
+      }),
+    )
+  }
+  expect([...looks]).toHaveLength(1)
+  expect([...looks][0]).toContain('Literata')
+})
+
+test('RYT-272 the journal’s key says which was the last fight', async ({ page }) => {
+  await world(page)
+  await page.route('**/rest/v1/rpc/get_session_continuity', (route) =>
+    json(route, {
+      lastEncounter: { id: encounterId, name: 'Emboscada en el muelle' },
+      privateNote: '',
+      nextScene: '',
+      pendingReward: '',
+      sharedRecap: '',
+      hasSummary: false,
+      revision: 0,
+    }),
+  )
+  await page.goto(home)
+  const journal = page.getByRole('link', { name: /^Diario de sesión/ })
+  await expect(journal.getByText('Última: Emboscada en el muelle')).toBeVisible()
+})

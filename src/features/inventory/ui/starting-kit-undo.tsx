@@ -177,7 +177,7 @@ export function StartingKitUndo({
               ref={cancel}
               // Mantine closes the sheet around on Escape unless the key's target says otherwise.
               data-mantine-stop-propagation="true"
-              variant="default"
+              variant="subtle"
               aria-disabled={undo.isPending || undefined}
               onClick={() => {
                 if (undo.isPending) return

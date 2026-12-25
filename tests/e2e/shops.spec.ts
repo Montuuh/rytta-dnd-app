@@ -256,6 +256,11 @@ test('RYT-098 the DM stock row keeps its picture beside the button that opens th
   await expect(main).toHaveAttribute('aria-expanded', 'false')
   await main.click()
   await expect(main).toHaveAttribute('aria-expanded', 'true')
+  // RYT-271: a painting of the application is not a button: pressing it is pressing its line.
+  const potion = page.locator('.stock-row', { hasText: 'Poción de curación' })
+  const art = (await potion.locator('.stock-row-art').boundingBox())!
+  await page.mouse.click(art.x + art.width / 2, art.y + art.height / 2)
+  await expect(potion.locator('.stock-row-main')).toHaveAttribute('aria-expanded', 'true')
 })
 
 test('a Player without the shops module sees why', async ({ page }) => {
@@ -780,4 +785,130 @@ test('RYT-170 the shelf and the cart show the painting of an SRD item', async ({
   await cartButton(page, '1').click()
   const cart = page.getByRole('dialog', { name: 'Carrito' })
   await expect(cart.locator('img').first()).toHaveAttribute('src', painting)
+})
+
+/** The ground each one is drawn with, as the system's colours leave it. */
+const grounds = (page: Page, selector: string) =>
+  page
+    .locator(selector)
+    .evaluateAll((all) => all.map((one) => getComputedStyle(one).backgroundColor))
+
+test('RYT-270 with forced colours what is chosen is not drawn as the rest', async ({ page }) => {
+  const fixture = await identityFixture(page, { inventory: true })
+  await shopsFixture(page, fixture)
+  await page.emulateMedia({ reducedMotion: 'reduce', forcedColors: 'active' })
+  await page.goto(shops)
+  await expect(page.locator('.stock-row').first()).toBeVisible()
+  const highlight = await page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement('i'))
+    probe.style.cssText = 'forced-color-adjust: none; background: Highlight'
+    const colour = getComputedStyle(probe).backgroundColor
+    probe.remove()
+    return colour
+  })
+  const only = async (chosen: string, rest: string) => {
+    expect(await grounds(page, chosen), chosen).toEqual([highlight])
+    const others = await grounds(page, rest)
+    expect(others.length, rest).toBeGreaterThan(0)
+    expect(others, rest).not.toContain(highlight)
+  }
+  // The marker of the open tab, of Mantine and of a row of links or buttons.
+  for (const open of ['.mantine-Tabs-tab[data-active]', '.ink-segments > [aria-current="true"]'])
+    expect(
+      await page
+        .locator(open)
+        .first()
+        .evaluate((tab) => getComputedStyle(tab, '::after').backgroundColor),
+      open,
+    ).toBe(highlight)
+  await page.getByText('Ajustes de tienda', { exact: true }).click()
+  const seen = page.getByRole('radiogroup', { name: 'Quién ve la tienda' })
+  await seen.getByText('Algunos personajes', { exact: true }).click()
+  // A segmented control.
+  await expect(seen.locator('label[data-active]')).toHaveCSS('background-color', highlight)
+  for (const label of await seen.locator('label:not([data-active])').all())
+    await expect(label).not.toHaveCSS('background-color', highlight)
+  // Chips one by one.
+  const chips = page.locator('.shop-controls .mantine-Chip-label')
+  await expect(chips.first()).not.toHaveCSS('background-color', highlight)
+  await chips.first().click()
+  await expect(chips.first()).toHaveCSS('background-color', highlight)
+  // The kinds of a new shop.
+  await page.getByRole('button', { name: 'Nueva tienda' }).click()
+  await page.getByRole('radio', { name: /Taberna y posada/ }).check()
+  await only('.type-tile:has(:checked)', '.type-tile:not(:has(:checked))')
+  // A strip of chips.
+  await page.goto(`${shops}?tab=ledger`)
+  await expect(page.locator('.key-strip .mantine-Chip-label').first()).toBeVisible()
+  await only(
+    '.key-strip .mantine-Chip-label[data-checked]',
+    '.key-strip .mantine-Chip-label:not([data-checked])',
+  )
+})
+
+test('RYT-271 tabs that do not fit stay in one row and the open one is in sight', async ({
+  page,
+}, info) => {
+  const fixture = await identityFixture(page, {
+    player: true,
+    sheet: 'complete',
+    inventory: true,
+    modules,
+  })
+  await shopsFixture(page, fixture)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(`${shops}?tab=orders`)
+  const row = page.getByRole('tablist').first()
+  const tabs = row.getByRole('tab')
+  await expect(tabs).toHaveCount(3)
+  await page.addStyleTag({ content: 'html { font-size: 150%; }' })
+  const tops = await tabs.evaluateAll((all) => all.map((tab) => tab.getBoundingClientRect().top))
+  expect(new Set(tops).size).toBe(1)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  const inside = (name: RegExp) =>
+    row.getByRole('tab', { name }).evaluate((tab) => {
+      const [box, place] = [tab.getBoundingClientRect(), tab.parentElement!.getBoundingClientRect()]
+      return box.left >= place.left - 1 && box.right <= place.right + 1
+    })
+  await expect.poll(() => inside(/pedidos/i)).toBe(true)
+  if (!info.project.name.endsWith('mobile')) return
+  // More waits at the start: the row fades there and not at its end.
+  await expect(row).toHaveAttribute('data-moved')
+  await expect(row).not.toHaveAttribute('data-more')
+  await page.getByRole('tab', { name: 'Comprar' }).focus()
+  await page.keyboard.press('Enter')
+  await expect.poll(() => inside(/^Comprar/)).toBe(true)
+  await expect(row).toHaveAttribute('data-more')
+})
+
+test('RYT-271 what could not be loaded says so in one way, and Retry brings it', async ({
+  page,
+}) => {
+  const fixture = await identityFixture(page, {
+    player: true,
+    sheet: 'complete',
+    inventory: true,
+    modules,
+  })
+  await shopsFixture(page, fixture)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  let broken = true
+  const refuse = (route: import('@playwright/test').Route) =>
+    broken ? route.fulfill({ status: 500, json: { message: 'x' } }) : route.fallback()
+  await page.route(/\/rpc\/[a-z_]*(storefront|shops?)[a-z_]*/, refuse)
+  await page.route('**/rest/v1/inventory_items**', refuse)
+  for (const url of [shops, `./campaign/${campaignId}/inventory`]) {
+    broken = true
+    await page.goto(url)
+    const failure = page.locator('.load-error')
+    await expect(failure).toHaveRole('alert', { timeout: 30_000 })
+    await expect(failure).toHaveCount(1)
+    await expect(failure).toContainText('No se pudo cargar esta información.')
+    await expect(failure).toContainText('Comprueba la conexión y vuelve a intentarlo.')
+    await expect(page.locator('main .mantine-Alert-root')).toHaveCount(0)
+    await audit(page, `load-error-${url.split('/').pop()}.png`)
+    broken = false
+    await failure.getByRole('button', { name: 'Reintentar' }).click()
+    await expect(failure).toHaveCount(0)
+  }
 })

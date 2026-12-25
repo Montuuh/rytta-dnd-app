@@ -237,6 +237,9 @@ export function StoreCards(props: ViewProps) {
                     <span className="visually-hidden"> · {t('items.template.mark')}</span>
                   )}
                   <span className="store-card-foot">
+                    <span className="store-card-kind">
+                      {t(`inventory.category.${item.category}`)}
+                    </span>
                     <span className="store-value" data-empty={item.value_gp === null || undefined}>
                       {text.price(item)}
                     </span>

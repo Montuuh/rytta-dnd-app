@@ -1,6 +1,6 @@
 import { useId, useState, type KeyboardEvent, type ReactNode, type Ref } from 'react'
-import { ActionIcon, NumberInput } from '@mantine/core'
-import { Bookmark, Minus, Plus, type LucideIcon } from 'lucide-react'
+import { NumberInput } from '@mantine/core'
+import { Bookmark, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   challengeRatings,
@@ -9,7 +9,7 @@ import {
   type CreatureSize,
   type CreatureType,
 } from '@/features/bestiary'
-import { useLongPress } from '@/shared/ui/use-long-press'
+import { StepKey, StepRow } from '@/shared/ui/step-row'
 import { typeGlyphs } from './bestiary-glyphs'
 import { Token } from './token'
 import './bestiary-widgets.css'
@@ -223,35 +223,6 @@ export function SideToggle({
   )
 }
 
-function StepButton({
-  label,
-  disabled,
-  onStep,
-  children,
-}: {
-  label: string
-  disabled: boolean
-  onStep: (by: 1 | 5) => void
-  children: ReactNode
-}) {
-  const press = useLongPress(
-    () => onStep(1),
-    () => onStep(5),
-  )
-  return (
-    <ActionIcon
-      variant="subtle"
-      size={44}
-      className="bst-dial-step"
-      disabled={disabled}
-      aria-label={label}
-      {...press}
-    >
-      {children}
-    </ActionIcon>
-  )
-}
-
 /**
  * A number dial: the typed value in a large serif face between 44px steppers. A short press
  * steps by one, holding a stepper steps by five.
@@ -345,27 +316,27 @@ export function NumberDial({
             }
           : undefined
       }
-      leftSectionWidth={48}
-      rightSectionWidth={48}
+      leftSectionWidth={46}
+      rightSectionWidth={46}
       leftSectionPointerEvents="all"
       rightSectionPointerEvents="all"
       leftSection={
-        <StepButton
+        <StepKey
+          by={-1}
           label={t('bestiary.dial.less', { label: name })}
-          disabled={current <= min}
-          onStep={(by) => step(-by)}
-        >
-          <Minus size={18} aria-hidden="true" />
-        </StepButton>
+          off={current <= min}
+          onStep={() => step(-1)}
+          onHold={() => step(-5)}
+        />
       }
       rightSection={
-        <StepButton
+        <StepKey
+          by={1}
           label={t('bestiary.dial.more', { label: name })}
-          disabled={current >= max}
-          onStep={(by) => step(by)}
-        >
-          <Plus size={18} aria-hidden="true" />
-        </StepButton>
+          off={current >= max}
+          onStep={() => step(1)}
+          onHold={() => step(5)}
+        />
       }
     />
   )
@@ -423,18 +394,24 @@ export function CrDial({
       <span className="bst-tiles-legend" id={labelId}>
         {label}
       </span>
-      <div className="bst-cr-dial-row hollow">
-        <StepButton
-          label={t('bestiary.dial.less', { label })}
-          disabled={at === 0}
-          onStep={(by) => go(at - (by === 5 ? 4 : 1))}
-        >
-          <Minus size={18} aria-hidden="true" />
-        </StepButton>
+      <StepRow
+        less={{
+          label: t('bestiary.dial.less', { label }),
+          off: at === 0,
+          onStep: () => go(at - 1),
+          onHold: () => go(at - 4),
+        }}
+        more={{
+          label: t('bestiary.dial.more', { label }),
+          off: at === last,
+          onStep: () => go(at + 1),
+          onHold: () => go(at + 4),
+        }}
+      >
         <div
           role="spinbutton"
           tabIndex={0}
-          className="bst-cr-dial-value"
+          className="amount-value"
           aria-labelledby={labelId}
           aria-describedby={description ? descId : undefined}
           aria-valuemin={0}
@@ -445,14 +422,7 @@ export function CrDial({
         >
           {text}
         </div>
-        <StepButton
-          label={t('bestiary.dial.more', { label })}
-          disabled={at === last}
-          onStep={(by) => go(at + (by === 5 ? 4 : 1))}
-        >
-          <Plus size={18} aria-hidden="true" />
-        </StepButton>
-      </div>
+      </StepRow>
       <div className="bst-cr-ladder" aria-hidden="true">
         <span className="bst-cr-ladder-fill" style={{ width: `${(at / last) * 100}%` }} />
       </div>

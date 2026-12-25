@@ -19,9 +19,10 @@
 .item-note-part {
   min-width: 0;
 }
-/* The outline of the stone still tells the rarity; its word is for whoever listens. */
+/* The outline of the stone still tells the rarity; its word is for whoever listens. In the storeroom,
+   where one looks for a thing by it, the word stays. */
 @container (max-width: 27rem) {
-  .item-note > .rarity-mark > span:not(.visually-hidden) {
+  .item-note:not(.store-lists *) > .rarity-mark > span:not(.visually-hidden) {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -29,10 +30,10 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  .item-note > .rarity-mark + .item-note-part::before {
+  .item-note:not(.store-lists *) > .rarity-mark + .item-note-part::before {
     content: none;
   }
-  .item-note > .rarity-mark {
+  .item-note:not(.store-lists *) > .rarity-mark {
     margin-inline-end: 0.4em;
   }
 }

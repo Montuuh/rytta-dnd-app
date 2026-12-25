@@ -6,7 +6,7 @@ export const marketEn = {
   'market.new': 'New event',
   'market.loading': 'Reading the market',
   'market.forbidden': 'Only the campaign DM can see and change the market.',
-  'market.error': 'The market could not be read. Check the connection and try again.',
+  'market.error': 'The market could not be read.',
   'market.empty.title': 'Prices are as you left them',
 
   'market.cat.weapon': 'weapons',

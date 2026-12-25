@@ -270,7 +270,7 @@ export function PaperDoll({
         >
           {current ? (
             <div className="rows">
-              <div className="rows-line">
+              <div className="rows-line doll-worn">
                 <span className="rows-face">
                   <ItemThing
                     item={current.definition}

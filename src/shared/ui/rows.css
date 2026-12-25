@@ -106,7 +106,8 @@
 /* The one in force is tinted, and its rail stands outside the line: what it says keeps the left edge
    of its neighbours. */
 .rows-line:is([data-current], :has(> .rows-press[aria-current]:not([aria-current='false']))) {
-  --chosen: color-mix(in srgb, var(--metal-2) 28%, transparent);
+  /* At its deepest a note over it still reads at 4.5:1 in every theme. */
+  --chosen: color-mix(in srgb, var(--metal-2) 24%, transparent);
   background: linear-gradient(
     90deg,
     var(--chosen),
@@ -123,6 +124,15 @@
   inset: 0 auto 0 -0.5rem;
   width: 4px;
   background: var(--mark);
+}
+@media (forced-colors: active) {
+  .rows-line:is(
+      [data-current],
+      :has(> .rows-press[aria-current]:not([aria-current='false']))
+    )::before {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
 }
 @media (hover: hover) {
   .rows-press:not(:disabled, [aria-disabled='true']):hover {

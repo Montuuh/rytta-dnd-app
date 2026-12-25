@@ -26,6 +26,7 @@ import { StatusRail } from '@/shared/ui/rail-line'
 import { RarityMark } from '@/shared/ui/rarity-mark'
 import { localizedDescription, localizedName } from '@/shared/lib/translations'
 import { usePhone } from '@/shared/ui/use-viewport'
+import { LoadError } from '@/shared/ui/load-error'
 import {
   proposalsQuery,
   useResolveChange,
@@ -403,12 +404,11 @@ export function ProposalReview({
         <Stack gap="md">
           {query.isPending && <Text role="status">{t('common.loading')}</Text>}
           {query.isError && (
-            <Alert color="red" role="alert">
-              {query.error.message === 'forbidden' ? t('items.review.forbidden') : t('query.error')}{' '}
-              <Button variant="subtle" onClick={() => void query.refetch()}>
-                {t('common.retry')}
-              </Button>
-            </Alert>
+            <LoadError
+              error={query.error}
+              forbidden={t('items.review.forbidden')}
+              onRetry={() => void query.refetch()}
+            />
           )}
           {query.data && (
             <>

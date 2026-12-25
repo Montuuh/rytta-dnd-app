@@ -183,7 +183,7 @@ export function AiCampaigns({
         <Stack gap="md">
           <Text>{t('superAdmin.ai.removeBody')}</Text>
           <Group justify="flex-end" gap="sm">
-            <Button variant="default" onClick={() => setRemoving(null)} data-autofocus>
+            <Button variant="subtle" onClick={() => setRemoving(null)} data-autofocus>
               {t('common.cancel')}
             </Button>
             <Button

@@ -6,6 +6,7 @@ import type { useCampaignAction } from '../api'
 import { useCampaign } from '../campaign-context'
 import { presetModules, presetOf, type ModulePreset } from '../domain/module-presets'
 import { useCampaignView } from '../view-context'
+import { DmPanelTitle } from './dm-panel-title'
 import '@/shared/ui/rows.css'
 import { campaignModules, implementedModuleKeys, moduleGroups } from './module-catalog'
 
@@ -34,9 +35,7 @@ export function ModulesPanel({ action }: { action: ReturnType<typeof useCampaign
   return (
     <section aria-labelledby="dm-modules-title" className="dm-settings-panel">
       <Stack>
-        <h2 id="dm-modules-title" className="dm-subheading dm-panel-title">
-          {t('dm.panelModules')}
-        </h2>
+        <DmPanelTitle panel="modules" id="dm-modules-title" />
         <Text size="sm" c="dimmed" className="tabular">
           {t('start.modules.seen', {
             shown: modules.filter((key) => implementedModuleKeys.has(key)).length,

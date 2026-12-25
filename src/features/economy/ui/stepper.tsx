@@ -5,7 +5,8 @@ import '@/shared/ui/amount-stepper.css'
 import './sheet.css'
 
 /**
- * A value between the two keys of the shared stepper (inventory's `Stepper`), for what is not typed. The value is written, not a slider, so the exact number is always readable.
+ * The shared stepper (`StepRow`) for a long range: holding a key keeps stepping. The value is written,
+ * not a slider, so the exact number is always readable.
  */
 export function Stepper({
   name,
@@ -85,7 +86,7 @@ export function Stepper({
     : {}
   return (
     <div
-      className="amount-row tr-stepper"
+      className="amount-row step-row"
       role="group"
       {...(labelledBy ? { 'aria-labelledby': labelledBy } : { 'aria-label': name })}
     >
@@ -100,7 +101,7 @@ export function Stepper({
       >
         <Minus size={18} aria-hidden="true" />
       </button>
-      <output className="tr-stepper-value tabular" aria-live={holding ? 'off' : 'polite'}>
+      <output className="amount-value" aria-live={holding ? 'off' : 'polite'}>
         {format(value)}
       </output>
       <button

@@ -58,6 +58,7 @@ export { CampaignMembers } from './ui/members'
 // RYT-179: the command centre frame, its panels and the home's first-session steps.
 export { DmCenterShell } from './ui/dm-shell'
 export { dmPanelIcons, dmPanelLabels } from './ui/dm-panel-meta'
+export { DmPanelTitle } from './ui/dm-panel-title'
 export {
   dmPanels,
   dmPlaceHref,

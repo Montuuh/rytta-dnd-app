@@ -4,6 +4,7 @@ import { notifications } from '@mantine/notifications'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import { DmPanelTitle } from '@/features/campaigns'
 import { useAuth } from '@/features/auth'
 import { Modal } from '@/shared/ui/overlays'
 import { campaignAiSettingsQuery, useCampaignAiActions } from '../api'
@@ -47,9 +48,7 @@ export function CampaignAiPanel({ campaignId }: { campaignId: string }) {
 
   return (
     <section aria-labelledby="dm-ai-title" className="dm-settings-panel ai-panel">
-      <h2 id="dm-ai-title" className="dm-subheading dm-panel-title">
-        {t('dm.panelAi')}
-      </h2>
+      <DmPanelTitle panel="ai" id="dm-ai-title" />
       {settings.isPending ? (
         <Text className="ai-consent-help">{t('common.loading')}</Text>
       ) : settings.isError ? (
@@ -163,7 +162,7 @@ export function CampaignAiPanel({ campaignId }: { campaignId: string }) {
             </Text>
           )}
           <div className="ai-consent-actions">
-            <Button variant="default" onClick={() => setCutting(null)} disabled={cut.isPending}>
+            <Button variant="subtle" onClick={() => setCutting(null)} disabled={cut.isPending}>
               {t('common.cancel')}
             </Button>
             <Button

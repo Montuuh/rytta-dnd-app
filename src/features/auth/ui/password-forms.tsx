@@ -166,7 +166,7 @@ export function PasswordSettings() {
             close()
           }}
           secondary={
-            <Button variant="default" onClick={close}>
+            <Button variant="subtle" onClick={close}>
               {t('auth.password.cancel')}
             </Button>
           }

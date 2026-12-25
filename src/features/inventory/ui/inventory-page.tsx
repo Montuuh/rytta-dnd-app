@@ -43,6 +43,8 @@ import { PurseBar } from './purse-bar'
 import { BackpackGlyph } from '@/shared/ui/glyphs/drawings/backpack'
 import { LeatherArmorGlyph } from '@/shared/ui/glyphs/drawings/leather-armor'
 import { OpenBookGlyph } from '@/shared/ui/glyphs/drawings/open-book'
+import { tabRow } from '@/shared/ui/tab-row'
+import { LoadError } from '@/shared/ui/load-error'
 import './inventory-page.css'
 import { Satchel } from './satchel'
 import { UndoFuse, type FuseEntry } from './undo-fuse'
@@ -187,14 +189,7 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
     )
   if (roster.isPending) return <Text role="status">{t('common.loading')}</Text>
   if (!showsData(roster))
-    return (
-      <Alert color="red" role="alert">
-        {t('query.error')}{' '}
-        <Button variant="subtle" onClick={() => void roster.refetch()}>
-          {t('common.retry')}
-        </Button>
-      </Alert>
-    )
+    return <LoadError error={roster.error} onRetry={() => void roster.refetch()} />
   if (!character) {
     const title = t(
       dm
@@ -399,7 +394,7 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
       <SegmentedControl
         fullWidth
         className="view-switch"
-        data-four={stash ? '' : undefined}
+        ref={tabRow}
         aria-label={t('inventory.views')}
         value={view}
         onChange={(value) => {
@@ -438,12 +433,7 @@ export function InventoryPage({ stash }: { stash?: StashSlot }) {
       {stash && view === 'stash' && <stash.View canAct={!playerPreview} Readout={ItemReadout} />}
       {view !== 'stash' && inventory.isPending && <Text role="status">{t('common.loading')}</Text>}
       {view !== 'stash' && !showsData(inventory) && (
-        <Alert color="red" role="alert">
-          {t('query.error')}{' '}
-          <Button variant="subtle" onClick={() => void inventory.refetch()}>
-            {t('common.retry')}
-          </Button>
-        </Alert>
+        <LoadError error={inventory.error} onRetry={() => void inventory.refetch()} />
       )}
       {data && view === 'satchel' && (
         <Satchel

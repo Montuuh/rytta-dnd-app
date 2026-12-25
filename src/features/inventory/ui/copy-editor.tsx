@@ -173,7 +173,7 @@ export function CopyEditor({
         <Stack gap="md">
           <Text>{t('forge.discardBody')}</Text>
           <Group justify="flex-end" gap="sm">
-            <Button variant="default" data-autofocus onClick={() => setDiscarding(false)}>
+            <Button variant="subtle" data-autofocus onClick={() => setDiscarding(false)}>
               {t('forge.keepEditing')}
             </Button>
             <Button color="red" variant="light" onClick={onClose}>

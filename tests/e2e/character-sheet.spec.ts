@@ -180,7 +180,7 @@ test('RYT-072 blank sheet: name, class and level only', async ({ page }, info) =
   await page.getByRole('option', { name: 'Paladín' }).click()
   for (let step = 0; step < 4; step++)
     await page.getByRole('button', { name: 'Subir nivel' }).click()
-  await expect(page.locator('.stepper-value')).toHaveText('5')
+  await expect(page.locator('.step-row .amount-value')).toHaveText('5')
   await audit(page, info.outputPath('blank.png'))
   await page.getByRole('button', { name: 'Crear ficha' }).click()
   await expect(page.getByText('Paladín de nivel 5', { exact: false })).toBeVisible()
@@ -368,6 +368,64 @@ test('RYT-071/073 personalise blocks and resources, add from the library, read t
   await expect(history).toContainText('Conjuros: añadido Curar heridas')
   await expect(history).toContainText('Tú')
   await audit(page, info.outputPath('history.png'))
+})
+
+for (const [name, options, temporary] of [
+  ['with temporary points', {}, 5],
+  ['without them', {}, 0],
+  ['with a portrait', { portrait: `pre/${campaignId}/portrait-1.webp` }, 5],
+] as const)
+  test(`RYT-272 a phone shows Damage, Heal and Temp HP without scrolling: ${name}`, async ({
+    page,
+  }, info) => {
+    test.skip(!info.project.name.endsWith('mobile'), 'The height of a phone.')
+    const server = await identityFixture(page, {
+      player: true,
+      sheet: 'complete',
+      inventory: true,
+      modules: ['party', 'inventory'],
+      ...options,
+    })
+    Object.assign(server.vitalsOf(characterId)!, { temp_hp: temporary })
+    await page.goto(sheetUrl)
+    await expect(page.locator('.hp-temp')).toHaveCount(temporary ? 1 : 0)
+    if ('portrait' in options) await expect(page.locator('.portrait-plate-open img')).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    const bar = (await page.locator('.bottom-nav').boundingBox())!
+    for (const key of ['Daño', 'Curar', 'PG temp.']) {
+      const box = (await page.getByRole('button', { name: key, exact: true }).boundingBox())!
+      expect(box.y + box.height, key).toBeLessThan(bar.y)
+    }
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+  })
+
+test('RYT-272 a failed death save is a cross in the tone of danger, not the metal of what is left', async ({
+  page,
+}) => {
+  const server = await identityFixture(page, { player: true, sheet: 'complete' })
+  Object.assign(server.vitalsOf(characterId)!, {
+    current_hp: 0,
+    temp_hp: 0,
+    death_successes: 1,
+    death_failures: 2,
+  })
+  await page.goto(sheetUrl)
+  await expect(page.getByText('Agonizando: 1 éxito, 2 fallos').first()).toBeVisible()
+  const marks = (kind: string) => page.locator(`.sheet-dying-row[data-kind="${kind}"] .pip-mark`)
+  await expect(marks('death_successes').locator('svg')).toHaveCount(1)
+  await expect(marks('death_failures').locator('svg.lucide-x')).toHaveCount(2)
+  const looks = await Promise.all(
+    ['death_successes', 'death_failures'].map((kind) =>
+      marks(kind)
+        .first()
+        .evaluate((mark) => {
+          const { backgroundColor, borderTopLeftRadius } = getComputedStyle(mark)
+          return { backgroundColor, borderTopLeftRadius }
+        }),
+    ),
+  )
+  expect(looks[0]!.backgroundColor).not.toBe(looks[1]!.backgroundColor)
+  expect(looks[0]!.borderTopLeftRadius).not.toBe(looks[1]!.borderTopLeftRadius)
 })
 
 test('RYT-025 sheet widgets: HP number pad, hit-die pips and condition chips', async ({

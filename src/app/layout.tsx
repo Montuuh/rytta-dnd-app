@@ -7,7 +7,7 @@ import {
   type ComponentType,
   type ReactNode,
 } from 'react'
-import { Button, Drawer, Menu, Stack, Text, UnstyledButton, VisuallyHidden } from '@mantine/core'
+import { Button, Menu, Text, UnstyledButton, VisuallyHidden } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import {
   Eye,
@@ -42,10 +42,11 @@ import { closeOnEscapeWhileOpening } from '@/shared/ui/escape-while-opening'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { PartBoundary } from '@/shared/ui/part-boundary'
 import { openerOf } from '@/shared/ui/opener'
-import { Modal } from '@/shared/ui/overlays'
-import { afterOverlayEntriesSettle, useBackToClose } from '@/shared/ui/use-back-to-close'
+import { Drawer, Modal } from '@/shared/ui/overlays'
+import { afterOverlayEntriesSettle } from '@/shared/ui/use-back-to-close'
 import { changeView } from '@/shared/ui/use-ways-out'
 import { artUrl } from '@/shared/ui/art-url'
+import '@/shared/ui/rows.css'
 import { RecoveryDialog, UsernameDialog, useAuth, useSignOut, useUsername } from '@/features/auth'
 import { RestBanner, RestProvider } from '@/features/rest'
 import { useContentEditor } from '@/features/content-library'
@@ -239,7 +240,6 @@ function BottomNavigation({ entries }: { entries: NavEntry[] }) {
   const moreNews = rest.filter((entry) => entry.news).map((entry) => entry.label)
   const moreActive = rest.some(({ to }) => pathname === to || pathname.startsWith(`${to}/`))
   useEffect(close, [pathname, close])
-  useBackToClose(opened, close)
   return (
     <>
       <nav aria-label={t('nav.main')} className="bottom-nav">
@@ -284,7 +284,6 @@ function BottomNavigation({ entries }: { entries: NavEntry[] }) {
         position="bottom"
         size="auto"
         title={t('nav.moreTitle')}
-        className="more-drawer"
         closeButtonProps={{ 'aria-label': t('nav.close'), size: 44 }}
         onExitTransitionEnd={() => {
           if (!navigated.current) moreButton.current?.focus()
@@ -292,26 +291,25 @@ function BottomNavigation({ entries }: { entries: NavEntry[] }) {
         }}
         returnFocus={false}
       >
-        <Stack gap={6} pb="md">
-          {rest.map(({ to, label, glyph: Icon, dm, news }) => (
-            <NavLink
-              key={to}
-              to={to}
-              // Choosing a destination lets the route change focus main content instead.
-              onClick={() => {
-                navigated.current = to !== pathname
-                close()
-              }}
-              className={({ isActive }) =>
-                `more-drawer-item ${dm ? 'is-dm' : ''} ${isActive ? 'active' : ''}`
-              }
-            >
-              <Icon size={22} aria-hidden="true" />
-              {label}
-              <NewsDot news={news} />
-            </NavLink>
+        <ul className="rows">
+          {rest.map(({ to, label, glyph: Icon, news }) => (
+            <li key={to} className="rows-line">
+              <NavLink
+                to={to}
+                // Choosing a destination lets the route change focus main content instead.
+                onClick={() => {
+                  navigated.current = to !== pathname
+                  close()
+                }}
+                className="rows-press"
+              >
+                <Icon size={24} aria-hidden="true" />
+                <span className="rows-name">{label}</span>
+                <NewsDot news={news} />
+              </NavLink>
+            </li>
           ))}
-        </Stack>
+        </ul>
       </Drawer>
     </>
   )
@@ -408,7 +406,6 @@ export function Layout() {
   // RYT-264: Settings opened to change a notice, and the line of the page that asked.
   const [noticeAsked, setNoticeAsked] = useState<NoticeSwitch | null>(null)
   const noticeLine = useRef<() => HTMLElement | null>(() => null)
-  useBackToClose(settingsOpened, settings.close)
   const menuButton = useRef<HTMLButtonElement>(null)
   const previewBack = useRef<HTMLButtonElement>(null)
   const navigate = useNavigate()

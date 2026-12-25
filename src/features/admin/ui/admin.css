@@ -1,8 +1,5 @@
 /* RYT-153: the super admin panel, its banner inside a campaign and the supervised list. */
 /* Every tab stays in view: on a phone the five wrap onto two lines instead of scrolling. */
-.admin-tabs {
-  flex-wrap: wrap;
-}
 .admin-tabs .mantine-Tabs-tab {
   min-height: 44px;
   padding-inline: 12px;

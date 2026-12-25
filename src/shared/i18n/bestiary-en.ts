@@ -1,7 +1,6 @@
 // ADR 028: DM bestiary (SRD 5.2.1 catalogue, campaign creatures, editor and combat).
 export const bestiaryEn = {
   'dm.panelBestiary': 'Bestiary',
-  'bestiary.title': 'Bestiary',
   'bestiary.context.back': 'Back to encounter',
   'bestiary.context.backList': 'View encounters',
   'bestiary.context.unavailable': 'This encounter can no longer accept new creatures.',

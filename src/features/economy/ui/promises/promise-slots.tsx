@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { Alert, Button, UnstyledButton } from '@mantine/core'
-import { ChevronDown, Plus, TriangleAlert } from 'lucide-react'
+import { ChevronDown, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   usePromiseTools,
@@ -15,6 +15,7 @@ import { PromiseEditor } from './promise-editor'
 import { PromiseRows } from './promise-rows'
 import { openerOf } from '@/shared/ui/opener'
 import { ScrollGlyph } from '@/shared/ui/glyphs/drawings/scroll'
+import { LoadError } from '@/shared/ui/load-error'
 import '@/shared/ui/quiet-link.css'
 import '../sheet.css'
 import './promises.css'
@@ -85,16 +86,13 @@ function Feedback({
     )
   if (query.isError)
     return (
-      <Alert color="red" role="alert" icon={<TriangleAlert size={18} aria-hidden="true" />}>
-        <p>
-          {t(query.error?.message === 'forbidden' ? 'promises.forbidden' : 'promises.error.load')}
-        </p>
-        {query.error?.message !== 'forbidden' && (
-          <Button variant="default" mt="sm" onClick={() => void query.refetch()}>
-            {t('common.retry')}
-          </Button>
-        )}
-      </Alert>
+      <LoadError
+        look="line"
+        error={query.error}
+        title={t('promises.error.load')}
+        forbidden={t('promises.forbidden')}
+        onRetry={() => void query.refetch()}
+      />
     )
   if (failed)
     return (

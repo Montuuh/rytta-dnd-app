@@ -52,9 +52,6 @@
   text-shadow: var(--wood-letter);
 }
 .trade-side-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
   color: var(--wood-ink-soft);
   font-size: var(--fs-meta);
   text-shadow: var(--wood-letter);
@@ -256,9 +253,6 @@
   font-size: var(--fs-meta);
   text-align: start;
 }
-.trade-peek-seal {
-  display: inline-grid;
-}
 .trade-peek-items {
   font-weight: 500;
 }
@@ -291,17 +285,7 @@
 .trade-picker-list .rows-press {
   padding-inline-start: 0.75rem;
 }
-/* A sheet as tall as what it holds, with the action by the thumb. */
-.trade-picker-sheet .mantine-Drawer-content {
-  flex: 0 0 auto;
-  width: 100%;
-  max-width: 100%;
-  height: auto;
-  max-height: 88dvh;
-  margin-top: auto;
-  padding-bottom: env(safe-area-inset-bottom);
-  border-radius: var(--r-3) var(--r-3) 0 0;
-}
+/* On a phone the action stays by the thumb. */
 .trade-picker-sheet .trade-picker-list {
   max-height: 38dvh;
 }

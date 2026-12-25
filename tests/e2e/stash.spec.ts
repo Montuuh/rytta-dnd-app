@@ -704,19 +704,23 @@ for (const language of ['es', 'en'] as const)
           return text.left >= box.left && text.right <= box.right && text.height < line * 1.6
         }),
       ).toBe(true)
-    // The mark of the current view stands on it, also in the second row.
+    // One row, whatever the size of the text, with the current view in sight and its mark under it.
+    const views = page.locator('.view-switch .mantine-SegmentedControl-label')
+    const tops = await views.evaluateAll((all) =>
+      all.map((view) => view.getBoundingClientRect().top),
+    )
+    expect(new Set(tops).size).toBe(1)
     await expect
       .poll(() =>
         page.evaluate(() => {
-          const box = (part: string) =>
-            document
-              .querySelector(`.view-switch .mantine-SegmentedControl-${part}`)!
-              .getBoundingClientRect()
-          const [mark, label] = [box('indicator'), box('label[data-active]')]
-          return Math.max(Math.abs(mark.left - label.left), Math.abs(mark.top - label.top))
+          const row = document.querySelector('.view-switch')!.getBoundingClientRect()
+          const open = document.querySelector('.view-switch label[data-active]')!
+          const box = open.getBoundingClientRect()
+          const marked = getComputedStyle(open, '::after').height === '5px'
+          return marked && box.left >= row.left - 1 && box.right <= row.right + 1
         }),
       )
-      .toBeLessThan(6)
+      .toBe(true)
     await audit(page, info, `large-${language}`)
     await thing(page, /^Poción roja/).click()
     await audit(page, info, `large-thing-${language}`)

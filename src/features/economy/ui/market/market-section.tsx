@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react'
-import { Alert, Button } from '@mantine/core'
+import { Button } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronDown, Plus, TriangleAlert } from 'lucide-react'
+import { ChevronDown, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { Skeleton } from '@/shared/ui/kit/skeleton'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
+import { LoadError } from '@/shared/ui/load-error'
 import { economySnapshotQuery } from '../../api'
 import { activeEvents, endedEvents } from '../../domain/market'
 import type { MarketEvent } from '../../domain/market-schema'
@@ -52,14 +53,12 @@ export function MarketSection({ campaignId }: { campaignId: string }) {
     return (
       <section aria-labelledby="mk-title" className="mk-section">
         {head}
-        <Alert color="red" role="alert" icon={<TriangleAlert size={18} aria-hidden="true" />}>
-          <p>{t(query.error?.message === 'forbidden' ? 'market.forbidden' : 'market.error')}</p>
-          {query.error?.message !== 'forbidden' && (
-            <Button variant="default" mt="sm" onClick={() => void query.refetch()}>
-              {t('common.retry')}
-            </Button>
-          )}
-        </Alert>
+        <LoadError
+          error={query.error}
+          title={t('market.error')}
+          forbidden={t('market.forbidden')}
+          onRetry={() => void query.refetch()}
+        />
       </section>
     )
 

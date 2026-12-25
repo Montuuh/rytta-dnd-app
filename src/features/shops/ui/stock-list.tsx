@@ -24,7 +24,6 @@ import {
   ChevronDown,
   EyeOff,
   Hammer,
-  Minus,
   Pencil,
   Plus,
   PackageOpen,
@@ -34,7 +33,7 @@ import {
   Users,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useLongPress } from '@/shared/ui/use-long-press'
+import { StepRow } from '@/shared/ui/step-row'
 import {
   DefinitionEditor,
   EmptyPanel,
@@ -59,7 +58,6 @@ import { localizedName } from '@/shared/lib/translations'
 import { AccessChips } from './shop-controls'
 import { useGp } from './use-gp'
 import { EmptyNote, GoldAmount } from './visuals'
-import '@/shared/ui/amount-stepper.css'
 import '@/shared/ui/pick-dock.css'
 import '@/shared/ui/rows.css'
 import './admin.css'
@@ -85,21 +83,13 @@ function StockStepper({
 }) {
   const { t } = useTranslation()
   const clamp = (next: number) => roundGp(Math.max(min, Math.min(max, next)))
-  const down = useLongPress(
-    () => onChange(clamp(value - 1)),
-    () => onChange(clamp(value - 10)),
-  )
-  const up = useLongPress(
-    () => onChange(clamp(value + 1)),
-    () => onChange(clamp(value + 10)),
-  )
   const field = {
     'aria-label': label,
     max,
     value,
     suffix,
     variant: 'unstyled',
-    className: 'stock-stepper-field',
+    className: 'amount-field',
     classNames: { input: 'amount-input' },
   } as const
   return (
@@ -107,16 +97,20 @@ function StockStepper({
       <Text size="sm" fw={600} mb={4}>
         {label}
       </Text>
-      <div className="amount-row">
-        <button
-          type="button"
-          className="amount-step"
-          aria-label={t('admin.stepper.down', { label })}
-          disabled={value <= min}
-          {...down}
-        >
-          <Minus size={18} aria-hidden="true" />
-        </button>
+      <StepRow
+        less={{
+          label: t('admin.stepper.down', { label }),
+          off: value <= min,
+          onStep: () => onChange(clamp(value - 1)),
+          onHold: () => onChange(clamp(value - 10)),
+        }}
+        more={{
+          label: t('admin.stepper.up', { label }),
+          off: value >= max,
+          onStep: () => onChange(clamp(value + 1)),
+          onHold: () => onChange(clamp(value + 10)),
+        }}
+      >
         {money ? (
           <GpInput {...field} onChange={(next) => onChange(clamp(next ?? 0))} />
         ) : (
@@ -128,16 +122,7 @@ function StockStepper({
             onChange={(next) => onChange(clamp(Number(next) || 0))}
           />
         )}
-        <button
-          type="button"
-          className="amount-step"
-          aria-label={t('admin.stepper.up', { label })}
-          disabled={value >= max}
-          {...up}
-        >
-          <Plus size={18} aria-hidden="true" />
-        </button>
-      </div>
+      </StepRow>
       <Text size="xs" c="dimmed" mt={4}>
         {t('admin.stepper.hint')}
       </Text>

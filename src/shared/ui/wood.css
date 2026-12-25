@@ -18,6 +18,14 @@
   --app-muted: var(--wood-ink-soft);
   --app-focus: #f6c478; /* style-ok: the wood is the same in every theme */
   --app-accent: #eda145; /* style-ok: the wood is the same in every theme */
+  --danger: #eb7b6e; /* style-ok: the inks of a notice in a dark theme */
+  --danger-soft: rgba(235, 123, 110, 0.14); /* style-ok: the same */
+  --success: #82cc85; /* style-ok: the same */
+  --success-soft: rgba(130, 204, 133, 0.14); /* style-ok: the same */
+  --warn: #f6c478; /* style-ok: the same */
+  --warn-soft: rgba(246, 196, 120, 0.14); /* style-ok: the same */
+  --info: #7ec8e8; /* style-ok: the same */
+  --info-soft: rgba(126, 200, 232, 0.14); /* style-ok: the same */
   --rarity-common: #b8a68c; /* style-ok: the rarities of a dark theme */
   --rarity-uncommon: #82cc85; /* style-ok: the rarities of a dark theme */
   --rarity-rare: #7ec8e8; /* style-ok: the rarities of a dark theme */

@@ -148,8 +148,8 @@
 
 /* The content packs: one quiet row between two rules. */
 .create-content {
-  padding-block: 10px;
-  border-block: 1px solid var(--hairline);
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--hairline);
 }
 
 /* The basic gear: one switch row. */

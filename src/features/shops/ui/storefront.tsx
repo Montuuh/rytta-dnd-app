@@ -35,13 +35,7 @@ import { ignoreSecondTap } from '@/shared/ui/second-tap'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
-import {
-  QueryFeedback,
-  showsData,
-  StaleLine,
-  useCampaign,
-  useCampaignView,
-} from '@/features/campaigns'
+import { showsData, StaleLine, useCampaign, useCampaignView } from '@/features/campaigns'
 import { useFaceEmblems } from '@/features/characters'
 import {
   EmptyPanel,
@@ -89,6 +83,7 @@ import { useGp } from './use-gp'
 import { useStoredCart } from './use-stored-cart'
 import { ShopBanner, ShopThumb } from './shop-image'
 import { ShopKind } from './shop-type-picker'
+import { ShopLoad } from './shop-load'
 import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
 import { ScrollGlyph } from '@/shared/ui/glyphs/drawings/scroll'
 import '@/shared/ui/rows.css'
@@ -324,11 +319,11 @@ export function Storefront() {
         )}
       </PageHead>
       <StaleLine queries={[acting.characters, front, orders]} />
-      <QueryFeedback
+      <ShopLoad
         pending={acting.characters.isPending || (!!character && front.isPending)}
-        error={!showsData(acting.characters) || !showsData(front)}
-        cause={!showsData(acting.characters) ? acting.characters.error : front.error}
-        retry={() =>
+        failed={!showsData(acting.characters) || !showsData(front)}
+        error={!showsData(acting.characters) ? acting.characters.error : front.error}
+        onRetry={() =>
           void (acting.characters.isError ? acting.characters.refetch() : front.refetch())
         }
       />
@@ -557,11 +552,11 @@ export function Storefront() {
               <Text size="sm" c="dimmed" mb="sm">
                 {t('shop.ordersAllShops')}
               </Text>
-              <QueryFeedback
+              <ShopLoad
                 pending={orders.isPending}
-                error={!showsData(orders)}
-                cause={orders.error}
-                retry={() => void orders.refetch()}
+                failed={!showsData(orders)}
+                error={orders.error}
+                onRetry={() => void orders.refetch()}
               />
               {orders.data?.length === 0 && (
                 <EmptyNote icon={ScrollGlyph}>{t('order.emptyPlayer')}</EmptyNote>

@@ -1,7 +1,6 @@
 import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   ActionIcon,
-  Alert,
   Button,
   Loader,
   Menu,
@@ -13,11 +12,11 @@ import {
   Tabs,
   Text,
   TextInput,
-  Title,
   UnstyledButton,
 } from '@mantine/core'
 import { useElementSize } from '@mantine/hooks'
 import { Drawer } from '@/shared/ui/overlays'
+import { DmPanelTitle } from '@/features/campaigns'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { FilterLine, StatusRail } from '@/shared/ui/rail-line'
 import { useQuery } from '@tanstack/react-query'
@@ -90,6 +89,7 @@ import { rankSearch } from '@/shared/lib/search-rank'
 import { localizedName } from '@/shared/lib/translations'
 import { StoreCards, StoreList, StoreTable } from './item-store-views'
 import { GiftGlyph } from '@/shared/ui/glyphs/drawings/gift'
+import { LoadError } from '@/shared/ui/load-error'
 import './item-store.css'
 
 const viewKey = 'rytta-store-view'
@@ -839,9 +839,7 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
       className="item-store"
       style={{ '--store-sticky-h': `${Math.round(stickyHeight) + 16}px` } as CSSProperties}
     >
-      <Title order={2} id="store-heading" className="store-title" tabIndex={-1}>
-        {t('catalogue.title')}
-      </Title>
+      <DmPanelTitle panel="items" id="store-heading" />
       <Tabs value={tab} onChange={switchTab} keepMounted className="store-tabs">
         <Tabs.List aria-label={t('store.view.label')}>
           <Tabs.Tab value="store">{t('store.view.store')}</Tabs.Tab>
@@ -964,15 +962,19 @@ export function ItemStore({ campaignId }: { campaignId: string }) {
               {t('common.loading')}
             </Text>
           )}
-          {query.isError && (
-            <Alert color="red" role="alert" mt="md">
-              {t('query.error')}{' '}
-              <Button variant="subtle" onClick={() => void query.refetch()}>
-                {t('common.retry')}
-              </Button>
-            </Alert>
+          {query.isError && <LoadError error={query.error} onRetry={() => void query.refetch()} />}
+          {/* Nothing asked for: the first key above says how many there are. */}
+          {query.data && all.length > 0 && (
+            <p
+              className={
+                filtersActive || presentCategories.length < 2
+                  ? 'store-count'
+                  : 'store-count visually-hidden'
+              }
+            >
+              {countText}
+            </p>
           )}
-          {query.data && all.length > 0 && <p className="store-count">{countText}</p>}
           <div
             className="store-work"
             data-pane={(pane && sheetItem && 'open') || undefined}

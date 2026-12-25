@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Alert, Button } from '@mantine/core'
+import { Button } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import { ItemThing } from '@/features/inventory'
 import { focusLost } from '@/shared/ui/focus-lost'
+import { LoadError } from '@/shared/ui/load-error'
 import { useStashMoves } from '../api'
 import type { MovesOf } from '../data/repository'
 import { joinMoves, movedName, moveText, moveWhen } from '../domain/moves'
@@ -133,18 +134,14 @@ export function MovesList({
         })}
       </ul>
       {all && older.isError && (
-        <Alert color="red" role="alert">
-          {t('stash.movesError')}{' '}
-          <Button
-            variant="subtle"
-            onClick={() => {
-              askedFrom.current = rows.length
-              void older.refetch()
-            }}
-          >
-            {t('common.retry')}
-          </Button>
-        </Alert>
+        <LoadError
+          look="line"
+          title={t('stash.movesError')}
+          onRetry={() => {
+            askedFrom.current = rows.length
+            void older.refetch()
+          }}
+        />
       )}
       {hasMore && !(all && older.isError) && (
         <Button

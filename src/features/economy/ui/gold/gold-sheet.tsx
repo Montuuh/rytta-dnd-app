@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Button, NativeSelect, SegmentedControl, TextInput } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
-import { Link2, TriangleAlert } from 'lucide-react'
+import { Link2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { useAuth } from '@/features/auth'
@@ -41,6 +41,7 @@ import '@/shared/ui/rows.css'
 import '../sheet.css'
 import './gold.css'
 import { ReasonAudience } from '@/shared/ui/reason-audience'
+import { LoadError } from '@/shared/ui/load-error'
 
 /**
  * Give gold and Charge gold (RYT-211) are one sheet with two directions, so the two never drift
@@ -206,16 +207,12 @@ export function GoldSheet({
     )
   else if (!snapshot.data)
     body = (
-      <Alert color="red" role="alert" icon={<TriangleAlert size={18} aria-hidden="true" />}>
-        <p>
-          {t(snapshot.error?.message === 'forbidden' ? 'gold.state.forbidden' : 'gold.state.error')}
-        </p>
-        {snapshot.error?.message !== 'forbidden' && (
-          <Button variant="default" mt="sm" onClick={() => void snapshot.refetch()}>
-            {t('common.retry')}
-          </Button>
-        )}
-      </Alert>
+      <LoadError
+        error={snapshot.error}
+        title={t('gold.state.error')}
+        forbidden={t('gold.state.forbidden')}
+        onRetry={() => void snapshot.refetch()}
+      />
     )
   else if (people.length === 0)
     body = (

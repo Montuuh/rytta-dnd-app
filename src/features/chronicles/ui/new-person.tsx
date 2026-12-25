@@ -225,7 +225,7 @@ export function NewPerson({
             />
           )}
           <Group justify="flex-end">
-            <Button variant="default" onClick={onClose}>
+            <Button variant="subtle" onClick={onClose}>
               {t('chronicles.add.cancel')}
             </Button>
             <Button

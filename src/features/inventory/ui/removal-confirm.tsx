@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { Modal } from '@/shared/ui/overlays'
 import { usePhone } from '@/shared/ui/use-viewport'
+import { LoadError } from '@/shared/ui/load-error'
 import { removalImpactQuery } from '../api'
 import type { ItemDefinition } from '../domain/item'
 import { ItemThing } from './item-thing'
@@ -80,12 +81,7 @@ export function RemovalConfirm({
           </Group>
         )}
         {impact.isError && (
-          <Alert color="red" role="alert">
-            {t('query.error')}{' '}
-            <Button variant="subtle" onClick={() => void impact.refetch()}>
-              {t('common.retry')}
-            </Button>
-          </Alert>
+          <LoadError look="line" error={impact.error} onRetry={() => void impact.refetch()} />
         )}
         <ul className="rows pick-confirm-list">
           {items.map((item) => {

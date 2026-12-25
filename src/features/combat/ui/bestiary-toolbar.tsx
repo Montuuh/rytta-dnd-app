@@ -250,17 +250,17 @@ export function Toolbar({
           })}
         </div>
       </div>
-      <TypeTiles
-        legend={t('bestiary.filter.types')}
-        multiple
-        value={filters.types}
-        onChange={(types) => set({ types })}
-      />
       <SizeScale
         legend={t('bestiary.filter.sizes')}
         multiple
         value={filters.sizes}
         onChange={(sizes) => set({ sizes })}
+      />
+      <TypeTiles
+        legend={t('bestiary.filter.types')}
+        multiple
+        value={filters.types}
+        onChange={(types) => set({ types })}
       />
       <Group justify="space-between" className="bst-filter-actions">
         <Button

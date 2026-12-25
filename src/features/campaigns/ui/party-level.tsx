@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Button, Loader } from '@mantine/core'
-import { ChevronDown, ChevronUp, Minus, Plus, TriangleAlert } from 'lucide-react'
+import { ChevronDown, ChevronUp, TriangleAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { newRequestId } from '@/shared/lib/request-id'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
-import { useLongPress } from '@/shared/ui/use-long-press'
+import { StepRow } from '@/shared/ui/step-row'
 import { useSetPartyLevel } from '../api'
 import {
   createPartyRequestIds,
@@ -62,6 +62,7 @@ export function PartyLevelControl({
   const alert = useRef<HTMLDivElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const raiseButton = useRef<HTMLButtonElement>(null)
+  const raiseKey = useRef<HTMLButtonElement>(null)
   // After a save the raise action reads the next level under the same finger: it rests for a
   // moment, so a double tap is one level and not two.
   const rest = useRef(false)
@@ -87,15 +88,6 @@ export function PartyLevelControl({
       return next === current ? null : next
     })
   }
-  const lower = useLongPress(
-    () => move(-1),
-    () => move(-5),
-  )
-  const raise = useLongPress(
-    () => move(1),
-    () => move(5),
-  )
-
   // One change, one request. The id belongs to the move from the level held now to the level
   // asked for, so a retry repeats it and a later request never replays an older answer.
   const run = (target: number | null, undo = false) => {
@@ -146,7 +138,7 @@ export function PartyLevelControl({
   useEffect(() => {
     if (!focusStepper) return
     onStepperFocused?.()
-    requestAnimationFrame(() => focusWhenReady('[data-party-step-up]'))
+    requestAnimationFrame(() => focusWhenReady(() => raiseKey.current))
   }, [focusStepper, onStepperFocused])
 
   const reason = mutation.error instanceof CampaignSettingsError ? mutation.error.reason : null
@@ -228,30 +220,23 @@ export function PartyLevelControl({
       </div>
       {more && (
         <div id="party-level-more" className="party-level-more">
-          <div className="party-level-stepper" role="group" aria-label={t('partyLevel.valueName')}>
-            <button
-              type="button"
-              className="party-level-step"
-              aria-label={t('partyLevel.decrease')}
-              disabled={shown <= minLevel}
-              {...lower}
-            >
-              <Minus size={18} aria-hidden="true" />
-            </button>
-            <output className="party-level-value" aria-live="polite">
-              {shown}
-            </output>
-            <button
-              type="button"
-              className="party-level-step"
-              data-party-step-up
-              aria-label={t('partyLevel.increase')}
-              disabled={shown >= maxLevel}
-              {...raise}
-            >
-              <Plus size={18} aria-hidden="true" />
-            </button>
-          </div>
+          <StepRow
+            label={t('partyLevel.valueName')}
+            value={shown}
+            less={{
+              label: t('partyLevel.decrease'),
+              off: shown <= minLevel,
+              onStep: () => move(-1),
+              onHold: () => move(-5),
+            }}
+            more={{
+              ref: raiseKey,
+              label: t('partyLevel.increase'),
+              off: shown >= maxLevel,
+              onStep: () => move(1),
+              onHold: () => move(5),
+            }}
+          />
           <Button
             variant="outline"
             disabled={!changed}

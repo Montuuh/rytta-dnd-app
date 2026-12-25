@@ -1,7 +1,6 @@
 // ADR 028: bestiario del DM (catálogo SRD 5.2.1, criaturas de campaña, editor y combate).
 export const bestiaryEs = {
   'dm.panelBestiary': 'Bestiario',
-  'bestiary.title': 'Bestiario',
   'bestiary.context.back': 'Volver al encuentro',
   'bestiary.context.backList': 'Ver encuentros',
   'bestiary.context.unavailable': 'El encuentro ya no admite nuevas criaturas.',

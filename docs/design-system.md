@@ -53,7 +53,9 @@ A Mantine `Button` or `ActionIcon` takes one of four roles from its variant and 
 
 - **Tabs** change the part of the page that is read: words over a rule with a piece of metal under the
   open one. Mantine `Tabs`; `.ink-segments` around links or buttons with `aria-current`; `.view-switch` on
-  a `SegmentedControl`; the row of sections of a tablet.
+  a `SegmentedControl`; the row of sections of a tablet. Tabs that do not fit never go to a second row: theirs
+  slides, fades at the edge where more waits and keeps the open one in sight. Mantine's do it by themselves; a row
+  drawn by hand takes `ref={tabRow}` (`shared/ui/tab-row.ts`).
 - **Filters and ways of seeing** are a strip of keys with the one in force sunk. A Mantine
   `SegmentedControl` is one by itself. For your own row, `className="key-strip"` on the container and
   nothing on the keys, which can be buttons, links, `ActionIcon`s or `Chip`s:
@@ -78,6 +80,9 @@ Inputs, selects, text areas and searches are hollows; a field drawn by hand take
 a radio are small hollows that fill with metal. A switch says its state by the place of its thumb and by a
 ring (off) or a bar (on) in the room the thumb leaves, never by colour alone.
 
+With forced colours the bodies, the shades and the mark disappear: `controls.css` says what is chosen with
+`Highlight`. A new way of being chosen needs its line there or beside its own rule.
+
 ### Links
 
 A link in a text is ink over a fine line: Mantine `Anchor`, or `.quiet-word` by hand.
@@ -89,8 +94,10 @@ A link in a text is ink over a fine line: Mantine `Anchor`, or `.quiet-word` by 
 - Heights: `--lift-1` (rests on the page), `--lift-2` (floats: menus, notices), `--lift-3` (dialogs).
 - Letters: the tokens of "Type scale" below. Titles take `--font-title`, long reading in
   Crónicas `--font-book`; figures that are data take `.tabular` (lining, one width).
-- `npm run check:style` refuses literal corners, letter sizes, faces, colours and shadows, and the accent, in
-  every stylesheet. An exception carries its reason, on the declaration or on the line over it:
+- A title that hides what overflows is listed in `styles.css` ("the tail of a g"): it needs room under its
+  last line in the engines that ignore `ascent-override`.
+- `npm run check:style` refuses literal corners, letter sizes, faces, colours (also by their names) and shadows,
+  and the accent, in every stylesheet. An exception carries its reason, on the declaration or on the line over it:
   `/* style-ok: reason */`. What a notice or an error says by its colour takes `--danger`, `--warn`, `--info` or
   `--success` (`tones` in `theme.ts`), never Mantine's own red or yellow.
 
@@ -105,10 +112,19 @@ A link in a text is ink over a fine line: Mantine `Anchor`, or `.quiet-word` by 
   column stays while the rest slides.
 - **Lists** are `.rows`, hairlines and not a card for each row. What is read is one `.page-card`; a card inside another
   loses its body and becomes a ruled part.
+- **Names of items** are in Inter in lists, in the satchel and on cards; only the ledger table has them in the title face.
 - **A chosen row** is tinted with the theme's metal, never with `--mark`: the mark is only its rail, which stands
   outside the line, so every line keeps one left edge.
 - **People in lists show their face**, or `LetterFace` (their first letter) when they have no character.
-- **Sheets from below** use `bottom-sheet`.
+- **Sheets from below** are one: a `Drawer` with `position="bottom"` gets `bottom-sheet` from the theme (round
+  corners, the page's surface, never the whole screen). With `size="auto"` it is as tall as what it holds. Inside it,
+  what needs the ground of its place takes `--mantine-color-body`, never `--app-bg`.
+- **What could not be loaded** is a `LoadError`: the notice in the middle of the place it would take, or
+  `look="line"` for one part of a form or a list. `error` picks the words: without a connection, without access,
+  gone, or the general one. What failed because somebody acted keeps its own notice beside that action.
+- **A stepper** is one plate: a hollow between two keys of leather. Inventory's `Stepper` where the number is typed,
+  `StepRow` where it is not.
+- **The foot of a dialog**: the way back is a quiet word, always there, before the action in metal or in wax.
 - **Things** lie without frames (`ItemThing`, from inventory) on `.wood` or on a dark page, and are small prints on a
   light one, from 32px up. No parent of a `Thing` may isolate it (opacity, transform, z-index). Things that lie
   diagonally are masked along themselves: after adding paintings run `scripts/art-gen/lean.py`.
@@ -127,6 +143,10 @@ A link in a text is ink over a fine line: Mantine `Anchor`, or `.quiet-word` by 
   are left. Its key is leather; metal is for the cart and for buying. An order is a receipt whose foot is the gold. A
   trade lies on `.wood` and is closed with wax. The Treasury's sheets share `economy/ui/sheet.css`; the tone of a slip is
   in its torn edge and always comes with words.
+- **Titles** h1 to h3 take the title face by themselves; names in rows stay in Inter. The title of a DM's panel is a
+  `DmPanelTitle`. A list that follows another drops its first rule.
+- **What could not be loaded** is a `LoadError`, through `QueryFeedback` in a campaign's screens. Cancel is quiet in the
+  foot of every dialog.
 
 ## Appearance and language
 

@@ -1133,6 +1133,9 @@ button.tt-token:focus-visible {
   padding: 0.25rem 0;
   border-bottom: 1px solid var(--hairline);
 }
+.tt-list-row:last-child {
+  border-bottom: 0;
+}
 .tt-list-name {
   display: grid;
   flex: 1;
@@ -1322,21 +1325,18 @@ button.tt-token:focus-visible {
 }
 .tt-projection-trigger {
   max-width: 100%;
-  min-height: 44px;
-  height: auto;
-  padding-block: 0.5rem;
 }
 .tt-projection-trigger .mantine-Button-label {
   line-height: 1.25;
   white-space: normal;
   text-align: start;
 }
-.tt-projection-short,
-.tt-editor.is-phone .tt-projection-whole {
+.tt-projection-short {
   display: none;
 }
-.tt-editor.is-phone .tt-projection-short {
-  display: inline;
+.tt-head-keys .tt-projection-trigger {
+  flex: none;
+  padding-inline: 12px;
 }
 .tt-projection-status {
   display: flex;

@@ -25,6 +25,7 @@ import { useCampaign } from '../campaign-context'
 import type { Member } from '../domain/campaign'
 import { parseDmPanel, type DmPanel } from '../domain/dm-panels'
 import { useCampaignView } from '../view-context'
+import { DmPanelTitle } from './dm-panel-title'
 import { ActionFeedback, QueryFeedback } from './feedback'
 import { AuditTimeline } from './audit-timeline'
 import { LetterFace } from './letter-face'
@@ -333,9 +334,7 @@ export function CampaignMembers({
   const membersPanel = (
     <section aria-labelledby="dm-members-title">
       <Stack gap="sm">
-        <h2 id="dm-members-title" className="dm-subheading dm-panel-title">
-          {t('dm.panelMembers')}
-        </h2>
+        <DmPanelTitle panel="members" id="dm-members-title" />
         <div className="members-head">
           <Text size="sm" c="dimmed">
             {members.data ? t('members.count', { count: members.data.length }) : ''}
@@ -405,7 +404,7 @@ export function CampaignMembers({
               const more = t('members.more', { name: member.display_name })
               return (
                 <li key={member.user_id} className="rows-line member-row">
-                  <div className="member-face">
+                  <div className="member-face" aria-hidden="true">
                     {memberFace?.(member) ?? <LetterFace name={member.display_name} />}
                   </div>
                   <div className="member-identity">
@@ -490,9 +489,7 @@ export function CampaignMembers({
   const auditPanel = (
     <section aria-labelledby="dm-audit-title" className="dm-settings-panel">
       <Stack>
-        <h2 id="dm-audit-title" className="dm-subheading dm-panel-title">
-          {t('dm.panelAudit')}
-        </h2>
+        <DmPanelTitle panel="audit" id="dm-audit-title" />
         {(() => {
           const events = auditEvents.data
           const names = events ? auditCharacterNames(events) : new Map<string, string>()

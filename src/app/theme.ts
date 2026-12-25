@@ -11,6 +11,7 @@ import {
   primaryShade,
   type ClassThemeId,
 } from '@/shared/theme'
+import { tabRow } from '@/shared/ui/tab-row'
 
 /** Every class palette is registered so the primary color can switch without a reload. */
 const classPalettes = Object.fromEntries(
@@ -107,6 +108,12 @@ export function createAppTheme(classTheme: ClassThemeId = 'default', closeLabel 
       // the app's own. Here, not in shared/ui/overlays, so the dialogs that use Mantine directly follow.
       ModalHeader: { defaultProps: { component: 'div' } },
       DrawerHeader: { defaultProps: { component: 'div' } },
+      // Every drawer that rises from the foot of the window is one sheet (controls.css).
+      Drawer: {
+        classNames: (_theme: MantineTheme, { position }: { position?: string }) => ({
+          root: position === 'bottom' ? 'bottom-sheet' : '',
+        }),
+      },
       // Mantine draws the line between a menu's groups without a role: only the eye would see it.
       MenuDivider: { defaultProps: { role: 'separator' } },
       Alert: { defaultProps: { closeButtonLabel: closeLabel } },
@@ -121,6 +128,7 @@ export function createAppTheme(classTheme: ClassThemeId = 'default', closeLabel 
         classNames: (_theme: MantineTheme, props: Pressed) => ({ root: buttonRole(props) }),
         vars: () => ({ root: unset('ai') }),
       },
+      TabsList: { defaultProps: { ref: tabRow } },
       Tooltip: { classNames: { tooltip: 'app-tooltip' } },
       Paper: { defaultProps: { withBorder: true } },
     },

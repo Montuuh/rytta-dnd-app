@@ -1,6 +1,5 @@
 // RYT-208: the Treasury. Sentences name their subjects; amounts arrive formatted ("50 po").
 export const economyEs = {
-  'economy.title': 'Tesorería',
   'economy.gp': '{{value}} po',
   'economy.at': '{{price}} en {{where}}',
   'economy.level': 'Nivel del grupo {{level}}',
@@ -8,7 +7,7 @@ export const economyEs = {
   'economy.levelNone': 'El grupo no tiene nivel, y sin él no se dibujan las bolsas:',
   'economy.levelSet': 'Fijar el nivel',
   'economy.loading': 'Leyendo la tesorería…',
-  'economy.error': 'No se pudo leer la tesorería. Tus datos no han cambiado.',
+  'economy.error': 'No se pudo leer la tesorería.',
   'economy.forbidden': 'Solo el DM de la campaña abre la tesorería.',
   'economy.partialPart.characters': 'los personajes',
   'economy.partialPart.definitions': 'los objetos',

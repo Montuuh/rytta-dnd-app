@@ -200,7 +200,7 @@ function ConnectionModal({
             </Text>
           )}
           <div className="ai-consent-actions">
-            <Button variant="default" onClick={() => setConfirming(false)} disabled={busy}>
+            <Button variant="subtle" onClick={() => setConfirming(false)} disabled={busy}>
               {t('common.cancel')}
             </Button>
             <Button

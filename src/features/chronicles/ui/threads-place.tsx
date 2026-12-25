@@ -143,7 +143,7 @@ import { PeekSheet, peekShare } from './peek-sheet'
 import { edgeTypes, nodeTypes } from './thread-types'
 import { useMapSaveFailed } from './thread-words'
 import { useNoticeClearance } from './use-notice-clearance'
-import { apart, bestFit, facesReady } from './fit-view'
+import { apart, bestFit, clearOf, facesReady } from './fit-view'
 import './threads.css'
 
 /** A person node's width on the map, in map units; the mark sits centred at its top. */
@@ -1323,12 +1323,12 @@ function ThreadsBoard({
 
   // R2 A: the map opens and fits whole, its plot threads folded into seals when far. The phone
   // opens on the party's zone (R6 A), or on its focused person when that view is too small.
-  const fit = useCallback(
-    async (opening = false) => {
+  const frameAll = useCallback(
+    async (opening: boolean) => {
       const legible = 0.45
       const duration = phone ? 0 : glide(250)
       if (phone && opening && !focus && partyZone && layers.zones)
-        return void showZone(partyZone, duration)
+        return showZone(partyZone, duration)
       // Once the map has measured what it shows, in the faces it draws with. Fitted at once, not
       // queued for the map's next measuring: a fit run inside it resizes the text it is measuring.
       await Promise.all([measured(), facesReady()])
@@ -1425,6 +1425,50 @@ function ThreadsBoard({
       wide,
       zoneCounts,
     ],
+  )
+
+  // RYT-272: a phone's map is little larger than its tools: once framed, it moves aside for them.
+  const clearTools = useCallback(async () => {
+    // The names take their size from the new zoom a frame after it.
+    await new Promise<void>((done) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => done())),
+    )
+    const room = paneOf(board.current)
+    const root = frame.current
+    if (!room || !root || root.hasAttribute('data-ring')) return
+    const within = (parts: Element[]) => {
+      const boxes = parts.map((part) => part.getBoundingClientRect())
+      return {
+        left: Math.min(...boxes.map((b) => b.left)) - room.left,
+        top: Math.min(...boxes.map((b) => b.top)) - room.top,
+        right: Math.max(...boxes.map((b) => b.right)) - room.left,
+        bottom: Math.max(...boxes.map((b) => b.bottom)) - room.top,
+      }
+    }
+    const view = flow.getViewport()
+    const everyone = flow.getNodes().flatMap((node) => {
+      if (node.type !== 'person' || node.hidden) return []
+      const drawn = root.querySelector(`.react-flow__node[data-id="${CSS.escape(node.id)}"]`)
+      const parts = drawn ? [...drawn.querySelectorAll('.thr-person-mark, .thr-person-labels')] : []
+      if (parts.length > 0) return [within(parts)]
+      // Off screen nobody is drawn: about where they would be.
+      const left = node.position.x * view.zoom + view.x
+      const top = node.position.y * view.zoom + view.y
+      return [{ left, top, right: left + personWidth * view.zoom, bottom: top + 110 * view.zoom }]
+    })
+    const tools = [...root.querySelectorAll('.thr-zoom, .thr-dock-stack > *, .thr-banner')]
+      .map((tool) => within([tool]))
+      .filter((tool) => tool.right > tool.left)
+    const { x, y } = clearOf(everyone, tools, room)
+    if (x || y) await flow.setViewport({ x: view.x + x, y: view.y + y, zoom: view.zoom })
+  }, [flow])
+
+  const fit = useCallback(
+    async (opening = false) => {
+      await frameAll(opening)
+      if (phone) await clearTools()
+    },
+    [clearTools, frameAll, phone],
   )
 
   // The view fits who is shown when the map opens, when the focus changes and once the first
@@ -2651,7 +2695,8 @@ function ThreadsBoard({
                 onHidden={setHiddenKinds}
                 plots={openPlots.length}
                 plotsOpen={plotsOpen}
-                column={plotsOpen && !phone}
+                folded={!wide || plotsOpen}
+                counted={!wide}
                 onPlots={togglePlots}
                 offMap={phone && !focus ? unplaced.length : 0}
                 onOffMap={() => setOffMapOpen(true)}
@@ -3348,7 +3393,8 @@ function Legend({
   onHidden,
   plots,
   plotsOpen,
-  column,
+  folded,
+  counted,
   onPlots,
   offMap,
   onOffMap,
@@ -3361,9 +3407,11 @@ function Legend({
   onHidden: (hidden: Set<string>) => void
   plots: number
   plotsOpen: boolean
-  /** R26-S1: the plots stand open as a column, so the kinds (closed) and the plots buttons fold
-   * to their icons in a strip beside the zoom buttons, leaving the map the room beside it. */
-  column: boolean
+  /** R26-S1, RYT-272: beside the open column of plots, and always under 62em, the keys are only their
+   * icons in a strip beside the zoom buttons: with their words they would cover the people. */
+  folded: boolean
+  /** The icon carries its count: how many plots, how many off the map, how many kinds hidden. */
+  counted: boolean
   onPlots: () => void
   offMap: number
   onOffMap: () => void
@@ -3447,36 +3495,37 @@ function Legend({
                 : t('threads.legend')
             }
             position="right"
-            disabled={!column || open || !canHover}
+            disabled={!folded || open || !canHover}
           >
             <button
               type="button"
               id="thr-legend-title"
               className={
-                column || !open ? 'thr-legend-toggle btn btn-leather' : 'thr-legend-toggle'
+                folded || !open ? 'thr-legend-toggle btn btn-leather' : 'thr-legend-toggle'
               }
-              data-folded={column || undefined}
+              data-folded={folded || undefined}
               data-filtered={hidden.size > 0 || undefined}
               aria-expanded={open}
               aria-controls="thr-legend-list"
               onClick={onToggle}
             >
-              {column && hidden.size > 0 ? (
+              {folded && hidden.size > 0 ? (
                 <ListFilter size={18} aria-hidden="true" />
               ) : (
-                <Spline size={column ? 18 : 16} aria-hidden="true" />
+                <Spline size={folded ? 18 : 16} aria-hidden="true" />
               )}
-              <span className={column ? 'visually-hidden' : undefined}>
+              <span className={folded ? 'visually-hidden' : undefined}>
                 {hidden.size > 0
                   ? t('threads.legendHidden', { count: hidden.size })
                   : t('threads.legend')}
               </span>
+              {counted && hidden.size > 0 && <DockCount count={hidden.size} />}
             </button>
           </Tooltip>
           {open && (
             <div id="thr-legend-list">
-              {/* Folded beside the column the list opens beside its button, which stays put. */}
-              {column && (
+              {/* Folded, the list opens beside its button, which stays put. */}
+              {folded && (
                 <p className="thr-legend-caption" aria-hidden="true">
                   {hidden.size > 0
                     ? t('threads.legendHidden', { count: hidden.size })
@@ -3564,30 +3613,46 @@ function Legend({
           <Tooltip
             label={t('threads.plots.toggle', { count: plots })}
             position="right"
-            disabled={!column || !canHover}
+            disabled={!folded || !canHover}
           >
             <button
               type="button"
               className="thr-dock-button btn btn-leather"
-              data-folded={column || undefined}
+              data-folded={folded || undefined}
               aria-expanded={plotsOpen}
               onClick={onPlots}
             >
-              <NotebookPen size={column ? 18 : 16} aria-hidden="true" />
-              <span className={column ? 'visually-hidden' : undefined}>
+              <NotebookPen size={folded ? 18 : 16} aria-hidden="true" />
+              <span className={folded ? 'visually-hidden' : undefined}>
                 {t('threads.plots.toggle', { count: plots })}
               </span>
+              {counted && <DockCount count={plots} />}
             </button>
           </Tooltip>
           {offMap > 0 && (
-            <button type="button" className="thr-dock-button btn btn-leather" onClick={onOffMap}>
-              <Users size={16} aria-hidden="true" />
-              {t('threads.offMap', { count: offMap })}
+            <button
+              type="button"
+              className="thr-dock-button btn btn-leather"
+              data-folded
+              onClick={onOffMap}
+            >
+              <Users size={18} aria-hidden="true" />
+              <span className="visually-hidden">{t('threads.offMap', { count: offMap })}</span>
+              <DockCount count={offMap} />
             </button>
           )}
         </div>
       </div>
     </div>
+  )
+}
+
+/** The figure beside a folded key's icon; the key's name already says it. */
+function DockCount({ count }: { count: number }) {
+  return (
+    <span className="tabular" aria-hidden="true">
+      {count}
+    </span>
   )
 }
 

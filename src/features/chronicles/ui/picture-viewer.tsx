@@ -502,7 +502,7 @@ export function PictureViewer({
           })}
         </Text>
         <div className="chr-confirm-actions">
-          <Button variant="default" onClick={() => setConfirming(null)}>
+          <Button variant="subtle" onClick={() => setConfirming(null)}>
             {t('common.cancel')}
           </Button>
           <Button

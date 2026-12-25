@@ -240,7 +240,7 @@ function DateEditor({
           )}
           <Flex direction={{ base: 'column-reverse', xs: 'row' }} justify="flex-end" gap="sm">
             <Button
-              variant="default"
+              variant="subtle"
               mih={44}
               data-autofocus
               onClick={() => {

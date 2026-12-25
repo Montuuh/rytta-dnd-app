@@ -54,7 +54,6 @@ export function EmailSignIn() {
           position="bottom"
           size="auto"
           title={title}
-          className="bottom-sheet"
           closeButtonProps={{ 'aria-label': t('common.close'), size: 44 }}
         >
           {form}

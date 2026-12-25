@@ -10,6 +10,8 @@ describe('the measures, in every stylesheet', () => {
     expect(why('border-radius: 12px;', false)).toHaveLength(1)
     expect(why('border-radius: var(--r-2) 0.5rem 0 0;', false)).toHaveLength(1)
     expect(why('border-start-end-radius: 6px;', false)).toHaveLength(1)
+    expect(why('border-radius: 40%;', false)).toHaveLength(1)
+    expect(why('border-radius: 50% 12.5% 0 0;', false)).toHaveLength(1)
     for (const value of ['0', '50%', 'inherit', 'var(--r-3) var(--r-3) 0 0'])
       expect(why(`border-radius: ${value};`, false)).toEqual([])
     expect(why('border-radius: calc(var(--r-2) - 1px);', false)).toEqual([])
@@ -19,8 +21,16 @@ describe('the measures, in every stylesheet', () => {
     expect(why('font-size: 0.875rem;', false)).toHaveLength(1)
     expect(why('font-size: clamp(1rem, 2vw, 2rem);', false)).toHaveLength(1)
     expect(why('font: 600 1rem/1.2 var(--font-title);', false)).toHaveLength(1)
+    for (const value of ['3vw', '120%', 'min(1em, 18vw)', '2.4dvh'])
+      expect(why(`font-size: ${value};`, false), value).toHaveLength(1)
     expect(why('font-family: Georgia, serif;', false)).toEqual(['use --font-title'])
-    for (const value of ['var(--fs-15)', '1.2em', 'inherit', 'calc(var(--token-size) * 0.36)'])
+    for (const value of [
+      'var(--fs-15)',
+      '1.2em',
+      '44cqi',
+      'inherit',
+      'calc(var(--token-size) * 0.36)',
+    ])
       expect(why(`font-size: ${value};`, false)).toEqual([])
     expect(why('font: 600 var(--fs-15)/1.25 var(--font-title);', false)).toEqual([])
   })
@@ -34,6 +44,14 @@ describe('the colours, where an area has the new materials', () => {
     expect(why('border-color: var(--app-accent);')).toHaveLength(1)
     expect(why('--tone: var(--app-accent);')).toHaveLength(1)
     expect(why('background: white;')).toHaveLength(1)
+    expect(why('color: red;')).toHaveLength(1)
+    expect(why('background: linear-gradient(gold, transparent);')).toHaveLength(1)
+    expect(why('border: 1px solid DarkSlateGray;')).toHaveLength(1)
+    // The same word where it is not a colour, and what is not a literal colour.
+    for (const css of ['grid-area: gold;', 'animation: snow 2s;', 'color: var(--tan);'])
+      expect(why(css), css).toEqual([])
+    for (const value of ['transparent', 'currentColor', 'inherit', 'Highlight'])
+      expect(why(`color: ${value};`), value).toEqual([])
   })
 
   it('lets a ring, a shade inside, a mix with a token, a mask and a token of the place pass', () => {
@@ -72,6 +90,7 @@ describe('the exception', () => {
       ['background', 2],
       ['box-shadow', 4],
     ])
-    expect(styleFailures(css, true)).toHaveLength(1)
+    // A colour with a name, and a height.
+    expect(styleFailures(css, true)).toHaveLength(2)
   })
 })

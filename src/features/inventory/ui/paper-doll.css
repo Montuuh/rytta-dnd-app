@@ -140,6 +140,16 @@
   color: var(--app-text);
   font-weight: 600;
 }
+/* What is worn there: its painting is pressed with its line, and an uploaded one opens over it. */
+.doll-worn > .rows-press::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.doll-worn .thing-open {
+  position: relative;
+  z-index: 1;
+}
 .picker-quantity {
   margin-inline-start: auto;
 }

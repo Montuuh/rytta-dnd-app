@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react'
 import {
-  ActionIcon,
+  Input,
   Alert,
   Button,
   Group,
@@ -14,7 +14,7 @@ import {
 } from '@mantine/core'
 import { useForm } from '@mantine/form'
 import { useQuery } from '@tanstack/react-query'
-import { Minus, Plus, UserPlus } from 'lucide-react'
+import { Plus, UserPlus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { KitNotices } from './kit-notices'
 import { Link, useSearchParams } from 'react-router'
@@ -38,6 +38,7 @@ import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { PageHead } from '@/shared/ui/page-head'
 import { PullToRefresh } from '@/shared/ui/pull-to-refresh'
 import { RefreshControl } from '@/shared/ui/refresh-control'
+import { StepRow } from '@/shared/ui/step-row'
 import {
   characterRosterQuery,
   charactersQuery,
@@ -487,58 +488,55 @@ function CharacterEditor({
                 const next = Math.min(maxVal, Math.max(0, current + delta))
                 form.setFieldValue(field, gold ? roundGp(next) : next)
               }
+              const box = {
+                id: field,
+                'data-autofocus': index === 0 || undefined,
+                required: true,
+                variant: 'unstyled',
+                className: 'amount-field',
+                classNames: { input: 'amount-input' },
+              } as const
               return (
-                <div key={field} className="resource-stepper-row">
-                  {gold ? (
-                    <GpInput
-                      data-autofocus={index === 0 || undefined}
-                      label={label}
-                      required
-                      max={maxVal}
-                      className="resource-stepper-input"
-                      value={typeof form.values.gold === 'number' ? form.values.gold : null}
-                      // An emptied field stays empty ('') so validation asks for a value.
-                      onChange={(value) => form.setFieldValue('gold', (value ?? '') as number)}
-                      error={form.errors.gold}
-                    />
-                  ) : (
-                    <NumberInput
-                      data-autofocus={index === 0 || undefined}
-                      label={label}
-                      required
-                      min={0}
-                      max={maxVal}
-                      allowDecimal={false}
-                      hideControls
-                      className="resource-stepper-input"
-                      {...form.getInputProps(field)}
-                    />
-                  )}
-                  <div className="resource-stepper-buttons">
-                    <ActionIcon
-                      type="button"
-                      variant="default"
-                      size={44}
-                      className="stepper-btn"
-                      aria-label={t('characters.decrease', { field: label })}
-                      disabled={action.isPending || Number(form.values[field]) <= 0}
-                      onClick={() => step(-1)}
-                    >
-                      <Minus size={18} aria-hidden="true" />
-                    </ActionIcon>
-                    <ActionIcon
-                      type="button"
-                      variant="default"
-                      size={44}
-                      className="stepper-btn"
-                      aria-label={t('characters.increase', { field: label })}
-                      disabled={action.isPending || Number(form.values[field]) >= maxVal}
-                      onClick={() => step(1)}
-                    >
-                      <Plus size={18} aria-hidden="true" />
-                    </ActionIcon>
-                  </div>
-                </div>
+                <Input.Wrapper
+                  key={field}
+                  id={field}
+                  label={label}
+                  required
+                  error={form.errors[field]}
+                >
+                  <StepRow
+                    less={{
+                      label: t('characters.decrease', { field: label }),
+                      off: action.isPending || Number(form.values[field]) <= 0,
+                      onStep: () => step(-1),
+                    }}
+                    more={{
+                      label: t('characters.increase', { field: label }),
+                      off: action.isPending || Number(form.values[field]) >= maxVal,
+                      onStep: () => step(1),
+                    }}
+                  >
+                    {gold ? (
+                      <GpInput
+                        {...box}
+                        max={maxVal}
+                        value={typeof form.values.gold === 'number' ? form.values.gold : null}
+                        // An emptied field stays empty ('') so validation asks for a value.
+                        onChange={(value) => form.setFieldValue('gold', (value ?? '') as number)}
+                      />
+                    ) : (
+                      <NumberInput
+                        {...box}
+                        min={0}
+                        max={maxVal}
+                        allowDecimal={false}
+                        hideControls
+                        {...form.getInputProps(field)}
+                        error={undefined}
+                      />
+                    )}
+                  </StepRow>
+                </Input.Wrapper>
               )
             })}
           {editor.kind === 'resources' && (

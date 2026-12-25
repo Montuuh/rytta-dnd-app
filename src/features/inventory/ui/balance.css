@@ -1,4 +1,5 @@
-/* The load: a groove notched at STR times 5, 10 and 15, and a stud where the character is. */
+/* The load: a groove notched at STR times 5, 10 and 15, and a needle where the character is: it is read,
+   never moved. */
 .balance {
   padding-bottom: calc(1rem + 1.5em);
 }
@@ -52,16 +53,12 @@
 }
 .balance-token {
   position: absolute;
-  top: 50%;
-  width: 22px;
-  height: 22px;
-  border: 1px solid var(--metal-edge);
-  border-radius: 50%;
-  transform: translate(-50%, -50%);
-  background: var(--metal-body);
-  box-shadow:
-    inset 0 1px 0 var(--metal-hi),
-    var(--lift-1);
+  inset-block: -5px;
+  width: 4px;
+  border-radius: var(--r-1);
+  transform: translateX(-50%);
+  background: var(--app-text);
+  box-shadow: 0 0 0 2px var(--page-1);
   transition: left 250ms ease;
 }
 .balance-legend {

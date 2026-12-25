@@ -1289,10 +1289,6 @@ button.bst-thumb {
   -webkit-line-clamp: 2;
   line-clamp: 2;
 }
-.bst-bar-dial .bst-dial-step {
-  /* The stepper's buttons stay 44px tall at any text size, inside the 44px field. */
-  --ai-size: 44px !important;
-}
 .bst-bar > .mantine-ActionIcon-root {
   flex: none;
 }
@@ -1308,9 +1304,7 @@ button.bst-thumb {
   white-space: nowrap;
 }
 .bst-bar-dial .bst-dial-input {
-  height: 44px;
-  min-height: 44px;
-  font-size: var(--fs-18);
+  height: 46px;
 }
 /* A narrow bar (a phone's sheet, a tablet's pane): the stepper keeps its 44px buttons but loses
    its padding, and the add button loses its icon and some padding, so the words fit beside it.
@@ -1324,7 +1318,6 @@ button.bst-thumb {
   }
   .bst-bar-dial .bst-dial-input {
     padding-inline: 44px;
-    font-size: var(--fs-body);
   }
   .bst-bar > .bst-action-primary {
     padding-inline: 8px;

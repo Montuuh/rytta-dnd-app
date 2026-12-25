@@ -353,6 +353,35 @@ test('RYT-098 item pictures open the viewer from the item and the slot; the tile
   await audit(page, info.outputPath('slot-picture.png'))
 })
 
+test('RYT-271 the painting of what is worn is pressed with its line', async ({ page }) => {
+  await identityFixture(page, { player: true, sheet: 'complete', inventory: true })
+  await page.goto(url)
+  await page.locator('.view-switch').getByText('Equipo', { exact: true }).click()
+  await page.getByRole('button', { name: 'Torso: Armadura de cuero' }).click()
+  const slot = page.getByRole('dialog', { name: 'Torso' })
+  const art = (await slot.locator('.thing').boundingBox())!
+  await page.mouse.click(art.x + art.width / 2, art.y + art.height / 2)
+  await expect(slot).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^Torso/ })).not.toContainText('Armadura')
+  await expect(page.getByRole('button', { name: 'Torso: Armadura de cuero' })).toHaveCount(0)
+})
+
+test('RYT-271 without a connection an item whose picture never came is not a hole', async ({
+  page,
+  context,
+}) => {
+  const fixture = await identityFixture(page, { player: true, sheet: 'complete', inventory: true })
+  fixture.inventory.definitions.find((d) => d.name === 'Espada larga')!.image_path =
+    `pre/${campaignId}/items/sword.webp`
+  await page.goto(`${url}?view=equipment`)
+  await expect(page.locator('.paper-doll')).toBeVisible()
+  // The satchel, and the address of the picture, are asked for only now.
+  await context.setOffline(true)
+  await page.locator('.view-switch').getByText('Mochila', { exact: true }).click()
+  const tile = page.getByRole('button', { name: /^Espada larga/ })
+  await expect(tile.locator('.thing > :is(img, svg)')).toHaveCount(1)
+})
+
 test('J3-05 the purse shows in the header, and J3-11 a discard amount stops at the stack', async ({
   page,
 }) => {

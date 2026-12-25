@@ -16,6 +16,7 @@ import { newRequestId } from '@/shared/lib/request-id'
 import { localizedName } from '@/shared/lib/translations'
 import { AnvilGlyph } from '@/shared/ui/glyphs/drawings/anvil'
 import { ChestGlyph } from '@/shared/ui/glyphs/drawings/chest'
+import { LoadError } from '@/shared/ui/load-error'
 import '@/shared/ui/pick-dock.css'
 
 type Step = 'choose' | 'existing' | 'create'
@@ -159,12 +160,7 @@ export function AddItemChooser({
           />
           {catalogue.isPending && <Text role="status">{t('common.loading')}</Text>}
           {catalogue.isError && (
-            <Alert color="red" role="alert">
-              {t('query.error')}{' '}
-              <Button variant="subtle" onClick={() => void catalogue.refetch()}>
-                {t('common.retry')}
-              </Button>
-            </Alert>
+            <LoadError error={catalogue.error} onRetry={() => void catalogue.refetch()} />
           )}
           {catalogue.data && catalogue.data.every((d) => d.archived) && (
             <Stack gap="xs" align="flex-start">

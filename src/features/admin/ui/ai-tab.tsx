@@ -295,7 +295,7 @@ function KillSwitch({ month }: { month: AiMonth }) {
             </Text>
           )}
           <Group justify="flex-end" gap="sm">
-            <Button variant="default" onClick={() => setAsking(false)} data-autofocus>
+            <Button variant="subtle" onClick={() => setAsking(false)} data-autofocus>
               {t('common.cancel')}
             </Button>
             <Button

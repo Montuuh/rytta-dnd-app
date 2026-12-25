@@ -317,7 +317,7 @@ function Confirm({
         </p>
       )}
       <div className="account-actions account-sticky">
-        <Button variant="default" className="account-button" onClick={onCancel} disabled={busy}>
+        <Button variant="subtle" className="account-button" onClick={onCancel} disabled={busy}>
           {t('account.confirm.cancel')}
         </Button>
         <Button

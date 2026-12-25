@@ -455,7 +455,7 @@ function EditorForm({
             </Tooltip>
           )}
           <Group className="gl-editor-footer-actions" gap="sm">
-            <Button variant="default" onClick={onClose}>
+            <Button variant="subtle" onClick={onClose}>
               {t('glossary.hb.cancel')}
             </Button>
             <Button type="submit" loading={action.isPending}>

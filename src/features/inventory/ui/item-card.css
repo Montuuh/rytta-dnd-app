@@ -1,7 +1,4 @@
 /* RYT-271: the card of one stack, one level deep: read (item-readout.css), then acted on. */
-.item-card-drawer {
-  background: var(--app-bg);
-}
 .item-card-drawer .mantine-Drawer-header {
   gap: 8px;
 }

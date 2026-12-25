@@ -408,10 +408,14 @@
 .resource-refused:not(:empty) {
   margin-top: 4px;
 }
+.counter-row {
+  flex: 1 1 auto;
+}
 .counter-meter {
-  flex: 1 1 80px;
-  min-width: 60px;
+  flex: 1 1 60px;
+  align-self: center;
   height: 12px;
+  margin-inline: 10px;
 }
 .counter-value {
   font-variant-numeric: lining-nums tabular-nums;

@@ -1,19 +1,8 @@
 import { useRef, useState } from 'react'
-import {
-  Alert,
-  Badge,
-  Button,
-  CloseButton,
-  Group,
-  Loader,
-  Stack,
-  Tabs,
-  Text,
-  Title,
-} from '@mantine/core'
+import { Badge, Button, CloseButton, Group, Loader, Stack, Tabs, Text, Title } from '@mantine/core'
 import { Modal } from '@/shared/ui/overlays'
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, Check, EyeOff, Lock, Plus, Trash2, Users } from 'lucide-react'
+import { AlertTriangle, Check, ChevronDown, EyeOff, Lock, Plus, Trash2, Users } from 'lucide-react'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
 import { Link, useSearchParams } from 'react-router'
 import { EmptyPage } from '@/shared/ui/empty-page'
@@ -21,7 +10,7 @@ import { PageHead } from '@/shared/ui/page-head'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/features/auth'
 import { catalogueQuery, DefinitionEditor } from '@/features/inventory'
-import { QueryFeedback, showsData, StaleLine, useCampaign } from '@/features/campaigns'
+import { showsData, StaleLine, useCampaign } from '@/features/campaigns'
 import { shopAdminQuery, useShopAction } from '../api'
 import {
   ShopError,
@@ -42,7 +31,9 @@ import { Ledger } from './ledger'
 import { PriceModifiers } from './price-modifiers'
 import { ShopControls } from './shop-controls'
 import { AddItemsDrawer, StockList } from './stock-list'
+import { ShopLoad } from './shop-load'
 import { newRequestId } from '@/shared/lib/request-id'
+import { LoadError } from '@/shared/ui/load-error'
 import '@/shared/ui/rows.css'
 import './admin.css'
 
@@ -161,11 +152,11 @@ export function ShopAdminPanel({ playersSeeShops }: { playersSeeShops: boolean }
     <Stack gap="lg" className="shop-admin">
       <PageHead title={t('admin.title')} headingRef={heading} />
       <StaleLine queries={[admin]} />
-      <QueryFeedback
+      <ShopLoad
         pending={admin.isPending}
-        error={!showsData(admin)}
-        cause={admin.error}
-        retry={() => void admin.refetch()}
+        failed={!showsData(admin)}
+        error={admin.error}
+        onRetry={() => void admin.refetch()}
       />
       <SavePill status={status} onClose={() => report(null)} />
       {data && (
@@ -497,7 +488,10 @@ function ShopsTab({
           </nav>
         </Stack>
         <details key={shop.id} className="merchant-settings">
-          <summary>{t('admin.shop.settings')}</summary>
+          <summary>
+            {t('admin.shop.settings')}
+            <ChevronDown size={18} aria-hidden="true" className="merchant-settings-go" />
+          </summary>
           <ShopControls
             key={shop.id}
             campaignId={campaign.id}
@@ -602,12 +596,10 @@ function ShopItemEditor({
   const definition = catalogue.data?.find((item) => item.id === definitionId)
   if (!showsData(catalogue))
     return (
-      <Alert color="red" role="alert" withCloseButton onClose={onClose}>
-        {t('query.error')}{' '}
-        <Button variant="subtle" onClick={() => void catalogue.refetch()}>
-          {t('common.retry')}
-        </Button>
-      </Alert>
+      <Group gap="xs">
+        <LoadError look="line" error={catalogue.error} onRetry={() => void catalogue.refetch()} />
+        <CloseButton size={44} aria-label={t('common.close')} onClick={onClose} />
+      </Group>
     )
   if (!definition) return null
   return (

@@ -565,6 +565,10 @@ main {
 .library-layout main {
   max-width: 1360px;
 }
+:where(h1, h2, h3) {
+  font-family: var(--font-title);
+  font-weight: 500;
+}
 main h1 {
   font-size: var(--fs-h1);
   line-height: 1.12;
@@ -583,10 +587,6 @@ main h3 {
   color: var(--app-text);
   margin-bottom: 12px;
   text-transform: uppercase;
-}
-.feature-icon {
-  flex-shrink: 0;
-  color: var(--app-text);
 }
 .skip-link {
   position: fixed;
@@ -707,7 +707,7 @@ main h3 {
   transform-origin: 52% 58%;
   filter: brightness(1.3) contrast(0.96);
 }
-/* RYT-025 bottom navigation for phones, "More" drawer and compact refresh. */
+/* RYT-025 bottom navigation for phones and compact refresh. */
 .bottom-nav {
   display: none;
 }
@@ -761,37 +761,6 @@ main h3 {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
-}
-.more-drawer .mantine-Drawer-content {
-  flex: 0 0 auto;
-  width: 100%;
-  max-width: 100%;
-  height: auto;
-  max-height: 70dvh;
-  margin-top: auto;
-  border-radius: var(--r-3) var(--r-3) 0 0;
-  background: var(--app-surface);
-  padding-bottom: env(safe-area-inset-bottom);
-}
-.more-drawer-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 52px;
-  padding: 0 14px;
-  border-radius: var(--r-3);
-  border: 1px solid var(--app-border);
-  background: var(--app-raised);
-  color: var(--app-text);
-  text-decoration: none;
-  font-weight: 600;
-}
-.more-drawer-item svg {
-  color: var(--app-text);
-}
-.more-drawer-item.active {
-  border-color: var(--mark);
-  box-shadow: inset 0 0 0 1px var(--mark);
 }
 .refresh-control {
   flex-shrink: 0;
@@ -998,6 +967,22 @@ main h3 {
   -webkit-line-clamp: 2;
   line-clamp: 2;
   max-width: 100%;
+}
+/* A title that hides what does not fit has room for the tail of a "g" also where the engine ignores
+   `ascent-override` (older Safari) and Literata keeps its own taller line. Not the names of the table screen's order
+   (`.tt-order-name`), whose height is measured to choose the size of their letters. */
+.header-campaign-name,
+.sb-condensed-name,
+.combat-table-active,
+.tt-title,
+.tt-turnplate-name,
+.tt-turnplate-next,
+.tt-order-actor,
+.tt-order-after,
+.tt-pm-name,
+.tt-pm-scene {
+  margin-bottom: -0.1em;
+  padding-bottom: 0.1em;
 }
 @media (max-width: 47.99em) {
   .page-head {

@@ -94,6 +94,60 @@ function wrap(ink: CanvasRenderingContext2D, pieces: string[], room: number) {
   return { lines: Math.max(1, lines.length), widest: Math.max(0, ...lines) }
 }
 
+/**
+ * RYT-272: the shortest way to move a view that already reads well so that nobody it shows lies under a
+ * tool: beside or over one of them, or both at once. In this order: the fewest stay covered; whoever was
+ * whole in the pane stays whole; whoever was covered ends in sight or out of it, not as a sliver at its
+ * edge; the shortest way. It moves `reach` at most each way, so what the view was set on stays in it.
+ * In screen px.
+ */
+export function clearOf(
+  everyone: Box[],
+  tools: Box[],
+  room: { width: number; height: number },
+  reach = 160,
+) {
+  const grown = (b: Box, by: number, x = 0, y = 0): Box => ({
+    left: b.left - by + x,
+    top: b.top - by + y,
+    right: b.right + by + x,
+    bottom: b.bottom + by + y,
+  })
+  const pane = { left: 0, top: 0, right: room.width, bottom: room.height }
+  const people = everyone.filter((b) => meets(b, grown(pane, reach)))
+  const whole = (b: Box) =>
+    b.left >= 0 && b.top >= 0 && b.right <= room.width && b.bottom <= room.height
+  const under = (b: Box) => tools.some((tool) => meets(grown(b, air), tool))
+  const kept = people.filter(whole)
+  const covered = people.filter(under)
+  if (covered.length === 0) return { x: 0, y: 0 }
+  const xs = [0]
+  const ys = [0]
+  for (const tool of tools)
+    for (const b of people) {
+      xs.push(tool.right + air - b.left, tool.left - air - b.right)
+      ys.push(tool.bottom + air - b.top, tool.top - air - b.bottom)
+    }
+  for (const b of covered) {
+    xs.push(room.width + 1 - b.left, -1 - b.right)
+    ys.push(room.height + 1 - b.top, -1 - b.bottom)
+  }
+  const near = (steps: number[]) => [...new Set(steps)].filter((step) => Math.abs(step) <= reach)
+  let best = { x: 0, y: 0, score: [Infinity] }
+  for (const x of near(xs))
+    for (const y of near(ys)) {
+      const at = (b: Box) => grown(b, 0, x, y)
+      const score = [
+        people.filter((b) => under(at(b))).length,
+        kept.filter((b) => !whole(at(b))).length,
+        covered.filter((b) => !whole(at(b)) && meets(at(b), pane)).length,
+        Math.abs(x) + Math.abs(y),
+      ]
+      if (before(score, best.score)) best = { x, y, score }
+    }
+  return { x: best.x, y: best.y }
+}
+
 /** A zone's name up close, as threads.css .thr-zone-label draws it: 15 px bold, 12 px aside. */
 function labelWidth(name: string) {
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16

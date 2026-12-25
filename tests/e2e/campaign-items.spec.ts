@@ -499,6 +499,9 @@ test('RYT-206 categories are tabs, Sort and the view sit beside Filters, and Fil
   const rows = page.locator('.store-list .store-row')
   await expect(rows).toHaveCount(6)
   await expect(page.locator('.store-filter-line')).toHaveCount(0)
+  // Nothing asked for: the first key says how many there are, and the line is only heard.
+  await expect(page.locator('.store-count')).toHaveClass(/visually-hidden/)
+  await expect(page.locator('.store-count')).toHaveText('6 objetos')
   // A category is one tap on its tab, with its count as a numeral.
   const tabs = page.getByRole('group', { name: 'Categorías' })
   const weapons = tabs.getByRole('button', { name: /^Armas/ })
@@ -507,6 +510,7 @@ test('RYT-206 categories are tabs, Sort and the view sit beside Filters, and Fil
   await expect(weapons).toHaveAttribute('aria-pressed', 'true')
   await expect(rows).toHaveCount(1)
   await expect(page.locator('.store-count')).toHaveText('1 de 6 objetos')
+  await expect(page.locator('.store-count')).not.toHaveClass(/visually-hidden/)
   await tabs.getByRole('button', { name: /^Todo/ }).click()
   await expect(rows).toHaveCount(6)
   // Sort names the order in force and is not a filter.
@@ -2500,4 +2504,90 @@ test('RYT-262 an item’s speed bonus steps by a square in metres and refuses pa
   await editor.getByRole('button', { name: 'Forjar objeto', exact: true }).click()
   expect((await saved).postData()).toContain('"speedBonus":10')
   await expect(await openItem(page, 'Botas ligeras')).toContainText('+3 m')
+})
+
+test('RYT-271 a phone shows five things of the storeroom before the key that hands them out', async ({
+  page,
+}, info) => {
+  test.skip(!info.project.name.endsWith('mobile'), 'The phone is the one with a docked key')
+  await identityFixture(page, { inventory: true, sheet: 'complete' })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(url)
+  const rows = page.locator('.store-list .store-row')
+  await expect(rows).toHaveCount(6)
+  const dock = page.locator('.store-loot-dock')
+  const key = (await dock.getByRole('button', { name: 'Repartir botín' }).boundingBox())!
+  const fifth = (await rows.nth(4).boundingBox())!
+  expect(fifth.y + fifth.height).toBeLessThanOrEqual(key.y)
+  // Each with its rarity in words, also here (D15).
+  await expect(rows.first().locator('.rarity-mark > span')).not.toHaveCSS('position', 'absolute')
+  // Large text leaves the list its room: the key ends it.
+  await expect(dock).toHaveCSS('position', 'sticky')
+  await page.addStyleTag({ content: 'html { font-size: 150%; }' })
+  await expect(dock).toHaveCSS('position', 'static')
+})
+
+test('RYT-271 the cards of the storeroom say what kind of thing each one is', async ({ page }) => {
+  await identityFixture(page, { inventory: true, sheet: 'complete' })
+  await page.addInitScript(() => localStorage.setItem('rytta-store-view', 'cards'))
+  await page.goto(url)
+  await expect(page.locator('.store-card', { hasText: 'Espada larga' })).toContainText('Armas')
+})
+
+test('RYT-271 every sheet that rises from the foot of a phone is the same one', async ({
+  page,
+}, info) => {
+  test.skip(!info.project.name.endsWith('mobile'), 'From a tablet up they stand at the side')
+  await identityFixture(page, { inventory: true, sheet: 'complete' })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(url)
+  const surface = await page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement('i'))
+    probe.style.background = 'var(--app-surface)'
+    const colour = getComputedStyle(probe).backgroundColor
+    probe.remove()
+    return colour
+  })
+  const same = async (open: () => Promise<unknown>) => {
+    await open()
+    const sheet = page.locator('.mantine-Drawer-content')
+    await expect(sheet).toBeVisible()
+    await expect(sheet).toHaveCSS('background-color', surface)
+    await expect(sheet).toHaveCSS('border-top-left-radius', '14px')
+    await expect(sheet.locator('.mantine-Drawer-header')).toHaveCSS('background-color', surface)
+    // It never covers the whole screen.
+    await expect.poll(async () => (await sheet.boundingBox())!.y).toBeGreaterThan(40)
+    await page.keyboard.press('Escape')
+    await expect(sheet).toHaveCount(0)
+  }
+  await same(() => itemRow(page, 'Espada larga').getByRole('button').click())
+  await same(() => page.getByRole('button', { name: /^Filtros/ }).click())
+  await same(() => page.getByRole('button', { name: 'Repartir botín', exact: true }).click())
+})
+
+test('RYT-270 with forced colours the keys and choices in force are not drawn as the rest', async ({
+  page,
+}) => {
+  await identityFixture(page, { inventory: true, sheet: 'complete' })
+  await page.emulateMedia({ reducedMotion: 'reduce', forcedColors: 'active' })
+  await page.goto(url)
+  const apart = async (keys: Locator, chosen: Locator) => {
+    const ground = (one: Locator) => one.evaluate((el) => getComputedStyle(el).backgroundColor)
+    await expect(chosen).toHaveCount(1)
+    const mark = await ground(chosen)
+    const all = await keys.evaluateAll((els) =>
+      els.map((el) => getComputedStyle(el).backgroundColor),
+    )
+    expect(all.length).toBeGreaterThan(1)
+    expect(all.filter((one) => one === mark)).toHaveLength(1)
+  }
+  for (const name of ['Categorías', 'Vista']) {
+    const keys = page.getByRole('group', { name, exact: true }).getByRole('button')
+    await expect(keys.first()).toBeVisible()
+    await apart(keys, keys.and(page.locator('[aria-pressed="true"]')))
+  }
+  await page.getByRole('button', { name: /^Filtros/ }).click()
+  const cuts = page.getByRole('dialog').locator('.choice-key')
+  await cuts.first().click()
+  await apart(cuts, cuts.and(page.locator('[aria-pressed="true"]')))
 })

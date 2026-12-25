@@ -78,10 +78,10 @@ test('RYT-128 a reload without signal opens the app with its offline line, then 
     page.locator('[aria-live="polite"]').filter({ hasText: 'Sin conexión' }),
   ).toBeAttached()
   await expect(page.locator('.app-header')).toBeVisible()
-  const placeholder = page.locator('.offline-placeholder')
+  const placeholder = page.locator('.load-error')
   await expect(placeholder).toContainText('Esta pantalla necesita conexión')
   await expect(placeholder).toContainText('Se cargará sola cuando vuelva la red.')
-  await expectTouchTargets(page, '.offline-placeholder button')
+  await expectTouchTargets(page, '.load-error button')
   await axeClean(page)
   await capture(page, `test-results/ryt-128-offline-${info.project.name}.png`)
 
@@ -229,7 +229,7 @@ for (const [language, theme] of [
         ? 'Sin conexión · lo que ves puede estar desactualizado'
         : 'Offline · what you see may be out of date',
     )
-    await expect(page.locator('.offline-placeholder')).toContainText(
+    await expect(page.locator('.load-error')).toContainText(
       es ? 'Esta pantalla necesita conexión' : 'This screen needs a connection',
     )
     await axeClean(page)
@@ -471,12 +471,12 @@ for (const [language, scheme] of [
     await expect(
       page.getByRole('heading', { level: 1, name: es ? 'Grupo' : 'Party' }),
     ).toBeVisible()
-    await expect(page.locator('.offline-placeholder')).toContainText(
+    await expect(page.locator('.load-error')).toContainText(
       es ? 'Esta pantalla necesita conexión' : 'This screen needs a connection',
     )
     const nav = page.locator('nav.bottom-nav, nav.nav-tabs').filter({ visible: true }).first()
     await expect(nav).toBeVisible()
-    await expectTouchTargets(page, '.offline-placeholder button')
+    await expectTouchTargets(page, '.load-error button')
     await axeClean(page)
     await capture(
       page,
@@ -487,14 +487,14 @@ for (const [language, scheme] of [
     await expect(
       page.getByRole('heading', { level: 1, name: es ? 'Combate' : 'Combat' }),
     ).toBeVisible()
-    await expect(page.locator('.offline-placeholder')).toBeVisible()
+    await expect(page.locator('.load-error')).toBeVisible()
     await nav.getByRole('link', { name: es ? 'Grupo' : 'Party' }).click()
 
     // The network returns: the section loads by itself.
     await page.unroute(backend, unreachable)
     await context.setOffline(false)
     await expect(page.getByText('Arin').first()).toBeVisible()
-    await expect(page.locator('.offline-placeholder')).toHaveCount(0)
+    await expect(page.locator('.load-error')).toHaveCount(0)
   })
 
 test('RYT-160 a campaign never opened on this device has no shell offline', async ({
@@ -510,7 +510,7 @@ test('RYT-160 a campaign never opened on this device has no shell offline', asyn
   await context.setOffline(true)
   await page.goto(`./campaign/${campaignId}/party`)
   await page.reload()
-  await expect(page.locator('.offline-placeholder')).toBeVisible()
+  await expect(page.locator('.load-error')).toBeVisible()
   await expect(page.locator('.app-header')).not.toContainText('The Sunken Coast')
 })
 
@@ -547,7 +547,7 @@ test('RYT-160 sections that are not modules keep their own title offline', async
     if (path !== 'tabletop-table')
       await expect(page.locator('.app-header')).toContainText('The Sunken Coast')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(new RegExp(`^${title}`))
-    await expect(page.locator('.offline-placeholder')).toBeVisible()
+    await expect(page.locator('.load-error')).toBeVisible()
     // Nothing is offered with the kept campaign: no Player view without the members.
     await expect(playerLine(page)).toHaveCount(0)
     if (path === 'tabletop-table') continue
@@ -644,7 +644,7 @@ test.describe('RYT-268 the cheat sheet without connection', () => {
     ])
     await cut(page, context)
     await page.reload()
-    await expect(page.locator('.offline-placeholder')).toBeVisible()
+    await expect(page.locator('.load-error')).toBeVisible()
     await works(page)
     await capture(page, `test-results/ryt-268-offline-${info.project.name}.png`)
 
@@ -660,7 +660,7 @@ test.describe('RYT-268 the cheat sheet without connection', () => {
     })
     await back(page, context)
     await expect(page.getByText('Arin').first()).toBeAttached()
-    await expect(page.locator('.offline-placeholder')).toHaveCount(0)
+    await expect(page.locator('.load-error')).toHaveCount(0)
     // Its terms are links once the campaign's glossary is back.
     await expect(rule.locator('.glossary-term').first()).toBeAttached()
     expect(
@@ -694,7 +694,7 @@ test.describe('RYT-268 the cheat sheet without connection', () => {
     await shellReady(page)
     await cut(page, context)
     await page.reload()
-    await expect(page.locator('.offline-placeholder')).toBeVisible()
+    await expect(page.locator('.load-error')).toBeVisible()
     await expect(trigger(page)).toHaveCount(0)
     await back(page, context)
     await expect(page.getByText('The Sunken Coast').first()).toBeVisible()
@@ -703,7 +703,7 @@ test.describe('RYT-268 the cheat sheet without connection', () => {
     await cut(page, context)
     await page.goto('./')
     await page.reload()
-    await expect(page.locator('.offline-placeholder')).toBeVisible()
+    await expect(page.locator('.load-error')).toBeVisible()
     await axeClean(page)
     await works(page)
     // With the connection the button goes, and the sheet that is open stays.
@@ -758,7 +758,7 @@ test.describe('RYT-268 the cheat sheet without connection', () => {
     await kept(page)
     await cut(page, context)
     await page.reload()
-    await expect(page.locator('.offline-placeholder')).toBeVisible()
+    await expect(page.locator('.load-error')).toBeVisible()
     await works(page)
   })
 

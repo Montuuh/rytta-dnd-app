@@ -14,6 +14,7 @@ import type { Movement } from '../../domain/gold'
 import { useGoldMovements, useUndoGold } from '../../gold-api'
 import { formatGold } from '../format'
 import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
+import { LoadError } from '@/shared/ui/load-error'
 import '@/shared/ui/rows.css'
 import '../sheet.css'
 import './gold.css'
@@ -349,12 +350,11 @@ export function GoldMovements({ campaignId }: { campaignId: string }) {
         </div>
       )}
       {list.isError && (
-        <Alert color="red" role="alert" icon={<TriangleAlert size={18} aria-hidden="true" />}>
-          <p>{t('gold.moves.error')}</p>
-          <Button variant="default" mt="sm" onClick={() => void list.refetch()}>
-            {t('common.retry')}
-          </Button>
-        </Alert>
+        <LoadError
+          error={list.error}
+          title={t('gold.moves.error')}
+          onRetry={() => void list.refetch()}
+        />
       )}
       {list.isSuccess && entries.length === 0 && (
         <Empty className="eco-empty">

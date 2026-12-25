@@ -15,7 +15,6 @@ import {
   Group,
   Menu,
   Text,
-  Title,
   Modal as CreatureWindow,
 } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
@@ -38,7 +37,7 @@ import {
   type CreatureListItem,
   type CreatureType,
 } from '@/features/bestiary'
-import { QueryFeedback } from '@/features/campaigns'
+import { DmPanelTitle, QueryFeedback } from '@/features/campaigns'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { useBasePackLabel } from '@/shared/ui/pack-origins-context'
 import { focusWhenReady } from '@/shared/ui/focus-when-ready'
@@ -724,13 +723,13 @@ export function BestiaryPanel({ campaignId }: { campaignId: string }) {
     >
       <div className={phone && !encounterId && !empty ? 'bst-head is-quiet' : 'bst-head'}>
         <div className="bst-head-title">
-          <Group gap="xs" wrap="nowrap">
-            <DragonGlyph size={22} className="feature-icon" aria-hidden="true" />
-            <Title order={encounterId ? 1 : 2} id="bestiary-heading">
-              {t('bestiary.title')}
-            </Title>
+          <DmPanelTitle
+            panel="bestiary"
+            id="bestiary-heading"
+            order={encounterId ? 'h1' : undefined}
+          >
             {!phone && !encounterId && <BestiaryMenu campaignId={campaignId} />}
-          </Group>
+          </DmPanelTitle>
           {targetEncounter && (
             <Text fw={650} className="bst-context-name">
               {targetEncounter.name}

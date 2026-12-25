@@ -1,5 +1,5 @@
 import { useContext, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { Alert, Button, Loader, Text, Title } from '@mantine/core'
+import { Button, Loader, Text, Title } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import { shortPackName } from '@/shared/api/pack-origins'
 import { formatGp, cpToGp } from '@/shared/lib/money'
@@ -8,6 +8,7 @@ import { rankSearch } from '@/shared/lib/search-rank'
 import { Skeleton } from '@/shared/ui/kit/skeleton'
 import { useBasicImport, useCampaignItemCatalogue, useCopyPackPictures } from '../api'
 import { PackImagesContext } from '@/shared/ui/pack-images-context'
+import { LoadError } from '@/shared/ui/load-error'
 import type { BasicItem } from '../domain/basic-items'
 import { toImportItem } from '../domain/catalogue'
 import type { ItemCategory, ItemDefinition } from '../domain/item'
@@ -154,12 +155,11 @@ export function PackFinds({
     return (
       <section className="store-packs" aria-labelledby="store-packs-heading">
         {heading}
-        <Alert color="red" role="alert">
-          {t('store.packs.error')}{' '}
-          <Button variant="subtle" onClick={() => void catalogue.refetch()}>
-            {t('common.retry')}
-          </Button>
-        </Alert>
+        <LoadError
+          look="line"
+          title={t('store.packs.error')}
+          onRetry={() => void catalogue.refetch()}
+        />
       </section>
     )
   // With nothing in either group the page shows its one empty state.

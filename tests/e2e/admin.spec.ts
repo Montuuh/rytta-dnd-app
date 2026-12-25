@@ -171,14 +171,21 @@ test('RYT-153 anyone else never sees Administration', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Administración' })).toHaveCount(0)
 })
 
-test('RYT-153 every tab stays in view and a campaign far down the list opens its summary', async ({
+test('RYT-153, RYT-271 the tabs keep one row with the open one in sight, and a campaign far down the list opens its summary', async ({
   page,
 }) => {
   await identityFixture(page)
   await adminServer({ extra: 24 }).install(page)
   await page.goto('./admin')
-  for (const name of ['Campañas', 'Biblioteca', 'Uso', 'Auditoría', 'Cuentas'])
+  const tabs = page.getByRole('tablist').first().getByRole('tab')
+  await expect(tabs.first()).toBeVisible()
+  const tops = await tabs.evaluateAll((all) => all.map((tab) => tab.getBoundingClientRect().top))
+  expect(new Set(tops).size).toBe(1)
+  // What does not fit slides: a tab that is chosen comes whole into sight, the first and the last.
+  for (const name of ['Biblioteca', 'Uso', 'Auditoría', 'Cuentas', 'Campañas']) {
+    await page.getByRole('tab', { name }).click()
     await expect(page.getByRole('tab', { name })).toBeInViewport({ ratio: 1 })
+  }
   const list = page.getByRole('list', { name: 'Campañas' })
   await expect(list.getByRole('listitem')).toHaveCount(26)
   await list.getByRole('button', { name: /^Table 24 DM/ }).click()

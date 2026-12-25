@@ -171,7 +171,6 @@ export function DmCenterShell({
           position="bottom"
           size="auto"
           title={t('dm.commandCenter')}
-          className="bottom-sheet"
           returnFocus={false}
           closeButtonProps={{ 'aria-label': t('panel.close'), size: 44 }}
         >

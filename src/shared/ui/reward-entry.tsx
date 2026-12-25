@@ -22,7 +22,7 @@ export function RewardEntry({
   if (!tools) return null
   return (
     <Button
-      variant="default"
+      variant="subtle"
       leftSection={<CoinsGlyph size={20} aria-hidden="true" />}
       onClick={() => {
         setRewardHint(moment)

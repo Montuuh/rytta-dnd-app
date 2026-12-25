@@ -20,15 +20,6 @@
   flex-shrink: 0;
   margin-inline-start: auto;
 }
-/* RYT-128: a screen that could not load because the device is offline. */
-.offline-placeholder {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  text-align: center;
-  padding: 28px 20px;
-  border-block: 1px solid var(--rule);
-}
 .offline-inline {
   display: flex;
   align-items: center;
@@ -37,11 +28,4 @@
 .offline-inline > svg {
   color: var(--warn);
   flex-shrink: 0;
-}
-.offline-placeholder-icon {
-  color: var(--warn);
-}
-.offline-placeholder-title {
-  font-family: var(--font-title);
-  font-size: var(--fs-20);
 }

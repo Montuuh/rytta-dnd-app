@@ -52,6 +52,11 @@
   min-height: 44px;
   align-items: center;
 }
+/* It goes on under the last rule of the modules. */
+.rows.module-preview {
+  margin-top: calc(-1 * var(--stack-gap));
+  border-top: 0;
+}
 .module-preview svg {
   flex: none;
   color: var(--app-muted);

@@ -51,10 +51,25 @@
   border-bottom: 1px solid var(--hairline);
 }
 .merchant-settings > summary {
-  align-content: center;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
   min-height: 48px;
+  padding-inline-end: 0.25rem;
   font-weight: 600;
   cursor: pointer;
+}
+.merchant-settings > summary::-webkit-details-marker {
+  display: none;
+}
+.merchant-settings-go {
+  flex: none;
+  color: var(--app-muted);
+  transition: transform 150ms;
+}
+.merchant-settings[open] .merchant-settings-go {
+  transform: rotate(180deg);
 }
 .merchant-settings > summary:focus-visible {
   outline: 3px solid var(--app-focus);
@@ -111,6 +126,7 @@
 
 /* What it sells: a line opens its editor under it. */
 .stock-row {
+  --stock-art: 48px;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
@@ -119,6 +135,7 @@
   border-top: 1px solid var(--hairline);
 }
 .stock-row-main {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 4px 10px;
@@ -127,7 +144,21 @@
   padding: 0.5rem 0.25rem 0.5rem 0.75rem;
   color: var(--app-text);
 }
+/* The painting beside the button is part of the line that is pressed; an uploaded picture is a
+   button of its own over it, which opens it large. */
+.stock-row-main::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 calc(var(--stock-art) * -1);
+}
+.stock-row-art > .thing-open {
+  position: relative;
+  z-index: 1;
+}
 .stock-row-main:focus-visible {
+  outline: 0;
+}
+.stock-row-main:focus-visible::after {
   outline: 3px solid var(--app-focus);
   outline-offset: -3px;
   border-radius: var(--r-1);
@@ -168,13 +199,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 12px;
-}
-.stock-stepper-field {
-  flex: 1;
-  min-width: 0;
-}
-.stock-stepper-field .amount-input {
-  width: 100%;
 }
 @media (hover: hover) {
   .stock-row-main:hover .rows-name {
@@ -323,6 +347,13 @@
 .type-tile-meta {
   font-size: var(--fs-tag);
   font-variant-numeric: lining-nums tabular-nums;
+}
+@media (forced-colors: active) {
+  .type-tile:has(:checked) {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
 }
 /* What a kind stocks, to look over before it is saved. */
 .stock-review {

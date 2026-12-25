@@ -48,6 +48,17 @@ function propertiesOf(path: string, selector: string) {
   }
 }
 
+// The inks of a notice are the theme's: a light theme's red is 2:1 on the wood (RYT-271).
+describe('what a notice says by its colour on the wood', () => {
+  const own = propertiesOf('shared/ui/wood.css', '.wood')
+  for (const tone of ['--danger', '--warn', '--success', '--info'])
+    it(`${tone} reads in every theme`, () => {
+      expect(own(tone), 'its own').toMatch(/^#[0-9a-f]{6}$/)
+      expect(contrast(own(tone)!, own('--wood-ground')!)).toBeGreaterThanOrEqual(4.5)
+      expect(own(`${tone}-soft`), 'its tint').toBeDefined()
+    })
+})
+
 for (const [name, [path, selector]] of Object.entries(curtains))
   describe(`a filled action on ${name}`, () => {
     const own = propertiesOf(path, selector)

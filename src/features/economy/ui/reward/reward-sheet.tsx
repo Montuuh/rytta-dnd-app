@@ -28,6 +28,7 @@ import { useRewardPlan } from './use-reward-plan'
 import { openerOf } from '@/shared/ui/opener'
 import { CoinsGlyph } from '@/shared/ui/glyphs/drawings/coins'
 import { GiftGlyph } from '@/shared/ui/glyphs/drawings/gift'
+import { LoadError } from '@/shared/ui/load-error'
 import '@/shared/ui/choice-key.css'
 import '@/shared/ui/rows.css'
 import '../sheet.css'
@@ -174,18 +175,12 @@ export function RewardSheet({
     )
   else if (!plan)
     body = (
-      <Alert color="red" role="alert" icon={<TriangleAlert size={18} aria-hidden="true" />}>
-        <p>
-          {t(
-            query.error?.message === 'forbidden' ? 'reward.state.forbidden' : 'reward.state.error',
-          )}
-        </p>
-        {query.error?.message !== 'forbidden' && (
-          <Button variant="default" mt="sm" onClick={() => void query.refetch()}>
-            {t('common.retry')}
-          </Button>
-        )}
-      </Alert>
+      <LoadError
+        error={query.error}
+        title={t('reward.state.error')}
+        forbidden={t('reward.state.forbidden')}
+        onRetry={() => void query.refetch()}
+      />
     )
   else if (plan.status === 'no-characters')
     body = (

@@ -36,7 +36,10 @@ export function useItemPainting({
   const packPath = usePackImagePath('item', !imagePath && large ? basicKey : null)
   const pack = useQuery(packImageOptions(state.user?.id, packPath))
   const photo = query.data ?? pack.data
-  const waiting = Boolean(imagePath && query.isPending) || Boolean(packPath && pack.isPending)
+  // Without a connection the request is paused: nothing is on its way, so the next picture stands.
+  const coming = (one: { isPending: boolean; fetchStatus: string }) =>
+    one.isPending && one.fetchStatus !== 'paused'
+  const waiting = Boolean(imagePath && coming(query)) || Boolean(packPath && coming(pack))
   const painted = large && !waiting
   const detail = size > thumbTo ? 'full' : 'thumb'
   const own = painted ? itemPaintingUrl(basicKey, detail) : null

@@ -9,6 +9,7 @@ import { newRequestId } from '@/shared/lib/request-id'
 import { localizedName } from '@/shared/lib/translations'
 import { usePhone } from '@/shared/ui/use-viewport'
 import { useBasePackLabel } from '@/shared/ui/pack-origins-context'
+import { LoadError } from '@/shared/ui/load-error'
 import { definitionImpactQuery, useMergeItems } from '../api'
 import type { ItemDefinition } from '../domain/item'
 import { ItemThing } from './item-thing'
@@ -179,12 +180,7 @@ export function MergeItems({
           </div>
           {impact.isPending && <Text role="status">{t('common.loading')}</Text>}
           {impact.isError && (
-            <Alert color="red" role="alert">
-              {t('query.error')}{' '}
-              <Button variant="subtle" onClick={() => void impact.refetch()}>
-                {t('common.retry')}
-              </Button>
-            </Alert>
+            <LoadError look="line" error={impact.error} onRetry={() => void impact.refetch()} />
           )}
           {impact.data && (
             <ul className="item-impact is-plain">
@@ -224,7 +220,10 @@ export function MergeItems({
           <Text size="sm" fw={600}>
             {t('items.merge.final', { name: name(source) })}
           </Text>
-          <Group justify="flex-end">
+          <Group justify="flex-end" gap="xs" wrap="wrap-reverse">
+            <Button variant="subtle" disabled={merge.isPending} onClick={onClose}>
+              {t('common.cancel')}
+            </Button>
             <Button
               color="red"
               variant="light"

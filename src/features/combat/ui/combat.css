@@ -62,8 +62,8 @@
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 10px 14px;
-  padding: 14px 4px;
-  border-block: 1px solid var(--hairline);
+  padding: 0 4px 14px;
+  border-bottom: 1px solid var(--hairline);
 }
 .combat-bestiary-link > .mantine-Button-root {
   grid-column: 2;
@@ -612,6 +612,11 @@ button.combat-row-main:focus-visible {
   min-width: 0;
   padding-top: 14px;
   border-top: 1px solid var(--hairline);
+}
+/* After a list, whose last rule is already there. */
+.combat-part:has(> .mantine-Stack-root > .rows:last-child) + .combat-part {
+  padding-top: 0;
+  border-top: 0;
 }
 /* The word at the end of a part's head ends where the part does. */
 .combat-part > .mantine-Group-root > .btn-quiet:last-child {

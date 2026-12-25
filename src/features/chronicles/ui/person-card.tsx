@@ -555,7 +555,7 @@ export function PersonCard({
         <Stack gap="md">
           <Text>{t('chronicles.reveal.body')}</Text>
           <Group justify="flex-end">
-            <Button variant="default" onClick={() => setRevealing(false)}>
+            <Button variant="subtle" onClick={() => setRevealing(false)}>
               {t('chronicles.add.cancel')}
             </Button>
             <Button
